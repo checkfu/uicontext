@@ -8,7 +8,7 @@ import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { ModePicker } from "../../../../native/ModePicker.ts"
 import { CommandCards, PluginMenu } from "../../../../native/PluginMenu.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { agentName, startText, type Task, type TaskState, WorkMode, workModes } from "../../domain/Work.ts"
@@ -115,7 +115,7 @@ export const HomeScreen = Native.component({
 		].filter((g) => g.tasks.length > 0)
 
 		const row = (task: Task) =>
-			Pressable(h, { onPress: HomeMessage.PressedTask({ task: task.id }), props: { pressedStyle: s.rowPressed } })
+			Pressable(h, { onPress: HomeMessage.PressedTask({ task: task.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(task.id)
 				.style(s.row)
 				.prop("role", "button")

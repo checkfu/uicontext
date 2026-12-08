@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { CommandMenu } from "../../../../native/CommandMenu.ts"
 import { only } from "../../../../Emit.ts"
@@ -100,7 +100,7 @@ export const WorkspaceList = Native.component({
 			const status = statusOf(w)
 			const size = sizeText(w)
 			const activity = activityOf(w)
-			return Pressable(h, { onPress: WorkspaceListMessage.PressedRow({ id: w.id }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: WorkspaceListMessage.PressedRow({ id: w.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(w.id)
 				.style(s.row)
 				.prop("role", "button")

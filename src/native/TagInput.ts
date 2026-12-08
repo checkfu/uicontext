@@ -7,7 +7,7 @@ import { labels } from "../locale/labels.ts"
 import { tagInputLabels } from "../locale/en/tagInput.ts"
 import { adding, CREATE, pickedTag, shownOf, splitTyped, TagInputEvents, TagInputProps } from "../TagInput.core.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf, themeSource } from "./Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(tagInputLabels)
 
@@ -129,7 +129,7 @@ export const TagInput = Native.component({
 					h.view.key(tag).style({ ...s.chip, ...(disabled ? s.chipAlone : {}) }).prop("role", "listitem").children(
 						h.text.style(s.chipText).prop("numberOfLines", 1).children(tag),
 						!disabled &&
-							Pressable(h, { onPress: TagInputMessage.Removed({ tag }), props: { pressedStyle: s.pressed, hitSlop: 6 } })
+							Pressable(h, { onPress: TagInputMessage.Removed({ tag }), props: { ...pressFeedback(s.pressed), hitSlop: 6 } })
 								.style(s.remove)
 								.prop("role", "button")
 								.prop("accessibilityLabel", t(h, "tagInput.removeTag", { tag }))
@@ -141,7 +141,7 @@ export const TagInput = Native.component({
 			shown.length > 0 &&
 				h.view.style(s.list).prop("role", "list").children(
 					shown.map(({ value, label }, index) =>
-						Pressable(h, { onPress: TagInputMessage.Picked({ value }), props: { pressedStyle: s.itemPressed } })
+						Pressable(h, { onPress: TagInputMessage.Picked({ value }), props: { ...pressFeedback(s.itemPressed) } })
 							.key(value)
 							.style({ ...s.item, ...(index === 0 ? s.first : {}) })
 							.prop("role", "button")

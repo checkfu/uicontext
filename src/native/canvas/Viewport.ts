@@ -20,7 +20,7 @@ import { canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewpor
 import { labels } from "../../locale/labels.ts"
 import { viewportLabels } from "../../locale/en/viewport.ts"
 import { Drawing, Icon, Shape as Path } from "../Icon.ts"
-import { alpha, type Theme, themed, themeOf } from "../Theme.ts"
+import { alpha, type Theme, themed, themeOf, pressFeedback } from "../Theme.ts"
 import { TextBar } from "./TextBar.ts"
 
 const { t } = labels(viewportLabels)
@@ -523,7 +523,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		// a frame narrower on screen than Keep and Discard leaves them to the host's own bar
 		const reviews = proposedShapes(props, live).filter((shape) => shape.w * camera.zoom >= REVIEW_WIDTH).map((shape) => {
 			const at = toScreen(camera, { x: shape.x + shape.w, y: shape.y + shape.h })
-			const button = (keep: boolean) => Pressable(h, { onPress: CanvasViewportMessage.ReviewedProposal({ id: shape.id, keep }), props: { pressedStyle: s.reviewPressed, hitSlop: 4 } })
+			const button = (keep: boolean) => Pressable(h, { onPress: CanvasViewportMessage.ReviewedProposal({ id: shape.id, keep }), props: { ...pressFeedback(s.reviewPressed), hitSlop: 4 } })
 				.key(keep ? "keep" : "discard")
 				.style({ ...s.reviewButton, ...(keep ? { backgroundColor: theme.color.agent } : {}) })
 				.prop("role", "button")
@@ -576,14 +576,14 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			)
 
 		const zoomButton = (label: string, message: CanvasViewportMessage, icon: "minus" | "plus") =>
-			Pressable(h, { onPress: message, props: { pressedStyle: s.zoomPressed, hitSlop: 4 } })
+			Pressable(h, { onPress: message, props: { ...pressFeedback(s.zoomPressed), hitSlop: 4 } })
 				.style(s.zoomButton)
 				.prop("role", "button")
 				.prop("accessibilityLabel", label)
 				.children(Icon(h, icon, 16))
 		const zoom = h.view.style(s.zoomBar).children(
 			zoomButton(t(h, "viewport.zoomOut"), CanvasViewportMessage.ClickedZoomOut(), "minus"),
-			Pressable(h, { onPress: CanvasViewportMessage.PickedZoom({ value: "fit" }), props: { pressedStyle: s.zoomPressed } })
+			Pressable(h, { onPress: CanvasViewportMessage.PickedZoom({ value: "fit" }), props: { ...pressFeedback(s.zoomPressed) } })
 				.style(s.zoomButton)
 				.prop("role", "button")
 				.prop("accessibilityLabel", t(h, "viewport.zoomToFit"))

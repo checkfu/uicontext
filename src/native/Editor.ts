@@ -57,7 +57,7 @@ import { editorLabels } from "../locale/en/editor.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { alpha, themed, themeOf, themeSource } from "./Theme.ts"
+import { alpha, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { EditorEvents, EditorProps } from "../Editor.core.ts"
@@ -663,7 +663,7 @@ export const Editor = Native.component({
 					? h.scroll.horizontal(true).keyboardShouldPersistTaps("always").style(s.chips).contentContainerStyle({ gap: theme.space.xs }).children(
 							...mentionChoices.flatMap((item) =>
 								item._tag !== "Mention" ? [] : [
-									Pressable(h, { onPress: EditorMessage.PickedMention({ kind: item.option.kind, id: item.option.id }), props: { pressedStyle: s.pressed } })
+									Pressable(h, { onPress: EditorMessage.PickedMention({ kind: item.option.kind, id: item.option.id }), props: { ...pressFeedback(s.pressed) } })
 										.key(item.key)
 										.style(s.chip)
 										.prop("role", "button")
@@ -706,7 +706,7 @@ export const Editor = Native.component({
 		const menuRow = (item: MenuItem) => {
 			const [glyphText, label, description] =
 				item._tag === "Type" ? [item.item.glyph, item.item.label, item.item.description] : item._tag === "Command" ? [item.command.glyph ?? "/", item.command.label, item.command.description] : ["@", item.option.label, item.option.detail]
-			return Pressable(h, { onPress: EditorMessage.PickedItem({ key: item.key }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, { onPress: EditorMessage.PickedItem({ key: item.key }), props: { ...pressFeedback(s.pressed) } })
 				.key(item.key)
 				.style(s.item)
 				.prop("role", "button")
@@ -751,7 +751,7 @@ export const Editor = Native.component({
 						onOpenChange: (open) => (open ? undefined : EditorMessage.ClosedSheet()),
 						children: sheet?.mode === "moveTo" ? h.view.children(
 							...(props.moveTargets ?? []).map((page) =>
-								Pressable(h, { onPress: EditorMessage.PickedMoveTarget({ to: page.id }), props: { pressedStyle: s.pressed } })
+								Pressable(h, { onPress: EditorMessage.PickedMoveTarget({ to: page.id }), props: { ...pressFeedback(s.pressed) } })
 									.key(page.id)
 									.style(s.item)
 									.prop("role", "button")
@@ -761,7 +761,7 @@ export const Editor = Native.component({
 							),
 						) : acting ? h.view.children(
 							...blockActions(sheet?.block).map(([action, glyphText, label, danger]) =>
-								Pressable(h, { onPress: EditorMessage.PickedBlockAction({ action }), props: { pressedStyle: s.pressed } })
+								Pressable(h, { onPress: EditorMessage.PickedBlockAction({ action }), props: { ...pressFeedback(s.pressed) } })
 									.key(action)
 									.style(s.item)
 									.prop("role", "button")
@@ -791,7 +791,7 @@ export const Editor = Native.component({
 						),
 						...(sheet?.mode === "turn"
 							? {
-									footer: Pressable(h, { onPress: EditorMessage.PressedDelete(), props: { pressedStyle: s.pressed } })
+									footer: Pressable(h, { onPress: EditorMessage.PressedDelete(), props: { ...pressFeedback(s.pressed) } })
 										.style(s.item)
 										.prop("role", "button")
 										.prop("testID", "editor-delete")

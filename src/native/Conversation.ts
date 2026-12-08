@@ -27,7 +27,7 @@ import { Icon } from "./Icon.ts"
 import { Bubble } from "./Messaging.ts"
 import { Prose } from "./Prose.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { ConversationViewEvents, ConversationViewProps } from "../Conversation.core.ts"
 
@@ -316,7 +316,7 @@ export const ConversationView = Native.component({
 					? m.actor.kind !== "person" && !thinking && m.end === undefined && h.text.key("thinking").style(s.thinking).children(stream(h, "stream.thinking"))
 					: Prose(h, { key: `body:${m.id}`, props: { text: m.body, size: "reading", streaming: m.streaming === true } }),
 				...(m.artifacts ?? []).map((a) =>
-					Pressable(h, { onPress: ConversationViewMessage.PressedArtifact({ message: m.id, artifact: a.id }), props: { pressedStyle: s.cardPressed } })
+					Pressable(h, { onPress: ConversationViewMessage.PressedArtifact({ message: m.id, artifact: a.id }), props: { ...pressFeedback(s.cardPressed) } })
 						.key(`artifact:${a.id}`)
 						.style(s.card)
 						.prop("role", "button")
@@ -409,7 +409,7 @@ export const ConversationView = Native.component({
 		const open = model.sheet === null ? undefined : messageOf(props, model.sheet)
 		const choosing = model.choosing === null ? undefined : actionOf(props, model.choosing.message, model.choosing.action)
 		const option = (label: string, onPress: typeof ConversationViewMessage.Type, key: string, danger = false) =>
-			Pressable(h, { onPress, props: { pressedStyle: s.optionPressed } })
+			Pressable(h, { onPress, props: { ...pressFeedback(s.optionPressed) } })
 				.key(key)
 				.style(s.option)
 				.prop("role", "menuitem")

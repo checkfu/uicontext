@@ -11,7 +11,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { customerSorts, matchesCustomer, sortCustomers } from "../../domain/Customers.ts"
 import { fulfillmentStatus } from "../../domain/Orders.ts"
@@ -90,7 +90,7 @@ export const AdminCustomersScreen = Native.component({
 
 		const row = (c: Customer) => {
 			const last = c.lastOrder === null ? "No orders yet" : `Last order ${since(c.lastOrder, h.props.now, locale)}`
-			return Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(c.id)
 				.style(s.row)
 				.prop("role", "button")
@@ -160,7 +160,7 @@ export const AdminCustomersScreen = Native.component({
 					h.text.style(s.subtitle).prop("role", "heading").children("Orders"),
 					theirs.length === 0 ? h.text.style(s.meta).children("No orders yet.") : h.view.children(...theirs.map((o) => {
 						const f = fulfillmentStatus(o.fulfillment)
-						return Pressable(h, { onPress: CustomersMessage.PressedOrder({ id: o.id }), props: { pressedStyle: s.rowPressed } })
+						return Pressable(h, { onPress: CustomersMessage.PressedOrder({ id: o.id }), props: { ...pressFeedback(s.rowPressed) } })
 							.key(o.id).style(s.order).prop("role", "link")
 							.prop("accessibilityLabel", `${o.number}, ${day(o.placedAt, locale)}, ${f.label}, ${moneyExact(o.total, locale)}`)
 							.prop("testID", `customer-order-${o.id}`)

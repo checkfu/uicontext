@@ -7,7 +7,7 @@ import { GlyphView } from "./Glyph.ts"
 import type { Glyph } from "../domain/Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { ComboboxEvents, ComboboxOption, ComboboxProps, PickerEvents, PickerOption, PickerProps } from "../Picker.core.ts"
@@ -70,7 +70,7 @@ export const Combobox = Native.component(ComboboxLogic).make({
 		const shown = matching(options, model.query)
 		const lower = name.toLowerCase()
 		return h.view.children(
-			Pressable(h, { ...(disabled ? {} : { onPress: ComboboxMessage.RequestedOpen() }), props: { disabled, pressedStyle: s.pressed, hitSlop: 4 } })
+			Pressable(h, { ...(disabled ? {} : { onPress: ComboboxMessage.RequestedOpen() }), props: { disabled, ...pressFeedback(s.pressed), hitSlop: 4 } })
 				.style({ ...s.trigger, ...(iconOnly ? s.iconOnly : {}), ...(model.open ? s.pressed : {}), ...(disabled ? s.disabled : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${name}: ${current.label}`)
@@ -101,7 +101,7 @@ export const Combobox = Native.component(ComboboxLogic).make({
 						: h.view.style(s.rows).prop("role", "radiogroup").prop("accessibilityLabel", name).children(
 								shown.map((o) => {
 									const checked = o.value === selected
-									return Pressable(h, { ...(readOnly ? {} : { onPress: ComboboxMessage.PickedOption({ value: o.value }) }), props: { disabled: readOnly, pressedStyle: s.pressed } })
+									return Pressable(h, { ...(readOnly ? {} : { onPress: ComboboxMessage.PickedOption({ value: o.value }) }), props: { disabled: readOnly, ...pressFeedback(s.pressed) } })
 										.key(o.value)
 										.style(s.row)
 										.prop("role", "radio")

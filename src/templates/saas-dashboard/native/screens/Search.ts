@@ -8,7 +8,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import type { IconName } from "../../../../icons/paths.ts"
 import { count, perMonth } from "../../components/format.ts"
 import { type Customer, statusLabel } from "../../domain/Dashboard.ts"
@@ -68,7 +68,7 @@ export const SearchScreen = Native.component({
 		const accounts = matchAccounts(AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>), model.query)
 		const screens = matchScreens(screenHits, model.query)
 		const hit = (key: string, i: number, href: string, label: string, hint: string, glyph: Native.NoTextInput<typeof SearchMessage.Type, never>) =>
-			Pressable(h, { onPress: SearchMessage.PressedHit({ href }), props: { pressedStyle: s.pressed } })
+			Pressable(h, { onPress: SearchMessage.PressedHit({ href }), props: { ...pressFeedback(s.pressed) } })
 				.key(key)
 				.style(i === 0 ? { ...s.hit, ...s.first } : s.hit)
 				.prop("role", "link")

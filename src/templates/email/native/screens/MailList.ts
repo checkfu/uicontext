@@ -11,7 +11,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { Icon, type IconName } from "../../../../native/Icon.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -220,7 +220,7 @@ export const MailList = Native.component({
 		const selecting = model.selected.length > 0
 		const row = (t: ThreadSummary) => {
 			const on = model.selected.includes(t.id)
-			return Pressable(h, { onPress: MailListMessage.PressedRow({ id: t.id }), onLongPress: MailListMessage.LongPressedRow({ id: t.id }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: MailListMessage.PressedRow({ id: t.id }), onLongPress: MailListMessage.LongPressedRow({ id: t.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.style(on ? { ...s.row, ...s.rowSelected } : s.row)
 				.prop("role", selecting ? "checkbox" : "button")
 				.prop("accessibilityState", selecting ? { checked: on } : undefined)

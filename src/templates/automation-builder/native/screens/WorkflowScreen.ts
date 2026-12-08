@@ -8,7 +8,7 @@ import { Badge } from "../../../../native/Badge.ts"
 import { Callout } from "../../../../native/Callout.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Switch } from "../../../../native/Switch.ts"
-import { alpha, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { alpha, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
@@ -328,7 +328,7 @@ export const WorkflowScreen = Native.component({
 				// a split's path opens its name and rules; an error path has none to set
 				return line.handler ? label.key(line.id).prop("role", "heading")
 					: h.view.key(line.id).style(s.line).children(
-						Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: line.id }), props: { pressedStyle: s.rowPressed } }).style(s.lineBody)
+						Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: line.id }), props: { ...pressFeedback(s.rowPressed) } }).style(s.lineBody)
 							.prop("role", "button").prop("accessibilityHint", "Opens its rules").prop("accessibilityLabel", `Path ${numbers.get(line.id) ?? ""}, ${line.label}`).prop("testID", `path-${line.id}`)
 							.children(label),
 						more(line.id, `path ${line.label}`),
@@ -345,7 +345,7 @@ export const WorkflowScreen = Native.component({
 				Pressable(h, {
 					onPress: WorkflowMessage.PressedStep({ step: step.id }),
 					...(movable ? { onLongPress: WorkflowMessage.StartedDrag({ step: step.id }) } : {}),
-					props: { pressedStyle: s.rowPressed, delayLongPress: 250 },
+					props: { ...pressFeedback(s.rowPressed), delayLongPress: 250 },
 				}).style({ ...s.step, ...(step.disabled ? s.off : {}) })
 					.prop("role", "button")
 					.prop("accessibilityHint", movable ? "Opens its setup. Hold to drag it to another place." : "Opens its setup")
@@ -420,7 +420,7 @@ export const WorkflowScreen = Native.component({
 						const step = findStep(workflow.steps, p.step)
 						const line = step === undefined ? p.text : `${numbers.get(p.step) ?? ""}. ${titleOf(step, workflow.steps)} · ${p.text}`
 						return step === undefined ? h.text.key(p.step).style(s.note).children(line)
-							: Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: p.step }), props: { pressedStyle: s.rowPressed } }).key(p.step).prop("role", "button").prop("accessibilityLabel", line)
+							: Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: p.step }), props: { ...pressFeedback(s.rowPressed) } }).key(p.step).prop("role", "button").prop("accessibilityLabel", line)
 								.children(h.text.style({ ...s.note, color: theme.color.accent }).children(line))
 					})))),
 			),

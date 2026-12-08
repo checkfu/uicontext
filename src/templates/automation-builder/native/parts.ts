@@ -4,7 +4,7 @@ import type { RunStatus, RunSummary } from "../../../domain/Run.ts"
 import { formatDuration } from "../../../domain/Time.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { StatusBadge } from "../../../native/StatusBadge.ts"
-import { themed, themeOf } from "../../../native/Theme.ts"
+import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 import type { Tone } from "../../../variants.ts"
 import { since } from "../../shared/clock.ts"
 
@@ -50,7 +50,7 @@ export interface RowOptions<M> {
 export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
-	return Pressable(h, { onPress: o.onPress, props: { pressedStyle: s.rowPressed } })
+	return Pressable(h, { onPress: o.onPress, props: { ...pressFeedback(s.rowPressed) } })
 		.style(s.row)
 		.prop("role", "button")
 		.prop("accessibilityLabel", o.label ?? [o.title, o.meta, o.problem].filter((x) => x !== undefined).join(". "))

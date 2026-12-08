@@ -7,7 +7,7 @@ import { formatValue } from "../domain/RecordQuery.ts"
 import { GalleryLogic, GalleryMessage, shownFields, shownRecords, titleOf } from "../Gallery.core.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { galleryLabels } from "../locale/en/gallery.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(galleryLabels)
@@ -127,7 +127,7 @@ export const Gallery = Native.component(GalleryLogic).make({
 			const raw = cover === undefined ? undefined : item.values[cover.key]
 			const first = Array.isArray(raw) ? raw[0] : raw
 			const src = typeof first === "string" && first !== "" && !model.broken.includes(item.id) ? first : undefined
-			return Pressable(h, { onPress: GalleryMessage.ActivatedRecord({ item: item.id }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, { onPress: GalleryMessage.ActivatedRecord({ item: item.id }), props: { ...pressFeedback(s.pressed) } })
 				.style({ ...s.card, ...(compact ? s.cardCompact : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", titleOf(item))
@@ -162,7 +162,7 @@ export const Gallery = Native.component(GalleryLogic).make({
 			props.create === undefined
 				? []
 				: [
-						Pressable(h, { onPress: GalleryMessage.ClickedCreate(), props: { pressedStyle: s.createPressed } })
+						Pressable(h, { onPress: GalleryMessage.ClickedCreate(), props: { ...pressFeedback(s.createPressed) } })
 							.style(s.create)
 							.prop("role", "button")
 							.prop("accessibilityLabel", props.create)

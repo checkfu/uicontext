@@ -3,7 +3,7 @@ import type * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { calloutLabels } from "../locale/en/callout.ts"
 import type { Tone } from "../variants.ts"
-import { mix, themed, themeOf } from "./Theme.ts"
+import { mix, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(calloutLabels)
 
@@ -66,7 +66,7 @@ export const Callout = <M, R = never>(h: Native.H<M>, options: CalloutOptions, c
 				options.title !== undefined && h.text.style(s.title).children(options.title),
 				typeof content === "string" ? h.text.style(s.message).children(content) : content,
 				options.href !== undefined &&
-					Link(h, { href: options.href, props: { pressedStyle: s.pressed } })
+					Link(h, { href: options.href, props: { ...pressFeedback(s.pressed) } })
 						.style(s.link)
 						.prop("role", "link")
 						.prop("accessibilityLabel", linkLabel)

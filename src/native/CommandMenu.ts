@@ -6,7 +6,7 @@ import { commandMenuLabels } from "../locale/en/commandMenu.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { CommandItem, CommandMenuEvents, CommandMenuProps } from "../CommandMenu.core.ts"
@@ -103,7 +103,7 @@ export const CommandMenu = Native.component(CommandMenuLogic).make({
 			const disabled = c.disabled !== undefined
 			const opens = hasChildren(props.commands, c.id)
 			const spoken = [label, c.hint, c.disabled].filter((part) => part !== undefined).join(". ")
-			return Pressable(h, { ...(disabled ? {} : { onPress: CommandMenuMessage.ClickedCommand({ id: c.id }) }), props: { disabled, pressedStyle: s.pressed } })
+			return Pressable(h, { ...(disabled ? {} : { onPress: CommandMenuMessage.ClickedCommand({ id: c.id }) }), props: { disabled, ...pressFeedback(s.pressed) } })
 				.key(c.id)
 				.style({ ...s.row, ...(activeId === c.id ? s.rowActive : {}), ...(disabled ? s.rowDisabled : {}) })
 				.prop("role", opens ? "menuitem" : "button")
@@ -133,7 +133,7 @@ export const CommandMenu = Native.component(CommandMenuLogic).make({
 				(context !== undefined || pages.length > 0) &&
 					h.view.style(s.crumbs).children(
 						pages.length > 0 &&
-							Pressable(h, { onPress: CommandMenuMessage.ClickedBack(), props: { pressedStyle: s.pressed, hitSlop: 4 } })
+							Pressable(h, { onPress: CommandMenuMessage.ClickedBack(), props: { ...pressFeedback(s.pressed), hitSlop: 4 } })
 								.style(s.back)
 								.prop("role", "button")
 								.prop("accessibilityLabel", t(h, "commandMenu.back"))
@@ -184,7 +184,7 @@ export const CommandMenu = Native.component(CommandMenuLogic).make({
 		})
 		if (props.trigger === undefined) return h.view.children(sheet)
 		return h.view.children(
-			Pressable(h, { onPress: CommandMenuMessage.PressedOpenShortcut(), props: { pressedStyle: s.pressed } })
+			Pressable(h, { onPress: CommandMenuMessage.PressedOpenShortcut(), props: { ...pressFeedback(s.pressed) } })
 				.style(s.trigger)
 				.prop("role", "button")
 				.prop("accessibilityLabel", props.trigger)

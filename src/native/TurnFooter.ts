@@ -6,7 +6,7 @@ import { countLabel, labels, localeRead } from "../locale/labels.ts"
 import { turnFooterLabels } from "../locale/en/turnFooter.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(turnFooterLabels)
 
@@ -101,7 +101,7 @@ export const TurnFooter = <M>(h: Native.H<M>, o: TurnFooterOptions<M>) => {
 		const body = [h.text.style(s.name).prop("numberOfLines", 1).children(middleTruncate(name, 24)), ...stat(file.additions, file.deletions)]
 		return o.openedFile === undefined
 			? h.view.key(file.path).style(s.chip).prop("accessible", true).prop("accessibilityLabel", words).children(...body)
-			: Pressable(h, { onPress: o.openedFile(file.path), props: { pressedStyle: s.pressed } }).key(file.path).style(s.chip)
+			: Pressable(h, { onPress: o.openedFile(file.path), props: { ...pressFeedback(s.pressed) } }).key(file.path).style(s.chip)
 				.prop("role", "button").prop("accessibilityLabel", t(h, "turnFooter.openPath", { path: file.path })).children(...body)
 	}
 	return h.view.style(s.root).children(

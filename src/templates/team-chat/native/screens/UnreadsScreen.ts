@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetUnreads } from "../../queries/GetUnreads.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
@@ -83,7 +83,7 @@ export const UnreadsScreen = Native.component({
 							const last = messages.at(-1)!
 							return h.view.key(conversation.id).style(s.group).prop("testID", `unread-${conversation.id}`).children(
 								h.view.style(s.head).children(
-									Pressable(h, { onPress: UnreadsScreenMessage.PressedConversation({ id: conversation.id }), props: { pressedStyle: s.pressed } })
+									Pressable(h, { onPress: UnreadsScreenMessage.PressedConversation({ id: conversation.id }), props: { ...pressFeedback(s.pressed) } })
 										.style(s.name)
 										.prop("role", "link")
 										.prop("accessibilityLabel", `${title}, ${messages.length} new`)

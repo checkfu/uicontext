@@ -4,7 +4,7 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { company } from "../../domain/Doc.ts"
 import { GetPublicPage } from "../../queries/GetPublicPage.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
@@ -84,7 +84,7 @@ export const PublicScreen = Native.component({
 			}),
 			children.length > 0 && h.view.style(s.section).children(
 				h.text.style(s.heading).prop("role", "heading").children("Pages inside"),
-				...children.map((c) => Pressable(h, { onPress: PublicMessage.PressedPage({ page: c.id }), props: { pressedStyle: s.pressed } })
+				...children.map((c) => Pressable(h, { onPress: PublicMessage.PressedPage({ page: c.id }), props: { ...pressFeedback(s.pressed) } })
 					.key(c.id).style(s.link).prop("role", "link").prop("accessibilityLabel", c.title || "Untitled").children(
 						h.text.style(s.emoji).prop("importantForAccessibility", "no").children(c.icon ?? "📄"),
 						h.text.style(s.linkTitle).prop("numberOfLines", 1).children(c.title || "Untitled"),

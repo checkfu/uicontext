@@ -6,7 +6,7 @@ import { pluginMenuLabels } from "../locale/en/pluginMenu.ts"
 import { type MenuConnector, type Plugin, type PluginCommand, pluginMenuEntries, pluginMenuPicked, pluginMenuToggled } from "../PluginMenu.core.ts"
 import { PathIcon } from "./Icon.ts"
 import { Menu } from "./Menu.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export type { MenuConnector, Plugin, PluginCommand } from "../PluginMenu.core.ts"
 
@@ -95,7 +95,7 @@ export const CommandCards = <M>(h: Native.H<M>, options: CommandCardsOptions<M>)
 	const s = styles(theme)
 	const label = options.label ?? t(h, "pluginMenu.commands")
 	const cards = options.commands.map((command) =>
-		Pressable(h, { onPress: options.onSelect(command.plugin, command.name), props: { pressedStyle: s.pressed } })
+		Pressable(h, { onPress: options.onSelect(command.plugin, command.name), props: { ...pressFeedback(s.pressed) } })
 			.key(`${command.plugin}:${command.name}`)
 			.style(options.row === true ? { ...s.card, ...s.rowCard } : s.card)
 			.prop("role", "button")

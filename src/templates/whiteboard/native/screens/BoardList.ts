@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { ListBoards } from "../../queries/ListBoards.ts"
 import { ReloadBoards } from "../../queries/ReloadBoards.ts"
@@ -48,7 +48,7 @@ export const BoardList = Native.component({
 		if (result.value.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No boards yet", hint: "Start one in the browser; it shows up here." }))
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			...result.value.map((board) =>
-				Pressable(h, { onPress: BoardListMessage.PressedBoard({ id: board.id }), props: { pressedStyle: s.rowPressed } })
+				Pressable(h, { onPress: BoardListMessage.PressedBoard({ id: board.id }), props: { ...pressFeedback(s.rowPressed) } })
 					.key(board.id)
 					.style(s.row)
 					.prop("role", "button")

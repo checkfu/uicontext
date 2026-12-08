@@ -8,7 +8,7 @@ import { Prose } from "../../../native/Prose.ts"
 import { Reactions } from "../../../native/Reactions.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { themed, themeOf } from "../../../native/Theme.ts"
+import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 
 // One message in a channel or a thread on a phone: who wrote it, when, what Scout did (its run's
 // status), the words, an approval it holds, its reactions, and a button into its thread. A long
@@ -131,7 +131,7 @@ export const MessageRow = <M, R = never>(h: Native.H<M>, message: ChannelMessage
 					),
 				typeof state === "string" && h.text.style(s.failed).prop("accessibilityLiveRegion", "polite").children(`Not sent: ${state}`),
 				replies !== undefined && replies.count > 0 && open !== undefined &&
-					Pressable(h, { onPress: open(message.id), props: { pressedStyle: s.repliesPressed } })
+					Pressable(h, { onPress: open(message.id), props: { ...pressFeedback(s.repliesPressed) } })
 						.style(s.replies)
 						.prop("role", "button")
 						.prop("accessibilityLabel", `${count} to ${message.actor.name}`)

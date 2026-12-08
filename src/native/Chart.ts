@@ -8,7 +8,7 @@ import { chartLabels } from "../locale/en/chart.ts"
 import { frameLabels } from "../locale/en/frame.ts"
 import { Button } from "./Button.ts"
 import { Drawing, Shape } from "./Icon.ts"
-import { type Theme, themed, themeOf } from "./Theme.ts"
+import { type Theme, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...chartLabels, ...frameLabels })
@@ -258,7 +258,7 @@ export const Chart = <M>(h: Native.H<M>, options: ChartOptions<M>) => {
 					h.text.style(s.keyLabel).prop("numberOfLines", 1).children(series.label),
 				]
 				if (onToggle === undefined) return h.view.key(series.id).style({ ...s.key, ...(off ? s.keyOff : {}) }).children(...inner)
-				return Pressable(h, { onPress: onToggle(series.id, !off), props: { pressedStyle: s.keyPressed } })
+				return Pressable(h, { onPress: onToggle(series.id, !off), props: { ...pressFeedback(s.keyPressed) } })
 					.key(series.id)
 					.style({ ...s.key, ...s.keyPressable, ...(off ? s.keyOff : {}) })
 					.prop("role", "switch")

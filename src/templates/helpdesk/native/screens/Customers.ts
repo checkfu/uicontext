@@ -7,7 +7,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { type Customer, statuses, type Ticket } from "../../domain/Helpdesk.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
@@ -58,7 +58,7 @@ export const Customers = Native.component({
 		const people = [...AsyncResult.getOrElse(h.queries.customers, () => [])].sort((a, b) => a.name.localeCompare(b.name))
 		if (people.length === 0) return EmptyState(h, { title: "No customers yet", hint: "People show here once they write in." })
 		const row = (c: Customer) =>
-			Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { pressedStyle: s.rowPressed } })
+			Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(c.id)
 				.style(s.row)
 				.prop("role", "button")
@@ -105,7 +105,7 @@ export const CustomerScreen = Native.component({
 		const { customer, org, tickets } = result.value
 		const ticket = (t: Ticket) => {
 			const st = statuses.find((x) => x.value === t.status)!
-			return Pressable(h, { onPress: CustomerMessage.PressedTicket({ id: t.id }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: CustomerMessage.PressedTicket({ id: t.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(t.id)
 				.style(s.ticket)
 				.prop("role", "button")

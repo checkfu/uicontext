@@ -9,7 +9,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { ToastProvider, showToast } from "../../../../native/Toast.ts"
 import { type AddressField, addressLines, addressProblems, countryName, countryOf, emptyAddress, normalizePostal } from "../../domain/Shop.ts"
@@ -137,7 +137,7 @@ export const AddressesScreen = Native.component({
 
 		const card = (a: SavedAddress) => {
 			const lines = addressLines(a.address)
-			return Pressable(h, { onPress: AddressesMessage.PressedAddress({ id: a.id }), props: { pressedStyle: s.cardPressed } })
+			return Pressable(h, { onPress: AddressesMessage.PressedAddress({ id: a.id }), props: { ...pressFeedback(s.cardPressed) } })
 				.key(a.id)
 				.style(s.card)
 				.prop("role", "button")

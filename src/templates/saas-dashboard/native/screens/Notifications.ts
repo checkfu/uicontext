@@ -8,7 +8,7 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { alpha, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { alpha, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import type { Notice } from "../../domain/Dashboard.ts"
@@ -85,7 +85,7 @@ export const Notifications = Native.component({
 		const unread = all.filter((n) => !n.read).length
 		const shown = all.filter((n) => model.filter === "all" || (model.filter === "unread" ? !n.read : n.mention === true))
 		const row = (n: Notice) =>
-			Pressable(h, { onPress: NotificationsMessage.PressedNotice({ id: n.id, href: n.href }), onLongPress: NotificationsMessage.ToggledRead({ id: n.id, read: !n.read }), props: { pressedStyle: s.rowPressed } })
+			Pressable(h, { onPress: NotificationsMessage.PressedNotice({ id: n.id, href: n.href }), onLongPress: NotificationsMessage.ToggledRead({ id: n.id, read: !n.read }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(n.id)
 				.style({ ...s.row, ...(n.read ? {} : s.unread) })
 				.prop("role", "button")

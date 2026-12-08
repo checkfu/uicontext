@@ -16,7 +16,7 @@ import { Button } from "./Button.ts"
 import { Checkbox } from "./Checkbox.ts"
 import { Icon } from "./Icon.ts"
 import { Menu } from "./Menu.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { ComposerEvents, ComposerProps } from "../Composer.core.ts"
@@ -193,7 +193,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 		const queue = props.busy === true
 
 		const suggestion = (id: string, index: number, pick: ComposerMessage, text: string, detail?: string, lead?: Native.NoTextInput<ComposerMessage>) =>
-			Pressable(h, { onPress: pick, props: { pressedStyle: s.pressed } })
+			Pressable(h, { onPress: pick, props: { ...pressFeedback(s.pressed) } })
 				.key(id)
 				.style({ ...s.suggestion, ...(index === active ? s.suggestionOn : {}) })
 				.prop("role", "button")
@@ -262,7 +262,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 								return h.view.key(file.id).style(s.photoItem).prop("accessibilityLabel", `${file.name}, ${state}`).children(
 									Image(h, { source: { uri: file.preview }, resizeMode: "cover" }).style({ ...s.photo, ...(failed ? s.photoFailed : {}) }).prop("importantForAccessibility", "no"),
 									upload._tag !== "Done" && h.text.style({ ...s.fileState, ...(failed ? s.fileStateFailed : {}) }).prop("numberOfLines", 1).children(state),
-									!sending && Pressable(h, { onPress: ComposerMessage.PressedRemoveFile({ id: file.id }), props: { pressedStyle: s.markPressed } })
+									!sending && Pressable(h, { onPress: ComposerMessage.PressedRemoveFile({ id: file.id }), props: { ...pressFeedback(s.markPressed) } })
 										.style(s.photoRemove)
 										.prop("role", "button")
 										.prop("accessibilityLabel", t(h, "composer.removeName", { name: file.name }))
@@ -334,7 +334,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 						h.view.style(s.modes).prop("role", "tablist").prop("accessibilityLabel", t(h, "composer.mode")).children(
 							...modes.map((m) => {
 								const on = model.mode === m.id
-								return Pressable(h, { ...(sending ? {} : { onPress: ComposerMessage.ChangedMode({ mode: m.id }) }), props: { disabled: sending, pressedStyle: s.pressed } })
+								return Pressable(h, { ...(sending ? {} : { onPress: ComposerMessage.ChangedMode({ mode: m.id }) }), props: { disabled: sending, ...pressFeedback(s.pressed) } })
 									.key(m.id)
 									.style({ ...s.mode, ...(on ? s.modeOn : {}) })
 									.prop("role", "tab")

@@ -4,7 +4,7 @@ import type * as Native from "@effect/ui-native/Native"
 import type { IconName } from "../icons/paths.ts"
 import { CountOverlay, countWords } from "./CountBadge.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 // TabBar: an app's main places along the bottom of a phone screen, each an icon over a short name,
 // the current one in the accent. A tab with an `href` is a link the Router follows; one without
@@ -94,7 +94,7 @@ export const TabBar = <M>(h: Native.H<M>, options: TabBarOptions<M>) => {
 				const state = { selected: current }
 				// a link the Router follows, sending `onPress` too; the current tab only sends `onPress`
 				if (item.href !== undefined && !current) {
-					return Link(h, { href: item.href, ...press, props: { pressedStyle: s.pressed } })
+					return Link(h, { href: item.href, ...press, props: { ...pressFeedback(s.pressed) } })
 						.key(item.id)
 						.style(s.tab)
 						.prop("role", "tab")
@@ -102,7 +102,7 @@ export const TabBar = <M>(h: Native.H<M>, options: TabBarOptions<M>) => {
 						.prop("accessibilityState", state)
 						.children(...content)
 				}
-				return Pressable(h, { ...press, props: { pressedStyle: s.pressed } })
+				return Pressable(h, { ...press, props: { ...pressFeedback(s.pressed) } })
 					.key(item.id)
 					.style(s.tab)
 					.prop("role", "tab")

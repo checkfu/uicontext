@@ -11,7 +11,7 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -108,7 +108,7 @@ export const InboxScreen = Native.component({
 		const row = (e: Touch) => {
 			const contact = contactOf(e)
 			const from = fromLine(e, contact)
-			return Pressable(h, { onPress: InboxMessage.PressedEmail({ id: e.id }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: InboxMessage.PressedEmail({ id: e.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.style(s.row)
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${from}. ${e.subject}. ${when(e.at)}`)
@@ -214,7 +214,7 @@ export const EmailScreen = Native.component({
 		const sender = open.direction === "in" ? contact?.name ?? "A contact" : teammateName(open.actor)
 		const recipient = open.direction === "in" ? teammateName(open.actor) : contact?.name ?? "a contact"
 		const chip = (key: string, label: string, href: string) =>
-			Pressable(h, { onPress: EmailMessage.PressedLink({ href }), props: { pressedStyle: s.chipPressed } })
+			Pressable(h, { onPress: EmailMessage.PressedLink({ href }), props: { ...pressFeedback(s.chipPressed) } })
 				.key(key)
 				.style(s.chip)
 				.prop("role", "link")

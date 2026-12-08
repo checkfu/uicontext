@@ -7,7 +7,7 @@ import { toolCallGroupLabels } from "../locale/en/toolCallGroup.ts"
 import { callWords, isOpen, live, shortTarget, type ToolCall, ToolCallGroupLogic, ToolCallGroupMessage, type ToolCallKind, toolCallSummary } from "../ToolCallGroup.core.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { Icon, type IconName } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { ToolCallGroupProps } from "../ToolCallGroup.core.ts"
 
@@ -67,7 +67,7 @@ export const ToolCallGroup = Native.component(ToolCallGroupLogic).make({
 		const failed = props.calls.filter((c) => c.status === "failed").length
 		const summary = current !== undefined ? `${callWords(current)} ${shortTarget(current)}…` : toolCallSummary(props.calls, locale, h)
 		return h.view.style(s.root).children(
-			Pressable(h, { onPress: ToolCallGroupMessage.ClickedHeader(), props: { pressedStyle: s.pressed } }).style(s.header)
+			Pressable(h, { onPress: ToolCallGroupMessage.ClickedHeader(), props: { ...pressFeedback(s.pressed) } }).style(s.header)
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${summary}${failed > 0 ? `, ${t(h, "toolCallGroup.formatnumberFailed", { formatNumber: formatNumber(failed, locale) })}` : ""}`)
 				.prop("accessibilityState", a11yState({ expanded: open }))

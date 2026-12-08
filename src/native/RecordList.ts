@@ -18,7 +18,7 @@ import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { RecordListColumn, RecordListEvents, RecordListProps } from "../RecordList.core.ts"
@@ -261,7 +261,7 @@ export const RecordList = Native.component({
 			]
 			// a chip that changes in place is its own button: the row around it still opens the record
 			return canEdit
-				? Pressable(h, { onPress: RecordListMessage.PressedChip({ item: item.id, key: property.key }), props: { pressedStyle: s.chipPressed, hitSlop: 6 } })
+				? Pressable(h, { onPress: RecordListMessage.PressedChip({ item: item.id, key: property.key }), props: { ...pressFeedback(s.chipPressed), hitSlop: 6 } })
 					.key(property.key)
 					.style(s.chip)
 					.prop("role", property.kind === "checkbox" ? "checkbox" : "button")
@@ -288,7 +288,7 @@ export const RecordList = Native.component({
 			return Pressable(h, {
 				onPress: RecordListMessage.PressedRow({ item: item.id }),
 				...(props.selectable === false ? {} : { onLongPress: RecordListMessage.LongPressedRow({ item: item.id }) }),
-				props: { pressedStyle: s.pressed },
+				props: { ...pressFeedback(s.pressed) },
 			})
 				.key(rowKey(item.id))
 				.style({
@@ -308,7 +308,7 @@ export const RecordList = Native.component({
 					entry.children !== undefined &&
 						(entry.children === 0
 							? h.view.style(s.fold)
-							: Pressable(h, { onPress: RecordListMessage.ToggledGroup({ group: foldKey(item.id) }), props: { pressedStyle: s.chipPressed } })
+							: Pressable(h, { onPress: RecordListMessage.ToggledGroup({ group: foldKey(item.id) }), props: { ...pressFeedback(s.chipPressed) } })
 								.style(s.fold)
 								.prop("role", "button")
 								.prop("hitSlop", { top: 10, bottom: 10, left: 10, right: 10 })
@@ -330,7 +330,7 @@ export const RecordList = Native.component({
 
 		const group = (entry: Extract<Entry, { _tag: "Group" }>) =>
 			h.view.key(groupKey(entry.group.value)).style({ ...s.group, ...(entry.depth === 2 ? s.subGroup : {}) }).children(
-				Pressable(h, { onPress: RecordListMessage.ToggledGroup({ group: entry.group.value }), props: { pressedStyle: s.pressed } })
+				Pressable(h, { onPress: RecordListMessage.ToggledGroup({ group: entry.group.value }), props: { ...pressFeedback(s.pressed) } })
 					.style(s.groupToggle)
 					.prop("role", "button")
 					.prop("accessibilityLabel", `${entry.group.label}, ${formatNumber(entry.group.items.length, locale)}`)
@@ -367,7 +367,7 @@ export const RecordList = Native.component({
 				onOpenChange: (open) => (open ? undefined : RecordListMessage.ClosedPicker()),
 				children: [h.view.style(s.options).prop("role", "radiogroup").prop("accessibilityLabel", property?.label).children(choices.map((o) => {
 					const on = (current ?? null) === o.value
-					return Pressable(h, { onPress: RecordListMessage.PickedValue({ value: o.value }), props: { pressedStyle: s.pressed } })
+					return Pressable(h, { onPress: RecordListMessage.PickedValue({ value: o.value }), props: { ...pressFeedback(s.pressed) } })
 						.key(o.value ?? "")
 						.style(s.option)
 						.prop("role", "radio")

@@ -6,7 +6,7 @@ import { filterItems, formatValue, sortItems } from "../../../domain/RecordQuery
 import { Checkbox } from "../../../native/Checkbox.ts"
 import { InlineDatabase } from "../../../native/InlineDatabase.ts"
 import { RecordChart } from "../../../native/RecordChart.ts"
-import { themed, themeOf } from "../../../native/Theme.ts"
+import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 import { type Collection, schemaOf, shownView, tabsOf, viewsOf } from "../domain/Doc.ts"
 import { a11yState } from "../../../native/AccessibilityState.ts"
 
@@ -140,7 +140,7 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 				}))
 			case "toggle": {
 				const open = options.open.includes(block.id)
-				return Pressable(h, { onPress: options.onToggle(block.id), props: { pressedStyle: s.pressed } })
+				return Pressable(h, { onPress: options.onToggle(block.id), props: { ...pressFeedback(s.pressed) } })
 					.style({ ...s.row, ...pad })
 					.prop("role", "button")
 					.prop("accessibilityLabel", plainText(block.content))
@@ -168,7 +168,7 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 					embed.detail !== undefined && h.text.style(s.meta).children(embed.detail),
 				)
 				return embed.kind === "page"
-					? Pressable(h, { onPress: options.onOpen(embed.id), props: { pressedStyle: s.pressed } }).prop("role", "link").prop("accessibilityLabel", embed.title).children(card)
+					? Pressable(h, { onPress: options.onOpen(embed.id), props: { ...pressFeedback(s.pressed) } }).prop("role", "link").prop("accessibilityLabel", embed.title).children(card)
 					: card
 			}
 			case "database": {

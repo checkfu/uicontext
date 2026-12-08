@@ -7,7 +7,7 @@ import { Button } from "./Button.ts"
 import { iconPaths, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { TextField } from "./TextField.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(recordLinksLabels)
 
@@ -44,7 +44,7 @@ export const RecordLinks = Native.component(RecordLinksLogic).make({
 				: h.view.prop("accessibilityLabel", t(h, "recordLinks.links")).children(
 					...links.map((link) =>
 						h.view.key(link.id).style({ ...s.row, ...(link.pending === true ? s.pending : {}) }).children(
-							Pressable(h, { onPress: RecordLinksMessage.PressedLink({ url: link.url }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: RecordLinksMessage.PressedLink({ url: link.url }), props: { ...pressFeedback(s.pressed) } })
 								.style(s.pressable)
 								.prop("role", "link")
 								.prop("accessibilityLabel", `${titleOf(link)}, ${siteOf(link.url)}`)

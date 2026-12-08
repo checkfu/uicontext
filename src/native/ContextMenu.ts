@@ -6,7 +6,7 @@ import { labels } from "../locale/labels.ts"
 import { Icon } from "./Icon.ts"
 import { menuRows } from "./Menu.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const back = labels(commandMenuLabels).t
 
@@ -80,7 +80,7 @@ export const ContextMenu = <M, R = never>(h: Native.H<M>, options: ContextMenuOp
 		onOpenChange: (open) => (open ? undefined : options.onStateChange({ ...state, open: false, submenu: null })),
 		children: [
 			submenu !== undefined &&
-				Pressable(h, { onPress: options.onStateChange({ ...state, submenu: null }), props: { pressedStyle: s.pressed } })
+				Pressable(h, { onPress: options.onStateChange({ ...state, submenu: null }), props: { ...pressFeedback(s.pressed) } })
 					.style(s.row)
 					.prop("role", "button")
 					.prop("accessibilityLabel", options.title ?? back(h, "commandMenu.back"))

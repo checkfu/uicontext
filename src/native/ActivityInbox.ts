@@ -10,7 +10,7 @@ import { activityInboxLabels } from "../locale/en/activityInbox.ts"
 import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { ActivityFilter, ActivityInboxEvents, ActivityInboxProps, ActivityItem } from "../ActivityInbox.core.ts"
@@ -94,7 +94,7 @@ export const ActivityInbox = Native.component(ActivityInboxLogic).make({
 		const filter = (f: ActivityFilter) => {
 			const on = f === props.filter
 			const n = props.items.filter((i) => i.unread && kindsOf[f].includes(i.kind)).length
-			return Pressable(h, { onPress: ActivityInboxMessage.ClickedFilter({ filter: f }), props: { pressedStyle: on ? {} : s.filterPressed } })
+			return Pressable(h, { onPress: ActivityInboxMessage.ClickedFilter({ filter: f }), props: { ...pressFeedback(on ? {} : s.filterPressed) } })
 				.key(f)
 				.style({ ...s.filter, ...(on ? s.filterOn : {}) })
 				.prop("role", "button")
@@ -112,7 +112,7 @@ export const ActivityInbox = Native.component(ActivityInboxLogic).make({
 			// "5m ago" fits beside the row; a screen reader says it in full
 			const when = relativeTime(item.at, props.now, format, "narrow")
 			return h.view.key(item.id).style({ ...s.item, ...(item.unread ? s.unread : {}) }).children(
-				Link(h, { href: item.href, onPress: ActivityInboxMessage.ClickedItem({ id: item.id }), props: { pressedStyle: s.pressed } })
+				Link(h, { href: item.href, onPress: ActivityInboxMessage.ClickedItem({ id: item.id }), props: { ...pressFeedback(s.pressed) } })
 					.style(s.open)
 					.prop("role", "link")
 					.prop("accessibilityLabel", `${item.unread ? `${t(h, "activityInbox.unread")}: ` : ""}${what}. ${item.snippet}. ${relativeTime(item.at, props.now, format)}`)

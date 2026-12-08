@@ -4,7 +4,7 @@ import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { formatNumber } from "../domain/Format.ts"
-import { type Theme, themed, themeOf, themeSource } from "./Theme.ts"
+import { type Theme, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 
 // SegmentedControl on a phone: a row of exclusive choices, the picked one raised on a panel that
 // slides to the next pick (it jumps with reduced motion). A press picks; the caller keeps `value`.
@@ -198,7 +198,7 @@ const Segments = Native.component({
 					const inert = disabled || p.readOnly || picked
 					const counted = segment.count !== undefined && segment.count > 0
 					// a disabled Pressable would replace the state with its own, so an inert one just has no press
-					return Pressable(h, inert ? {} : { onPress: SegmentsMessage.Picked({ value: segment.value }), props: { pressedStyle: s.pressed } })
+					return Pressable(h, inert ? {} : { onPress: SegmentsMessage.Picked({ value: segment.value }), props: { ...pressFeedback(s.pressed) } })
 						.key(segment.value)
 						.style({ ...s.segment, ...(p.full ? {} : s.fit), ...(p.small ? s.small : {}), ...(picked && !sliding ? s.picked : {}), ...(disabled ? s.disabled : {}) })
 						.prop("role", "radio")

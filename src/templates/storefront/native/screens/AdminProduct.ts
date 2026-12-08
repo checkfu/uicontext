@@ -17,7 +17,7 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TagInput } from "../../../../native/TagInput.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import {
 	basePrice,
@@ -209,7 +209,7 @@ export const AdminProductScreen = Native.component({
 								Image(h, { source: { uri: m.url }, resizeMode: "cover" }).style(s.photo),
 								i === 0 && h.text.style(s.cover).prop("importantForAccessibility", "no").children("Cover"),
 							),
-							Pressable(h, { onPress: ProductMessage.PressedRemoveMedia({ id: m.id }), props: { pressedStyle: s.markPressed } })
+							Pressable(h, { onPress: ProductMessage.PressedRemoveMedia({ id: m.id }), props: { ...pressFeedback(s.markPressed) } })
 								.style(s.remove)
 								.prop("role", "button")
 								.prop("accessibilityLabel", `Remove ${m.alt}`)

@@ -14,7 +14,7 @@ import { appearanceLabels } from "../locale/en/appearance.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { Icon } from "./Icon.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { type ThemeProviderProps, themed, themeFor, themeOf } from "./Theme.ts"
+import { type ThemeProviderProps, themed, themeFor, themeOf, pressFeedback } from "./Theme.ts"
 
 export { AppearanceEvents, AppearanceProps } from "../Appearance.core.ts"
 
@@ -90,7 +90,7 @@ export const Appearance = Native.component(AppearanceLogic).make({
 					...themesOf(props.themes).map((t, i) => {
 						const checked = workspace.theme === t.value
 						// a locked row has no press, rather than a disabled Pressable, which would drop `checked` from its state
-						return Pressable(h, { ...(editable ? { onPress: AppearanceMessage.PickedTheme({ theme: t.value }) } : {}), props: { pressedStyle: s.pressed } })
+						return Pressable(h, { ...(editable ? { onPress: AppearanceMessage.PickedTheme({ theme: t.value }) } : {}), props: { ...pressFeedback(s.pressed) } })
 							.key(t.value)
 							.style({ ...s.row, ...(i === 0 ? s.first : {}) })
 							.prop("role", "radio")

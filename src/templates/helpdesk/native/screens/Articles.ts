@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { agentName, type Article, sections } from "../../domain/Helpdesk.ts"
@@ -56,7 +56,7 @@ export const Articles = Native.component({
 		const all = AsyncResult.getOrElse(h.queries.articles, () => [])
 		if (all.length === 0) return EmptyState(h, { title: "No articles yet", hint: "Write one on the web." })
 		const row = (a: Article) =>
-			Pressable(h, { onPress: ArticlesMessage.PressedArticle({ id: a.id }), props: { pressedStyle: s.rowPressed } })
+			Pressable(h, { onPress: ArticlesMessage.PressedArticle({ id: a.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(a.id)
 				.style(s.row)
 				.prop("role", "button")

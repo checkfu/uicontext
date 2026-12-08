@@ -14,7 +14,7 @@ import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TagInput } from "../../../../native/TagInput.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { knownTags, macroVariables, me, Priority, priorityLabel, Status, statusLabel, statuses } from "../../domain/Helpdesk.ts"
@@ -226,7 +226,7 @@ export const SettingsScreen = Native.component({
 							children: settings.macros.length === 0
 								? h.text.style(s.empty).children("No macros yet. Add the replies you write most.")
 								: h.view.children(settings.macros.map((m, i) =>
-									Pressable(h, { onPress: SettingsMessage.OpenedMacro({ id: m.id }), props: { pressedStyle: s.pressed } })
+									Pressable(h, { onPress: SettingsMessage.OpenedMacro({ id: m.id }), props: { ...pressFeedback(s.pressed) } })
 										.key(m.id)
 										.style({ ...s.macro, ...(i === 0 ? s.first : {}) })
 										.prop("role", "button")

@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { PathIcon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 // Checkbox on a phone: a box with a tick, or a dash while some of what it stands for is ticked,
@@ -75,7 +75,7 @@ export const Checkbox = <M>(h: Native.H<M>, options: CheckboxOptions<M>) => {
 		.style({ ...s.box, ...(on ? s.on : options.invalid === true ? s.invalid : {}) })
 		.children(on && PathIcon(h, mixed ? DASH : TICK, { size: 14, viewBox: 12, strokeWidth: 1.75, color: theme.color.accentFg }))
 	// a disabled Pressable would replace the state with its own, so an inert box just has no press
-	const row = Pressable(h, inert ? {} : { onPress: options.onToggle(mixed ? true : !options.checked), props: { pressedStyle: s.pressed } })
+	const row = Pressable(h, inert ? {} : { onPress: options.onToggle(mixed ? true : !options.checked), props: { ...pressFeedback(s.pressed) } })
 		.style({ ...(options.label === undefined ? s.alone : s.row), ...(disabled ? s.disabled : {}) })
 		.prop("role", "checkbox")
 		.prop("accessibilityLabel", name === undefined || options.required !== true ? name : `${name}, required`)

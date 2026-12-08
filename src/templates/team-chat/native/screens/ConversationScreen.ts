@@ -21,7 +21,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { Channel } from "../../../../native/Channel.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { typingIn, agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ScheduledTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
@@ -461,7 +461,7 @@ export const ConversationScreen = Native.component({
 			model.scheduleError !== null
 				? h.text.style({ ...s.error, flex: 1 }).prop("role", "alert").children(model.scheduleError)
 				: h.text.style(s.note).prop("role", "status").children(model.note ?? `${queued} scheduled to send here`),
-			queued > 0 && Pressable(h, { onPress: ConversationScreenMessage.PressedScheduled(), props: { pressedStyle: s.pressed } })
+			queued > 0 && Pressable(h, { onPress: ConversationScreenMessage.PressedScheduled(), props: { ...pressFeedback(s.pressed) } })
 				.prop("role", "link").prop("testID", "open-scheduled").children(h.text.style(s.link).children("View")),
 		)
 		const composer = (label: string) => {
@@ -587,7 +587,7 @@ export const ConversationScreen = Native.component({
 			|| (loaded.kind !== "public" && loaded.kind !== "private") ? undefined : loaded
 		const tool = channel === undefined || model.tab === "messages" ? null : model.tab
 		const head = channel !== undefined && h.view.children(
-			Pressable(h, { onPress: ConversationScreenMessage.PressedDetails(), props: { pressedStyle: s.pressed } })
+			Pressable(h, { onPress: ConversationScreenMessage.PressedDetails(), props: { ...pressFeedback(s.pressed) } })
 				.prop("role", "button").prop("testID", "channel-details").prop("aria-label", `${conversationTitle(channel)} details, ${channel.memberCount} members`)
 				.style(s.detailsRow)
 				.children(

@@ -6,7 +6,7 @@ import { labels } from "../../locale/labels.ts"
 import { toolbarLabels } from "../../locale/en/toolbar.ts"
 import { PathIcon } from "../Icon.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
-import { themed, themeOf } from "../Theme.ts"
+import { themed, themeOf, pressFeedback } from "../Theme.ts"
 import { a11yState } from "../AccessibilityState.ts"
 
 const { t } = labels(toolbarLabels)
@@ -58,7 +58,7 @@ export const Toolbar = <M>(h: Native.H<M>, options: ToolbarOptions<M>) => {
 		.children(
 			...tools.map((tool) => {
 				const on = tool.tool === options.tool
-				return Pressable(h, { onPress: options.onToolChange(tool.tool), props: { pressedStyle: on ? s.on : s.pressed } })
+				return Pressable(h, { onPress: options.onToolChange(tool.tool), props: { ...pressFeedback(on ? s.on : s.pressed) } })
 					.key(tool.tool)
 					.style({ ...s.tool, ...(on ? s.on : {}) })
 					.prop("role", "button")

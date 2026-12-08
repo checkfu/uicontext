@@ -36,7 +36,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { Sheet } from "./Sheet.ts"
 import { Switch } from "./Switch.ts"
 import { TextField } from "./TextField.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { ViewToolbarEvents, ViewToolbarProps } from "../ViewToolbar.core.ts"
@@ -280,7 +280,7 @@ export const ViewToolbar = Native.component({
 		const hscroll = (label: string) => h.scroll.horizontal().style(s.row).contentContainerStyle(s.rowContent).keyboardShouldPersistTaps("handled").prop("role", "toolbar").prop("accessibilityLabel", label)
 
 		const option = (key: string, label: string, checked: boolean, onPress: typeof ViewToolbarMessage.Type) =>
-			Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
+			Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
 				.key(key)
 				.style(s.option)
 				.prop("role", "radio")

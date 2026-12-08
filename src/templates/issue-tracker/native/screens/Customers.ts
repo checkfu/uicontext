@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Combobox } from "../../../../native/Picker.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { customerSummary, demandFor, emptyCustomers, requestProblem, requestsOn, tierLabel } from "../../domain/Customers.ts"
 import { emptyWorkspace, personName } from "../../domain/Workspace.ts"
@@ -172,7 +172,7 @@ const CustomersScreenNoDeps = Native.component({
 			empty: () => EmptyState(h, { title: "No customers yet", hint: "Customers come from your backend; requests tie them to issues." }),
 			ready: () => h.scroll.style(s.scroll).contentContainerStyle(s.content).children(h.view.style(s.list).children(...customers.map((c, i) => {
 				const summary = customerSummary(c.id, data, issues, states)
-				return Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { pressedStyle: s.pressed } })
+				return Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.pressed) } })
 					.key(c.id).style(i === 0 ? { ...s.row, ...s.first } : s.row).prop("role", "link").prop("testID", `customer-row-${c.id}`)
 					.prop("accessibilityLabel", `${c.name}, ${tierLabel[c.tier]}, ${usd(c.revenue)} a year, ${requestsWord(summary.requests.length)}, ${summary.open} open`)
 					.children(
@@ -226,7 +226,7 @@ const CustomerScreenNoDeps = Native.component({
 						? h.text.style(s.empty).children("They haven't asked for anything yet.")
 						: h.view.style(s.list).children(...summary.requests.map((r, i) => {
 							const issue = issues.find((x) => x.id === r.issue)
-							return Pressable(h, { onPress: CustomersMessage.PressedIssue({ id: r.issue }), props: { pressedStyle: s.pressed } })
+							return Pressable(h, { onPress: CustomersMessage.PressedIssue({ id: r.issue }), props: { ...pressFeedback(s.pressed) } })
 								.key(r.id).style(i === 0 ? { ...s.row, ...s.first } : s.row).prop("role", "link").prop("testID", `customer-request-${r.id}`)
 								.children(
 									h.text.style(s.name).prop("numberOfLines", 1).children(`${r.issue} ${issue?.title ?? ""}`),

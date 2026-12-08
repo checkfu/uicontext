@@ -11,7 +11,7 @@ import { SettingList } from "../../../../native/SettingList.ts"
 import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { localDay } from "../../components/format.ts"
@@ -225,7 +225,7 @@ export const SettingsScreen = Native.component({
 						children: h.view.children(
 							settings.filters.length === 0 && h.text.key("none").style(s.empty).children("No filters. Add one to label, star or file mail as it arrives."),
 							...settings.filters.map((f, i) =>
-								Pressable(h, { onPress: SettingsMessage.PressedFilter({ id: f.id }), props: { pressedStyle: s.filterPressed } })
+								Pressable(h, { onPress: SettingsMessage.PressedFilter({ id: f.id }), props: { ...pressFeedback(s.filterPressed) } })
 									.key(f.id)
 									.style({ ...s.filter, ...(i === 0 ? s.filterFirst : {}) })
 									.prop("role", "button")

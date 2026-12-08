@@ -7,7 +7,7 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { type Theme, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { money } from "../../components/format.ts"
 import { atRisk, type Customer, statusLabel } from "../../domain/Dashboard.ts"
@@ -74,7 +74,7 @@ export const Customers = Native.component({
 		const s = styles(theme)
 		const result = h.queries.customers
 		const row = (c: Customer) =>
-			Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { pressedStyle: s.rowPressed } })
+			Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(c.id)
 				.style(s.row)
 				.prop("role", "button")

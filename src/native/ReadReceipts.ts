@@ -7,7 +7,7 @@ import { countLabels } from "../locale/en/count.ts"
 import { readReceiptsLabels } from "../locale/en/readReceipts.ts"
 import { Avatar } from "./Avatar.ts"
 import { PathIcon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 /** Where one of your messages has got to. */
 export type DeliveryStatus = "sending" | "sent" | "delivered" | "read" | "failed"
@@ -72,7 +72,7 @@ export const Receipt = <M>(h: Native.H<M>, options: ReceiptOptions<M>) => {
 			h.text.style({ ...s.words, ...(status === "read" ? s.read : status === "failed" ? s.failed : {}) }).children(words),
 			status === "failed" &&
 				options.onRetry !== undefined &&
-				Pressable(h, { onPress: options.onRetry, props: { pressedStyle: s.pressed, hitSlop: 8 } })
+				Pressable(h, { onPress: options.onRetry, props: { ...pressFeedback(s.pressed), hitSlop: 8 } })
 					.style(s.retry)
 					.prop("role", "button")
 					.prop("accessibilityLabel", t(h, "readReceipts.retry"))

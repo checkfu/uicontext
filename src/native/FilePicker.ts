@@ -7,7 +7,7 @@ import { labels, localeRead } from "../locale/labels.ts"
 import { filePickerLabels } from "../locale/en/filePicker.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { FilePickerEvents, FilePickerProps, filePickerLayer, PickFiles, sampleFilePicker, type PickedFile } from "../FilePicker.core.ts"
 
@@ -113,7 +113,7 @@ export const PickedFiles = <M>(h: Native.H<M>, options: PickedFilesOptions<M>) =
 	const others = options.files.filter((file) => !isImage(file))
 	const remove = (file: PickedFile, style: object, mark: Native.ViewElement<M, never, Native.ViewEvents, string> | null) =>
 		options.onRemove === undefined ? null
-			: Pressable(h, { onPress: options.onRemove(file.id), props: { pressedStyle: mark === null ? s.pressed : s.pressedMark } })
+			: Pressable(h, { onPress: options.onRemove(file.id), props: { ...pressFeedback(mark === null ? s.pressed : s.pressedMark) } })
 				.style(style)
 				.prop("role", "button")
 				.prop("accessibilityLabel", t(h, "filePicker.removeName", { name: file.name }))

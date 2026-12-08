@@ -14,7 +14,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { inStatus, kindLabels, matchesProduct, productStatuses, statusChanged, statusLabel, statusUndoId } from "../../domain/Products.ts"
 import { count, money, stockOf } from "../../domain/Shop.ts"
@@ -138,7 +138,7 @@ export const AdminProductsScreen = Native.component({
 			const left = p.status === "active" && stock === 0 ? "Sold out" : `${count(stock, "unit", "units", locale)} in stock`
 			const price = Math.min(...p.variants.map((v) => v.price))
 			const on = model.selected.includes(p.id)
-			return Pressable(h, { onPress: ProductsMessage.PressedProduct({ id: p.id }), onLongPress: ProductsMessage.LongPressedProduct({ id: p.id }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: ProductsMessage.PressedProduct({ id: p.id }), onLongPress: ProductsMessage.LongPressedProduct({ id: p.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(p.id)
 				.style(on ? { ...s.row, ...s.rowSelected } : s.row)
 				.prop("role", selecting ? "checkbox" : "button")

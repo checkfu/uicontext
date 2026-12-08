@@ -230,3 +230,13 @@ export const ThemeProvider = <M, R = never>(h: Native.H<M>, options: {
 		props: options.props ?? {},
 		view: options.view,
 	}) as View.Content<M, R>
+
+/**
+ * How a pressable piece answers a press: its pressed style, and the ripple Android draws. The kit
+ * draws the ripple only on Android, so it goes on every platform:
+ * `Pressable(h, { onPress, props: { ...pressFeedback(s.pressed), hitSlop: 8 } })`.
+ */
+export const pressFeedback = (pressedStyle?: Native.ViewStyle) => ({
+	pressedStyle,
+	android_ripple: { color: "rgba(128,128,128,0.24)" },
+})

@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import type { View } from "effect/ui"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 // ToggleGroup on a phone: a row of buttons that stay pressed and share one value, such as Bold,
 // Italic and Underline. With `multiple` any number can be on; without it, at most one, and pressing
@@ -93,7 +93,7 @@ export const ToggleGroup = <M>(h: Native.H<M>, options: ToggleGroupOptions<M>) =
 				const disabled = options.disabled === true || item.disabled === true
 				const iconOnly = options.iconOnly === true && item.icon !== undefined
 				// a disabled Pressable would replace the state with its own, so a disabled item just has no press
-				return Pressable(h, disabled ? {} : { onPress: options.onChange(toggled(options.value, item.value, options.multiple === true)), props: { pressedStyle: s.pressed } })
+				return Pressable(h, disabled ? {} : { onPress: options.onChange(toggled(options.value, item.value, options.multiple === true)), props: { ...pressFeedback(s.pressed) } })
 					.key(item.value)
 					.style({ ...s.item, ...(iconOnly ? s.iconOnly : {}), ...(on ? s.on : {}), ...(disabled ? s.disabled : {}) })
 					.prop("role", "button")

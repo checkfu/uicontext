@@ -12,7 +12,7 @@ import { a11yState } from "./AccessibilityState.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { daysOf, periodDays, periodTitle, TimeGridView } from "../schedule/Period.ts"
 
@@ -196,7 +196,7 @@ export const TimeGrid = <M>(h: Native.H<M>, options: TimeGridOptions<M>) => {
 		h.text.style({ ...s.allDayLabel, width: gutter }).prop("importantForAccessibility", "no").children(t(h, "timeGrid.allDay")),
 		h.view.style({ ...s.bars, height: lanes * BAR }).children(
 			...bars.map((bar) =>
-				Pressable(h, options.onOpen === undefined ? {} : { onPress: options.onOpen(bar.occurrence.id), props: { pressedStyle: s.eventPressed } })
+				Pressable(h, options.onOpen === undefined ? {} : { onPress: options.onOpen(bar.occurrence.id), props: { ...pressFeedback(s.eventPressed) } })
 					.key(`bar:${bar.occurrence.id}`)
 					.style({
 						...s.bar,
@@ -233,7 +233,7 @@ export const TimeGrid = <M>(h: Native.H<M>, options: TimeGridOptions<M>) => {
 			...(canCreate
 				? hours.map((hour) => {
 					const start = instantAt(day, hour * 60, zone)
-					return Pressable(h, { onPress: options.onCreate!(start, instantAt(day, hour * 60 + length, zone), false), props: { pressedStyle: s.slotPressed } })
+					return Pressable(h, { onPress: options.onCreate!(start, instantAt(day, hour * 60 + length, zone), false), props: { ...pressFeedback(s.slotPressed) } })
 						.key(`s${hour}`)
 						.style({ ...s.slot, top: hour * HOUR })
 						.prop("role", "button")
@@ -246,7 +246,7 @@ export const TimeGrid = <M>(h: Native.H<M>, options: TimeGridOptions<M>) => {
 				const height = Math.max(18, ((p.bottom - p.top) / 60) * HOUR - 2)
 				const time = `${timeIn.format(millis(o.start))} – ${timeIn.format(Math.max(millis(o.start), millis(o.end)))}`
 				const selected = options.selected === o.id
-				return Pressable(h, options.onOpen === undefined ? {} : { onPress: options.onOpen(o.id), props: { pressedStyle: s.eventPressed } })
+				return Pressable(h, options.onOpen === undefined ? {} : { onPress: options.onOpen(o.id), props: { ...pressFeedback(s.eventPressed) } })
 					.key(`e:${o.id}`)
 					.style({
 						...s.event,

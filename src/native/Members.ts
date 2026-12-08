@@ -30,7 +30,7 @@ import { EmptyState } from "./EmptyState.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { Skeleton, SkeletonGroup } from "./Skeleton.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { Member, MemberRole, MembersEvents, MembersProps, PendingInvitation } from "../Members.core.ts"
@@ -170,7 +170,7 @@ export const Members = Native.component(MembersLogic, {
 						suspended && h.text.style(s.tag).children(t(h, "members.suspended")),
 						busy && h.text.style(s.tag).prop("accessibilityLiveRegion", "polite").children(t(h, "members.saving")),
 						canEdit
-							? Pressable(h, { ...(busy ? {} : { onPress: NativeMessage.OpenedRoles({ for: p.id }) }), props: { disabled: busy, pressedStyle: s.pressed } })
+							? Pressable(h, { ...(busy ? {} : { onPress: NativeMessage.OpenedRoles({ for: p.id }) }), props: { disabled: busy, ...pressFeedback(s.pressed) } })
 									.style(s.rolePick)
 									.prop("role", "button")
 									.prop("accessibilityLabel", `${t(h, "members.nameSRole", { name: p.name })}: ${roleLabel(props, p.role)}`)
@@ -311,7 +311,7 @@ export const Members = Native.component(MembersLogic, {
 						.on("input", ({ value }) => MembersCoreMessage.UpdatedEmail({ email: value }))
 						.on("submit", () => MembersCoreMessage.SubmittedInvite()),
 					props.invite.roles.length > 1 &&
-						Pressable(h, { onPress: NativeMessage.OpenedRoles({ for: "invite" }), props: { pressedStyle: s.pressed } })
+						Pressable(h, { onPress: NativeMessage.OpenedRoles({ for: "invite" }), props: { ...pressFeedback(s.pressed) } })
 							.style(s.rolePick)
 							.prop("role", "button")
 							.prop("accessibilityLabel", `${t(h, "members.role")}: ${roleLabel(props, inviteRole)}`)
@@ -352,7 +352,7 @@ export const Members = Native.component(MembersLogic, {
 					const checked = r.value === current
 					return Pressable(h, {
 						onPress: forPerson === undefined ? MembersCoreMessage.PickedInviteRole({ role: r.value }) : MembersCoreMessage.PickedRole({ person: forPerson.id, role: r.value }),
-						props: { pressedStyle: s.pressed },
+						props: { ...pressFeedback(s.pressed) },
 					})
 						.key(r.value)
 						.style(s.option)

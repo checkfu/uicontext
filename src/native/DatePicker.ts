@@ -24,7 +24,7 @@ import { segmentFieldLabels } from "../locale/en/segmentField.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf, themeSource } from "./Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 
 const { t } = labels({ ...datePickerLabels, ...segmentFieldLabels })
 
@@ -178,7 +178,7 @@ export const DatePicker = Native.component({
 			const picked = d === props.value
 			const off = dateProblem(d, rulesOf(props), props.locale) !== null
 			const today = d === props.today
-			return Pressable(h, off || locked ? {} : { onPress: DatePickerMessage.PickedDay({ day: d }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, off || locked ? {} : { onPress: DatePickerMessage.PickedDay({ day: d }), props: { ...pressFeedback(s.pressed) } })
 				.key(d)
 				.style({ ...s.day, ...(today ? s.today : {}), ...(picked ? s.picked : {}) })
 				.prop("role", "button")
@@ -187,7 +187,7 @@ export const DatePicker = Native.component({
 				.children(h.text.style({ ...s.dayText, ...(picked ? s.dayPicked : off ? s.dayOff : {}) }).children(String(partsOf(d)!.day)))
 		}
 		const step = (by: number, can: boolean) =>
-			Pressable(h, can ? { onPress: DatePickerMessage.MovedMonth({ by }), props: { pressedStyle: s.pressed } } : {})
+			Pressable(h, can ? { onPress: DatePickerMessage.MovedMonth({ by }), props: { ...pressFeedback(s.pressed) } } : {})
 				.style({ ...s.step, ...(can ? {} : s.off) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", t(h, by < 0 ? "datePicker.previousMonth" : "datePicker.nextMonth"))
@@ -211,7 +211,7 @@ export const DatePicker = Native.component({
 				props.clearable !== false &&
 					props.value !== null &&
 					!locked &&
-					Pressable(h, { onPress: DatePickerMessage.Cleared(), props: { pressedStyle: s.pressed } })
+					Pressable(h, { onPress: DatePickerMessage.Cleared(), props: { ...pressFeedback(s.pressed) } })
 						.style(s.clear)
 						.prop("role", "button")
 						.prop("accessibilityLabel", t(h, "segmentField.clearLabel", { label: props.label.toLowerCase() }))

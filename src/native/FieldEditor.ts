@@ -29,7 +29,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { Sheet } from "./Sheet.ts"
 import { Switch } from "./Switch.ts"
 import { TextField } from "./TextField.ts"
-import { type Theme, themed, themeOf } from "./Theme.ts"
+import { type Theme, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { FieldEditorEvents, FieldEditorMessage, FieldEditorProps, FieldTarget } from "../FieldEditor.core.ts"
 
@@ -157,7 +157,7 @@ export const FieldEditor = Native.component(FieldEditorLogic).make({
 			const chevron = (up: boolean) => h.view.style(up ? s.up : {}).children(Icon(h, "chevronDown", 16))
 			return h.view.key(`choice:${index}`).style(s.section).children(
 				h.view.style(s.choice).children(
-					Pressable(h, { onPress: FieldEditorMessage.ToggledTonePicker({ index, open: !open }), props: { pressedStyle: s.pressed } })
+					Pressable(h, { onPress: FieldEditorMessage.ToggledTonePicker({ index, open: !open }), props: { ...pressFeedback(s.pressed) } })
 						.style(s.swatchButton)
 						.prop("role", "button")
 						.prop("accessibilityLabel", t(h, "fieldEditor.colorOfNameValue", { name, value: toneNames[tone] }))
@@ -181,7 +181,7 @@ export const FieldEditor = Native.component(FieldEditorLogic).make({
 				open &&
 					h.view.style(s.swatches).prop("role", "radiogroup").prop("accessibilityLabel", t(h, "fieldEditor.colorOfName", { name })).children(
 						optionTones.map((each) =>
-							Pressable(h, { onPress: FieldEditorMessage.PickedChoiceTone({ index, tone: each }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: FieldEditorMessage.PickedChoiceTone({ index, tone: each }), props: { ...pressFeedback(s.pressed) } })
 								.key(each)
 								.style(s.swatchButton)
 								.prop("role", "radio")

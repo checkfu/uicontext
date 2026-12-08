@@ -4,7 +4,7 @@ import type { Item, Property } from "../../../../domain/Record.ts"
 import { optionOf } from "../../../../domain/RecordQuery.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
-import { themed, themeOf } from "../../../../native/Theme.ts"
+import { themed, themeOf, pressFeedback } from "../../../../native/Theme.ts"
 import { people } from "../../domain/Workspace.ts"
 
 // An issue as a row, the same on every list a phone shows: its status ring, key, title, priority and
@@ -39,7 +39,7 @@ export const IssueRow = <M>(h: Native.H<M>, { issue, fields, onPress }: { readon
 	const statusGlyph = status === undefined ? undefined : optionOf(status, String(issue.values["status"] ?? ""))?.glyph
 	const priorityGlyph = priority === undefined ? undefined : optionOf(priority, String(issue.values["priority"] ?? ""))?.glyph
 	const assignee = people.find((p) => p.id === issue.values["assignee"])
-	return Pressable(h, { onPress, props: { pressedStyle: s.rowPressed } })
+	return Pressable(h, { onPress, props: { ...pressFeedback(s.rowPressed) } })
 		.style(s.row)
 		.prop("role", "button")
 		.prop("accessibilityLabel", spoken(issue, fields))

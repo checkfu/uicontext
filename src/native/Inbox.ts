@@ -16,7 +16,7 @@ import { labels, localeRead } from "../locale/labels.ts"
 import { inboxLabels } from "../locale/en/inbox.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(inboxLabels)
@@ -82,7 +82,7 @@ export const Inbox = Native.component(InboxLogic).make({
 				.key(item.id)
 				.style(s.item)
 				.children(
-					Pressable(h, { onPress: InboxCoreMessage.ClickedOpen({ item: item.id }), props: { pressedStyle: s.rowPressed } })
+					Pressable(h, { onPress: InboxCoreMessage.ClickedOpen({ item: item.id }), props: { ...pressFeedback(s.rowPressed) } })
 						.style({ ...s.row, ...(props.current === item.id ? s.rowCurrent : {}) })
 						.prop("role", "button")
 						.prop("accessibilityLabel", item.read ? said : t(h, "inbox.recordUnread", { record: said }))
@@ -146,7 +146,7 @@ export const Inbox = Native.component(InboxLogic).make({
 					...VIEWS.map(([view, key]) => {
 						const on = model.view === view
 						const label = t(h, key)
-						return Pressable(h, { onPress: InboxCoreMessage.PickedView({ view }), props: { pressedStyle: s.tabPressed } })
+						return Pressable(h, { onPress: InboxCoreMessage.PickedView({ view }), props: { ...pressFeedback(s.tabPressed) } })
 							.key(view)
 							.style({ ...s.tab, ...(on ? s.tabOn : {}) })
 							.prop("role", "tab")

@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { formatNumber } from "../domain/Format.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 // Tabs on a phone: a row of tabs over their panels, the current one a lifted chip on a quiet well, or
 // marked by a bar under it along a rule. The row scrolls sideways when the tabs outgrow the screen.
@@ -110,7 +110,7 @@ export const Tabs = <M, V extends string, R = never>(h: Native.H<M>, options: Ta
 		const disabled = item.disabled === true
 		const counted = item.count !== undefined && item.count > 0
 		// a disabled Pressable would replace the state with its own, so an inert tab just has no press
-		return Pressable(h, disabled || current ? {} : { onPress: options.onChange(item.value), props: { pressedStyle: under ? s.underPressed : s.pressed } })
+		return Pressable(h, disabled || current ? {} : { onPress: options.onChange(item.value), props: { ...pressFeedback(under ? s.underPressed : s.pressed) } })
 			.key(item.value)
 			.style({
 				...s.tab,

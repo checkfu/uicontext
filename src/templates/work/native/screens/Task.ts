@@ -23,7 +23,7 @@ import { WorkRail, type WorkRailCard } from "../../../../native/WorkRail.ts"
 import { deliverableDetail } from "../../../../native/Deliverable.ts"
 import { deliverableKind } from "../../../../domain/Deliverable.ts"
 import { localeSource } from "../../../../locale/key.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { agentName, type App, type Entry, type TaskDetail } from "../../domain/Work.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
@@ -295,7 +295,7 @@ export const TaskScreen = Native.component({
 		const now = detail.progress.find((p) => p.status === "in-progress") ?? detail.progress.findLast((p) => p.status === "done")
 		const files = detail.deliverables.length
 		const stripMeta = [detail.progress.length > 0 ? `${done} of ${detail.progress.length}` : undefined, files > 0 ? (files === 1 ? "1 file" : `${files} files`) : undefined].filter((x) => x !== undefined).join(" · ")
-		const strip = !beside && Pressable(h, { onPress: TaskMessage.OpenedRail({ open: true }), props: { pressedStyle: s.stripPressed } })
+		const strip = !beside && Pressable(h, { onPress: TaskMessage.OpenedRail({ open: true }), props: { ...pressFeedback(s.stripPressed) } })
 			.style(s.strip)
 			.prop("role", "button")
 			.prop("accessibilityLabel", ["Progress", now?.label, stripMeta].filter((x) => x !== undefined && x !== "").join(", "))

@@ -11,7 +11,7 @@ import { timePickerLabels } from "../locale/en/timePicker.ts"
 import { problemOf, slotsOf, TimePickerEvents, TimePickerProps } from "../TimePicker.core.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf, themeSource } from "./Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...timePickerLabels, ...segmentFieldLabels })
@@ -119,7 +119,7 @@ export const TimePicker = Native.component({
 		const picked = slots.findIndex((slot) => slot.value === props.value)
 		const row = ({ value, label }: (typeof slots)[number]) => {
 			const on = value === props.value
-			return Pressable(h, locked ? {} : { onPress: TimePickerMessage.Picked({ value }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, locked ? {} : { onPress: TimePickerMessage.Picked({ value }), props: { ...pressFeedback(s.pressed) } })
 				.key(value)
 				.style({ ...s.row, ...(on ? s.rowPicked : {}) })
 				.prop("role", "button")
@@ -145,7 +145,7 @@ export const TimePicker = Native.component({
 				props.value !== null &&
 					props.required !== true &&
 					!locked &&
-					Pressable(h, { onPress: TimePickerMessage.Cleared(), props: { pressedStyle: s.pressed } })
+					Pressable(h, { onPress: TimePickerMessage.Cleared(), props: { ...pressFeedback(s.pressed) } })
 						.style(s.clear)
 						.prop("role", "button")
 						.prop("accessibilityLabel", t(h, "segmentField.clearLabel", { label: props.label.toLowerCase() }))

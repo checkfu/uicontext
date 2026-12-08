@@ -7,7 +7,7 @@ import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Icon, PathIcon } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { GetFile } from "../../queries/GetFile.ts"
 import { DesignRoute } from "../../routes.ts"
 import { SavePageList } from "../commands.ts"
@@ -89,7 +89,7 @@ export const PagesSheet = Native.component({
 		const s = styles(theme)
 		const pages = listOf(model.edited, AsyncResult.getOrElse(h.queries.file, () => undefined))
 		const move = (id: string, name: string, by: number, disabled: boolean) =>
-			Pressable(h, { onPress: PagesMessage.Moved({ id, by }), props: { disabled, pressedStyle: s.pressed } })
+			Pressable(h, { onPress: PagesMessage.Moved({ id, by }), props: { disabled, ...pressFeedback(s.pressed) } })
 				.key(by < 0 ? "up" : "down")
 				.style({ ...s.button, opacity: disabled ? 0.35 : 1 })
 				.prop("role", "button")
@@ -113,7 +113,7 @@ export const PagesSheet = Native.component({
 					.on("blur", PagesMessage.FinishedRename())
 				: h.text.key("name").style(s.name).prop("numberOfLines", 1).children(page.name)
 			const current = page.id === h.props.current
-			return Pressable(h, { onPress: PagesMessage.Picked({ id: page.id }), onLongPress: PagesMessage.StartedRename({ id: page.id }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, { onPress: PagesMessage.Picked({ id: page.id }), onLongPress: PagesMessage.StartedRename({ id: page.id }), props: { ...pressFeedback(s.pressed) } })
 				.key(page.id)
 				.style({ ...s.row, ...(current ? s.current : {}) })
 				.prop("role", "button")

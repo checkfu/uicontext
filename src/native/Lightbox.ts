@@ -11,7 +11,7 @@ import { labels, localeRead } from "../locale/labels.ts"
 import { lightboxLabels } from "../locale/en/lightbox.ts"
 import { sheetLabels } from "../locale/en/sheet.ts"
 import { Icon, PathIcon } from "./Icon.ts"
-import { alpha, type Theme, themed, themeFor, themeOf } from "./Theme.ts"
+import { alpha, type Theme, themed, themeFor, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...lightboxLabels, ...sheetLabels })
@@ -92,7 +92,7 @@ export const Lightbox = Native.component(LightboxLogic, {
 			y: stage.height === 0 ? 0.5 : Math.min(1, Math.max(0, (y - stage.y) / stage.height)),
 		})
 		const tool = (label: string, onPress: LightboxCoreMessage, icon: "zoomIn" | "zoomOut" | "close", pressed?: boolean) =>
-			Pressable(h, { onPress, props: { pressedStyle: s.toolPressed, hitSlop: 4 } })
+			Pressable(h, { onPress, props: { ...pressFeedback(s.toolPressed), hitSlop: 4 } })
 				.style(s.tool)
 				.prop("role", "button")
 				.prop("accessibilityLabel", label)
@@ -106,7 +106,7 @@ export const Lightbox = Native.component(LightboxLogic, {
 		const thumb = (i: number) => {
 			const it = items[i]
 			if (it === undefined) return h.view.key(`:pad-${i}`).style(s.cell)
-			return Pressable(h, { onPress: LightboxCoreMessage.OpenedAt({ index: i }), props: { pressedStyle: s.thumbPressed } })
+			return Pressable(h, { onPress: LightboxCoreMessage.OpenedAt({ index: i }), props: { ...pressFeedback(s.thumbPressed) } })
 				.key(it.id)
 				.style({ ...s.cell, ...s.thumb })
 				.prop("role", "button")

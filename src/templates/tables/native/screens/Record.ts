@@ -8,7 +8,7 @@ import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { noun, TableName } from "../../domain/Base.ts"
 import { GetRecord } from "../../queries/GetRecord.ts"
@@ -109,7 +109,7 @@ export const RecordScreen = Native.component({
 							? h.text.style(s.empty).children(companies ? "No contacts linked yet." : "Not linked to a company yet.")
 							: h.view.style(s.links).children(links.map((r, i) => {
 								const meta = String((companies ? r.values["role"] : r.values["industry"]) ?? "")
-								return Pressable(h, { onPress: RecordMessage.PressedLink({ id: r.id }), props: { pressedStyle: s.pressed } })
+								return Pressable(h, { onPress: RecordMessage.PressedLink({ id: r.id }), props: { ...pressFeedback(s.pressed) } })
 									.key(r.id)
 									.style({ ...s.link, ...(i === 0 ? s.first : {}) })
 									.prop("role", "link")

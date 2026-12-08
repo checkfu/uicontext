@@ -12,7 +12,7 @@ import { mentionMatches, mentionQuery, mentionsIn } from "../Mention.ts"
 import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
 import { Reactions } from "./Reactions.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { CommentsEvents, CommentsProps } from "../Comments.core.ts"
@@ -233,7 +233,7 @@ export const Comments = Native.component(CommentsLogic).make({
 				matches.length > 0 &&
 					h.view.style(s.mentions).prop("accessibilityLabel", t(h, "comments.mention")).children(
 						...matches.map((a, i) =>
-							Pressable(h, { onPress: CommentsMessage.PickedMention({ box, actor: a.id }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: CommentsMessage.PickedMention({ box, actor: a.id }), props: { ...pressFeedback(s.pressed) } })
 								.key(a.id)
 								.style({ ...s.mentionOption, ...(i === model.mention?.index ? s.mentionOn : {}) })
 								.prop("role", "button")

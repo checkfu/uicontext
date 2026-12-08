@@ -7,7 +7,7 @@ import { reviewSummaryLabels } from "../locale/en/reviewSummary.ts"
 import { iconPaths, PathIcon } from "./Icon.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { Button } from "./Button.ts"
-import { themed, themeOf, type Theme } from "./Theme.ts"
+import { themed, themeOf, type Theme, pressFeedback } from "./Theme.ts"
 
 // ReviewSummary on a phone: the average, a bar for each star with how many gave it, and the reviews
 // under it. A bar filters the list to its stars; tapping it again shows them all. The caller keeps
@@ -136,7 +136,7 @@ export const ReviewSummary = <M>(h: Native.H<M>, options: ReviewSummaryOptions<M
 		const disabled = n === 0 && !on
 		const starText = countLabel(h, stars, "star", locale)
 		const share = highest === 0 ? 0 : n / highest
-		return Pressable(h, disabled ? {} : { onPress: options.onStarsChange(on ? null : stars), props: { pressedStyle: s.pressed } })
+		return Pressable(h, disabled ? {} : { onPress: options.onStarsChange(on ? null : stars), props: { ...pressFeedback(s.pressed) } })
 			.key(String(stars))
 			.style(on ? { ...s.bar, ...s.barOn } : disabled ? { ...s.bar, ...s.disabled } : s.bar)
 			.prop("role", "button")

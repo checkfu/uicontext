@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatTime } from "../../../../domain/Time.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { GetMe } from "../../queries/GetMe.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
@@ -59,7 +59,7 @@ export const YouScreen = Native.component({
 						h.view.style(s.rows).children(
 							row("Status", person.status === undefined ? "No status" : `${person.status.emoji} ${person.status.text}`),
 							row("Availability", away ? "Away" : "Active"),
-							Pressable(h, { onPress: YouScreenMessage.PressedNotifications(), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: YouScreenMessage.PressedNotifications(), props: { ...pressFeedback(s.pressed) } })
 								.style(s.row).prop("role", "link").prop("testID", "notification-settings")
 								.prop("accessibilityLabel", `Notifications, ${pausedUntil === null ? "on" : "paused"}`)
 								.children(

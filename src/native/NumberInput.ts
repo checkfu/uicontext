@@ -6,7 +6,7 @@ import { localeSource } from "../locale/key.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { numberInputLabels } from "../locale/en/numberInput.ts"
 import { Icon, PathIcon } from "./Icon.ts"
-import { themed, themeOf, themeSource } from "./Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(numberInputLabels)
@@ -223,7 +223,7 @@ export const NumberField = Native.component({
 		const step = (by: number, large: number, name: string, d: string | undefined, end: boolean) => {
 			const off = locked || (by < 0 ? p.min !== undefined && p.value !== null && p.value <= p.min : p.max !== undefined && p.value !== null && p.value >= p.max)
 			// a disabled Pressable would replace the state with its own, so an inert button just has no press
-			return Pressable(h, off ? {} : { onPress: FieldMessage.Stepped({ by }), onLongPress: FieldMessage.Stepped({ by: large }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, off ? {} : { onPress: FieldMessage.Stepped({ by }), onLongPress: FieldMessage.Stepped({ by: large }), props: { ...pressFeedback(s.pressed) } })
 				.style({ ...s.step, ...(end ? s.stepEnd : s.stepStart), ...(off ? s.off : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", t(h, by < 0 ? "numberInput.decreaseLabel" : "numberInput.increaseLabel", { label: name }))

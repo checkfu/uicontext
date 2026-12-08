@@ -11,7 +11,7 @@ import { a11yState } from "./AccessibilityState.ts"
 import { Button } from "./Button.ts"
 import { Chip } from "./Chip.ts"
 import { Icon } from "./Icon.ts"
-import { alpha, type Theme, themed, themeOf, themeSource } from "./Theme.ts"
+import { alpha, type Theme, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 
 // Deliverable Viewer on a phone: the finished file an agent hands back, as a card in the conversation
 // and a viewer to read it. Slides and documents page with ‹ 3 / 8 ›; a spreadsheet shows its grid
@@ -227,7 +227,7 @@ export const DeliverableCard = <M>(h: Native.H<M>, options: DeliverableCardOptio
 	const making = options.generating === true
 	const meta = making ? t(h, "deliverable.makingIt") : [deliverableKind(options.content), format, deliverableDetail(h, options.content, locale)].filter((x) => x !== "").join(" · ")
 	const tone = markTone(theme, options.content)
-	return Pressable(h, making ? {} : { onPress: options.onOpen, props: { pressedStyle: { ...s.card, ...s.pressed } } })
+	return Pressable(h, making ? {} : { onPress: options.onOpen, props: { ...pressFeedback({ ...s.card, ...s.pressed }) } })
 		.style(s.card)
 		.prop("role", "button")
 		.prop("accessibilityLabel", `${options.name}, ${meta}`)

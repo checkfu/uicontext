@@ -10,7 +10,7 @@ import { Checkbox } from "../../../../native/Checkbox.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { due, localDate } from "../../components/format.ts"
 import { me, type Task, teammateName } from "../../domain/Crm.ts"
@@ -139,7 +139,7 @@ export const TasksScreen = Native.component({
 		].map((g) => ({ ...g, tasks: [...g.tasks].sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title)) })).filter((g) => g.tasks.length > 0)
 
 		const link = (key: string, label: string, href: string) =>
-			Pressable(h, { onPress: TasksMessage.PressedLink({ href }), props: { pressedStyle: s.linkPressed } })
+			Pressable(h, { onPress: TasksMessage.PressedLink({ href }), props: { ...pressFeedback(s.linkPressed) } })
 				.key(key)
 				.prop("role", "link")
 				.prop("accessibilityLabel", label)

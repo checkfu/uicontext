@@ -14,7 +14,7 @@ import { EmptyState } from "./EmptyState.ts"
 import { Icon } from "./Icon.ts"
 import { Skeleton, SkeletonGroup } from "./Skeleton.ts"
 import { TextField } from "./TextField.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { Team, TeamsEvents, TeamsProps } from "../Teams.core.ts"
 
@@ -113,7 +113,7 @@ export const Teams = Native.component(TeamsLogic).make({
 				.style({ ...s.team, ...(index === 0 ? s.first : {}), ...(busy ? s.busy : {}) })
 				.prop("testID", `team-${team.id}`)
 				.children(
-					Pressable(h, { onPress: TeamsMessage.ToggledMembers({ team: team.id }), props: { pressedStyle: s.pressed } })
+					Pressable(h, { onPress: TeamsMessage.ToggledMembers({ team: team.id }), props: { ...pressFeedback(s.pressed) } })
 						.style(s.row)
 						.prop("role", "button")
 						.prop("accessibilityLabel", `${team.name}, ${count(h, `count.member.${people.length === 1 ? "one" : "other"}`, { n: people.length })}`)

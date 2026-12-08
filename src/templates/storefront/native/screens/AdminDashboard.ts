@@ -11,7 +11,7 @@ import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { StatTile } from "../../../../native/StatTile.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
 import { changeOf, type Figure, isPeriod, type Period, periods, salesPeriod } from "../../domain/Sales.ts"
 import { count, moneyExact } from "../../domain/Shop.ts"
@@ -94,7 +94,7 @@ export const AdminDashboardScreen = Native.component({
 		const chart = (type: "area" | "bar" | "line", label: string, points: ReadonlyArray<{ x: string; y: number | null }>, empty: string, format?: ChartFormat) =>
 			Chart(h, { type, label, series: [{ id: label, label, points }], x: { kind: "time", unit: "day" }, status, width: chartWidth, height: 180, legend: false, empty, locale, ...(format === undefined ? {} : { format }) })
 		const product = (key: string, id: string, label: string, children: ReadonlyArray<Native.NoTextInput<DashboardMessage, unknown>>) =>
-			Pressable(h, { onPress: DashboardMessage.PressedProduct({ id }), props: { pressedStyle: s.itemPressed } })
+			Pressable(h, { onPress: DashboardMessage.PressedProduct({ id }), props: { ...pressFeedback(s.itemPressed) } })
 				.key(key).style(s.item).prop("role", "link").prop("accessibilityLabel", label).children(...children)
 
 		return page([

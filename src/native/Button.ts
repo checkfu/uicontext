@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import type { Emphasis, Size, Tone } from "../variants.ts"
-import { mix, type Theme, themed, themeOf } from "./Theme.ts"
+import { mix, type Theme, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 // Button on a phone: a pressable with the button role, in the browser's sizes, tones and emphases. A
@@ -143,7 +143,7 @@ export const Button = <M>(h: Native.H<M>, options: ButtonOptions<M>, state?: Pre
 			.children(label)
 	// a disabled Pressable would replace the state with its own, so an inert button just has no press
 	const said = { ...state, ...(disabled ? { disabled: true } : {}), ...(options.busy === true ? { busy: true } : {}) }
-	return Pressable(h, disabled || options.onPress === undefined ? {} : { onPress: options.onPress, props: { pressedStyle: { ...pressed, ...s.pressed } } })
+	return Pressable(h, disabled || options.onPress === undefined ? {} : { onPress: options.onPress, props: { ...pressFeedback({ ...pressed, ...s.pressed }) } })
 		.style({ ...s.root, ...s[size], ...box, ...(options.iconOnly === true ? s.iconOnly : {}), ...(options.disabled === true ? s.disabled : {}) })
 		.prop("role", "button")
 		.prop("accessibilityLabel", busy ? options.busyLabel : options.label)

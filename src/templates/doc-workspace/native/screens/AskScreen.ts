@@ -9,7 +9,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { type AskTurn, everywhere } from "../../domain/Brain.ts"
 import { GetChat } from "../../queries/GetChat.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
@@ -90,7 +90,7 @@ export const AskScreen = Native.component({
 				h.text.style(t.found ? s.answer : s.missing).prop("selectable", true).prop("accessibilityLiveRegion", last ? "polite" : "none").children(t.answer),
 				t.sources.length > 0 && h.text.style(s.meta).children(`${formatCount(t.sources.length, "source")} from ${formatCount(t.searched, "page")}`),
 				...t.sources.map((src) =>
-					Pressable(h, { onPress: AskMessage.PressedSource({ page: src.page, block: src.block }), props: { pressedStyle: s.sourcePressed } })
+					Pressable(h, { onPress: AskMessage.PressedSource({ page: src.page, block: src.block }), props: { ...pressFeedback(s.sourcePressed) } })
 						.key(`${t.id}-${src.n}`)
 						.style(s.source)
 						.prop("role", "link")
