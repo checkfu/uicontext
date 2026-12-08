@@ -203,7 +203,8 @@ export const AccountMenu = /* @__PURE__ */ Html.component(AccountMenuLogic).make
 					menu
 						.trigger({ element: h.button })
 						.attrs({
-							"aria-label": t(h, "accountMenu.valueAccountMenu", { value: (props.workspace?.name ?? props.person.name) }),
+							// the words the trigger shows (a name, and the team under it), then what it opens
+							"aria-label": t(h, "accountMenu.valueAccountMenu", { value: footRow ? [props.person.name, props.meta].filter((x) => x !== undefined && x !== "").join(", ") : (props.workspace?.name ?? props.person.name) }),
 							...sx(styles.trigger, footRow && styles.footTrigger, model.open && styles.triggerOpen),
 						})
 						.children(
@@ -213,6 +214,8 @@ export const AccountMenu = /* @__PURE__ */ Html.component(AccountMenuLogic).make
 							footRow
 								? h.span.attrs(sx(styles.footText)).children(
 									h.span.attrs(sx(styles.name, styles.footName)).children(props.person.name),
+									// two lines, read as two phrases
+									" ",
 									h.span.attrs(sx(styles.footMeta)).children(props.meta),
 								)
 								: h.span.attrs(sx(styles.name)).children(props.workspace?.name ?? props.person.name),
