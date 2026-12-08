@@ -153,7 +153,7 @@ export const Database = Html.component({
 			RequestedView: ({ view }: { readonly view: View }) => DatabaseMessage.ChangedView({ view }),
 		}
 		// rows in a page take the room they need; on its own screen the grid scrolls inside the window
-		const tall = (rows: number) => (full === true ? "70svh" : `${Math.max(3, rows + 2) * ROW + 46}px`)
+		const tall = (rows: number) => (full === true ? `min(70svh, ${Math.max(6, rows + 2) * ROW + 46}px)` : `${Math.max(3, rows + 2) * ROW + 46}px`)
 
 		const records_ = () => {
 			switch (view.layout) {
