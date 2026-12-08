@@ -9003,6 +9003,11 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -67238,6 +67243,7 @@
         "checkfu/uicontext/computer",
         "checkfu/uicontext/connections",
         "checkfu/uicontext/conversation-viewport",
+        "checkfu/uicontext/copy-button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/input",
@@ -67251,6 +67257,7 @@
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/question",
         "checkfu/uicontext/routines",
+        "checkfu/uicontext/search",
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
@@ -67268,6 +67275,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -67281,6 +67293,11 @@
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
+          "path": "src/Search.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Search.core.ts"
         },
         {
           "path": "src/Spoken.ts",
@@ -67308,6 +67325,11 @@
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
           "path": "src/domain/Computer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Computer.ts"
@@ -67318,9 +67340,19 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Memory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Memory.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
           "path": "src/domain/Notice.ts",
@@ -67331,6 +67363,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
           "path": "src/domain/Persona.ts",
@@ -67401,6 +67438,11 @@
           "path": "src/templates/bot-console/components/Report.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/Report.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/RoutineWebhook.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/RoutineWebhook.ts"
         },
         {
           "path": "src/templates/bot-console/components/SecretsPanel.ts",
@@ -67483,6 +67525,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/schedule/SchedulePage.ts"
         },
         {
+          "path": "src/templates/bot-console/pages/search/SearchPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/search/SearchPage.ts"
+        },
+        {
           "path": "src/templates/bot-console/pages/today/TodayPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/today/TodayPage.ts"
@@ -67518,6 +67565,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ReloadBots.ts"
         },
         {
+          "path": "src/templates/bot-console/queries/SearchWork.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/SearchWork.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/WatchBots.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchBots.ts"
@@ -67531,6 +67583,11 @@
           "path": "src/templates/bot-console/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/routes.ts"
+        },
+        {
+          "path": "src/templates/bot-console/search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/search.ts"
         },
         {
           "path": "src/templates/bot-console/secrets.ts",
@@ -76563,6 +76620,11 @@
           "target": "~/src/ui/uicontext/components/Computer.core.ts"
         },
         {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
           "path": "src/CopyButton.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
@@ -76608,6 +76670,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/Search.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Search.core.ts"
+        },
+        {
           "path": "src/Skills.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Skills.core.ts"
@@ -76633,6 +76700,11 @@
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
           "path": "src/domain/Computer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Computer.ts"
@@ -76651,6 +76723,11 @@
           "path": "src/domain/Memory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Memory.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
           "path": "src/domain/Notice.ts",
@@ -76758,6 +76835,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
         },
         {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
@@ -76811,6 +76893,11 @@
           "path": "src/locale/en/queryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
+        },
+        {
+          "path": "src/locale/en/search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/search.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -76883,6 +76970,11 @@
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
         },
         {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
           "path": "src/native/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
@@ -76916,6 +77008,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -76961,6 +77058,11 @@
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
+        },
+        {
+          "path": "src/native/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Search.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -77078,6 +77180,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Schedule.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Search.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/Secrets.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Secrets.ts"
@@ -77123,6 +77230,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ReloadBots.ts"
         },
         {
+          "path": "src/templates/bot-console/queries/SearchWork.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/SearchWork.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/WatchBots.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchBots.ts"
@@ -77136,6 +77248,11 @@
           "path": "src/templates/bot-console/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/routes.ts"
+        },
+        {
+          "path": "src/templates/bot-console/search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/search.ts"
         },
         {
           "path": "src/templates/bot-console/secrets.ts",

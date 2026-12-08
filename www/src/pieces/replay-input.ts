@@ -1,7 +1,7 @@
 import type { Piece } from "./Piece.ts"
 
 export const piece: Piece = {
-	keyboard: [{ keys: ["enter"], does: "Replay with the values in the fields" }],
+	keyboard: [],
 	accessibility: [
 		"It's a form named for the run; each field has its own label.",
 		"An edited field says Changed, with a Reset named for the field.",
