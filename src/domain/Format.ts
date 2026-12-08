@@ -25,12 +25,14 @@ export const formatNumber = (n: number, locale?: string, options?: Intl.NumberFo
 	if (!Number.isFinite(n)) return "—"
 	const key = `${locale ?? ""}|${options === undefined ? "" : JSON.stringify(options)}`
 	const format = cached(numberFormats, key, () => new Intl.NumberFormat(locale, options))
-	return options?.notation === "compact" && !compactWorks() ? compact(n, locale, options) : format.format(n)
+	return options?.notation === "compact" && !compactWorks(key, format) ? compact(n, locale, options) : format.format(n)
 }
 
-// whether the engine writes compact notation: Android's claims it but writes "1,500" for 1500
-let compactProbe: boolean | undefined
-const compactWorks = () => (compactProbe ??= !/\d,\d|\d{4}/u.test(new Intl.NumberFormat("en-US", { notation: "compact" }).format(1500)))
+// whether the engine writes this compact format: Android's takes compact notation, and with a
+// currency writes the number in full ("$1,500.0"), so each format is tried once on 1500
+const compactProbes = new Map<string, boolean>()
+const compactWorks = (key: string, format: Intl.NumberFormat) =>
+	cached(compactProbes, key, () => !/\d[,.\s\u00a0\u202f]\d{3}|\d{4}/u.test(format.format(1500)))
 
 // Android's JavaScript engine ignores compact notation and writes "$835,000.0": scale the number
 // and add the short scale's letter instead, as the browser's English does

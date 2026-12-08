@@ -76,11 +76,11 @@ describe("relativeTime", () => {
 describe("compact numbers where the engine ignores compact notation", () => {
 	it("scales and adds the letter, as the browser writes it", async () => {
 		const Real = Intl.NumberFormat
-		// Android's engine takes compact notation and writes the number in full
+		// Android's engine takes compact notation and, with a currency, writes the number in full
 		class Standard extends Real {
 			constructor(locale?: string | ReadonlyArray<string>, options?: Intl.NumberFormatOptions) {
-				const { notation: _, ...rest } = options ?? {}
-				super(locale as string, rest)
+				const { notation, ...rest } = options ?? {}
+				super(locale as string, options?.style === "currency" ? rest : { ...rest, ...(notation === undefined ? {} : { notation }) })
 			}
 		}
 		Intl.NumberFormat = Standard as typeof Intl.NumberFormat
