@@ -67,7 +67,7 @@ const componentPage = (slug: string): Page | undefined => {
 	const [, [title, description]] = entry
 	return {
 		title: `${title} — Effect UI component`,
-		description: `${description} Install the editable source with npx shadcn add https://uicontext.com/r/${slug}.json.`,
+		description: `${description} Install the editable source with npx shadcn@latest add https://uicontext.com/r/${slug}.json.`,
 		path: `/docs/components/${slug}`,
 		crumbs: [docs, componentsCrumb, { name: title, path: `/docs/components/${slug}` }],
 		kind: "component",
@@ -200,7 +200,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/components":
 			return {
 				title: "Effect UI components",
-				description: `Browse ${componentCount} editable Effect UI components, from buttons to agent run views.`,
+				description: `Browse ${componentCount} editable Effect UI components, from buttons to agent run views, many with an Effect UI Native view too.`,
 				path: "/docs/components",
 				crumbs: [docs, componentsCrumb],
 				kind: "doc",
@@ -227,7 +227,7 @@ export const pageAt = (path: string): Page => {
 		case "blocks":
 			return {
 				title: "Effect UI blocks and app templates",
-				description: "Effect UI app templates and single screens to install and edit, from an issue tracker to a coding agent workspace.",
+				description: "Effect UI app templates and screens to install and edit, from an issue tracker to a coding agent workspace, on web, iOS and Android.",
 				path: "/blocks",
 				crumbs: [blocksCrumb],
 				kind: "doc",

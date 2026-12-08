@@ -108,7 +108,7 @@ export const intro: Guide = {
 	trail: [],
 	sections: [
 		{ id: "how-it-works", title: "How it works", blocks: [
-			{ words: "Run a piece's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code. A piece with a phone view installs that as `<name>-native`. The CLI skips files you already have, so a piece added later uses your copy of a shared file, even an older one; Updating shows how to refresh them." },
+			{ words: "Run a piece's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code. A piece with an Effect UI Native view installs it as `<name>-native`. The CLI skips files you already have, so a piece added later uses your copy of a shared file, even an older one; Updating shows how to refresh them." },
 			{ install: "button" },
 		] },
 		{ id: "fit-together", title: "How the pieces fit", blocks: [
