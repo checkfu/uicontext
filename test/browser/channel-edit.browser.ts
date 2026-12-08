@@ -54,6 +54,7 @@ const Host = Html.component({
 				},
 				onEmit: {
 					RequestedEdit: ({ message, body }) => Message.EditedMessage({ message, body }),
+					FinishedEditRequest: () => undefined,
 					RequestedReaction: () => undefined,
 					RequestedOpenThread: () => undefined,
 					RequestedDismiss: () => undefined,
