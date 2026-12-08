@@ -1,6 +1,6 @@
 import * as NativeRouter from "@effect/ui-native/NativeRouter"
 import { TestDevice } from "@effect/ui-native/testing"
-import type { Component, Route } from "effect/ui"
+import type { Component, Router, View } from "effect/ui"
 import * as RouterStack from "effect/ui/RouterStack"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer } from "effect"
@@ -45,8 +45,8 @@ describe("native apps on a phone's engine", () => {
 			const routes = /import \{ (\w+) \} from "\.\.\/routes\.ts"/u.exec(entry)?.[1]
 			expect(app && routes, dir).toBeTruthy()
 			await import(`../../src/templates/${dir}/native/main.ts`)
-			const App = (await import(`../../src/templates/${dir}/native/App.ts`))[app!] as Component.Any
-			const Routes = (await import(`../../src/templates/${dir}/routes.ts`))[routes!] as Route.AnyUnion
+			const App = (await import(`../../src/templates/${dir}/native/App.ts`))[app!] as Component.Members<string, any, any, any, any, never, View.Elements>
+			const Routes = (await import(`../../src/templates/${dir}/routes.ts`))[routes!] as Router.Routes
 			await Effect.gen(function* () {
 				const play = yield* Play.make(App, RouterStack.props(Routes))
 				expect(play.root.text().trim(), `${dir} draws no text`).not.toBe("")
