@@ -848,6 +848,26 @@ describe("scheduling on native", () => {
 			{ routes: SchedulingRoute },
 		))
 
+	it("works a day off after all, and takes a date's other hours away", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				yield* (yield* Router.Router).navigate("/availability")
+				yield* play.expect(role("heading", { name: "Date overrides" })).toExist()
+				const dates = Locator.make("the date overrides", (root) => Locator.elements(root).filter((n) => /^override-\d{4}-\d{2}-\d{2}$/u.test(String(n.props?.["testID"] ?? ""))))
+				const found = Locator.all(play.root.container, dates).map((n) => String(n.props?.["testID"]))
+				expect(found.length).toBe(2)
+				const [off, other] = found as [string, string]
+				yield* play.fire(Locator.testId(off), "change", { checked: true })
+				yield* TestHost.settle
+				yield* play.expect(Locator.text("Day off")).toBeAbsent()
+				yield* play.fire(Locator.testId(`${other}-remove`), "press", press)
+				yield* TestHost.settle
+				yield* play.expect(Locator.testId(other)).toBeAbsent()
+			}),
+			{ routes: SchedulingRoute },
+		))
+
 	it("finds a time with Priya, schedules it, and sees it on the calendar", () =>
 		run(
 			Effect.gen(function* () {
