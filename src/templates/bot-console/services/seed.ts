@@ -1,5 +1,5 @@
 import { nextRun, type Schedule } from "../../../domain/Schedule.ts"
-import type { Bot, BotTeam, Entry, Group, GroupSession, KeptPage, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
+import type { Bot, BotSecret, BotTeam, Entry, Group, GroupSession, KeptPage, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
 import { timeZone, waitsOnPerson } from "../domain/Bot.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
@@ -20,6 +20,7 @@ export interface State {
 	readonly skills: Readonly<Record<string, ReadonlyArray<Skill>>>
 	readonly pages: ReadonlyArray<KeptPage>
 	readonly teams: Readonly<Record<string, BotTeam>>
+	readonly secrets: Readonly<Record<string, ReadonlyArray<BotSecret>>>
 }
 
 const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
@@ -576,6 +577,14 @@ export const seed = (now: number): State => {
 				],
 				invited: [{ id: "inv-1", email: "kei@northfield.example", role: "collaborator" }],
 			},
+		},
+		secrets: {
+			otto: [
+				{ id: "s-halden", name: "HALDEN_LOGIN", host: "halden.example", kind: "login", username: "orders@northfield.example", stage: "signedIn", savedAt: at(60 * 24 * 12), savedBy: "Bea Navarro" },
+				{ id: "s-millworks", name: "MILLWORKS_LOGIN", host: "millworks.example", kind: "login", username: "bea@northfield.example", stage: "rejected", note: "The password was wrong. Change it, then sign in again.", savedAt: at(60 * 24 * 40), savedBy: "Bea Navarro" },
+				{ id: "s-portline", name: "PORTLINE_API_KEY", host: "api.portline.example", kind: "key", savedAt: at(60 * 24 * 5), savedBy: "Tomás Lind" },
+			],
+			mae: [{ id: "s-helpdesk", name: "HELPDESK_TOKEN", host: "api.helpdesk.example", kind: "key", savedAt: at(60 * 24 * 30), savedBy: "Bea Navarro" }],
 		},
 		pages: [
 			{

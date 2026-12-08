@@ -154,6 +154,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	status: { title: "Status", views: { native: ["src/native/StatusBadge.ts"] } },
 	separator: { title: "Separator", views: { native: ["src/native/Separator.ts"] } },
 	"count-badge": { title: "Count Badge", views: { native: ["src/native/CountBadge.ts"] } },
+	"sla-badge": { title: "SLA Badge", views: { native: ["src/native/SlaBadge.ts"] } },
 	toggle: { title: "Toggle", views: { native: ["src/native/Toggle.ts"] } },
 	"toggle-group": { title: "Toggle Group", views: { native: ["src/native/ToggleGroup.ts"] } },
 	"segmented-control": { title: "Segmented Control", views: { native: ["src/native/SegmentedControl.ts"] } },
@@ -470,7 +471,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	canvas: {
 		title: "Canvas",
 		core: "src/canvas/Viewport.core.ts",
-		views: { native: ["src/native/canvas/Viewport.ts", "src/native/canvas/Toolbar.ts"] },
+		views: { native: ["src/native/canvas/Viewport.ts", "src/native/canvas/Toolbar.ts", "src/native/canvas/TextBar.ts"] },
 		props: "CanvasViewportProps",
 		skips: {
 			native: {

@@ -42,7 +42,7 @@ describe("dragging a guide on the canvas", () => {
 	const props: CanvasViewportProps = { label: "Page", shapes, selection: [], tool: "select", rulers: true, guides: [{ axis: "x", at: 300 }] }
 	const model: CanvasViewportModel = {
 		camera: { x: 0, y: 0, zoom: 1 }, size: { w: 800, h: 600 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
-		editing: null, draft: "", revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
+		editing: null, draft: "", holdDraft: false, revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
 	}
 	const keys = { shift: false, alt: false, mod: false }
 	const press = (x: number, y: number) => CanvasViewportMessage.PressedPointer({ x, y, button: 0, clicks: 1, target: null, handle: null, label: false, ...keys })
@@ -75,7 +75,7 @@ describe("the minimap", () => {
 		const props: CanvasViewportProps = { label: "Page", shapes, selection: [], tool: "select", minimap: true }
 		const model: CanvasViewportModel = {
 			camera: { x: 0, y: 0, zoom: 1 }, size: { w: 400, h: 300 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
-			editing: null, draft: "", revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
+			editing: null, draft: "", holdDraft: false, revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
 		}
 		const camera = reduce(props, model, CanvasViewportMessage.PressedMinimap({ x: 0.5, y: 0.5 })).model.camera
 		expect({ x: camera.x + 200, y: camera.y + 150 }).toEqual({ x: 500, y: 500 })
@@ -91,7 +91,7 @@ describe("dragging an auto-layout frame's spacing", () => {
 	const props: CanvasViewportProps = { label: "Page", shapes, selection: ["row"], tool: "select" }
 	const model: CanvasViewportModel = {
 		camera: { x: 0, y: 0, zoom: 1 }, size: { w: 800, h: 600 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
-		editing: null, draft: "", revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
+		editing: null, draft: "", holdDraft: false, revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
 	}
 	const keys = { shift: false, alt: false, mod: false }
 

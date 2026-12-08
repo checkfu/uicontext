@@ -120,6 +120,7 @@ import { membersLabels } from "./en/members.ts"
 import { memoryLabels } from "./en/memory.ts"
 import { messageCardsLabels } from "./en/messageCards.ts"
 import { readReceiptsLabels } from "./en/readReceipts.ts"
+import { slaLabels } from "./en/sla.ts"
 import { meterLabels } from "./en/meter.ts"
 import { modePickerLabels } from "./en/modePicker.ts"
 import { modelPickerLabels } from "./en/modelPicker.ts"
@@ -367,6 +368,7 @@ export const en = {
 	...memoryLabels,
 	...messageCardsLabels,
 	...readReceiptsLabels,
+	...slaLabels,
 	...meterLabels,
 	...modePickerLabels,
 	...modelPickerLabels,

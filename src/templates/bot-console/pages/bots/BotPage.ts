@@ -25,6 +25,8 @@ import { ProfilePanel } from "../../components/Profile.ts"
 import { ReportBody } from "../../components/Report.ts"
 import { SkillsPanel } from "../../components/SkillsPanel.ts"
 import { TeamPanel } from "../../components/TeamPanel.ts"
+import { SecretsPanel } from "../../components/SecretsPanel.ts"
+import { RoutineWebhook } from "../../components/RoutineWebhook.ts"
 import { Bot, type BotRefused, type Entry, mentionedIn, possessive, Report, Routine, timeZone } from "../../domain/Bot.ts"
 import { screenImage } from "../../domain/screen.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
@@ -198,6 +200,7 @@ const styles = stylex.create({
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	panelTitle: { flexGrow: 1, margin: 0, paddingInline: space.sm, fontSize: font.sm, fontWeight: weight.semibold, textAlign: "center" },
 	panelBody: { display: "flex", flexDirection: "column", gap: space.xl, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg },
+	routine: { display: "flex", flexDirection: "column", gap: space.lg },
 	none: { margin: 0, paddingInline: space.sm, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
 	sheet: { maxHeight: "88dvh" },
 	sheetBody: { display: "flex", flexDirection: "column", gap: space.xl },
@@ -457,9 +460,10 @@ export const BotPageNoDeps = Html.component({
 				case "Memory": return MemoryPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
 				case "Skills": return SkillsPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
 				case "Team": return TeamPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
+				case "Secrets": return SecretsPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
 				case "Routine": return routine === undefined
 					? h.p.attrs(sx(styles.none)).children("This routine was deleted.")
-					: RoutineEditor(h, {
+					: h.div.attrs(sx(styles.routine)).children(RoutineEditor(h, {
 						key: `${where}-${routine.id}`,
 						props: {
 							id: routine.id, name: routine.name, instruction: routine.instruction, schedules: routine.schedules.map((s) => scheduleSentence(s)), active: routine.active,
@@ -472,7 +476,7 @@ export const BotPageNoDeps = Html.component({
 							RequestedTestRun: () => BotPageMessage.RequestedRunRoutine({ routine: routine.id }),
 							RequestedDelete: () => BotPageMessage.RequestedDeleteRoutine({ routine: routine.id }),
 						},
-					})
+					}), RoutineWebhook(h, { key: `${where}-webhook-${routine.id}`, props: { routine } }))
 			}
 		}
 		const panelTitle = panel._tag === "Profile" ? "Profile" : panel._tag

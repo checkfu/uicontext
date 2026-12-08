@@ -115,7 +115,7 @@ export const TriageScreen = Native.component({
 			const notices = Object.fromEntries(Object.entries($.model.notices).filter(([key]) => key !== id))
 			// a merge closes the issue, so it leaves the queue at once
 			return (accept && suggestion.key === "duplicateOf" ? $.evolve({ notices, handled: (h) => [...h, suggestion.issue] }) : $.evolve({ notices }))
-				.run(decideSuggestion(id, accept, value, TriageMessage.SucceededSuggestion(), (reason) => TriageMessage.FailedSuggestion({ id, reason })))
+				.run(decideSuggestion<typeof TriageMessage.Type>(id, accept, value, TriageMessage.SucceededSuggestion(), (reason) => TriageMessage.FailedSuggestion({ id, reason })))
 		},
 		SucceededSuggestion: ($) => $.model,
 		FailedSuggestion: ($, { id, reason }) => {

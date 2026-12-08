@@ -11,6 +11,7 @@ import {
 import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
 import { sampleClock } from "../../shared/clock.ts"
+import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
 import { promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
@@ -148,6 +149,10 @@ export interface WorkspacesShape {
 	readonly savePrompts?: (prompts: ReadonlyArray<SavedPrompt>) => Effect.Effect<StudioSettings, WorkspaceRefused>
 	/** connects an app or tool server, or disconnects it */
 	readonly setConnection?: (input: { readonly id: string; readonly connected: boolean }) => Effect.Effect<StudioSettings, WorkspaceRefused>
+	/** shares the workspace by a read-only link, or turns the link off; a new link is a new token */
+	readonly shareWorkspace?: (input: { readonly id: string; readonly on: boolean }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** what a shared link shows: the chats and the change, no tool output; not found once the link is off */
+	readonly sharedWorkspace?: (token: string) => Effect.Effect<SharedWorkspace, WorkspaceNotFound>
 	/** the runner opens pull requests as drafts when `NewWorkspace.draft` says so; New workspace shows the toggle */
 	readonly draftPullRequests?: boolean | undefined
 }
@@ -525,6 +530,16 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			draftPullRequests: true,
 			commands: () => read(Effect.map(SubscriptionRef.get(settingsRef), (s) => s.prompts.map((p) => ({ name: p.name, ...(p.description === undefined ? {} : { description: p.description }) })))),
 			settings: read(SubscriptionRef.get(settingsRef)),
+			shareWorkspace: ({ id, on }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				if (on && w.turns.length === 0) return yield* refuse("Nothing to share yet: send the agent a message first.")
+				return yield* change(id, (x) => ({ ...x, share: on ? `${x.id}-${counter.item++}` : null }))
+			})),
+			sharedWorkspace: (token) => roundTrip(Effect.gen(function* () {
+				const all = yield* SubscriptionRef.get(ref)
+				const w = all.find((x) => x.share === token)
+				return w === undefined ? yield* Effect.fail(new WorkspaceNotFound({ id: token })) : sharedOf(w, me.name)
+			})),
 			saveRepoSettings: (input) => roundTrip(Effect.gen(function* () {
 				if (!repos.some((r) => r.id === input.repo)) return yield* refuse("That repository isn’t connected.")
 				if (input.setup.some((c) => c.trim() === "")) return yield* refuse("Remove the empty setup line.")

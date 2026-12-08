@@ -10,7 +10,7 @@ import { color, corner, density, font, motion, space, stroke, weight } from "../
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, connections, nextRunOf, possessive, type Report, type Routine, routineLine, type Screen, timeZone, tools } from "../domain/Bot.ts"
 import { screenImage } from "../domain/screen.ts"
-import { memoryHref, reportHref, routineHref, skillsHref, teamHref } from "../routes.ts"
+import { memoryHref, reportHref, routineHref, skillsHref, secretsHref, teamHref } from "../routes.ts"
 import { localeOf } from "../../../Locale.ts"
 
 // A bot's profile, in the panel beside its conversation: its face, role and state with Pause and Run
@@ -175,6 +175,10 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 				h.li.key("team").children(h.a.attrs({ href: teamHref(bot.id), ...sx(styles.row) }).children(
 					h.span.attrs(sx(styles.rowIcon, styles.rowIconOff)).children(FrameIcon(h, "people", 15)),
 					h.span.attrs(sx(styles.rowText)).children(h.span.attrs(sx(styles.rowName)).children("Team"), h.span.attrs(sx(styles.rowMeta)).children("Who has a seat, and what waits for a manager")),
+				)),
+				h.li.key("secrets").children(h.a.attrs({ href: secretsHref(bot.id), ...sx(styles.row) }).children(
+					h.span.attrs(sx(styles.rowIcon, styles.rowIconOff)).children(FrameIcon(h, "key", 15)),
+					h.span.attrs(sx(styles.rowText)).children(h.span.attrs(sx(styles.rowName)).children("Secrets"), h.span.attrs(sx(styles.rowMeta)).children("Keys and logins it uses without seeing")),
 				)),
 			),
 		),

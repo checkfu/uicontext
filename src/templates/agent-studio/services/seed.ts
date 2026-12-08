@@ -400,7 +400,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 	{
 		id: "webhook-retries", repo: "fieldwork/api", title: "Retry webhook deliveries", branch: "rohan/webhook-retries", base: "main",
 		createdAt: t.instant("2026-11-30T09:40:00.000Z"), updatedAt: t.instant("2026-11-30T12:12:00.000Z"), model: "quill-4-deep", effort: "high",
-		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false, preview: null,
+		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false, preview: null, share: "webhook-retries-shared",
 		turns: [
 			turn(t, "t1", "Retry webhook deliveries that fail with a 5xx, with exponential backoff. Give up on 4xx at once.", "2026-11-30T09:40:00.000Z", 4, [
 				{ _tag: "Tools", id: "c1", calls: [

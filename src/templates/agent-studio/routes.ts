@@ -16,6 +16,8 @@ export const StudioRoute = Route.union({
 	Usage: Route.make("/usage"),
 	/** each repository's setup, environment and spend; saved prompts; connected apps */
 	Settings: Route.make("/settings"),
+	/** a workspace shared by link: its chats and change, read-only */
+	Shared: Route.make("/s/:token", { params: { token: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
 export type StudioRoute = typeof StudioRoute.Type
@@ -23,5 +25,6 @@ export type StudioRoute = typeof StudioRoute.Type
 export const homeHref = () => StudioRoute.print(StudioRoute.Home())
 export const usageHref = () => StudioRoute.print(StudioRoute.Usage())
 export const settingsHref = () => StudioRoute.print(StudioRoute.Settings())
+export const sharedHref = (token: string) => StudioRoute.print(StudioRoute.Shared({ params: { token } }))
 export const workspaceRoute = (id: string, pane?: Pane) => StudioRoute.Workspace({ params: { id }, search: pane === undefined ? {} : { pane } })
 export const workspaceHref = (id: string, pane?: Pane) => StudioRoute.print(workspaceRoute(id, pane))

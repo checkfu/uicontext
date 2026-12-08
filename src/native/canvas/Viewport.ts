@@ -11,11 +11,12 @@ import { dropGuide, guideOnScreen } from "../../canvas/Rulers.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "../../canvas/Sketch.ts"
-import { canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, previewOf } from "../../canvas/Viewport.core.ts"
+import { canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, previewOf, showsTextBar } from "../../canvas/Viewport.core.ts"
 import { labels } from "../../locale/labels.ts"
 import { viewportLabels } from "../../locale/en/viewport.ts"
 import { Drawing, Icon, Shape as Path } from "../Icon.ts"
 import { type Theme, themed, themeOf } from "../Theme.ts"
+import { TextBar } from "./TextBar.ts"
 
 const { t } = labels(viewportLabels)
 
@@ -44,6 +45,17 @@ const MeasureOrigin = Command.make("CanvasViewport.measure", { args: {} }, () =>
 	),
 )
 
+const Draft = Native.ref("CanvasViewportDraft")
+
+/** Puts the caret back in the text being typed after a press on the text bar. */
+const FocusDraft = Command.make("CanvasViewport.focusDraft", { args: {} }, () =>
+	Effect.gen(function*() {
+		const node = yield* Renderer.Refs.use((refs) => refs.lookup(Draft))
+		const host = yield* Effect.serviceOption(Native.Host)
+		if (Option.isSome(node) && Option.isSome(host)) host.value.focus(node.value)
+		return Component.noop
+	}))
+
 // a finger is wider than a pointer: handles and thin lines reach further
 const FINGER_SLOP = 12
 const HANDLE_REACH = 22
@@ -68,7 +80,15 @@ const styles = themed((t) => ({
 	pinDot: { width: 24, height: 24, borderRadius: 12, borderBottomStartRadius: 2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: t.color.panel },
 	pinText: { ...t.type.meta, color: "#ffffff", fontWeight: t.weight.semibold },
 	draft: { position: "absolute", padding: 0, color: t.color.fg },
+	textBar: { position: "absolute", top: 0, start: 0, end: 0 },
 } as const))
+
+/** A text layer's face as native draws it: its family, slant and line. */
+const typeOf = (font: Shape["font"]): Native.TextStyle => ({
+	...(font?.family === "Georgia" ? { fontFamily: "Georgia" } : font?.family === "monospace" ? { fontFamily: "Menlo" } : {}),
+	...(font?.italic === true ? { fontStyle: "italic" } : {}),
+	...(font?.decoration === "underline" ? { textDecorationLine: "underline" } : font?.decoration === "strike" ? { textDecorationLine: "line-through" } : {}),
+})
 
 /** A paint as a color native reads, its opacity folded in; null when there is none to show. */
 const paint = (paints: Shape["fills"]): string | null => {
@@ -158,7 +178,7 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 					? null
 					: h.text.style({
 						fontSize: size, lineHeight: size * (font?.lineHeight ?? 1.4), letterSpacing: font?.letterSpacing ?? 0,
-						fontWeight: String(Math.round((font?.weight ?? 400) / 100) * 100) as "400", textAlign: font?.align ?? "left", color: fill ?? defaultInk,
+						fontWeight: String(Math.round((font?.weight ?? 400) / 100) * 100) as "400", textAlign: font?.align ?? "left", color: fill ?? defaultInk, ...typeOf(font),
 					}).children(s.text ?? ""),
 			)]
 		}
@@ -271,6 +291,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 	update: {
 		// the logic keeps the size; the screen position is the host's to find
 		MeasuredViewport: ($) => $.run(MeasureOrigin.make()),
+		PickedTextFormat: ($) => ($.model.editing === null ? $.model : $.run(FocusDraft.make())),
 		MeasuredOrigin: ($, { x, y }) => (x === $.model.origin.x && y === $.model.origin.y ? $.model : $.evolve({ origin: { x, y } })),
 	},
 	view: (h, model) => {
@@ -337,7 +358,11 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 				const size = (editing.font?.size ?? 16) * camera.zoom
 				return h.input
 					.key(`draft-${editing.id}`)
-					.style({ ...s.draft, left: b.x, top: b.y, width: Math.max(b.w, 40), minHeight: b.h, fontSize: size, textAlign: editing.kind === "sticky" ? "center" : (editing.font?.align ?? "left") })
+					.ref(Draft)
+					.style({
+						...s.draft, left: b.x, top: b.y, width: Math.max(b.w, 40), minHeight: b.h, fontSize: size, textAlign: editing.kind === "sticky" ? "center" : (editing.font?.align ?? "left"),
+						...(editing.kind === "text" ? { fontWeight: String(Math.round((editing.font?.weight ?? 400) / 100) * 100) as "400", color: paint(editing.fills) ?? defaultInk, ...typeOf(editing.font) } : {}),
+					})
 					.value(model.draft)
 					.prop("multiline", true)
 					.prop("autoFocus", true)
@@ -382,6 +407,10 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			zoomButton(t(h, "viewport.zoomIn"), CanvasViewportMessage.ClickedZoomIn(), "plus"),
 		)
 
-		return h.view.style({ ...s.root, ...(sketch ? { backgroundColor: PAPER } : {}) }).children(canvas, draft, zoom)
+		const textBar = showsTextBar(props, editing)
+			? h.view.key("text-bar").style(s.textBar).children(TextBar(h, { shape: editing, onPress: CanvasViewportMessage.PressedTextBar(), onFormat: (action) => CanvasViewportMessage.PickedTextFormat({ action }) }))
+			: null
+
+		return h.view.style({ ...s.root, ...(sketch ? { backgroundColor: PAPER } : {}) }).children(canvas, draft, zoom, textBar)
 	},
 })

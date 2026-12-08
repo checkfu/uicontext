@@ -19,8 +19,9 @@ import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, indexS
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween } from "./Snap.ts"
 import {
-	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, visiblePaints, whole,
+	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, showsTextBar, visiblePaints, whole,
 } from "./Viewport.core.ts"
+import { TextBar } from "./TextBar.ts"
 import { countLabel, labels, withNotes } from "../Locale.ts"
 import { viewportLabels } from "../locale/en/viewport.ts"
 
@@ -466,6 +467,8 @@ const styles = stylex.create({
 		pointerEvents: "auto",
 		caretColor: canvasColor.selection,
 	},
+	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+	textBar: { position: "absolute", left: 0, top: 0 },
 	editorSticky: { textAlign: "center", padding: 16, boxSizing: "border-box" },
 	chrome: {
 		position: "absolute",
@@ -537,6 +540,7 @@ const dyn = stylex.create({
 		({ backgroundImage, outlineWidth, outlineStyle, outlineColor, outlineOffset, boxShadow, borderRadius, opacity, filter }),
 	type: (fontFamily: string, fontSize: string, fontWeight: string, lineHeight: string, letterSpacing: string, textAlign: "left" | "center" | "right", color: string) =>
 		({ fontFamily, fontSize, fontWeight, lineHeight, letterSpacing, textAlign, color }),
+	deco: (fontStyle: "normal" | "italic", textDecorationLine: "none" | "underline" | "line-through") => ({ fontStyle, textDecorationLine }),
 	dots: (backgroundImage: string, backgroundSize: string, backgroundPosition: string) => ({ backgroundImage, backgroundSize, backgroundPosition }),
 	image: (backgroundImage: string) => ({ backgroundImage }),
 	tint: (backgroundColor: string) => ({ backgroundColor }),
@@ -623,6 +627,11 @@ const connectorPath = (a: Point, b: Point, route: Shape["route"]) => {
 
 type H = Html.H<CanvasViewportMessage>
 
+// the text bar's size, to keep it inside the view
+const TEXT_BAR_H = 32
+const TEXT_BAR_W = 520
+const textBarKeys: ReadonlySet<string> = new Set(["b", "i", "u"])
+
 /** One shape and what's inside it, placed relative to its parent at `ox`, `oy`. */
 const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number, preview: ReadonlyMap<string, Shape>, editing: string | null, sketch?: boolean, ground: string | null = null): View.Content<CanvasViewportMessage> | null => {
 	const s = preview.get(shape.id) ?? shape
@@ -707,6 +716,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 	const type = s.kind === "text" || s.kind === "sticky"
 		? dyn.type(`${font.family}, ${"Inter, ui-sans-serif, system-ui, sans-serif"}`, px(font.size), String(font.weight), String(font.lineHeight), px(font.letterSpacing), s.kind === "sticky" ? "center" : font.align, textColor)
 		: null
+	const deco = s.kind === "text" && (font.italic === true || (font.decoration ?? "none") !== "none") ? decoOf(font) : null
 	const body = s.kind === "text" || s.kind === "sticky"
 		? editing === s.id ? null : h.p.attrs(sx(styles.textBody)).children(s.text ?? "")
 		: null
@@ -714,7 +724,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		...attrs,
 		...(s.kind === "component" || s.kind === "instance" ? { "data-kind": s.kind } : {}),
 		...sx(
-			styles.shape, place, turn, look, type,
+			styles.shape, place, turn, look, type, deco,
 			s.clip && styles.clip,
 			s.kind === "sticky" && styles.sticky,
 			s.componentSet && styles.componentSet,
@@ -723,6 +733,9 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		),
 	}).children(body, kids.map((k) => ShapeView(h, index, k, s.x, s.y, preview, editing, sketch, s.kind === "frame" ? backgroundColorOf(s, css) ?? ground : ground)))
 }
+
+const decoOf = (font: { readonly italic?: boolean | undefined; readonly decoration?: "none" | "underline" | "strike" | undefined }) =>
+	dyn.deco(font.italic === true ? "italic" : "normal", font.decoration === "underline" ? "underline" : font.decoration === "strike" ? "line-through" : "none")
 
 /** The four corners of a shape's box, turned with it, in screen units. */
 const polygon = (points: ReadonlyArray<Point>) => points.map((p) => `${round(p.x, 1)},${round(p.y, 1)}`).join(" ")
@@ -886,6 +899,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 		PressedPointer: ($) => ($.model.editing === null ? $.model : $.run(HtmlCommand.focus(DraftRef, silent))),
 		ReleasedPointer: ($) => ($.model.editing === null ? $.model : $.run(HtmlCommand.focus(DraftRef, silent))),
 		PressedKey: ($) => ($.model.editing === null ? $.model : $.run(HtmlCommand.focus(DraftRef, silent))),
+		PickedTextFormat: ($) => ($.model.editing === null ? $.model : $.run(HtmlCommand.focus(DraftRef, silent))),
 	},
 	view: (h, model) => {
 		const props = h.props
@@ -1188,11 +1202,27 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 							dyn.place("0px", "0px", px(box0.w), px(box0.h)),
 							dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px) scale(${camera.zoom})`),
 							dyn.type(`${font.family}, Inter, ui-sans-serif, system-ui, sans-serif`, px(font.size), String(font.weight), String(font.lineHeight), px(font.letterSpacing), s.kind === "sticky" || conn ? "center" : font.align, textColor),
+							s.kind === "text" && decoOf(font),
 						) }).value(model.draft)
 						.on("input", ({ value }) => CanvasViewportMessage.UpdatedDraft({ text: value }))
 						.on("blur", () => CanvasViewportMessage.FinishedDraft())
-						.on("keydown", ({ key, meta, ctrl }) => key === "Escape" || (key === "Enter" && (meta || ctrl)) ? CanvasViewportMessage.PressedDraftKey({ key, mod: meta || ctrl }) : undefined, { preventDefault: true })
+						.on("keydown", ({ key, meta, ctrl }) => key === "Escape" || (key === "Enter" && (meta || ctrl)) || ((meta || ctrl) && textBarKeys.has(key.toLowerCase()) && showsTextBar(props, s))
+							? CanvasViewportMessage.PressedDraftKey({ key, mod: meta || ctrl }) : undefined, { preventDefault: true })
 				})(),
+			),
+			// the text bar, over the text being typed
+			h.div.key("type").attrs(sx(styles.layer)).children(
+				showsTextBar(props, editingShape) && (() => {
+					const s = live.byId.get(editingShape.id) ?? editingShape
+					const top = toScreen(camera, { x: s.x, y: s.y })
+					const bottom = toScreen(camera, { x: s.x, y: s.y + Math.max(s.h, (s.font ?? defaultFont).size * (s.font ?? defaultFont).lineHeight) })
+					// above the text, or under it when the top of the view is too close; kept inside the view
+					const y = top.y - TEXT_BAR_H - 8 >= 8 ? top.y - TEXT_BAR_H - 8 : bottom.y + 8
+					const x = Math.max(8, Math.min(top.x, model.size.w - TEXT_BAR_W - 8))
+					return h.div.key(`text-bar-${s.id}`).attrs({ "data-canvas-ui": "", ...sx(styles.textBar, dyn.at(`translate(${round(x, 1)}px, ${round(y, 1)}px)`)) }).children(
+						TextBar(h, { shape: s, onPress: CanvasViewportMessage.PressedTextBar(), onFormat: (action) => CanvasViewportMessage.PickedTextFormat({ action }) }),
+					)
+				})()
 			),
 			h.div.key("chrome").attrs({ "data-canvas-ui": "", ...sx(styles.chrome) }).children(
 				mini !== null && h.svg.key("minimap").attrs({ role: "img", "aria-label": t(h, "viewport.minimap"), "data-minimap": "", viewBox: `0 0 176 120`, ...sx(styles.minimap) })

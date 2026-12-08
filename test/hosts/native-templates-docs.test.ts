@@ -2,7 +2,7 @@ import { TestDevice } from "@effect/ui-native/testing"
 import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
-import { describe, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import { AgentStudioNative } from "../../src/templates/agent-studio/native/App.ts"
 import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
 import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
@@ -188,6 +188,38 @@ describe("bot console on a phone", () => {
 				yield* play.expect(role("heading", { name: "Needs input · 2" })).toExist()
 				yield* play.fire(role("tab", { name: /^Routines/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Mae" })).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
+	it("says which logins were turned away, and removes a key after asking", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/bots/otto/secrets")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				const millworks = Locator.testId("login-s-millworks")
+				yield* play.expect(Locator.text("Rejected").pipe(Locator.inside(millworks))).toExist()
+				yield* play.expect(role("button", { name: "Sign in" }).pipe(Locator.inside(millworks))).toBeAbsent()
+				const portline = Locator.testId("secret-s-portline")
+				yield* play.fire(role("button", { name: "Remove" }).pipe(Locator.inside(portline)), "press", press)
+				yield* play.expect(Locator.text("Remove PORTLINE_API_KEY?")).toExist()
+				yield* play.fire(role("button", { name: "Remove key" }), "press", press)
+				yield* play.expect(portline).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
+
+	it("searches past work and opens the conversation a hit came from", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/search")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.fire(Locator.tag("input").pipe(Locator.inside(Locator.testId("search"))), "input", { value: "guji from:@otto" })
+				yield* Effect.sleep("300 millis")
+				yield* play.expect(Locator.text("Replies")).toExist()
+				yield* play.expect(Locator.text("Your messages")).toBeAbsent()
+				yield* play.fire(role("link", { name: /^Otto, /u }), "press", press)
+				expect((yield* Router.Router).location().url).toMatch(/^\/(?:bots|groups)\//u)
 			}),
 			{ routes: BotsRoute },
 		))

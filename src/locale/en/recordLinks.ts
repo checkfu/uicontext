@@ -4,6 +4,7 @@ export const recordLinksLabels = {
 	"recordLinks.attach": "Attach",
 	"recordLinks.cancel": "Cancel",
 	"recordLinks.editAgain": "Edit and try again",
+	"recordLinks.https": "https://",
 	"recordLinks.links": "Links",
 	"recordLinks.none": "No links yet.",
 	"recordLinks.notAnAddress": "Enter a web address, like github.com/acme/app/pull/12.",

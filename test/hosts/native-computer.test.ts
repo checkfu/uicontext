@@ -27,7 +27,7 @@ describe("computer on native", () => {
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(ComputerView, props)
 			yield* play.expect(Locator.text("Needs you")).toExist()
-			yield* play.expect(role("image", { name: "Otto's computer, showing https://supplier.example/sign-in" })).toExist()
+			yield* play.expect(role("img", { name: "Otto's computer, showing https://supplier.example/sign-in" })).toExist()
 			yield* play.fire(role("button", { name: "Take over" }), "press", press)
 			expect(play.root.emitted).toEqual([ComputerViewEvents.RequestedTakeControl({ id: "otto" })])
 		})))

@@ -1,4 +1,4 @@
-import { Effect, Layer, Stream } from "effect"
+import { Effect, Layer, Redacted, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
 import { scheduleSentence } from "../../src/ScheduledTasks.ts"
@@ -6,6 +6,8 @@ import { draftFrom, type GroupSession, mentionedIn, parseSchedule, possessive, r
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
+import { addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
+import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
@@ -90,6 +92,73 @@ describe("bots: sample service", () => {
 			const bots = yield* Bots
 			expect(taughtByOthers(yield* bots.memory("mae")).map((e) => e.author)).toEqual(["Ana Ruiz"])
 			expect(membersOf(yield* bots.team("mae")).editable).toEqual(["ana", "tomas"])
+		})))
+
+	it("keeps secrets by name and site, signs logins in, and never hands a value back", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const value = Redacted.make("sk-live-123")
+			expect(loginsOf(yield* bots.secrets("otto")).map((l) => `${l.host}:${l.stage.label}`)).toEqual(["halden.example:Signed in", "millworks.example:Rejected"])
+			expect((yield* Effect.flip(bots.changeSecret("otto", { _tag: "Add", kind: "key", name: "my key", host: "api.portline.example", value }))).reason).toBe("Name it in capitals and underscores, like PORTLINE_API_KEY.")
+			expect((yield* Effect.flip(bots.changeSecret("otto", { _tag: "Add", kind: "key", name: "PORTLINE_API_KEY", host: "api.portline.example", value }))).reason).toBe("PORTLINE_API_KEY already exists. Replace its value instead.")
+			yield* bots.changeSecret("otto", addOf("key", { name: Redacted.make("roastmap_key"), host: Redacted.make("https://api.roastmap.example/v1"), value }))
+			const added = (yield* bots.secrets("otto")).find((x) => x.name === "ROASTMAP_KEY")
+			expect(added?.host).toBe("api.roastmap.example")
+			expect(JSON.stringify(yield* bots.secrets("otto"))).not.toContain("sk-live-123")
+			// a rejected login takes a new password, then signs in; Halden asks for the person
+			expect((yield* Effect.flip(bots.changeSecret("otto", { _tag: "SignIn", secret: "s-millworks" }))).reason).toBe("millworks.example turned this password away. Replace it first.")
+			yield* bots.changeSecret("otto", { _tag: "Replace", secret: "s-millworks", value })
+			yield* bots.changeSecret("otto", { _tag: "SignIn", secret: "s-millworks" })
+			yield* bots.changeSecret("otto", { _tag: "SignIn", secret: "s-halden" })
+			const stages = Object.fromEntries((yield* bots.secrets("otto")).map((x) => [x.id, x.stage]))
+			expect([stages["s-millworks"], stages["s-halden"]]).toEqual(["signedIn", "needsPerson"])
+			yield* bots.changeSecret("otto", { _tag: "Remove", secret: "s-portline" })
+			expect((yield* Effect.flip(bots.changeSecret("otto", { _tag: "Remove", secret: "s-portline" }))).reason).toBe("That secret is gone.")
+		})))
+
+	it("searches what you asked and what bots answered, across conversations and groups", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const hits = yield* bots.search("guji")
+			expect(hits.length).toBeGreaterThan(0)
+			expect(hits.every((x) => x.text.toLowerCase().includes("guji"))).toBe(true)
+			expect(hits.some((x) => x.in._tag === "Group")).toBe(true)
+			expect([...hits].map((x) => x.at)).toEqual([...hits].map((x) => x.at).sort().reverse())
+			expect((yield* bots.search("guji from:@otto")).every((x) => x.from === "otto")).toBe(true)
+			expect(yield* bots.search("   ")).toEqual([])
+			const list = (yield* first(bots.bots)) ?? []
+			const results = resultsOf(hits, "guji", list, (yield* first(bots.groups)) ?? [], new Date().toISOString())
+			// yours first, then the replies
+			const sources = results.map((r) => r.source)
+			expect(sources).toEqual([...sources].sort((a, b) => Number(a === "Replies") - Number(b === "Replies")))
+			expect(results.every((r) => r.href?.startsWith("/bots/") || r.href?.startsWith("/groups/"))).toBe(true)
+		})))
+
+	it("cuts a long message down to the words around the match", () => {
+		const long = `${"a ".repeat(80)}the Guji lot ships Monday${" b".repeat(80)}`
+		const snippet = snippetOf(long, "guji")
+		expect(snippet.startsWith("…")).toBe(true)
+		expect(snippet.endsWith("…")).toBe(true)
+		expect(snippet).toContain("Guji lot")
+		expect(snippetOf("Short one", "guji")).toBe("Short one")
+	})
+
+	it("gives a routine a webhook whose key shows once, a new key on request, and removes it", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const hookOf = () => Effect.map(first(bots.routines), (all) => all?.find((r) => r.id === "briefing")?.webhook)
+			expect((yield* Effect.flip(bots.changeWebhook("briefing", "Rotate"))).reason).toBe("This routine has no webhook.")
+			const made = (yield* bots.changeWebhook("briefing", "Create"))!
+			const hook = (yield* hookOf())!
+			expect(hook.url).toBe(made.url)
+			// the routine keeps the address, never the key
+			expect(JSON.stringify(hook)).not.toContain(Redacted.value(made.key))
+			const again = (yield* bots.changeWebhook("briefing", "Rotate"))!
+			expect(again.url).toBe(made.url)
+			expect(Redacted.value(again.key)).not.toBe(Redacted.value(made.key))
+			expect(yield* bots.changeWebhook("briefing", "Remove")).toBeNull()
+			expect(yield* hookOf()).toBeUndefined()
+			expect((yield* Effect.flip(bots.changeWebhook("nope", "Create"))).reason).toBe("This routine is gone.")
 		})))
 
 	it("prints and reads the pages' addresses", () => {

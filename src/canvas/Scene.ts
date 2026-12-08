@@ -50,6 +50,8 @@ export const TextStyle = /* @__PURE__ */ Schema.Struct({
 	/** pixels */
 	letterSpacing: Schema.Number,
 	align: TextAlign,
+	italic: Schema.optional(Schema.Boolean),
+	decoration: Schema.optional(Schema.Literals(["none", "underline", "strike"])),
 })
 export type TextStyle = typeof TextStyle.Type
 

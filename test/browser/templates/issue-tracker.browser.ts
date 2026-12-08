@@ -150,6 +150,13 @@ describe("issue tracker template", () => {
 		expect(mine()).not.toBeNull()
 	})
 
+	it("shows an urgent issue's SLA clock on its page, and in the list", async () => {
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "MOB-41" } }))
+		await until(() => root.querySelector('[role="img"][aria-label^="SLA: Due in"]') !== null, "the page shows the clock")
+		const list = start(IssueTrackerRoute.Issues())
+		await until(() => [...list.querySelectorAll("span")].some((chip) => /^−?\d+[dhm]( \d+[hm])?$/u.test(chip.textContent ?? "")), "a row's chip shows the time left")
+	})
+
 	it("attaches a link to an issue, and refuses the same link twice", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-40" } }))
 		const section = () => root.querySelector<HTMLElement>('section[aria-labelledby="issue-WEB-40-links"]')

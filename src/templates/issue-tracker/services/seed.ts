@@ -6,7 +6,7 @@ import { type Block, fromMarkdown } from "../../../Blocks.ts"
 import type { CommentThread } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
-import { members, quietFields, statusOptions } from "../domain/Issue.ts"
+import { members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
 import { addDays, type Cycle, type Project } from "../domain/Workspace.ts"
 
 // The sample workspace the in-memory service starts from: a product team of eight in three teams
@@ -212,7 +212,12 @@ const build = (team: string, key: string, rows: ReadonlyArray<Row>, time: Sample
 			related: [],
 		}
 		const id = `${key}-${n}`
-		return { id, prefix: id, title, values }
+		// urgent and high work runs an SLA: open work started it in the last day or few, so the
+		// clocks stand at every stage; done work started it when it was created
+		const slaStart = status === "backlog" || status === "canceled" ? null
+			: status === "done" ? time.instant(`${created}T09:00:00.000Z`)
+			: time.instant(new Date(Date.parse("2026-11-30T12:00:00.000Z") - (values["priority"] === "urgent" ? seed % 30 : (seed % 5) * 24) * 3_600_000).toISOString())
+		return { id, prefix: id, title, values: slaStart === null ? values : { ...values, ...slaValues(id, values["priority"] ?? null, slaStart) } }
 	})
 
 /** Sub-issues and relations, laid over the generated issues by key. */

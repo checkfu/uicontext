@@ -51,8 +51,9 @@ export const wrapText = (text: string, width: number, size: number) => {
 	})
 }
 
-const textBlock = (lines: ReadonlyArray<string>, x: number, y: number, size: number, lh: number, anchor: "start" | "middle" | "end", fill: string, family: string, weight: number, spacing = 0) =>
-	`<text x="${n(x)}" y="${n(y)}" font-size="${n(size)}" font-family="${esc(family)}" font-weight="${weight}"${spacing === 0 ? "" : ` letter-spacing="${n(spacing)}"`} fill="${fill}" text-anchor="${anchor}" dominant-baseline="hanging">${
+const textBlock = (lines: ReadonlyArray<string>, x: number, y: number, size: number, lh: number, anchor: "start" | "middle" | "end", fill: string, family: string, weight: number, spacing = 0, font?: Shape["font"]) =>
+	`<text x="${n(x)}" y="${n(y)}" font-size="${n(size)}" font-family="${esc(family)}" font-weight="${weight}"${spacing === 0 ? "" : ` letter-spacing="${n(spacing)}"`}${
+		font?.italic === true ? ` font-style="italic"` : ""}${font?.decoration === "underline" ? ` text-decoration="underline"` : font?.decoration === "strike" ? ` text-decoration="line-through"` : ""} fill="${fill}" text-anchor="${anchor}" dominant-baseline="hanging">${
 		lines.map((line, i) => `<tspan x="${n(x)}" dy="${i === 0 ? 0 : n(lh)}">${esc(line)}</tspan>`).join("")}</text>`
 
 // a reader without the font still gets a sans face, not the default serif
@@ -150,7 +151,7 @@ const shapeSvg = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context): str
 			const align = s.font?.align ?? "left"
 			const x = align === "center" ? s.w / 2 : align === "right" ? s.w : 0
 			const lines = wrapText(s.text ?? "", s.w, size)
-			return `<g ${at}${opacity}>${textBlock(lines, x, (lh - size) / 2, size, lh, align === "center" ? "middle" : align === "right" ? "end" : "start", fill ?? defaultInk, familyOf(s, o.sketch), s.font?.weight ?? 400, s.font?.letterSpacing ?? 0)}</g>${kids}`
+			return `<g ${at}${opacity}>${textBlock(lines, x, (lh - size) / 2, size, lh, align === "center" ? "middle" : align === "right" ? "end" : "start", fill ?? defaultInk, familyOf(s, o.sketch), s.font?.weight ?? 400, s.font?.letterSpacing ?? 0, s.font)}</g>${kids}`
 		}
 		case "sticky": {
 			const size = s.font?.size ?? 18

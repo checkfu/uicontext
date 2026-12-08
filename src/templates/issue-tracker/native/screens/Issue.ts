@@ -15,7 +15,8 @@ import { Prose } from "../../../../native/Prose.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { type IssueDetail, issueFieldsFor, issuePanel, meActor, members } from "../../domain/Issue.ts"
+import { type IssueDetail, issueFieldsFor, issuePanel, meActor, members, slaOf, withSla } from "../../domain/Issue.ts"
+import { SlaBadge } from "../../../../native/SlaBadge.ts"
 import { teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -138,7 +139,7 @@ export const IssueScreen = Native.component({
 		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		DecidedSuggestion: ($, { id, accept, value }) =>
 			$.evolve({ notices: Object.fromEntries(Object.entries($.model.notices).filter(([key]) => key !== id)) }).run(
-				decideSuggestion(id, accept, value, IssueMessage.SucceededSuggestion(), (reason) => IssueMessage.FailedSuggestion({ id, reason })),
+				decideSuggestion<typeof IssueMessage.Type>(id, accept, value, IssueMessage.SucceededSuggestion(), (reason) => IssueMessage.FailedSuggestion({ id, reason })),
 			),
 		SucceededSuggestion: ($) => $.model,
 		FailedSuggestion: ($, { id, reason }) => $.evolve({ notices: (n) => ({ ...n, [id]: reason }) }),
@@ -167,9 +168,10 @@ export const IssueScreen = Native.component({
 		}
 		const { issue, description, threads, activity, links }: IssueDetail = result.value
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const fields = issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), issues)
+		const fields = withSla(issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), issues), issues, h.props.now)
 		const text = toMarkdown(description).trim()
 		const team = teamOf(String(issue.values["team"] ?? ""))
+		const sla = slaOf(issue)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 			Detail(h, {
 				key: issue.id,
@@ -185,6 +187,7 @@ export const IssueScreen = Native.component({
 				onEmit: { RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: () => undefined, RequestedOpen: () => undefined },
 				slots: {
 					body: h.view.style(s.section).children(
+						sla !== null && SlaBadge(h, { clock: sla, now: h.props.now, long: true, testID: `sla-${issue.id}` }),
 						h.text.style(s.heading).prop("role", "heading").children("Description"),
 						text === "" ? h.text.style(s.empty).children("No description.") : Prose(h, { key: `description:${issue.id}`, props: { text, size: "reading" } }),
 					),

@@ -1313,7 +1313,7 @@ export const FilePageNoDeps = Html.component({
 			const one = sel.length === 1 ? sel[0]! : null
 			const variants = one?.component === undefined ? null : variantsOf(all, one.component)
 			const main = one?.component === undefined ? undefined : all.find((x) => x.id === one.component)
-			return [DesignInspector(h, {
+			return [...DesignInspector(h, {
 				shapes: sel,
 				parents: sel.map((s) => index.byId.get(s.parent ?? "") ?? null),
 				mainName: main === undefined ? undefined : variants !== null ? variants.set.name : main.name,
