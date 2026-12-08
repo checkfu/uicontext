@@ -41,8 +41,8 @@ export { GeneralOption, RoleOption, ShareCandidate, ShareEntry, ShareEvents, Sha
 const { t } = labels(shareLabels)
 
 // Sharing on a phone: the browser's rules (../Share.core.ts) as rows. A role you may change opens
-// the roles under its row; Remove and wider general access ask first, in the row. The link and an
-// invite link go to the system's share sheet, where Copy is too. With `layout: "dialog"` it is a
+// the roles under its row, with Remove; Remove and wider general access ask first, in the row. The
+// link and an invite link go to the system's share sheet, where Copy is too. With `layout: "dialog"` it is a
 // sheet; otherwise it sits in the screen.
 //
 //   Share(h, { props: { objectName: "Q3 plan", roles, entries, candidates, general, link, can: ["manage"] },
@@ -269,7 +269,9 @@ export const Share = /* @__PURE__ */ Native.component(ShareLogic, {
 									Button(h, { label: t(h, "share.keep"), size: "sm", onPress: ShareCoreMessage.ClickedKeep({ id: entry.id }) }),
 									Button(h, { label: t(h, "share.removeLabel", { label: entry.name }), size: "sm", tone: "danger", emphasis: "solid", onPress: ShareCoreMessage.ConfirmedRemove({ id: entry.id }) }),
 								)
-							: canRemove &&
+							// Remove sits with the roles once they're open, so the list reads as names and roles;
+							// a row with no roles to pick keeps it in sight
+							: canRemove && (!canChange || model.roles === entry.id) &&
 									h.view.style(s.actions).children(
 										Button(h, { label: t(h, "share.remove"), size: "sm", emphasis: "ghost", disabled: busy, onPress: ShareCoreMessage.ClickedRemove({ id: entry.id }), testID: `share-remove-${entry.id}` }),
 									),
