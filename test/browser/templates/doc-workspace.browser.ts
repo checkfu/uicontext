@@ -54,6 +54,9 @@ describe("company brain template", () => {
 		const started = performance.now()
 		await until(() => title(mounted.root).includes("Oakline wiki"), "the wiki loads")
 		expect(performance.now() - started).toBeLessThan(1100)
+		// a page with no database doesn't load the database views, nor screens it isn't on
+		const loaded = performance.getEntriesByType("resource").map((r) => r.name)
+		expect(loaded.filter((name) => /doc-workspace\/(components\/Database\.ts|components\/AskPanel|pages\/(inbox|trash|today|databases)\/)/u.test(name))).toEqual([])
 	})
 
 	it("opens on the wiki with its pages to verify, and a spec with its database and comments", async () => {

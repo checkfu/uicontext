@@ -29,7 +29,7 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight 
 import { since } from "../../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
-import { Database } from "../../components/Database.ts"
+import { Database } from "../../components/DatabaseLazy.ts"
 import { LinkedFrom } from "../../components/LinkedFrom.ts"
 import { PageAnalyticsPanel, PageHistory } from "../../components/PagePanels.ts"
 import { VerifiedBadge } from "../../components/VerifiedBadge.ts"
