@@ -73,6 +73,17 @@ const ShowPhone = Mount.make(
 	{ args: { src: Schema.String, slug: Schema.String, template: Schema.Boolean, size: Size } },
 	(box: HTMLElement, first, changes) =>
 		Effect.gen(function* () {
+			// a phone kept out of view (the landing's narrow stage shows one host at a time) waits to be shown
+			yield* Effect.callback<void>((resume) => {
+				if (box.offsetWidth > 0) return resume(Effect.void)
+				const shown = new ResizeObserver(() => {
+					if (box.offsetWidth === 0) return
+					shown.disconnect()
+					resume(Effect.void)
+				})
+				shown.observe(box)
+				return Effect.sync(() => shown.disconnect())
+			})
 			const frame = box.firstElementChild as HTMLElement
 			const [light, dark, screen] = [...frame.children] as Array<HTMLElement>
 			const drawing = yield* Effect.promise(() => fetch(first.src).then((response) => (response.ok ? response.text() : "")).catch(() => ""))
@@ -141,20 +152,20 @@ const Message = UiSchema.TaggedEnum({ PickedSize: { size: Size } })
 /** The stage with the phone on it; a template's also has a tablet. */
 const PhoneOnStage = Html.component({
 	name: "PhoneStage",
-	props: Schema.Struct({ slug: Schema.String, template: Schema.Boolean }),
+	props: Schema.Struct({ slug: Schema.String, template: Schema.Boolean, bare: Schema.Boolean }),
 	model: Schema.Struct({ size: Size }),
 	message: Message,
 }).make({
 	init: () => ({ size: "phone" as const }),
 	update: { PickedSize: ($, { size }) => $.evolve({ size }) },
 	view: (h, { size }) => {
-		const { slug, template } = h.props
+		const { slug, template, bare } = h.props
 		const src = template ? `/phone/templates/${slug}.html` : `/phone/${slug}.html`
 		const pick = (option: Size, label: string) =>
 			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === size}`, ...sx(lineTabs.tab) }).on("click", Message.PickedSize({ size: option })).children(label)
-		return h.div.attrs({ "data-copy-skip": "", ...sx(stage.root, stage.top, stage.phone) }).children(
+		return h.div.attrs({ "data-copy-skip": "", ...sx(!bare && stage.root, !bare && stage.top, !bare && stage.phone) }).children(
 			h.div.attrs(sx(phoneScreen.column)).children(
-				template ? h.div.attrs({ role: "group", "aria-label": "Device", ...sx(lineTabs.row, phoneScreen.sizes) }).children(pick("phone", "Phone"), pick("tablet", "Tablet")) : null,
+				template && !bare ? h.div.attrs({ role: "group", "aria-label": "Device", ...sx(lineTabs.row, phoneScreen.sizes) }).children(pick("phone", "Phone"), pick("tablet", "Tablet")) : null,
 				h.div.key(`phone:${slug}`).attrs(sx(phoneScreen.box)).onMount(ShowPhone({ src, slug, template, size })).children(
 					h.div.attrs({ role: "img", "aria-label": "The native view, drawn on a phone", ...sx(stage.phoneFrame, size === "tablet" && phoneScreen.tablet) }).children(
 						h.div.attrs(sx(whenAppearance.light, phoneScreen.half)),
@@ -167,6 +178,9 @@ const PhoneOnStage = Html.component({
 	},
 })
 
-/** The stage with `slug`'s native view on it: a piece's demo screen, or a template's app. */
-export const PhoneStage = <M>(h: Html.H<M>, slug: string, template = false) =>
-	PhoneOnStage(h, { key: `phone:${template ? "template" : "piece"}:${slug}`, props: { slug, template } })
+/**
+ * The stage with `slug`'s native view on it: a piece's demo screen, or a template's app. `bare` draws
+ * the phone alone, with no stage around it and no tablet.
+ */
+export const PhoneStage = <M>(h: Html.H<M>, slug: string, template = false, bare = false) =>
+	PhoneOnStage(h, { key: `phone:${template ? "template" : "piece"}:${bare ? "bare:" : ""}${slug}`, props: { slug, template, bare } })

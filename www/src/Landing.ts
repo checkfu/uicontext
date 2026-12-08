@@ -4,7 +4,9 @@ import { Html } from "effect/ui/html"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
 import { blockHref } from "./BlockCatalog.ts"
+import { CodeLines } from "./Code.ts"
 import { CopyIcon } from "./Copy.ts"
+import { highlight } from "./Highlight.ts"
 import { Icon } from "./icons.ts"
 import { installCommandFor } from "./Install.ts"
 import { hasTemplatePhone, NativeMark, PhoneStage } from "./Phone.ts"
@@ -114,6 +116,8 @@ const LoadStills = Mount.make("Landing.LoadStills", {}, (node: HTMLElement) =>
 	}).pipe(Effect.as(Component.noop)))
 
 const MEDIUM = "@media (max-width: 70rem)"
+// the stage is wide enough for the web app and the phone side by side
+const WIDE = "@container (min-width: 60rem)"
 const PHONE = "@media (max-width: 639px)"
 const HOVER = "@media (hover: hover) and (pointer: fine)"
 const COARSE = "@media (pointer: coarse)"
@@ -131,8 +135,9 @@ const hero = stylex.create({
 	title: { maxWidth: "52rem", fontSize: "clamp(2rem, 4.2vw, 2.875rem)", lineHeight: 1.04, letterSpacing: "-0.04em", fontWeight: weight.semibold, textWrap: "balance" },
 	sub: { maxWidth: "44rem", marginTop: "1rem", color: color.muted, fontSize: "clamp(1rem, 1.6vw, 1.0625rem)", lineHeight: 1.6, textWrap: "pretty" },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem", minWidth: 0, maxWidth: "100%", marginTop: "2rem" },
+	installs: { display: "grid", gap: "0.5rem", minWidth: 0, maxWidth: "100%" },
 	install: {
-		display: "inline-flex",
+		display: "flex",
 		alignItems: "center",
 		gap: "0.25rem",
 		minWidth: 0,
@@ -149,6 +154,8 @@ const hero = stylex.create({
 	},
 	command: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: tone.text, fontSize: "0.8125rem" },
 	prompt: { marginInlineEnd: "0.5rem", color: color.faint, userSelect: "none" },
+	// which host the line installs for
+	host: { flexShrink: 0, width: "3.25rem", color: color.muted, fontSize: "0.75rem", fontWeight: weight.medium },
 	// a fingertip gets a 44px target
 	start: { minHeight: { default: "2.25rem", [COARSE]: "2.75rem" } },
 })
@@ -324,9 +331,33 @@ const stage = stylex.create({
 		transform: { default: "scale(min(1, var(--fit, 1)))", [PHONE]: "none" },
 		marginInlineStart: { default: null, ":dir(rtl)": "auto" },
 	},
-	// the native app, drawn on a phone, sets the window's height
-	nativeWindow: { height: "auto", contain: "layout paint" },
-	platform: { display: "inline-flex", gap: "0.125rem", padding: "0.125rem", marginInlineEnd: "0.25rem", borderRadius: "0.5rem", backgroundColor: color.selected },
+	// both hosts side by side once the stage is wide; one at a time, picked in the bar, below that
+	hosts: {
+		display: "grid",
+		gridTemplateColumns: { default: "minmax(0, 1fr)", [WIDE]: "minmax(0, 1fr) 20rem" },
+	},
+	// at two hosts the window is as tall as the phone beside it, and the app lays out to fill it
+	paired: { height: { default: "min(720px, 60cqi)", [PHONE]: "min(42rem, 100svh - 9rem)", [WIDE]: "max(35rem, 0.6 * (100cqi - 20rem))" } },
+	// the window's height at the app's scale; on a phone the app fills the window as it is
+	pairedScale: { height: { default: "calc(100% / min(1, var(--fit, 1)))", [PHONE]: "100%" } },
+	away: { display: { default: "none", [WIDE]: null } },
+	native: {
+		display: { default: "grid", [WIDE]: "grid" },
+		alignContent: "center",
+		justifyItems: "center",
+		gap: "0.875rem",
+		paddingBlock: { default: "2rem", [WIDE]: "1rem" },
+		borderInlineStartWidth: { default: 0, [WIDE]: 1 },
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.line,
+		backgroundColor: color.raised,
+	},
+	nativeAway: { display: { default: "none", [WIDE]: "grid" } },
+	// the phone at four fifths of its size in points, holding that room in the layout
+	phone: { width: "288px", height: "512px", marginBlock: "8px" },
+	phoneScale: { width: "360px", scale: "0.8", transformOrigin: { default: "0 0", ":dir(rtl)": "100% 0" } },
+	caption: { color: color.muted, fontSize: "0.75rem", textAlign: "center" },
+	platform: { display: { default: "inline-flex", [WIDE]: "none" }, gap: "0.125rem", padding: "0.125rem", marginInlineEnd: "0.25rem", borderRadius: "0.5rem", backgroundColor: color.selected },
 	platformOption: {
 		height: { default: "1.75rem", [COARSE]: "2.5rem" },
 		paddingInline: "0.625rem",
@@ -363,6 +394,43 @@ const stage = stylex.create({
 		lineHeight: 1.2,
 	},
 })
+
+// One core, two hosts: the sentence beside the code that shows it.
+const core = stylex.create({
+	root: {
+		display: "grid",
+		gridTemplateColumns: { default: "minmax(0, 20rem) minmax(0, 1fr)", [MEDIUM]: "minmax(0, 1fr)" },
+		alignItems: "start",
+		gap: "clamp(1.25rem, 4vw, 3rem)",
+		minWidth: 0,
+		marginTop: "clamp(4rem, 8vw, 6rem)",
+	},
+	text: { display: "grid", gap: "0.75rem" },
+	code: { minWidth: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: "0.875rem", overflow: "hidden" },
+})
+
+const coreSample = `// Counter.core.ts: the model and update, shared
+export const CounterLogic = Component.define({
+  name: "Counter",
+  model: Schema.Struct({ count: Schema.Number }),
+  message: CounterMessage,
+}).logic({
+  init: () => ({ count: 0 }),
+  update: { ClickedAdd: ($) => $.evolve({ count: $.model.count + 1 }) },
+})
+
+// Counter.ts: the web view, in the DOM
+export const Counter = Html.component(CounterLogic).make({
+  view: (h, { count }) =>
+    h.button.on("click", CounterMessage.ClickedAdd()).children(\`Added \${count}\`),
+})
+
+// native/Counter.ts: the native view, through Fabric
+export const Counter = Native.component(CounterLogic).make({
+  view: (h, { count }) =>
+    Button(h, { label: \`Added \${count}\`, onPress: CounterMessage.ClickedAdd() }),
+})`
+const coreLines = highlight(coreSample)
 
 // Every other app: a live card each, the app laid out at 1200×750 and scaled to the card.
 const cards = stylex.create({
@@ -540,17 +608,24 @@ export const Landing = Html.component({
 			h.button.key(label).attrs({ type: "button", "aria-pressed": `${value === onNative}`, ...sx(stage.platformOption, value === onNative && stage.platformOn) })
 				.on("click", Message.PickedNative({ native: value })).children(label)
 		const install = installCommandFor("npm", app.slug)
+		const nativeInstall = installCommandFor("npm", `${app.slug}-native`)
+		const installLine = (host: string, command: string) =>
+			h.div.key(host).attrs(sx(hero.install)).children(
+				h.span.attrs(sx(hero.host)).children(host),
+				h.code.attrs({ translate: "no", ...sx(hero.command) }).children(h.span.attrs(sx(hero.prompt)).children("$"), command),
+				CopyIcon(h, { key: `hero:${host}`, props: { value: command, label: `Copy the ${host.toLowerCase()} install command`, round: true } }),
+			)
 		const parts = piecesOf(app.template)
 		return h.div.attrs(sx(hero.page)).onMount(NestHeadings({})).children(
 			h.section.attrs({ "aria-labelledby": "hero-title", "data-landing": "hero", ...sx(hero.root) }).children(
-				h.h1.attrs({ id: "hero-title", ...sx(hero.title) }).children("Components and app templates for Effect UI and Effect UI Native"),
+				h.h1.attrs({ id: "hero-title", ...sx(hero.title) }).children("Components and app templates for the web, iOS and Android"),
 				h.p.attrs(sx(hero.sub)).children(
-					"Web, iOS and Android. Real DOM on the web, native views through Fabric on phones, one shared core.",
+					"Each one is a responsive web app on Effect UI and a native app on Effect UI Native: real native views through Fabric, not a webview. Both run on one shared core.",
 				),
 				h.div.attrs({ "data-landing": "actions", ...sx(hero.actions) }).children(
-					h.div.attrs(sx(hero.install)).children(
-						h.code.attrs({ translate: "no", ...sx(hero.command) }).children(h.span.attrs(sx(hero.prompt)).children("$"), install),
-						CopyIcon(h, { key: "hero", props: { value: install, label: "Copy the install command", round: true } }),
+					h.div.attrs(sx(hero.installs)).children(
+						installLine("Web", install),
+						hasNative && installLine("Native", nativeInstall),
 					),
 					h.a.attrs({ href: "/docs", ...sx(pill.root, pill.primary, hero.start) }).children("Get started", Icon(h, "arrow", 15)),
 				),
@@ -605,16 +680,30 @@ export const Landing = Html.component({
 							h.a.attrs({ href: previewHref(app.slug), ...sx(stage.action, stage.primary) }).children("Open full app", Icon(h, "diagonal", 13)),
 						),
 					),
-					h.div.attrs({ "data-fit": "stage", ...sx(stage.window, onNative && stage.nativeWindow) }).onMount(LeaveOnEscape({})).children(
-						h.div.attrs({ hidden: onNative ? "" : undefined, ...sx(stage.scale) }).children(
-							h.children.heroes(heroId(app.slug)),
+					h.div.attrs(sx(stage.hosts)).children(
+						h.div.attrs({ "data-fit": "stage", ...sx(stage.window, hasNative && stage.paired, onNative && stage.away) }).onMount(LeaveOnEscape({})).children(
+							h.div.attrs(sx(stage.scale, hasNative && stage.pairedScale)).children(
+								h.children.heroes(heroId(app.slug)),
+							),
 						),
-						onNative && PhoneStage(h, app.slug, true),
+						hasNative && h.div.attrs(sx(stage.native, !onNative && stage.nativeAway)).children(
+							h.div.attrs(sx(stage.phone)).children(h.div.attrs(sx(stage.phoneScale)).children(PhoneStage(h, app.slug, true, true))),
+							h.p.attrs(sx(stage.caption)).children("Native on iOS and Android"),
+						),
 					),
 				),
 				h.p.attrs(sx(stage.hint)).children(
 					"Press ", h.kbd.attrs(sx(stage.key)).children("Enter"), " on a tab to use the app with the keyboard, and ", h.kbd.attrs(sx(stage.key)).children("Esc"), " to leave it.",
 				),
+			),
+			h.section.attrs({ "aria-labelledby": "core-title", ...sx(core.root) }).children(
+				h.div.attrs(sx(core.text)).children(
+					h.h2.attrs({ id: "core-title", ...sx(cards.title) }).children("One core, two hosts"),
+					h.p.attrs(sx(cards.sub)).children(
+						"The model, messages and update live in one core file. The web view draws it in the DOM, responsive from phone to desktop; the native view draws it with native views in Expo or any React Native app.",
+					),
+				),
+				h.div.attrs(sx(core.code)).children(CodeLines(h, { lines: coreLines, lang: "ts", numbers: false, label: "One core with a web and a native view" })),
 			),
 			h.section.attrs({ "aria-labelledby": "every-app-title", ...sx(cards.root) }).children(
 				h.div.attrs(sx(cards.head)).children(
