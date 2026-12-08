@@ -87,7 +87,7 @@ export const Learned = Native.component({
 			return h.scroll.style(s.screen).contentContainerStyle(s.memory).keyboardShouldPersistTaps("handled").children(notice, MemoryViewer(h, {
 				key: `memory-${h.props.bot}`,
 				props: {
-					id: h.props.bot, label: "Memory", entries: AsyncResult.getOrElse(h.queries.memory, () => []),
+					id: h.props.bot, label: "Memory", hideLabel: true, entries: AsyncResult.getOrElse(h.queries.memory, () => []),
 					can: locked !== undefined ? [] : ["correct", "forget", "approve", "reset"], timeZone,
 					empty: { title: "Nothing remembered yet", hint: "Tell it something to keep, in its conversation." },
 					resetText: "Everything it remembers. It starts from nothing in its next conversation.",
@@ -106,7 +106,7 @@ export const Learned = Native.component({
 		return h.scroll.style(s.screen).contentContainerStyle(s.memory).keyboardShouldPersistTaps("handled").children(notice, SkillLibrary(h, {
 			key: `skills-${h.props.bot}`,
 			props: {
-				id: h.props.bot, label: "Skills", skills: AsyncResult.getOrElse(h.queries.skills, () => []),
+				id: h.props.bot, label: "Skills", hideLabel: true, skills: AsyncResult.getOrElse(h.queries.skills, () => []),
 				can: locked !== undefined ? [] : ["enable", "accept", "delete"], outcome: model.outcome,
 				empty: { title: "No skills yet", hint: "Show it how you do something once, and it saves the steps as a skill." },
 			},

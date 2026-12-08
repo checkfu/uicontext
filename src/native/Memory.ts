@@ -128,9 +128,10 @@ export const MemoryViewer = Native.component(MemoryViewerLogic).make({
 						)
 
 		return h.view.style(s.root).prop("testID", `memory-${props.id}`).children(
-			h.view.style(s.head).children(
+			// the screen's bar names the list when the label is hidden, so the head shows only what's beside it
+			(props.hideLabel !== true || props.memory !== undefined) && h.view.style(s.head).children(
 				h.view.style(s.headText).children(
-					h.text.style(s.title).prop("role", "heading").children(props.label),
+					props.hideLabel !== true && h.text.style(s.title).prop("role", "heading").children(props.label),
 					props.memory?.note !== undefined && h.text.style(s.sub).children(props.memory.note),
 				),
 				props.memory !== undefined && props.memory.state === "locked" && StatusBadge(h, { tone: "neutral", label: t(h, "memory.locked") }),

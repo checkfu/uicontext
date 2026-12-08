@@ -10,7 +10,7 @@ import {
 import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { EmptyState } from "./States.ts"
@@ -349,15 +349,18 @@ export const MemoryViewer = /* @__PURE__ */ Html.component(MemoryViewerLogic).ma
 							),
 						)
 
+		const hidden = p.hideLabel === true
+		const heading = h.h3
+			.ref(Heading)
+			.attrs({ id: `memory-${p.id}-title`, tabindex: "-1", ...sx(styles.h, hidden && visuallyHidden) })
+			.children(p.label)
 		return h.section.attrs({ "aria-labelledby": `memory-${p.id}-title`, ...sx(styles.wrap) }).children(
-			h.header.key("head").attrs(sx(styles.head)).children(
+			// a hidden heading with nothing beside it stands alone, so no empty row opens a gap
+			h.header.key("head").attrs(sx(styles.head, hidden && p.memory === undefined && visuallyHidden)).children(
 				h.div
 					.attrs(sx(styles.headText))
 					.children(
-						h.h3
-						.ref(Heading)
-						.attrs({ id: `memory-${p.id}-title`, tabindex: "-1", ...sx(styles.h) })
-						.children(p.label),
+						heading,
 						p.memory?.note !== undefined && h.p.attrs(sx(styles.sub)).children(p.memory.note),
 					),
 				p.memory !== undefined &&

@@ -27,20 +27,25 @@ export interface RowOptions<M> {
 	readonly when?: string | undefined
 	readonly onPress: M
 	readonly testID?: string | undefined
+	/** false when the row is about something the bot made (a page, a report): its face shows no state, so no dot says it needs you */
+	readonly showState?: boolean | undefined
 }
 
 export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 	const t = themeOf(h)
 	const s = styles(t)
+	const state = o.bot === undefined || o.bot.paused || o.showState === false ? "idle" : o.bot.state
+	// the dot is drawn, so the row also says it in words
+	const dot = state === "waiting" ? "Needs you" : state === "blocked" ? "Can’t go on" : undefined
 	return Pressable(h, { onPress: o.onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(o.key)
 		.style(s.row)
 		.prop("role", "button")
-		.prop("accessibilityLabel", [o.title, o.line, o.when].filter((x) => x !== undefined && x !== "").join(". "))
+		.prop("accessibilityLabel", [o.title, o.line, dot, o.when].filter((x) => x !== undefined && x !== "").join(". "))
 		.prop("testID", o.testID)
 		.children(
 			// the face says what the bot is doing: it bobs while it works, a dot when it needs you
-			o.bot !== undefined && PersonaAvatar(h, { persona: o.bot.persona, size: "lg", state: o.bot.paused ? "idle" : o.bot.state }),
+			o.bot !== undefined && PersonaAvatar(h, { persona: o.bot.persona, size: "lg", state }),
 			h.view.style(s.text).children(
 				h.text.style(s.title).prop("numberOfLines", 1).children(o.title),
 				o.line !== "" && h.text.style(s.line).prop("numberOfLines", 2).children(o.line),
