@@ -64,6 +64,21 @@ describe("team chat: the sample workspace", () => {
 			expect((yield* chat.activity).items.filter((i) => i.kind === "thread" && i.unread)).toHaveLength(0)
 		})))
 
+	it("follows a thread to hear its replies, unfollows one to stop, and a reply follows again", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const threads = Effect.map(chat.activity, ({ items }) => items.filter((i) => i.kind === "thread").map((i) => i.id).sort())
+			expect(yield* threads).toEqual(["thread:design-crit-2", "thread:eng-platform-2"])
+			expect((yield* chat.thread("incidents", "incidents-2")).following).toBe(false)
+			expect((yield* chat.thread("design-crit", "design-crit-2")).following).toBe(true)
+			yield* chat.followThread({ parent: "design-crit-2", on: false })
+			yield* chat.followThread({ parent: "incidents-2", on: true })
+			expect(yield* threads).toEqual(["thread:eng-platform-2", "thread:incidents-2"])
+			expect((yield* chat.thread("incidents", "incidents-2")).following).toBe(true)
+			yield* chat.post({ id: "m-follow", conversation: "design-crit", parent: "design-crit-2", body: "Back on this one.", at: "2026-12-01T10:00:00.000Z" })
+			expect((yield* chat.thread("design-crit", "design-crit-2")).following).toBe(true)
+		})))
+
 	it("rings the people asked into a huddle, keeps its chat in a thread, and starts a new one with its own", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

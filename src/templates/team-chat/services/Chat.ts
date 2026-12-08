@@ -17,7 +17,7 @@ import { conversationHref, dmsHref, messageHref, threadHref } from "../routes.ts
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { sampleClock } from "../../shared/clock.ts"
-import { isQuiet, keywordIn, type NotificationPrefs } from "../domain/Notifications.ts"
+import { followsThread, isQuiet, keywordIn, type NotificationPrefs } from "../domain/Notifications.ts"
 
 // Every read and write the team chat makes goes through this service: the workspace's conversations,
 // their messages and threads, read state, the reader's status and settings, calls, search and
@@ -57,6 +57,8 @@ export class Chat extends Context.Service<Chat, {
 	/** the reader wants to come back to `message`: everything from it on is unread again */
 	readonly markUnread: (unread: { readonly conversation: string; readonly message: string }) => Effect.Effect<void>
 	readonly markThreadRead: (thread: { readonly parent: string }) => Effect.Effect<void>
+	/** follow a thread to hear about its new replies, or unfollow it to stop */
+	readonly followThread: (follow: { readonly parent: string; readonly on: boolean }) => Effect.Effect<void>
 	readonly setNotify: (notify: { readonly conversation: string; readonly level: NotifyLevel }) => Effect.Effect<void>
 	readonly setMuted: (mute: { readonly conversation: string; readonly muted: boolean }) => Effect.Effect<void>
 	readonly moveRow: (move: { readonly row: string; readonly section: string; readonly index: number }) => Effect.Effect<void>
@@ -160,6 +162,8 @@ interface State {
 	readonly threads: Readonly<Record<string, ReadonlyArray<ChannelMessage>>>
 	readonly lastRead: Readonly<Record<string, string | null>>
 	readonly threadRead: Readonly<Record<string, string>>
+	/** threads the reader chose to follow (true) or unfollow (false), by parent */
+	readonly followed: Readonly<Record<string, boolean>>
 	readonly drafts: Readonly<Record<string, string>>
 	readonly sections: ReadonlyArray<Section>
 	readonly unreadsOnly: boolean
@@ -201,6 +205,7 @@ const seedState = (): State => ({
 	threads: Object.fromEntries(Object.entries(seed.threads).map(([k, list]) => [k, list.map(stored)])),
 	lastRead: seed.lastRead,
 	threadRead: seed.threadRead,
+	followed: {},
 	drafts: {},
 	sections: seed.sections.map((s) => ({ ...s, collapsed: false })),
 	unreadsOnly: false,
@@ -265,7 +270,7 @@ const worstState = (): State => {
 // --- what the reader keeps between visits ------------------------------------------------------------
 
 const STORAGE_KEY = "uicontext:team-chat:v3"
-type Kept = Pick<State, "lastRead" | "threadRead" | "drafts" | "sections" | "unreadsOnly" | "notify" | "muted" | "saved" | "status" | "away" | "pausedUntil" | "prefs" | "activityRead"
+type Kept = Pick<State, "lastRead" | "threadRead" | "followed" | "drafts" | "sections" | "unreadsOnly" | "notify" | "muted" | "saved" | "status" | "away" | "pausedUntil" | "prefs" | "activityRead"
 	| "reminders" | "done" | "conversations">
 
 const load = (state: State): State => {
@@ -284,7 +289,7 @@ const load = (state: State): State => {
 const keep = (state: State) => {
 	try {
 		const kept: Kept = {
-			lastRead: state.lastRead, threadRead: state.threadRead, drafts: state.drafts, sections: state.sections, unreadsOnly: state.unreadsOnly,
+			lastRead: state.lastRead, threadRead: state.threadRead, followed: state.followed, drafts: state.drafts, sections: state.sections, unreadsOnly: state.unreadsOnly,
 			notify: state.notify, muted: state.muted, saved: state.saved, status: state.status, away: state.away, pausedUntil: state.pausedUntil, prefs: state.prefs,
 			activityRead: state.activityRead, reminders: state.reminders, done: state.done, conversations: state.conversations,
 		}
@@ -425,7 +430,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			}
 			for (const p of state.messages[c.id] ?? []) {
 				const replies = state.threads[p.id] ?? []
-				if (!(p.actor.id === me.id || replies.some((r) => r.actor.id === me.id))) continue
+				if (!followsThread({ starter: p.actor.id, repliers: replies.map((r) => r.actor.id) }, me.id, state.followed[p.id])) continue
 				const lastMine = replies.findLastIndex((r) => r.actor.id === me.id)
 				const after = replies.slice(lastMine + 1).filter((r) => r.actor.id !== me.id && !mentions(r.body, me))
 				const last = after.at(-1)
@@ -657,7 +662,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			yield* info(conversation)
 			const found = (state.messages[conversation] ?? []).find((m) => m.id === parent)
 			if (found === undefined) return yield* new ConversationNotFound({ id: `${conversation}/${parent}` })
-			return { parent: view(found), replies: (state.threads[parent] ?? []).map(view) }
+			const replies = state.threads[parent] ?? []
+			return { parent: view(found), replies: replies.map(view), following: followsThread({ starter: found.actor.id, repliers: replies.map((r) => r.actor.id) }, me.id, state.followed[parent]) }
 		})),
 		post: (post) => roundTrip(Effect.gen(function* () {
 			if (typeof navigator !== "undefined" && navigator.onLine === false) return yield* new ChatRefused({ reason: "You’re offline. Your message wasn’t sent." })
@@ -685,6 +691,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 					// writing in a conversation reads it
 					lastRead: inChannel.length > 0 ? { ...s.lastRead, [post.conversation]: list.at(-1)!.id } : s.lastRead,
 					threadRead: post.parent === undefined ? s.threadRead : { ...s.threadRead, [post.parent]: message.id },
+					// replying follows the thread again
+					followed: post.parent === undefined || s.followed[post.parent] !== false ? s.followed : { ...s.followed, [post.parent]: true },
 					drafts: post.parent === undefined ? { ...s.drafts, [post.conversation]: "" } : s.drafts,
 					posted: s.posted + 1,
 				}
@@ -710,6 +718,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			const at = list.findIndex((m) => m.id === message)
 			return at < 0 ? s : { ...s, lastRead: { ...s.lastRead, [conversation]: at === 0 ? null : list[at - 1]!.id } }
 		})),
+		followThread: ({ parent, on }) => roundTrip(update((s) => ({ ...s, followed: { ...s.followed, [parent]: on } }))),
 		markThreadRead: ({ parent }) => roundTrip(update((s) => {
 			const last = (s.threads[parent] ?? []).at(-1)?.id
 			return last === undefined || s.threadRead[parent] === last ? s : { ...s, threadRead: { ...s.threadRead, [parent]: last } }

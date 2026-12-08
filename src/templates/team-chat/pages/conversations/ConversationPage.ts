@@ -35,6 +35,7 @@ import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
+import { FollowThread } from "../../queries/FollowThread.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { GetTools } from "../../queries/GetTools.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
@@ -124,6 +125,7 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	FailedScheduleMessage: { id: Schema.String, reason: Schema.String },
 	RequestedSummaryHeader: {},
 	ClickedSummarizeThread: {},
+	ClickedFollowThread: { on: Schema.Boolean },
 	ClickedJoinHuddle: {},
 	ClickedCreateTool: { tool: Schema.Literals(["canvas", "list"]) },
 	RequestedChangeCanvas: { blocks: Schema.Array(Block) },
@@ -443,7 +445,7 @@ const styles = stylex.create({
 	},
 	waitingLink: { color: color.accent, fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	note: { margin: 0, marginInline: { default: space.lg, "@container (max-width: 639px)": space.sm }, marginBlockEnd: space.xs, fontSize: font.xs, color: color.success },
-	threadTools: { display: "flex", justifyContent: "flex-end", paddingInline: space.md, paddingBlockStart: space.sm },
+	threadTools: { display: "flex", justifyContent: "flex-end", gap: space.sm, paddingInline: space.md, paddingBlockStart: space.sm },
 	summarize: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: space.sm,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
@@ -774,6 +776,7 @@ export const ConversationPageNoDeps = Html.component({
 			return $.evolve({ sent: (n) => n + 1 }).run(RunWorkflow.make({ conversation: $.props.id, workflow: id, id: `${$.props.id}-workflow-${id}-${$.model.sent}`, at: $.props.now }))
 		},
 		RequestedSummaryHeader: ($) => $.emit(ConversationPageEvents.RequestedRecap({ conversation: $.props.id, parent: null })),
+		ClickedFollowThread: ($, { on }) => $.props.thread === null ? $.model : $.run(FollowThread.make({ parent: $.props.thread, on })),
 		ClickedSummarizeThread: ($) => $.props.thread === null ? $.model : $.emit(ConversationPageEvents.RequestedRecap({ conversation: $.props.id, parent: $.props.thread })),
 		ClickedJoinHuddle: ($) => $.props.call?.joined === true ? $.model : $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
 		ClickedCreateTool: ($, { tool }) => $.run(CreateTool.make({ conversation: $.props.id, tool, at: $.props.now })),
@@ -1089,8 +1092,14 @@ export const ConversationPageNoDeps = Html.component({
 									ready: () => null,
 								})
 								: h.div.children(
-									(parent.replies?.count ?? replies.length) > 1 && h.div.attrs(sx(styles.threadTools)).children(
-										h.button.attrs({ type: "button", ...sx(styles.summarize) }).on("click", ConversationPageMessage.ClickedSummarizeThread()).children(SparkIcon(h), "Summarize thread"),
+									h.div.attrs(sx(styles.threadTools)).children(
+										AsyncResult.isSuccess(threadResult) && h.button.attrs({
+											type: "button",
+											title: threadResult.value.following ? "New replies show in Activity. Unfollow to stop." : "Hear about new replies in Activity.",
+											...sx(styles.summarize),
+										}).on("click", ConversationPageMessage.ClickedFollowThread({ on: !threadResult.value.following })).children(threadResult.value.following ? "Following" : "Follow thread"),
+										(parent.replies?.count ?? replies.length) > 1 &&
+											h.button.attrs({ type: "button", ...sx(styles.summarize) }).on("click", ConversationPageMessage.ClickedSummarizeThread()).children(SparkIcon(h), "Summarize thread"),
 									),
 									Channel(h, {
 										key: `thread:${parent.id}`,
@@ -1203,7 +1212,7 @@ const chatTransport = simulatedTransport({
 
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer,
+		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer,
 		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SaveDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive), Layer.merge(uploadsLayer(chatTransport))),

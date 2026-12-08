@@ -68,6 +68,10 @@ describe("team chat on a phone", () => {
 				yield* play.fire(field.pipe(Locator.inside(thread)), "input", { value: "Agreed" })
 				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(thread)), "press", tap)
 				yield* play.expect(Locator.text("4 replies")).toExist()
+				// replying follows it; Unfollow stops its replies reaching Activity
+				yield* play.fire(Locator.testId("unfollow-thread"), "press", tap)
+				yield* play.expect(Locator.testId("follow-thread")).toExist()
+				yield* play.expect(Locator.text("You won't hear about new replies.")).toExist()
 
 				yield* play.fire(role("button", { name: "Back to #design-crit" }), "press", tap)
 				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()

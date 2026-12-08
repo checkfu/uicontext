@@ -28,6 +28,7 @@ import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
+import { FollowThread } from "../../queries/FollowThread.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
@@ -48,6 +49,7 @@ import { ChannelTools } from "./ChannelTools.ts"
 export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Sent: { text: Schema.String, broadcast: Schema.Boolean },
 	PressedThread: { id: Schema.String },
+	PressedFollow: { on: Schema.Boolean },
 	PressedRetry: {},
 	PressedResend: { id: Schema.String },
 	Reacted: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
@@ -360,6 +362,7 @@ export const ConversationScreen = Native.component({
 		PressedJoin: ($) => ($.model.joining ? $.model : $.evolve({ joining: true, joinError: null }).run(JoinConversation.make({ id: $.props.id }))),
 		Joined: ($, { reason }) => $.evolve({ joining: false, joinError: reason }),
 		FailedForward: ($, { reason }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, busy: false, error: reason }) }),
+		PressedFollow: ($, { on }) => $.props.thread === null ? $.model : $.run(FollowThread.make({ parent: $.props.thread, on })),
 		PressedThread: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Thread({ params: { id: $.props.id, thread: id } })).pipe(Command.asNoop)),
 		PressedRetry: ($) => $.run(ReloadChat.make()),
 		PickedTab: ($, { tab }) => (Schema.is(Tab)(tab) ? $.evolve({ tab }) : $.model),
@@ -597,10 +600,20 @@ export const ConversationScreen = Native.component({
 				onChange: (tab) => ConversationScreenMessage.PickedTab({ tab }),
 			})),
 		)
+		// a thread says whether its new replies reach the reader, and lets them change that
+		const shown = thread === null || !AsyncResult.isSuccess(h.queries.thread) ? undefined : h.queries.thread.value
+		const follow = shown !== undefined && h.view.style(s.detailsRow).prop("testID", "thread-follow").children(
+			h.text.style(s.detailsTopic).prop("numberOfLines", 1).children(shown.following ? "New replies show in Activity." : "You won't hear about new replies."),
+			Button(h, {
+				label: shown.following ? "Unfollow" : "Follow", size: "sm", emphasis: shown.following ? "ghost" : "outline",
+				onPress: ConversationScreenMessage.PressedFollow({ on: !shown.following }), testID: shown.following ? "unfollow-thread" : "follow-thread",
+			}),
+		)
 		return h.view.style(s.screen).prop("testID", thread === null ? `conversation-${h.props.id}` : `thread-${thread}`).children(
 			forwardSheet,
 			scheduleSheet,
 			head,
+			follow,
 			Loaded(h, h.queries.detail, {
 				label: "Loading messages",
 				failed: "Couldn't load this conversation.",

@@ -46,3 +46,10 @@ export const isQuiet = (quiet: QuietHours, now: string, timeZone?: string): bool
 /** How many things wait for the reader: DMs and mentions in rows they haven't muted. */
 export const unreadBadge = (sections: ReadonlyArray<SidebarSection>): number =>
 	[...new Map(sections.flatMap((s) => s.rows).filter((r) => r.muted !== true).map((r) => [r.id, r.mentions ?? 0])).values()].reduce((n, c) => n + c, 0)
+
+/**
+ * Whether the reader hears about new replies in a thread. They follow one they started or replied
+ * in; a choice they made (Follow on someone else's, Unfollow on their own) wins over that.
+ */
+export const followsThread = (thread: { readonly starter: string; readonly repliers: ReadonlyArray<string> }, me: string, choice: boolean | undefined): boolean =>
+	choice ?? (thread.starter === me || thread.repliers.includes(me))

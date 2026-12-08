@@ -147,7 +147,12 @@ export const ConversationDetail = /* @__PURE__ */ Schema.Struct({
 })
 export type ConversationDetail = typeof ConversationDetail.Type
 
-export const ThreadDetail = /* @__PURE__ */ Schema.Struct({ parent: ChannelMessage, replies: Schema.Array(ChannelMessage) })
+export const ThreadDetail = /* @__PURE__ */ Schema.Struct({
+	parent: ChannelMessage,
+	replies: Schema.Array(ChannelMessage),
+	/** new replies show in the reader's activity */
+	following: Schema.Boolean,
+})
 export type ThreadDetail = typeof ThreadDetail.Type
 
 /** The reader: their status, whether they're away, and until when notifications are paused. */
