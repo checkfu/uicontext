@@ -421,6 +421,7 @@ export const conversionNotes = (draft: FieldDraft, field: Property | null): Read
 export const toneAfterKey = (tone: OptionTone, key: string): OptionTone | null => {
 	const at = Math.max(0, optionTones.indexOf(tone))
 	const last = optionTones.length - 1
+	// reading-order arrows: the host turns the key with `inlineKey` before it sends it (src/FieldEditor.ts)
 	const to =
 		key === "ArrowRight" || key === "ArrowDown"
 			? (at + 1) % optionTones.length
