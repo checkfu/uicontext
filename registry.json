@@ -1355,6 +1355,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
         },
         {
+          "path": "src/locale/en/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
+        },
+        {
           "path": "src/locale/en/sortableList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sortableList.ts"
@@ -2618,6 +2623,11 @@
           "path": "src/locale/en/skills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
+        },
+        {
+          "path": "src/locale/en/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
         },
         {
           "path": "src/locale/en/sortableList.ts",
@@ -3890,6 +3900,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
         },
         {
+          "path": "src/locale/en/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
+        },
+        {
           "path": "src/locale/en/sortableList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sortableList.ts"
@@ -5158,6 +5173,11 @@
           "path": "src/locale/en/skills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
+        },
+        {
+          "path": "src/locale/en/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
         },
         {
           "path": "src/locale/en/sortableList.ts",
@@ -6433,6 +6453,11 @@
           "path": "src/locale/en/skills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
+        },
+        {
+          "path": "src/locale/en/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
         },
         {
           "path": "src/locale/en/sortableList.ts",
@@ -8869,6 +8894,93 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "sla-badge",
+      "type": "registry:item",
+      "title": "SLA Badge",
+      "description": "A service-level clock as a pill: the time left, colored as it runs low, then met or missed.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/SlaBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SlaBadge.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Sla.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -38198,6 +38310,11 @@
           "target": "~/src/ui/uicontext/components/domain/Skill.ts"
         },
         {
+          "path": "src/domain/Sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Sla.ts"
+        },
+        {
           "path": "src/domain/Terminal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
@@ -39538,6 +39655,11 @@
           "target": "~/src/ui/uicontext/components/Skills.ts"
         },
         {
+          "path": "src/SlaBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SlaBadge.ts"
+        },
+        {
           "path": "src/Slider.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Slider.ts"
@@ -40501,6 +40623,11 @@
           "path": "src/domain/Skill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Skill.ts"
+        },
+        {
+          "path": "src/domain/Sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Sla.ts"
         },
         {
           "path": "src/domain/Terminal.ts",
@@ -41566,6 +41693,11 @@
           "path": "src/locale/en/skills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
+        },
+        {
+          "path": "src/locale/en/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
         },
         {
           "path": "src/locale/en/sortableList.ts",
@@ -44870,6 +45002,83 @@
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "sla-badge-native",
+      "type": "registry:item",
+      "title": "SLA Badge for Effect UI Native",
+      "description": "The sla badge for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Sla.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/SlaBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SlaBadge.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -61855,6 +62064,7 @@
         "checkfu/uicontext/search-list",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/skeleton",
+        "checkfu/uicontext/sla-badge",
         "checkfu/uicontext/suggestions",
         "checkfu/uicontext/switch",
         "checkfu/uicontext/timeline",
@@ -62006,6 +62216,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Sla.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -65514,6 +65729,7 @@
         "checkfu/uicontext/page-keys",
         "checkfu/uicontext/plan-review",
         "checkfu/uicontext/popover",
+        "checkfu/uicontext/public-link",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/resizable-panels",
         "checkfu/uicontext/search-list",
@@ -65704,6 +65920,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Settings.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Share.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Workspace.ts"
@@ -65722,6 +65943,11 @@
           "path": "src/templates/agent-studio/pages/settings/SettingsPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/settings/SettingsPage.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/pages/shared/SharedPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/shared/SharedPage.ts"
         },
         {
           "path": "src/templates/agent-studio/pages/usage/UsagePage.ts",
@@ -65747,6 +65973,11 @@
           "path": "src/templates/agent-studio/queries/GetSettings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetSettings.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/GetShared.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetShared.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/GetWorkspace.ts",
@@ -66745,10 +66976,12 @@
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/question",
         "checkfu/uicontext/routines",
+        "checkfu/uicontext/secrets",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/skills",
         "checkfu/uicontext/sparkline",
+        "checkfu/uicontext/status",
         "checkfu/uicontext/streaming-text",
         "checkfu/uicontext/switch",
         "checkfu/uicontext/tool-confirmation"
@@ -66895,6 +67128,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/Report.ts"
         },
         {
+          "path": "src/templates/bot-console/components/SecretsPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/SecretsPanel.ts"
+        },
+        {
           "path": "src/templates/bot-console/components/Sidebar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/Sidebar.ts"
@@ -66985,6 +67223,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListPages.ts"
         },
         {
+          "path": "src/templates/bot-console/queries/ListSecrets.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListSecrets.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/ListSkills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListSkills.ts"
@@ -67013,6 +67256,11 @@
           "path": "src/templates/bot-console/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/routes.ts"
+        },
+        {
+          "path": "src/templates/bot-console/secrets.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/secrets.ts"
         },
         {
           "path": "src/templates/bot-console/services/Bots.ts",
@@ -68692,6 +68940,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/Sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Sla.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -68790,6 +69043,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
         },
         {
           "path": "src/locale/en/suggest.ts",
@@ -68930,6 +69188,11 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/SlaBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SlaBadge.ts"
         },
         {
           "path": "src/native/Suggest.ts",
@@ -74357,6 +74620,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Settings.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Share.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Workspace.ts"
@@ -76520,6 +76788,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Schedule.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Secrets.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Secrets.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/Team.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Team.ts"
@@ -76538,6 +76811,11 @@
           "path": "src/templates/bot-console/queries/ListPages.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListPages.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/ListSecrets.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListSecrets.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ListSkills.ts",
@@ -76568,6 +76846,11 @@
           "path": "src/templates/bot-console/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/routes.ts"
+        },
+        {
+          "path": "src/templates/bot-console/secrets.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/secrets.ts"
         },
         {
           "path": "src/templates/bot-console/services/Bots.ts",

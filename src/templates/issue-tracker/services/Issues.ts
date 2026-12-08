@@ -22,6 +22,7 @@ import {
 	priorityOptions,
 	type RelationKey,
 	relationKeys,
+	slaValues,
 	statusOptions,
 	type TriageDecision,
 	type ViewDraft,
@@ -198,7 +199,7 @@ export class Issues extends Context.Service<Issues, {
 					parent: null, blocks: [], blockedBy: [], duplicateOf: null, related: [],
 				}
 				const merged: Record<string, Value> = { ...base, ...values, team: team.id, created: at }
-				const issue: Item = { id, prefix: id, title: trimmed, values: { ...merged, ...statusSideEffects({ id, title: trimmed, values: merged }, merged["status"] ?? null, at), added: merged["cycle"] == null ? null : at } }
+				const issue: Item = { id, prefix: id, title: trimmed, values: { ...merged, ...statusSideEffects({ id, title: trimmed, values: merged }, merged["status"] ?? null, at), added: merged["cycle"] == null ? null : at, ...slaValues(id, merged["priority"] ?? null, at) } }
 				yield* Ref.update(issues, (all) => [issue, ...all])
 				if (description !== undefined && description.trim() !== "") {
 					let n = 0
@@ -220,7 +221,9 @@ export class Issues extends Context.Service<Issues, {
 					return yield* new IssueRefused({ reason: `${issue.id} can’t be related to itself.` })
 				}
 				const at = yield* now
-				const extra = key === "status" ? statusSideEffects(issue, value, at) : key === "cycle" ? { added: value === null ? null : at } : {}
+				// a new priority keeps the SLA's start and takes its own length
+				const slaStart = typeof issue.values["slaStart"] === "string" ? issue.values["slaStart"] : at
+				const extra = key === "status" ? statusSideEffects(issue, value, at) : key === "cycle" ? { added: value === null ? null : at } : key === "priority" ? slaValues(issue.id, value, slaStart) : {}
 				const changed: Item = key === "title"
 					? { ...issue, title: String(value ?? "").trim() }
 					: { ...issue, values: { ...issue.values, [key]: value, ...extra } }

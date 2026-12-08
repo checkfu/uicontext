@@ -27,7 +27,8 @@ import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
+import { type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
+import { SlaBadge } from "../../../../SlaBadge.ts"
 import { personName, teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -170,6 +171,7 @@ const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 	section: { display: "grid", gap: space.md, paddingTop: space.lg },
+	sla: { marginBlockEnd: space.md },
 	sectionHead: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28 },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	headCount: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
@@ -383,7 +385,7 @@ export const IssuePageNoDeps = Html.component({
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const fields = issueFieldsFor(workspace, issues)
+		const fields = withSla(issueFieldsFor(workspace, issues), issues, h.props.now)
 		const issue = AsyncResult.isSuccess(result) ? result.value.issue : undefined
 		const team = teamOf(issue === undefined ? "" : (issueValues(issue).team ?? ""))
 		const teamHref = team === undefined ? IssueTrackerRoute.print(IssueTrackerRoute.Issues()) : IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: team.id } }))
@@ -397,6 +399,7 @@ export const IssuePageNoDeps = Html.component({
 			const banner = issueValues(issue).status === "triage"
 				? { tone: "warning" as const, text: `Waiting in triage${issueValues(issue).source == null ? "" : `, from ${issueValues(issue).source}`}.`, action: { id: "accept", label: "Accept" } }
 				: duplicate !== null ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.` } : null
+			const sla = slaOf(issue)
 			return Detail(h, {
 				key: issue.id,
 				props: {
@@ -406,6 +409,7 @@ export const IssuePageNoDeps = Html.component({
 				},
 				slots: {
 					body: h.div.onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
+						sla !== null && h.div.attrs(sx(styles.sla)).children(SlaBadge(h, { clock: sla, now: h.props.now, long: true })),
 						Editor(h, {
 							key: `description:${issue.id}`,
 							props: {

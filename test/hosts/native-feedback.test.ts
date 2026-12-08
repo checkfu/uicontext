@@ -9,6 +9,8 @@ import type { BadgeOptions as WebBadgeOptions } from "../../src/Badge.ts"
 import type { CountBadgeOptions as WebCountBadgeOptions } from "../../src/CountBadge.ts"
 import { Badge, type BadgeOptions } from "../../src/native/Badge.ts"
 import { CountBadge, type CountBadgeOptions, CountOverlay } from "../../src/native/CountBadge.ts"
+import type { SlaBadgeOptions as WebSlaBadgeOptions } from "../../src/SlaBadge.ts"
+import type { SlaBadgeOptions } from "../../src/native/SlaBadge.ts"
 import { Separator, type SeparatorOptions } from "../../src/native/Separator.ts"
 import { StatusBadge, type StatusBadgeOptions } from "../../src/native/StatusBadge.ts"
 import { mix, themeFor, themeSource } from "../../src/native/Theme.ts"
@@ -69,6 +71,7 @@ parity<Accepts<Omit<BadgeOptions, "label">, Omit<WebBadgeOptions, "style">>>(tru
 parity<Accepts<StatusBadgeOptions, Parameters<typeof WebStatusBadge>[1]>>(true)
 parity<Accepts<SeparatorOptions, Omit<WebSeparatorOptions, "style">>>(true)
 parity<Accepts<CountBadgeOptions, Omit<WebCountBadgeOptions, "style">>>(true)
+parity<Accepts<SlaBadgeOptions, WebSlaBadgeOptions>>(true)
 // a skeleton's size is StyleX on the web; native takes `width` and `height`
 parity<Accepts<SkeletonOptions, Omit<WebSkeletonOptions, "style">>>(true)
 parity<Accepts<SkeletonGroupOptions, Omit<WebSkeletonGroupOptions, "style">>>(true)

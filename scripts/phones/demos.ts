@@ -90,6 +90,7 @@ import { Chip, ChipList } from "../../src/native/Chip.ts"
 import { CommandMenu } from "../../src/native/CommandMenu.ts"
 import { ContextMenu } from "../../src/native/ContextMenu.ts"
 import { CountBadge, CountOverlay } from "../../src/native/CountBadge.ts"
+import { SlaBadge } from "../../src/native/SlaBadge.ts"
 import { DatePicker } from "../../src/native/DatePicker.ts"
 import { DescriptionList } from "../../src/native/DescriptionList.ts"
 import { ConfirmDialog, Dialog } from "../../src/native/Dialog.ts"
@@ -555,6 +556,11 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) => CountBadge(h, { count: 3, noun: "message" }),
 		(h) => CountBadge(h, { count: 120, noun: "notification" }),
 		(h) => CountOverlay(h, { dot: true, label: "New activity" }, Icon(h, "bell", 22)),
+	)),
+	"sla-badge": screen(row(
+		(h) => SlaBadge(h, { clock: { start: "2026-12-07T10:00:00.000Z", due: "2026-12-08T10:00:00.000Z" }, now: "2026-12-07T12:00:00.000Z" }),
+		(h) => SlaBadge(h, { clock: { start: "2026-12-06T10:00:00.000Z", due: "2026-12-07T12:40:00.000Z" }, now: "2026-12-07T12:00:00.000Z" }),
+		(h) => SlaBadge(h, { clock: { start: "2026-12-05T10:00:00.000Z", due: "2026-12-06T10:00:00.000Z" }, now: "2026-12-07T12:00:00.000Z" }),
 	)),
 	toggle: screen(row(
 		(h, s) => Toggle(h, { label: "Pin", pressed: s.get("pin", true), onPress: s.to("pin", !s.get("pin", true)) }),

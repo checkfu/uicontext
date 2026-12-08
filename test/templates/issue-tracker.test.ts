@@ -2,8 +2,10 @@ import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import { defaultView } from "../../src/domain/Record.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
+import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
-import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { issueFieldsFor, slaOf } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { slaDue, slaStage } from "../../src/domain/Sla.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
 import { burnUp, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
@@ -178,6 +180,27 @@ describe("issue tracker: comments", () => {
 			expect(reacted?.reactions).toEqual([expect.objectContaining({ emoji: "👍", count: 1, mine: true })])
 			yield* issues.reactToComment("WEB-41", comment.id, "👍", false)
 			expect((yield* issues.get("WEB-41")).threads.flatMap((t) => t.comments).find((c) => c.id === comment.id)?.reactions ?? []).toEqual([])
+		})))
+})
+
+describe("issue tracker: SLA", () => {
+	it("starts a clock for urgent and high issues, keeps its start through a priority change, and stops when done", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const created = yield* issues.create({ title: "Checkout is down", values: { priority: "urgent", estimate: "1" } })
+			const urgent = slaOf(created)!
+			expect(Date.parse(urgent.due) - Date.parse(urgent.start)).toBe(24 * 3_600_000)
+			const high = slaOf(yield* issues.update({ id: created.id, key: "priority", value: "high" }))!
+			expect(high.start).toBe(urgent.start)
+			expect(high.due).toBe(slaDue(urgent.start, { amount: 3, unit: "businessDays" }))
+			expect(slaOf(yield* issues.update({ id: created.id, key: "priority", value: "low" }))).toBeNull()
+			yield* issues.update({ id: created.id, key: "priority", value: "urgent" })
+			const done = slaOf(yield* issues.update({ id: created.id, key: "status", value: "done" }))!
+			expect(slaStage(done, done.metAt!)).toBe("met")
+			// the sample's open urgent and high issues stand at more than one stage
+			const now = new Date(yield* sampleClock).toISOString()
+			const stages = new Set((yield* issues.list).flatMap((i) => { const c = slaOf(i); return c === null || c.metAt != null ? [] : [slaStage(c, now)] }))
+			expect(stages.size).toBeGreaterThan(1)
 		})))
 })
 
