@@ -22,6 +22,7 @@ import { activityHref, dmsHref, homeHref, TeamChatRoute, youHref } from "../rout
 import { ChatLive } from "../services/Chat.ts"
 import { ActivityScreen, MarkActivityRead } from "./screens/ActivityScreen.ts"
 import { ChangeMembership, ChannelsScreen, CreateChannel } from "./screens/ChannelsScreen.ts"
+import { NewMessageScreen, OpenDm } from "./screens/NewMessageScreen.ts"
 import { AskAgent, ChangeMessage, ChangeChannelMembers, ConversationScreen, conversationTitle, ForwardMessage, JoinConversation, PostMessage, ReactToMessage } from "./screens/ConversationScreen.ts"
 import { ConversationsScreen } from "./screens/ConversationsScreen.ts"
 import { CancelScheduled, ScheduledScreen, SendScheduledNow } from "./screens/ScheduledScreen.ts"
@@ -63,6 +64,7 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 		Search: () => "home",
 		You: () => "you",
 		Channels: () => "home",
+		NewMessage: () => "dms",
 		NotFound: () => undefined,
 	})
 
@@ -77,6 +79,7 @@ const screenFor = (now: string) => (s: Native.H<never>, { route }: { readonly ro
 		Thread: ({ params, search }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}-${search.m ?? ""}`, props: { id: params.id, thread: params.thread, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
 		Activity: () => ActivityScreen(s, { key: "activity", props: { now } }),
 		You: () => YouScreen(s, { key: "you", props: {} }),
+		NewMessage: () => NewMessageScreen(s, { key: "new-message", props: {} }),
 		Channels: ({ search }) => ChannelsScreen(s, { key: `channels-${search.new ?? ""}`, props: search.new === undefined ? {} : { create: search.new } }),
 		Unreads: () => UnreadsScreen(s, { key: "unreads", props: {} }),
 		Saved: () => SavedScreen(s, { key: "saved", props: {} }),
@@ -157,6 +160,7 @@ const TeamChatNativeNoDeps = Native.component({
 				Search: () => "Search",
 				You: () => "You",
 				Channels: () => "Channels",
+				NewMessage: () => "New message",
 				NotFound: () => "Not found",
 			})
 		const tabs = [
@@ -198,7 +202,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 		Layer.mergeAll(
 			splitPush(isRecord),
 			GetWorkspace.layer, GetConversation.layer, GetThread.layer, GetMe.layer, GetActivity.layer,
-			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer,
+			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
 		).pipe(Layer.provideMerge(ChatLive)),

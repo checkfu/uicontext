@@ -27,11 +27,12 @@ import { ConversationPage } from "./pages/conversations/ConversationPage.ts"
 import { SavedPage } from "./pages/saved/SavedPage.ts"
 import { ScheduledPage } from "./pages/scheduled/ScheduledPage.ts"
 import { ChannelsPage } from "./pages/channels/ChannelsPage.ts"
+import { NewMessagePage } from "./pages/new-message/NewMessagePage.ts"
 import { SearchPage } from "./pages/search/SearchPage.ts"
 import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { ReloadChat } from "./queries/ReloadChat.ts"
-import { activityHref, channelsHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
+import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
 import { formatNumber } from "../../domain/Format.ts"
@@ -191,6 +192,9 @@ const styles = stylex.create({
 	meDot: { insetInlineEnd: -1, insetBlockEnd: -1, inlineSize: 11, blockSize: 11 },
 	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },
+	flushTitle: { marginBlockEnd: 0 },
+	pageHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, marginBlockEnd: space.md },
+	newLink: { fontSize: font.sm, fontWeight: weight.medium, color: color.accent, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	pageTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 	main: { display: "flex", flexDirection: "column", blockSize: "100%", minBlockSize: 0, minWidth: 0 },
 	stage: { flexGrow: 1, minBlockSize: 0 },
@@ -222,6 +226,7 @@ const placeIcons = {
 	saved: "M6 4h12v16l-6-4-6 4z",
 	scheduled: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
 	channels: "M9 4 7 20M17 4l-2 16M4 9h16M3 15h16",
+	compose: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
 } as const
 
 export const TeamChatNoDeps = Html.component({
@@ -335,6 +340,7 @@ export const TeamChatNoDeps = Html.component({
 			{ id: savedHref(), label: "Saved", group: "Go to" },
 			{ id: scheduledHref(), label: "Scheduled messages", group: "Go to" },
 			{ id: channelsHref(), label: "Browse channels", group: "Go to" },
+			{ id: newMessageHref(), label: "New message", group: "Go to" },
 			{ id: TeamChatRoute.print(TeamChatRoute.Channels({ search: { new: "" } })), label: "Create a channel", group: "Go to" },
 			{ id: activityHref(), label: "Activity", group: "Go to" },
 			{ id: searchHref(), label: "Search messages", group: "Go to", shortcut: ["/"] },
@@ -391,6 +397,7 @@ export const TeamChatNoDeps = Html.component({
 			place("saved", savedHref(), "Saved", workspace?.saved ?? 0, route._tag === "Saved"),
 			place("scheduled", scheduledHref(), "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled"),
 			place("channels", channelsHref(), "Browse channels", 0, route._tag === "Channels"),
+			place("compose", newMessageHref(), "New message", 0, route._tag === "NewMessage"),
 		)
 		const page = model.call.layout === "stage" && inCall
 			? h.div.attrs(sx(styles.stage)).children(callView("stage"))
@@ -401,12 +408,19 @@ export const TeamChatNoDeps = Html.component({
 				),
 				Conversation: (r) => conversationPage(r.params.id, null, r.search.m),
 				Thread: (r) => conversationPage(r.params.id, r.params.thread, r.search.m),
-				Dms: () => h.div.attrs(sx(styles.page)).children(h.h1.attrs(sx(styles.pageTitle)).children("Direct messages"), sidebarOf(dmSections, "dms")),
+				Dms: () => h.div.attrs(sx(styles.page)).children(
+					h.div.attrs(sx(styles.pageHead)).children(
+						h.h1.attrs(sx(styles.pageTitle, styles.flushTitle)).children("Direct messages"),
+						h.a.attrs({ href: newMessageHref(), ...sx(styles.newLink) }).children("New message"),
+					),
+					sidebarOf(dmSections, "dms"),
+				),
 				Activity: () => ActivityPage(h, { key: "activity", props: { now } }),
 				Unreads: () => UnreadsPage(h, { key: "unreads", props: { now }, onEmit: { RequestedCatchUp: () => TeamChatMessage.RequestedCatchUpUnreads() } }),
 				Saved: () => SavedPage(h, { key: "saved", props: { now } }),
 				Scheduled: () => ScheduledPage(h, { key: "scheduled", props: { now, conversations } }),
 				Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", people, conversations } }),
+				NewMessage: () => NewMessagePage(h, { key: "new-message", props: { me: me.id, people, conversations } }),
 				Channels: (r) => ChannelsPage(h, { key: `channels:${r.search.new ?? ""}`, props: { me: me.id, conversations, ...(r.search.new === undefined ? {} : { create: r.search.new }) } }),
 				You: () => h.div.attrs(sx(styles.page)).children(
 					h.h1.attrs(sx(styles.pageTitle)).children("You"),

@@ -125,6 +125,17 @@ describe("team chat: the sample workspace", () => {
 			expect(yield* Effect.flip(chat.addMembers("book-club", ["rosa"]))).toMatchObject({ reason: "Join #book-club to add people." })
 		})))
 
+	it("opens the DM or group that exists, or starts one", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			expect(yield* chat.openDm(["ben"])).toBe("dm-ben")
+			expect(yield* chat.openDm(["dana", "mira"])).toBe("group-review")
+			const id = yield* chat.openDm(["rosa", "sam", "rosa"])
+			expect((yield* chat.workspace).conversations.find((c) => c.id === id)).toMatchObject({ kind: "group", name: "Rosa Alvarez, Sam Lee", memberCount: 3 })
+			expect(yield* chat.openDm(["sam", "rosa"])).toBe(id)
+			expect(yield* Effect.flip(chat.openDm([]))).toMatchObject({ reason: "Pick at least one person." })
+		})))
+
 	it("refuses a post where only admins write", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

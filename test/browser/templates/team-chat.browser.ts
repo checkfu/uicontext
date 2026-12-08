@@ -100,6 +100,23 @@ describe("team chat template", () => {
 		await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Join #office-lisbon"), "it can be joined again")
 	})
 
+	it("starts a DM from New message, and reopens it rather than making a second", async () => {
+		const root = start({ route: TeamChatRoute.Dms() })
+		await userEvent.click(await find<HTMLAnchorElement>(root, 'main a[href="/new-message"]'))
+		const to = await find<HTMLInputElement>(root, 'input[placeholder="Search by name"]')
+		await userEvent.click(to)
+		await userEvent.keyboard("Rosa")
+		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent?.includes("Rosa")), "Rosa is offered"))
+		await until(() => text(root).includes("Starts a direct message."), "it says what it starts")
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Start conversation"), "Start"))
+		await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message Rosa Alvarez"]')
+		await userEvent.click(root.querySelector<HTMLAnchorElement>('a[href="/new-message"]')!)
+		await userEvent.click(await find<HTMLInputElement>(root, 'input[placeholder="Search by name"]'))
+		await userEvent.keyboard("Rosa")
+		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent?.includes("Rosa")), "Rosa is offered again"))
+		await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Open conversation"), "it offers the one that exists")
+	})
+
 	it("forwards a message to another channel with a note", async () => {
 		const root = start({ route: TeamChatRoute.Conversation({ params: { id: "design-crit" }, search: { m: "design-crit-2" } }) })
 		const linked = await found(() => root.querySelector<HTMLElement>('li[aria-current="true"]') ?? undefined, "the message loads")

@@ -9,7 +9,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
-import { channelsHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref } from "../../routes.ts"
+import { channelsHref, newMessageHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref } from "../../routes.ts"
 import { Icon, type IconName } from "../../../../native/Icon.ts"
 import { Loaded } from "../Loaded.ts"
 
@@ -133,7 +133,7 @@ export const ConversationsScreen = Native.component({
 								jump("Scheduled", scheduledHref(), "clock", workspace.scheduled),
 								jump("Browse channels", channelsHref(), "grid"),
 							)]
-						: []
+						: [h.view.key("jump").style(s.jump).children(jump("New message", newMessageHref(), "pencil"))]
 					const sections = workspace.sections.map(section).filter((group) => group !== null)
 					return sections.length === 0 && top.length === 0
 						? EmptyState(h, { title: "No direct messages yet", headingLevel: 2 })

@@ -51,6 +51,13 @@ export const channelNameProblem = (name: string, conversations: ReadonlyArray<Pi
 /** "#design" for a channel, the people's names otherwise */
 export const conversationLabel = (c: Pick<Conversation, "kind" | "name">) => (c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name)
 
+/** The DM or group DM already held with exactly these people (and the reader), if any. */
+export const existingDm = (conversations: ReadonlyArray<Conversation>, me: string, people: ReadonlyArray<string>) => {
+	if (people.length === 0) return undefined
+	const wanted = new Set([me, ...people])
+	return conversations.find((c) => (c.kind === "dm" || c.kind === "group") && c.members.length === wanted.size && c.members.every((m) => wanted.has(m)))
+}
+
 /** whether the reader is in a conversation: a public channel lists the ones they aren't in too */
 export const isMember = (c: Pick<Conversation, "members">, me: string) => c.members.includes(me)
 

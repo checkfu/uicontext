@@ -18,12 +18,15 @@ export const TeamChatRoute = Route.union({
 	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),
 	You: Route.make("/you"),
 	/** every channel the reader may see, to join; `?new=` opens the form for a new one with that name */
+	/** a DM or group DM with the people picked */
+	NewMessage: Route.make("/new-message"),
 	Channels: Route.make("/channels", { search: { new: Schema.optional(Schema.String) } }),
 	NotFound: Route.make("/*"),
 })
 export type TeamChatRoute = typeof TeamChatRoute.Type
 
 export const homeHref = () => TeamChatRoute.print(TeamChatRoute.Home())
+export const newMessageHref = () => TeamChatRoute.print(TeamChatRoute.NewMessage())
 export const channelsHref = () => TeamChatRoute.print(TeamChatRoute.Channels({ search: {} }))
 export const conversationHref = (id: string) => TeamChatRoute.print(TeamChatRoute.Conversation({ params: { id } }))
 export const threadHref = (id: string, thread: string) => TeamChatRoute.print(TeamChatRoute.Thread({ params: { id, thread } }))

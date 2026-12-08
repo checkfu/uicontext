@@ -7,7 +7,7 @@ import { parseSearchQuery, type SearchResult } from "../../../Search.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import type { Block } from "../../../Blocks.ts"
 import {
-	type Activity, type CallState, channelNameOf, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
+	type Activity, type CallState, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
 	type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
 	type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
@@ -72,6 +72,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly join: (conversation: string) => Effect.Effect<void, ChatRefused>
 	/** the reader leaves a channel: it leaves their sidebar; #general can't be left */
 	readonly leave: (conversation: string) => Effect.Effect<void, ChatRefused>
+	/** the DM with one person, or the group DM with several: the one that exists, else a new one; its id comes back */
+	readonly openDm: (people: ReadonlyArray<string>) => Effect.Effect<string, ChatRefused>
 	/** people added to a channel the reader is in */
 	readonly addMembers: (conversation: string, people: ReadonlyArray<string>) => Effect.Effect<void, ChatRefused>
 	/** a new channel with the reader in it; its id comes back */
@@ -765,6 +767,24 @@ const make = (initial: State, persist: boolean) => {
 					.filter((x) => !(x.id === id && x.kind === "private")),
 				sections: s.sections.map((sec) => ({ ...sec, rows: sec.rows.filter((r) => r !== id) })),
 			}))
+		})),
+		openDm: (picked) => roundTrip(Effect.gen(function* () {
+			const others = [...new Set(picked)].filter((p) => p !== me.id && state.people.some((x) => x.id === p && x.kind === "person"))
+			if (others.length === 0) return yield* new ChatRefused({ reason: "Pick at least one person." })
+			if (others.length > 8) return yield* new ChatRefused({ reason: "A group DM holds up to 9 people. Make a channel instead." })
+			const found = existingDm(state.conversations, me.id, others)
+			if (found !== undefined) return found.id
+			const kind = others.length === 1 ? "dm" as const : "group" as const
+			const names = others.map((p) => state.people.find((x) => x.id === p)!.name)
+			const id = kind === "dm" ? `dm-${others[0]}` : `group-${[...others].sort().join("-")}`
+			const dm: Conversation = { id, name: kind === "dm" ? names[0]! : names.join(", "), kind, members: [me.id, ...others], memberCount: others.length + 1 }
+			yield* update((s) => ({
+				...s,
+				conversations: [...s.conversations, dm],
+				messages: { ...s.messages, [id]: [] },
+				sections: s.sections.map((sec) => (sec.id === "dms" ? { ...sec, rows: [id, ...sec.rows] } : sec)),
+			}))
+			return id
 		})),
 		addMembers: (id, people) => roundTrip(Effect.gen(function* () {
 			const c = state.conversations.find((x) => x.id === id)
