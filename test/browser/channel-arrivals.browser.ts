@@ -34,7 +34,7 @@ const Host = Html.component({
 			Channel(h, {
 				props: { label: "#payments", agentId: "channel-arrivals-test", messages: model.messages, me: ada.id, now: "2026-12-01T12:00:00Z", timeZone: "UTC", maxHeight: 400 },
 				onEmit: {
-					RequestedEdit: () => undefined, RequestedReaction: () => undefined, RequestedOpenThread: () => undefined,
+					RequestedEdit: () => undefined, FinishedEditRequest: () => undefined, RequestedReaction: () => undefined, RequestedOpenThread: () => undefined,
 					RequestedDismiss: () => undefined, RequestedAction: () => undefined, RequestedSave: () => undefined,
 					RequestedDelete: () => undefined, RequestedRetry: () => undefined, RequestedMarkUnread: () => undefined,
 					RequestedPin: () => undefined, RequestedCopyLink: () => undefined, RequestedForward: () => undefined,
