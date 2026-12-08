@@ -243,6 +243,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			native: {
 				align: "the menu opens as a sheet from the bottom, not beside its button",
 				tabbable: "a phone has no Tab order",
+				search: "the sheet lists every item; no search field yet",
 			},
 		},
 	},
@@ -681,8 +682,8 @@ export const blockNative: Readonly<Record<string, { readonly views: readonly str
 	"assistant-panel": { views: ["src/blocks/AssistantPanel.core.ts", "src/native/AssistantPanel.ts"] },
 }
 
-/** Files native pieces draw with, installed with each that imports them: the theme, its generated values, the icons, the layout and reading direction. */
-export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts", "src/native/Icon.ts", "src/native/Layout.ts", "src/native/Direction.ts", "src/native/TileRow.ts", "src/native/AccessibilityState.ts"]
+/** Files native pieces draw with, installed with each that imports them: the theme, its generated values, the icons, the layout and reading direction, and the Intl polyfills an app entry loads first. */
+export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts", "src/native/Icon.ts", "src/native/Layout.ts", "src/native/Direction.ts", "src/native/TileRow.ts", "src/native/AccessibilityState.ts", "src/native/polyfills.ts"]
 
 /**
  * Pieces that only mean something in a browser, with why. Every other catalog piece gets a native
