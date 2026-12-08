@@ -2,12 +2,14 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Effect, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import type { Item, Property } from "../../../../domain/Record.ts"
+import type { Item } from "../../../../domain/Record.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../locale/key.ts"
+import { localeRead } from "../../../../locale/labels.ts"
 import { RecordList } from "../../../../native/RecordList.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { MessagesTag, type ScheduledMessage, ScheduledTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { whenLabel } from "../../domain/Schedule.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
@@ -42,8 +44,6 @@ export class CancelScheduled extends Command.Service<CancelScheduled>()("team-ch
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ id }) => chat.cancelScheduled(id)))
 }
-
-const fields: ReadonlyArray<Property> = [{ key: "at", label: "Sends", kind: "date" }]
 
 const actions = [
 	{ id: "send", label: "Send now", tone: "accent" as const },
@@ -86,12 +86,14 @@ export const ScheduledScreen = Native.component({
 			const found = conversations.find((c) => c.id === id)
 			return found === undefined ? id : conversationTitle(found)
 		}
+		const locale = localeRead(h)?.locale
+		// when it goes, as the browser says it: "Tomorrow at 8:00 AM"
 		const itemOf = (message: ScheduledMessage): Item => ({
 			id: message.id,
 			title: plain(message.body).split("\n")[0] ?? "",
 			href: hrefOf(message),
-			note: message.parent === null ? `To ${where(message.conversation)}` : `Reply in ${where(message.conversation)}`,
-			values: { at: message.at },
+			note: `${whenLabel(message.at, h.props.now, locale)} · ${message.parent === null ? "To" : "Reply in"} ${where(message.conversation)}`,
+			values: {},
 		})
 		return h.view.style(s.screen).prop("testID", "scheduled").children(
 			Loaded(h, h.queries.scheduled, {
@@ -103,9 +105,8 @@ export const ScheduledScreen = Native.component({
 						key: `scheduled-${model.round}`,
 						props: {
 							label: "Scheduled",
-							records: scheduled.filter((m) => !gone.has(m.id)).map(itemOf),
-							fields,
-							view: { sort: [{ key: "at", direction: "asc" }] },
+							records: scheduled.filter((m) => !gone.has(m.id)).toSorted((a, b) => a.at.localeCompare(b.at)).map(itemOf),
+							fields: [],
 							actions,
 							notice: model.failed === null ? null : `Not sent: ${model.failed}`,
 							empty: { title: "Nothing scheduled", hint: "Messages you schedule wait here until they send." },

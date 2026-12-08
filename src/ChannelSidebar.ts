@@ -424,7 +424,9 @@ export const ChannelSidebar = /* @__PURE__ */ Html.component({
 				...props.sections.map((section) => {
 					const rows = shownRows(section, props)
 					if (props.unreadsOnly === true && rows.length === 0) return null
-					const collapsed = section.collapsed === true
+					// a lone section needs no heading to fold it: the page around it names it
+					const lone = props.sections.length === 1
+					const collapsed = section.collapsed === true && !lone
 					const listId = h.id(`section-${section.id}`)
 					const header = h.button.attrs({
 						type: "button",
@@ -433,7 +435,7 @@ export const ChannelSidebar = /* @__PURE__ */ Html.component({
 						...sx(styles.header),
 					}).on("click", ChannelSidebarMessage.ClickedSection({ section: section.id }))
 					return h.section.key(section.id).attrs({ ...(props.movable === true ? dragSortAttrs.zone(section.id) : {}), ...sx(styles.section, props.movable === true && styles.sectionOver) }).children(
-						h.h3.attrs(sx(styles.heading)).children(header.children(
+						!lone && h.h3.attrs(sx(styles.heading)).children(header.children(
 							Glyph16(h, glyphs.chevron, collapsed ? styles.chevronClosed : styles.chevron),
 							section.label,
 						)),

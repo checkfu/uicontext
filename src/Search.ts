@@ -1,7 +1,7 @@
-import { Component, UiSchema } from "effect/ui"
+import { Component, Mount, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { allows } from "./domain/Permission.ts"
 import { Button } from "./Button.ts"
@@ -59,6 +59,11 @@ const BrowserMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 
 const Result = /* @__PURE__ */ Html.ref("Search.result", "li")
 const Field = /* @__PURE__ */ Html.ref("Search.field", "input")
+const FocusField = /* @__PURE__ */ Mount.make("Search.FocusField", { args: { focus: Schema.Boolean } }, (node: HTMLInputElement, args) =>
+	Effect.sync(() => {
+		if (args.focus) node.focus({ preventScroll: true })
+	}).pipe(Effect.as(Component.noop)),
+)
 const silent = () => Component.noop
 
 /** Text with each word of the query marked, as people scan for it. */
@@ -537,6 +542,7 @@ export const Search = /* @__PURE__ */ Html.component(SearchLogic, {
 							...sx(styles.field),
 						})
 						.value(model.draft)
+						.onMount(FocusField({ focus: props.autoFocus === true }))
 						.on("input", ({ value }) => SearchMessage.UpdatedQuery({ query: value }))
 						.on(
 							"keydown",

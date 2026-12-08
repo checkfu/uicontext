@@ -95,7 +95,12 @@ const styles = stylex.create({
 	where: { color: color.fg, fontWeight: weight.semibold, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	when: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg, fontVariantNumeric: "tabular-nums" },
 	body: { gridColumnStart: "1", gridColumnEnd: "-1", fontSize: font.sm, minWidth: 0, overflowWrap: "anywhere" },
-	actions: { display: "flex", gap: space.xs, alignItems: "center", flexShrink: 0 },
+	// on a phone the actions go under the message, so the where and when keep one line
+	actions: {
+		display: "flex", gap: space.xs, alignItems: "center", flexShrink: 0,
+		gridColumnStart: { default: null, "@container (max-width: 639px)": "1" }, gridColumnEnd: { default: null, "@container (max-width: 639px)": "-1" },
+		gridRowStart: { default: null, "@container (max-width: 639px)": "3" },
+	},
 	note: { display: "flex", alignItems: "center", gap: space.md, margin: space.lg, padding: space.md, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.raised, fontSize: font.sm },
 	error: { margin: 0, paddingInline: space.xl, paddingBlock: space.sm, color: color.danger, fontSize: font.sm },
 	empty: { padding: space.xl },

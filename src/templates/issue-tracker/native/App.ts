@@ -255,7 +255,8 @@ const TrackerShell = Native.component({
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },
 					...(panes.list.length > 1 ? { back: { onPress: TrackerMessage.PressedBack() } } : {}),
 					actions: h.view.style({ flexDirection: "row" }).children(
-						Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: TrackerMessage.PressedSearch(), testID: "search-issues" }),
+						// the search screen has its own field
+						top._tag !== "Search" && Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: TrackerMessage.PressedSearch(), testID: "search-issues" }),
 						Button(h, { label: "New issue", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: TrackerMessage.PressedNewIssue(), testID: "new-issue" }),
 					),
 					main: panes.main,

@@ -101,6 +101,8 @@ export const SearchProps = /* @__PURE__ */ Schema.Struct({
 	label: Schema.optional(Schema.String),
 	/** the field's placeholder; "Search…" by default */
 	placeholder: Schema.optional(Schema.String),
+	/** put the cursor in the field when it shows: for a page that is only search */
+	autoFocus: Schema.optional(Schema.Boolean),
 	/** shown before anything is typed */
 	hint: Schema.optional(Schema.String),
 	/**
