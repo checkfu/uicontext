@@ -116,6 +116,9 @@ import { Icon } from "../../src/native/Icon.ts"
 import { Inbox } from "../../src/native/Inbox.ts"
 import { Lightbox } from "../../src/native/Lightbox.ts"
 import { Menu } from "../../src/native/Menu.ts"
+import { ModePicker } from "../../src/native/ModePicker.ts"
+import { CommandCards, PluginMenu } from "../../src/native/PluginMenu.ts"
+import { WorkRail, type WorkRailCard } from "../../src/native/WorkRail.ts"
 import { Meter, MeterBreakdown } from "../../src/native/Meter.ts"
 import { NumberInput } from "../../src/native/NumberInput.ts"
 import { OneTimeCode } from "../../src/native/OneTimeCode.ts"
@@ -726,6 +729,46 @@ export const demos: Readonly<Record<string, Demo>> = {
 			onChange: (app, access) => s.to(app, access),
 		}),
 	),
+	"work-rail": screen((h, s) => WorkRail(h, {
+		progress: [
+			{ id: "p1", label: "Read the data room", status: "done" },
+			{ id: "p2", label: "Pull Q4 usage from the sheet", status: "done" },
+			{ id: "p3", label: "Add the forecast slide", status: "in-progress" },
+			{ id: "p4", label: "Check it against the deck's style", status: "not-started" },
+		],
+		outputs: [{ id: "deck", name: "Halden-Account-Plan.pptx", detail: "Slides · 9 slides", onOpen: noop }, { id: "sheet", name: "Forecast.xlsx", generating: true, onOpen: noop }],
+		context: {
+			connectors: [{ id: "files", name: "Files", mark: { letter: "F", tone: "blue" }, access: "Allowed" }, { id: "chat", name: "Team chat", mark: { letter: "T", tone: "purple" }, access: "Asks first" }],
+			folder: "Halden / Data room",
+			files: [{ id: "f1", name: "Halden-usage-Q4.xlsx" }],
+		},
+		open: s.get<ReadonlyArray<WorkRailCard>>("rail", ["progress", "outputs"]),
+		onToggle: (card, open) => s.to("rail", open ? [...s.get<ReadonlyArray<WorkRailCard>>("rail", ["progress", "outputs"]), card] : s.get<ReadonlyArray<WorkRailCard>>("rail", ["progress", "outputs"]).filter((c) => c !== card)),
+	})),
+	"plugin-menu": screen(
+		(h, s) => PluginMenu(h, {
+			plugins: [{ id: "sales", name: "Sales", commands: [{ name: "account-plan", description: "Update an account deck from the data room" }, { name: "call-prep", description: "Talking points and risks for a customer meeting" }] }],
+			connectors: [
+				{ id: "files", name: "Files", included: s.get("files", true) },
+				{ id: "mail", name: "Mail", included: s.get("mail", false) },
+				{ id: "crm", name: "CRM", included: false, disconnected: true },
+			],
+			onCommand: () => noop,
+			onConnector: (id, included) => s.to(id, included),
+		}),
+		(h) => CommandCards(h, {
+			commands: [
+				{ plugin: "sales", pluginName: "Sales", name: "account-plan", description: "Update an account deck from the data room" },
+				{ plugin: "finance", pluginName: "Finance", name: "reconcile", description: "Match last month's invoices to payments" },
+			],
+			onSelect: () => noop,
+		}),
+	),
+	"mode-picker": padded((h, s) => ModePicker(h, {
+		modes: [{ id: "work", label: "Work", description: "Does the task in your apps and hands back a file" }, { id: "ask", label: "Ask", description: "Answers from what it can read; changes nothing" }],
+		value: s.get("mode", "work"),
+		onChange: s.set("mode"),
+	}), press("Work")),
 	"deliverable-viewer": scene((h, s) => s.get("open", false)
 		? DeliverableViewer(h, { key: "deck", props: { id: "deck", name: "Q4-Plan.pptx", content: deliverableDeck }, onEmit: { RequestedClose: () => s.to("open", false) } })
 		: h.view.style(styles(themeOf(h)).body).children(DeliverableCard(h, { name: "Q4-Plan.pptx", content: deliverableDeck, onOpen: s.to("open", true) }))),

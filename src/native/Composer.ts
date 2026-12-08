@@ -44,7 +44,7 @@ const PickAttachments = /* @__PURE__ */ Command.make("uicontext/ComposerPickAtta
 	Effect.serviceOption(PickFiles).pipe(
 		Effect.flatMap(Option.match({
 			onNone: () => Effect.succeed(ComposerPhoneMessage.FailedAttach({ reason: "unavailable" })),
-			onSome: (pick) => (pick({ from, multiple: true }) as unknown as Effect.Effect<ReadonlyArray<PickedFile>, { readonly reason: PickFailure; readonly file?: string }>).pipe(Effect.match({
+			onSome: (pick) => pick({ from, multiple: true }).pipe(Effect.match({
 				onSuccess: (files) => ComposerPhoneMessage.AttachedPicked({ files }),
 				onFailure: ({ reason, file }) => ComposerPhoneMessage.FailedAttach(file === undefined ? { reason } : { reason, file }),
 			})),
@@ -58,7 +58,7 @@ const attachList = (files: ReadonlyArray<ComposerFile>) => ComposerEvents.Reques
 // Send button sends. "@", "#", ":" and "/" list people, files, channels, emoji or commands above
 // the field, to tap. While an agent runs and nothing is written, Send is Stop. With `attachments`,
 // Attach picks photos or files through the app's picker (`filePickerLayer`) and shows them above the
-// field, each with its upload and Remove.
+// field, each with its upload and Remove. The `tools` slot puts the caller's controls beside Attach.
 //
 //   Composer(h, { props: { label: "Message Scout", mentionables }, onEmit: { RequestedSend: ({ text }) => ... } })
 
@@ -341,6 +341,8 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 							},
 							onEmit: only({ RequestedPick: ({ value }) => ComposerMessage.PickedAttachSource({ value }) }),
 						}),
+					// the caller's own tools: a mode picker, a + menu of connectors and commands
+					!blocked && h.slots.tools,
 					props.formatting === true && !blocked &&
 						Button(h, {
 							label: model.formatting === true ? t(h, "composer.hideFormatting") : t(h, "composer.showFormatting"),

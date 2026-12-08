@@ -170,6 +170,19 @@ export type Overview = typeof Overview.Type
 export const WorkMode = /* @__PURE__ */ Schema.Literals(["work", "ask"])
 export type WorkMode = typeof WorkMode.Type
 
+export const workModes = [
+	{ id: "work", label: "Work", description: "Does the task in your apps and hands back a file" },
+	{ id: "ask", label: "Ask", description: "Answers from what it can read; changes nothing" },
+] as const
+
+/** What a task starts from: the text after a command, or the command's own prompt when that's all there is. */
+export const startText = (text: string, command: string | undefined, plugins: ReadonlyArray<Plugin>) => {
+	if (command === undefined) return text
+	const rest = text.replace(new RegExp(`^/${command}\\s*`, "u"), "").trim()
+	if (rest !== "") return rest
+	return plugins.flatMap((p) => p.commands).find((c) => c.name === command)?.prompt ?? text
+}
+
 /** A file to save: what Download hands the browser. */
 export const Download = /* @__PURE__ */ Schema.Struct({ name: Schema.String, type: Schema.String, text: Schema.String })
 export type Download = typeof Download.Type

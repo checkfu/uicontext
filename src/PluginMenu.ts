@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Menu, type MenuEntry, type MenuSubmenu } from "./Menu.ts"
+import { Menu } from "./Menu.ts"
+import { type MenuConnector, type Plugin, type PluginCommand, pluginMenuEntries, pluginMenuPicked, pluginMenuToggled } from "./PluginMenu.core.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -9,6 +10,21 @@ import { labels, localeSource } from "./Locale.ts"
 import { pluginMenuLabels } from "./locale/en/pluginMenu.ts"
 
 const { t } = labels(pluginMenuLabels)
+
+export { type MenuConnector, type Plugin, type PluginCommand, pluginMenuEntries } from "./PluginMenu.core.ts"
+
+export interface PluginMenuOptions<M> {
+	/** names the menu among others in the same view */
+	readonly key?: string
+	readonly plugins: ReadonlyArray<Plugin>
+	readonly connectors: ReadonlyArray<MenuConnector>
+	/** a command was picked, by plugin and name */
+	readonly onCommand: (plugin: string, command: string) => M
+	readonly onConnector: (id: string, included: boolean) => M
+	readonly onManage?: M
+	readonly onFiles?: M
+	readonly disabled?: boolean
+}
 
 // Plugin Menu: what a task can draw on, from the composer's + button, and the commands to start
 // one with.
@@ -25,70 +41,6 @@ const { t } = labels(pluginMenuLabels)
 //   PluginMenu(h, { plugins, connectors, onCommand: (command) => Msg.PickedCommand({ command }),
 //     onConnector: (id, included) => Msg.ToggledConnector({ id, included }), onManage: Msg.ClickedManagePlugins() })
 
-export interface PluginCommand {
-	/** what's typed after the slash: "draft-outreach" */
-	readonly name: string
-	/** what it does, in a sentence */
-	readonly description: string
-	/** the words it fills the composer with */
-	readonly prompt?: string
-}
-
-export interface Plugin {
-	readonly id: string
-	readonly name: string
-	readonly commands: ReadonlyArray<PluginCommand>
-}
-
-export interface MenuConnector {
-	readonly id: string
-	readonly name: string
-	/** this task may reach it */
-	readonly included: boolean
-	/** not connected yet: listed, but it can't be ticked */
-	readonly disconnected?: boolean
-}
-
-export interface PluginMenuOptions<M> {
-	/** names the menu among others in the same view */
-	readonly key?: string
-	readonly plugins: ReadonlyArray<Plugin>
-	readonly connectors: ReadonlyArray<MenuConnector>
-	/** a command was picked, by plugin and name */
-	readonly onCommand: (plugin: string, command: string) => M
-	readonly onConnector: (id: string, included: boolean) => M
-	readonly onManage?: M
-	readonly onFiles?: M
-	readonly disabled?: boolean
-}
-
-type SubmenuEntry = (typeof MenuSubmenu.Type)["entries"][number]
-
-const commandValue = (plugin: string, name: string) => `command:${plugin}:${name}`
-const connectorValue = (id: string) => `connector:${id}`
-
-/** The + menu's entries: files, connectors, each plugin's commands, and Manage plugins. */
-export const pluginMenuEntries = (options: Pick<PluginMenuOptions<unknown>, "plugins" | "connectors" | "onManage" | "onFiles">, from: object = {}): ReadonlyArray<MenuEntry> => [
-	...(options.onFiles === undefined ? [] : [{ _tag: "Item" as const, value: "files", label: t(from, "pluginMenu.addFilesOrPhotos") }]),
-	{
-		_tag: "Submenu", value: "connectors", label: t(from, "pluginMenu.connectors"),
-		entries: options.connectors.length === 0
-			? [{ _tag: "Label", label: t(from, "pluginMenu.noAppsConnected") }]
-			: options.connectors.map((c) => ({ _tag: "Checkbox" as const, value: connectorValue(c.id), label: c.name, checked: c.included, disabled: c.disconnected === true, ...(c.disconnected === true ? { description: "Not connected" } : {}) })),
-	},
-	{
-		_tag: "Submenu", value: "plugins", label: t(from, "pluginMenu.plugins"),
-		entries: options.plugins.length === 0
-			? [{ _tag: "Label", label: t(from, "pluginMenu.noPluginsYet") }]
-			: options.plugins.flatMap((plugin, i): ReadonlyArray<SubmenuEntry> => [
-				...(i > 0 ? [{ _tag: "Separator" as const }] : []),
-				{ _tag: "Label", label: plugin.name },
-				...plugin.commands.map((command) => ({ _tag: "Item" as const, value: commandValue(plugin.id, command.name), label: `/${command.name}`, description: command.description })),
-				]),
-	},
-	...(options.onManage === undefined ? [] : [{ _tag: "Separator" as const }, { _tag: "Item" as const, value: "manage", label: t(from, "pluginMenu.managePlugins") }]),
-]
-
 /** The composer's + menu: connectors to include, plugins' commands, Manage plugins. */
 export const PluginMenu = <M>(h: Html.H<M>, options: PluginMenuOptions<M>) =>
 	Menu(h, {
@@ -98,13 +50,8 @@ export const PluginMenu = <M>(h: Html.H<M>, options: PluginMenuOptions<M>) =>
 			entries: pluginMenuEntries(options, h), ...(options.disabled === true ? { disabled: true } : {}),
 		},
 		onEmit: only({
-			RequestedPick: ({ value }) => {
-				if (value === "manage") return options.onManage
-				if (value === "files") return options.onFiles
-				const [kind, plugin, name] = value.split(":")
-				return kind === "command" && plugin !== undefined && name !== undefined ? options.onCommand(plugin, name) : undefined
-			},
-			RequestedToggle: ({ value, checked }) => (value.startsWith("connector:") ? options.onConnector(value.slice("connector:".length), checked) : undefined),
+			RequestedPick: ({ value }) => pluginMenuPicked(options, value),
+			RequestedToggle: ({ value, checked }) => pluginMenuToggled(options, value, checked),
 		}),
 	})
 

@@ -6,6 +6,7 @@ export const pluginMenuLabels = {
 	"pluginMenu.managePlugins": "Manage plugins",
 	"pluginMenu.noAppsConnected": "No apps connected",
 	"pluginMenu.noPluginsYet": "No plugins yet",
+	"pluginMenu.notConnected": "Not connected",
 	"pluginMenu.pluginnamePlugin": "{pluginName} plugin",
 	"pluginMenu.plugins": "Plugins",
 } as const

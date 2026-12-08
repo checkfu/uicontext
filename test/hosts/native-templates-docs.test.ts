@@ -88,6 +88,26 @@ describe("work on a phone", () => {
 			{ routes: WorkRoute },
 		))
 
+	it("starts a task from a command in Ask, and opens a task's file from its rail", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(WorkNative, RouterStack.props(WorkRoute))
+				yield* play.fire(role("button", { name: "Work" }), "press", press)
+				yield* play.fire(role("radio", { name: "Ask" }), "press", press)
+				yield* play.expect(role("button", { name: "Ask" })).toExist()
+				yield* play.fire(role("button", { name: /^\/research-prospect,/u }), "press", press)
+				yield* play.fire(Locator.testId("composer-send"), "press", press)
+				yield* play.expect(Locator.text("Research Larkspur Labs before Thursday's call and give me a one-page brief.")).toExist()
+
+				yield* (yield* Router.Router).navigate("/tasks/halden-forecast")
+				yield* play.fire(Locator.testId("task-rail-halden-forecast"), "press", press)
+				yield* play.expect(role("button", { name: /^Progress, \d+ of \d+$/u })).toExist()
+				yield* play.fire(Locator.testId("rail-output-halden-forecast-file"), "press", press)
+				yield* play.expect(Locator.testId("deliverable-viewer")).toExist()
+			}),
+			{ routes: WorkRoute },
+		))
+
 	it("schedules a new task, asking for what it's missing first, and repeats a task on a schedule", () =>
 		run(
 			Effect.gen(function* () {

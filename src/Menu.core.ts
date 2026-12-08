@@ -73,6 +73,8 @@ export const MenuProps = /* @__PURE__ */ Schema.Struct({
 	align: Schema.optional(Schema.Literals(["start", "end"])),
 	/** the button can't open the menu */
 	disabled: Schema.optional(Schema.Boolean),
+	/** the sheet's heading where the menu opens as one, on a phone; the label by default */
+	title: Schema.optional(Schema.String),
 	/**
 	 * false for a row's menu that its row opens from the keyboard (Shift+F10): the button leaves the
 	 * Tab order, so a long list isn't a Tab stop per row
