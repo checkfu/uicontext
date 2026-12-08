@@ -23,6 +23,8 @@ export const DocWorkspaceRoute = Route.union({
 	Notifications: Route.make("/settings/notifications"),
 	/** a published page as anyone with its link reads it, with no sign-in; `page` is one under it */
 	Public: Route.make("/public/:link", { params: { link: Schema.String }, search: { page: Schema.optional(Schema.String) } }),
+	/** a database's form as anyone with its link fills it, with no sign-in; `view` picks one of its forms */
+	Form: Route.make("/forms/:collection", { params: { collection: Schema.String }, search: { view: Schema.optional(Schema.String) } }),
 	/** today's daily note: opens it, making it first if needed */
 	Today: Route.make("/today"),
 	NotFound: Route.make("/*"),
@@ -43,6 +45,9 @@ export const publicRoute = (link: string, page?: string | null) =>
 	DocWorkspaceRoute.Public({ params: { link }, search: page == null ? {} : { page } })
 export const publicHref = (link: string, page?: string | null) => DocWorkspaceRoute.print(publicRoute(link, page))
 export const notificationsHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Notifications())
+export const formRoute = (collection: string, view?: string | null) =>
+	DocWorkspaceRoute.Form({ params: { collection }, search: view == null ? {} : { view } })
+export const formHref = (collection: string, view?: string | null) => DocWorkspaceRoute.print(formRoute(collection, view))
 export const teamspacesHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspaces())
 export const teamspaceHref = (id: string) => DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id } }))
 

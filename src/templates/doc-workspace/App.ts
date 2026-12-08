@@ -27,6 +27,7 @@ import { NotificationsPage } from "./pages/settings/NotificationsPage.ts"
 import { DatabasePage } from "./pages/databases/DatabasePage.ts"
 import { PagePage } from "./pages/pages/PagePage.ts"
 import { PublicPage } from "./pages/public/PublicPage.ts"
+import { FormPage } from "./pages/forms/FormPage.ts"
 import { TeamspacePage } from "./pages/teamspaces/TeamspacePage.ts"
 import { TeamspacesPage } from "./pages/teamspaces/TeamspacesPage.ts"
 import { TodayPage } from "./pages/today/TodayPage.ts"
@@ -219,6 +220,12 @@ export const DocWorkspaceNoDeps = Html.component({
 				PublicPage(h, { key: `public:${route.params.link}:${route.search.page ?? ""}`, props: { link: route.params.link, page: route.search.page ?? null, now } }),
 			)
 		}
+		// so is a database's form: anyone with its link fills it in
+		if (route._tag === "Form") {
+			return h.div.attrs(sx(frame.root)).children(
+				FormPage(h, { key: `form:${route.params.collection}:${route.search.view ?? ""}`, props: { collection: route.params.collection, view: route.search.view ?? null } }),
+			)
+		}
 		const waiting = AsyncResult.isSuccess(h.queries.inbox) ? h.queries.inbox.value : []
 		const inbox = waiting.length
 		const mentions = waiting.filter((item) => item.kind === "mention").length
@@ -265,6 +272,7 @@ export const DocWorkspaceNoDeps = Html.component({
 			Notifications: () => NotificationsPage(h, { key: "notifications" }),
 			Today: () => TodayPage(h, { key: "today" }),
 			Public: () => null,
+			Form: () => null,
 			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Page not found" }] }), h.div.attrs(sx(styles.state)).children(EmptyState(h, {
 				headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 				actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")],

@@ -148,6 +148,7 @@ import type { Shape as CanvasShape } from "../../src/canvas/Scene.ts"
 import { PublicLink } from "../../src/native/PublicLink.ts"
 import { AccessRequest } from "../../src/native/AccessRequest.ts"
 import { NotificationMatrix } from "../../src/native/NotificationMatrix.ts"
+import { FormBuilder } from "../../src/native/FormBuilder.ts"
 import { Share } from "../../src/native/Share.ts"
 
 // What each piece's Phone preview shows: a small screen that draws it, as the browser's preview does.
@@ -1258,6 +1259,18 @@ export const demos: Readonly<Record<string, Demo>> = {
 	})),
 	"access-request": padded((h) => AccessRequest(h, {
 		props: { roles: [{ value: "view", label: "Can view" }, { value: "comment", label: "Can comment" }, { value: "edit", label: "Can edit" }], defaultRole: "edit", status: "none" },
+	})),
+	"form-builder": padded((h) => FormBuilder(h, {
+		props: {
+			label: "Request form",
+			titleLabel: "Request",
+			fields: [
+				{ key: "team", label: "Team", kind: "select", options: [{ value: "design", label: "Design" }, { value: "eng", label: "Engineering" }] },
+				{ key: "due", label: "Due", kind: "date" },
+				{ key: "notes", label: "Notes", kind: "text" },
+			],
+			form: { title: "Ask the launch team", description: "We pick requests up within a day.", fields: [{ key: "title", label: "What do you need?", required: true }, { key: "due", label: "Needed by" }] },
+		},
 	})),
 	"notification-matrix": padded((h) => NotificationMatrix(h, {
 		props: {

@@ -131,6 +131,7 @@ import { modelPickerLabels } from "./en/modelPicker.ts"
 import { multiSelectLabels } from "./en/multiSelect.ts"
 import { navLabels } from "./en/nav.ts"
 import { notificationMatrixLabels } from "./en/notificationMatrix.ts"
+import { formBuilderLabels } from "./en/formBuilder.ts"
 import { numberInputLabels } from "./en/numberInput.ts"
 import { numberScrubberLabels } from "./en/numberScrubber.ts"
 import { orderSummaryLabels } from "./en/orderSummary.ts"
@@ -383,6 +384,7 @@ export const en = {
 	...multiSelectLabels,
 	...navLabels,
 	...notificationMatrixLabels,
+	...formBuilderLabels,
 	...numberInputLabels,
 	...numberScrubberLabels,
 	...orderSummaryLabels,

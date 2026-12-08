@@ -22,6 +22,9 @@ import {
 	PageNotFound,
 	type PagePatch,
 	type PageVersion,
+	formConfigOf,
+	formViewOf,
+	type PublicForm,
 	type PublicPage,
 	publishedRoot,
 	schemaOf,
@@ -107,6 +110,10 @@ export class Docs extends Context.Service<Docs, {
 	readonly editCollection: (id: string, change: { readonly title?: string | undefined; readonly view?: string | undefined; readonly views?: ReadonlyArray<SavedView> | undefined }) => Effect.Effect<void>
 	readonly addRecord: (collection: string) => Effect.Effect<Item>
 	readonly editRecord: (collection: string, item: string, key: string, value: Value) => Effect.Effect<void>
+	/** a database's form as anyone with its link fills it, never its records */
+	readonly publicForm: (collection: string, view: string | null) => Effect.Effect<PublicForm, PageNotFound | Unreachable>
+	/** one response to a form: a new record with its answers; refused while the form is closed */
+	readonly submitForm: (collection: string, view: string, values: Readonly<Record<string, Value>>) => Effect.Effect<void, PageNotFound>
 	/** posts a comment; answers the thread it is on */
 	readonly postComment: (comment: NewComment) => Effect.Effect<string>
 	readonly editComment: (comment: string, body: string) => Effect.Effect<void>
@@ -411,6 +418,25 @@ export class Docs extends Context.Service<Docs, {
 				if (found === undefined) return s
 				const items = found.items.map((i) => (i.id !== item ? i : key === "title" ? { ...i, title: String(value ?? "") } : { ...i, values: { ...i.values, [key]: value } }))
 				return { ...s, collections: { ...s.collections, [collection]: { ...found, items } } }
+			})),
+			publicForm: (collection, view) => read(Effect.gen(function* () {
+				const found = (yield* Ref.get(state)).collections[collection]
+				const saved = found === undefined ? undefined : formViewOf(found, view)
+				if (found === undefined || saved === undefined) return yield* Effect.fail(new PageNotFound({ id: collection }))
+				const fields = schemaOf(found).fields
+				return { collection, view: saved.id, label: found.title, fields, form: formConfigOf(saved.view, found.title, fields) }
+			})),
+			submitForm: (collection, view, values) => roundTrip(Effect.gen(function* () {
+				const s0 = yield* Ref.get(state)
+				const found = s0.collections[collection]
+				const saved = found === undefined ? undefined : formViewOf(found, view)
+				if (found === undefined || saved === undefined || saved.view.form?.closed !== undefined) return yield* Effect.fail(new PageNotFound({ id: collection }))
+				const { title, ...rest } = values
+				const item: Item = { id: yield* id("record"), title: typeof title === "string" && title.trim() !== "" ? title : schemaOf(found).create, values: rest }
+				yield* Ref.update(state, (s) => {
+					const c = s.collections[collection]
+					return c === undefined ? s : { ...s, collections: { ...s.collections, [collection]: { ...c, items: [...c.items, item] } } }
+				})
 			})),
 			postComment: ({ page, thread, body, anchor }) => roundTrip(Effect.gen(function* () {
 				const at = yield* now

@@ -6,7 +6,7 @@ import { verificationLabel, verificationState } from "../../src/templates/doc-wo
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
 import { browsable, me, outsidePages, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
-import { DocWorkspaceRoute, notificationsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
+import { DocWorkspaceRoute, formHref, notificationsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
@@ -218,6 +218,21 @@ describe("company brain: sample Docs service", () => {
 			expect(standingOf(after.teamspaces.find((t) => t.id === "t-finance")!, me.id, after.asked)).toBe("asked")
 		})))
 
+	it("serves a database's form without its records, and files each response as a record", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const form = yield* docs.publicForm("tasks", null)
+			expect(form.view).toBe("form")
+			expect(form.form.fields.filter((f) => f.hidden !== true).map((f) => f.key)).toEqual(["title", "due"])
+			expect("items" in form).toBe(false)
+			const before = (yield* docs.database("tasks")).collection.items.length
+			yield* docs.submitForm("tasks", "form", { title: "Press kit for the launch", due: "2026-12-20", status: "todo" })
+			const after = (yield* docs.database("tasks")).collection.items
+			expect(after.length).toBe(before + 1)
+			expect(after.at(-1)).toMatchObject({ title: "Press kit for the launch", values: { due: "2026-12-20", status: "todo" } })
+			expect((yield* Effect.flip(docs.publicForm("roadmap", null)))._tag).toBe("PageNotFound")
+		})))
+
 	it("keeps notification settings: the workspace level, a page's own level, channels and the digest hour", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
@@ -324,6 +339,7 @@ describe("company brain: routes", () => {
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Public({ params: { link: "handbook-k3v9" }, search: { page: "p-pto" } }))).toBe("/public/handbook-k3v9?page=p-pto")
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id: "t-eng" } }))).toBe("/teamspaces/t-eng")
 		expect(notificationsHref()).toBe("/settings/notifications")
+		expect(formHref("tasks", "form")).toBe("/forms/tasks?view=form")
 		const parsed = DocWorkspaceRoute.parse("/pages/p-roadmap?block=x")
 		expect(parsed._tag === "Some" && parsed.value._tag === "Page" && parsed.value.search.block).toBe("x")
 		const unknown = DocWorkspaceRoute.parse("/nowhere/at/all")
