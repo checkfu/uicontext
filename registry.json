@@ -37998,6 +37998,11 @@
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
+          "path": "src/domain/Attention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Attention.ts"
+        },
+        {
           "path": "src/domain/Calculation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
@@ -39076,6 +39081,11 @@
           "path": "src/NotificationMatrix.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/NotificationMatrix.ts"
+        },
+        {
+          "path": "src/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Notifications.ts"
         },
         {
           "path": "src/NumberInput.ts",
@@ -40281,6 +40291,11 @@
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
+          "path": "src/domain/Attention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
           "path": "src/domain/Calculation.ts",
@@ -65444,12 +65459,15 @@
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/computer",
+        "checkfu/uicontext/connections",
         "checkfu/uicontext/conversation-viewport",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/diff",
         "checkfu/uicontext/diff-stat",
         "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/env-editor",
         "checkfu/uicontext/fact-grid",
+        "checkfu/uicontext/input",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
@@ -65491,6 +65509,11 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
+          "path": "src/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Notifications.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -65504,6 +65527,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Attention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
           "path": "src/domain/Checkpoint.ts",
@@ -65631,6 +65659,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Search.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Settings.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Workspace.ts"
@@ -65644,6 +65677,11 @@
           "path": "src/templates/agent-studio/pages/HomePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/HomePage.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/pages/settings/SettingsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/settings/SettingsPage.ts"
         },
         {
           "path": "src/templates/agent-studio/pages/usage/UsagePage.ts",
@@ -65664,6 +65702,11 @@
           "path": "src/templates/agent-studio/queries/GetCapabilities.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetCapabilities.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/GetSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetSettings.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/GetWorkspace.ts",
@@ -73889,6 +73932,11 @@
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
+          "path": "src/domain/Attention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Attention.ts"
+        },
+        {
           "path": "src/domain/Checkpoint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Checkpoint.ts"
@@ -74259,6 +74307,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Settings.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Workspace.ts"
@@ -74284,6 +74337,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/NewWorkspace.ts"
         },
         {
+          "path": "src/templates/agent-studio/native/screens/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/Settings.ts"
+        },
+        {
           "path": "src/templates/agent-studio/native/screens/Usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/Usage.ts"
@@ -74307,6 +74365,11 @@
           "path": "src/templates/agent-studio/queries/GetBudget.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetBudget.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/GetSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetSettings.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/GetWorkspace.ts",
