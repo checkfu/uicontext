@@ -1,6 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import type { View } from "effect/ui"
 import type { Shape } from "../../../../canvas/Scene.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -35,7 +34,7 @@ export const TokenList = <M>(h: Native.H<M>, options: { readonly tokens: FileTok
 	const t = themeOf(h)
 	const s = styles(t)
 	const { tokens, mode } = options
-	const section = (key: string, title: string, rows: ReadonlyArray<View.Content<M>>) =>
+	const section = (key: string, title: string, rows: ReadonlyArray<Native.NoTextInput<M, never>>) =>
 		rows.length === 0 ? null : h.view.key(key).style(s.section).children(h.text.style(s.heading).prop("role", "heading").children(title), ...rows)
 	return h.view.children(
 		h.view.style(s.section).children(SegmentedControl(h, {
@@ -91,7 +90,7 @@ export const TokenBindings = <M>(h: Native.H<M>, options: {
 	const fill = shapes.map((x) => (x.fills ?? []).at(-1)?.token ?? null)
 	const fillToken = fill.every((f) => f === fill[0]) ? fill[0] : null
 	const fields = bindableFields(shapes, tokens)
-	const group = (key: string, title: string, chips: ReadonlyArray<View.Content<M>>) =>
+	const group = (key: string, title: string, chips: ReadonlyArray<Native.NoTextInput<M, never>>) =>
 		h.view.key(key).style(s.section).children(
 			h.text.style(s.label).children(title),
 			h.view.style(s.chips).prop("role", "radiogroup").prop("accessibilityLabel", `${title} token`).children(...chips),
