@@ -1,6 +1,7 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
 import { AccountTag, Address, CartEdit, CartTag, CatalogTag, Cart, Order, OrdersTag, PlaceOrder, ReturnReason, ReturnRequest, SavedAddress, StoreRefused } from "./domain/Store.ts"
+import { OrderChange } from "./domain/Orders.ts"
 import { Store } from "./services/Store.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -65,4 +66,20 @@ export class SetPromo extends Command.Service<SetPromo>()("store/SetPromo", {
 	invalidates: () => [CartTag],
 }) {
 	static readonly layer = this.toLayer(Store.useSync((store) => ({ code }) => (code === null ? store.removePromo : store.applyPromo(code))))
+}
+
+/** The merchant's change to an order: fulfill, move along, refund, cancel or a note. */
+export class ChangeOrder extends Command.Service<ChangeOrder>()("store/ChangeOrder", {
+	args: { id: Schema.String, change: OrderChange },
+	success: Order,
+	error: StoreRefused,
+	mode: "queue",
+	invalidates: () => [OrdersTag, AccountTag, CatalogTag],
+}) {
+	static readonly layer = this.toLayer(Store.useSync((store) => ({ id, change }) =>
+		change._tag === "Fulfill" ? store.fulfill(id, change)
+		: change._tag === "Advance" ? store.advance(id)
+		: change._tag === "Refund" ? store.refund(id, change.request)
+		: change._tag === "Cancel" ? store.cancel(id, change.restock)
+		: store.addNote(id, change.text)))
 }

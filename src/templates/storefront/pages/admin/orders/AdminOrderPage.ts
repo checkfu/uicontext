@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
@@ -16,23 +16,23 @@ import { sx } from "../../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
-import { fulfillmentStatus, moment, paymentStatus, Pill } from "../../../components/Account.ts"
+import { moment, Pill } from "../../../components/Account.ts"
+import { carriers, changeSummary, fulfillmentFlow, fulfillmentStatus, nextStep, type OrderChange, paymentStatus, refundable } from "../../../domain/Orders.ts"
+import { ChangeOrder } from "../../../writes.ts"
 import { admin } from "../../../components/admin.ts"
 import { ProductArt } from "../../../components/ProductArt.ts"
 import { addressLines, count, countryOf, moneyExact, refundAmount, shippingRefunded, variantLabel } from "../../../domain/Shop.ts"
-import { AccountTag, CatalogTag, type Order, OrdersTag, RefundRequest } from "../../../domain/Store.ts"
+import type { Order } from "../../../domain/Store.ts"
 import { GetOrder } from "../../../queries/GetOrder.ts"
 import { isMissing, ReloadStore } from "../../../queries/ReloadStore.ts"
 import { ordersHref, SIDEBAR } from "../../../routes.ts"
-import { Store, StoreLive } from "../../../services/Store.ts"
+import { StoreLive } from "../../../services/Store.ts"
 import { localeOf, localeSource } from "../../../../../Locale.ts"
 
 // `/admin/orders/:id`: one order, for the person packing and answering. The status path on top says
 // where it stands; Fulfill takes a carrier and a tracking number, then the order moves to In transit
 // and Delivered. Refund picks units and shipping and shows what goes back before it goes; Cancel
 // works until it ships. Notes and everything that happened sit in the timeline.
-
-export const carriers = ["Parcelway", "Northline Post", "Swift Courier", "Local courier"]
 
 export const AdminOrderPageMessage = UiSchema.TaggedEnum({
 	ClickedFulfill: {},
@@ -57,37 +57,6 @@ export const AdminOrderPageMessage = UiSchema.TaggedEnum({
 	FailedOrderAction: { reason: Schema.String },
 	ClickedRetry: {},
 })
-
-const Change = Schema.Union([
-	Schema.TaggedStruct("Fulfill", { carrier: Schema.String, number: Schema.String, notify: Schema.Boolean }),
-	Schema.TaggedStruct("Advance", {}),
-	Schema.TaggedStruct("Refund", { request: RefundRequest }),
-	Schema.TaggedStruct("Cancel", { restock: Schema.Boolean }),
-	Schema.TaggedStruct("Note", { text: Schema.String }),
-])
-
-export class ChangeOrder extends Command.Service<ChangeOrder>()("store/ChangeOrder", {
-	args: { id: Schema.String, change: Change },
-	success: AdminOrderPageMessage,
-	mode: "queue",
-	invalidates: () => [OrdersTag, AccountTag, CatalogTag],
-}) {
-	static readonly layer = this.toLayer(Store.useSync((store) => ({ id, change }) => {
-		const run = change._tag === "Fulfill" ? store.fulfill(id, change)
-			: change._tag === "Advance" ? store.advance(id)
-			: change._tag === "Refund" ? store.refund(id, change.request)
-			: change._tag === "Cancel" ? store.cancel(id, change.restock)
-			: store.addNote(id, change.text)
-		return run.pipe(Effect.match({
-			onSuccess: (order) => AdminOrderPageMessage.SucceededOrderAction({ kind: change._tag, text: summary(change._tag, order) }),
-			onFailure: ({ reason }) => AdminOrderPageMessage.FailedOrderAction({ reason }),
-		}))
-	}))
-}
-
-const summary = (kind: string, order: Order) =>
-	kind === "Fulfill" ? `${order.number} fulfilled` : kind === "Advance" ? `${order.number} marked ${fulfillmentStatus(order.fulfillment).label.toLowerCase()}`
-	: kind === "Refund" ? `Refunded ${order.number}` : kind === "Cancel" ? `${order.number} canceled` : "Note added"
 
 const Dialogs = Schema.Union([
 	Schema.TaggedStruct("Fulfill", { carrier: Schema.String, number: Schema.String, notify: Schema.Boolean }),
@@ -158,16 +127,6 @@ const styles = stylex.create({
 	loading: { display: "grid", gap: space.sm },
 })
 
-const flow = [
-	{ id: "unfulfilled", title: "Unfulfilled" },
-	{ id: "fulfilled", title: "Fulfilled" },
-	{ id: "in_transit", title: "In transit" },
-	{ id: "delivered", title: "Delivered" },
-]
-
-/** What's left to refund for each line. */
-const refundable = (order: Order) => order.lines.filter((l) => l.quantity > l.refunded)
-
 export const AdminOrderPageNoDeps = Html.component({
 	name: "AdminOrderPage",
 	props: AdminOrderProps,
@@ -181,7 +140,10 @@ export const AdminOrderPageNoDeps = Html.component({
 	subscriptions: ($) => [OrderAgent($)],
 	update: ($, message) => {
 		const order = AsyncResult.isSuccess($.queries.order) ? $.queries.order.value : undefined
-		const run = (change: typeof Change.Type) => $.evolve({ busy: true, error: null }).run(ChangeOrder.make({ id: $.props.id, change }).pipe(Command.afterRefetch("3 seconds")))
+		const run = (change: OrderChange) => $.evolve({ busy: true, error: null }).run(ChangeOrder.make({ id: $.props.id, change }).pipe(Command.match({
+			onSuccess: (order) => AdminOrderPageMessage.SucceededOrderAction({ kind: change._tag, text: changeSummary(change._tag, order) }),
+			onFailure: ({ reason }) => AdminOrderPageMessage.FailedOrderAction({ reason }),
+		}), Command.afterRefetch("3 seconds")))
 		const dialog = $.model.dialog
 		return AdminOrderPageMessage.match(message, {
 			ClickedFulfill: () => $.evolve({ dialog: { _tag: "Fulfill", carrier: carriers[0]!, number: "", notify: true }, error: null }),
@@ -250,11 +212,11 @@ const OrderView = (h: H, order: Order, model: AdminOrderModel) => {
 	const rules = countryOf(order.address.country)
 	const left = order.total - order.refunded
 	const canRefund = left > 0 && order.fulfillment !== "canceled"
-	const next = order.fulfillment === "fulfilled" ? "Mark in transit" : order.fulfillment === "in_transit" ? "Mark delivered" : null
+	const next = nextStep(order)
 	const sum = (label: string, value: string, strong = false) => h.div.key(label).attrs(sx(styles.sumRow, strong && styles.sumTotal)).children(h.dt.children(label), h.dd.attrs(sx(styles.sumValue)).children(value))
 	return [
 		order.fulfillment !== "canceled" && h.div.key("path").attrs(sx(styles.path)).children(Stepper(h, {
-			steps: flow, label: "Fulfillment", current: order.fulfillment === "delivered" ? "__done" : order.fulfillment, completed: order.fulfillment === "delivered" ? flow.map((s) => s.id) : [],
+			steps: fulfillmentFlow, label: "Fulfillment", current: order.fulfillment === "delivered" ? "__done" : order.fulfillment, completed: order.fulfillment === "delivered" ? fulfillmentFlow.map((s) => s.id) : [],
 		})),
 		h.div.key("layout").attrs(sx(styles.layout)).children(
 			h.div.attrs(sx(styles.main)).children(

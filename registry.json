@@ -65610,6 +65610,11 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Filters.ts"
         },
         {
+          "path": "src/templates/storefront/domain/Orders.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Orders.ts"
+        },
+        {
           "path": "src/templates/storefront/domain/Shop.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Shop.ts"
@@ -73779,6 +73784,16 @@
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
+          "path": "src/Picker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Picker.core.ts"
+        },
+        {
+          "path": "src/Stepper.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Stepper.core.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -73792,6 +73807,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -73859,6 +73879,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
         },
         {
+          "path": "src/locale/en/picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/picker.ts"
+        },
+        {
           "path": "src/locale/en/queryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
@@ -73867,6 +73892,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/stepper.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stepper.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -73939,6 +73969,11 @@
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -73959,6 +73994,11 @@
           "target": "~/src/ui/uicontext/components/native/NumberInput.ts"
         },
         {
+          "path": "src/native/Picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Picker.ts"
+        },
+        {
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
@@ -73977,6 +74017,11 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Stepper.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Stepper.ts"
         },
         {
           "path": "src/native/Switch.ts",
@@ -74029,6 +74074,11 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Filters.ts"
         },
         {
+          "path": "src/templates/storefront/domain/Orders.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Orders.ts"
+        },
+        {
           "path": "src/templates/storefront/domain/Shop.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Shop.ts"
@@ -74057,6 +74107,16 @@
           "path": "src/templates/storefront/native/screens/Addresses.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/Addresses.ts"
+        },
+        {
+          "path": "src/templates/storefront/native/screens/AdminOrder.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/AdminOrder.ts"
+        },
+        {
+          "path": "src/templates/storefront/native/screens/AdminOrders.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/AdminOrders.ts"
         },
         {
           "path": "src/templates/storefront/native/screens/Bag.ts",

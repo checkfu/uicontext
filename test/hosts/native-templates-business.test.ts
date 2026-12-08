@@ -607,6 +607,48 @@ describe("storefront on native", () => {
 			{ routes: StoreRoute },
 		))
 
+	/** the newest unfulfilled order and the newest shipped one, as the sample service starts */
+	const orders = Effect.gen(function* () {
+		const all = [...(yield* (yield* Store).orders)].sort((a, b) => b.placedAt.localeCompare(a.placedAt))
+		return { open: all.find((o) => o.fulfillment === "unfulfilled")!, shipped: all.find((o) => o.fulfillment === "fulfilled")! }
+	}).pipe(Effect.provide(Store.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+	it("finds an order to pack, fulfills it with a tracking number, refunds a unit, and posts a note", async () => {
+		const { open } = await orders
+		await run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
+				yield* (yield* Router.Router).navigate("/admin/orders?status=unfulfilled")
+				yield* play.fire(Locator.testId("orders-search"), "input", { value: "zzzz" })
+				yield* play.expect(Locator.text("No orders match “zzzz”")).toExist()
+				yield* play.fire(Locator.testId("orders-search"), "input", { value: open.number })
+				yield* play.fire(Locator.testId(`admin-order-${open.id}`), "press", press)
+				yield* play.expect(role("heading", { name: open.number })).toExist()
+
+				yield* play.fire(Locator.testId("order-fulfill"), "press", press)
+				yield* play.fire(Locator.testId("sheet-confirm"), "press", press)
+				yield* play.expect(Locator.text("Enter the tracking number from the label.")).toExist()
+				yield* play.fire(Locator.testId("tracking-number"), "input", { value: "1Z 777" })
+				yield* play.fire(Locator.testId("sheet-confirm"), "press", press)
+				yield* play.expect(Locator.text(`${open.number} fulfilled`)).toExist()
+				yield* play.expect(role("button", { name: "Mark in transit" })).toExist()
+
+				yield* play.fire(Locator.testId("order-refund"), "press", press)
+				// every unit starts picked; none picked has nothing to refund
+				for (const line of open.lines) yield* play.fire(Locator.testId(`refund-${line.variant}`), "input", { value: "0" })
+				yield* play.expect(role("button", { name: "Refund $0.00" })).toExist()
+				yield* play.fire(Locator.testId(`refund-${open.lines[0]!.variant}`), "input", { value: "1" })
+				yield* play.fire(Locator.testId("sheet-confirm"), "press", press)
+				yield* play.expect(Locator.text(`Refunded ${open.number}`)).toExist()
+
+				yield* play.fire(Locator.testId("order-note"), "input", { value: "Customer asked for a gift note." })
+				yield* play.fire(role("button", { name: "Post note" }), "press", press)
+				yield* play.expect(Locator.text("Customer asked for a gift note.")).toExist()
+			}),
+			{ routes: StoreRoute },
+		)
+	})
+
 	/** the shop's first product, as the sample service starts: in stock first, then the most reviewed */
 	const first = Effect.gen(function* () {
 		const store = yield* Store

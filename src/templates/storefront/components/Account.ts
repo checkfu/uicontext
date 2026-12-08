@@ -40,12 +40,7 @@ export const Pill = <M>(h: Html.H<M>, label: string, tone: Tone) => h.span.attrs
 export const shopperStatus = (f: Fulfillment): { readonly label: string; readonly tone: Tone } =>
 	f === "unfulfilled" ? { label: "Processing", tone: "warning" } : f === "fulfilled" ? { label: "Packed", tone: "info" } : f === "in_transit" ? { label: "On its way", tone: "info" } : f === "delivered" ? { label: "Delivered", tone: "success" } : { label: "Canceled", tone: "neutral" }
 
-/** Where an order stands, for the merchant. */
-export const fulfillmentStatus = (f: Fulfillment): { readonly label: string; readonly tone: Tone } =>
-	f === "unfulfilled" ? { label: "Unfulfilled", tone: "warning" } : f === "fulfilled" ? { label: "Fulfilled", tone: "info" } : f === "in_transit" ? { label: "In transit", tone: "info" } : f === "delivered" ? { label: "Delivered", tone: "success" } : { label: "Canceled", tone: "neutral" }
-
-export const paymentStatus = (p: Payment): { readonly label: string; readonly tone: Tone } =>
-	p === "authorized" ? { label: "Authorized", tone: "warning" } : p === "paid" ? { label: "Paid", tone: "neutral" } : p === "partially_refunded" ? { label: "Partly refunded", tone: "info" } : p === "refunded" ? { label: "Refunded", tone: "neutral" } : { label: "Voided", tone: "neutral" }
+export { fulfillmentStatus, paymentStatus } from "../domain/Orders.ts"
 
 export const AccountFrame = <M, const C extends ReadonlyArray<View.Input<M, unknown>>>(h: Html.H<M>, current: "orders" | "addresses" | "returns", ...children: C) => {
 	const tab = (id: typeof current, label: string, link: string) =>
