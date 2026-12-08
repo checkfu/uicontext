@@ -28,7 +28,7 @@ import { changeToast, PageEvents, scopeIssues } from "../components/scope.ts"
 import { boardFields, issueCard as card } from "../components/board.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag, withSla } from "../domain/Issue.ts"
-import { addDays, teamOf, type Workspace, emptyWorkspace } from "../domain/Workspace.ts"
+import { addDays, type Workspace, emptyWorkspace, teamIn } from "../domain/Workspace.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListViews } from "../queries/ListViews.ts"
@@ -363,7 +363,7 @@ export const IssuesPageNoDeps = Html.component({
 		// each title links to its page, so a click, a middle click and "copy link" all work
 		const linked = issues.map((item) => ({ ...item, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: item.id } })) }))
 		const records = needle === "" ? linked : linked.filter((item) => `${item.id} ${item.title}`.toLowerCase().includes(needle))
-		const scopeName = scope._tag === "Team" ? (teamOf(scope.team)?.name ?? "Team") : scope._tag === "Mine" ? "My issues" : "Workspace"
+		const scopeName = scope._tag === "Team" ? (teamIn(workspace, scope.team)?.name ?? "Team") : scope._tag === "Mine" ? "My issues" : "Workspace"
 		const scopeHref = IssueTrackerRoute.print(scope._tag === "Team" ? IssueTrackerRoute.Team({ params: { team: scope.team } }) : scope._tag === "Mine" ? IssueTrackerRoute.MyIssues() : IssueTrackerRoute.Issues())
 		const common = {
 			RequestedEdit: (e: Edit) => IssuesPageMessage.RequestedEdit(e),

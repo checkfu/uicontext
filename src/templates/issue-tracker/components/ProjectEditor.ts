@@ -8,9 +8,11 @@ import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { FormField, Input, Select, Textarea } from "../../../FormControls.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
-import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, projectStatusLabel, teams } from "../domain/Workspace.ts"
+import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, projectStatusLabel, teams, activeTeams, emptyWorkspace } from "../domain/Workspace.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { SaveProject, TrashProject } from "../writes.ts"
+import { AsyncResult } from "effect/reactivity"
+import { GetWorkspace } from "../queries/GetWorkspace.ts"
 
 // The project form, in a dialog: a new project from Projects, or an existing one's name, summary,
 // status, lead, teams and dates from its page, with Move to trash. The rules are `projectProblem`'s,
@@ -59,6 +61,7 @@ export const ProjectEditorNoDeps = Html.component({
 	model: Schema.Struct({ draft: ProjectDraft, problem: Schema.NullOr(Schema.String), busy: Schema.NullOr(Schema.Literals(["save", "trash"])) }),
 	message: ProjectEditorMessage,
 	events: ProjectEditorEvents,
+	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: ($) => ({ draft: $.props.project === null ? blankProject($.props.me, teams[0].id, $.props.now) : draftOf($.props.project), problem: null, busy: null }),
 	update: {
@@ -114,7 +117,7 @@ export const ProjectEditorNoDeps = Html.component({
 						Input(h).attrs({ ...attrs, type: "date", min: draft.start }).value(draft.target).on("input", edit("target"))),
 				),
 				FormField(h, { id: "project-teams", label: "Teams", group: true }, (field) =>
-					h.div.attrs({ role: "group", ...field, ...sx(styles.teams) }).children(...teams.map((t) =>
+					h.div.attrs({ role: "group", ...field, ...sx(styles.teams) }).children(...activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) =>
 						h.span.key(t.id).children(Checkbox(h, { key: t.id, label: t.name, checked: draft.teams.includes(t.id), onToggle: (on) => ProjectEditorMessage.ToggledTeam({ team: t.id, on }) }))))),
 				h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.problem) }).children(problem),
 			)])],
@@ -130,4 +133,4 @@ export const ProjectEditorNoDeps = Html.component({
 	},
 })
 
-export const ProjectEditor = ProjectEditorNoDeps.pipe(Component.provide(Layer.mergeAll(SaveProject.layer, TrashProject.layer).pipe(Layer.provide(IssuesLive))))
+export const ProjectEditor = ProjectEditorNoDeps.pipe(Component.provide(Layer.mergeAll(SaveProject.layer, TrashProject.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive))))

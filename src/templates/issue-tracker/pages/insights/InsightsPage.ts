@@ -14,7 +14,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 import { CycleProgress } from "../../components/CycleProgress.ts"
 import { teamOrFirst, TeamTabs } from "../../components/TeamTabs.ts"
 import { insightsOf, teamIssues } from "../../domain/Insights.ts"
-import { cycleName, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { cycleName, type Workspace, emptyWorkspace, activeTeams, startingTeams } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -65,10 +65,11 @@ export const InsightsPageNoDeps = Html.component({
 	update: { ClickedRetry: ($) => $.run(ReloadIssues.make()) },
 	view: (h) => {
 		const { now } = h.props
-		const team = teamOrFirst(h.props.team)
 		const locale = localeOf(h, undefined) ?? "en-US"
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const teams = activeTeams(workspace)
+		const team = teamOrFirst(teams, h.props.team) ?? startingTeams[0]!
 		const ready = () => {
 			const it = insightsOf(issues, team.id, workspace, now, locale)
 			const thisWeek = it.weeks.at(-1)!
@@ -119,7 +120,7 @@ export const InsightsPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Insights" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
-				TeamTabs(h, team, (id) => IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: { team: id } }))),
+				TeamTabs(h, teams, team, (id) => IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: { team: id } }))),
 				QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
 					label: "Loading insights",
 					loading: () => SkeletonList(h, { label: "Loading insights", shape: "rows", count: 4 }),

@@ -2,7 +2,7 @@ import { Option, Schema } from "effect"
 import { type Item, type Property, type SavedView, Value } from "../../domain/Record.ts"
 import type { CommandItem } from "../../CommandMenu.ts"
 import { issueShortcuts, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"
-import { cycleName, cycleState, teams, type Workspace } from "./domain/Workspace.ts"
+import { cycleName, cycleState, type Workspace, activeTeams, emptyWorkspace } from "./domain/Workspace.ts"
 import { IssueTrackerRoute, MINE, searchRoute } from "./routes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
 
@@ -52,7 +52,7 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 		{ id: go(IssueTrackerRoute.Insights({ search: {} })), label: "Go to Insights", group: "Go to", keywords: ["chart", "velocity", "workload", "cycle time"] },
 		{ id: go(IssueTrackerRoute.Settings()), label: "Go to Settings", group: "Go to", keywords: ["members", "invite", "workflow", "sla", "templates", "keys", "import"], shortcut: ["G", "S"] },
 		{ id: idOf({ _tag: "shortcuts" }), label: "Keyboard shortcuts", group: "Help", keywords: ["keys", "help"], shortcut: ["?"] },
-		...teams.map((t) => ({ id: go(IssueTrackerRoute.Team({ params: { team: t.id } })), label: `${t.name} team`, group: "Teams", keywords: [t.key, "team"] })),
+		...activeTeams(workspace ?? emptyWorkspace).map((t) => ({ id: go(IssueTrackerRoute.Team({ params: { team: t.id } })), label: `${t.name} team`, group: "Teams", keywords: [t.key, "team"] })),
 		...views.filter((v) => !v.id.startsWith(MINE)).map((view, index) => ({
 			id: go(index === 0 ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view: view.id } })), label: view.label, group: "Views", keywords: ["view"],
 		})),

@@ -32,7 +32,7 @@ import { changeToast, PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { commentCount, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../SlaBadge.ts"
-import { emptyWorkspace, inTriage, isClosed, personName, teamOf, type Workspace } from "../../domain/Workspace.ts"
+import { emptyWorkspace, inTriage, isClosed, personName, teamIn } from "../../domain/Workspace.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -437,7 +437,7 @@ export const IssuePageNoDeps = Html.component({
 		const { states } = workspace
 		const fields = withSla(issueFieldsFor(workspace, issues), issues, h.props.now, states)
 		const issue = AsyncResult.isSuccess(result) ? result.value.issue : undefined
-		const team = teamOf(issue === undefined ? "" : (issueValues(issue).team ?? ""))
+		const team = teamIn(workspace, issue === undefined ? "" : (issueValues(issue).team ?? ""))
 		const teamHref = team === undefined ? IssueTrackerRoute.print(IssueTrackerRoute.Issues()) : IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: team.id } }))
 		const position = h.props.position
 		const detail = ({ issue, description, threads, activity, links, pullRequests, summary }: IssueDetail) => {

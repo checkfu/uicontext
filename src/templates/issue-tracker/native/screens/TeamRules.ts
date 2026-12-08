@@ -10,10 +10,10 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf } from "../../../../native/Theme.ts"
 import { labelOptions } from "../../domain/Issue.ts"
-import { emptyWorkspace } from "../../domain/Workspace.ts"
+import { activeTeams, emptyWorkspace } from "../../domain/Workspace.ts"
 import { slaRulesOf } from "../../domain/Team.ts"
 import { fieldChoice, fieldChoices, priorityChoice, priorityChoices, templateMenu, TemplatesLogic, TemplatesMessage, templateSummary } from "../../issueTemplates.ts"
-import { SlaLogic, SlaMessage, slaRows, slaTeams } from "../../sla.ts"
+import { SlaLogic, SlaMessage, slaRows } from "../../sla.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 
 // SLA rules and issue templates on a phone, under the workflow on the Team tab. A template is
@@ -49,7 +49,7 @@ export const SlaRules = Native.component(SlaLogic).make({
 				card: "flush",
 				children: h.view.children(
 					h.view.key("team").style(s.team).children(
-						SegmentedControl(h, { key: "sla-team", label: "Team", value: model.team, fullWidth: true, options: slaTeams, onChange: (team) => SlaMessage.PickedTeam({ team }) }),
+						SegmentedControl(h, { key: "sla-team", label: "Team", value: model.team, fullWidth: true, options: activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) => ({ value: t.id, label: t.name })), onChange: (team) => SlaMessage.PickedTeam({ team }) }),
 					),
 					...slaRows(rules).map((row) =>
 					h.view.key(row.priority).style(s.row).prop("testID", `sla-${row.priority}`).children(
@@ -69,7 +69,7 @@ export const SlaRules = Native.component(SlaLogic).make({
 export const IssueTemplates = Native.component(TemplatesLogic).make({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		const { templates, states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const { templates, states, teams: liveTeams } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const choices = fieldChoices(states)
 		const d = model.editing
 		const removing = templates.find((t) => t.id === model.removing)
@@ -85,7 +85,7 @@ export const IssueTemplates = Native.component(TemplatesLogic).make({
 						h.view.key(t.id).style({ ...s.row, ...(i === 0 ? s.first : {}) }).prop("testID", `template-${t.id}`).children(
 							h.view.style(s.what).children(
 								h.text.style(s.name).prop("numberOfLines", 1).children(t.name),
-								h.text.style(s.meta).prop("numberOfLines", 1).children(templateSummary(t, states)),
+								h.text.style(s.meta).prop("numberOfLines", 1).children(templateSummary(t, states, liveTeams)),
 							),
 							Menu(h, {
 								key: `template:${t.id}`,

@@ -18,7 +18,8 @@ import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/
 import { since } from "../../../shared/clock.ts"
 import { DocumentCommentChange, DocumentHome, documentsIn, titleProblem } from "../../domain/Documents.ts"
 import { meActor, members } from "../../domain/Issue.ts"
-import { personName, teams } from "../../domain/Workspace.ts"
+import { activeTeams, emptyWorkspace, personName, startingTeams } from "../../domain/Workspace.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { GetDocument, ListDocuments } from "../../queries/Documents.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
@@ -154,12 +155,14 @@ export const DocumentsScreen = Native.component({
 	model: Schema.Struct({ team: Schema.NullOr(Schema.String) }),
 	message: TeamsMessage,
 	reads: { theme: themeSource },
+	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: ($) => ({ team: $.props.team }),
 	update: { PickedTeam: ($, { team }) => $.evolve({ team }) },
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		const current = teams.find((t) => t.id === model.team) ?? teams[0]
+		const teams = activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace))
+		const current = teams.find((t) => t.id === model.team) ?? teams[0] ?? startingTeams[0]!
 		return h.view.style(s.screen).children(h.scroll.style(s.scroll).contentContainerStyle(s.content).children(
 			SegmentedControl(h, {
 				key: "team", label: "Team", value: current.id, fullWidth: true, size: "sm", testID: "documents-team",

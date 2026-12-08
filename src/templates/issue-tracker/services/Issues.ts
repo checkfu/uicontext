@@ -41,7 +41,7 @@ import {
 } from "../domain/Issue.ts"
 import type { SlaLength } from "../../../domain/Sla.ts"
 import { changeTemplates, defaultSlaRules, defaultTemplates, slaRulesOf, type TemplateChange } from "../domain/Team.ts"
-import { changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, statusCategory, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, type Workspace } from "../domain/Workspace.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type Customers, requestProblem } from "../domain/Customers.ts"
@@ -191,7 +191,7 @@ export class Issues extends Context.Service<Issues, {
 		const changePull = (issue: string, pr: string, f: (p: IssuePullRequest) => IssuePullRequest) =>
 			Ref.update(pulls, (all) => ({ ...all, [issue]: (all[issue] ?? []).map((p) => (p.id === pr ? f(p) : p)) }))
 		const views = yield* Ref.make(seedViews)
-		const workspace = yield* Ref.make<Workspace>({ states: defaultStates, slaRules: defaultSlaRules, templates: defaultTemplates, cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time) })
+		const workspace = yield* Ref.make<Workspace>({ teams: startingTeams, states: defaultStates, slaRules: defaultSlaRules, templates: defaultTemplates, cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time) })
 		const states = Effect.map(Ref.get(workspace), (w) => w.states)
 		/** the first state of a category: where accepted, finished or declined issues go */
 		const stateFor = (category: StateCategory) => Effect.map(states, (all) => firstOf(all, category)?.id ?? null)
@@ -528,7 +528,16 @@ export class Issues extends Context.Service<Issues, {
 			})),
 			deleteView: (id) => roundTrip(Ref.update(views, (all) => all.filter((v) => v.id !== id))),
 			shareView: (id, shared) => roundTrip(Ref.update(views, (all) => all.map((v) => (v.id !== id ? v : shared ? { ...v, shared: true } : (({ shared: _, ...rest }) => rest)(v))))),
-			workspace: read(Effect.map(Ref.get(workspace), (w) => ({ ...w, projects: liveProjects(w.projects) }))),
+			workspace: read(Effect.gen(function* () {
+				const w = yield* Ref.get(workspace)
+				const { teams: kept } = yield* Ref.get(settings)
+				// names and archiving come from the settings; a team made there gets a key and a grey dot
+				const live = kept.map((t) => {
+					const first = teamOf(t.id)
+					return { id: t.id, key: first?.key ?? t.name.replace(/[^a-z]/giu, "").slice(0, 3).toUpperCase(), name: t.name, color: first?.color ?? "#94a3b8", ...(t.archived === true ? { archived: true } : {}) }
+				})
+				return { ...w, teams: live, projects: liveProjects(w.projects) }
+			})),
 			postUpdate: ({ project, health, body }) => roundTrip(Effect.gen(function* () {
 				if (body.trim() === "") return yield* new IssueRefused({ reason: "Say how the project is going before you post." })
 				const { projects } = yield* Ref.get(workspace)
@@ -789,7 +798,7 @@ export class Issues extends Context.Service<Issues, {
 				}
 			})),
 			changeSla: (team, priority, length) => roundTrip(Effect.gen(function* () {
-				if (teamOf(team) === undefined) return yield* new IssueRefused({ reason: "That team doesn’t exist." })
+				if (!(yield* Ref.get(settings)).teams.some((t) => t.id === team)) return yield* new IssueRefused({ reason: "That team doesn’t exist." })
 				if (!priorityOptions.some((p) => p.value === priority)) return yield* new IssueRefused({ reason: "That priority doesn’t exist." })
 				if (length !== null && (!Number.isInteger(length.amount) || length.amount < 1)) return yield* new IssueRefused({ reason: "An SLA needs at least 1 hour or day." })
 				yield* Ref.update(workspace, (w) => {
@@ -802,7 +811,7 @@ export class Issues extends Context.Service<Issues, {
 				const result = changeTemplates(w.templates, change, yield* freshId("template"))
 				if ("problem" in result) return yield* new IssueRefused({ reason: result.problem })
 				if (change._tag === "Save" && change.status !== null && stateOf(w.states, change.status) === undefined) return yield* new IssueRefused({ reason: "That status isn’t in the workflow anymore." })
-				if (change._tag === "Save" && change.team !== null && teamOf(change.team) === undefined) return yield* new IssueRefused({ reason: "That team doesn’t exist." })
+				if (change._tag === "Save" && change.team !== null && !(yield* Ref.get(settings)).teams.some((t) => t.id === change.team)) return yield* new IssueRefused({ reason: "That team doesn’t exist." })
 				if (change._tag === "Save" && change.estimate !== null && !estimateOptions.some((o) => o.value === change.estimate)) return yield* new IssueRefused({ reason: "Pick an estimate from the list." })
 				yield* Ref.set(workspace, { ...w, templates: result.templates })
 			})),

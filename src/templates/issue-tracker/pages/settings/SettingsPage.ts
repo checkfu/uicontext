@@ -22,7 +22,7 @@ import { color, font, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { me, type NewIssue } from "../../domain/Issue.ts"
 import { importedIssue, importFields, importSample, inviteRoles, notifyChannels, notifyGroups, roles, SettingsChange } from "../../domain/Settings.ts"
-import { emptyWorkspace, teams } from "../../domain/Workspace.ts"
+import { emptyWorkspace, teams, activeTeams } from "../../domain/Workspace.ts"
 import { WorkflowStates } from "../../components/WorkflowStates.ts"
 import { IssueTemplates, SlaRules } from "../../components/TeamRules.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -181,7 +181,7 @@ export const SettingsPageNoDeps = Html.component({
 							aside: h.label.attrs(sx(styles.team)).children(
 								Select(h, { size: "sm" }).attrs({ "aria-label": "Team" }).value(model.importTeam)
 									.on("change", ({ value }) => SettingsPageMessage.PickedImportTeam({ team: value }))
-									.children(teams.map((t) => h.option.key(t.id).attrs({ value: t.id }).children(t.name))),
+									.children(activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) => h.option.key(t.id).attrs({ value: t.id }).children(t.name))),
 							),
 							card: false,
 							children: [

@@ -23,7 +23,7 @@ import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
-import { emptyWorkspace, inTriage, isCanceled, teamOf, type Workspace } from "../../domain/Workspace.ts"
+import { emptyWorkspace, inTriage, isCanceled, teamIn } from "../../domain/Workspace.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -259,7 +259,8 @@ export const TriagePageNoDeps = Html.component({
 	view: (h, model) => {
 		const { now } = h.props
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const { states } = workspace
 		const queue = queueOf(issues, model.handled, states)
 		const focus = focusOf(model, queue)
 		const merging = model.merge === null ? undefined : issues.find((i) => i.id === model.merge?.id)
@@ -292,7 +293,7 @@ export const TriagePageNoDeps = Html.component({
 							.on("keydown", HtmlKeyboard.shortcuts(queueKeys(focus)), { preventDefault: true })
 							.children(
 							...queue.map((issue) => {
-								const team = teamOf(issueValues(issue).team ?? "")
+								const team = teamIn(workspace, issueValues(issue).team ?? "")
 								const created = issueValues(issue).created ?? now
 								const on = issue.id === focus?.id
 								return h.li.key(issue.id).ref(Row.at(issue.id))
@@ -323,7 +324,7 @@ export const TriagePageNoDeps = Html.component({
 								statusGlyph(states, issueValues(focus).status) !== undefined && GlyphView(h, statusGlyph(states, issueValues(focus).status)!),
 								h.span.children(focus.id),
 								h.span.children(`From ${issueValues(focus).source ?? "someone"}`),
-								h.span.children(teamOf(issueValues(focus).team ?? "")?.name ?? ""),
+								h.span.children(teamIn(workspace, issueValues(focus).team ?? "")?.name ?? ""),
 							),
 							h.div.attrs(sx(styles.actions)).children(
 								h.button.attrs({ type: "button", "aria-keyshortcuts": "1", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })

@@ -9,9 +9,11 @@ import { Combobox } from "../../../../native/Picker.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, projectStatusLabel, teams } from "../../domain/Workspace.ts"
+import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, projectStatusLabel, teams, activeTeams, emptyWorkspace } from "../../domain/Workspace.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { SaveProject, TrashProject } from "../../writes.ts"
+import { AsyncResult } from "effect/reactivity"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 
 // The project form in a sheet: a new project from Projects, or an existing one's fields from its
 // screen, with Move to trash. The same rules as the browser's form, from `projectProblem`.
@@ -54,6 +56,7 @@ export const ProjectSheetNoDeps = Native.component({
 	message: ProjectSheetMessage,
 	events: ProjectSheetEvents,
 	reads: { theme: themeSource },
+	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: ($) => ({ draft: $.props.project === null ? blankProject($.props.me, teams[0].id, $.props.now) : draftOf($.props.project), problem: null, busy: null }),
 	update: {
@@ -107,7 +110,7 @@ export const ProjectSheetNoDeps = Native.component({
 				}),
 				DatePicker(h, { key: "start", props: { label: "Start", value: draft.start, today, clearable: false }, onEmit: { RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "start", value: value ?? "" }) } }),
 				DatePicker(h, { key: "target", props: { label: "Target", value: draft.target, today, clearable: false, min: draft.start }, onEmit: { RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "target", value: value ?? "" }) } }),
-				CheckboxGroup(h, { key: "teams", legend: "Teams", options: teams.map((t) => ({ value: t.id, label: t.name })), value: draft.teams, onChange: (picked) => ProjectSheetMessage.PickedTeams({ teams: picked }) }),
+				CheckboxGroup(h, { key: "teams", legend: "Teams", options: activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) => ({ value: t.id, label: t.name })), value: draft.teams, onChange: (picked) => ProjectSheetMessage.PickedTeams({ teams: picked }) }),
 				problem !== null && h.text.key("problem").style(s.problem).prop("role", "alert").children(problem),
 			],
 			footer: [
@@ -118,4 +121,4 @@ export const ProjectSheetNoDeps = Native.component({
 	},
 })
 
-export const ProjectSheet = ProjectSheetNoDeps.pipe(Component.provide(Layer.mergeAll(SaveProject.layer, TrashProject.layer).pipe(Layer.provide(IssuesLive))))
+export const ProjectSheet = ProjectSheetNoDeps.pipe(Component.provide(Layer.mergeAll(SaveProject.layer, TrashProject.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive))))

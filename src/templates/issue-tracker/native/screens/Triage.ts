@@ -13,7 +13,7 @@ import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
-import { emptyWorkspace, inTriage, isCanceled, teamOf } from "../../domain/Workspace.ts"
+import { emptyWorkspace, inTriage, isCanceled, teamIn } from "../../domain/Workspace.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -137,12 +137,13 @@ export const TriageScreen = Native.component({
 		const s = styles(theme)
 		if (!AsyncResult.isSuccess(h.queries.issues)) return h.view.style(s.screen).children(QueryView(h, h.queries.issues, { label: "Loading triage", fill: true, retry: TriageMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const { states } = workspace
 		const queue = queueOf(issues, model.handled, states)
 		if (queue.length === 0) return EmptyState(h, { title: "Triage is clear", hint: "New issues from outside the team land here." })
 
 		const card = (issue: Item) => {
-			const team = teamOf(String(issue.values["team"] ?? ""))
+			const team = teamIn(workspace, String(issue.values["team"] ?? ""))
 			const glyph = statusGlyph(states, issue.values["status"])
 			return h.view.key(issue.id).style(s.card).prop("testID", `triage-${issue.id}`).children(
 				Pressable(h, { onPress: TriageMessage.PressedIssue({ id: issue.id }), props: { ...pressFeedback(s.pressed) } })

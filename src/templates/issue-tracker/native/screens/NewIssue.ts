@@ -12,7 +12,7 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { me } from "../../domain/Issue.ts"
-import { emptyWorkspace, teams } from "../../domain/Workspace.ts"
+import { emptyWorkspace, teams, activeTeams } from "../../domain/Workspace.ts"
 import { templatesFor } from "../../domain/Team.ts"
 import { applyTemplate } from "../../issueTemplates.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -109,7 +109,8 @@ export const NewIssue = Native.component({
 		FailedCreate: ($, { reason }) => $.evolve({ busy: false, error: reason }),
 	},
 	view: (h, model) => {
-		const templates = templatesFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).templates, model.team)
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const templates = templatesFor(workspace.templates, model.team)
 		return h.view.children(Sheet(h, {
 			open: true,
 			title: "New issue",
@@ -125,7 +126,7 @@ export const NewIssue = Native.component({
 					label: "Team",
 					value: model.team,
 					fullWidth: true,
-					options: teams.map((t) => ({ value: t.id, label: t.name })),
+					options: activeTeams(workspace).map((t) => ({ value: t.id, label: t.name })),
 					onChange: (team) => NewIssueMessage.PickedTeam({ team }),
 				}),
 				TextField(h, { key: "description", label: "Description", value: model.description, optional: true, multiline: true, onChange: (value) => NewIssueMessage.ChangedDescription({ value }), testID: "new-issue-description" }),

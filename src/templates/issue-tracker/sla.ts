@@ -54,9 +54,6 @@ const NONE = "none"
 
 export const slaLead = "How long each priority gives before an issue is late. Each team sets its own. Changes apply to new issues and to priority changes."
 
-/** The teams, to pick whose rules show. */
-export const slaTeams = teams.map((t) => ({ value: t.id, label: t.name }))
-
 /** A row per priority: its name, its rule in words, and the menu that changes it. */
 export const slaRows = (rules: SlaRules) => priorityOptions.map((p) => ({
 	priority: p.value,

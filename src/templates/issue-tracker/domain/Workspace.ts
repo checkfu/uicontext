@@ -231,8 +231,16 @@ export const defaultStates: ReadonlyArray<WorkflowState> = [
 	{ id: "canceled", name: "Canceled", color: "#a1a1aa", category: "canceled" },
 ]
 
-/** What the backend serves about the workspace beside its issues: the workflow's states, SLA rules, templates, cycles, projects and initiatives. */
+/** A team as the workspace has it now: its name can change and it can be archived; its key and colour stay. */
+export const LiveTeam = /* @__PURE__ */ Schema.Struct({ id: Schema.String, key: Schema.String, name: Schema.String, color: Schema.String, archived: Schema.optional(Schema.Boolean) })
+export type LiveTeam = typeof LiveTeam.Type
+
+/** The teams as they started, before the workspace loads. */
+export const startingTeams: ReadonlyArray<LiveTeam> = teams.map((t) => ({ id: t.id, key: t.key, name: t.name, color: t.color }))
+
+/** What the backend serves about the workspace beside its issues: its teams, the workflow's states, SLA rules, templates, cycles, projects and initiatives. */
 export const Workspace = /* @__PURE__ */ Schema.Struct({
+	teams: Schema.Array(LiveTeam),
 	states: Schema.Array(WorkflowState),
 	slaRules: TeamSlaRules,
 	templates: Schema.Array(IssueTemplate),
@@ -243,7 +251,13 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 export type Workspace = typeof Workspace.Type
 
 /** Before the workspace loads: nothing, not even a workflow. */
-export const emptyWorkspace: Workspace = { states: [], slaRules: {}, templates: [], cycles: [], projects: [], initiatives: [] }
+export const emptyWorkspace: Workspace = { teams: startingTeams, states: [], slaRules: {}, templates: [], cycles: [], projects: [], initiatives: [] }
+
+/** A team by id, by its current name; archived ones too, since their issues still name them. */
+export const teamIn = (workspace: Workspace, id: string): LiveTeam | undefined => workspace.teams.find((t) => t.id === id)
+
+/** The teams work goes to: every one not archived. */
+export const activeTeams = (workspace: Workspace): ReadonlyArray<LiveTeam> => workspace.teams.filter((t) => t.archived !== true)
 
 /** A project update to post. */
 export const NewUpdate = /* @__PURE__ */ Schema.Struct({ project: Schema.String, health: Health, body: Schema.String })
