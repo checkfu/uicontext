@@ -100,6 +100,15 @@ export const TeamChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Policy", { policy: ChangePolicy }),
 ])
 
+/** Deletes a bot you own, or leaves a coworker's; the bots stream and the shelf carry the change. */
+export class RemoveBot extends Command.Service<RemoveBot>()("bot-console/RemoveBot", {
+	args: { bot: Schema.String, leave: Schema.Boolean },
+	error: BotRefused,
+	invalidates: () => [TeamBotsTag],
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, leave }) => (leave ? bots.leave(bot) : bots.remove(bot))))
+}
+
 /** Changes a bot's team; the team reads again after. */
 export class ChangeTeam extends Command.Service<ChangeTeam>()("bot-console/ChangeTeam", {
 	args: { bot: Schema.String, change: TeamChange },

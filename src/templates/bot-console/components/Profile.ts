@@ -70,6 +70,8 @@ const styles = stylex.create({
 	running: { backgroundColor: color.info },
 	other: { backgroundColor: color.faint },
 	confirm: { display: "flex", flexDirection: "column", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.danger },
+	/** leaving loses only your conversation: a quieter frame than deleting */
+	confirmQuiet: { borderColor: color.line },
 	confirmText: { margin: 0, fontSize: font.sm, lineHeight: 1.5 },
 	confirmActions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
@@ -210,14 +212,25 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 					: h.a.attrs({ href: reportHref(bot.id, run.report), ...sx(styles.row) }).children(...body))
 			}))),
 		BotSettings(h, { key: `settings-${where}-${bot.id}`, props: { bot, where } }),
-		bot.locked === undefined && h.div.key(`delete-${where}`).children(options.confirmingDelete
-			? h.div.attrs({ role: "alertdialog", "aria-label": `Delete ${bot.name}`, ...sx(styles.confirm) }).children(
-				h.p.attrs(sx(styles.confirmText)).children(`Delete ${bot.name}? Its routines stop, and its conversation and reports go with it. This can't be undone.`),
-				h.div.attrs(sx(styles.confirmActions)).children(
-					h.button.attrs({ type: "button", disabled: busy ? "" : undefined, ...sx(styles.button, styles.dangerSolid) }).on("click", on.confirmDelete).children(`Delete ${bot.name}`),
-					h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", on.cancelDelete).children("Keep"),
-				),
-			)
-			: h.button.attrs({ type: "button", ...sx(styles.button, styles.danger) }).on("click", on.delete).children(FrameIcon(h, "trash", 14), `Delete ${bot.name}`)),
+		// a coworker's bot isn't yours to delete: you leave it, and it goes back on the shelf
+		bot.owner !== undefined
+			? h.div.key(`leave-${where}`).children(options.confirmingDelete
+				? h.div.attrs({ role: "alertdialog", "aria-label": `Leave ${bot.name}`, ...sx(styles.confirm, styles.confirmQuiet) }).children(
+					h.p.attrs(sx(styles.confirmText)).children(`Leave ${bot.name}? Your conversation with it goes. You can add it again from Shared by your team.`),
+					h.div.attrs(sx(styles.confirmActions)).children(
+						h.button.attrs({ type: "button", disabled: busy ? "" : undefined, ...sx(styles.button, styles.primary) }).on("click", on.confirmDelete).children(`Leave ${bot.name}`),
+						h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", on.cancelDelete).children("Stay"),
+					),
+				)
+				: h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", on.delete).children(`Leave ${bot.name}`))
+			: bot.locked === undefined && h.div.key(`delete-${where}`).children(options.confirmingDelete
+				? h.div.attrs({ role: "alertdialog", "aria-label": `Delete ${bot.name}`, ...sx(styles.confirm) }).children(
+					h.p.attrs(sx(styles.confirmText)).children(`Delete ${bot.name}? Its routines stop, and its conversation and reports go with it. This can't be undone.`),
+					h.div.attrs(sx(styles.confirmActions)).children(
+						h.button.attrs({ type: "button", disabled: busy ? "" : undefined, ...sx(styles.button, styles.dangerSolid) }).on("click", on.confirmDelete).children(`Delete ${bot.name}`),
+						h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", on.cancelDelete).children("Keep"),
+					),
+				)
+				: h.button.attrs({ type: "button", ...sx(styles.button, styles.danger) }).on("click", on.delete).children(FrameIcon(h, "trash", 14), `Delete ${bot.name}`)),
 	]
 }

@@ -177,7 +177,10 @@ export class Bots extends Context.Service<Bots, {
 	readonly search: (query: string) => Effect.Effect<ReadonlyArray<WorkHit>, Unreachable>
 	/** pins it, turns its alerts on or off, or sets how often it checks in */
 	readonly changeSettings: (bot: string, change: SettingChange) => Effect.Effect<void, BotRefused>
+	/** deletes a bot you own, for everyone */
 	readonly remove: (bot: string) => Effect.Effect<void, BotRefused>
+	/** takes a coworker's bot off your list, with your conversation; it goes back on the shelf, unchanged */
+	readonly leave: (bot: string) => Effect.Effect<void, BotRefused>
 	readonly createRoutine: (bot: string) => Effect.Effect<string, BotRefused>
 	readonly saveRoutine: (routine: string, fields: RoutineFields) => Effect.Effect<void, BotRefused>
 	readonly setRoutineActive: (routine: string, active: boolean) => Effect.Effect<void, BotRefused>
@@ -697,7 +700,11 @@ export class Bots extends Context.Service<Bots, {
 				yield* event(bot, "pause", paused ? "Paused" : "Resumed", found.name)
 			})),
 			remove: (bot) => roundTrip(Effect.gen(function* () {
-				yield* guard(bot)
+				const s = yield* read
+				const team = teamOf(s, bot)
+				if (team.seats.find((x) => x.id === me.id)?.role !== "owner") {
+					return yield* new BotRefused({ reason: `Only ${ownerName(team)} can delete ${s.bots.find((b) => b.id === bot)?.name ?? "this bot"}.` })
+				}
 				const fiber = runs.get(bot)
 				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
 				yield* update((s) => {
@@ -707,6 +714,22 @@ export class Bots extends Context.Service<Bots, {
 						bots: s.bots.filter((b) => b.id !== bot),
 						routines: s.routines.filter((r) => r.bot !== bot),
 						groups: s.groups.map((g) => ({ ...g, members: g.members.filter((m) => m !== bot) })),
+					}
+				})
+			})),
+			leave: (bot) => roundTrip(Effect.gen(function* () {
+				const found = yield* Effect.mapError(find(bot), () => new BotRefused({ reason: "This bot is gone." }))
+				if (found.owner === undefined) return yield* new BotRefused({ reason: `You made ${found.name}. Delete it instead.` })
+				const fiber = runs.get(bot)
+				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
+				yield* update((s) => {
+					const { [bot]: _gone, ...sessions } = s.sessions
+					const { [bot]: _seat, ...teams } = s.teams
+					return {
+						...s, sessions, teams,
+						bots: s.bots.filter((b) => b.id !== bot),
+						groups: s.groups.map((g) => ({ ...g, members: g.members.filter((m) => m !== bot) })),
+						shelf: [...s.shelf, { ...found, unread: false }],
 					}
 				})
 			})),

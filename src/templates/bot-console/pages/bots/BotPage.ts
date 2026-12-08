@@ -142,11 +142,11 @@ export class CreateRoutine extends Command.Service<CreateRoutine>()("bot-console
 
 
 export class ChangeBot extends Command.Service<ChangeBot>()("bot-console/ChangeBot", {
-	args: { bot: Schema.String, change: Schema.Literals(["pause", "resume", "delete"]), request: Schema.String },
+	args: { bot: Schema.String, change: Schema.Literals(["pause", "resume"]), request: Schema.String },
 	success: BotPageMessage,
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change, request }) =>
-		(change === "delete" ? bots.remove(bot) : bots.setPaused(bot, change === "pause")).pipe(Effect.match({
+		bots.setPaused(bot, change === "pause").pipe(Effect.match({
 			onSuccess: () => BotPageMessage.SucceededChangeBot({ request }),
 			onFailure: ({ reason }) => BotPageMessage.FailedChangeBot({ request, reason }),
 		}))))
@@ -295,11 +295,17 @@ const routineAnswer = (request: string) => Command.match({
 	onFailure: ({ reason }: BotRefused) => BotPageMessage.FailedChangeRoutine({ request, reason }),
 })
 
+/** What the page asks of the app: delete the bot, or leave a coworker's. */
+export const BotPageEvents = UiSchema.TaggedEnum({
+	Removing: { bot: Schema.String, leave: Schema.Boolean },
+})
+
 export const BotPageNoDeps = Html.component({
 	name: "BotPage",
 	props: BotPageProps,
 	model: BotPageModel,
 	message: BotPageMessage,
+	events: BotPageEvents,
 	reads: { locale: localeSource },
 	queries: {
 		session: { query: WatchSession, args: ({ props }) => ({ bot: props.bot.id }) },
@@ -385,7 +391,8 @@ export const BotPageNoDeps = Html.component({
 		ClickedResume: ($) => $.evolve({ change: pending("resume") }).run(ChangeBot.make({ bot: $.props.bot.id, change: "resume", request: "resume" })),
 		ClickedDelete: ($) => $.evolve({ confirmingDelete: true }),
 		ClickedCancelDelete: ($) => $.evolve({ confirmingDelete: false }),
-		ClickedConfirmDelete: ($) => $.evolve({ change: pending("delete") }).run(ChangeBot.make({ bot: $.props.bot.id, change: "delete", request: "delete" })),
+		// the app removes it and moves on, since this page goes with the bot
+		ClickedConfirmDelete: ($) => $.evolve({ confirmingDelete: false }).emit(BotPageEvents.Removing({ bot: $.props.bot.id, leave: $.props.bot.owner !== undefined })),
 		SucceededChangeBot: ($, { request }) => {
 			const step = $.evolve({ change: accepted(request), confirmingDelete: false })
 			return request === "delete" ? step.run(push(BotsRoute.Directory())) : step

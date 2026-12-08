@@ -334,6 +334,20 @@ describe("bots: sample service", () => {
 			expect(((yield* first(bots.bots)) ?? []).find((b) => b.id === "mae")?.locked).toBeUndefined()
 		})))
 
+	it("leaves a coworker's bot, which goes back on the shelf, and deletes only a bot you own", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			yield* bots.addTeamBot("tally")
+			expect((yield* Effect.flip(bots.remove("tally"))).reason).toBe("Only Tomás Lind can delete Tally.")
+			yield* bots.leave("tally")
+			expect(((yield* first(bots.bots)) ?? []).some((b) => b.id === "tally")).toBe(false)
+			expect((yield* bots.teamBots).map((b) => b.id)).toEqual(["lark", "tally"])
+			// added again, it starts a new conversation with you as a collaborator
+			yield* bots.addTeamBot("tally")
+			expect((yield* bots.team("tally")).seats.find((s) => s.id === "bea")?.role).toBe("collaborator")
+			expect((yield* Effect.flip(bots.leave("mae"))).reason).toBe("You made Mae. Delete it instead.")
+		})))
+
 	it("says who may change a shared thing under each policy", () => {
 		expect(mayChange("owner", "manager")).toBe(false)
 		expect(mayChange("managers", "manager")).toBe(true)

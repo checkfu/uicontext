@@ -1,4 +1,6 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
+import { RemoveBot } from "./writes.ts"
+import { only } from "../../Emit.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema } from "effect"
@@ -48,6 +50,8 @@ export const BotsAppMessage = UiSchema.TaggedEnum({
 	RequestedOpenGroup: { group: Schema.String },
 	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections", "usage", "pages"]) },
 	ClickedRetry: {},
+	RequestedRemove: { bot: Schema.String, leave: Schema.Boolean },
+	FailedRemove: { bot: Schema.String },
 })
 
 const BotsAppProps = Schema.Struct({ route: Schema.optional(BotsRoute) })
@@ -125,6 +129,12 @@ export const BotsAppNoDeps = Html.component({
 		RequestedOpenGroup: ($, { group }) => $.run(push(BotsRoute.Group({ params: { group } }))),
 		RequestedOpenPage: ($, { page }) => $.run(push(pages[page])),
 		ClickedRetry: ($) => $.run(ReloadBots.make()),
+		// away from its page first, so the page never shows the bot gone; refused, it comes back
+		RequestedRemove: ($, { bot, leave }) => $.run(push(BotsRoute.Directory()), RemoveBot.make({ bot, leave }).pipe(Command.match({
+			onSuccess: () => Component.noop,
+			onFailure: () => BotsAppMessage.FailedRemove({ bot }),
+		}))),
+		FailedRemove: ($, { bot }) => $.run(push(BotsRoute.Bot({ params: { bot } }))),
 	},
 	view: (h, { route, now, query }) => {
 		const list = <A>(result: AsyncResult.AsyncResult<ReadonlyArray<A>, unknown>) => AsyncResult.getOrElse(result, (): ReadonlyArray<A> => [])
@@ -160,6 +170,7 @@ export const BotsAppNoDeps = Html.component({
 					: BotPage(h, {
 						key: bot.id,
 						props: { bot, bots, routines, reports, now, panel: panelOf(route), sidebarId: SIDEBAR, ...(route._tag === "Report" ? { report: route.params.report } : {}) },
+						onEmit: only({ Removing: ({ bot, leave }) => BotsAppMessage.RequestedRemove({ bot, leave }) }),
 					})
 			}
 		}
@@ -194,7 +205,7 @@ export const BotsAppNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const BotsApp = BotsAppNoDeps.pipe(Component.provide(
-	Layer.mergeAll(WatchBots.layer, WatchGroups.layer, WatchRoutines.layer, WatchReports.layer, WatchWaiting.layer).pipe(Layer.provideMerge(BotsLive)),
+	Layer.mergeAll(WatchBots.layer, WatchGroups.layer, WatchRoutines.layer, WatchReports.layer, WatchWaiting.layer, RemoveBot.layer).pipe(Layer.provideMerge(BotsLive)),
 ))
 
 /** The whole app on its own in-memory Router, starting at `route` (Today by default). */
