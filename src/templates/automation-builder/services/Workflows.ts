@@ -474,8 +474,12 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			history: read(Effect.gen(function* () {
 				const all = yield* Ref.get(runs)
+				const inputs = yield* Ref.get(runInputs)
 				return Object.entries(all)
-					.flatMap(([workflow, list]) => list.map((run) => ({ workflow, run })))
+					.flatMap(([workflow, list]) => list.map((run) => {
+						const data = Object.values(inputs[run.id] ?? {}).filter((v) => v.trim() !== "").join(" · ")
+						return data === "" ? { workflow, run } : { workflow, run, data }
+					}))
 					.toSorted((a, b) => b.run.startedAt.localeCompare(a.run.startedAt))
 			})),
 			settings: read(Ref.get(settings)),

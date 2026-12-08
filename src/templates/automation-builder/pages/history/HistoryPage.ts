@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlFiles } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -14,6 +14,12 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 
 import { UsageMeter } from "../../../../Usage.ts"
+import { Chart } from "../../../../charts/Chart.ts"
+import { Stat } from "../../../../charts/Stat.ts"
+import { Input } from "../../../../FormControls.ts"
+import { matchesAll, queryWords } from "../../../../domain/TextSearch.ts"
+import { type RunDay, runTotals } from "../../../../domain/Run.ts"
+import { daysCsv, runSeries, USAGE_DAYS, usageDays, type UsageFile, usageFiles, workflowsCsv } from "../../usageReport.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Tabs } from "../../../../Tabs.ts"
 import { Switch } from "../../../../Switch.ts"
@@ -71,6 +77,8 @@ export const HistoryPageMessage = UiSchema.TaggedEnum({
 	PickedNotify: { notify: Schema.String },
 	ToggledChatAlerts: { on: Schema.Boolean },
 	RequestedMoreRuns: {},
+	TypedSearch: { q: Schema.String },
+	ClickedDownload: { file: Schema.Literals(["days", "workflows"]) },
 	ClickedRetry: {},
 	SucceededReplay: { workflow: Schema.String, run: Schema.NullOr(Schema.String), count: Schema.Number },
 	SucceededReconnect: { app: Schema.String },
@@ -137,6 +145,10 @@ export class DeleteHistoryRuns extends Command.Service<DeleteHistoryRuns>()("aut
 			.pipe(Effect.as(HistoryPageMessage.SucceededDeleteRuns({ count: runs.length })))))
 }
 
+/** Hands a CSV file to the browser as a download. */
+const DownloadCsv = Command.make("automation-builder/DownloadCsv", { args: { name: Schema.String, text: Schema.String } }, ({ name, text }) =>
+	HtmlFiles.download(new File([text], name, { type: "text/csv" })).pipe(Effect.as(Component.noop)))
+
 const stacked = "@container (max-width: 960px)"
 const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
@@ -170,6 +182,10 @@ const styles = stylex.create({
 	link: { color: color.fg, fontWeight: weight.medium, textUnderlineOffset: 3, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	none: { margin: 0, color: color.muted, fontSize: font.sm },
 	autoreplay: { display: "flex", alignItems: "center", gap: space.sm },
+	search: { flexBasis: { default: "16rem", [narrow]: "100%" }, flexGrow: { default: 0, [narrow]: 1 }, minWidth: 0, height: density.control, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
+	cardHead: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
+	stats: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))", gap: space.md },
 	usage: { width: "100%", maxWidth: 880, marginInline: "auto", display: "grid", gap: space.xl, padding: { default: space.xl, [narrow]: space.lg } },
 	card: { display: "grid", gap: space.md, padding: space.xl, borderRadius: corner.card, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	stack: { display: "grid", gap: space.xl },
@@ -184,6 +200,7 @@ const HistoryPageProps = Schema.Struct({
 		range: Schema.optional(HistoryRange),
 		run: Schema.optional(Schema.String),
 		tab: Schema.optional(Schema.Literals(["runs", "usage"])),
+		q: Schema.optional(Schema.String),
 	}),
 	now: Schema.String,
 })
@@ -215,6 +232,8 @@ const HistoryPageAgent = Agent.contract({
 		AnsweredFix: { description: "Accept or dismiss the assistant's fix for the open failed run, by fix and run id" },
 		ClickedWatch: { description: "Have the assistant explain the open run's workflow's failed runs and propose fixes" },
 		PickedWorkflow: { description: "Show one workflow's runs, by id; empty for all" },
+		TypedSearch: { description: "Find runs whose title, failure, trigger or data has these words; empty for all" },
+		ClickedDownload: { description: "Download the usage as CSV: days (runs by day) or workflows (tasks by workflow)" },
 		PickedRange: { description: "Show runs from the past day, week or month; empty for all time" },
 		ClickedClearFilters: { description: "Show every run" },
 		PickedTab: { description: "Show the runs or this month's task usage" },
@@ -228,6 +247,7 @@ const HistoryPageAgent = Agent.contract({
 export const shownBy = (search: HistoryPageProps["search"], now: string) => (entry: HistoryEntry) => {
 	const r = entry.run
 	if (search.workflow !== undefined && entry.workflow !== search.workflow) return false
+	if (search.q !== undefined && !matchesAll(queryWords(search.q), r.title, r.reason ?? "", r.trigger ?? "", r.statusLabel ?? "", entry.data ?? "")) return false
 	if (search.range !== undefined && Date.parse(now) - Date.parse(r.startedAt) > rangeMs[search.range]) return false
 	switch (search.status) {
 		case undefined: return true
@@ -241,7 +261,7 @@ export const shownBy = (search: HistoryPageProps["search"], now: string) => (ent
 
 const go = (search: HistoryPageProps["search"]) => Router.push(WorkflowRoute, WorkflowRoute.History({ search })).pipe(Command.asNoop)
 /** The search with one key set, or removed when the value is empty; a filter change closes the open run. */
-const withSearch = (search: HistoryPageProps["search"], key: "status" | "workflow" | "range", value: string | undefined): HistoryPageProps["search"] => {
+const withSearch = (search: HistoryPageProps["search"], key: "status" | "workflow" | "range" | "q", value: string | undefined): HistoryPageProps["search"] => {
 	const { run: _run, [key]: _old, ...rest } = search
 	return value === undefined || value === "" ? rest : { ...rest, [key]: value }
 }
@@ -327,6 +347,13 @@ export const HistoryPageNoDeps = Html.component({
 			case "ClickedNotifications": return $.evolve({ notifications: true })
 			case "ClosedNotifications": return $.evolve({ notifications: false })
 			case "RequestedMoreRuns": return $.evolve({ limit: (n) => n + PAGE })
+			// each letter replaces the search, so Back leaves the history rather than walking the word
+			case "TypedSearch": return $.run(Router.replace(WorkflowRoute, WorkflowRoute.History({ search: withSearch(search, "q", message.q.trim() === "" ? undefined : message.q) })).pipe(Command.asNoop))
+			case "ClickedDownload": {
+				const usage = AsyncResult.isSuccess($.queries.usage) ? $.queries.usage.value : null
+				const text = message.file === "days" ? daysCsv(usageDays(entries, now)) : usage === null ? null : workflowsCsv(usage)
+				return text === null ? $.model : $.run(DownloadCsv.make({ name: usageFiles[message.file], text }))
+			}
 			case "ClickedRetry": return $.run(ReloadWorkflows.make())
 			case "PickedNotify":
 				return message.notify === "each" || message.notify === "daily" || message.notify === "off"
@@ -361,6 +388,7 @@ export const HistoryPageNoDeps = Html.component({
 			search.status !== undefined && { key: "status", label: `Outcome: ${statusWords[search.status]}`, clear: HistoryPageMessage.PickedStatus({ status: "" }) },
 			search.workflow !== undefined && { key: "workflow", label: `Workflow: ${workflows.find((w) => w.id === search.workflow)?.title ?? search.workflow}`, clear: HistoryPageMessage.PickedWorkflow({ workflow: "" }) },
 			search.range !== undefined && { key: "range", label: rangeWords[search.range], clear: HistoryPageMessage.PickedRange({ range: "" }) },
+			search.q !== undefined && { key: "q", label: `Has “${search.q}”`, clear: HistoryPageMessage.TypedSearch({ q: "" }) },
 		].filter((c) => c !== false)
 		const countText = `${plural(shown.length, "run", "runs", localeOf(h, undefined) ?? "en-US")}${chips.length > 0 ? ` of ${formatNumber(entries.length, localeOf(h, undefined) ?? "en-US")}` : ""}`
 		const list = (status: "loading" | "ready") => RunHistory(h, { props: {
@@ -394,9 +422,11 @@ export const HistoryPageNoDeps = Html.component({
 				panelStyle: styles.panel,
 				beforePanels: h.div.key("notice").attrs({ ...sx(liveRegion.quiet), role: "status" }).children(model.notice !== null ? Callout(h, { tone: "neutral" }, model.notice) : null),
 				panel: (tab) => tab === "usage"
-				? UsageTab(h, h.queries.usage, now, retry)
+				? UsageTab(h, h.queries.usage, now, retry, AsyncResult.isSuccess(history) ? usageDays(entries, now) : null)
 				: [
 					h.div.key("filters").attrs({ role: "group", "aria-label": "Filter runs", ...sx(styles.filters) }).children(
+						Input(h, { style: styles.search }).attrs({ type: "search", "aria-label": "Search runs", placeholder: "Search runs and their data", autocomplete: "off", enterkeyhint: "search" })
+							.value(search.q ?? "").on("input", ({ value }) => HistoryPageMessage.TypedSearch({ q: value })),
 						select("Outcome", search.status ?? "", [["", "All outcomes"], ...HistoryStatus.literals.map((s) => [s, statusWords[s]] as const)], (status) => HistoryPageMessage.PickedStatus({ status })),
 						select("Workflow", search.workflow ?? "", [["", "All workflows"], ...workflows.map((w) => [w.id, w.title] as const)], (workflow) => HistoryPageMessage.PickedWorkflow({ workflow })),
 						select("Date", search.range ?? "", [["", "All time"], ...HistoryRange.literals.map((r) => [r, rangeWords[r]] as const)], (range) => HistoryPageMessage.PickedRange({ range })),
@@ -421,7 +451,7 @@ export const HistoryPageNoDeps = Html.component({
 								fill: true,
 								loading: () => list("loading"),
 								isEmpty: () => shown.length === 0,
-								empty: () => EmptyState(h, { title: entries.length === 0 ? "No runs yet" : "No runs match", hint: entries.length === 0 ? "Runs show here once a published workflow starts." : "Try another outcome, workflow or date.",
+								empty: () => EmptyState(h, { title: entries.length === 0 ? "No runs yet" : "No runs match", hint: entries.length === 0 ? "Runs show here once a published workflow starts." : search.q === undefined ? "Try another outcome, workflow or date." : "Try other words, or clear the filters.",
 									actions: chips.length > 0 ? [Button(h, { size: "sm" }).on("click", HistoryPageMessage.ClickedClearFilters()).children("Clear filters")] : [] }),
 								copy: { Unreachable: "Couldn’t load the run history." },
 								retry,
@@ -495,24 +525,50 @@ export const resetsAfter = (now: string, locale = "en-US") => {
 	return formatTime(new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1)), { locale }, { month: "short", day: "numeric", timeZone: "UTC" })
 }
 
-const UsageTab = <M>(h: Html.H<M>, usage: AsyncResult.AsyncResult<TaskUsage, { readonly _tag: string }>, now: string, retry: M) =>
+const UsageTab = (h: Html.H<HistoryPageMessage>, usage: AsyncResult.AsyncResult<TaskUsage, { readonly _tag: string }>, now: string, retry: HistoryPageMessage, days: ReadonlyArray<RunDay> | null) =>
 	h.div.key("usage").attrs(sx(styles.usage)).children(QueryView(h, usage, {
 		label: "Loading task usage",
 		fill: true,
 		loading: () => SkeletonList(h, { label: "Loading task usage", shape: "rows", count: 4 }),
 		copy: { Unreachable: "Couldn’t load task usage." },
 		retry,
-		ready: (u) => UsageReport(h, u, now),
+		ready: (u) => UsageReport(h, u, now, days),
 	}))
 
-const UsageReport = <M>(h: Html.H<M>, u: TaskUsage, now: string) => {
+/** Runs, tasks and failures a day over the last 30 days, with the numbers as a CSV file. */
+const RunsOverTime = (h: Html.H<HistoryPageMessage>, days: ReadonlyArray<RunDay>) => {
+	const locale = localeOf(h, undefined) ?? "en-US"
+	const totals = runTotals(days)
+	return h.section.key("over-time").attrs({ "aria-labelledby": "usage-days", ...sx(styles.card) }).children(
+		h.div.attrs(sx(styles.cardHead)).children(
+			h.h2.attrs({ id: "usage-days", ...sx(styles.cardTitle) }).children(`Last ${USAGE_DAYS} days`),
+			Button(h, { size: "sm" }).attrs({ "aria-label": "Download runs by day as CSV" }).on("click", HistoryPageMessage.ClickedDownload({ file: "days" })).children(FrameIcon(h, "download"), "CSV"),
+		),
+		h.div.attrs(sx(styles.stats)).children(
+			Stat(h, { label: "Runs", value: totals.runs, trend: days.map((d) => d.runs), locale }),
+			Stat(h, { label: "Tasks", value: totals.cost, trend: days.map((d) => d.cost), locale }),
+			Stat(h, { label: "Failed runs", value: totals.failed, trend: days.map((d) => d.failed), good: "down", locale }),
+			Stat(h, { label: "Succeeded", value: totals.successRate, format: { style: "percent" }, locale }),
+		),
+		Chart(h, { key: "runs-by-day", props: { type: "bar", label: "Succeeded and failed runs by day", series: runSeries(days), x: { kind: "time", unit: "day" }, stacked: "stacked", height: 220, locale,
+			empty: `No runs in the last ${USAGE_DAYS} days.` } }),
+		h.p.attrs(sx(styles.settingNote)).children("Tests aren’t counted."),
+	)
+}
+
+const UsageReport = (h: Html.H<HistoryPageMessage>, u: TaskUsage, now: string, days: ReadonlyArray<RunDay> | null) => {
 	return [
 		h.section.key("month").attrs({ "aria-label": "This month", ...sx(styles.card) }).children(
 			UsageMeter(h, { label: "Tasks", scope: u.plan, used: u.used, limit: u.limit, unit: "tasks", period: "this month", resets: `Resets ${resetsAfter(now, localeOf(h, undefined) ?? "en-US")}`,
 				atLimit: "At the limit, workflows stop starting new runs until the month resets. Runs already going finish." }),
 			h.p.attrs(sx(styles.settingNote)).children("A task is one action step that did its work. Triggers, filters, paths, tests and steps a replay reuses are free."),
 		),
-		h.section.key("by-workflow").attrs({ "aria-label": "By workflow", ...sx(styles.card) }).children(
+		days !== null && RunsOverTime(h, days),
+		h.section.key("by-workflow").attrs({ "aria-labelledby": "usage-workflows", ...sx(styles.card) }).children(
+			h.div.attrs(sx(styles.cardHead)).children(
+				h.h2.attrs({ id: "usage-workflows", ...sx(styles.cardTitle) }).children("By workflow this month"),
+				u.byWorkflow.length > 0 && Button(h, { size: "sm" }).attrs({ "aria-label": "Download tasks by workflow as CSV" }).on("click", HistoryPageMessage.ClickedDownload({ file: "workflows" })).children(FrameIcon(h, "download"), "CSV"),
+			),
 			u.byWorkflow.length === 0 ? EmptyState(h, { title: "No tasks yet this month" }) : BarList(h, {
 				label: "Tasks by workflow",
 				headings: ["Workflow", "Tasks", "Runs"],

@@ -780,6 +780,24 @@ describe("the assistant's fixes on a phone", () => {
 		))
 })
 
+describe("run history on a phone", () => {
+	it("finds runs by what their trigger received, and shows the last 30 days", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* (yield* Router.Router).navigate("/history")
+				yield* play.fire(Locator.testId("run-search"), "input", { value: "zzz nothing" })
+				yield* play.expect(Locator.text("No runs match")).toExist()
+				yield* play.fire(Locator.testId("run-search"), "input", { value: "halcyon" })
+				yield* play.expect(Locator.text("No runs match")).toBeAbsent()
+				yield* play.fire(role("radio", { name: "Usage" }), "press", press)
+				yield* play.expect(Locator.testId("usage")).toExist()
+				yield* play.expect(role("button", { name: "Share runs by day as CSV" })).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+})
+
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
 
 /** The sample company as the overview first reads it: its largest account and a day mid-period. */

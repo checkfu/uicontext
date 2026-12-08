@@ -3,6 +3,7 @@ import { Html, HtmlServer } from "effect/ui/html"
 import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
+import { runsByDay, runTotals } from "../src/domain/Run.ts"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
 import {
@@ -296,4 +297,18 @@ describe("RunHistory's agent contract", () => {
 				expect(root.text()).toContain("replay:r1")
 			}),
 		))
+})
+
+describe("runs over time", () => {
+	it("counts each day's runs, failures and cost, empty days included and tests left out", () => {
+		const run = (startedAt: string, status: "succeeded" | "failed" | "refused" | "skipped", tasks = 1, test = false) => ({ startedAt, status, test, cost: { value: tasks, unit: "tasks" } })
+		const days = runsByDay([
+			run("2026-11-30T09:00:00Z", "succeeded", 3), run("2026-11-30T23:59:00Z", "failed"), run("2026-11-29T10:00:00Z", "refused", 0),
+			run("2026-11-29T11:00:00Z", "skipped", 0), run("2026-11-30T10:00:00Z", "succeeded", 5, true), run("2026-10-01T10:00:00Z", "succeeded"),
+		], "2026-11-30T13:45:00Z", 3)
+		expect(days.map((d) => d.day)).toEqual(["2026-11-28", "2026-11-29", "2026-11-30"])
+		expect(days.map((d) => [d.runs, d.succeeded, d.failed, d.cost])).toEqual([[0, 0, 0, 0], [2, 0, 1, 0], [2, 1, 1, 4]])
+		expect(runTotals(days)).toEqual({ runs: 4, succeeded: 1, failed: 2, cost: 4, successRate: 1 / 3 })
+		expect(runTotals(days.slice(0, 1)).successRate).toBeNull()
+	})
 })
