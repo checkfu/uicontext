@@ -3,10 +3,12 @@ import { Schema } from "effect"
 import { Outcome } from "./domain/Outcome.ts"
 import { FieldShortcut, Item, Property, RecordViewEvents, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
 import { filterItems, type Group, groupItems, ItemAction, sortItems, TITLE } from "./domain/RecordQuery.ts"
+import { nestRecords } from "./domain/RecordTree.ts"
 
 // What a record list is, on any host: its props, the events it asks the app for, and how records
 // become rows: filtered, sorted, grouped and sub-grouped by the view. The browser's view is
-// RecordList.ts, the phone's native/RecordList.ts.
+// RecordList.ts, the phone's native/RecordList.ts. With the view's `subItems`, rows nest under their
+// parent records, and a folded parent's key (`foldKey`) sits in `collapsed` beside folded groups.
 
 /** Where a row shows a field: before the title (a status ring) or after it, and how densely. */
 export const RecordListColumn = /* @__PURE__ */ Schema.Struct({
@@ -77,7 +79,14 @@ export type RecordListEvents = typeof RecordListEvents.Type
 
 export type Entry =
 	| { readonly _tag: "Group"; readonly group: Group; readonly collapsed: boolean; readonly depth: 1 | 2 }
-	| { readonly _tag: "Row"; readonly item: Item; readonly group: string | null }
+	| {
+			readonly _tag: "Row"
+			readonly item: Item
+			readonly group: string | null
+			/** with the view's `subItems`: how many rows sit right under this one, and whether they're folded */
+			readonly children?: number
+			readonly folded?: boolean
+		}
 
 export interface Layout {
 	readonly entries: ReadonlyArray<Entry>
@@ -135,30 +144,38 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 		: props.fields.find((p) => p.key === view.subGroupBy)
 	const entries: Array<Entry> = []
 	const order: Array<Item> = []
-	if (grouped === undefined) {
-		for (const item of sorted) {
-			entries.push({ _tag: "Row", item, group: null })
-			order.push(item)
+	// with sub-items, each run of rows nests under its parents; a folded parent's rows are left out
+	const parent = view.subItems === undefined ? undefined : props.fields.find((p) => p.key === view.subItems)
+	const folded = collapsed.flatMap((key) => (key.startsWith("r:") ? [key.slice(2)] : []))
+	const rowsOf = (items: ReadonlyArray<Item>, group: string | null, shown: boolean) => {
+		if (parent === undefined) {
+			for (const item of items) {
+				order.push(item)
+				if (shown) entries.push({ _tag: "Row", item, group })
+			}
+			return
 		}
-	} else {
+		const open = new Set(nestRecords(items, parent.key, folded).map((row) => row.item.id))
+		for (const row of nestRecords(items, parent.key)) {
+			const item = row.depth === (row.item.depth ?? 0) ? row.item : { ...row.item, depth: row.depth }
+			order.push(item)
+			if (shown && open.has(item.id)) entries.push({ _tag: "Row", item, group, children: row.children, folded: folded.includes(item.id) })
+		}
+	}
+	if (grouped === undefined) rowsOf(sorted, null, true)
+	else {
 		for (const group of groupItems(sorted, grouped, { locale: props.locale })) {
 			const closed = collapsed.includes(group.value)
 			entries.push({ _tag: "Group", group, collapsed: closed, depth: 1 })
 			if (subGrouped === undefined) {
-				for (const item of group.items) {
-					order.push(item)
-					if (!closed) entries.push({ _tag: "Row", item, group: group.value })
-				}
+				rowsOf(group.items, group.value, !closed)
 				continue
 			}
 			for (const sub of groupItems(group.items, subGrouped, { locale: props.locale })) {
 				const value = `${group.value}${SUB}${sub.value}`
 				const subClosed = collapsed.includes(value)
 				if (!closed) entries.push({ _tag: "Group", group: { ...sub, value }, collapsed: subClosed, depth: 2 })
-				for (const item of sub.items) {
-					order.push(item)
-					if (!closed && !subClosed) entries.push({ _tag: "Row", item, group: value })
-				}
+				rowsOf(sub.items, value, !closed && !subClosed)
 			}
 		}
 	}
@@ -177,6 +194,9 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 	layouts.set(props.records, { key: cacheKey, fields: props.fields, layout })
 	return layout
 }
+
+/** The key a folded parent row keeps in `collapsed`, beside the folded groups. */
+export const foldKey = (id: string) => rowKey(id)
 
 /** A column that shows only its value's glyph. */
 export const iconOnly = (column: RecordListColumn) => (column.iconOnly ?? column.compact) === true

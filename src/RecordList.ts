@@ -14,7 +14,7 @@ import {
 	visibleFields,
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
-import { createIn, type Entry, groupKey, iconOnly, type Layout, layoutOf, type RecordListColumn, RecordListEvents, RecordListProps } from "./RecordList.core.ts"
+import { createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type RecordListColumn, RecordListEvents, RecordListProps } from "./RecordList.core.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
@@ -79,7 +79,7 @@ export { RecordListColumn, RecordListEvents, RecordListProps } from "./RecordLis
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
 //
 //   j / ArrowDown, k / ArrowUp   next and previous row (Shift extends the selection)
-//   ArrowLeft / ArrowRight       between a row's cells; on a group header, collapse and expand
+//   ArrowLeft / ArrowRight       between a row's cells; on a group header, or a parent's title, fold and unfold
 //   x                            select or unselect the row (Shift+x selects the range)
 //   Space                        peek at the row in a side sheet; on a checkbox cell, toggle it
 //   Enter                        open the row; on a property chip, edit it (F2 too)
@@ -695,6 +695,27 @@ const styles = stylex.create({
 	depth1: { width: 16 },
 	depth2: { width: 32 },
 	depth3: { width: 48 },
+	depth4: { width: 64 },
+	depth5: { width: 80 },
+	// a parent's fold button, or the room it takes beside a row with none, so nested titles line up
+	fold: {
+		flexShrink: 0,
+		display: "inline-grid",
+		placeItems: "center",
+		width: 20,
+		height: 20,
+		marginInlineStart: -4,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.muted,
+		cursor: "pointer",
+		transitionProperty: "rotate",
+		transitionDuration: motion.fast,
+	},
+	foldSpace: { flexShrink: 0, width: 16 },
+	foldGlyph: { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
 	handle: { cursor: "grab", color: color.faint, fontSize: font.sm, userSelect: "none" },
 	skeleton: {
 		height: 12,
@@ -751,7 +772,7 @@ const styles = stylex.create({
 	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
 })
 
-const depthStyles = [null, styles.depth1, styles.depth2, styles.depth3]
+const depthStyles = [null, styles.depth1, styles.depth2, styles.depth3, styles.depth4, styles.depth5]
 const reserves = [styles.reserve0, styles.reserve1, styles.reserve2, styles.reserve3, styles.reserve4]
 
 const MEASURED = new Set<PropertyKind>(["number", "rollup", "formula"])
@@ -853,6 +874,11 @@ const chipWidth = (kind: PropertyKind, glyph: boolean) => {
 			return styles.w128
 	}
 }
+
+const FoldGlyph = <M>(h: Html.H<M>) =>
+	h.svg
+		.attrs({ viewBox: "0 0 16 16", width: "12", height: "12", "aria-hidden": "true", ...sx(styles.foldGlyph) })
+		.children(h.path.attrs({ d: "M4 6l4 4 4-4" }))
 
 const PeekGlyph = <M>(h: Html.H<M>) =>
 	h.svg
@@ -1130,7 +1156,13 @@ export const RecordList = /* @__PURE__ */ Html.component({
 											: [...model.collapsed, entry.group.value],
 									})
 						}
-						const next = layout.cells[col + (inlineKey(key, $.reads.direction) === "ArrowRight" ? 1 : -1)]
+						const forward = inlineKey(key, $.reads.direction) === "ArrowRight"
+						// on a parent's title, the arrows unfold and fold its rows first
+						if (entry._tag === "Row" && focus.key === TITLE && (entry.children ?? 0) > 0 && forward === (entry.folded === true)) {
+							const fold = foldKey(entry.item.id)
+							return $.evolve({ collapsed: forward ? model.collapsed.filter((g) => g !== fold) : [...model.collapsed, fold] })
+						}
+						const next = layout.cells[col + (forward ? 1 : -1)]
 						return next === undefined ? $.model : moveTo(index, next, false)
 					}
 					case "Enter":
@@ -1545,8 +1577,21 @@ export const RecordList = /* @__PURE__ */ Html.component({
 								(item.depth ?? 0) > 0 &&
 									h.span.attrs({
 										"aria-hidden": "true",
-										...sx(styles.indent, depthStyles[Math.min(3, item.depth ?? 0)]),
+										...sx(styles.indent, depthStyles[Math.min(5, item.depth ?? 0)]),
 									}),
+								entry.children !== undefined &&
+									(entry.children === 0
+										? h.span.attrs({ "aria-hidden": "true", ...sx(styles.foldSpace) })
+										: h.button
+												.key("fold")
+												.attrs({
+													type: "button",
+													tabindex: "-1",
+													"aria-label": t(h, entry.folded === true ? "recordList.showSubItems" : "recordList.hideSubItems", { count: String(entry.children) }),
+													...sx(styles.fold, entry.folded === true && styles.chevronClosed),
+												})
+												.on("click", RecordListMessage.ToggledGroup({ group: foldKey(item.id) }))
+												.children(FoldGlyph(h))),
 								props.reorderable === true &&
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.handle) }).children("⋮⋮"),
 								selectable &&
@@ -1604,7 +1649,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 							.attrs({
 								role: "row",
 								"aria-selected": selectable ? `${isSelected}` : undefined,
-								"aria-level": layout.grouped === undefined ? undefined : String((layout.subGrouped === undefined ? 2 : 3) + (item.depth ?? 0)),
+								"aria-level": layout.grouped === undefined && entry.children === undefined ? undefined : String((layout.grouped === undefined ? 1 : layout.subGrouped === undefined ? 2 : 3) + (item.depth ?? 0)),
+								"aria-expanded": (entry.children ?? 0) > 0 ? `${entry.folded !== true}` : undefined,
 								"aria-disabled": item.locked === undefined ? undefined : "true",
 								...sx(
 									stylex.defaultMarker(),

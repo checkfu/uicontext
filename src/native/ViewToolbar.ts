@@ -16,6 +16,8 @@ import {
 	groupable,
 	groupingLayouts,
 	layoutNames,
+	nestable,
+	nestingLayouts,
 	newCondition,
 	offeredLayouts,
 	operatorLabel,
@@ -69,6 +71,7 @@ const ViewToolbarMessage = UiSchema.TaggedEnum({
 	Closed: {},
 	PickedLayout: { layout: ViewLayout },
 	PickedGroup: { key: Schema.NullOr(Schema.String) },
+	PickedSubItems: { key: Schema.NullOr(Schema.String) },
 	PickedSort: { key: Schema.NullOr(Schema.String) },
 	PickedDirection: { direction: Schema.Literals(["asc", "desc"]) },
 	ToggledField: { key: Schema.String, shown: Schema.Boolean },
@@ -219,6 +222,14 @@ export const ViewToolbar = Native.component({
 				const f = props.fields.find((x) => x.key === key)
 				return f === undefined || !groupable(f) ? $.model : change({ ...view, groupBy: key })
 			},
+			PickedSubItems: ({ key }) => {
+				if (key === null) {
+					const { subItems: _, ...flat } = view
+					return change(flat)
+				}
+				const f = props.fields.find((x) => x.key === key)
+				return f === undefined || !nestable(f) ? $.model : change({ ...view, subItems: key })
+			},
 			PickedSort: ({ key }) => {
 				if (key === null) return change({ ...view, sort: [] })
 				const f = fieldOf(props.fields, key)
@@ -325,19 +336,25 @@ export const ViewToolbar = Native.component({
 		const layouts = offeredLayouts(props)
 		const editFields = allows(props.can, "editFields")
 		const groupFields = props.fields.filter(groupable)
+		const nestFields = props.fields.filter(nestable)
 		const sortFields = [TITLE_FIELD, ...props.fields.filter(sortable)]
 		const primary = view.sort[0]
 		const display = h.view.children(
 			layouts.length > 1 &&
 				h.view.style(s.section).children(
 					h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.layout")),
-					SegmentedControl(h, {
-						label: t(h, "filter.layout"),
-						value: view.layout,
-						options: layouts.map((l) => ({ value: l, label: layoutNames[l] })),
-						fullWidth: true,
-						onChange: (value) => ViewToolbarMessage.PickedLayout({ layout: layouts.find((l) => l === value) ?? view.layout }),
-					}),
+					// a few layouts fit a segmented row on a phone; more wrap as chips, so each name reads whole
+					layouts.length <= 4
+						? SegmentedControl(h, {
+							label: t(h, "filter.layout"),
+							value: view.layout,
+							options: layouts.map((l) => ({ value: l, label: layoutNames[l] })),
+							fullWidth: true,
+							onChange: (value) => ViewToolbarMessage.PickedLayout({ layout: layouts.find((l) => l === value) ?? view.layout }),
+						})
+						: h.view.style(s.wrap).prop("role", "radiogroup").prop("accessibilityLabel", t(h, "filter.layout")).children(
+							layouts.map((l) => Chip(h, { label: layoutNames[l], selected: l === view.layout, onPress: ViewToolbarMessage.PickedLayout({ layout: l }) }).key(l)),
+						),
 				),
 			groupingLayouts.includes(view.layout) &&
 				groupFields.length > 0 &&
@@ -345,6 +362,13 @@ export const ViewToolbar = Native.component({
 					h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.groupBy")),
 					option("none", t(h, "filter.noGrouping"), view.groupBy === null, ViewToolbarMessage.PickedGroup({ key: null })),
 					groupFields.map((f) => option(f.key, f.label, view.groupBy === f.key, ViewToolbarMessage.PickedGroup({ key: f.key }))),
+				),
+			nestingLayouts.includes(view.layout) &&
+				nestFields.length > 0 &&
+				h.view.style(s.section).prop("role", "radiogroup").prop("accessibilityLabel", t(h, "filter.subItems")).children(
+					h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.subItems")),
+					option("flat", t(h, "filter.noSubItems"), view.subItems === undefined, ViewToolbarMessage.PickedSubItems({ key: null })),
+					nestFields.map((f) => option(`nest-${f.key}`, f.label, view.subItems === f.key, ViewToolbarMessage.PickedSubItems({ key: f.key }))),
 				),
 			h.view.style(s.section).prop("role", "radiogroup").prop("accessibilityLabel", t(h, "filter.orderBy")).children(
 				h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.orderBy")),

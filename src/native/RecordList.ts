@@ -9,7 +9,7 @@ import { Edit, fieldLocked, formatValue, isEmpty, optionOf, shownEdit } from "..
 import { labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
 import { recordListLabels } from "../locale/en/recordList.ts"
-import { createIn, type Entry, groupKey, iconOnly, layoutOf, type RecordListColumn, RecordListEvents, RecordListProps, rowKey } from "../RecordList.core.ts"
+import { createIn, type Entry, foldKey, groupKey, iconOnly, layoutOf, type RecordListColumn, RecordListEvents, RecordListProps, rowKey } from "../RecordList.core.ts"
 import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
 import { EmptyState } from "./EmptyState.ts"
@@ -129,6 +129,7 @@ const styles = themed((t) => ({
 	optionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
 	options: { marginHorizontal: -t.space.md },
 	pending: { opacity: 0.6 },
+	fold: { width: 24, height: 24, marginEnd: -t.space.sm, borderRadius: t.corner.control, alignItems: "center", justifyContent: "center" },
 } as const))
 
 /** The view's order: its sort and grouping. */
@@ -261,7 +262,8 @@ export const RecordList = Native.component({
 				: h.view.key(property.key).style(s.chip).children(...inner)
 		}
 
-		const row = (item: Item) => {
+		const row = (entry: Extract<Entry, { _tag: "Row" }>) => {
+			const { item } = entry
 			const on = selected.includes(item.id)
 			const starts = layout.columns.filter((c) => c.column.at === "start")
 			const ends = layout.columns.filter((c) => c.column.at !== "start")
@@ -279,7 +281,12 @@ export const RecordList = Native.component({
 				props: { pressedStyle: s.pressed },
 			})
 				.key(rowKey(item.id))
-				.style({ ...s.row, ...(on ? s.rowSelected : props.fresh?.includes(item.id) === true ? s.rowFresh : {}), ...(busy ? s.pending : {}) })
+				.style({
+					...s.row,
+					...((item.depth ?? 0) > 0 ? { paddingStart: theme.space.lg + Math.min(5, item.depth ?? 0) * 20 } : {}),
+					...(on ? s.rowSelected : props.fresh?.includes(item.id) === true ? s.rowFresh : {}),
+					...(busy ? s.pending : {}),
+				})
 				.prop("role", model.selecting ? "checkbox" : "button")
 				.prop("accessibilityLabel", said)
 				.prop("accessibilityHint", item.locked ?? item.note)
@@ -287,6 +294,18 @@ export const RecordList = Native.component({
 				.prop("testID", `record-${item.id}`)
 				.children(
 					model.selecting && h.view.style({ ...s.check, ...(on ? s.checkOn : {}) }).children(on && Icon(h, "check", { size: 14, color: theme.color.accentFg })),
+					// a parent's fold toggle, or its room, so nested titles line up
+					entry.children !== undefined &&
+						(entry.children === 0
+							? h.view.style(s.fold)
+							: Pressable(h, { onPress: RecordListMessage.ToggledGroup({ group: foldKey(item.id) }), props: { pressedStyle: s.chipPressed } })
+								.style(s.fold)
+								.prop("role", "button")
+								.prop("hitSlop", 10)
+								.prop("accessibilityLabel", t(h, entry.folded === true ? "recordList.showSubItems" : "recordList.hideSubItems", { count: formatNumber(entry.children, locale) }))
+								.prop("accessibilityState", a11yState({ expanded: entry.folded !== true }))
+								.prop("testID", `fold-${item.id}`)
+								.children(h.view.style(entry.folded === true ? s.closed : {}).children(Icon(h, "chevronDown", { size: 14, color: theme.color.muted })))),
 					starts.map((c) => startMark(item, c.column, c.property)),
 					h.view.style(s.text).children(
 						h.view.style(s.titleLine).children(
@@ -353,7 +372,7 @@ export const RecordList = Native.component({
 			})
 		}
 
-		const drawn = (entry: Entry) => (entry._tag === "Group" ? group(entry) : row(entry.item))
+		const drawn = (entry: Entry) => (entry._tag === "Group" ? group(entry) : row(entry))
 
 		return h.view.style(s.root).children(
 			model.selecting &&

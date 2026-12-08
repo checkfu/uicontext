@@ -17433,6 +17433,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -18687,6 +18692,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         },
         {
           "path": "src/hint.stylex.ts",
@@ -39176,6 +39186,11 @@
           "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
         },
         {
+          "path": "src/domain/Dependency.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Dependency.ts"
+        },
+        {
           "path": "src/domain/Diff.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Diff.ts"
@@ -39274,6 +39289,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -41636,6 +41656,11 @@
           "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
         },
         {
+          "path": "src/domain/Dependency.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Dependency.ts"
+        },
+        {
           "path": "src/domain/Diff.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Diff.ts"
@@ -41734,6 +41759,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -56672,6 +56702,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         }
       ]
     },
@@ -56729,6 +56764,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -66848,6 +66888,7 @@
         "checkfu/uicontext/sharing",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/spark-bars",
+        "checkfu/uicontext/timeline",
         "checkfu/uicontext/view-toolbar"
       ],
       "files": [
@@ -66897,6 +66938,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/Timeline.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Timeline.core.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -66920,6 +66966,11 @@
           "path": "src/domain/Database.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Database.ts"
+        },
+        {
+          "path": "src/domain/Dependency.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Dependency.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -66960,6 +67011,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         },
         {
           "path": "src/domain/Share.ts",
@@ -74786,6 +74842,11 @@
           "target": "~/src/ui/uicontext/components/Share.core.ts"
         },
         {
+          "path": "src/Timeline.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Timeline.core.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -74851,6 +74912,11 @@
           "target": "~/src/ui/uicontext/components/domain/Database.ts"
         },
         {
+          "path": "src/domain/Dependency.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Dependency.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -74899,6 +74965,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -75099,6 +75170,11 @@
           "path": "src/locale/en/sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
+        },
+        {
+          "path": "src/locale/en/timeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/timeline.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -75349,6 +75425,11 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/Timeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Timeline.ts"
         },
         {
           "path": "src/native/Toast.ts",
@@ -76500,6 +76581,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
+        },
+        {
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
@@ -77030,6 +77116,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -82138,6 +82229,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/RecordTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         },
         {
           "path": "src/domain/Run.ts",

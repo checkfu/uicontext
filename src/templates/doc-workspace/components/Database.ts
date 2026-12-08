@@ -18,10 +18,13 @@ import { InlineDatabase } from "../../../InlineDatabase.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { RecordChart } from "../../../RecordChart.ts"
 import { RecordList } from "../../../RecordList.ts"
+import { Timeline } from "../../../Timeline.ts"
+import { TimelineScale } from "../../../Timeline.core.ts"
+import { dependenciesOf } from "../../../domain/Dependency.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, space, stroke } from "../../../tokens.stylex.ts"
 import { FormConfig } from "../../../domain/Record.ts"
-import { Collection, type DatabaseSchema, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, viewsOf, withView } from "../domain/Doc.ts"
+import { Collection, type DatabaseSchema, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
 import { databaseRoute, DocWorkspaceRoute, formHref } from "../routes.ts"
 import { AddRecord, EditCollection, EditRecord, SubmitForm } from "../writes.ts"
 
@@ -38,6 +41,8 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	AddedRecord: {},
 	EditedRecord: { item: Schema.String, key: Schema.String, value: Value },
 	PickedMonth: { month: Schema.String },
+	PickedRange: { from: Schema.String, to: Schema.String },
+	PickedScale: { scale: TimelineScale },
 	Opened: {},
 	SubmittedForm: { request: Schema.String, values: Schema.Record(Schema.String, Value) },
 	SettledForm: { request: Schema.String, refusal: Schema.NullOr(Schema.String) },
@@ -92,11 +97,14 @@ export const Database = Html.component({
 		formOutcome: Schema.NullOr(Outcome),
 		/** the form's questions are open to edit */
 		building: Schema.Boolean,
+		/** the days a timeline shows, once the person moved it, and its scale */
+		range: Schema.NullOr(Schema.Struct({ from: Schema.String, to: Schema.String })),
+		scale: TimelineScale,
 	}),
 	message: DatabaseMessage,
 	reads: { locale: localeSource },
 }).make({
-	init: () => ({ month: null, view: null, formOutcome: null, building: false }),
+	init: () => ({ month: null, view: null, formOutcome: null, building: false, range: null, scale: "day" as const }),
 	// a read-only database changes nothing but the tab it shows
 	update: {
 		PickedView: ($, { view }) => ($.props.readOnly !== undefined ? $.evolve({ view }) : $.run(EditCollection.make({ collection: $.props.collection, view }))),
@@ -109,6 +117,8 @@ export const Database = Html.component({
 		AddedRecord: ($) => $.props.readOnly !== undefined ? $.model : $.run(AddRecord.make({ collection: $.props.collection })),
 		EditedRecord: ($, { item, key, value }) => $.props.readOnly !== undefined ? $.model : $.run(EditRecord.make({ collection: $.props.collection, item, key, value })),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
+		PickedRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
+		PickedScale: ($, { scale }) => $.evolve({ scale }),
 		Opened: ($) => $.run(Router.push(DocWorkspaceRoute, databaseRoute($.props.collection)).pipe(Command.asNoop)),
 		SubmittedForm: ($, { request, values }) => $.evolve({ formOutcome: pending(request) }).run(SubmitForm.make({ collection: $.props.collection, view: shownView($.props.found).id, values }).pipe(Command.match({
 			onSuccess: () => DatabaseMessage.SettledForm({ request, refusal: null }),
@@ -129,7 +139,7 @@ export const Database = Html.component({
 		const saved = shownView(found)
 		const create = readOnly === undefined ? { create: schema.create } : { readOnly }
 		const view = recordView(saved.view, schema)
-		const fields: ReadonlyArray<Property> = schema.fields
+		const fields: ReadonlyArray<Property> = fieldsOf(found)
 		const records: ReadonlyArray<Item> = found.items
 		const shown = filterItems(records, view.filter, fields).length
 		const locale = localeOf(h, undefined) ?? "en-US"
@@ -190,6 +200,19 @@ export const Database = Html.component({
 							}),
 					)
 				}
+				case "timeline": {
+					const range = model.range ?? timelineRange(records, view, h.props.now)
+					const dependencies = schema.dependencies === undefined ? [] : dependenciesOf(records, schema.dependencies.field)
+					return h.div.attrs(sx(styles.stage, styles.height(full === true ? "70svh" : `${Math.max(4, shown + 3) * 36 + 60}px`))).children(Timeline(h, {
+						key,
+						props: { label, agentId, records, fields, view, from: range.from, to: range.to, scale: model.scale, today: h.props.now.slice(0, 10), dependencies, bar: ["owner"], ...(readOnly === undefined ? {} : { readOnly }), locale },
+						onEmit: only({
+							RequestedEdit: edit.RequestedEdit,
+							RequestedRange: ({ from, to }) => DatabaseMessage.PickedRange({ from, to }),
+							RequestedScale: ({ scale }) => DatabaseMessage.PickedScale({ scale }),
+						}),
+					}))
+				}
 				case "chart":
 					return RecordChart(h, {
 						key,
@@ -226,7 +249,7 @@ export const Database = Html.component({
 							agentId: `${agentId}:view`,
 							fields,
 							view,
-							layouts: ["table", "board", "list", "calendar", "gallery", "chart", "form"],
+							layouts: ["table", "board", "list", "calendar", "gallery", "timeline", "chart", "form"],
 							count: h.props.loading === true ? undefined : { shown, total: records.length, noun: { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` } },
 							display: true,
 							locale,

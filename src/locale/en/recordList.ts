@@ -11,5 +11,7 @@ export const recordListLabels = {
 	"recordList.peekAtName": "Peek at {name}",
 	"recordList.peekSpace": "Peek (Space)",
 	"recordList.selectTitle": "Select {title}",
+	"recordList.showSubItems": "Show sub-items ({count})",
+	"recordList.hideSubItems": "Hide sub-items ({count})",
 	"recordList.sizeSelected": "{size} selected",
 } as const

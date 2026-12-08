@@ -149,13 +149,22 @@ export const favoritesSeed: ReadonlyArray<string> = ["p-roadmap", "p-spec", "p-h
 /** The pages Freya opened lately, newest first. */
 export const recentSeed: ReadonlyArray<string> = ["p-spec", "p-roadmap", "p-oncall", "p-expenses", "p-accounts", "p-pto"]
 
-const tasksSeed = (time: SampleTime): ReadonlyArray<Item> => [
-	["Room and clinician views", "done", "theo", "2026-12-04"],
-	["Conflict detection on drag", "doing", "kofi", "2026-12-09"],
-	["Front desk permissions", "doing", "ana", "2026-12-11"],
-	["Shared calendar onboarding", "todo", "iris", "2026-12-16"],
-	["Pilot with two clinics", "todo", "freya", "2026-12-18"],
-].map(([title, status, owner, due], i) => ({ id: `task-${i + 1}`, title: title!, values: { status: status!, owner: owner!, due: time.day(due!) } }))
+// the launch's tasks: some with steps under them, some waiting on others. Shared calendar
+// onboarding starts before the permissions it waits on are done, so the timeline marks that line.
+const tasksSeed = (time: SampleTime): ReadonlyArray<Item> => ([
+	["task-1", "Room and clinician views", "done", "theo", "2026-11-30", "2026-12-02", null, []],
+	["task-2", "Conflict detection on drag", "doing", "kofi", "2026-12-03", "2026-12-09", null, ["task-1"]],
+	["task-2a", "Detect double-booked rooms", "done", "kofi", "2026-12-03", "2026-12-05", "task-2", []],
+	["task-2b", "Warn before saving a conflict", "doing", "kofi", "2026-12-06", "2026-12-09", "task-2", ["task-2a"]],
+	["task-3", "Front desk permissions", "doing", "ana", "2026-12-07", "2026-12-11", null, []],
+	["task-4", "Shared calendar onboarding", "todo", "iris", "2026-12-10", "2026-12-16", null, ["task-3"]],
+	["task-5", "Pilot with two clinics", "todo", "freya", "2026-12-17", "2026-12-18", null, ["task-2", "task-4"]],
+	["task-5a", "Pick the two clinics", "done", "freya", "2026-12-01", "2026-12-04", "task-5", []],
+	["task-5b", "Pilot agreement", "doing", "lena", "2026-12-05", "2026-12-12", "task-5", ["task-5a"]],
+	["task-5c", "Legal review of the agreement", "todo", "lena", "2026-12-10", "2026-12-12", "task-5b", []],
+] as const).map(([id, title, status, owner, start, due, parent, blockedBy]) => ({
+	id, title, values: { status, owner, start: time.day(start), due: time.day(due), blockedBy: [...blockedBy], parent: parent === null ? [] : [parent] },
+}))
 
 const roadmapSeed = (time: SampleTime): ReadonlyArray<Item> => [
 	["Shared calendars", "building", "freya", "q1", "2027-02-15"],

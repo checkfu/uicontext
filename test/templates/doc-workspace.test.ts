@@ -13,6 +13,8 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 // The company brain's sample service: what a backend must do for the template to work, checked
 // against the in-memory implementation; the search and answers it gives; and the routes.
 
+const shift = (iso: string, days: number) => new Date(Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
+
 const run = <A, E>(effect: Effect.Effect<A, E, Docs>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Docs.sample), Effect.provide(Layer.succeed(SampleLatency, 0))))
 
@@ -97,7 +99,7 @@ describe("company brain: sample Docs service", () => {
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
 			const detail = yield* docs.page("p-spec")
-			expect(detail.collections["tasks"]?.items).toHaveLength(5)
+			expect(detail.collections["tasks"]?.items).toHaveLength(10)
 			expect(detail.threads.map((t) => t.id)).toEqual(["c-drift", "c-resolve"])
 			expect((yield* docs.page("p-roadmap")).collections["roadmap"]?.schema).toBe("roadmap")
 			expect((yield* docs.page("p-accounts")).collections["accounts"]?.items.length).toBeGreaterThan(5)
@@ -231,6 +233,27 @@ describe("company brain: sample Docs service", () => {
 			expect(after.length).toBe(before + 1)
 			expect(after.at(-1)).toMatchObject({ title: "Press kit for the launch", values: { due: "2026-12-20", status: "todo" } })
 			expect((yield* Effect.flip(docs.publicForm("roadmap", null)))._tag).toBe("PageNotFound")
+		})))
+
+	it("nests launch tasks under their parent, refuses loops, and moves what a task blocks when its end moves", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const tasks = () => Effect.map(docs.database("tasks"), (d) => new Map(d.collection.items.map((i) => [i.id, i.values])))
+			// a task can't sit under its own sub-item
+			yield* docs.editRecord("tasks", "task-5", "parent", ["task-5c"])
+			expect((yield* tasks()).get("task-5")?.["parent"]).toEqual([])
+			yield* docs.editRecord("tasks", "task-3", "parent", ["task-2"])
+			expect((yield* tasks()).get("task-3")?.["parent"]).toEqual(["task-2"])
+			// Front desk permissions ends two days later: onboarding and the pilot move with it
+			const before = yield* tasks()
+			yield* docs.editRecord("tasks", "task-3", "due", shift(String(before.get("task-3")?.["due"]), 2))
+			const after = yield* tasks()
+			expect(after.get("task-4")?.["start"]).toBe(shift(String(before.get("task-4")?.["start"]), 2))
+			expect(after.get("task-5")?.["due"]).toBe(shift(String(before.get("task-5")?.["due"]), 2))
+			expect(after.get("task-2")?.["due"]).toBe(before.get("task-2")?.["due"])
+			// a blocker that already waits on the task would close a loop
+			yield* docs.editRecord("tasks", "task-1", "blockedBy", ["task-5", "task-3"])
+			expect((yield* tasks()).get("task-1")?.["blockedBy"]).toEqual(["task-3"])
 		})))
 
 	it("keeps notification settings: the workspace level, a page's own level, channels and the digest hour", () =>
