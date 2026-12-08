@@ -10,11 +10,11 @@ import { find, mount, until } from "./harness.ts"
 
 const drawing = `<!--phone--><div class="when-light"><p>Drawn</p></div><div class="when-dark"><p>Drawn</p></div>`
 
-const host = (slug: string) =>
+const host = (slug: string, template = false) =>
 	Html.component({ name: "Host", model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
 		update: ($) => $.model,
-		view: (h) => PhoneStage(h, slug),
+		view: (h) => PhoneStage(h, slug, template),
 	})
 
 let dispose = async () => {}
@@ -23,9 +23,9 @@ afterEach(async () => {
 	vi.unstubAllGlobals()
 })
 
-const surface = async (slug: string) => {
+const surface = async (slug: string, template = false) => {
 	vi.stubGlobal("fetch", async () => new Response(drawing))
-	const mounted = mount(host(slug), {}, { width: 600, height: 800 })
+	const mounted = mount(host(slug, template), {}, { width: 600, height: 800 })
 	dispose = mounted.dispose
 	// the first one waits for the page to load the native views
 	return vi.waitFor(() => {
@@ -60,3 +60,19 @@ it("types into a text field the demo keeps", async () => {
 	await until(() => !screen.textContent?.includes("Enter an email address."), "the error gone")
 	expect(email.value).toBe("ada@acme.dev")
 })
+
+it("opens Compose over the mail list's day headings", async () => {
+	const screen = await surface("email", true)
+	const compose = await find<HTMLElement>(screen, "[role=button][aria-label=Compose]")
+	// the button floats over the list: a press on it is the button's, whatever heading is pinned beneath
+	await until(() => screen.querySelectorAll("[data-scroll] [role=heading]").length > 1, "the list's day headings")
+	// scroll a day's heading under the button
+	const list = screen.querySelector<HTMLElement>("[data-scroll]")!
+	const heading = [...list.querySelectorAll<HTMLElement>("[role=heading]")].at(-1)!
+	const box = compose.getBoundingClientRect()
+	list.scrollTop += heading.getBoundingClientRect().y - (box.y + box.height / 2 - 4)
+	await until(() => Math.abs(heading.getBoundingClientRect().y - (box.y + box.height / 2 - 4)) < 2, "the heading under the button")
+	expect(compose.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))).toBe(true)
+	await userEvent.click(compose)
+	await until(() => screen.textContent?.includes("New message") === true, "the compose sheet")
+}, 90_000)

@@ -120,14 +120,18 @@ const pointerEventsOf = (p: Props) => {
 	return v === "none" ? ";pointer-events:none" : v === "box-none" ? ";pointer-events:none" : ""
 }
 
-/** The page's styles the inline ones can't say: placeholders, focus rings, children of a `box-none` view. */
+/**
+ * The page's styles the inline ones can't say: placeholders, focus rings, children of a `box-none` view.
+ * A scroll view keeps its content's z-index inside it, as on a device: a list's pinned heading
+ * stays under a button floating over the list.
+ */
 const sheet = `
 [data-native-surface] { outline: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 [data-native-surface] [data-selectable] { user-select: text; -webkit-user-select: text; }
 [data-native-surface] [data-box-none] > * { pointer-events: auto; }
 [data-native-surface] input::placeholder, [data-native-surface] textarea::placeholder { color: var(--placeholder, GrayText); opacity: 1; }
 [data-native-surface] [tabindex]:focus-visible, [data-native-surface] [role=switch]:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
-[data-native-surface] [data-scroll] { scrollbar-width: none; overscroll-behavior: contain; }
+[data-native-surface] [data-scroll] { scrollbar-width: none; overscroll-behavior: contain; isolation: isolate; }
 [data-native-surface] [data-scroll]::-webkit-scrollbar { display: none; }
 @keyframes native-slide { from { transform: translateY(100%); } }
 @keyframes native-fade { from { opacity: 0; } }
