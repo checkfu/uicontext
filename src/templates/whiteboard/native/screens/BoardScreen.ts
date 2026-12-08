@@ -229,9 +229,15 @@ export const BoardScreen = Native.component({
 			end: h.view.style(s.end).children(
 				Button(h, { label: "Undo", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, UNDO, 18), disabled: !canUndo(state.history), onPress: BoardMessage.PressedUndo() }),
 				Button(h, { label: "Redo", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, REDO, 18), disabled: !canRedo(state.history), onPress: BoardMessage.PressedRedo() }),
+			),
+			// the selection's actions and the comments stay in reach however far the tools scroll
+			pinned: h.view.style(s.end).children(
 				selected === undefined ? null : Button(h, { label: "Inspect", emphasis: "ghost", size: "sm", onPress: BoardMessage.PressedInspect() }),
 				selected === undefined ? null : Button(h, { label: "Delete", iconOnly: true, emphasis: "ghost", icon: Icon(h, "trash", 16), onPress: BoardMessage.Answered({ event: CanvasViewportEvents.RequestedCommand({ command: "delete" }), base: board.shapes }) }),
-				Button(h, { label: open.length === 0 ? "Comments" : `Comments ${open.length}`, icon: Icon(h, "chat"), emphasis: "ghost", size: "sm", onPress: BoardMessage.PressedComments() }),
+				// the open count beside the icon, read out in full
+				open.length === 0
+					? Button(h, { label: "Comments", iconOnly: true, icon: Icon(h, "chat"), emphasis: "ghost", onPress: BoardMessage.PressedComments() })
+					: Button(h, { label: String(open.length), icon: Icon(h, "chat"), emphasis: "ghost", size: "sm", onPress: BoardMessage.PressedComments() }).prop("accessibilityLabel", `Comments, ${open.length} open`),
 			),
 		})
 		// on a tablet the details and comments come in from the side, leaving the board in view

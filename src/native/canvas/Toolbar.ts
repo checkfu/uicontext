@@ -13,7 +13,8 @@ const { t } = labels(toolbarLabels)
 
 // A canvas's toolbar on a phone or a tablet: the browser's tools, groups and icons (../../canvas/tools.ts)
 // as a row that scrolls sideways. A finger has no flyouts to aim at, so every tool of every group
-// is its own button; the mode switch and the caller's controls (undo, redo) follow them.
+// is its own button; the mode switch and the caller's controls (undo, redo) follow them. What must
+// never scroll away (the selection's actions) is pinned at the end, outside the scrolling row.
 
 export interface ToolbarOptions<M> {
 	readonly tool: CanvasTool
@@ -26,12 +27,16 @@ export interface ToolbarOptions<M> {
 	}
 	/** controls after the tools: undo and redo */
 	readonly end?: Native.NoTextInput<M>
+	/** controls that stay in view at the bar's end while the tools scroll: the selection's actions */
+	readonly pinned?: Native.NoTextInput<M>
 }
 
 const modeNames: Record<CanvasMode, string> = { design: "Design", prototype: "Prototype", inspect: "Inspect" }
 
 const styles = themed((t) => ({
-	bar: { flexGrow: 0, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	bar: { flexDirection: "row", alignItems: "center", backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	scroll: { flex: 1 },
+	pinned: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingHorizontal: t.space.xs, borderLeftWidth: t.stroke.hairline, borderColor: t.color.line },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingHorizontal: t.space.sm, paddingVertical: t.space.xs },
 	tool: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	on: { backgroundColor: t.color.accent },
@@ -43,9 +48,9 @@ export const Toolbar = <M>(h: Native.H<M>, options: ToolbarOptions<M>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const tools = options.groups.flatMap((group) => group.tools)
-	return h.scroll
+	const row = h.scroll
 		.horizontal(true)
-		.style(s.bar)
+		.style(s.scroll)
 		.contentContainerStyle(s.row)
 		.prop("showsHorizontalScrollIndicator", false)
 		.prop("accessibilityLabel", t(h, "toolbar.tools"))
@@ -74,4 +79,5 @@ export const Toolbar = <M>(h: Native.H<M>, options: ToolbarOptions<M>) => {
 			options.end !== undefined && h.view.style(s.sep),
 			options.end,
 		)
+	return h.view.style(s.bar).children(row, options.pinned !== undefined && h.view.style(s.pinned).children(options.pinned))
 }
