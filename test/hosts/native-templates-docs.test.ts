@@ -361,6 +361,17 @@ describe("agent studio on a phone", () => {
 			}),
 			{ routes: StudioRoute },
 		))
+
+	it("opens a workspace whose turns each called tools", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/w/webhook-retries")
+				yield* play.expect(role("heading", { name: "Retry webhook deliveries" })).toExist()
+				yield* play.expect(Locator.text("Open a pull request.")).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
 })
 
 describe("doc workspace on a phone", () => {

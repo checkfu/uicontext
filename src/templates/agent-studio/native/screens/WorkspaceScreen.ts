@@ -134,7 +134,8 @@ export const WorkspaceScreen = Native.component({
 				h.view.style(s.prompt).children(h.text.style(s.promptText).prop("selectable", true).children(turn.prompt)),
 				...turn.items.map((item) => item._tag === "Text"
 					? h.text.key(item.id).style(s.answer).prop("selectable", true).children(item.body)
-					: ToolCallGroup(h, { key: item.id, props: { id: item.id, calls: item.calls } })),
+					// item ids repeat across turns: the key names the turn too
+					: ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls } })),
 				turn.plan !== undefined && PlanReview(h, {
 					key: `${w.id}:${turn.id}:plan`,
 					props: {
