@@ -36,7 +36,8 @@ export const RestoreCollectionFocus = /* @__PURE__ */ Mount.makeStream("Collecti
 				const trackFocus = () => {
 					view.cancelAnimationFrame(frame)
 					const active = doc.activeElement
-					focused = ownsCell(active) ? active : null
+					// a cell, or a cell's editor: when either goes with focus in it, focus goes to the list's cell
+					focused = active instanceof HTMLElement && node.contains(active) ? active : null
 					if (focused === null) observer.disconnect()
 					else observer.observe(node, { childList: true, subtree: true })
 				}

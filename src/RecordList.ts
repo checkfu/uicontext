@@ -133,6 +133,7 @@ export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedSelect: { item: Schema.String, shift: Schema.Boolean },
 	RequestedSelection: { items: Schema.Array(Schema.String) },
 	ClickedClearSelection: {},
+	ClickedSelectionField: { field: Schema.String },
 	ClickedAction: { action: Schema.String },
 	ToggledGroup: { group: Schema.String },
 	ActivatedRow: { item: Schema.String },
@@ -992,7 +993,11 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					seq += 1
 				}
 			}
-			let step = $.evolve({ ...closed, seq, pending: [...pending, ...asks] })
+			// an edit can sort the focused row out of view: the view follows it, so focus can go back
+			const at = refocus && asks.length > 0 ? effectiveFocus(layout, model.focus) : null
+			const index = at === null ? undefined : layout.at.get(at.item)
+			const follow = index === undefined ? {} : { scroll: { target: { _tag: "Key" as const, key: layout.keys[index]! }, align: "nearest" as const, id: seq } }
+			let step = $.evolve({ ...closed, seq, pending: [...pending, ...asks], ...follow })
 			for (const ask of asks) step = step.emit(RecordListEvents.RequestedEdit(ask))
 			return refocus ? step.run(focusBack()) : step
 		}
@@ -1262,6 +1267,13 @@ export const RecordList = /* @__PURE__ */ Html.component({
 							items.at(-1) ?? null,
 						),
 			ClickedClearSelection: () => changeSelection([], null),
+			// the bar's field buttons do what the field's key does on a selected row
+			ClickedSelectionField: ({ field }) => {
+				const rows = visibleSelection(model, layout)
+				const focused = effectiveFocus(layout, model.focus)?.item
+				const row = focused !== undefined && rows.includes(focused) ? focused : rows[0]
+				return row === undefined ? $.model : edit(row, field, rows, true)
+			},
 			ClickedAction: ({ action }) => {
 				const items = visibleSelection(model, layout)
 				return items.length === 0 || !(props.actions ?? []).some((a) => a.id === action)
@@ -1430,6 +1442,14 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			selectable && selected.size > 0
 				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "recordList.labelSelectedRows", { label: props.label }), ...sx(styles.floatingBar) }).children(
 						h.span.attrs(sx(styles.barCount)).children(t(h, "recordList.sizeSelected", { size: selected.size })),
+						...shortcuts.flatMap((s) => {
+							const field = propertyOf(props, s.field)
+							return field === undefined ? [] : [h.button
+								.key(`field:${s.field}`)
+								.attrs({ type: "button", "aria-keyshortcuts": s.key, title: `${field.label} (${s.key.toUpperCase()})`, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+								.on("click", RecordListMessage.ClickedSelectionField({ field: s.field }))
+								.children(field.label)]
+						}),
 						...(props.actions ?? []).map((a) =>
 							h.button
 								.key(a.id)
@@ -1834,7 +1854,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 													.children(
 														menu.input(h.input).attrs({
 															placeholder:
-																editingProperty === undefined ? "" : (bulk > 1 ? t(h, "recordList.labelForFormatcount", { label: editingProperty.label, formatCount: countLabel(h, bulk, "record") }) : `${editingProperty.label}…`),
+																editingProperty === undefined ? "" : (bulk > 1 ? t(h, "recordList.labelForFormatcount", { label: editingProperty.label, formatCount: (props.noun === undefined ? countLabel(h, bulk, "record") : `${bulk} ${props.noun.other}`) }) : `${editingProperty.label}…`),
 															"aria-label":
 																editingProperty === undefined ? t(h, "recordList.filter") : t(h, "recordList.filterLabel", { label: editingProperty.label.toLowerCase() }),
 															...sx(styles.menuInput),
