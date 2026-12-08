@@ -60,7 +60,7 @@ const styles = themed((t) => ({
 	card: { gap: t.space.xs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold },
 	line: { ...t.type.meta, color: t.color.muted },
-	code: { ...t.type.meta, color: t.color.fg, fontFamily: "Menlo" },
+	code: { ...t.type.meta, color: t.color.fg, fontFamily: t.monospace },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	grow: { flex: 1, gap: t.space.xxs },
 	hint: { ...t.type.meta, color: t.color.faint },

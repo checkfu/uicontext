@@ -11,6 +11,8 @@ export const ThemeValue = /* @__PURE__ */ Schema.Struct({
 	scheme: Schema.Literals(["light", "dark"]),
 	/** the person asked for less motion: travel and growth drop out, fades stay */
 	reduceMotion: Schema.Boolean,
+	/** the platform the app runs on, `Platform.OS`; iOS's looks where left out */
+	os: Schema.optional(Schema.String),
 	/** fonts the app has loaded, by family; the system's own where left out */
 	fonts: Schema.Struct({
 		sans: Schema.optional(Schema.String),

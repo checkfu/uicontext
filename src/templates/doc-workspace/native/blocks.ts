@@ -55,7 +55,7 @@ const styles = themed((t) => ({
 	synced: { borderStartWidth: 2, borderColor: t.color.warning, paddingStart: t.space.sm },
 	callout: { padding: t.space.lg, borderRadius: t.corner.card, backgroundColor: t.color.raised },
 	code: { padding: t.space.lg, borderRadius: t.corner.control, backgroundColor: t.color.raised },
-	mono: { fontFamily: "Menlo", fontSize: t.font.sm, color: t.color.fg },
+	mono: { fontFamily: t.monospace, fontSize: t.font.sm, color: t.color.fg },
 	divider: { height: t.stroke.hairline, backgroundColor: t.color.line, marginVertical: t.space.sm },
 	image: { width: "100%", aspectRatio: 16 / 9, borderRadius: t.corner.card, backgroundColor: t.color.raised },
 	caption: { ...t.type.meta, color: t.color.muted, marginTop: t.space.xs },
@@ -69,7 +69,7 @@ const styles = themed((t) => ({
 	italic: { fontStyle: "italic" },
 	strike: { textDecorationLine: "line-through" },
 	underline: { textDecorationLine: "underline" },
-	inlineCode: { fontFamily: "Menlo", fontSize: t.font.sm, backgroundColor: t.color.raised },
+	inlineCode: { fontFamily: t.monospace, fontSize: t.font.sm, backgroundColor: t.color.raised },
 	toc: { ...t.type.body, color: t.color.accent },
 } as const))
 

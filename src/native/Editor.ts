@@ -199,7 +199,7 @@ const styles = themed((t) => ({
 	slot: { paddingBottom: t.space.xxs },
 	shown: { paddingVertical: t.space.sm },
 	link: { color: t.color.accent, fontWeight: t.weight.medium },
-	inlineCode: { fontFamily: "Menlo", fontSize: t.font.sm, backgroundColor: t.color.raised },
+	inlineCode: { fontFamily: t.monospace, fontSize: t.font.sm, backgroundColor: t.color.raised },
 	underline: { textDecorationLine: "underline" },
 	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, minHeight: t.density.control },
 	marker: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted, minWidth: 20, textAlign: "right", paddingTop: t.space.sm },
@@ -214,7 +214,7 @@ const styles = themed((t) => ({
 	// a synced block's line down its side
 	synced: { borderStartWidth: 2, borderColor: t.color.warning, paddingStart: t.space.sm },
 	callout: { paddingHorizontal: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.raised },
-	code: { fontFamily: "Menlo", fontSize: t.font.sm, paddingHorizontal: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
+	code: { fontFamily: t.monospace, fontSize: t.font.sm, paddingHorizontal: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	divider: { flex: 1, height: t.stroke.hairline, backgroundColor: t.color.line, marginVertical: t.space.lg },
 	other: { ...t.type.meta, flex: 1, color: t.color.muted, paddingVertical: t.space.sm },
 	end: { minHeight: t.density.row * 2 },

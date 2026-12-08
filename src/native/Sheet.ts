@@ -50,21 +50,25 @@ const widths = { sm: "70%", md: "85%", lg: "100%" } as const
 /** A side sheet's width on a tablet, where a share of the screen would be a wall. */
 const wideWidths = { sm: 320, md: 400, lg: 560 } as const
 
+// Android's sheets and dialogs round to 28 and carry a slimmer handle further down; iOS keeps the
+// theme's corner and its grabber
 const styles = themed((t) => ({
 	frame: { flex: 1 },
 	scrim: { position: "absolute", inset: 0, backgroundColor: alpha("#000000", 0.4) },
 	bottom: { flex: 1, justifyContent: "flex-end" },
 	center: { flex: 1, justifyContent: "center", alignItems: "center", padding: t.space.xxl },
-	panelCenter: { width: "100%", maxWidth: 560, maxHeight: "85%", borderRadius: t.corner.modal, borderCurve: "continuous", overflow: "hidden" },
+	panelCenter: { width: "100%", maxWidth: 560, maxHeight: "85%", borderRadius: t.os === "android" ? 28 : t.corner.modal, borderCurve: "continuous", overflow: "hidden" },
 	side: { flex: 1, flexDirection: "row" },
 	sideEnd: { justifyContent: "flex-end" },
 	panel: {
 		backgroundColor: t.color.overlay,
 		...t.shadow.modal,
 	},
-	panelBottom: { maxHeight: "90%", borderTopStartRadius: t.corner.modal, borderTopEndRadius: t.corner.modal, borderCurve: "continuous" },
+	panelBottom: { maxHeight: "90%", borderTopStartRadius: t.os === "android" ? 28 : t.corner.modal, borderTopEndRadius: t.os === "android" ? 28 : t.corner.modal, borderCurve: "continuous" },
 	panelSide: { height: "100%", flexDirection: "column" },
-	handle: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: t.space.sm, backgroundColor: t.color.lineStrong },
+	handle: t.os === "android"
+		? { alignSelf: "center", width: 32, height: 4, borderRadius: 2, marginTop: 16, backgroundColor: alpha(t.color.muted, 0.4) }
+		: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: t.space.sm, backgroundColor: t.color.lineStrong },
 	header: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.md },
 	headings: { flex: 1, minWidth: 0, gap: t.space.xxs, paddingTop: t.space.sm },
 	title: { ...t.type.section, color: t.color.fg },

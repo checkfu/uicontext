@@ -6,7 +6,7 @@ import { labels } from "../../locale/labels.ts"
 import { viewportLabels } from "../../locale/en/viewport.ts"
 import { a11yState } from "../AccessibilityState.ts"
 import { PathIcon } from "../Icon.ts"
-import { themed, themeOf, pressFeedback } from "../Theme.ts"
+import { type Theme, themed, themeOf, pressFeedback } from "../Theme.ts"
 
 const { t } = labels(viewportLabels)
 
@@ -33,11 +33,11 @@ const styles = themed((t) => ({
 	swatchOn: { borderWidth: 2, borderColor: t.color.fg },
 } as const))
 
-const families: Record<(typeof textFamilies)[number]["value"], Native.TextStyle> = {
+const families = (theme: Theme): Record<(typeof textFamilies)[number]["value"], Native.TextStyle> => ({
 	Inter: {},
-	Georgia: { fontFamily: "Georgia" },
-	monospace: { fontFamily: "Menlo" },
-}
+	Georgia: { fontFamily: theme.os === "android" ? "serif" : "Georgia" },
+	monospace: { fontFamily: theme.monospace },
+})
 
 export const TextBar = <M>(h: Native.H<M>, options: TextBarOptions<M>) => {
 	const theme = themeOf(h)
@@ -63,14 +63,14 @@ export const TextBar = <M>(h: Native.H<M>, options: TextBarOptions<M>) => {
 		.prop("accessibilityLabel", t(h, "viewport.textFormat"))
 		.prop("testID", "text-bar")
 		.children(
-			...textFamilies.map((f) => key(`family-${f.value}`, t(h, `viewport.font.${f.value}`), now.family === f.value, { _tag: "Family", family: f.value }, glyph(t(h, `viewport.font.${f.value}`), families[f.value]))),
+			...textFamilies.map((f) => key(`family-${f.value}`, t(h, `viewport.font.${f.value}`), now.family === f.value, { _tag: "Family", family: f.value }, glyph(t(h, `viewport.font.${f.value}`), families(theme)[f.value]))),
 			h.view.style(s.sep),
 			key("smaller", t(h, "viewport.smaller"), null, { _tag: "Size", by: -1 }, glyph("−")),
 			h.text.style(s.size).prop("accessibilityLabel", t(h, "viewport.fontSize")).children(String(Math.round(now.size))),
 			key("larger", t(h, "viewport.larger"), null, { _tag: "Size", by: 1 }, glyph("+")),
 			h.view.style(s.sep),
 			key("bold", t(h, "viewport.bold"), now.bold, { _tag: "Bold" }, glyph("B", { fontWeight: "700" })),
-			key("italic", t(h, "viewport.italic"), now.italic, { _tag: "Italic" }, glyph("I", { fontStyle: "italic", fontFamily: "Georgia" })),
+			key("italic", t(h, "viewport.italic"), now.italic, { _tag: "Italic" }, glyph("I", { fontStyle: "italic", fontFamily: theme.os === "android" ? "serif" : "Georgia" })),
 			key("underline", t(h, "viewport.underline"), now.underline, { _tag: "Underline" }, glyph("U", { textDecorationLine: "underline" })),
 			h.view.style(s.sep),
 			...(["left", "center", "right"] as const).map((align) =>

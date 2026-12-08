@@ -108,8 +108,8 @@ const styles = themed((t) => ({
 } as const))
 
 /** A text layer's face as native draws it: its family, slant and line. */
-const typeOf = (font: Shape["font"]): Native.TextStyle => ({
-	...(font?.family === "Georgia" ? { fontFamily: "Georgia" } : font?.family === "monospace" ? { fontFamily: "Menlo" } : {}),
+const typeOf = (font: Shape["font"], t: Theme): Native.TextStyle => ({
+	...(font?.family === "Georgia" ? { fontFamily: t.os === "android" ? "serif" : "Georgia" } : font?.family === "monospace" ? { fontFamily: t.monospace } : {}),
 	...(font?.italic === true ? { fontStyle: "italic" } : {}),
 	...(font?.decoration === "underline" ? { textDecorationLine: "underline" } : font?.decoration === "strike" ? { textDecorationLine: "line-through" } : {}),
 })
@@ -241,7 +241,7 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 					? null
 					: h.text.style({
 						fontSize: size, lineHeight: size * (font?.lineHeight ?? 1.4), letterSpacing: font?.letterSpacing ?? 0,
-						fontWeight: String(Math.round((font?.weight ?? 400) / 100) * 100) as "400", textAlign: font?.align ?? "left", color: fill ?? defaultInk, ...typeOf(font),
+						fontWeight: String(Math.round((font?.weight ?? 400) / 100) * 100) as "400", textAlign: font?.align ?? "left", color: fill ?? defaultInk, ...typeOf(font, themeOf(h)),
 					}).children(s.text ?? ""),
 			)]
 		}
@@ -545,7 +545,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 					.ref(Draft)
 					.style({
 						...s.draft, left: b.x, top: b.y, width: Math.max(b.w, 40), minHeight: b.h, fontSize: size, textAlign: editing.kind === "sticky" ? "center" : (editing.font?.align ?? "left"),
-						...(editing.kind === "text" ? { fontWeight: String(Math.round((editing.font?.weight ?? 400) / 100) * 100) as "400", color: paint(editing.fills) ?? defaultInk, ...typeOf(editing.font) } : {}),
+						...(editing.kind === "text" ? { fontWeight: String(Math.round((editing.font?.weight ?? 400) / 100) * 100) as "400", color: paint(editing.fills) ?? defaultInk, ...typeOf(editing.font, theme) } : {}),
 					})
 					.value(model.draft)
 					.prop("multiline", true)

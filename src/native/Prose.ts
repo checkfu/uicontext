@@ -15,12 +15,10 @@ import { themed, themeOf, themeSource } from "./Theme.ts"
 
 const ProseMessage = UiSchema.TaggedEnum({ PressedLink: { url: Schema.String } })
 
-// the system's monospace where the app hasn't loaded one
-const MONO = "Menlo"
 const OPENS = /^(?:https?:|mailto:|tel:)/iu
 
 const styles = themed((t) => {
-	const mono = { ...t.type.code, fontFamily: t.type.code.fontFamily ?? MONO }
+	const mono = { ...t.type.code, fontFamily: t.type.code.fontFamily ?? t.monospace }
 	return {
 		root: { gap: t.space.lg },
 		body: { ...t.type.body, color: t.color.fg },
