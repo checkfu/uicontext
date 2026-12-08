@@ -38,6 +38,7 @@ import { Checks } from "../../src/native/Checks.ts"
 import { ToolCallGroup } from "../../src/native/ToolCallGroup.ts"
 import { ChangeSummary } from "../../src/native/ChangeSummary.ts"
 import { TurnFooter } from "../../src/native/TurnFooter.ts"
+import { ConversationViewport } from "../../src/native/ConversationViewport.ts"
 import { Terminal } from "../../src/native/Terminal.ts"
 import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
 import { AppShell } from "../../src/native/AppShell.ts"
@@ -1260,6 +1261,22 @@ export const demos: Readonly<Record<string, Demo>> = {
 			{ id: "2", cwd: "~/webhooks", command: "bun test send", output: [{ text: "\x1b[32m✓\x1b[0m delivers once\n\x1b[31m✗\x1b[0m retries three times\n" }, { text: "Expected 3 calls, got 1\n", error: true }], exitCode: 1 },
 			{ id: "3", cwd: "~/webhooks", command: "bun test send --watch", output: [{ text: "\x1b[1mwatching\x1b[0m src/webhooks\n" }], exitCode: null },
 		],
+	})),
+	"conversation-viewport": scene((h) => ConversationViewport(h, {
+		key: "chat",
+		props: { label: "Conversation with the agent", latest: "m4" },
+		slots: {
+			content: h.view.style(styles(themeOf(h)).body).children(
+				...[
+					"Retries should back off. Can you look at send.ts?",
+					"Retries fire at once today. I'll add a backoff that doubles from one second, capped at a minute.",
+					"Make the cap configurable.",
+					"Done: `retry.maxDelay` in the config, one minute by default. The tests cover the cap and the doubling.",
+					"Run the tests once more.",
+					"All 318 pass.",
+				].map((text, i) => Prose(h, { key: `m${i}`, props: { text, size: "reading" } })),
+			),
+		},
 	})),
 	"turn-footer": padded((h) => TurnFooter(h, {
 		key: "turn-3", elapsed: 134_000, at: "2026-12-07T09:41:00.000Z", timeZone: "UTC", model: "Large", tokens: 48_200, cost: 0.86,
