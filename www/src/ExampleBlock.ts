@@ -9,7 +9,6 @@ import { fileSource } from "./ExampleSource.ts"
 import { insetFreeClass } from "./PreviewAttrs.ts"
 import { TrackIndicator } from "./Motion.ts"
 import { hasPhone, WithNative } from "./Phone.ts"
-import { DataToggle } from "./Themes.ts"
 import { sx } from "../../src/Sx.ts"
 import { codeTab, example as frame, stage, waitAttrs } from "./stage.ts"
 import { stageMarker } from "./site.stylex.ts"
@@ -88,9 +87,6 @@ export const ExampleBlock = Html.component({
 							...sx(lineTabs.tab),
 						}).on("click", Message.ClickedTab({ tab: option })).children(tabLabels[option]),
 					),
-				),
-				h.div.attrs(sx(frame.tools)).children(
-					worst === undefined ? null : DataToggle(h, { current: data, options: Data.literals, choose: (data) => Message.ClickedData({ data }) }),
 				),
 			),
 			h.div.attrs({ id: panelId("preview"), role: "tabpanel", "aria-labelledby": tabId("preview"), "data-example-panel": "", hidden: tab === "preview" ? undefined : "", ...sx(frame.panel) }).children(
