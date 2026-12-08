@@ -308,10 +308,10 @@ describe("issue tracker on native", () => {
 				yield* play.fire(Locator.testId(`issue-row-${firstIssue.id}`), "press", press)
 				yield* play.expect(Locator.testId(`sla-${firstIssue.id}`)).toBeAbsent()
 				yield* play.fire(role("button", { name: "Add link" }), "press", press)
-				yield* play.fire(Locator.testId(`record-links-${firstIssue.id}-url`), "input", { value: "github.com/northwind/web/pull/501" })
+				yield* play.fire(Locator.testId(`record-links-${firstIssue.id}-url`), "input", { value: "code.example/northwind/web/pull/501" })
 				yield* play.fire(Locator.testId(`record-links-${firstIssue.id}-title`), "input", { value: "The fix" })
 				yield* play.fire(role("button", { name: "Attach" }), "press", press)
-				yield* play.expect(role("link", { name: "The fix, github.com" })).toExist()
+				yield* play.expect(role("link", { name: "The fix, code.example" })).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

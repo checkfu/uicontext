@@ -368,9 +368,9 @@ describe("agent studio template: inside an app", () => {
 			await dispose()
 			const empty = mountWith({}, Layer.succeed(WorkspacesFixture, "empty"))
 			const picker = await find<HTMLSelectElement>(empty, 'form[aria-label="New workspace"] select[aria-label="Model"]')
-			setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])
-			await until(() => [...picker.options].map((o) => o.textContent).join() === "Claude Sonnet 4.5", "the new workspace picker redraws")
-			expect(picker.value).toBe("openrouter/anthropic/claude-sonnet-4.5")
+			setModels([{ id: "relay/acme/quill-5", name: "Quill 5", price: { input: 3, output: 15 } }])
+			await until(() => [...picker.options].map((o) => o.textContent).join() === "Quill 5", "the new workspace picker redraws")
+			expect(picker.value).toBe("relay/acme/quill-5")
 		} finally {
 			setModels(sample)
 		}
@@ -398,7 +398,7 @@ describe("agent studio template: inside an app", () => {
 
 	it("runs on the backend the app provides, with the models it lists", async () => {
 		const sample = [...models]
-		setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])
+		setModels([{ id: "relay/acme/quill-5", name: "Quill 5", price: { input: 3, output: 15 } }])
 		try {
 			// the app's runner, provided at the root: here the sample with no repository, which the page doesn't ask for
 			const backend = Workspaces.sample.pipe(Layer.provide(Layer.succeed(WorkspacesFixture, "no-repos")))
@@ -407,8 +407,8 @@ describe("agent studio template: inside an app", () => {
 			await dispose()
 			const other = mountWith({}, Layer.empty)
 			const model = await find<HTMLSelectElement>(other, 'form[aria-label="New workspace"] select[aria-label="Model"]')
-			expect([...model.options].map((o) => o.textContent)).toEqual(["Claude Sonnet 4.5"])
-			expect(model.value).toBe("openrouter/anthropic/claude-sonnet-4.5")
+			expect([...model.options].map((o) => o.textContent)).toEqual(["Quill 5"])
+			expect(model.value).toBe("relay/acme/quill-5")
 		} finally {
 			setModels(sample)
 		}

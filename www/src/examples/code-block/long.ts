@@ -24,7 +24,7 @@ const source = [
 
 // a long workflow file: the first lines, and Show all for the rest
 export const DeployWorkflow = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(styles.wrap)).children(CodeBlock(h, { props: { code: source, language: "text", filename: ".github/workflows/deploy.yml", lineNumbers: true, fold: 12 } }))
+	h.div.attrs(sx(styles.wrap)).children(CodeBlock(h, { props: { code: source, language: "text", filename: "ci/deploy.yml", lineNumbers: true, fold: 12 } }))
 
 export const example = {
 	title: "A long file, folded",

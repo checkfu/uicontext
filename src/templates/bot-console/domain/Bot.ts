@@ -300,7 +300,7 @@ export const tools: ReadonlyArray<Tool> = [
 	{ id: "calendar", name: "Calendar", description: "Sees your day and holds time.", hints: /\b(?:calendar|meetings?)\b/iu },
 	{ id: "sheets", name: "Spreadsheets", description: "Reads and updates sheets.", hints: /\b(?:sheet|numbers|sales|revenue|inventory|stock|report)/iu },
 	{ id: "docs", name: "Docs", description: "Writes and edits documents.", hints: /\b(?:write|draft|doc|brief|summary|summari[sz]e|notes?)/iu },
-	{ id: "post", name: "Publish posts", description: "Posts to your social accounts.", asks: true, hints: /\b(?:post|social|instagram|caption|content|publish)/iu },
+	{ id: "post", name: "Publish posts", description: "Posts to your social accounts.", asks: true, hints: /\b(?:post|social|caption|content|publish)/iu },
 	{ id: "order", name: "Place orders", description: "Orders from suppliers.", asks: true, hints: /\b(?:order|reorder|supplier|buy|purchase)/iu },
 	{ id: "tickets", name: "Help desk", description: "Reads, tags and drafts replies to tickets.", hints: /\b(?:tickets?|support|customer|refund|complain)/iu },
 ]
@@ -321,7 +321,7 @@ export const connections: ReadonlyArray<Connection> = [
 	{ id: "mail", name: "Mail", description: "Read, sort and draft email. Sending waits for your OK.", account: "bea@northfield.example", category: "Communication", hints: /\b(?:e-?mail|inbox|mail)/iu },
 	{ id: "calendar", name: "Calendar", description: "Your day, and time to hold or move.", account: "bea@northfield.example", category: "Communication", hints: /\b(?:calendar|meetings?)\b/iu },
 	{ id: "helpdesk", name: "Help desk", description: "Customer tickets and replies.", account: "help.northfield.example", category: "Sales", hints: /\b(?:tickets?|support|customer|refund)/iu },
-	{ id: "social", name: "Social", description: "Your brand accounts. Publishing waits for your OK.", account: "@northfieldcoffee", category: "Marketing", hints: /\b(?:post|social|instagram|content|followers)/iu },
+	{ id: "social", name: "Social", description: "Your brand accounts. Publishing waits for your OK.", account: "@northfieldcoffee", category: "Marketing", hints: /\b(?:post|social|content|followers)/iu },
 	{ id: "chat", name: "Team chat", description: "Channels where bots post and listen.", account: "Northfield", category: "Communication", hints: /#[a-z]|\b(?:channels?|team chat)\b/iu },
 	{ id: "inventory", name: "Inventory", description: "Green and roasted stock, and the roast plan.", account: "Roastery sheet", category: "Operations", hints: /\b(?:inventory|stock|beans?|roast|green)/iu },
 ]
@@ -437,7 +437,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const roles: ReadonlyArray<readonly [RegExp, string, string]> = [
 	[/\b(?:brief|briefing|digest|summary of (?:the|my) day)\b/iu, "Briefing", "Brief"],
 	[/\b(?:research|competitors?|markets?|prices?|look into)\b/iu, "Research", "Scout"],
-	[/\b(?:post|social|instagram|content|caption)\b/iu, "Social and content", "Echo"],
+	[/\b(?:post|social|content|caption)\b/iu, "Social and content", "Echo"],
 	[/\b(?:inventory|stock|reorder|roast|shipping|shipments?|ops)\b/iu, "Ops", "Tally"],
 	[/\b(?:tickets?|support|customers?|refunds?)\b/iu, "Support triage", "Ivy"],
 	[/\b(?:e-?mail|inbox)\b/iu, "Inbox", "Sorter"],

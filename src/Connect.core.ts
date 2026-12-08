@@ -59,7 +59,7 @@ export const ConnectorCardProps = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** this card's id for agents, unique on the page; `connector:<id>` by default */
 	agentId: Schema.optional(Schema.String),
-	/** the service's name: "Google Drive" */
+	/** the service's name: "Shared drive" */
 	name: Schema.String,
 	/** what it lets an agent do, in a sentence */
 	description: Schema.optional(Schema.String),

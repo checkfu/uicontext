@@ -2577,7 +2577,7 @@ export const ar: Translation = {
 	"recordLinks.https": "https://",
 	"recordLinks.links": "الروابط",
 	"recordLinks.none": "لا توجد روابط بعد.",
-	"recordLinks.notAnAddress": "أدخل عنوان ويب، مثل github.com/acme/app/pull/12.",
+	"recordLinks.notAnAddress": "أدخل عنوان ويب، مثل code.example/acme/app/pull/12.",
 	"recordLinks.remove": "إزالة",
 	"recordLinks.removeTitle": "إزالة {title}",
 	"recordLinks.title": "العنوان",

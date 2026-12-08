@@ -106,7 +106,7 @@ const seats: ReadonlyArray<Seat> = [
 		},
 		state: "waiting",
 		job: {
-			topics: /\b(?:post|social|caption|content|instagram|followers|teaser|photo)/iu,
+			topics: /\b(?:post|social|caption|content|followers|teaser|photo)/iu,
 			url: "https://social.example/northfieldcoffee/drafts", page: { title: "Drafts · @northfieldcoffee", lines: ["Holiday blend teaser · Friday", "Behind the roaster · next week", "Café hours · Dec 22"], highlight: 0 },
 			doing: ["Looking through the photo folder", "Drafting the caption"],
 			answer: "Drafted it. Want it to go out as is?",

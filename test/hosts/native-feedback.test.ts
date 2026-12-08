@@ -117,7 +117,7 @@ parity<Accepts<ProseProps, Omit<WebProseOptions<never>, "views" | "plain" | "sty
 
 const citations = [
 	{ id: "c1", label: "1", title: "Q3 forecast", source: "Drive", snippet: "Revenue up 12%." },
-	{ id: "c2", label: "2", title: "Old pricing", source: "Notion", unavailable: true },
+	{ id: "c2", label: "2", title: "Old pricing", source: "Wiki", unavailable: true },
 ]
 
 const Message = UiSchema.TaggedEnum({ Removed: {}, Toggled: {} })
@@ -545,7 +545,7 @@ describe("citations and streaming text", () => {
 		s.expect(role("link", { name: /Old pricing/ })).toBeAbsent()
 		s.fire(role("link", { name: "Source 1: Q3 forecast (Drive). Revenue up 12%." }), "press", { x: 0, y: 0 })
 		s.expect(Locator.text("Removed 1, toggled 1")).toExist()
-		s.expect(Locator.text("Notion · No longer available")).toExist()
+		s.expect(Locator.text("Wiki · No longer available")).toExist()
 	})
 
 	it("Stream: thinking before words, Stop while it runs, and a failure said once with Retry", () => {

@@ -125,7 +125,7 @@ export const RecordLinks = /* @__PURE__ */ Html.component(RecordLinksLogic).make
 						label: t(h, "recordLinks.address"),
 						...(model.invalid ? { error: t(h, "recordLinks.notAnAddress") } : {}),
 					}, (attrs) =>
-						// text, not url: the browser would refuse "github.com/…", which we complete
+						// text, not url: the browser would refuse "code.example/…", which we complete
 						Input(h).attrs({ ...attrs, type: "text", inputmode: "url", spellcheck: "false", autocapitalize: "off", autocomplete: "off", placeholder: t(h, "recordLinks.https") })
 							.onMount(FocusOnMount())
 							.value(model.url)

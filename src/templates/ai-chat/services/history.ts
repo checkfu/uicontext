@@ -9,13 +9,13 @@ export interface WrittenTurn {
 
 export const history: Readonly<Record<string, ReadonlyArray<WrittenTurn>>> = {
 	standup: [{
-		prompt: "Rewrite these standup notes for the exec update:\n\n- api: rate limiter merged, rollout tmrw\n- mobile: login crash fixed, 2.4 in review w/ Apple\n- data: warehouse migration blocked on finance sign-off\n- hiring: 2 offers out",
-		answer: "**This week**\n\n- **Shipped:** the API rate limiter is merged and rolls out tomorrow.\n- **Fixed:** the mobile login crash. Version 2.4 is in App Store review.\n- **Hiring:** two offers are out.\n\n**Needs you:** the warehouse migration is waiting on finance's sign-off. A nudge from you would unblock it this week.",
+		prompt: "Rewrite these standup notes for the exec update:\n\n- api: rate limiter merged, rollout tmrw\n- mobile: login crash fixed, 2.4 in store review\n- data: warehouse migration blocked on finance sign-off\n- hiring: 2 offers out",
+		answer: "**This week**\n\n- **Shipped:** the API rate limiter is merged and rolls out tomorrow.\n- **Fixed:** the mobile login crash. Version 2.4 is in store review.\n- **Hiring:** two offers are out.\n\n**Needs you:** the warehouse migration is waiting on finance's sign-off. A nudge from you would unblock it this week.",
 		reasoning: "Execs want outcomes and the one thing that needs them. Lead with what shipped, end with the blocker as an ask.",
 	}],
 	"launch-plan": [{
 		prompt: "Plan a launch for our mobile app in six weeks.",
-		answer: "Here's a six-week plan, working back from launch day:\n\n- **Week 1:** Freeze the feature list and pick the launch date.\n- **Week 2:** Finish the build; start the App Store and Play listings.\n- **Week 3:** Beta with 50 customers; fix what they trip on.\n- **Week 4:** Submit for app review (it can take a week). Draft the announcement.\n- **Week 5:** Brief support and sales; line up the email and social posts.\n- **Week 6:** Launch on Tuesday, watch crash reports daily, and send the follow-up email on Friday.\n\nApp review is the step that slips. Submit in week 4 even if the listing copy isn't final; you can change it later.",
+		answer: "Here's a six-week plan, working back from launch day:\n\n- **Week 1:** Freeze the feature list and pick the launch date.\n- **Week 2:** Finish the build; start the app store listings.\n- **Week 3:** Beta with 50 customers; fix what they trip on.\n- **Week 4:** Submit for app review (it can take a week). Draft the announcement.\n- **Week 5:** Brief support and sales; line up the email and social posts.\n- **Week 6:** Launch on Tuesday, watch crash reports daily, and send the follow-up email on Friday.\n\nApp review is the step that slips. Submit in week 4 even if the listing copy isn't final; you can change it later.",
 		reasoning: "Six weeks, mobile: app review is the long pole, so plan backward from launch and submit early.",
 	}],
 	"pricing-page": [{

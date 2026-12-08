@@ -24,7 +24,7 @@ const payload = {
 				{ description: "Business plan × 12 seats", amount: 432000, period: { start: "2026-12-01", end: "2027-11-30" } },
 				{ description: "SSO add-on", amount: 48000, period: { start: "2026-12-01", end: "2027-11-30" } },
 			],
-			payment_method: { type: "card", card: { brand: "visa", last4: "4242", exp_month: 11, exp_year: 2026 } },
+			payment_method: { type: "card", card: { brand: "acme", last4: "4242", exp_month: 11, exp_year: 2026 } },
 			last_error: { code: "card_declined", decline_code: "expired_card", message: "Your card has expired." },
 		},
 	},

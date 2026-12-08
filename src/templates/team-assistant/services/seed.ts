@@ -58,7 +58,7 @@ export const seedMessages: Readonly<Record<string, ReadonlyArray<ChannelMessage>
 			id: "t3", actor: scout, onBehalfOf: me, at: "2026-11-30T09:43:00.000Z",
 			status: { status: "succeeded", label: "Triaged 14 issues", detail: "9 duplicates closed" },
 			reasoning: { seconds: 11, text: "Search issues opened after 18:00. Match titles and stack traces against open issues. Checkout bugs: payments, cart and invoice components." },
-			body: "Three new bugs touch checkout:\n\n- **PAY-412** Card declined when retrying payment\n- **PAY-415** VAT shown twice on EU invoices\n- **PAY-418** Apple Pay button missing on iPad\n\nI'd like to move them to Payments.",
+			body: "Three new bugs touch checkout:\n\n- **PAY-412** Card declined when retrying payment\n- **PAY-415** VAT shown twice on EU invoices\n- **PAY-418** Wallet pay button missing on tablets\n\nI'd like to move them to Payments.",
 			reactions: [{ emoji: "🎉", count: 2, mine: false, names: ["Kofi Boateng", "Sasha Ivanova"] }],
 		},
 		{ id: "t-approve", actor: scout, onBehalfOf: me, at: "2026-11-30T09:43:00.000Z", body: "" },

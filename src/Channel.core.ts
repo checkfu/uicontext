@@ -47,7 +47,7 @@ export const compactCount = (n: number) => (n < 1000 ? String(n) : compact.forma
 export const LinkPreview = /* @__PURE__ */ Schema.Struct({
 	url: Schema.String,
 	title: Schema.String,
-	/** the site's name: "Figma", "GitHub" */
+	/** the site's name: "Design board", "Code host" */
 	site: Schema.String,
 	description: Schema.optional(Schema.String),
 	/** a picture's URL */

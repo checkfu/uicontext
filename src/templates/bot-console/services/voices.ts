@@ -71,9 +71,9 @@ const reviews = (bot: Bot, title: string, instruction: string, n: (min: number, 
 		sections: [
 			{ heading: "What you asked", body: instruction },
 			{ heading: "In their words", body: [
-				`> “The holiday blend tastes like the first cold morning. Bought two bags.” — Google, Harbor, ★★★★★`,
+				`> “The holiday blend tastes like the first cold morning. Bought two bags.” — Maps review, Harbor, ★★★★★`,
 				`> “Mobile order was ready before I parked. Staff remembered my name.” — Yelp, Mill, ★★★★★`,
-				`> “Waited 15 minutes on Saturday for a cortado. Good coffee, slow line.” — Google, Main St, ★★★`,
+				`> “Waited 15 minutes on Saturday for a cortado. Good coffee, slow line.” — Maps review, Main St, ★★★`,
 			].join("\n\n") },
 			{ heading: "Themes", body: `**Praise**\n- Holiday blend, named in ${n(4, 6)} reviews\n- Friendly staff at Mill and Harbor\n- Fast mobile pickup\n\n**Complaints**\n- Saturday waits at Main Street (${n(3, 4)} reviews)\n- Oat milk ran out at Station once` },
 			{ heading: `Suggested post for ${channel}`, body: `> This week: ${count} reviews, ${number(avg, 1)} stars on average. The holiday blend is winning people over; Main Street's Saturday line is the one thing to fix. Thanks, everyone.` },

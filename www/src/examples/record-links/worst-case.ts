@@ -18,7 +18,7 @@ export const RecordLinksWorstCase = <M>(h: Html.H<M>) =>
 				id: "worst-many",
 				can: ["attach", "detach"],
 				links: [
-					{ id: "a", url: "https://github.com/acme/checkout/pull/311", title: longTitle },
+					{ id: "a", url: "https://code.example/acme/checkout/pull/311", title: longTitle },
 					{ id: "b", url: longUrl },
 					{ id: "c", url: "https://docs.example.com/ar/release", title: "ملاحظات الإصدار للربع الثالث" },
 					...Array.from({ length: 9 }, (_, i) => ({ id: `n${i}`, url: `https://dashboards.example.com/checkout/${i + 1}`, title: `Checkout dashboard ${i + 1}` })),
