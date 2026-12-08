@@ -14,6 +14,7 @@ import {
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, topmost,
 } from "./Scene.ts"
 import { stickyHeight } from "./Sketch.ts"
+import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
 import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
 import { dropGuide, guideAt, overRuler, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
 import { type Gap, type Guide, snapEdges, snapMove } from "./Snap.ts"
@@ -131,6 +132,8 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	/** keep this world point in the middle of the view: following someone's cursor */
 	follow: Schema.optional(Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number }))),
 	agentId: Schema.optional(Schema.String),
+	/** a bar over text being edited: family, size, bold, italic, underline, alignment, color; on unless `sketch` is set */
+	textBar: Schema.optional(Schema.Boolean),
 })
 export type CanvasViewportProps = typeof CanvasViewportProps.Type
 
@@ -181,6 +184,8 @@ export const CanvasViewportModel = /* @__PURE__ */ Schema.Struct({
 	/** the text or note being edited, and what it says so far */
 	editing: Schema.NullOr(Schema.String),
 	draft: Schema.String,
+	/** a press on the text bar: the blur it causes keeps the text open */
+	holdDraft: Schema.Boolean,
 	/** the last `reveal` acted on, and one waiting for the first measure */
 	revealed: Schema.NullOr(Schema.String),
 	pendingReveal: Schema.NullOr(Schema.String),
@@ -209,6 +214,8 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedDraft: { text: Schema.String },
 	FinishedDraft: {},
 	PressedDraftKey: { key: Schema.String, mod: Schema.Boolean },
+	PressedTextBar: {},
+	PickedTextFormat: { action: TextFormatAction },
 	ClickedZoomOut: {},
 	ClickedZoomIn: {},
 	PickedZoom: { value: Schema.String },
@@ -383,7 +390,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 	const finishDraft = (): Result => {
 		if (m.editing === null) return none
 		const shape = index.byId.get(m.editing)
-		const next = { ...m, editing: null, draft: "" }
+		const next = { ...m, editing: null, draft: "", holdDraft: false }
 		if (shape === undefined) return { model: next, events: [] }
 		const text = m.draft
 		if (text.trim() === "" && shape.kind === "text") return { model: next, events: [change([{ _tag: "Remove", ids: [shape.id] }]), select([])] }
@@ -465,7 +472,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			return { model: { ...m, hover: null, pointer: null }, events: props.reportPointer === true ? [CanvasViewportEvents.LeftPointer()] : [] }
 		case "PressedPointer": {
 			const p = world(message.x, message.y)
-			const base: CanvasViewportModel = { ...m, pointer: p }
+			const base: CanvasViewportModel = { ...m, pointer: p, holdDraft: false }
 			// pressing elsewhere finishes the text being edited first
 			const finished = m.editing !== null && message.target !== m.editing ? finishDraft() : null
 			const pre = finished === null ? base : { ...base, editing: null, draft: "" }
@@ -881,9 +888,21 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		case "UpdatedDraft":
 			return { model: { ...m, draft: message.text }, events: [] }
 		case "FinishedDraft":
-			return finishDraft()
-		case "PressedDraftKey":
-			return message.key === "Escape" || (message.key === "Enter" && message.mod) ? finishDraft() : none
+			return m.holdDraft ? none : finishDraft()
+		case "PressedDraftKey": {
+			if (message.key === "Escape" || (message.key === "Enter" && message.mod)) return finishDraft()
+			const action = !message.mod ? undefined : ({ b: { _tag: "Bold" }, i: { _tag: "Italic" }, u: { _tag: "Underline" } } as const)[message.key.toLowerCase()]
+			return action === undefined ? none : reduce(props, m, CanvasViewportMessage.PickedTextFormat({ action }))
+		}
+		case "PressedTextBar":
+			return m.editing === null ? none : { model: { ...m, holdDraft: true }, events: [] }
+		case "PickedTextFormat": {
+			const shape = m.editing === null ? undefined : index.byId.get(m.editing)
+			const next = { ...m, holdDraft: false }
+			const p = shape === undefined || !edit ? null : textFormatPatch(shape, message.action)
+			// steps of the size in a row are one undo step
+			return { model: next, events: p === null ? [] : [change([patch([{ id: shape!.id, patch: p }])], message.action._tag === "Size" ? `text-size-${shape!.id}` : undefined)] }
+		}
 		case "ClickedZoomIn":
 			return moved(zoomCenter(stepZoom(m.camera.zoom, 1)))
 		case "ClickedZoomOut":
@@ -957,14 +976,14 @@ const CanvasViewportDefinition = /* @__PURE__ */ Component.define({
 	events: CanvasViewportEvents,
 	// the browser's styles come from the cascade; native reads the theme its provider shares
 	reads: { locale: localeSource, theme: themeSource },
-	restore: (model) => ({ ...model, gesture: idle, hover: null, pointer: null, space: false, alt: false, editing: null, draft: "", trail: [], nonce: makeRequestNonce(), counter: 0, size: { w: 0, h: 0 }, pendingReveal: null }),
+	restore: (model) => ({ ...model, gesture: idle, hover: null, pointer: null, space: false, alt: false, editing: null, draft: "", holdDraft: false, trail: [], nonce: makeRequestNonce(), counter: 0, size: { w: 0, h: 0 }, pendingReveal: null }),
 })
 
 /** The canvas's logic: hosts finish it with their drawing and input (`Html.component`, `Native.component`). */
 export const CanvasViewportLogic = /* @__PURE__ */ CanvasViewportDefinition.logic({
 	init: () => ({
 		camera: initialCamera, size: { w: 0, h: 0 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
-		editing: null, draft: "", revealed: null, pendingReveal: null, trail: [], nonce: makeRequestNonce(), counter: 0,
+		editing: null, draft: "", holdDraft: false, revealed: null, pendingReveal: null, trail: [], nonce: makeRequestNonce(), counter: 0,
 	}),
 	subscriptions: ($) => [
 		$.props.reveal !== undefined && $.props.reveal !== null && Subscription.make("CanvasViewport.reveal", $.props.reveal, () => Stream.make(CanvasViewportMessage.ChangedReveal({ reveal: $.props.reveal! }))),
@@ -976,3 +995,7 @@ export const CanvasViewportLogic = /* @__PURE__ */ CanvasViewportDefinition.logi
 		return $.set(result.model).emit(...result.events)
 	},
 })
+
+/** The text bar shows over text being edited: on a design canvas unless turned off, on a board when asked for. */
+export const showsTextBar = (props: CanvasViewportProps, shape: Shape | undefined): shape is Shape =>
+	shape !== undefined && shape.kind === "text" && canEdit(props) && (props.textBar ?? props.sketch === undefined)
