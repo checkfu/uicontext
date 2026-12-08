@@ -7,6 +7,7 @@ import { conditionsHold, conditionsOf, type MapperConditions, ruleGroups, ruleHo
 import { RunStep, RunSummary } from "../../../domain/Run.ts"
 import { RunPolicy } from "../../../domain/RunPolicy.ts"
 import { ConversationMessage } from "../../../Conversation.core.ts"
+import { ReplayField } from "../../../ReplayInput.core.ts"
 import { appOf, type Connection, eventOf, operatorLabel } from "./Apps.ts"
 
 // The workflow builder's nouns. A workflow is a trigger and the steps after it; a paths step
@@ -186,7 +187,8 @@ export const WorkflowTemplate = /* @__PURE__ */ Schema.Struct({
 export type WorkflowTemplate = typeof WorkflowTemplate.Type
 
 /** One run with its steps, for the run's detail. */
-export const RunRecord = /* @__PURE__ */ Schema.Struct({ run: RunSummary, steps: Schema.Array(RunStep) })
+/** A run, its steps, and what its trigger received, field by field, to replay with changes. */
+export const RunRecord = /* @__PURE__ */ Schema.Struct({ run: RunSummary, steps: Schema.Array(RunStep), input: Schema.Array(ReplayField) })
 export type RunRecord = typeof RunRecord.Type
 
 /** The assistant beside a workflow: what was said, and the changes it proposes to the steps. */
@@ -326,6 +328,12 @@ export const earlierSteps = (steps: ReadonlyArray<Step>, id: string): ReadonlyAr
 	}
 	return undefined
 }
+
+/** A trigger's output as fields to edit: its catalog outputs, labelled, with these values. */
+export const triggerFields = (trigger: Step | undefined, values: Readonly<Record<string, string>>): ReadonlyArray<ReplayField> =>
+	(eventOf(trigger?.app ?? "", trigger?.event ?? "")?.outputs ?? [])
+		.filter((o) => values[o.path] !== undefined)
+		.map((o) => ({ path: o.path, label: o.label, value: values[o.path]!, type: o.type }))
 
 /** What a step returns, by path: its last test's output, or the trigger's chosen sample, or the catalog's samples. */
 export const outputOf = (step: Step): Readonly<Record<string, string>> => {

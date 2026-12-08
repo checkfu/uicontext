@@ -1205,6 +1205,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/repeatingFields.ts"
         },
         {
+          "path": "src/locale/en/replayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/replayInput.ts"
+        },
+        {
           "path": "src/locale/en/requestBuilder.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/requestBuilder.ts"
@@ -2473,6 +2478,11 @@
           "path": "src/locale/en/repeatingFields.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/repeatingFields.ts"
+        },
+        {
+          "path": "src/locale/en/replayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/replayInput.ts"
         },
         {
           "path": "src/locale/en/requestBuilder.ts",
@@ -3750,6 +3760,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/repeatingFields.ts"
         },
         {
+          "path": "src/locale/en/replayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/replayInput.ts"
+        },
+        {
           "path": "src/locale/en/requestBuilder.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/requestBuilder.ts"
@@ -5023,6 +5038,11 @@
           "path": "src/locale/en/repeatingFields.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/repeatingFields.ts"
+        },
+        {
+          "path": "src/locale/en/replayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/replayInput.ts"
         },
         {
           "path": "src/locale/en/requestBuilder.ts",
@@ -6303,6 +6323,11 @@
           "path": "src/locale/en/repeatingFields.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/repeatingFields.ts"
+        },
+        {
+          "path": "src/locale/en/replayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/replayInput.ts"
         },
         {
           "path": "src/locale/en/requestBuilder.ts",
@@ -33985,6 +34010,102 @@
       ]
     },
     {
+      "name": "replay-input",
+      "type": "registry:item",
+      "title": "Replay Input",
+      "description": "Replay a run with its trigger's data changed: each field as it arrived, editable, then Replay.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/ReplayInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReplayInput.core.ts"
+        },
+        {
+          "path": "src/ReplayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReplayInput.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/replayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/replayInput.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "run-policy",
       "type": "registry:item",
       "title": "Run Policy",
@@ -39445,6 +39566,16 @@
           "target": "~/src/ui/uicontext/components/RecurrenceEditor.ts"
         },
         {
+          "path": "src/ReplayInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReplayInput.core.ts"
+        },
+        {
+          "path": "src/ReplayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReplayInput.ts"
+        },
+        {
           "path": "src/RequestBuilder.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestBuilder.ts"
@@ -41543,6 +41674,11 @@
           "path": "src/locale/en/repeatingFields.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/repeatingFields.ts"
+        },
+        {
+          "path": "src/locale/en/replayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/replayInput.ts"
         },
         {
           "path": "src/locale/en/requestBuilder.ts",
@@ -48721,6 +48857,129 @@
           "path": "src/native/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "replay-input-core",
+      "type": "registry:item",
+      "title": "Replay Input core",
+      "description": "The replay input's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ReplayInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReplayInput.core.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "replay-input-native",
+      "type": "registry:item",
+      "title": "Replay Input for Effect UI Native",
+      "description": "The replay input for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ReplayInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReplayInput.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/replayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/replayInput.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/ReplayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ReplayInput.ts"
         },
         {
           "path": "src/native/TextField.ts",
@@ -62991,6 +63250,7 @@
         "checkfu/uicontext/popover",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",
+        "checkfu/uicontext/replay-input",
         "checkfu/uicontext/run-history",
         "checkfu/uicontext/run-policy",
         "checkfu/uicontext/segmented-control",
@@ -63026,6 +63286,11 @@
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/ReplayInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReplayInput.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -63106,6 +63371,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
           "path": "src/templates/automation-builder/App.ts",
@@ -63266,6 +63536,11 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/themes.stylex.ts",
@@ -70174,6 +70449,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/ReplayInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReplayInput.core.ts"
+        },
+        {
           "path": "src/RunPolicy.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
@@ -70309,6 +70589,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
+          "path": "src/locale/en/replayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/replayInput.ts"
+        },
+        {
           "path": "src/locale/en/runPolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
@@ -70397,6 +70682,11 @@
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
+        },
+        {
+          "path": "src/native/ReplayInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ReplayInput.ts"
         },
         {
           "path": "src/native/RunPolicy.ts",

@@ -103,6 +103,7 @@ import { hostFrameLabels } from "./en/hostFrame.ts"
 import { inlineAiLabels } from "./en/inlineAi.ts"
 import { inlineDatabaseLabels } from "./en/inlineDatabase.ts"
 import { recordChartLabels } from "./en/recordChart.ts"
+import { replayInputLabels } from "./en/replayInput.ts"
 import { runPolicyLabels } from "./en/runPolicy.ts"
 import { inlineEditLabels } from "./en/inlineEdit.ts"
 import { inspectPanelLabels } from "./en/inspectPanel.ts"
@@ -351,6 +352,7 @@ export const en = {
 	...inlineDatabaseLabels,
 	...recordChartLabels,
 	...runPolicyLabels,
+	...replayInputLabels,
 	...inlineEditLabels,
 	...inspectPanelLabels,
 	...inspectorLabels,

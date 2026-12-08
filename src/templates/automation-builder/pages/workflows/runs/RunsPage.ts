@@ -27,7 +27,8 @@ import { Callout } from "../../../../../Callout.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../../domain/RunPolicy.ts"
 import { Popover, PopoverTrigger } from "../../../../../Popover.ts"
 import { RunPolicy } from "../../../../../RunPolicy.ts"
-import { SetRunPolicy, SetWorkflowOn } from "../../../writes.ts"
+import { ReplayWithChanges, SetRunPolicy, SetWorkflowOn } from "../../../writes.ts"
+import { ReplayInput } from "../../../../../ReplayInput.ts"
 import { only } from "../../../../../Emit.ts"
 import { localeSource } from "../../../../../Locale.ts"
 
@@ -41,6 +42,7 @@ export const RunsPageMessage = UiSchema.TaggedEnum({
 	OpenedRun: { id: Schema.String },
 	RequestedReplay: { ids: Schema.Array(Schema.String), from: Schema.Literals(["failed", "start"]) },
 	RequestedReplayFromStep: { run: Schema.String, step: Schema.String },
+	RequestedReplayWith: { run: Schema.String, values: Schema.Record(Schema.String, Schema.String) },
 	RequestedFix: { run: Schema.String, step: Schema.String },
 	RequestedDeleteRuns: { ids: Schema.Array(Schema.String) },
 	ClickedTestWorkflow: {},
@@ -122,6 +124,7 @@ const styles = stylex.create({
 		borderInlineStartWidth: { default: 1, [stacked]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 		borderBlockStartWidth: { default: 0, [stacked]: 1 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	none: { margin: 0, color: color.muted, fontSize: font.sm },
+	replayWith: { paddingBlockStart: space.md, borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	loading: { padding: space.xl },
 	label: { display: { default: "inline", "@container (max-width: 639px)": "none" } },
 })
@@ -143,6 +146,7 @@ const RunsPageAgent = Agent.contract({
 		OpenedRun: { description: "Open a run by its id to see its steps" },
 		RequestedReplay: { description: "Run these again with the current steps, from the failed step or from the start" },
 		RequestedReplayFromStep: { description: "Run a run again from one of its steps, by run and step id" },
+		RequestedReplayWith: { description: "Run a run again from the start with its trigger's data changed: every field's value, by output path" },
 		RequestedFix: { description: "Open the fix for a failed step: reconnect its account, or open it in the editor" },
 		ClickedTestWorkflow: { description: "Run the workflow as a test" },
 		ToggledAlerts: { description: "Email the builder when a run fails, or stop" },
@@ -176,6 +180,10 @@ export const RunsPageNoDeps = Html.component({
 		RequestedReplay: ($, { ids, from }) => $.evolve({ busy: true }).run(ReplayRuns.make({ id: $.props.id, runs: ids, from, at: $.props.now }).pipe(Command.afterRefetch("3 seconds"))),
 		RequestedReplayFromStep: ($, { run, step }) =>
 			$.evolve({ busy: true }).run(ReplayFromStep.make({ id: $.props.id, run, step, at: $.props.now }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedReplayWith: ($, { run, values }) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(ReplayWithChanges.make({ id: $.props.id, run, values, at: $.props.now }).pipe(
+			Command.match({ onSuccess: (replayed) => RunsPageMessage.SucceededReplayRuns({ run: replayed.id }), onFailure: () => RunsPageMessage.SucceededReplayRuns({ run: null }) }),
+			Command.afterRefetch("3 seconds"),
+		))),
 		RequestedFix: ($, { run, step }) => {
 			// an expired account is fixed here; anything else is fixed in the step's setup
 			const record = AsyncResult.isSuccess($.queries.run) ? $.queries.run.value : null
@@ -278,11 +286,18 @@ export const RunsPageNoDeps = Html.component({
 							loading: () => (runs.length === 0 ? none() : SkeletonList(h, { label: "Loading run", shape: "text", count: 5 })),
 							copy: { Unreachable: "Couldn’t load this run." },
 							retry,
-							ready: (record) => record === null ? none() : RunDetail(h, { key: record.run.id, props: { run: record.run, steps: record.steps, timeZone }, onEmit: only({
-								RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
-								RequestedReplayFromStep: ({ id, step }) => RunsPageMessage.RequestedReplayFromStep({ run: id, step }),
-								RequestedFix: ({ id, step }) => RunsPageMessage.RequestedFix({ run: id, step }),
-							}) }),
+							ready: (record) => record === null ? none() : [
+								RunDetail(h, { key: record.run.id, props: { run: record.run, steps: record.steps, timeZone }, onEmit: only({
+									RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
+									RequestedReplayFromStep: ({ id, step }) => RunsPageMessage.RequestedReplayFromStep({ run: id, step }),
+									RequestedFix: ({ id, step }) => RunsPageMessage.RequestedFix({ run: id, step }),
+								}) }),
+								record.input.length > 0 && h.div.key(`with-${record.run.id}`).attrs(sx(styles.replayWith)).children(ReplayInput(h, {
+									key: `replay-${record.run.id}`,
+									props: { label: `Replay ${record.run.title} with changes`, fields: record.input, busy },
+									onEmit: only({ RequestedReplay: ({ values }) => RunsPageMessage.RequestedReplayWith({ run: record.run.id, values }) }),
+								})),
+							],
 						})),
 					),
 				],
@@ -292,6 +307,6 @@ export const RunsPageNoDeps = Html.component({
 })
 
 export const RunsPage = RunsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetWorkflow.layer, ListRuns.layer, GetRun.layer, ReplayRuns.layer, ReplayFromStep.layer, Reconnect.layer, SetAlerts.layer, SetRunPolicy.layer, SetWorkflowOn.layer, RunWorkflowTest.layer, DeleteRuns.layer)
+	Layer.mergeAll(GetWorkflow.layer, ListRuns.layer, GetRun.layer, ReplayRuns.layer, ReplayFromStep.layer, Reconnect.layer, SetAlerts.layer, SetRunPolicy.layer, SetWorkflowOn.layer, ReplayWithChanges.layer, RunWorkflowTest.layer, DeleteRuns.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))

@@ -7,7 +7,7 @@ import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, editSequence, editStep, emptyStep, flatten, type Folder, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
-	handlerOf, numbering, outputOf, problemOf, problemsOf, publishProblemsOf, resolve, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
+	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
 } from "../domain/Workflow.ts"
 import {
@@ -81,6 +81,8 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly run: (id: string, run: string) => Effect.Effect<RunRecord | null, Unreachable>
 	/** runs these again with the current steps: from the failed step, or from the start */
 	readonly replay: (id: string, runs: ReadonlyArray<string>, from: "failed" | "start", at: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound>
+	/** runs one again from the start with its trigger's data changed: these values, by output path */
+	readonly replayWith: (id: string, run: string, values: Readonly<Record<string, string>>, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
 	/** runs one again from a step, reusing what the steps before it returned */
 	readonly replayFromStep: (id: string, run: string, step: string, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
 	readonly deleteRuns: (id: string, runs: ReadonlyArray<string>) => Effect.Effect<void>
@@ -98,6 +100,8 @@ export class Workflows extends Context.Service<Workflows, {
 		const settings = yield* Ref.make(seedSettings)
 		const runs =yield* Ref.make<Readonly<Record<string, ReadonlyArray<RunSummary>>>>({})
 		const runSteps = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RunStep>>>>({})
+		// what each run's trigger received, by output path
+		const runInputs = yield* Ref.make<Readonly<Record<string, Readonly<Record<string, string>>>>>({})
 		const talk = yield* Ref.make<Readonly<Record<string, AssistantState>>>(Object.fromEntries(seedWorkflows.map(({ id }) => [id, {
 			messages: seedConversations[id] ?? [], changes: (seedProposals[id] ?? []).map(({ change }) => change),
 		}])))
@@ -122,11 +126,15 @@ export class Workflows extends Context.Service<Workflows, {
 		 * follow the first path whose rules hold (the last is the fallback), and a step that isn't set up
 		 * fails, with what would fix it. `reuseBefore` marks the steps before it as reused.
 		 */
-		const execute = (workflow: Workflow, at: string, trigger: string, options: { readonly test: boolean; readonly reuseBefore?: string; readonly fail?: SeedFailure | undefined; readonly seeded?: boolean }) => Effect.gen(function* () {
+		const execute = (workflow: Workflow, at: string, trigger: string, options: { readonly test: boolean; readonly reuseBefore?: string; readonly fail?: SeedFailure | undefined; readonly seeded?: boolean; readonly input?: Readonly<Record<string, string>> }) => Effect.gen(function* () {
 			const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
 			const id = `run-${workflow.id}-${n}`
 			const accounts = yield* Ref.get(connections)
-			const all = workflow.steps
+			const first = workflow.steps[0]
+			// data the trigger received in place of its sample: a replay with changes, or a held event
+			const all = options.input === undefined || first === undefined ? workflow.steps : editStep(workflow.steps, first.id, (s) => ({
+				...s, sample: null, test: { status: "succeeded", at, output: { ...outputOf(s), ...options.input }, input: {}, stale: false },
+			}))
 			const numbers = numbering(all)
 			const order = flatten(all).map((s) => s.id)
 			const reuseAt = options.reuseBefore === undefined ? -1 : order.indexOf(options.reuseBefore)
@@ -230,6 +238,7 @@ export class Workflows extends Context.Service<Workflows, {
 			}
 			yield* Ref.update(runs, (r) => ({ ...r, [workflow.id]: [run, ...(r[workflow.id] ?? [])] }))
 			yield* Ref.update(runSteps, (r) => ({ ...r, [id]: out }))
+			yield* Ref.update(runInputs, (r) => ({ ...r, [id]: first === undefined ? {} : outputOf(all[0]!) }))
 			// the policy turns a live workflow off after too many failed runs in a row; tests don't count
 			if (!options.test && options.seeded !== true && workflow.status === "on") {
 				const statuses = ((yield* Ref.get(runs))[workflow.id] ?? []).filter((r) => r.test !== true).map((r) => r.status)
@@ -425,7 +434,9 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			run: (id, run) => read(Effect.gen(function* () {
 				const found = ((yield* Ref.get(runs))[id] ?? []).find((r) => r.id === run)
-				return found === undefined ? null : { run: found, steps: (yield* Ref.get(runSteps))[run] ?? [] }
+				if (found === undefined) return null
+				const workflow = (yield* Ref.get(workflows)).find((w) => w.id === id)
+				return { run: found, steps: (yield* Ref.get(runSteps))[run] ?? [], input: triggerFields(workflow?.steps[0], (yield* Ref.get(runInputs))[run] ?? {}) }
 			})),
 			replay: (id, ids, from, at) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)
@@ -439,6 +450,13 @@ export class Workflows extends Context.Service<Workflows, {
 					})
 				})
 				yield* Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).map((r) => (ids.includes(r.id) ? { ...r, replayCount: (r.replayCount ?? 0) + 1 } : r)) }))
+				return replayed
+			})),
+			replayWith: (id, runId, values, at) => roundTrip(Effect.gen(function* () {
+				const workflow = yield* find(id)
+				const original = ((yield* Ref.get(runs))[id] ?? []).find((r) => r.id === runId)
+				const replayed = yield* execute(workflow, at, "Replay with changes", { test: original?.test === true, input: values })
+				yield* Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).map((r) => (r.id === runId ? { ...r, replayCount: (r.replayCount ?? 0) + 1 } : r)) }))
 				return replayed
 			})),
 			replayFromStep: (id, runId, step, at) => roundTrip(Effect.gen(function* () {

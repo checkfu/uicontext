@@ -14,15 +14,19 @@ import { GetRun } from "../../queries/GetRun.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { runRoute, WorkflowRoute } from "../../routes.ts"
 import { ReplayRun } from "../commands.ts"
+import { ReplayWithChanges } from "../../writes.ts"
+import { ReplayInput } from "../../../../native/ReplayInput.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { RunBadge, runMeta, runTone, runWords, styles as shared } from "../parts.ts"
 
 // One run on a phone: how it went, then each step in order with what it was given and returned,
-// and why a step failed. A failed run replays from the step that failed.
+// and why a step failed. A failed run replays from the step that failed; any run replays with its
+// trigger's data changed.
 
 const RunMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PressedReplay: {},
+	ReplayedWith: { values: Schema.Record(Schema.String, Schema.String) },
 	Replayed: { run: Schema.String },
 	FailedReplay: {},
 })
@@ -55,6 +59,11 @@ export const RunScreen = Native.component({
 				onSuccess: (runs) => runs[0] === undefined ? RunMessage.FailedReplay() : RunMessage.Replayed({ run: runs[0].id }),
 				onFailure: () => RunMessage.FailedReplay(),
 			}))),
+		ReplayedWith: ($, { values }) =>
+			$.model.busy ? $.model : $.evolve({ busy: true }).run(ReplayWithChanges.make({ id: $.props.id, run: $.props.run, values, at: $.props.now }).pipe(Command.match({
+				onSuccess: (run) => RunMessage.Replayed({ run: run.id }),
+				onFailure: () => RunMessage.FailedReplay(),
+			}))),
 		// the replay opens in place of this run, so Back still leads to the list
 		Replayed: ($, { run }) => $.evolve({ busy: false }).run(Router.replace(WorkflowRoute, runRoute($.props.id, run)).pipe(Command.asNoop)),
 		FailedReplay: ($) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `replay-failed:${$.props.run}`, title: "Couldn't replay this run", variant: "danger" })),
@@ -67,7 +76,7 @@ export const RunScreen = Native.component({
 		if (result.value === null) {
 			return h.view.style(s.screen).children(EmptyState(h, { title: "This run is gone", hint: "It may have been deleted." }))
 		}
-		const { run, steps } = result.value
+		const { run, steps, input } = result.value
 		const workflow = AsyncResult.isSuccess(h.queries.workflow) ? h.queries.workflow.value.title : run.title
 		const replayable = (run.status === "failed" || run.status === "refused") && run.can.includes("replay")
 		const block = (label: string, text: string | undefined) =>
@@ -92,6 +101,11 @@ export const RunScreen = Native.component({
 				run.reason === undefined ? null : h.text.style(s.reason).prop("accessibilityLiveRegion", "polite").children(run.reason),
 				replayable ? h.view.style(s.actions).children(Button(h, { label: "Replay", tone: "accent", busy: model.busy, busyLabel: "Replaying…", onPress: RunMessage.PressedReplay(), testID: "replay" })) : null,
 			),
+			input.length > 0 && h.view.style(s.head).children(ReplayInput(h, {
+				key: `replay-${run.id}`,
+				props: { label: `Replay ${run.title} with changes`, fields: input, busy: model.busy },
+				onEmit: { RequestedReplay: ({ values }) => RunMessage.ReplayedWith({ values }) },
+			})),
 			h.text.style(s.section).prop("role", "heading").children("Steps"),
 			steps.length === 0 ? h.text.style({ ...s.note, paddingHorizontal: 20 }).children("No steps ran.") : h.view.children(...steps.map(step)),
 		)

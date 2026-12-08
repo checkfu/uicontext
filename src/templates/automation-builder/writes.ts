@@ -1,6 +1,7 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { NeverPublished, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
+import { NeverPublished, RunsTag, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
+import { RunSummary } from "../../domain/Run.ts"
 import { Workflows } from "./services/Workflows.ts"
 import { RunPolicy } from "../../domain/RunPolicy.ts"
 
@@ -25,4 +26,14 @@ export class SetRunPolicy extends Command.Service<SetRunPolicy>()("automation-bu
 	invalidates: () => [WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, policy }) => workflows.update(id, { policy })))
+}
+
+/** Runs one again from the start with its trigger's data changed; the new run. */
+export class ReplayWithChanges extends Command.Service<ReplayWithChanges>()("automation-builder/ReplayWithChanges", {
+	args: { id: Schema.String, run: Schema.String, values: Schema.Record(Schema.String, Schema.String), at: Schema.String },
+	success: RunSummary,
+	error: WorkflowNotFound,
+	invalidates: () => [RunsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, run, values, at }) => workflows.replayWith(id, run, values, at)))
 }
