@@ -60,8 +60,10 @@ jobs:
         run: bun scripts/device-captures/build.ts --platform ios --work "$RUNNER_TEMP/app" --out "$RUNNER_TEMP/build"
       - name: Capture
         run: bun scripts/device-captures/shoot.ts --platform ios --build "$RUNNER_TEMP/build" --out "$RUNNER_TEMP/captures"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          if-no-files-found: ignore
           name: captures-ios
           path: ${{ runner.temp }}/captures
           retention-days: 7
@@ -98,8 +100,10 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bun scripts/device-captures/shoot.ts --platform android --build "$RUNNER_TEMP/build" --out "$RUNNER_TEMP/captures"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          if-no-files-found: ignore
           name: captures-android
           path: ${{ runner.temp }}/captures
           retention-days: 7
@@ -107,7 +111,8 @@ jobs:
   publish:
     name: Publish
     needs: [changes, ios, android]
-    if: always() && needs.changes.outputs.run == 'true' && (needs.ios.result == 'success' || needs.android.result == 'success')
+    # what was captured publishes, even when a template or a platform failed
+    if: always() && needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -128,7 +133,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE: ${{ needs.changes.outputs.source }}
+          # only a run with every capture marks the source done, so a weekly run tries again
+          COMPLETE: ${{ needs.ios.result == 'success' && needs.android.result == 'success' }}
         run: |
           gh release view device-captures --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create device-captures --repo "$GITHUB_REPOSITORY" --title "Device captures" --notes "Screens from an iOS simulator and an Android emulator, for the site's Real device view. Replaced by each run." --latest=false
-          echo "$SOURCE" > source.txt
-          gh release upload device-captures --repo "$GITHUB_REPOSITORY" --clobber shots/*.webp source.txt
+          gh release upload device-captures --repo "$GITHUB_REPOSITORY" --clobber shots/*.webp
+          if [ "$COMPLETE" = "true" ]; then echo "$SOURCE" > source.txt && gh release upload device-captures --repo "$GITHUB_REPOSITORY" --clobber source.txt; fi

@@ -60,7 +60,7 @@ const android = {
 		console.log(adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", `${scheme}://${template}`, "-p", bundleId).toString().trim())
 	},
 	shoot: async (file: string) => {
-		// a capture of the home screen is worse than none: stop with what the app logged
+		// a capture of the home screen is worse than none: skip it with what the app logged
 		const front = adb("shell", "dumpsys", "activity", "activities").toString().split("\n").find((line) => line.includes("mResumedActivity") || line.includes("topResumedActivity")) ?? ""
 		if (!front.includes(bundleId)) {
 			console.error(adb("logcat", "-d", "-s", "AndroidRuntime:E", "ReactNativeJS:V", "ReactNative:V", "ActivityTaskManager:I", "SoLoader:V").toString().split("\n").slice(-150).join("\n"))
@@ -70,15 +70,24 @@ const android = {
 	},
 }
 
+// a template that doesn't open is reported and skipped, so the others still publish; the job fails
+// at the end, naming it
+const failed: Array<string> = []
 const device = platform === "ios" ? ios : android
 device.setUp()
 for (const look of ["light", "dark"] as const) {
 	device.look(look)
 	await wait(1500)
 	for (const template of templates) {
-		device.open(template)
-		await wait(settle)
-		await device.shoot(join(out, `${template}-${platform}-${look}.png`))
-		console.log(`Captured ${template} on ${platform} in ${look}`)
+		try {
+			device.open(template)
+			await wait(settle)
+			await device.shoot(join(out, `${template}-${platform}-${look}.png`))
+			console.log(`Captured ${template} on ${platform} in ${look}`)
+		} catch (error) {
+			console.error(`::error::${template} on ${platform} in ${look}: ${error instanceof Error ? error.message : String(error)}`)
+			failed.push(`${template} (${look})`)
+		}
 	}
 }
+assert(failed.length === 0, `Didn't open on ${platform}: ${failed.join(", ")}`)
