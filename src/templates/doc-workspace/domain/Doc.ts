@@ -133,6 +133,11 @@ export const Collection = /* @__PURE__ */ Schema.Struct({
 	view: Schema.String,
 	/** its views, each with its own filter, sort and fields, once someone changed one; the schema's until then */
 	views: Schema.optional(Schema.Array(SavedView)),
+	/**
+	 * a linked view: the database whose records it shows, through views of its own. Its records and
+	 * fields are that database's, and a new or changed record lands there.
+	 */
+	source: Schema.optional(Schema.Struct({ id: Schema.String, title: Schema.String })),
 })
 export type Collection = typeof Collection.Type
 
@@ -214,6 +219,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	recent: Schema.Array(Schema.String),
 	/** closed teamspaces the person asked to join */
 	asked: Schema.Array(Schema.String),
+	/** the databases a page can show a linked view of */
+	databases: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String })),
 })
 export type Workspace = typeof Workspace.Type
 

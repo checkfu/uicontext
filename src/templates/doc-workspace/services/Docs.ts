@@ -30,6 +30,8 @@ import {
 	type PublicPage,
 	publishedRoot,
 	schemaOf,
+	viewsOf,
+	shownView,
 	type Sharing,
 	type Teamspace,
 	type TeamspaceAccess,
@@ -102,8 +104,11 @@ export class Docs extends Context.Service<Docs, {
 	readonly trashPage: (id: string) => Effect.Effect<string | null, PageNotFound>
 	readonly restorePage: (id: string) => Effect.Effect<string, PageNotFound>
 	readonly deleteForever: (id: string) => Effect.Effect<void>
-	/** makes an empty database for a page's body to show; the page saves its block with its blocks */
-	readonly createCollection: Effect.Effect<Embed>
+	/**
+	 * makes an empty database for a page's body to show, or with `source`, a linked view of that one
+	 * (its views to start with); the page saves its block with its blocks
+	 */
+	readonly createCollection: (source?: string) => Effect.Effect<Embed>
 	/** adds a database block after `block` on the page */
 	readonly addDatabase: (page: string, block: string) => Effect.Effect<void, PageNotFound>
 	/** a database with the page it sits in, for a screen of its own */
@@ -290,6 +295,18 @@ export class Docs extends Context.Service<Docs, {
 			yield* Ref.set(state, { ...s, pages: s.pages.map((p) => (p.id === page ? change(p) : p)) })
 		})
 
+		// a linked view shows its source's records and fields; a missing source leaves it empty
+		const resolved = (s: State, id: string): Collection | undefined => {
+			const c = s.collections[id]
+			if (c?.source === undefined) return c
+			const from = s.collections[c.source.id]
+			return from === undefined ? { ...c, items: [] } : { ...c, schema: from.schema ?? "tasks", items: from.items, source: { id: c.source.id, title: from.title } }
+		}
+		const shown = (s: State, ids: ReadonlyArray<string>) =>
+			Object.fromEntries(ids.flatMap((c) => { const r = resolved(s, c); return r === undefined ? [] : [[c, r]] }))
+		/** where a collection's records live: its source's, for a linked view */
+		const home = (s: State, id: string) => s.collections[id]?.source?.id ?? id
+
 		return Docs.of({
 			workspace: read(Effect.map(Ref.get(state), (s) => ({
 				pages: s.pages.map(summary),
@@ -299,6 +316,7 @@ export class Docs extends Context.Service<Docs, {
 				info: Object.fromEntries(s.pages.map((p) => [p.id, infoOf(s, p)])),
 				recent: s.recent.filter((id) => s.pages.some((p) => p.id === id)),
 				asked: s.asked,
+				databases: Object.entries(s.collections).flatMap(([id, c]) => (c.source === undefined ? [{ id, title: c.title }] : [])),
 			}))),
 			page: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
@@ -306,7 +324,7 @@ export class Docs extends Context.Service<Docs, {
 				const ids = found.blocks.flatMap((b) => (b.type === "database" && b.embed !== undefined ? [b.embed.id] : []))
 				return {
 					page: found,
-					collections: Object.fromEntries(ids.flatMap((c) => (s.collections[c] === undefined ? [] : [[c, s.collections[c]]]))),
+					collections: shown(s, ids),
 					threads: s.threads.filter((t) => t.page === page).map((t) => t.thread),
 					anchors: s.anchors.filter((a) => a.page === page).map((a) => a.comment),
 					sharing: s.sharing,
@@ -381,10 +399,16 @@ export class Docs extends Context.Service<Docs, {
 				return restored.id
 			})),
 			deleteForever: (page) => roundTrip(Ref.update(state, (s) => ({ ...s, trash: s.trash.filter((t) => t.page.id !== page) }))),
-			createCollection: roundTrip(Effect.gen(function* () {
+			createCollection: (source) => roundTrip(Effect.gen(function* () {
 				const collection = yield* id("db")
-				yield* Ref.update(state, (s) => ({ ...s, collections: { ...s.collections, [collection]: { title: "Untitled database", schema: "tasks", items: [], view: "all" } } }))
-				return { kind: "database", id: collection, title: "Untitled database" } satisfies Embed
+				const s0 = yield* Ref.get(state)
+				const origin = source === undefined ? undefined : home(s0, source)
+				const from = origin === undefined ? undefined : s0.collections[origin]
+				const made: Collection = origin === undefined || from === undefined
+					? { title: "Untitled database", schema: "tasks", items: [], view: "all" }
+					: { title: from.title, schema: from.schema ?? "tasks", items: [], view: shownView(from).id, views: viewsOf(from), source: { id: origin, title: "" } }
+				yield* Ref.update(state, (s) => ({ ...s, collections: { ...s.collections, [collection]: made } }))
+				return { kind: "database", id: collection, title: made.title } satisfies Embed
 			})),
 			addDatabase: (page, block) => roundTrip(Effect.gen(function* () {
 				const collection = yield* id("db")
@@ -395,7 +419,7 @@ export class Docs extends Context.Service<Docs, {
 			})),
 			database: (collection) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
-				const found = s.collections[collection]
+				const found = resolved(s, collection)
 				if (found === undefined) return yield* new PageNotFound({ id: collection })
 				const page = s.pages.find((p) => p.blocks.some((b) => b.type === "database" && b.embed?.id === collection))
 				return { id: collection, collection: found, page: page === undefined ? null : { id: page.id, title: page.title, ...(page.icon === undefined ? {} : { icon: page.icon }) } }
@@ -405,8 +429,9 @@ export class Docs extends Context.Service<Docs, {
 				if (found === undefined) return s
 				return { ...s, collections: { ...s.collections, [collection]: { ...found, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }), ...(views === undefined ? {} : { views }) } } }
 			})),
-			addRecord: (collection) => roundTrip(Effect.gen(function* () {
+			addRecord: (to) => roundTrip(Effect.gen(function* () {
 				const s0 = yield* Ref.get(state)
+				const collection = home(s0, to)
 				const schema = schemaOf(s0.collections[collection] ?? {})
 				const item: Item = { id: yield* id("record"), title: schema.create, values: { ...schema.blank, owner: me.id } }
 				yield* Ref.update(state, (s) => {
@@ -415,14 +440,15 @@ export class Docs extends Context.Service<Docs, {
 				})
 				return item
 			})),
-			editRecord: (collection, item, key, value) => roundTrip(Ref.update(state, (s) => {
+			editRecord: (to, item, key, value) => roundTrip(Ref.update(state, (s) => {
+				const collection = home(s, to)
 				const found = s.collections[collection]
 				if (found === undefined) return s
 				const items = editedRecords(found, item, key, value)
 				return { ...s, collections: { ...s.collections, [collection]: { ...found, items } } }
 			})),
 			publicForm: (collection, view) => read(Effect.gen(function* () {
-				const found = (yield* Ref.get(state)).collections[collection]
+				const found = resolved(yield* Ref.get(state), collection)
 				const saved = found === undefined ? undefined : formViewOf(found, view)
 				if (found === undefined || saved === undefined) return yield* Effect.fail(new PageNotFound({ id: collection }))
 				const fields = fieldsOf(found)
@@ -436,8 +462,9 @@ export class Docs extends Context.Service<Docs, {
 				const { title, ...rest } = values
 				const item: Item = { id: yield* id("record"), title: typeof title === "string" && title.trim() !== "" ? title : schemaOf(found).create, values: rest }
 				yield* Ref.update(state, (s) => {
-					const c = s.collections[collection]
-					return c === undefined ? s : { ...s, collections: { ...s.collections, [collection]: { ...c, items: [...c.items, item] } } }
+					const target = home(s, collection)
+					const c = s.collections[target]
+					return c === undefined ? s : { ...s, collections: { ...s.collections, [target]: { ...c, items: [...c.items, item] } } }
 				})
 			})),
 			postComment: ({ page, thread, body, anchor }) => roundTrip(Effect.gen(function* () {
@@ -603,7 +630,7 @@ export class Docs extends Context.Service<Docs, {
 					page: { id: target.id, title: target.title, blocks, ...(target.icon === undefined ? {} : { icon: target.icon }), ...(target.cover === undefined ? {} : { cover: target.cover }) },
 					trail: trail.slice(0, trail.indexOf(root.id) + 1).toReversed().map((id) => ({ id, title: s.pages.find((p) => p.id === id)?.title || "Untitled" })),
 					children: s.pages.filter((p) => p.parent === target.id).map((p) => ({ id: p.id, title: p.title, ...(p.icon === undefined ? {} : { icon: p.icon }) })),
-					collections: Object.fromEntries(ids.flatMap((c) => (s.collections[c] === undefined ? [] : [[c, s.collections[c]]]))),
+					collections: shown(s, ids),
 					indexing: root.published?.indexing ?? false,
 				}
 			})),

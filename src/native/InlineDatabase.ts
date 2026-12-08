@@ -44,6 +44,7 @@ const styles = themed((t) => ({
 	titlePressed: { opacity: 0.6 },
 	titleText: { ...t.type.cardTitle, fontSize: t.font.lg, color: t.color.fg, flexShrink: 1 },
 	count: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	linked: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted },
 	spacer: { flex: 1 },
 	rename: { flex: 1 },
 	tabs: { marginHorizontal: -t.space.md, flexGrow: 0 },
@@ -99,6 +100,8 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 							)
 					}),
 				)
+		// a linked view's arrow: the records are another database's
+		const linkedMark = props.linked !== undefined && h.text.style(s.linked).prop("importantForAccessibility", "no").children("↗")
 		const create = (label: string) =>
 			Button(h, { label, size: "sm", emphasis: "ghost", icon: Icon(h, "plus", 14), onPress: InlineDatabaseMessage.ClickedCreate() })
 
@@ -117,10 +120,10 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 						? Pressable(h, { onPress: InlineDatabaseMessage.ClickedTitle(), props: { pressedStyle: s.titlePressed } })
 							.style(s.title)
 							.prop("role", "button")
-							.prop("accessibilityLabel", props.title)
+							.prop("accessibilityLabel", props.linked === undefined ? props.title : `${props.title}, ${t(h, "inlineDatabase.linkedTo", { source: props.linked })}`)
 							.prop("accessibilityHint", t(h, "inlineDatabase.rename"))
-							.children(h.text.style(s.titleText).prop("role", "heading").prop("numberOfLines", 1).children(props.title))
-						: h.view.style(s.title).children(h.text.style(s.titleText).prop("role", "heading").prop("numberOfLines", 1).children(props.title)),
+							.children(linkedMark, h.text.style(s.titleText).prop("role", "heading").prop("numberOfLines", 1).children(props.title))
+						: h.view.style(s.title).prop("accessibilityLabel", props.linked === undefined ? undefined : `${props.title}, ${t(h, "inlineDatabase.linkedTo", { source: props.linked })}`).children(linkedMark, h.text.style(s.titleText).prop("role", "heading").prop("numberOfLines", 1).children(props.title)),
 				!model.renaming && props.count !== undefined && h.text.style(s.count).children(formatNumber(props.count)),
 				h.view.style(s.spacer),
 				model.renaming

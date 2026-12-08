@@ -56,6 +56,7 @@ const styles = themed((t) => ({
 	head: { gap: t.space.xs, paddingHorizontal: t.space.lg, paddingTop: t.space.md },
 	title: { ...t.type.section, fontSize: t.font.xl, color: t.color.fg },
 	place: { ...t.type.body, color: t.color.accent },
+	linked: { ...t.type.body, color: t.color.muted },
 	records: { flex: 1, minHeight: 0 },
 	summary: { flexDirection: "row", flexWrap: "wrap", columnGap: t.space.lg, rowGap: t.space.xs, paddingHorizontal: t.space.lg, paddingBottom: t.space.sm },
 	calc: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
@@ -204,6 +205,7 @@ export const DatabaseScreen = Native.component({
 					return h.view.style({ flex: 1 }).children(
 						h.view.style(s.head).children(
 							h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 2).children(label),
+							collection.source !== undefined && h.text.style(s.linked).children(`↗ Linked to ${collection.source.title}`),
 							page !== null && Pressable(h, { onPress: DatabaseMessage.PressedPage({ page: page.id }), props: { pressedStyle: { opacity: 0.6 } } })
 								.style({ alignSelf: "flex-start" })
 								.prop("role", "link")

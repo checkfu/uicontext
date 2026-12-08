@@ -1,4 +1,4 @@
-import type { Item } from "../../../domain/Record.ts"
+import { defaultView, type Item } from "../../../domain/Record.ts"
 import { type Block, fromMarkdown, type Inline, makeBlock, mentionRef } from "../../../Blocks.ts"
 import { whenLabel } from "../../../domain/DateWords.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
@@ -163,7 +163,7 @@ export const recentSeed: ReadonlyArray<string> = ["p-spec", "p-roadmap", "p-onca
 const tasksSeed = (time: SampleTime): ReadonlyArray<Item> => ([
 	["task-1", "Room and clinician views", "done", "theo", "2026-11-30", "2026-12-02", null, []],
 	["task-2", "Conflict detection on drag", "doing", "kofi", "2026-12-03", "2026-12-09", null, ["task-1"]],
-	["task-2a", "Detect double-booked rooms", "done", "kofi", "2026-12-03", "2026-12-05", "task-2", []],
+	["task-2a", "Detect double-booked rooms", "done", "theo", "2026-12-03", "2026-12-05", "task-2", []],
 	["task-2b", "Warn before saving a conflict", "doing", "kofi", "2026-12-06", "2026-12-09", "task-2", ["task-2a"]],
 	["task-3", "Front desk permissions", "doing", "ana", "2026-12-07", "2026-12-11", null, []],
 	["task-4", "Shared calendar onboarding", "todo", "iris", "2026-12-10", "2026-12-16", null, ["task-3"]],
@@ -201,6 +201,14 @@ export const collectionsSeed = (time: SampleTime): Readonly<Record<string, Colle
 	tasks: { title: "Launch tasks", schema: "tasks", items: tasksSeed(time), view: "all" },
 	roadmap: { title: "Roadmap 2027", schema: "roadmap", items: roadmapSeed(time), view: "all" },
 	accounts: { title: "Accounts", schema: "accounts", items: accountsSeed(time), view: "all" },
+	// a linked view of the launch tasks: Theo's, in his 1:1 page
+	"theo-tasks": {
+		title: "Theo’s launch tasks", schema: "tasks", items: [], view: "theo", source: { id: "tasks", title: "" },
+		views: [
+			{ id: "theo", label: "Theo’s", view: defaultView("table", { filter: { match: "all", conditions: [{ key: "owner", op: "is", value: ["theo"] }] }, hidden: ["parent", "blockedBy"] }) },
+			{ id: "board", label: "Board", view: defaultView("board", { groupBy: "status", filter: { match: "all", conditions: [{ key: "owner", op: "is", value: ["theo"] }] } }) },
+		],
+	},
 })
 
 /** The page the sample comments sit on. */
