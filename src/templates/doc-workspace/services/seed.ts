@@ -2,7 +2,7 @@ import type { Item } from "../../../domain/Record.ts"
 import { type Block, fromMarkdown, type Inline, makeBlock, mentionRef } from "../../../Blocks.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
-import { type Collection, me, nameOf, type Page, type PageAnalytics, type PageVersion, people, type Sharing, type Teamspace } from "../domain/Doc.ts"
+import { type AccessRequest, type Collection, me, nameOf, type Page, type PageAnalytics, type PageVersion, people, type Sharing, type Teamspace } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
 import { type SeedPage, seedPages } from "./seedPages.ts"
 
@@ -42,8 +42,18 @@ const specSeed: SeedPage = {
 	questions: ["What problem do shared calendars solve?", "What's out of scope for shared calendars?"],
 }
 
+/** A page Freya can't open: the 2027 strategy links to it, so following the link asks for access. */
+const boardSeed: SeedPage = {
+	id: "p-board", title: "Board pack, December", icon: "🗂️", parent: "p-company", author: "ana", created: "2026-11-20T09:00:00.000Z", edited: "2026-11-28T17:00:00.000Z",
+	body: `Numbers and decisions for the December board meeting.
+
+## Asks of the board
+- Approve the 2027 plan and its hiring.
+- Approve the option pool top-up.`,
+}
+
 const all: ReadonlyArray<SeedPage> = [...seedPages.slice(0, seedPages.findIndex((s) => s.id === "p-product") + 1), specSeed, ...seedPages.slice(seedPages.findIndex((s) => s.id === "p-product") + 1)]
-const byId = new Map(all.map((s) => [s.id, s]))
+const byId = new Map([...all, boardSeed].map((s) => [s.id, s]))
 
 const MENTION = /@\[(page|person):([\w-]+)\]/gu
 
@@ -74,7 +84,22 @@ const blocksOf = (seed: SeedPage): ReadonlyArray<Block> => {
 	})
 }
 
-export const pagesSeed = (time: SampleTime): ReadonlyArray<Page> => all.map((seed): Page => ({
+/** The handbook is on the web, so its policies are public through it. */
+const publishedSeed: Readonly<Record<string, { readonly link: string; readonly indexing: boolean; readonly by: string; readonly at: string }>> = {
+	"p-handbook": { link: "handbook-k3v9", indexing: true, by: "ana", at: "2026-10-22T14:30:00.000Z" },
+}
+
+export const pagesSeed = (time: SampleTime): ReadonlyArray<Page> => all.map(pageOf(time))
+
+/** Pages that exist but aren't Freya's to open, until someone lets her in. */
+export const lockedSeed = (time: SampleTime): ReadonlyArray<Page> => [boardSeed].map(pageOf(time))
+
+/** Kofi asks to edit the strategy, which Freya wrote. */
+export const requestsSeed = (time: SampleTime): ReadonlyArray<AccessRequest> => [
+	{ id: "r-kofi", page: "p-strategy", person: "kofi", role: "edit", note: "I’m writing up the reminders bet and want to add the no-show numbers.", at: time.instant("2026-11-30T09:20:00.000Z") },
+]
+
+const pageOf = (time: SampleTime) => (seed: SeedPage): Page => ({
 	id: seed.id, title: seed.title, icon: seed.icon, blocks: blocksOf(seed),
 	...(seed.parent === undefined ? { section: seed.section ?? "workspace" } : { parent: seed.parent }),
 	...(seed.cover === undefined ? {} : { cover: seed.cover }),
@@ -84,7 +109,8 @@ export const pagesSeed = (time: SampleTime): ReadonlyArray<Page> => all.map((see
 	author: seed.author,
 	createdAt: time.instant(seed.created),
 	...(seed.id === "p-spec" ? { record: { id: "p-spec", title: seed.title, values: { status: "review", owner: "freya", target: time.day("2027-01-14"), team: ["editor", "platform"] } } } : {}),
-}))
+	...(publishedSeed[seed.id] === undefined ? {} : { published: { ...publishedSeed[seed.id]!, at: time.instant(publishedSeed[seed.id]!.at) } }),
+})
 
 /** When each sample page was last edited. */
 export const editedSeed = (time: SampleTime): Readonly<Record<string, string>> => Object.fromEntries(all.map((s) => [s.id, time.instant(s.edited)]))

@@ -13,7 +13,7 @@ import { a11yState } from "../../../native/AccessibilityState.ts"
 // A page's blocks drawn for reading on a phone: headings, lists, to-dos, quotes, callouts, code,
 // pictures, and a database as the first records of the view it shows, its views as tabs and Open
 // for the rest. A to-do ticks in place. Inline marks show; mentions and links read in the accent
-// color. Editing is the kit's native Editor.
+// color, and a page mention opens its page. Editing is the kit's native Editor.
 
 /** What a database in the page asks for. */
 export type DatabaseRequest =
@@ -31,6 +31,8 @@ export interface BlocksOptions<M> {
 	/** toggles the reader opened */
 	readonly open: ReadonlyArray<string>
 	readonly onTick: (block: string, checked: boolean) => M
+	/** to-dos and databases show but don't change, as on a public page */
+	readonly readOnly?: boolean | undefined
 	readonly onToggle: (block: string) => M
 	/** a page linked from an embed or a database's record */
 	readonly onOpen: (page: string) => M
@@ -71,7 +73,8 @@ const styles = themed((t) => ({
 
 type Styles = ReturnType<typeof styles>
 
-const runs = <M>(h: Native.H<M>, s: Styles, content: ReadonlyArray<Inline>) =>
+// a page mention with a link opens its page; one without (a page the reader can't open) is only words
+const runs = <M>(h: Native.H<M>, s: Styles, content: ReadonlyArray<Inline>, open: (page: string) => M) =>
 	content.map((inline, i) => {
 		const marks = inline.marks ?? []
 		const style = {
@@ -83,7 +86,10 @@ const runs = <M>(h: Native.H<M>, s: Styles, content: ReadonlyArray<Inline>) =>
 			...(inline.mention !== undefined || inline.href !== undefined ? s.link : {}),
 		}
 		const text = inline.mention === undefined ? inline.text : `${inline.mention.icon === undefined ? (inline.mention.kind === "person" ? "@" : "") : `${inline.mention.icon} `}${inline.mention.label}`
-		return h.text.key(`r${i}`).style(style).children(text)
+		const run = h.text.key(`r${i}`).style(style)
+		return inline.mention?.kind === "page" && inline.mention.href !== undefined
+			? run.prop("role", "link").on("press", open(inline.mention.id)).children(text)
+			: run.children(text)
 	})
 
 /** The blocks a collapsed toggle hides: those after it, indented under it. */
@@ -109,14 +115,14 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 	const skip = hidden(blocks, options.open)
 
 	const text = (block: Block, style: object) =>
-		h.text.style({ ...s.body, ...style }).prop("selectable", true).children(...runs(h, s, block.content))
+		h.text.style({ ...s.body, ...style }).prop("selectable", true).children(...runs(h, s, block.content, options.onOpen))
 
 	const draw = (block: Block) => {
 		const pad = { marginStart: indentOf(block) * theme.space.xl }
 		switch (block.type) {
-			case "heading1": return h.text.style(s.h1).prop("role", "heading").children(...runs(h, s, block.content))
-			case "heading2": return h.text.style(s.h2).prop("role", "heading").children(...runs(h, s, block.content))
-			case "heading3": return h.text.style(s.h3).prop("role", "heading").children(...runs(h, s, block.content))
+			case "heading1": return h.text.style(s.h1).prop("role", "heading").children(...runs(h, s, block.content, options.onOpen))
+			case "heading2": return h.text.style(s.h2).prop("role", "heading").children(...runs(h, s, block.content, options.onOpen))
+			case "heading3": return h.text.style(s.h3).prop("role", "heading").children(...runs(h, s, block.content, options.onOpen))
 			case "bulleted":
 				return h.view.style({ ...s.row, ...pad }).children(h.text.style(s.marker).prop("importantForAccessibility", "no").children("•"), h.view.style(s.flex).children(text(block, {})))
 			case "numbered":
@@ -127,6 +133,7 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 					checked: block.checked === true,
 					label: plainText(block.content) || "To-do",
 					onToggle: (checked) => options.onTick(block.id, checked),
+					readOnly: options.readOnly === true,
 					testID: `todo-${block.id}`,
 				}))
 			case "toggle": {
@@ -172,7 +179,8 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 				const shown = schema.fields.filter((f) => schema.card.includes(f.key))
 				return InlineDatabase(h, {
 					key: block.id,
-					props: { block: block.id, title: collection.title, views: tabsOf(viewsOf(collection)), view: saved.id, count: rows.length, create: schema.create, empty: `No ${schema.title.toLowerCase()}s in this view` },
+					props: { block: block.id, title: collection.title, views: tabsOf(viewsOf(collection)), view: saved.id, count: rows.length, create: schema.create, empty: `No ${schema.title.toLowerCase()}s in this view`,
+						...(options.readOnly === true ? { can: [], openable: false } : {}) },
 					onEmit: {
 						RequestedView: ({ view }) => options.onDatabase(id, { _tag: "View", view }),
 						RequestedTitle: ({ title }) => options.onDatabase(id, { _tag: "Rename", title }),

@@ -7,7 +7,9 @@ import { themeSource } from "./theme/key.ts"
 // A public link's core: one thing anyone can read by its address, with no sign-in. Make a link, copy
 // it, or turn it off after a confirmation (a new link is a new address). It runs on any host: the
 // browser draws it in ./PublicLink.ts, a phone in ./native/PublicLink.ts. The app makes and revokes
-// the link; every change is an event, and the link comes back through props.
+// the link; every change is an event, and the link comes back through props. A link on the open web
+// can also say whether search engines may list it (`indexing`), and why a thing that has no link of
+// its own is public already (`via`: a page above it is).
 
 export const PublicLinkProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the shared thing in the events */
@@ -20,8 +22,12 @@ export const PublicLinkProps = /* @__PURE__ */ Schema.Struct({
 	scope: Schema.optional(Schema.String),
 	/** "share" when this person may make or turn off the link */
 	can: Can(["share"]),
+	/** whether search engines may list it, for a link on the open web; left out hides the choice */
+	indexing: Schema.optional(Schema.Boolean),
+	/** while off, the thing above it that already puts it on the web: "Handbook" */
+	via: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the request on its way */
-	pending: Schema.optional(Schema.NullOr(Schema.Literals(["make", "stop"]))),
+	pending: Schema.optional(Schema.NullOr(Schema.Literals(["make", "stop", "indexing"]))),
 	/** why the last request was refused, as a sentence */
 	refusal: Schema.optional(Schema.NullOr(Schema.String)),
 })
@@ -32,6 +38,7 @@ export const PublicLinkMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedStop: {},
 	ConfirmedStop: {},
 	CancelledStop: {},
+	ToggledIndexing: { indexing: Schema.Boolean },
 })
 
 export const PublicLinkEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -39,6 +46,8 @@ export const PublicLinkEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedLink: { id: Schema.String },
 	/** turn the link off for good: send `url: null` back */
 	RequestedStop: { id: Schema.String },
+	/** let search engines list it, or ask them to leave it out: send `indexing` back */
+	RequestedIndexing: { id: Schema.String, indexing: Schema.Boolean },
 })
 
 /** Whether the person may change the link now: allowed, and nothing on its way. */
@@ -66,5 +75,9 @@ export const PublicLinkLogic = /* @__PURE__ */ PublicLinkDefinition.logic({
 					? $.evolve({ confirming: false }).emit(PublicLinkEvents.RequestedStop({ id: $.props.id }))
 					: $.evolve({ confirming: false }),
 			CancelledStop: () => $.evolve({ confirming: false }),
+			ToggledIndexing: ({ indexing }) =>
+				changeable($.props) && $.props.url !== null && $.props.indexing !== undefined && $.props.indexing !== indexing
+					? $.emit(PublicLinkEvents.RequestedIndexing({ id: $.props.id, indexing }))
+					: $.model,
 		}),
 })

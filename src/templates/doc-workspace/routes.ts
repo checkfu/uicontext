@@ -17,6 +17,8 @@ export const DocWorkspaceRoute = Route.union({
 	/** a teamspace's members and permissions */
 	Teamspace: Route.make("/teamspaces/:id", { params: { id: Schema.String } }),
 	Trash: Route.make("/trash"),
+	/** a published page as anyone with its link reads it, with no sign-in; `page` is one under it */
+	Public: Route.make("/public/:link", { params: { link: Schema.String }, search: { page: Schema.optional(Schema.String) } }),
 	/** today's daily note: opens it, making it first if needed */
 	Today: Route.make("/today"),
 	NotFound: Route.make("/*"),
@@ -33,6 +35,9 @@ export const trashHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Trash()
 export const todayHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Today())
 export const askHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Ask())
 export const inboxHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Inbox())
+export const publicRoute = (link: string, page?: string | null) =>
+	DocWorkspaceRoute.Public({ params: { link }, search: page == null ? {} : { page } })
+export const publicHref = (link: string, page?: string | null) => DocWorkspaceRoute.print(publicRoute(link, page))
 export const teamspaceHref = (id: string) => DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id } }))
 
 /** The sidebar's id: on a phone it is a drawer, opened from the button that leads each page's header */

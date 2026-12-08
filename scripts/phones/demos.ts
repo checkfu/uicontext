@@ -145,6 +145,7 @@ import { Toolbar as CanvasToolbar } from "../../src/native/canvas/Toolbar.ts"
 import { designTools } from "../../src/canvas/tools.ts"
 import type { Shape as CanvasShape } from "../../src/canvas/Scene.ts"
 import { PublicLink } from "../../src/native/PublicLink.ts"
+import { AccessRequest } from "../../src/native/AccessRequest.ts"
 import { Share } from "../../src/native/Share.ts"
 
 // What each piece's Phone preview shows: a small screen that draws it, as the browser's preview does.
@@ -1250,7 +1251,10 @@ export const demos: Readonly<Record<string, Demo>> = {
 		},
 	})),
 	"public-link": padded((h) => PublicLink(h, {
-		props: { id: "weekly-sales", url: "https://example.com/p/weekly-sales-7f3k", title: "Weekly sales", can: ["share"] },
+		props: { id: "weekly-sales", url: "https://example.com/p/weekly-sales-7f3k", title: "Weekly sales", can: ["share"], indexing: false },
+	})),
+	"access-request": padded((h) => AccessRequest(h, {
+		props: { roles: [{ value: "view", label: "Can view" }, { value: "comment", label: "Can comment" }, { value: "edit", label: "Can edit" }], defaultRole: "edit", status: "none" },
 	})),
 }
 

@@ -10,4 +10,6 @@ export const publicLinkLabels = {
 	"publicLink.confirmStop": "Turn off this link? Anyone who has it can't open it again. A new link is a new address.",
 	"publicLink.keep": "Keep it",
 	"publicLink.link": "Link",
+	"publicLink.via": "Public already through “{name}” above it.",
+	"publicLink.indexing": "Let search engines list it",
 } as const

@@ -23,7 +23,8 @@ import { AddRecord, EditCollection, EditRecord } from "../writes.ts"
 // A database, in a page or on a screen of its own: the inline database's frame with its views as
 // tabs, a toolbar that filters, sorts and picks the fields and layout of the view shown, and the
 // records laid out as that view says. Each tab keeps its own query, saved on the database for
-// everyone, so a change never needs a Save.
+// everyone, so a change never needs a Save. `readOnly` (a public page) shows the records only: the
+// tabs switch for the reader alone, and nothing is edited, added or saved.
 
 const DatabaseMessage = UiSchema.TaggedEnum({
 	PickedView: { view: Schema.String },
@@ -47,6 +48,8 @@ const DatabaseProps = Schema.Struct({
 	loading: Schema.optional(Schema.Boolean),
 	/** on a screen of its own: no Open, and the records take the room they need */
 	full: Schema.optional(Schema.Boolean),
+	/** why nothing can change here, for a reader with no access: "Read-only on the web" */
+	readOnly: Schema.optional(Schema.String),
 })
 
 const styles = stylex.create({
@@ -67,27 +70,32 @@ const ROW = 37
 export const Database = Html.component({
 	name: "Database",
 	props: DatabaseProps,
-	model: Schema.Struct({ month: Schema.NullOr(Schema.String) }),
+	/** the tab a read-only reader picked, which isn't saved */
+	model: Schema.Struct({ month: Schema.NullOr(Schema.String), view: Schema.NullOr(Schema.String) }),
 	message: DatabaseMessage,
 	reads: { locale: localeSource },
 }).make({
-	init: () => ({ month: null }),
+	init: () => ({ month: null, view: null }),
+	// a read-only database changes nothing but the tab it shows
 	update: {
-		PickedView: ($, { view }) => $.run(EditCollection.make({ collection: $.props.collection, view })),
+		PickedView: ($, { view }) => ($.props.readOnly !== undefined ? $.evolve({ view }) : $.run(EditCollection.make({ collection: $.props.collection, view }))),
 		ChangedView: ($, { view }) => {
+			if ($.props.readOnly !== undefined) return $.model
 			const shown = shownView($.props.found)
 			return $.run(EditCollection.make({ collection: $.props.collection, views: withView(viewsOf($.props.found), shown.id, view) }))
 		},
-		Renamed: ($, { title }) => $.run(EditCollection.make({ collection: $.props.collection, title })),
-		AddedRecord: ($) => $.run(AddRecord.make({ collection: $.props.collection })),
-		EditedRecord: ($, { item, key, value }) => $.run(EditRecord.make({ collection: $.props.collection, item, key, value })),
+		Renamed: ($, { title }) => $.props.readOnly !== undefined ? $.model : $.run(EditCollection.make({ collection: $.props.collection, title })),
+		AddedRecord: ($) => $.props.readOnly !== undefined ? $.model : $.run(AddRecord.make({ collection: $.props.collection })),
+		EditedRecord: ($, { item, key, value }) => $.props.readOnly !== undefined ? $.model : $.run(EditRecord.make({ collection: $.props.collection, item, key, value })),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
 		Opened: ($) => $.run(Router.push(DocWorkspaceRoute, databaseRoute($.props.collection)).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
-		const { block, found, full } = h.props
+		const { block, full, readOnly } = h.props
+		const found = readOnly !== undefined && model.view !== null ? { ...h.props.found, view: model.view } : h.props.found
 		const schema = schemaOf(found)
 		const saved = shownView(found)
+		const create = readOnly === undefined ? { create: schema.create } : { readOnly }
 		const view = recordView(saved.view, schema)
 		const fields: ReadonlyArray<Property> = schema.fields
 		const records: ReadonlyArray<Item> = found.items
@@ -110,25 +118,25 @@ export const Database = Html.component({
 				case "board":
 					return Board(h, {
 						key,
-						props: { label, agentId, columnWidth: "narrow", records, fields, view, card: schema.card.map((k) => ({ key: k })), create: schema.create, locale },
+						props: { label, agentId, columnWidth: "narrow", records, fields, view, card: schema.card.map((k) => ({ key: k })), ...create, locale },
 						onEmit: only(edit),
 					})
 				case "list":
 					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(RecordList(h, {
 						key,
-						props: { label, agentId, records, fields, view, columns: schema.card.map((k) => ({ key: k })), create: schema.create, rowHeight: ROW, locale },
+						props: { label, agentId, records, fields, view, columns: schema.card.map((k) => ({ key: k })), ...(readOnly === undefined ? { create: schema.create } : {}), rowHeight: ROW, locale },
 						onEmit: only(edit),
 					}))
 				case "calendar":
 					return Calendar(h, {
 						key,
-						props: { label, agentId, records, fields, view, month: model.month ?? firstMonth(records, view, h.props.now), create: schema.create, locale },
+						props: { label, agentId, records, fields, view, month: model.month ?? firstMonth(records, view, h.props.now), ...create, locale },
 						onEmit: only({ ...edit, RequestedMonth: ({ month }) => DatabaseMessage.PickedMonth({ month }) }),
 					})
 				case "gallery":
 					return h.div.attrs(sx(styles.stage, styles.height(full === true ? "70svh" : "440px"))).children(Gallery(h, {
 						key,
-						props: { label, agentId, records, fields, view, size: "small", create: schema.create, locale },
+						props: { label, agentId, records, fields, view, size: "small", ...(readOnly === undefined ? { create: schema.create } : {}), locale },
 						onEmit: only({ RequestedCreate: () => DatabaseMessage.AddedRecord() }),
 					}))
 				case "chart":
@@ -140,7 +148,7 @@ export const Database = Html.component({
 				default:
 					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(DataGrid(h, {
 						key,
-						props: { label, agentId, records, fields, view, title: { label: schema.title, width: 260, editable: true }, selectable: false, resizable: true, rowHeight: ROW, create: schema.create, calculate: true, locale },
+						props: { label, agentId, records, fields, view, title: { label: schema.title, width: 260, editable: readOnly === undefined }, selectable: false, resizable: readOnly === undefined, rowHeight: ROW, ...create, calculate: readOnly === undefined, locale },
 						onEmit: only(edit),
 					}))
 			}
@@ -148,7 +156,10 @@ export const Database = Html.component({
 
 		return InlineDatabase(h, {
 			key: block,
-			props: { block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, create: schema.create, ...(h.props.loading === true ? { loading: true } : {}), ...(full === true ? { openable: false } : {}) },
+			props: {
+				block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, create: schema.create,
+				...(h.props.loading === true ? { loading: true } : {}), ...(full === true || readOnly !== undefined ? { openable: false } : {}), ...(readOnly === undefined ? {} : { can: [] }),
+			},
 			onEmit: only({
 				RequestedView: ({ view }) => DatabaseMessage.PickedView({ view }),
 				RequestedTitle: ({ title }) => DatabaseMessage.Renamed({ title }),
@@ -157,7 +168,7 @@ export const Database = Html.component({
 			}),
 			slots: {
 				view: h.div.attrs(sx(styles.body)).children(
-					ViewToolbar(h, {
+					readOnly === undefined && ViewToolbar(h, {
 						key: `${block}:${saved.id}:toolbar`,
 						props: {
 							label,

@@ -38,17 +38,57 @@ describe("company brain: sample Docs service", () => {
 			expect(workspace.trashed).toBe(1)
 		})))
 
-	it("writes every page mention as a link to a page that exists", () =>
+	it("writes every page mention as a link to a page that exists, or one Freya can't open", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
 			const ids = new Set((yield* docs.workspace).pages.map((p) => p.id))
+			const closed = new Set<string>()
 			for (const id of ids) {
 				const { page } = yield* docs.page(id)
 				for (const block of page.blocks) for (const inline of block.content) {
 					expect(inline.text).not.toContain("@[")
-					if (inline.mention?.kind === "page") expect(ids.has(inline.mention.id), `${id} links ${inline.mention.id}`).toBe(true)
+					if (inline.mention?.kind === "page" && !ids.has(inline.mention.id)) closed.add(inline.mention.id)
 				}
 			}
+			expect([...closed]).toEqual(["p-board"])
+		})))
+
+	it("asks for access to a page Freya can't open, and lets someone in from the inbox", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			expect((yield* Effect.flip(docs.page("p-board")))._tag).toBe("PageNotFound")
+			expect(yield* docs.myRequest("p-board")).toEqual({ status: "none" })
+			yield* docs.requestAccess("p-board", "view", "For the board prep")
+			expect(yield* docs.myRequest("p-board")).toEqual({ status: "asked", role: "view" })
+			const ask = (yield* docs.inbox).find((i) => i.kind === "access")
+			expect(ask).toMatchObject({ page: "p-strategy", actor: "kofi", access: { request: "r-kofi", role: "edit" } })
+			expect((yield* docs.inbox)[0]?.kind).toBe("access")
+			yield* docs.answerRequest("r-kofi", "edit")
+			expect((yield* docs.inbox).some((i) => i.kind === "access")).toBe(false)
+			expect((yield* docs.page("p-strategy")).sharing.entries).toContainEqual(expect.objectContaining({ id: "kofi", role: "edit" }))
+		})))
+
+	it("publishes a page with the pages under it, and takes them off the web with it", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			// the handbook is on the web, so its policies are public through it
+			const handbook = (yield* docs.page("p-handbook")).web.published
+			expect(handbook).toMatchObject({ link: "handbook-k3v9", indexing: true })
+			expect((yield* docs.page("p-pto")).web).toMatchObject({ published: null, via: { id: "p-handbook", title: "Employee handbook" } })
+			const pto = yield* docs.publicPage("handbook-k3v9", "p-pto")
+			expect(pto.trail.map((p) => p.id)).toEqual(["p-handbook", "p-pto"])
+			// a mention of another page under the handbook links to its public copy; others aren't links
+			const handbookPage = yield* docs.publicPage("handbook-k3v9", null)
+			const mentions = handbookPage.page.blocks.flatMap((b) => b.content.flatMap((i) => (i.mention === undefined ? [] : [i.mention])))
+			expect(mentions.find((m) => m.id === "p-pto")?.href).toBe("/public/handbook-k3v9?page=p-pto")
+			expect((yield* Effect.flip(docs.publicPage("handbook-k3v9", "p-spec")))._tag).toBe("PageNotFound")
+			yield* docs.publishPage("p-handbook", { published: true, indexing: false })
+			expect((yield* docs.page("p-handbook")).web.published).toMatchObject({ link: "handbook-k3v9", indexing: false })
+			yield* docs.publishPage("p-handbook", { published: false, indexing: false })
+			expect((yield* Effect.flip(docs.publicPage("handbook-k3v9", "p-pto")))._tag).toBe("PageNotFound")
+			// published again, it gets a new address
+			yield* docs.publishPage("p-handbook", { published: true, indexing: false })
+			expect((yield* docs.page("p-handbook")).web.published?.link).not.toBe("handbook-k3v9")
 		})))
 
 	it("opens a page with its database, comments and sharing", () =>
@@ -246,6 +286,7 @@ describe("company brain: routes", () => {
 		expect(pageHref("p-spec")).toBe("/pages/p-spec")
 		expect(pageHref("p-pto", "p-pto-3")).toBe("/pages/p-pto?block=p-pto-3")
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Ask())).toBe("/ask")
+		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Public({ params: { link: "handbook-k3v9" }, search: { page: "p-pto" } }))).toBe("/public/handbook-k3v9?page=p-pto")
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id: "t-eng" } }))).toBe("/teamspaces/t-eng")
 		const parsed = DocWorkspaceRoute.parse("/pages/p-roadmap?block=x")
 		expect(parsed._tag === "Some" && parsed.value._tag === "Page" && parsed.value.search.block).toBe("x")

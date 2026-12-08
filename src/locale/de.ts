@@ -3,6 +3,17 @@ import type { Translation } from "./en.ts"
 // German labels: pass them to `LocaleProvider` as `labels: de`.
 
 export const de: Translation = {
+	"accessRequest.title": "Du kannst das nicht öffnen",
+	"accessRequest.hint": "Vielleicht hast du keinen Zugriff, es wurde verschoben oder der Link ist falsch. Frag an, und jemand, der es verwaltet, kann dich hineinlassen.",
+	"accessRequest.role": "Gewünschter Zugriff",
+	"accessRequest.note": "Notiz",
+	"accessRequest.notePlaceholder": "Warum du es brauchst (optional)",
+	"accessRequest.request": "Zugriff anfragen",
+	"accessRequest.requesting": "Wird angefragt…",
+	"accessRequest.asked": "Zugriff angefragt",
+	"accessRequest.askedHint": "Du hast „{role}“ angefragt. Es öffnet sich für dich, sobald jemand, der es verwaltet, zustimmt.",
+	"accessRequest.declined": "Deine Anfrage wurde abgelehnt",
+	"accessRequest.declinedHint": "Du kannst erneut fragen, mit einer Notiz, warum du es brauchst.",
 	"accountMenu.signOut": "Abmelden",
 	"accountMenu.valueAccountMenu": "{value}, Kontomenü",
 	"accountMenu.workspaces": "Arbeitsbereiche",
@@ -180,6 +191,8 @@ export const de: Translation = {
 	"publicLink.confirmStop": "Diesen Link deaktivieren? Wer ihn hat, kann ihn nicht mehr öffnen. Ein neuer Link ist eine neue Adresse.",
 	"publicLink.keep": "Behalten",
 	"publicLink.link": "Link",
+	"publicLink.via": "Bereits öffentlich über „{name}“ darüber.",
+	"publicLink.indexing": "Suchmaschinen dürfen es auflisten",
 	"ask.answered": " · beantwortet",
 	"ask.answeredByName": " · beantwortet von {name}",
 	"ask.backToTheChoices": "Zurück zur Auswahl",

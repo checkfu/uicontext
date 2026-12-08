@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
+import { Button } from "../../../../Button.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -12,18 +13,20 @@ import { color, corner, density, font, motion, space, weight } from "../../../..
 import { since } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { pathOf } from "../../domain/Brain.ts"
-import { type InboxItem, nameOf } from "../../domain/Doc.ts"
+import { type InboxItem, nameOf, roleVerb } from "../../domain/Doc.ts"
 import { GetInbox } from "../../queries/GetInbox.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
+import { AnswerRequest } from "../../writes.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
-// `/inbox`: what's waiting on you. Pages you own whose verification has run out or runs out within
-// two weeks come first, as reminders to check them and verify again; then the places people
-// mentioned you. Each row opens the page, at the mention's block.
+// `/inbox`: what's waiting on you. People asking for access to a page come first, to let in or
+// decline; then pages you own whose verification has run out or runs out within two weeks, as
+// reminders to check them and verify again; then the places people mentioned you. Each row opens
+// the page, at the mention's block.
 
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xl },
@@ -43,11 +46,23 @@ const styles = stylex.create({
 	detail: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere",
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	warn: { color: color.warning, fontWeight: weight.medium },
+	ask: {
+		display: "grid", gridTemplateColumns: "28px minmax(0, 1fr)", columnGap: space.md, rowGap: space.sm, alignItems: "center",
+		paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control,
+	},
+	askTitle: { minWidth: 0, fontSize: font.base, color: color.fg, overflowWrap: "anywhere" },
+	pageLink: { color: color.fg, fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
+	note: { gridColumnStart: "2", margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
+	answers: { gridColumnStart: "2", display: "flex", flexWrap: "wrap", gap: space.sm },
 })
 
 const day = (iso: string) => formatTime(Date.parse(iso), { locale: "en" }, { month: "short", day: "numeric" })
 
-const InboxPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
+const InboxPageMessage = UiSchema.TaggedEnum({
+	ClickedRetry: {},
+	/** let someone in at the role they asked for, or decline (`role` null) */
+	ClickedAnswer: { request: Schema.String, role: Schema.NullOr(Schema.String) },
+})
 
 export const InboxPageNoDeps = Html.component({
 	name: "InboxPage",
@@ -61,7 +76,10 @@ export const InboxPageNoDeps = Html.component({
 	},
 }).make({
 	init: () => ({}),
-	update: { ClickedRetry: ($) => $.run(ReloadDocs.make()) },
+	update: {
+		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedAnswer: ($, { request, role }) => $.run(AnswerRequest.make({ request, role })),
+	},
 	view: (h) => {
 		const tree = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.pages : []
 		const { now } = h.props
@@ -83,6 +101,24 @@ export const InboxPageNoDeps = Html.component({
 				),
 			)
 		}
+		const ask = (item: InboxItem) => {
+			const page = tree.find((p) => p.id === item.page)
+			const access = item.access!
+			const who = nameOf(item.actor ?? "")
+			return h.li.key(item.id).attrs(sx(styles.ask)).children(
+				Avatar(h, { id: item.actor ?? "", name: who, size: "sm", decorative: true }),
+				h.span.attrs(sx(styles.askTitle)).children(
+					`${who} asks to ${roleVerb(access.role)} `,
+					h.a.attrs({ href: pageHref(item.page), ...sx(styles.pageLink) }).children(`${page?.icon === undefined ? "" : `${page.icon} `}${page?.title || "Untitled"}`),
+					h.span.attrs(sx(styles.when)).children(` · ${since(item.at, now, localeOf(h, undefined) ?? "en-US")}`),
+				),
+				item.excerpt !== undefined && h.p.attrs(sx(styles.note)).children(`“${item.excerpt}”`),
+				h.div.attrs(sx(styles.answers)).children(
+					Button(h, { size: "sm", tone: "primary" }).on("click", InboxPageMessage.ClickedAnswer({ request: access.request, role: access.role })).children("Let in"),
+					Button(h, { size: "sm", emphasis: "ghost" }).on("click", InboxPageMessage.ClickedAnswer({ request: access.request, role: null })).children("Decline"),
+				),
+			)
+		}
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
 			h.div.attrs(sx(frame.scroll)).children(QueryView(h, h.queries.inbox, {
@@ -92,11 +128,16 @@ export const InboxPageNoDeps = Html.component({
 				copy: { Unreachable: "Couldn’t load your inbox." },
 				retry: InboxPageMessage.ClickedRetry(),
 				isEmpty: (items) => items.length === 0,
-				empty: () => EmptyState(h, { headingLevel: 2, title: "Nothing waiting on you", hint: "Reminders to verify your pages, and mentions of you, show up here." }),
+				empty: () => EmptyState(h, { headingLevel: 2, title: "Nothing waiting on you", hint: "Requests for access, reminders to verify your pages, and mentions of you show up here." }),
 				ready: (items) => {
-					const reminders = items.filter((i) => i.kind !== "mention")
+					const asks = items.filter((i) => i.kind === "access" && i.access !== undefined)
+					const reminders = items.filter((i) => i.kind === "expiring" || i.kind === "expired")
 					const mentions = items.filter((i) => i.kind === "mention")
 					return h.div.attrs(sx(styles.body)).children(
+						asks.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-access", ...sx(styles.group) }).children(
+							h.h2.attrs({ id: "inbox-access", ...sx(styles.heading) }).children("Access requests"),
+							h.ul.attrs(sx(styles.list)).children(asks.map(ask)),
+						),
 						reminders.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-verify", ...sx(styles.group) }).children(
 							h.h2.attrs({ id: "inbox-verify", ...sx(styles.heading) }).children("Pages to verify"),
 							h.ul.attrs(sx(styles.list)).children(reminders.map(row)),
@@ -112,4 +153,4 @@ export const InboxPageNoDeps = Html.component({
 	},
 })
 
-export const InboxPage = InboxPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetInbox.layer, GetWorkspace.layer).pipe(Layer.provide(DocsLive))))
+export const InboxPage = InboxPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetInbox.layer, GetWorkspace.layer, AnswerRequest.layer).pipe(Layer.provide(DocsLive))))

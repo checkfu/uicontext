@@ -16,8 +16,10 @@ import { unsentBlocks } from "../../../../EditorMount.ts"
 import { pageColumn, PageTitle } from "../../../../PageTitle.ts"
 import { trailOf, type TreePage } from "../../../../PageTree.ts"
 import { Share } from "../../../../Share.ts"
+import { AccessRequest } from "../../../../AccessRequest.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
+import { PublicLink } from "../../../../PublicLink.ts"
 import { QueryView } from "../../../../QueryView.ts"
-import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
@@ -43,6 +45,8 @@ import {
 	generalAccess,
 	pageLink,
 	PagePatch,
+	publicLink,
+	requestRoles,
 	PagesTag,
 	people,
 	roles,
@@ -50,6 +54,7 @@ import {
 } from "../../domain/Doc.ts"
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
+import { GetMyRequest } from "../../queries/GetMyRequest.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
@@ -60,15 +65,16 @@ import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, PostComment, PublishPage, RequestAccess, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
 // their handles, `/` to insert anything, `@` to mention a person or a page, databases, and comments
 // on a range of the text. An empty page offers templates. Long pages get a table of contents, wiki
 // pages list their pages, and every page lists the pages that link to it. The top bar holds the
-// breadcrumb, Share, comments, history, analytics and the star. `?block=` opens the page scrolled
-// to that block, as a citation or a backlink does.
+// breadcrumb, Share, comments, history, analytics and the star; Publish to web puts the page and the
+// pages under it on a public link. `?block=` opens the page scrolled to that block, as a citation
+// or a backlink does. A page the person can't open offers to ask for access.
 //
 // The title and the body are what the person is writing, kept in the Model and saved half a second
 // after typing stops (and when focus leaves the body), so a fast typist never waits on a queue of
@@ -118,6 +124,11 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	ChangedShareRole: { id: Schema.String, role: Schema.String },
 	RemovedShareEntry: { id: Schema.String },
 	ChangedGeneralAccess: { value: Schema.String },
+	// the web
+	ToggledPublish: { open: Schema.Boolean },
+	RequestedPublish: { published: Schema.Boolean, indexing: Schema.Boolean },
+	// a page the person can't open
+	RequestedAccess: { role: Schema.String, note: Schema.String },
 })
 
 /** Saves the title and body still waiting on the autosave when the person leaves the page. */
@@ -310,6 +321,8 @@ const styles = stylex.create({
 	},
 	hideNarrow: { display: { default: "inline-flex", [narrow]: "none" } },
 	iconButtonOn: { backgroundColor: color.selected, color: color.fg },
+	webOn: { color: color.accent },
+	locked: { display: "flex", flexDirection: "column", alignItems: "center", gap: space.md, paddingBlock: space.xxl, paddingInline: space.xl },
 	starOn: { color: color.caution },
 	body: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignItems: "start", minWidth: 0, minHeight: "100%" },
 	split: { position: "relative", display: "flex", flexGrow: 1, minHeight: 0, minWidth: 0 },
@@ -385,6 +398,10 @@ const PagePageModel = Schema.Struct({
 	draft: Schema.NullOr(Schema.Struct({ range: Range, quote: Schema.String })),
 	outcomes: Schema.Array(Outcome),
 	sharing: Schema.Boolean,
+	/** the Publish to web dialog is open */
+	publishing: Schema.Boolean,
+	/** what the last Publish to web change asked, for its busy label */
+	publishAsk: Schema.NullOr(Schema.Literals(["make", "stop", "indexing"])),
 	/** the title and body as the person is writing them; null until they change */
 	title: Schema.NullOr(Schema.String),
 	body: Schema.NullOr(Schema.Array(Block)),
@@ -433,6 +450,7 @@ const PageAgent = Agent.contract({
 		PostedComment: { description: "Reply on a comment thread by its id; request is any unique string" },
 		ResolvedThread: { description: "Resolve or reopen a comment thread by its id" },
 		ToggledShare: { description: "Open or close the share dialog" },
+		ToggledPublish: { description: "Open or close the Publish to web dialog" },
 		RequestedVerify: { description: "Verify the page until an ISO time, or with no end (null)" },
 		RequestedRestoreVersion: { description: "Restore the page to a saved version by its id", consequential: true, reversible: true },
 		PickedTemplate: { description: "Fill an empty page from a template: meeting, spec, postmortem, how-to or decision" },
@@ -450,10 +468,11 @@ export const PagePageNoDeps = Html.component({
 	queries: {
 		detail: { query: GetPage, args: ({ props }) => ({ id: props.id }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		request: { query: GetMyRequest, args: ({ props }) => ({ page: props.id }) },
 	},
-	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false }),
+	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false, publishing: false }),
 }).make({
-	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, title: null, body: null, base: null, sent: [], unsaved: false, edits: 0, restored: 0, commentAsked: 0 })
+	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, publishing: false, publishAsk: null, title: null, body: null, base: null, sent: [], unsaved: false, edits: 0, restored: 0, commentAsked: 0 })
 		.run(ViewPage.make({ id: $.props.id })),
 	subscriptions: ($) => [
 		PageAgent($),
@@ -507,6 +526,7 @@ export const PagePageNoDeps = Html.component({
 		PickedPageMenu: ($, { value }) => {
 			if (value === "copy-link") return $.run(CopyLink.make({ text: pageLink($.props.id) }))
 			if (value === "share") return $.evolve({ sharing: true })
+			if (value === "publish") return $.evolve({ publishing: true })
 			if (value === "favorite") {
 				const favorites = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.favorites : []
 				return $.run(FavoriteThisPage.make({ page: $.props.id, favorite: !favorites.includes($.props.id) }))
@@ -552,6 +572,12 @@ export const PagePageNoDeps = Html.component({
 		ChangedShareRole: ($, { id, role }) => $.run(ChangeSharing.make({ page: $.props.id, role: { id, role } })),
 		RemovedShareEntry: ($, { id }) => $.run(ChangeSharing.make({ page: $.props.id, remove: id })),
 		ChangedGeneralAccess: ($, { value }) => $.run(ChangeSharing.make({ page: $.props.id, general: value })),
+		ToggledPublish: ($, { open }) => $.evolve({ publishing: open }),
+		RequestedPublish: ($, { published, indexing }) => {
+			const was = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.web.published : null
+			return $.evolve({ publishAsk: !published ? "stop" : was === null ? "make" : "indexing" }).run(PublishPage.make({ page: $.props.id, published, indexing }))
+		},
+		RequestedAccess: ($, { role, note }) => $.run(RequestAccess.make({ page: $.props.id, role, note })),
 	},
 	view: (h, model) => {
 		const { id, now } = h.props
@@ -563,6 +589,7 @@ export const PagePageNoDeps = Html.component({
 		const threads = loaded?.threads ?? []
 		const open = threads.filter((t) => t.resolved !== true)
 		const wiki = loaded?.page.kind === "wiki"
+		const onWeb = loaded !== null && (loaded.web.published !== null || loaded.web.via !== null)
 		const panelButton = (panel: "comments" | "history" | "analytics", label: string, icon: "comment" | "clock" | "chart", extra: string | false = false, hideNarrow = false) =>
 			h.button.attrs({
 				type: "button", "aria-pressed": `${model.panel === panel}`, "aria-label": label, title: label,
@@ -581,6 +608,8 @@ export const PagePageNoDeps = Html.component({
 				// on a phone, Share and the star move into the ••• menu, so the page's name keeps its room
 				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.hideNarrow) })
 					.on("click", PagePageMessage.ToggledShare({ open: true })).children("Share"),
+				onWeb && h.button.attrs({ type: "button", "aria-label": "On the web", title: "On the web", ...sx(styles.iconButton, styles.webOn) })
+					.on("click", PagePageMessage.ToggledPublish({ open: true })).children(FrameIcon(h, "globe", 16)),
 				panelButton("comments", `Comments, ${open.length} open`, "comment", open.length > 0 && String(open.length)),
 				panelButton("history", "Page history", "clock", false, true),
 				panelButton("analytics", "Page analytics", "chart", false, true),
@@ -595,6 +624,7 @@ export const PagePageNoDeps = Html.component({
 						label: "More actions", iconOnly: true, emphasis: "ghost", size: "sm", align: "end",
 						entries: [
 							{ _tag: "Item", value: "share", label: "Share…" },
+							{ _tag: "Item", value: "publish", label: "Publish to web…" },
 							{ _tag: "Item", value: "favorite", label: favorite ? "Remove from favorites" : "Add to favorites" },
 							{ _tag: "Item", value: "copy-link", label: "Copy link" },
 							{ _tag: "Item", value: wiki ? "unwiki" : "wiki", label: wiki ? "Turn into a regular page" : "Turn into wiki" },
@@ -612,8 +642,20 @@ export const PagePageNoDeps = Html.component({
 		)
 		if (loaded === null) {
 			return h.div.attrs(sx(frame.page)).children(bar, h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(detail) && Option.exists(AsyncResult.error(detail), (e) => e._tag === "PageNotFound")
-				? EmptyState(h, { headingLevel: 2, title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
-					actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")] })
+				// a page that's gone reads the same as one the person can't open, so a link gives nothing away
+				? h.div.attrs(sx(styles.locked)).children(
+					AccessRequest(h, {
+						key: id,
+						props: {
+							roles: requestRoles, defaultRole: "edit", title: "You can’t open this page",
+							status: AsyncResult.isSuccess(h.queries.request) ? h.queries.request.value.status : "none",
+							...(AsyncResult.isSuccess(h.queries.request) && h.queries.request.value.role !== undefined ? { asked: h.queries.request.value.role } : {}),
+							pending: h.isRunning(RequestAccess),
+						},
+						onEmit: { RequestedAccess: ({ role, note }) => PagePageMessage.RequestedAccess({ role, note }) },
+					}),
+					h.a.attrs({ href: homeHref(), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Go to the wiki"),
+				)
 				: QueryView(h, detail, {
 					label: "Loading page",
 					fill: true,
@@ -801,6 +843,34 @@ export const PagePageNoDeps = Html.component({
 					RequestedClose: () => PagePageMessage.ToggledShare({ open: false }),
 				}),
 			}),
+			Dialog(h, {
+				key: "publish",
+				open: model.publishing,
+				title: "Publish to web",
+				description: "Anyone with the link can read this page and the pages under it, without signing in. They can’t edit or comment.",
+				size: "sm",
+				onOpenChange: (open) => (open ? undefined : PagePageMessage.ToggledPublish({ open: false })),
+				children: [DialogBody(h, [
+					PublicLink(h, {
+						key: page.id,
+						props: {
+							id: page.id,
+							title: page.title || "Untitled",
+							url: loaded.web.published === null ? null : publicLink(loaded.web.published.link),
+							scope: "Anyone with the link can read it and the pages under it.",
+							indexing: loaded.web.published?.indexing ?? false,
+							via: loaded.web.via?.title ?? null,
+							can: ["share"],
+							pending: h.isRunning(PublishPage) ? model.publishAsk : null,
+						},
+						onEmit: {
+							RequestedLink: () => PagePageMessage.RequestedPublish({ published: true, indexing: false }),
+							RequestedStop: () => PagePageMessage.RequestedPublish({ published: false, indexing: false }),
+							RequestedIndexing: ({ indexing }) => PagePageMessage.RequestedPublish({ published: true, indexing }),
+						},
+					}),
+				])],
+			}),
 		)
 	},
 })
@@ -811,5 +881,6 @@ export const PagePage = PagePageNoDeps.pipe(Component.provide(
 		GetPage.layer, GetWorkspace.layer, EditPage.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, GetDatabase.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer,
 		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, TrashPage.layer,
+		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer,
 	).pipe(Layer.provide(DocsLive)),
 ))

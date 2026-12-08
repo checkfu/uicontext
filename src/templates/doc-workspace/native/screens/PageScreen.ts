@@ -1,18 +1,20 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Block } from "../../../../Blocks.ts"
 import type { MentionOption } from "../../../../Editor.core.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { ancestorsOf, sectionOf } from "../../../../domain/PageTree.ts"
+import { AccessRequest } from "../../../../native/AccessRequest.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { only } from "../../../../Emit.ts"
 import { Editor } from "../../../../native/Editor.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
+import { PublicLink } from "../../../../native/PublicLink.ts"
 import { Share } from "../../../../native/Share.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -21,19 +23,21 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
 import { teamspaceOf } from "../../domain/Brain.ts"
-import { generalAccess, me, nameOf, pageLink, people, roles, verificationLabel, verificationState } from "../../domain/Doc.ts"
+import { generalAccess, me, nameOf, pageLink, people, publicLink, requestRoles, roles, verificationLabel, verificationState } from "../../domain/Doc.ts"
+import { GetMyRequest } from "../../queries/GetMyRequest.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
-import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, PostComment, PublishPage, RequestAccess, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
 // pages that link here. Star, Comments and Edit sit under the title. Edit opens the page in the
 // block editor: type in place, "/" for a new kind of block, "@" for a teammate or a page, a long
-// press to move a block. More holds Verify, New subpage and Move to trash.
+// press to move a block. More holds Verify, Publish to web, New subpage and Move to trash. A page
+// the person can't open offers to ask for access.
 
 const PageMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -70,6 +74,10 @@ const PageMessage = UiSchema.TaggedEnum({
 	CreatedSubpage: { id: Schema.String },
 	PressedTrash: {},
 	Trashed: { next: Schema.NullOr(Schema.String) },
+	PressedPublish: {},
+	RequestedPublish: { published: Schema.Boolean, indexing: Schema.Boolean },
+	RequestedAccess: { role: Schema.String, note: Schema.String },
+	PressedHome: {},
 })
 
 const PageProps = Schema.Struct({
@@ -86,7 +94,9 @@ const PageModel = Schema.Struct({
 	editing: Schema.Boolean,
 	open: Schema.Array(Schema.String),
 	draft: Schema.NullOr(Draft),
-	sheet: Schema.NullOr(Schema.Literals(["comments", "more", "share"])),
+	sheet: Schema.NullOr(Schema.Literals(["comments", "more", "share", "publish"])),
+	/** what the last Publish to web change asked, for its busy label */
+	publishAsk: Schema.NullOr(Schema.Literals(["make", "stop", "indexing"])),
 	outcomes: Schema.Array(Outcome),
 	seq: Schema.Number,
 })
@@ -133,9 +143,10 @@ export const PageScreen = Native.component({
 	queries: {
 		detail: { query: GetPage, args: ({ props }) => ({ id: props.id }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		request: { query: GetMyRequest, args: ({ props }) => ({ page: props.id }) },
 	},
 }).make({
-	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, outcomes: [], seq: 0 }).run(ViewPage.make({ id: $.props.id })),
+	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, publishAsk: null, outcomes: [], seq: 0 }).run(ViewPage.make({ id: $.props.id })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
@@ -191,6 +202,13 @@ export const PageScreen = Native.component({
 		},
 		CreatedSubpage: ($, { id }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(id)).pipe(Command.asNoop)),
 		PressedTrash: ($) => $.evolve({ sheet: null }).run(TrashPage.make({ page: $.props.id }).pipe(Command.map((next) => PageMessage.Trashed({ next })))),
+		PressedPublish: ($) => $.evolve({ sheet: "publish" }),
+		RequestedPublish: ($, { published, indexing }) => {
+			const was = AsyncResult.getOrElse($.queries.detail, () => null)?.web.published ?? null
+			return $.evolve({ publishAsk: !published ? "stop" : was === null ? "make" : "indexing" }).run(PublishPage.make({ page: $.props.id, published, indexing }))
+		},
+		RequestedAccess: ($, { role, note }) => $.run(RequestAccess.make({ page: $.props.id, role, note })),
+		PressedHome: ($) => $.run(Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Home()).pipe(Command.asNoop)),
 		Trashed: ($) => $.send(ToastProvider, showToast({ id: `trashed:${$.props.id}`, title: "Moved to trash", variant: "success" })).run(back),
 	},
 	view: (h, model) => {
@@ -198,12 +216,27 @@ export const PageScreen = Native.component({
 		const s = styles(theme)
 		const { id, now } = h.props
 		const result = h.queries.detail
+		// a page that's gone reads the same as one the person can't open, so a link gives nothing away
+		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "PageNotFound")) {
+			const mine = AsyncResult.getOrElse(h.queries.request, () => null)
+			return h.scroll.style(s.screen).contentContainerStyle({ ...s.content, alignItems: "center" }).children(
+				AccessRequest(h, {
+					key: `access:${id}`,
+					props: {
+						roles: requestRoles, defaultRole: "edit", title: "You can’t open this page",
+						status: mine?.status ?? "none", ...(mine?.role === undefined ? {} : { asked: mine.role }), pending: h.isRunning(RequestAccess),
+					},
+					onEmit: { RequestedAccess: ({ role, note }) => PageMessage.RequestedAccess({ role, note }) },
+				}),
+				Button(h, { label: "Go to the wiki", size: "sm", emphasis: "ghost", onPress: PageMessage.PressedHome() }),
+			)
+		}
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).children(
 				QueryView(h, result, { label: "Loading the page", fill: true, retry: PageMessage.PressedRetry(), copy: { PageNotFound: { sentence: "This page is gone.", nextStep: "It may be in the trash." } }, ready: () => null }),
 			)
 		}
-		const { page, collections, threads, linkedFrom, editedAt, sharing } = result.value
+		const { page, collections, threads, linkedFrom, editedAt, sharing, web } = result.value
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const tree = workspace?.pages ?? []
 		const byId = new Map(tree.map((p) => [p.id, p]))
@@ -263,6 +296,7 @@ export const PageScreen = Native.component({
 							state === "none" ? null : verificationLabel(page.verification, now),
 							page.owner === undefined ? null : `Owner ${nameOf(page.owner)}`,
 							`Edited ${since(editedAt, now)}`,
+							web.published !== null || web.via !== null ? "On the web" : null,
 						// each part kept whole, so a narrow screen breaks the line between them
 						].filter((x) => x !== null).map((x) => x.replaceAll(" ", "\u00a0")).join(" · ")),
 					),
@@ -351,6 +385,32 @@ export const PageScreen = Native.component({
 				}),
 			}),
 			Sheet(h, {
+				key: "publish",
+				open: model.sheet === "publish",
+				title: "Publish to web",
+				onOpenChange: (o) => (o ? undefined : PageMessage.ClosedSheet()),
+				children: [
+					PublicLink(h, {
+						key: `publish:${id}`,
+						props: {
+							id,
+							title: page.title || "Untitled",
+							url: web.published === null ? null : publicLink(web.published.link),
+							scope: "Anyone with the link can read it and the pages under it, without signing in.",
+							indexing: web.published?.indexing ?? false,
+							via: web.via?.title ?? null,
+							can: ["share"],
+							pending: h.isRunning(PublishPage) ? model.publishAsk : null,
+						},
+						onEmit: {
+							RequestedLink: () => PageMessage.RequestedPublish({ published: true, indexing: false }),
+							RequestedStop: () => PageMessage.RequestedPublish({ published: false, indexing: false }),
+							RequestedIndexing: ({ indexing }) => PageMessage.RequestedPublish({ published: true, indexing }),
+						},
+					}),
+				],
+			}),
+			Sheet(h, {
 				key: "more",
 				open: model.sheet === "more",
 				title: page.title || "Untitled",
@@ -359,6 +419,7 @@ export const PageScreen = Native.component({
 					state === "none" || state === "expired" || state === "expiring"
 						? Button(h, { label: "Verify for 90 days", icon: Icon(h, "check", 14), onPress: PageMessage.PressedVerify({ remove: false }) })
 						: Button(h, { label: "Remove verification", onPress: PageMessage.PressedVerify({ remove: true }) }),
+					Button(h, { label: web.published !== null ? "On the web" : "Publish to web", icon: Icon(h, "globe", 14), onPress: PageMessage.PressedPublish(), testID: "page-publish" }),
 					Button(h, { label: "New page inside", icon: Icon(h, "plus", 14), onPress: PageMessage.PressedNewSubpage() }),
 					Button(h, { label: "Move to trash", tone: "danger", emphasis: "outline", icon: Icon(h, "trash", { size: 14, color: theme.color.danger }), onPress: PageMessage.PressedTrash(), testID: "page-trash" }),
 				],

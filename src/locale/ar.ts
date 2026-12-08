@@ -4,6 +4,17 @@ import type { Translation } from "./en.ts"
 // "ar-EG": the provider reads it right to left. Counts carry Arabic's six plural forms.
 
 export const ar: Translation = {
+	"accessRequest.title": "لا يمكنك فتح هذا",
+	"accessRequest.hint": "ربما ليس لديك وصول، أو نُقل، أو الرابط مكتوب بشكل خاطئ. اطلب الوصول، ويمكن لمن يديره أن يسمح لك.",
+	"accessRequest.role": "الوصول المطلوب",
+	"accessRequest.note": "ملاحظة",
+	"accessRequest.notePlaceholder": "لماذا تحتاجه (اختياري)",
+	"accessRequest.request": "طلب الوصول",
+	"accessRequest.requesting": "جارٍ الطلب…",
+	"accessRequest.asked": "تم طلب الوصول",
+	"accessRequest.askedHint": "طلبت «{role}». سيُفتح لك عندما يوافق من يديره.",
+	"accessRequest.declined": "رُفض طلبك",
+	"accessRequest.declinedHint": "يمكنك الطلب مرة أخرى، مع ملاحظة عن سبب حاجتك إليه.",
 	"accountMenu.signOut": "تسجيل الخروج",
 	"accountMenu.valueAccountMenu": "{value}، قائمة الحساب",
 	"accountMenu.workspaces": "مساحات العمل",
@@ -181,6 +192,8 @@ export const ar: Translation = {
 	"publicLink.confirmStop": "إيقاف هذا الرابط؟ لن يتمكن من لديه من فتحه مجددًا. الرابط الجديد عنوان جديد.",
 	"publicLink.keep": "الإبقاء عليه",
 	"publicLink.link": "الرابط",
+	"publicLink.via": "عام بالفعل عبر «{name}» الذي فوقه.",
+	"publicLink.indexing": "السماح لمحركات البحث بإدراجه",
 	"ask.answered": " · تمت الإجابة",
 	"ask.answeredByName": " · أجاب {name}",
 	"ask.backToTheChoices": "العودة إلى الخيارات",

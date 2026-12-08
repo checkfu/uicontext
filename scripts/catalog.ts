@@ -318,6 +318,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		attribution: ["Attribution", "Shows who wrote something: a person, an agent, or an agent for a person.", "src/Attribution.ts"],
 		sharing: ["Sharing", "Invite people and set who can view or edit.", "src/Share.ts"],
 		"public-link": ["Public Link", "Share one thing by its address, read-only, and turn the link off.", "src/PublicLink.ts"],
+		"access-request": ["Access Request", "What stands in for something you can't open: ask for access with a note, then see it wait or come back declined.", "src/AccessRequest.ts"],
 		"pull-request": ["Pull Request", "A pull request's status, checks and reviewers.", "src/PullRequest.ts"],
 	},
 	"Chat": {
@@ -648,6 +649,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	computer: ["terminal", "the agent works in a terminal and files"],
 	"persona-avatar": ["avatar", "the face is a person's"],
 	"public-link": ["sharing", "you invite named people and set what they may do"],
+	"access-request": ["sharing", "the person already has access and gives it to others"],
 	"agent-list": ["task-tree", "each agent owns a list of tasks"],
 	"task-tree": ["agent-list", "you show agents as conversations"],
 	"new-agent": ["agent-settings", "the agent already exists"],

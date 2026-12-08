@@ -25,6 +25,7 @@ import { company, homePage, me } from "./domain/Doc.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
 import { DatabasePage } from "./pages/databases/DatabasePage.ts"
 import { PagePage } from "./pages/pages/PagePage.ts"
+import { PublicPage } from "./pages/public/PublicPage.ts"
 import { TeamspacePage } from "./pages/teamspaces/TeamspacePage.ts"
 import { TodayPage } from "./pages/today/TodayPage.ts"
 import { TrashPage } from "./pages/trash/TrashPage.ts"
@@ -210,6 +211,12 @@ export const DocWorkspaceNoDeps = Html.component({
 		CreatedPage: ($, { id }) => (id === null ? $.model : $.run(push(DocWorkspaceRoute.Page({ params: { id } })))),
 	},
 	view: (h, { route, now, searchOpen, askOpen, ask }) => {
+		// a published page is what anyone with its link reads: the page alone, with no app around it
+		if (route._tag === "Public") {
+			return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(
+				PublicPage(h, { key: `public:${route.params.link}:${route.search.page ?? ""}`, props: { link: route.params.link, page: route.search.page ?? null, now } }),
+			)
+		}
 		const waiting = AsyncResult.isSuccess(h.queries.inbox) ? h.queries.inbox.value : []
 		const inbox = waiting.length
 		const mentions = waiting.filter((item) => item.kind === "mention").length
@@ -250,6 +257,7 @@ export const DocWorkspaceNoDeps = Html.component({
 			Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),
 			Trash: () => TrashPage(h, { key: "trash" }),
 			Today: () => TodayPage(h, { key: "today" }),
+			Public: () => null,
 			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Page not found" }] }), h.div.attrs(sx(styles.state)).children(EmptyState(h, {
 				headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 				actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")],

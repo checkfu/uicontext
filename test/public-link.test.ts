@@ -47,4 +47,19 @@ describe("PublicLink", () => {
 				expect(reader.model.confirming).toBe(false)
 			}),
 		))
+
+	it("asks search engines in or out only for a link on the web that offers it", () =>
+		scoped(
+			Effect.gen(function* () {
+				const web = yield* Story.make(PublicLink, { ...on, indexing: false })
+				web.send({ _tag: "ToggledIndexing", indexing: false })
+				expect(web.current.emitted).toEqual([])
+				web.send({ _tag: "ToggledIndexing", indexing: true })
+				expect(web.current.emitted).toEqual([PublicLinkEvents.RequestedIndexing({ id: "weekly", indexing: true })])
+				web.emitted(web.current.emitted[0]!)
+				const plain = yield* Story.make(PublicLink, on)
+				plain.send({ _tag: "ToggledIndexing", indexing: true })
+				expect(plain.current.emitted).toEqual([])
+			}),
+		))
 })

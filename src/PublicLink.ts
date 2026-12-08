@@ -7,13 +7,15 @@ import { labels } from "./Locale.ts"
 import { publicLinkLabels } from "./locale/en/publicLink.ts"
 import { changeable, PublicLinkEvents, PublicLinkLogic, PublicLinkMessage, PublicLinkProps } from "./PublicLink.core.ts"
 import { liveRegion, sx } from "./Sx.ts"
+import { Switch } from "./Switch.ts"
 import { color, corner, family, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 const { t } = labels(publicLinkLabels)
 
 // Public Link: share one thing by its address, with no sign-in, as a card. Off, it says only you
 // can see it and offers Make a link. On, it shows the address with Copy, says what a reader gets,
-// and offers Turn off link, which asks first: a new link is a new address.
+// and offers Turn off link, which asks first: a new link is a new address. A page on the open web
+// adds `indexing` (may search engines list it) and, while it has no link of its own, `via`.
 //
 //   PublicLink(h, { key: page.id, props: { id: page.id, url: page.shareUrl, can: ["share"], pending },
 //     onEmit: { RequestedLink: () => Msg.SharedPage(), RequestedStop: () => Msg.UnsharedPage() } })
@@ -51,13 +53,18 @@ export const PublicLink = /* @__PURE__ */ Html.component(PublicLinkLogic).make({
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark, on && styles.on) }).children(FrameIcon(h, "globe", 16)),
 				h.div.attrs(sx(styles.text)).children(
 					h.p.attrs(sx(styles.title)).children(props.title ?? t(h, "publicLink.title")),
-					h.p.attrs({ role: "status", ...sx(styles.line) }).children(on ? (props.scope ?? t(h, "publicLink.anyone")) : t(h, "publicLink.private")),
+					h.p.attrs({ role: "status", ...sx(styles.line) }).children(on ? (props.scope ?? t(h, "publicLink.anyone"))
+						: (props.via ?? null) !== null ? t(h, "publicLink.via", { name: props.via ?? "" }) : t(h, "publicLink.private")),
 				),
 			),
 			props.url !== null && h.div.attrs(sx(styles.row)).children(
 				h.p.attrs({ title: props.url, "aria-label": t(h, "publicLink.link"), ...sx(styles.url) }).children(props.url),
 				CopyButton(h, { key: `copy:${props.id}`, props: { value: props.url, label: t(h, "publicLink.copy") } }),
 			),
+			on && props.indexing !== undefined && Switch(h, {
+				key: `indexing:${props.id}`, checked: props.indexing, size: "sm", label: t(h, "publicLink.indexing"),
+				disabled: !may || !changeable(props), onToggle: (indexing) => PublicLinkMessage.ToggledIndexing({ indexing }),
+			}),
 			may && !model.confirming && h.div.attrs(sx(styles.row)).children(
 				on
 					? Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).disabled(!changeable(props)).on("click", PublicLinkMessage.PressedStop())

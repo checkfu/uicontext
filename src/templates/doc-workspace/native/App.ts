@@ -17,18 +17,21 @@ import { company, homePage, me } from "../domain/Doc.ts"
 import { GetChat } from "../queries/GetChat.ts"
 import { GetDatabase } from "../queries/GetDatabase.ts"
 import { GetInbox } from "../queries/GetInbox.ts"
+import { GetMyRequest } from "../queries/GetMyRequest.ts"
 import { GetPage } from "../queries/GetPage.ts"
+import { GetPublicPage } from "../queries/GetPublicPage.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListTrash } from "../queries/ListTrash.ts"
 import { SearchPages } from "../queries/SearchPages.ts"
 import { askHref, DocWorkspaceRoute, homeHref, inboxHref, pageHref, pageRoute, teamspaceHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 
-import { AddRecord, AskQuestion, ChangeSharing, ClearChat, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FavoritePage, OpenDailyNote, PostComment, ResolveThread, RestorePage, TrashPage, VerifyPage, ViewPage } from "../writes.ts"
+import { AddRecord, AnswerRequest, AskQuestion, ChangeSharing, ClearChat, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, TrashPage, VerifyPage, ViewPage } from "../writes.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
 import { DatabaseScreen } from "./screens/DatabaseScreen.ts"
 import { InboxScreen } from "./screens/InboxScreen.ts"
 import { PageScreen } from "./screens/PageScreen.ts"
+import { PublicScreen } from "./screens/PublicScreen.ts"
 import { Search } from "./screens/Search.ts"
 import { TeamspaceScreen } from "./screens/TeamspaceScreen.ts"
 import { TodayScreen } from "./screens/TodayScreen.ts"
@@ -104,6 +107,7 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 		case "Today": return "Today"
 		case "Teamspace": return "Teamspace"
 		case "Database": return "Database"
+		case "Public": return "On the web"
 		default: return "Page not found"
 	}
 }
@@ -119,6 +123,7 @@ const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now:
 		Teamspace: ({ params }) => TeamspaceScreen(s, { key: `teamspace:${params.id}`, props: { id: params.id } }),
 		Trash: () => TrashScreen(s, { key: "trash", props: { now: o.now } }),
 		Today: () => TodayScreen(s, { key: "today" }),
+		Public: ({ params, search }) => PublicScreen(s, { key: `public:${params.link}:${search.page ?? ""}`, props: { link: params.link, page: search.page ?? null } }),
 		NotFound: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
 	})
 
@@ -248,6 +253,7 @@ const services = Layer.mergeAll(
 	ViewPage.layer, EditPage.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, FavoritePage.layer, VerifyPage.layer,
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenDailyNote.layer,
 	EditCollection.layer, AddRecord.layer, EditRecord.layer, ChangeSharing.layer,
+	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

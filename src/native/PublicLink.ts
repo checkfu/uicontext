@@ -5,6 +5,7 @@ import { changeable, PublicLinkLogic, PublicLinkMessage } from "../PublicLink.co
 import { Button } from "./Button.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { Icon } from "./Icon.ts"
+import { Switch } from "./Switch.ts"
 import { themed, themeOf } from "./Theme.ts"
 
 const { t } = labels(publicLinkLabels)
@@ -39,10 +40,15 @@ export const PublicLink = Native.component(PublicLinkLogic).make({
 				h.view.style(s.mark).children(Icon(h, "globe", { size: 16, color: on ? theme.color.accent : theme.color.muted })),
 				h.view.style(s.text).children(
 					h.text.style(s.title).prop("role", "heading").children(title),
-					h.text.style(s.line).prop("accessibilityLiveRegion", "polite").children(on ? (props.scope ?? t(h, "publicLink.anyone")) : t(h, "publicLink.private")),
+					h.text.style(s.line).prop("accessibilityLiveRegion", "polite").children(on ? (props.scope ?? t(h, "publicLink.anyone"))
+						: (props.via ?? null) !== null ? t(h, "publicLink.via", { name: props.via ?? "" }) : t(h, "publicLink.private")),
 				),
 			),
 			props.url !== null && h.text.style(s.url).prop("selectable", true).prop("numberOfLines", 2).prop("accessibilityLabel", `${t(h, "publicLink.link")}: ${props.url}`).children(props.url),
+			on && props.indexing !== undefined && Switch(h, {
+				checked: props.indexing, label: t(h, "publicLink.indexing"), testID: `public-link-indexing-${props.id}`,
+				disabled: !props.can.includes("share") || !changeable(props), onToggle: (indexing) => PublicLinkMessage.ToggledIndexing({ indexing }),
+			}),
 			h.view.style(s.row).children(
 				props.url !== null && CopyButton(h, { key: `copy:${props.id}`, props: { value: props.url, label: t(h, "publicLink.copy") } }),
 				props.can.includes("share") && !model.confirming && (on

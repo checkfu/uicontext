@@ -3,6 +3,17 @@ import type { Translation } from "./en.ts"
 // Japanese labels: pass them to `LocaleProvider` as `labels: ja`.
 
 export const ja: Translation = {
+	"accessRequest.title": "これを開けません",
+	"accessRequest.hint": "アクセス権がないか、移動されたか、リンクが間違っている可能性があります。リクエストすると、管理者が許可できます。",
+	"accessRequest.role": "リクエストするアクセス",
+	"accessRequest.note": "メモ",
+	"accessRequest.notePlaceholder": "必要な理由（任意）",
+	"accessRequest.request": "アクセスをリクエスト",
+	"accessRequest.requesting": "リクエスト中…",
+	"accessRequest.asked": "アクセスをリクエストしました",
+	"accessRequest.askedHint": "「{role}」をリクエストしました。管理者が許可すると開けるようになります。",
+	"accessRequest.declined": "リクエストは却下されました",
+	"accessRequest.declinedHint": "必要な理由をメモに書いて、もう一度リクエストできます。",
 	"accountMenu.signOut": "サインアウト",
 	"accountMenu.valueAccountMenu": "{value}、アカウントメニュー",
 	"accountMenu.workspaces": "ワークスペース",
@@ -180,6 +191,8 @@ export const ja: Translation = {
 	"publicLink.confirmStop": "このリンクを無効にしますか？ リンクを持つ人は開けなくなります。新しいリンクは新しいアドレスになります。",
 	"publicLink.keep": "残す",
 	"publicLink.link": "リンク",
+	"publicLink.via": "上にある「{name}」を通じてすでに公開されています。",
+	"publicLink.indexing": "検索エンジンへの掲載を許可",
 	"ask.answered": " · 回答済み",
 	"ask.answeredByName": " · {name} が回答",
 	"ask.backToTheChoices": "選択肢に戻る",

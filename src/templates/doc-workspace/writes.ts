@@ -11,6 +11,8 @@ import { PageSection, type TreePage } from "../../domain/PageTree.ts"
 import { formatTime } from "../../domain/Time.ts"
 import { sampleClock } from "../shared/clock.ts"
 import { AskScope } from "./domain/Brain.ts"
+import { GetInbox } from "./queries/GetInbox.ts"
+import { GetMyRequest } from "./queries/GetMyRequest.ts"
 import { GetPage } from "./queries/GetPage.ts"
 import { ListTrash } from "./queries/ListTrash.ts"
 
@@ -255,4 +257,36 @@ export class ChangeSharing extends Command.Service<ChangeSharing>()("doc-workspa
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ role, remove, general }) => docs.changeSharing({
 		...(role === undefined ? {} : { role }), ...(remove === undefined ? {} : { remove }), ...(general === undefined ? {} : { general }),
 	})))
+}
+
+/** Puts a page on the web, changes whether search engines may list it, or takes it off. */
+export class PublishPage extends Command.Service<PublishPage>()("doc-workspace/PublishPage", {
+	args: { page: Schema.String, published: Schema.Boolean, indexing: Schema.Boolean },
+	mode: "queue",
+	invalidates: () => [PagesTag],
+	// a new link's address comes from the server; taking it off and listing it change at once
+	optimistic: ({ page, published, indexing }) => [GetPage.patch({ id: page }, (detail) => ({
+		...detail,
+		web: { ...detail.web, published: !published ? null : detail.web.published === null ? null : { ...detail.web.published, indexing } },
+	}))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, published, indexing }) => Effect.ignore(docs.publishPage(page, { published, indexing }))))
+}
+
+/** Asks whoever has full access on a page to let the person in. */
+export class RequestAccess extends Command.Service<RequestAccess>()("doc-workspace/RequestAccess", {
+	args: { page: Schema.String, role: Schema.String, note: Schema.String },
+	invalidates: () => [PagesTag],
+	optimistic: ({ page, role }) => [GetMyRequest.patch({ page }, () => ({ status: "asked" as const, role }))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, role, note }) => docs.requestAccess(page, role, note)))
+}
+
+/** Lets someone in at `role`, or declines their request (`role` null). */
+export class AnswerRequest extends Command.Service<AnswerRequest>()("doc-workspace/AnswerRequest", {
+	args: { request: Schema.String, role: Schema.NullOr(Schema.String) },
+	invalidates: () => [PagesTag, TreeTag],
+	optimistic: ({ request }) => [GetInbox.patch({}, (items) => items.filter((i) => i.access?.request !== request))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ request, role }) => docs.answerRequest(request, role)))
 }

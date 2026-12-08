@@ -6,7 +6,7 @@ import { formatTime } from "../../../domain/Time.ts"
 import { Block, Range } from "../../../Blocks.ts"
 import { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import type { DatabaseLayout, DatabaseView } from "../../../domain/Database.ts"
-import { PageSection, TreePage } from "../../../domain/PageTree.ts"
+import { ancestorsOf, PageSection, TreePage } from "../../../domain/PageTree.ts"
 import { type RoleOption, ShareEntry } from "../../../domain/Share.ts"
 
 // The company brain's nouns. A page has a place in the tree, a header (icon, cover, title and, for a
@@ -49,6 +49,16 @@ export const verificationLabel = (verification: Verification | undefined, now: s
 	return state === "expired" ? `Expired ${verifiedDay(verification.until)}` : `Verified until ${verifiedDay(verification.until)}`
 }
 
+/** A page on the open web: its link's token, whether search engines may list it, and who put it there. */
+export const Publication = /* @__PURE__ */ Schema.Struct({
+	/** the token in its public address; publishing again after taking it down makes a new one */
+	link: Schema.String,
+	indexing: Schema.Boolean,
+	by: Schema.String,
+	at: Schema.String,
+})
+export type Publication = typeof Publication.Type
+
 /** A page with its body. */
 export const Page = /* @__PURE__ */ Schema.Struct({
 	...TreePage.fields,
@@ -64,8 +74,52 @@ export const Page = /* @__PURE__ */ Schema.Struct({
 	/** who made it, and when */
 	author: Schema.optional(Schema.String),
 	createdAt: Schema.optional(Schema.String),
+	/** on the open web, with the pages under it */
+	published: Schema.optional(Publication),
 })
 export type Page = typeof Page.Type
+
+/** A page's place on the web: published itself, or public through a page above it that is. */
+export const PageWeb = /* @__PURE__ */ Schema.Struct({
+	published: Schema.NullOr(Publication),
+	via: Schema.NullOr(Schema.Struct({ id: Schema.String, title: Schema.String })),
+})
+export type PageWeb = typeof PageWeb.Type
+
+/** The page at or above `id` that puts it on the web: the nearest published one. */
+export const publishedRoot = <P extends TreePage & { readonly published?: Publication | undefined }>(pages: ReadonlyArray<P>, id: string): P | undefined => {
+	const byId = new Map(pages.map((p) => [p.id, p]))
+	return [id, ...ancestorsOf(pages, id, byId)].map((at) => byId.get(at)).find((p) => p?.published !== undefined)
+}
+
+/** Where `id` stands on the web. */
+export const webOf = (pages: ReadonlyArray<Page>, id: string): PageWeb => {
+	const page = pages.find((p) => p.id === id)
+	const root = publishedRoot(pages, id)
+	return {
+		published: page?.published ?? null,
+		via: root === undefined || root.id === id ? null : { id: root.id, title: root.title || "Untitled" },
+	}
+}
+
+/** Someone's request for access to a page, for whoever has full access on it to answer. */
+export const AccessRequest = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	page: Schema.String,
+	person: Schema.String,
+	/** the role asked for */
+	role: Schema.String,
+	note: Schema.String,
+	at: Schema.String,
+})
+export type AccessRequest = typeof AccessRequest.Type
+
+/** Where the person's own request for a page stands. */
+export const MyRequest = /* @__PURE__ */ Schema.Struct({
+	status: Schema.Literals(["none", "asked", "declined"]),
+	role: Schema.optional(Schema.String),
+})
+export type MyRequest = typeof MyRequest.Type
 
 /** The records an inline database shows, what they are, its title and the view it shows them in. */
 export const Collection = /* @__PURE__ */ Schema.Struct({
@@ -79,6 +133,19 @@ export const Collection = /* @__PURE__ */ Schema.Struct({
 	views: Schema.optional(Schema.Array(SavedView)),
 })
 export type Collection = typeof Collection.Type
+
+/** A page as anyone with its public link reads it: no comments, sharing or history. */
+export const PublicPage = /* @__PURE__ */ Schema.Struct({
+	link: Schema.String,
+	page: Schema.Struct({ id: Schema.String, title: Schema.String, icon: Schema.optional(Schema.String), cover: Schema.optional(Schema.String), blocks: Schema.Array(Block) }),
+	/** from the published page down to this one */
+	trail: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String })),
+	/** the pages under it, each public through the same link */
+	children: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String, icon: Schema.optional(Schema.String) })),
+	collections: Schema.Record(Schema.String, Collection),
+	indexing: Schema.Boolean,
+})
+export type PublicPage = typeof PublicPage.Type
 
 /** A database on a screen of its own: the records, and the page it sits in. */
 export const DatabaseDetail = /* @__PURE__ */ Schema.Struct({
@@ -158,6 +225,7 @@ export const PageDetail = /* @__PURE__ */ Schema.Struct({
 	threads: Schema.Array(CommentThread),
 	anchors: Schema.Array(EditorComment),
 	sharing: Sharing,
+	web: PageWeb,
 	/** when it last changed */
 	editedAt: Schema.String,
 	/** the pages that link here, in tree order */
@@ -216,18 +284,20 @@ export const PageAnalytics = /* @__PURE__ */ Schema.Struct({
 })
 export type PageAnalytics = typeof PageAnalytics.Type
 
-/** Something in the inbox: a page of yours whose verification runs out, or a mention of you. */
+/** Something in the inbox: a page of yours whose verification runs out, a mention of you, or someone asking for access. */
 export const InboxItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
-	kind: Schema.Literals(["expiring", "expired", "mention"]),
+	kind: Schema.Literals(["expiring", "expired", "mention", "access"]),
 	page: Schema.String,
 	/** when it happened, or when the verification runs out */
 	at: Schema.String,
 	/** the mention's words */
 	excerpt: Schema.optional(Schema.String),
 	block: Schema.optional(Schema.String),
-	/** who mentioned you */
+	/** who mentioned you, or asks for access */
 	actor: Schema.optional(Schema.String),
+	/** the access asked for: the role, and the request to answer */
+	access: Schema.optional(Schema.Struct({ request: Schema.String, role: Schema.String })),
 })
 export type InboxItem = typeof InboxItem.Type
 
@@ -268,8 +338,11 @@ export const people: ReadonlyArray<Actor> = [
 /** A person's name by id; the id itself for someone who left. */
 export const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id
 
-/** The public address of a page, for "Copy link" and the share dialog. */
+/** The address of a page, for "Copy link" and the share dialog. */
 export const pageLink = (id: string) => `https://oakline.example/${id}`
+
+/** The public address of a published page's link, as `/public/:link` reads it. */
+export const publicLink = (link: string) => `https://oakline.example/public/${link}`
 
 const personOptions = people.filter((a) => a.kind === "person").map((a) => ({ value: a.id, label: a.name }))
 
@@ -408,6 +481,12 @@ export const roles: ReadonlyArray<RoleOption> = [
 	{ value: "edit", label: "Can edit" },
 	{ value: "full", label: "Full access", description: "Edit, share and delete" },
 ]
+
+/** What a role lets someone do, as a request says it: "edit", "comment on", "view". */
+export const roleVerb = (role: string) => (role === "comment" ? "comment on" : role === "full" ? "manage" : role === "edit" ? "edit" : "view")
+
+/** The roles someone can ask for on a page they can't open. */
+export const requestRoles: ReadonlyArray<RoleOption> = roles.filter((r) => r.value !== "full")
 
 /** What a teamspace's members may be: owners manage its members and settings. */
 export const teamspaceRoles: ReadonlyArray<{ readonly value: TeamspaceRole; readonly label: string; readonly description: string }> = [

@@ -2,21 +2,38 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { Avatar } from "../../../../native/Avatar.ts"
+import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { type InboxItem, nameOf } from "../../domain/Doc.ts"
+import { type InboxItem, nameOf, roleVerb } from "../../domain/Doc.ts"
 import { GetInbox } from "../../queries/GetInbox.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
+import { AnswerRequest } from "../../writes.ts"
 import { listStyles, PageRow } from "../rows.ts"
 
-// What waits on you: your pages whose verification runs out, then mentions of you. A row opens the
-// page, at the mention.
+// What waits on you: people asking for access to a page, to let in or decline; your pages whose
+// verification runs out; then mentions of you. A row opens the page, at the mention.
 
-const InboxMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedItem: { page: Schema.String, block: Schema.NullOr(Schema.String) } })
+const InboxMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
+	PressedItem: { page: Schema.String, block: Schema.NullOr(Schema.String) },
+	PressedAnswer: { request: Schema.String, role: Schema.NullOr(Schema.String) },
+})
+
+const styles = themed((t) => ({
+	ask: { gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	askTop: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md },
+	askText: { flex: 1, minWidth: 0, gap: 2 },
+	askTitle: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
+	note: { ...t.type.body, color: t.color.muted },
+	when: { ...t.type.meta, color: t.color.muted },
+	answers: { flexDirection: "row", gap: t.space.sm, paddingStart: 28 + t.space.md },
+} as const))
 
 export const InboxScreen = Native.component({
 	name: "InboxScreen",
@@ -33,14 +50,16 @@ export const InboxScreen = Native.component({
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedItem: ($, { page, block }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page, block)).pipe(Command.asNoop)),
+		PressedAnswer: ($, { request, role }) => $.run(AnswerRequest.make({ request, role })),
 	},
 	view: (h) => {
 		const s = listStyles(themeOf(h))
+		const a = styles(themeOf(h))
 		const { now } = h.props
 		const result = h.queries.inbox
 		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading your inbox", fill: true, retry: InboxMessage.PressedRetry(), ready: () => null }))
 		const items = result.value
-		if (items.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "Nothing waiting on you", hint: "Reminders to verify your pages, and mentions of you, show up here.", headingLevel: 2 }))
+		if (items.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "Nothing waiting on you", hint: "Requests for access, reminders to verify your pages, and mentions of you show up here.", headingLevel: 2 }))
 		const tree = AsyncResult.getOrElse(h.queries.workspace, () => null)?.pages ?? []
 		const row = (item: InboxItem) => {
 			const page = tree.find((p) => p.id === item.page)
@@ -55,9 +74,32 @@ export const InboxScreen = Native.component({
 				testID: `inbox-${item.id}`,
 			})
 		}
-		const reminders = items.filter((i) => i.kind !== "mention")
+		const ask = (item: InboxItem) => {
+			const page = tree.find((p) => p.id === item.page)
+			const access = item.access!
+			const who = nameOf(item.actor ?? "")
+			return h.view.key(item.id).style(a.ask).prop("testID", `inbox-${item.id}`).children(
+				h.view.style(a.askTop).children(
+					Avatar(h, { id: item.actor ?? "", name: who, size: "sm", decorative: true }),
+					h.view.style(a.askText).children(
+						h.text.style(a.askTitle).children(`${who} asks to ${roleVerb(access.role)} ${page?.icon === undefined ? "" : `${page.icon} `}${page?.title || "Untitled"}`),
+						item.excerpt !== undefined && h.text.style(a.note).children(`“${item.excerpt}”`),
+						h.text.style(a.when).children(since(item.at, now)),
+					),
+				),
+				h.view.style(a.answers).children(
+					Button(h, { label: "Let in", size: "sm", tone: "primary", onPress: InboxMessage.PressedAnswer({ request: access.request, role: access.role }), testID: `inbox-let-in-${access.request}` }),
+					Button(h, { label: "Decline", size: "sm", emphasis: "ghost", onPress: InboxMessage.PressedAnswer({ request: access.request, role: null }) }),
+					Button(h, { label: "Open page", size: "sm", emphasis: "ghost", onPress: InboxMessage.PressedItem({ page: item.page, block: null }) }),
+				),
+			)
+		}
+		const asks = items.filter((i) => i.kind === "access" && i.access !== undefined)
+		const reminders = items.filter((i) => i.kind === "expiring" || i.kind === "expired")
 		const mentions = items.filter((i) => i.kind === "mention")
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			asks.length > 0 && h.text.key("access").style(s.group).prop("role", "heading").children("Access requests"),
+			...asks.map(ask),
 			reminders.length > 0 && h.text.key("verify").style(s.group).prop("role", "heading").children("Pages to verify"),
 			...reminders.map(row),
 			mentions.length > 0 && h.text.key("mentions").style(s.group).prop("role", "heading").children("Mentions"),

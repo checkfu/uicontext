@@ -6,10 +6,13 @@ import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.t
 import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
+	type AccessRequest,
 	type Collection,
 	type DatabaseDetail,
 	type InboxItem,
 	me,
+	type MyRequest,
+	people,
 	type NewComment,
 	type Page,
 	type PageAnalytics,
@@ -19,6 +22,8 @@ import {
 	PageNotFound,
 	type PagePatch,
 	type PageVersion,
+	type PublicPage,
+	publishedRoot,
 	schemaOf,
 	type Sharing,
 	type Teamspace,
@@ -26,9 +31,10 @@ import {
 	type TeamspaceRole,
 	type TrashEntry,
 	type Verification,
+	webOf,
 	type Workspace,
 } from "../domain/Doc.ts"
-import { pageHref } from "../routes.ts"
+import { pageHref, publicHref } from "../routes.ts"
 import {
 	analyticsSeed,
 	anchorsSeed,
@@ -36,9 +42,11 @@ import {
 	commentedPage,
 	editedSeed,
 	favoritesSeed,
+	lockedSeed,
 	pagesSeed,
 	questionsSeed,
 	recentSeed,
+	requestsSeed,
 	sharingSeed,
 	teamspacesSeed,
 	threadsSeed,
@@ -130,6 +138,18 @@ export class Docs extends Context.Service<Docs, {
 	readonly analytics: (id: string) => Effect.Effect<PageAnalytics, PageNotFound | Unreachable>
 	// teamspaces
 	readonly editTeamspace: (id: string, change: TeamspaceChange) => Effect.Effect<void>
+	// the web
+	/** puts a page and the pages under it on the web, changes whether search engines may list it, or takes it off */
+	readonly publishPage: (id: string, change: { readonly published: boolean; readonly indexing: boolean }) => Effect.Effect<void, PageNotFound>
+	/** a published page, or one under it (`page`), as anyone with the link reads it */
+	readonly publicPage: (link: string, page: string | null) => Effect.Effect<PublicPage, PageNotFound | Unreachable>
+	// access
+	/** where the person's own request for a page they can't open stands */
+	readonly myRequest: (page: string) => Effect.Effect<MyRequest>
+	/** asks whoever has full access on a page to let the person in at `role` */
+	readonly requestAccess: (page: string, role: string, note: string) => Effect.Effect<void>
+	/** lets someone in at `role`, or declines (`role` null) */
+	readonly answerRequest: (request: string, role: string | null) => Effect.Effect<void>
 }>()("doc-workspace/Docs") {
 	/**
 	 * An in-memory workspace with sample pages, and a short delay on every call. `DocsFixture`, or in
@@ -154,6 +174,12 @@ export class Docs extends Context.Service<Docs, {
 			readonly versions: Readonly<Record<string, ReadonlyArray<PageVersion>>>
 			/** views the person made since the service started, by page */
 			readonly views: Readonly<Record<string, number>>
+			/** pages that exist but the person can't open */
+			readonly locked: ReadonlyArray<Page>
+			/** others' requests for access, waiting on the person */
+			readonly requests: ReadonlyArray<AccessRequest>
+			/** the person's own requests, by page */
+			readonly mine: Readonly<Record<string, MyRequest>>
 			readonly next: number
 		}
 		const time = yield* sampleTime
@@ -174,6 +200,9 @@ export class Docs extends Context.Service<Docs, {
 			chat: [],
 			versions: {},
 			views: {},
+			locked: lockedSeed(time),
+			requests: requestsSeed(time),
+			mine: {},
 			next: 1,
 		})
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
@@ -260,6 +289,7 @@ export class Docs extends Context.Service<Docs, {
 					threads: s.threads.filter((t) => t.page === page).map((t) => t.thread),
 					anchors: s.anchors.filter((a) => a.page === page).map((a) => a.comment),
 					sharing: s.sharing,
+					web: webOf(s.pages, page),
 					editedAt: editedOf(s, page),
 					linkedFrom: s.pages.flatMap((p) => {
 						if (p.id === page) return []
@@ -444,7 +474,12 @@ export class Docs extends Context.Service<Docs, {
 					b.content.some((i) => i.mention?.kind === "person" && i.mention.id === me.id)
 						? [{ id: `mention:${p.id}:${b.id}`, kind: "mention" as const, page: p.id, block: b.id, at: editedOf(s, p.id), excerpt: plainText(b.content), actor: p.author ?? me.id }]
 						: []))
-				return [...reminders, ...mentions].sort((a, b) => (a.kind === "mention") === (b.kind === "mention") ? b.at.localeCompare(a.at) : a.kind === "mention" ? 1 : -1)
+				const asks = s.requests.flatMap((r): ReadonlyArray<InboxItem> => s.pages.some((p) => p.id === r.page)
+					? [{ id: `access:${r.id}`, kind: "access", page: r.page, at: r.at, actor: r.person, access: { request: r.id, role: r.role }, ...(r.note === "" ? {} : { excerpt: r.note }) }]
+					: [])
+				// requests first: someone waits on them; then reminders, then mentions
+				const rank = (item: InboxItem) => (item.kind === "access" ? 0 : item.kind === "mention" ? 2 : 1)
+				return [...asks, ...reminders, ...mentions].sort((a, b) => rank(a) - rank(b) || b.at.localeCompare(a.at))
 			})),
 			versions: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
@@ -486,6 +521,57 @@ export class Docs extends Context.Service<Docs, {
 					],
 				}),
 			}))),
+			publishPage: (page, { published, indexing }) => roundTrip(Effect.gen(function* () {
+				const at = yield* now
+				const s = yield* Ref.get(state)
+				yield* find(s, page)
+				const link = `${page.replace(/^p-/u, "")}-${(s.next * 7919).toString(36)}`
+				yield* Ref.set(state, {
+					...s,
+					next: s.next + 1,
+					pages: s.pages.map((p) => {
+						if (p.id !== page) return p
+						const { published: was, ...rest } = p
+						if (!published) return rest
+						// the same link while it stays on the web; a new one once it was taken down
+						return { ...rest, published: { link: was?.link ?? link, indexing, by: was?.by ?? me.id, at: was?.at ?? at } }
+					}),
+				})
+			})),
+			publicPage: (link, sub) => read(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const root = s.pages.find((p) => p.published?.link === link)
+				const target = s.pages.find((p) => p.id === (sub ?? root?.id))
+				// a page under it is public only while the link above it still reaches it
+				if (root === undefined || target === undefined || publishedRoot(s.pages, target.id)?.id !== root.id) return yield* new PageNotFound({ id: sub ?? link })
+				const trail = [target.id, ...ancestorsOf(s.pages, target.id)]
+				const ids = target.blocks.flatMap((b) => (b.type === "database" && b.embed !== undefined ? [b.embed.id] : []))
+				// a link to a page the same link reaches stays a link; any other page's isn't the reader's to open
+				const blocks = target.blocks.map((b) => ({ ...b, content: b.content.map((inline) => {
+					if (inline.mention?.kind !== "page") return inline
+					const { href: _, ...mention } = inline.mention
+					return { ...inline, mention: publishedRoot(s.pages, mention.id)?.id === root.id ? { ...mention, href: publicHref(link, mention.id) } : mention }
+				}) }))
+				return {
+					link,
+					page: { id: target.id, title: target.title, blocks, ...(target.icon === undefined ? {} : { icon: target.icon }), ...(target.cover === undefined ? {} : { cover: target.cover }) },
+					trail: trail.slice(0, trail.indexOf(root.id) + 1).toReversed().map((id) => ({ id, title: s.pages.find((p) => p.id === id)?.title || "Untitled" })),
+					children: s.pages.filter((p) => p.parent === target.id).map((p) => ({ id: p.id, title: p.title, ...(p.icon === undefined ? {} : { icon: p.icon }) })),
+					collections: Object.fromEntries(ids.flatMap((c) => (s.collections[c] === undefined ? [] : [[c, s.collections[c]]]))),
+					indexing: root.published?.indexing ?? false,
+				}
+			})),
+			myRequest: (page) => read(Effect.map(Ref.get(state), (s) => s.mine[page] ?? { status: "none" as const })),
+			requestAccess: (page, role) => roundTrip(Ref.update(state, (s) => ({ ...s, mine: { ...s.mine, [page]: { status: "asked", role } } }))),
+			answerRequest: (request, role) => roundTrip(Ref.update(state, (s) => {
+				const found = s.requests.find((r) => r.id === request)
+				if (found === undefined) return s
+				const person = people.find((p) => p.id === found.person)
+				const entries = role === null || person === undefined || s.sharing.entries.some((e) => e.id === person.id)
+					? s.sharing.entries.map((e) => (role !== null && e.id === found.person ? { ...e, role } : e))
+					: [...s.sharing.entries, { id: person.id, name: person.name, detail: `${person.id}@oakline.example`, kind: "person" as const, role }]
+				return { ...s, requests: s.requests.filter((r) => r.id !== request), sharing: { ...s.sharing, entries } }
+			})),
 		})
 	}))
 }

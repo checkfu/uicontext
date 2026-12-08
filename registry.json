@@ -410,6 +410,11 @@
           "target": "~/src/ui/uicontext/components/locale/en.ts"
         },
         {
+          "path": "src/locale/en/accessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accessRequest.ts"
+        },
+        {
           "path": "src/locale/en/accountMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
@@ -1698,6 +1703,11 @@
           "path": "src/locale/en.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en.ts"
+        },
+        {
+          "path": "src/locale/en/accessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accessRequest.ts"
         },
         {
           "path": "src/locale/en/accountMenu.ts",
@@ -2995,6 +3005,11 @@
           "target": "~/src/ui/uicontext/components/locale/en.ts"
         },
         {
+          "path": "src/locale/en/accessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accessRequest.ts"
+        },
+        {
           "path": "src/locale/en/accountMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
@@ -4288,6 +4303,11 @@
           "path": "src/locale/en.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en.ts"
+        },
+        {
+          "path": "src/locale/en/accessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accessRequest.ts"
         },
         {
           "path": "src/locale/en/accountMenu.ts",
@@ -5588,6 +5608,11 @@
           "path": "src/locale/en.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en.ts"
+        },
+        {
+          "path": "src/locale/en/accessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accessRequest.ts"
         },
         {
           "path": "src/locale/en/accountMenu.ts",
@@ -25552,7 +25577,8 @@
       "registryDependencies": [
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/button",
-        "checkfu/uicontext/copy-button"
+        "checkfu/uicontext/copy-button",
+        "checkfu/uicontext/switch"
       ],
       "files": [
         {
@@ -25619,6 +25645,109 @@
           "path": "src/locale/en/publicLink.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/publicLink.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "access-request",
+      "type": "registry:item",
+      "title": "Access Request",
+      "description": "What stands in for something you can't open: ask for access with a note, then see it wait or come back declined.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/app-frame",
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/segmented-control"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AccessRequest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccessRequest.core.ts"
+        },
+        {
+          "path": "src/AccessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccessRequest.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
+        },
+        {
+          "path": "src/locale/en/accessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accessRequest.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -38979,6 +39108,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccessRequest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccessRequest.core.ts"
+        },
+        {
+          "path": "src/AccessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccessRequest.ts"
+        },
+        {
           "path": "src/Accordion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Accordion.ts"
@@ -41442,6 +41581,11 @@
           "path": "src/locale/en.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en.ts"
+        },
+        {
+          "path": "src/locale/en/accessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accessRequest.ts"
         },
         {
           "path": "src/locale/en/accountMenu.ts",
@@ -53493,6 +53637,159 @@
           "target": "~/src/ui/uicontext/components/native/PublicLink.ts"
         },
         {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "access-request-core",
+      "type": "registry:item",
+      "title": "Access Request core",
+      "description": "The access request's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AccessRequest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccessRequest.core.ts"
+        },
+        {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "access-request-native",
+      "type": "registry:item",
+      "title": "Access Request for Effect UI Native",
+      "description": "The access request for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AccessRequest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccessRequest.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/accessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accessRequest.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessRequest.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -64644,6 +64941,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/access-request",
         "checkfu/uicontext/agent-tools",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
@@ -64671,6 +64969,7 @@
         "checkfu/uicontext/page-title",
         "checkfu/uicontext/page-tree",
         "checkfu/uicontext/popover",
+        "checkfu/uicontext/public-link",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/record-chart",
         "checkfu/uicontext/record-list",
@@ -64917,6 +65216,11 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/pages/PagePage.ts"
         },
         {
+          "path": "src/templates/doc-workspace/pages/public/PublicPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/public/PublicPage.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/pages/teamspaces/TeamspacePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/teamspaces/TeamspacePage.ts"
@@ -64952,9 +65256,19 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetInbox.ts"
         },
         {
+          "path": "src/templates/doc-workspace/queries/GetMyRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetMyRequest.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/queries/GetPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetPage.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/queries/GetPublicPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetPublicPage.ts"
         },
         {
           "path": "src/templates/doc-workspace/queries/GetVersions.ts",
@@ -72152,6 +72466,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccessRequest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccessRequest.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -72175,6 +72494,11 @@
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
+        },
+        {
+          "path": "src/CopyButton.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
           "path": "src/Editor.core.ts",
@@ -72205,6 +72529,11 @@
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
+          "path": "src/PublicLink.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PublicLink.core.ts"
         },
         {
           "path": "src/RecordChart.core.ts",
@@ -72372,6 +72701,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accessRequest.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -72400,6 +72734,11 @@
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
+        },
+        {
+          "path": "src/locale/en/copyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -72445,6 +72784,11 @@
           "path": "src/locale/en/pieChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pieChart.ts"
+        },
+        {
+          "path": "src/locale/en/publicLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/publicLink.ts"
         },
         {
           "path": "src/locale/en/queryView.ts",
@@ -72495,6 +72839,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessRequest.ts"
         },
         {
           "path": "src/native/AccessibilityState.ts",
@@ -72552,6 +72901,11 @@
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
         },
         {
+          "path": "src/native/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
+        },
+        {
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
@@ -72600,6 +72954,11 @@
           "path": "src/native/PieChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/PieChart.ts"
+        },
+        {
+          "path": "src/native/PublicLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PublicLink.ts"
         },
         {
           "path": "src/native/QueryView.ts",
@@ -72737,6 +73096,11 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/PageScreen.ts"
         },
         {
+          "path": "src/templates/doc-workspace/native/screens/PublicScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/PublicScreen.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/native/screens/Search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/Search.ts"
@@ -72777,9 +73141,19 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetInbox.ts"
         },
         {
+          "path": "src/templates/doc-workspace/queries/GetMyRequest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetMyRequest.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/queries/GetPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetPage.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/queries/GetPublicPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetPublicPage.ts"
         },
         {
           "path": "src/templates/doc-workspace/queries/GetVersions.ts",

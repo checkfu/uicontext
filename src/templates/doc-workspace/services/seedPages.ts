@@ -518,7 +518,7 @@ If you see a problem, you own it until you've handed it to someone who agreed to
 ## What we won't do
 We won't build billing or medical records in 2027, even when customers ask.
 
-See @[page:p-roadmap] for how the bets turn into work.`,
+See @[page:p-roadmap] for how the bets turn into work. The board signs the plan off in December: @[page:p-board].`,
 		questions: ["What is the 2027 revenue target?", "What won't we build in 2027?", "What are the three bets for 2027?"],
 	},
 	{

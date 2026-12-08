@@ -9,7 +9,7 @@ const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 30rem)" },
 })
 
-const Change = Schema.Literals(["make", "stop"])
+const Change = Schema.Literals(["make", "stop", "indexing"])
 
 const Message = UiSchema.TaggedEnum({
 	Requested: { change: Change },
@@ -22,22 +22,28 @@ const Save = Command.make("Example.SaveLink", { args: { change: Change } }, ({ c
 
 export const KeptPageLink = Html.component({
 	name: "KeptPageLink",
-	model: Schema.Struct({ url: Schema.NullOr(Schema.String), pending: Schema.NullOr(Change), made: Schema.Number }),
+	model: Schema.Struct({ url: Schema.NullOr(Schema.String), indexing: Schema.Boolean, pending: Schema.NullOr(Change), made: Schema.Number }),
 	message: Message,
 }).make({
-	init: () => ({ url: null, pending: null, made: 0 }),
+	init: () => ({ url: null, indexing: false, pending: null, made: 0 }),
 	update: {
 		Requested: ($, { change }) => $.evolve({ pending: change }).run(Save.make({ change })),
 		Done: ($, { change }) =>
 			change === "make"
 				? $.evolve({ pending: null, made: (n) => n + 1, url: `https://example.com/p/weekly-sales-${["7f3k", "q9m2", "b4tz"][$.model.made % 3]}` })
-				: $.evolve({ pending: null, url: null }),
+				: change === "indexing"
+					? $.evolve({ pending: null, indexing: (on) => !on })
+					: $.evolve({ pending: null, url: null, indexing: false }),
 	},
-	view: (h, { url, pending }) =>
+	view: (h, { url, indexing, pending }) =>
 		h.div.attrs(sx(styles.frame)).children(
 			PublicLink(h, {
-				props: { id: "weekly-sales", url, title: "Weekly sales", scope: "Anyone with the link can read this page. They can't change it or see your other pages.", can: ["share"], pending },
-				onEmit: { RequestedLink: () => Message.Requested({ change: "make" }), RequestedStop: () => Message.Requested({ change: "stop" }) },
+				props: { id: "weekly-sales", url, title: "Weekly sales", scope: "Anyone with the link can read this page. They can't change it or see your other pages.", can: ["share"], indexing, pending },
+				onEmit: {
+					RequestedLink: () => Message.Requested({ change: "make" }),
+					RequestedStop: () => Message.Requested({ change: "stop" }),
+					RequestedIndexing: () => Message.Requested({ change: "indexing" }),
+				},
 			}),
 		),
 })

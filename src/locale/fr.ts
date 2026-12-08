@@ -3,6 +3,17 @@ import type { Translation } from "./en.ts"
 // French labels: pass them to `LocaleProvider` as `labels: fr`.
 
 export const fr: Translation = {
+	"accessRequest.title": "Vous ne pouvez pas ouvrir ceci",
+	"accessRequest.hint": "Vous n’y avez peut-être pas accès, il a peut-être été déplacé, ou le lien est mal saisi. Demandez, et une personne qui le gère pourra vous laisser entrer.",
+	"accessRequest.role": "Accès demandé",
+	"accessRequest.note": "Note",
+	"accessRequest.notePlaceholder": "Pourquoi vous en avez besoin (facultatif)",
+	"accessRequest.request": "Demander l’accès",
+	"accessRequest.requesting": "Demande en cours…",
+	"accessRequest.asked": "Accès demandé",
+	"accessRequest.askedHint": "Vous avez demandé « {role} ». Il s’ouvrira pour vous dès qu’une personne qui le gère aura accepté.",
+	"accessRequest.declined": "Votre demande a été refusée",
+	"accessRequest.declinedHint": "Vous pouvez redemander, avec une note expliquant pourquoi vous en avez besoin.",
 	"accountMenu.signOut": "Se déconnecter",
 	"accountMenu.valueAccountMenu": "{value}, menu du compte",
 	"accountMenu.workspaces": "Espaces de travail",
@@ -180,6 +191,8 @@ export const fr: Translation = {
 	"publicLink.confirmStop": "Désactiver ce lien ? Les personnes qui l'ont ne pourront plus l'ouvrir. Un nouveau lien est une nouvelle adresse.",
 	"publicLink.keep": "Le garder",
 	"publicLink.link": "Lien",
+	"publicLink.via": "Déjà public via « {name} » au-dessus.",
+	"publicLink.indexing": "Laisser les moteurs de recherche le référencer",
 	"ask.answered": " · répondu",
 	"ask.answeredByName": " · répondu par {name}",
 	"ask.backToTheChoices": "Retour aux choix",
