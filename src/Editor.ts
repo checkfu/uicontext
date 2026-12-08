@@ -588,7 +588,8 @@ const styles = stylex.create({
 	},
 	plus: { width: 14, height: 14 },
 	// the handle's own button is the menu's: the same 24px box and 14px icon as "+"
-	handle: { display: "inline-flex", alignItems: "center", cursor: "grab", touchAction: "none" },
+	// (no line height: the menu's box is the button's, not a text line that sets it a pixel off)
+	handle: { display: "inline-flex", alignItems: "center", lineHeight: 0, cursor: "grab", touchAction: "none" },
 	// where a dragged block lands
 	drop: {
 		position: "absolute",
@@ -1382,7 +1383,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 								.on("click", ({ alt }) => EditorMessage.ClickedAddBlock({ above: alt }))
 								.children(
 									h.svg
-										.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160, styles.plus) })
+										.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", ...sx(iconStroke.w175, styles.plus) })
 										.children(h.path.attr("d", "M8 3v10M3 8h10")),
 								),
 							h.span

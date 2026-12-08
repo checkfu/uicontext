@@ -178,6 +178,8 @@ export type ImageFile = typeof ImageFile.Type
 
 /** Copied blocks, so a paste inside an editor keeps marks and structure. */
 export const BLOCKS_MIME = "application/x-editor-blocks+json"
+/** The space between the gutter's handle and the block it's beside, in pixels. */
+const GUTTER_GAP = 8
 
 const styles = stylex.create({
 	// one rectangle of a held range, drawn behind the text while focus is in an aside
@@ -972,7 +974,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const middle = firstLineMiddle(entry.el, box)
 		g.style.setProperty("top", `${Math.round(middle - origin.top - g.offsetHeight / 2)}px`)
 		// left of the block, unless that's off the page or under whatever clips it: then on its right end
-		const outside = box.left - g.offsetWidth - 4
+		// a clear gap between the handle and the text, so its hover doesn't touch the letters
+		const outside = box.left - g.offsetWidth - GUTTER_GAP
 		const inside = outside < clipLeft(wrap)
 		g.toggleAttribute("data-inside", inside)
 		g.style.setProperty("left", `${Math.round((inside ? box.right - g.offsetWidth : outside) - origin.left)}px`)

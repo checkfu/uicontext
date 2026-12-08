@@ -242,7 +242,7 @@ export const blockStyles = stylex.create({
 		flexDirection: { default: "row", "@media (max-width: 639px)": "column" },
 		alignItems: "flex-start",
 		// wide enough for a column's + and handle to sit in the gap beside it, clear of the text
-		gap: { default: `calc(2 * ${density.control} - 8px)`, "@media (max-width: 639px)": 0 },
+		gap: { default: `calc(2 * ${density.control})`, "@media (max-width: 639px)": 0 },
 		minWidth: 0,
 	},
 	column: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, width: { default: null, "@media (max-width: 639px)": "100%" } },
