@@ -554,6 +554,8 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"image-compare": ["lightbox", "the pictures aren't two takes of the same thing"],
 	lightbox: ["gallery", "the pictures stand for records to open, not photos to look at"],
 	gallery: ["masonry", "the cards are pictures with no fields"],
+	"run-policy": ["setting-list", "the settings aren't about failed runs: a list of labelled rows suits any settings"],
+	"trigger-address": ["copy-button", "you only need one value copied, with nothing to wait for and no new address"],
 	"record-chart": ["bar-chart", "the numbers don't come from records the person filters"],
 	timeline: ["calendar", "records happen on a day, not over a span"],
 	"record-detail": ["description-list", "the facts are read-only"],

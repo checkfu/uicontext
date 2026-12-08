@@ -76,6 +76,7 @@ export const WorkflowPageMessage = UiSchema.TaggedEnum({
 	Disabled: { step: Schema.String, disabled: Schema.Boolean },
 	Handled: { step: Schema.String, on: Schema.Boolean },
 	RequestedNewAddress: {},
+	CompletedNewAddress: { error: Schema.NullOr(Schema.String) },
 	PickedStep: { id: Schema.String, app: Schema.String, event: Schema.String },
 	PickedAccount: { id: Schema.String, account: Schema.String },
 	RequestedConnectAccount: { id: Schema.String, account: Schema.NullOr(Schema.String) },
@@ -563,7 +564,15 @@ export const WorkflowPageNoDeps = Html.component({
 			case "Disabled":
 				return edit(editStep(steps, message.step, (s) => ({ ...s, disabled: message.disabled })))
 			case "RequestedNewAddress":
-				return $.run(NewTriggerAddress.make({ id }).pipe(Command.asNoop, Command.afterRefetch("3 seconds")))
+				return $.run(NewTriggerAddress.make({ id }).pipe(
+					Command.match({
+						onSuccess: () => WorkflowPageMessage.CompletedNewAddress({ error: null }),
+						onFailure: () => WorkflowPageMessage.CompletedNewAddress({ error: "This workflow no longer exists." }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				))
+			case "CompletedNewAddress":
+				return $.evolve({ notice: message.error ?? "Made a new address. The old one no longer works." })
 			case "Handled": {
 				const step = findStep(steps, message.step)
 				if (step === undefined || !handlesErrors(step.kind) || (step.paths.length > 0) === message.on) return m
