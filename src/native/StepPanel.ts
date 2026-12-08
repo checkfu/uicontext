@@ -57,7 +57,7 @@ const STAGES: ReadonlyArray<string> = ["setup", "configure", "test"]
 
 const styles = themed((t) => ({
 	panel: { gap: t.space.lg },
-	title: { ...t.type.title, color: t.color.fg },
+	title: { ...t.type.cardTitle, color: t.color.fg },
 	section: { gap: t.space.sm },
 	label: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted },
 	hint: { ...t.type.meta, color: t.color.muted },

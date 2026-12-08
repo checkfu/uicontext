@@ -1,4 +1,4 @@
-import type { MapperData, StepPanelProps } from "../../StepPanel.core.ts"
+import type { MapperData, MapperField, StepPanelProps } from "../../StepPanel.core.ts"
 import type { StepPickerApp } from "../../domain/StepCatalog.ts"
 import { accountChoices, appOf, apps, type Connection, eventOf, kindOf, operators } from "./domain/Apps.ts"
 import { handlesErrors, ROOT } from "../../domain/Flow.ts"
