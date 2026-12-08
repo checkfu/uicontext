@@ -16,7 +16,9 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 for (const name of ["PluralRules", "RelativeTimeFormat", "ListFormat", "DisplayNames", "Segmenter", "Locale"] as const) {
 	Reflect.deleteProperty(Intl, name)
 }
-Reflect.deleteProperty(globalThis, "File")
+Reflect.deleteProperty(Array.prototype, "toSorted")
+for (const name of ["File", "Blob", "structuredClone"] as const) Reflect.deleteProperty(globalThis, name)
+Reflect.deleteProperty(globalThis.crypto, "randomUUID")
 // what NativeApp.register talks to on a device
 Reflect.set(globalThis, "RN$registerCallableModule", () => undefined)
 

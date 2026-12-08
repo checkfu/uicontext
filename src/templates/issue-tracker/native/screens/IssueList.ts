@@ -122,7 +122,8 @@ export const IssueList = Native.component({
 			if (issues.length === 0) return EmptyState(h, { title: "No issues here", hint: "Issues that match this view show here." })
 			const by = fields.find((f) => f.key === (saved.view.groupBy ?? "status"))
 			const groups: ReadonlyArray<Group> = by === undefined ? [{ value: "all", label: "Issues", items: issues }] : groupItems(issues, by, {})
-			// the headings and rows in one list, each heading pinned while its rows pass under it
+			// the headings and rows in one list. Pinning the headings (`sticky`) waits for
+			// @effect/ui-native 4.2.1: 4.2.0's iOS sticky header crashes the app when it mounts.
 			const entries = groups.flatMap((g) => [{ key: `g-${g.value}`, group: g } as const, ...g.items.map((issue) => ({ key: issue.id, issue }) as const)])
 			return VirtualList(h, {
 				key: `${saved.id}:${JSON.stringify(scope)}`,
@@ -130,7 +131,6 @@ export const IssueList = Native.component({
 					keys: entries.map((e) => e.key),
 					itemSize: ROW,
 					sizes: entries.map((e) => ("group" in e ? GROUP : ROW)),
-					sticky: entries.flatMap((e, i) => ("group" in e ? [i] : [])),
 					initialCount: 20,
 				},
 				view: (vl) =>
