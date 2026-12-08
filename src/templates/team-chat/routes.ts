@@ -21,10 +21,17 @@ export const TeamChatRoute = Route.union({
 	You: Route.make("/you"),
 	/** keywords, quiet hours and the unread count in the tab */
 	Notifications: Route.make("/you/notifications"),
-	/** every channel the reader may see, to join; `?new=` opens the form for a new one with that name */
 	/** a DM or group DM with the people picked */
 	NewMessage: Route.make("/new-message"),
+	/** every channel the reader may see, to join; `?new=` opens the form for a new one with that name */
 	Channels: Route.make("/channels", { search: { new: Schema.optional(Schema.String) } }),
+	/** the workspace's members, teams, appearance and the reader's notifications; `/settings` is Members */
+	Settings: Route.make("/settings"),
+	SettingsTab: Route.make("/settings/:tab", { params: { tab: Schema.String } }),
+	/** signing in by email; `out` after a sign-out */
+	SignIn: Route.make("/sign-in", { search: { out: Schema.optional(Schema.String) } }),
+	/** an invitation's link: sign in to join the workspace */
+	Join: Route.make("/join/:token", { params: { token: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
 export type TeamChatRoute = typeof TeamChatRoute.Type
@@ -47,3 +54,5 @@ export const savedHref = () => TeamChatRoute.print(TeamChatRoute.Saved())
 export const scheduledHref = () => TeamChatRoute.print(TeamChatRoute.Scheduled())
 export const youHref = () => TeamChatRoute.print(TeamChatRoute.You())
 export const searchHref = (q?: string) => TeamChatRoute.print(TeamChatRoute.Search({ search: q === undefined || q === "" ? {} : { q } }))
+export const settingsHref = (tab?: string) => TeamChatRoute.print(tab === undefined || tab === "members" ? TeamChatRoute.Settings() : TeamChatRoute.SettingsTab({ params: { tab } }))
+export const signOutHref = () => TeamChatRoute.print(TeamChatRoute.SignIn({ search: { out: "1" } }))

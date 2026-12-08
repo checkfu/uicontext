@@ -18,6 +18,8 @@ import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { followsThread, isQuiet, keywordIn, type NotificationPrefs } from "../domain/Notifications.ts"
+import { type AdminChange, type WorkspaceAdmin } from "../domain/Settings.ts"
+import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 
 // Every read and write the team chat makes goes through this service: the workspace's conversations,
 // their messages and threads, read state, the reader's status and settings, calls, search and
@@ -125,6 +127,10 @@ export class Chat extends Context.Service<Chat, {
 	readonly removeListItem: (remove: { readonly conversation: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
 	/** a workflow the reader started from the shortcuts menu posts its message */
 	readonly runWorkflow: (run: { readonly conversation: string; readonly workflow: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
+	/** who's here and who's invited, the teams, and how the workspace looks */
+	readonly settings: Effect.Effect<WorkspaceAdmin, Unreachable>
+	/** a change to them, refused with a reason (only admins manage people and teams) */
+	readonly changeSettings: (change: AdminChange) => Effect.Effect<void, ChatRefused>
 }>()("team-chat/Chat") {
 	/**
 	 * Northwind Labs, in memory, with a short delay on every call. `ChatFixture`, or in development
@@ -182,6 +188,7 @@ interface State {
 	readonly done: ReadonlyArray<string>
 	readonly canvases: Readonly<Record<string, CanvasDoc>>
 	readonly lists: Readonly<Record<string, ChannelListDoc>>
+	readonly admin: WorkspaceAdmin
 }
 
 type SeedMessage = (typeof seed.messages)[string][number]
@@ -222,6 +229,7 @@ const seedState = (): State => ({
 	done: [],
 	canvases: Object.fromEntries(seed.canvases.map((c) => [c.conversation, c])),
 	lists: Object.fromEntries(seed.lists.map((l) => [l.conversation, l])),
+	admin: seed.admin,
 })
 
 /** The worst case: every name long, a crowd in #general, emoji-only messages and a 1,000-message channel. */
@@ -266,9 +274,9 @@ const worstState = (): State => {
 
 // --- what the reader keeps between visits ------------------------------------------------------------
 
-const STORAGE_KEY = "uicontext:team-chat:v3"
+const STORAGE_KEY = "uicontext:team-chat:v4"
 type Kept = Pick<State, "lastRead" | "threadRead" | "followed" | "drafts" | "sections" | "unreadsOnly" | "notify" | "muted" | "saved" | "status" | "away" | "pausedUntil" | "prefs" | "activityRead"
-	| "reminders" | "done" | "conversations">
+	| "reminders" | "done" | "conversations" | "admin">
 
 const load = (state: State): State => {
 	try {
@@ -288,7 +296,7 @@ const keep = (state: State) => {
 		const kept: Kept = {
 			lastRead: state.lastRead, threadRead: state.threadRead, followed: state.followed, drafts: state.drafts, sections: state.sections, unreadsOnly: state.unreadsOnly,
 			notify: state.notify, muted: state.muted, saved: state.saved, status: state.status, away: state.away, pausedUntil: state.pausedUntil, prefs: state.prefs,
-			activityRead: state.activityRead, reminders: state.reminders, done: state.done, conversations: state.conversations,
+			activityRead: state.activityRead, reminders: state.reminders, done: state.done, conversations: state.conversations, admin: state.admin,
 		}
 		globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(kept))
 	} catch {
@@ -1013,6 +1021,12 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			const flow = workflows.find((w) => w.id === workflow)
 			if (flow === undefined) return
 			yield* append(conversation, { id, actor: { id: `workflow-${flow.id}`, name: flow.name, kind: "routine" }, at, body: flow.body })
+		})),
+		settings: read(Effect.sync(() => state.admin)),
+		changeSettings: (change) => roundTrip(Effect.gen(function* () {
+			const result = applyAdminChange(state.admin, change, { me: me.id, fresh: `${change._tag === "Invite" ? "invite" : "team"}-${state.posted + 1}` })
+			if (result._tag === "Refused") return yield* new ChatRefused({ reason: result.reason })
+			yield* update((s) => ({ ...s, admin: result.admin, posted: s.posted + 1 }))
 		})),
 	})
 }

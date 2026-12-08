@@ -44,6 +44,18 @@ describe("team chat: the sample workspace", () => {
 			expect(me.person.presence).toBe("dnd")
 		})))
 
+	it("keeps the workspace's settings: suspends someone, makes a team, and refuses what isn't the reader's to change", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			yield* chat.changeSettings({ _tag: "Suspend", person: "sam", suspended: true })
+			yield* chat.changeSettings({ _tag: "CreateTeam", name: "Support" })
+			const settings = yield* chat.settings
+			expect(settings.members.find((m) => m.id === "sam")?.suspended).toBe(true)
+			expect(settings.teams.map((t) => t.name)).toContain("Support")
+			const refused = yield* Effect.flip(chat.changeSettings({ _tag: "Role", person: "dana", role: "member" }))
+			expect(refused.reason).toBe("The workspace needs an owner. Make someone else owner first.")
+		})))
+
 	it("marks a DM whose person is in the huddle", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

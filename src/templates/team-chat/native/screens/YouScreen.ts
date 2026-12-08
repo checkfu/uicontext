@@ -11,9 +11,10 @@ import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { Loaded } from "../Loaded.ts"
 
-// You on a phone: who the reader is to everyone else, their status, and whether they're here.
+// You on a phone: who the reader is to everyone else, their status, and whether they're here; then
+// what they hear about, the workspace's settings, and Sign out.
 
-export const YouScreenMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedNotifications: {} })
+export const YouScreenMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedNotifications: {}, PressedSettings: {}, PressedSignOut: {} })
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
@@ -25,6 +26,8 @@ const styles = themed((t) => ({
 	label: { ...t.type.body, color: t.color.muted },
 	value: { ...t.type.body, color: t.color.fg, flexShrink: 1, textAlign: "right" },
 	pressed: { backgroundColor: t.color.hover },
+	signOut: { ...t.type.body, color: t.color.danger },
+	gap: { height: t.space.xl },
 } as const))
 
 export const YouScreen = Native.component({
@@ -39,6 +42,9 @@ export const YouScreen = Native.component({
 	update: {
 		PressedRetry: ($) => $.run(ReloadChat.make()),
 		PressedNotifications: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Notifications()).pipe(Command.asNoop)),
+		PressedSettings: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Settings()).pipe(Command.asNoop)),
+		// signing out leaves the workspace for the sign-in screen
+		PressedSignOut: ($) => $.run(Router.replace(TeamChatRoute, TeamChatRoute.SignIn({ search: { out: "1" } })).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
@@ -66,6 +72,15 @@ export const YouScreen = Native.component({
 									h.text.style(s.label).children("Notifications"),
 									h.text.style(s.value).children(`${pausedUntil === null ? "On" : `Paused until ${formatTime(pausedUntil, {}, { timeStyle: "short" })}`} ›`),
 								),
+							Pressable(h, { onPress: YouScreenMessage.PressedSettings(), props: { ...pressFeedback(s.pressed) } })
+								.style(s.row).prop("role", "link").prop("testID", "workspace-settings").prop("accessibilityLabel", "Workspace settings")
+								.children(h.text.style(s.label).children("Workspace settings"), h.text.style(s.value).children("Members, teams, theme ›")),
+						),
+						h.view.style(s.gap),
+						h.view.style(s.rows).children(
+							Pressable(h, { onPress: YouScreenMessage.PressedSignOut(), props: { ...pressFeedback(s.pressed) } })
+								.style(s.row).prop("role", "button").prop("testID", "sign-out")
+								.children(h.text.style(s.signOut).children("Sign out")),
 						),
 					),
 			}),

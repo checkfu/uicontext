@@ -6,7 +6,9 @@ import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { layoutOf, layoutSource, type ServicesOf, sidebarShows, splitPush, stackPanes } from "../../../native/Layout.ts"
-import { themeSource } from "../../../native/Theme.ts"
+import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { appearanceTheme } from "../../../native/Appearance.ts"
+import { resolveAppearance } from "../../../domain/Appearance.ts"
 import { CallLayout } from "../../../Call.core.ts"
 import { Huddle } from "./Huddle.ts"
 import { topOf } from "../../../layout/stack.ts"
@@ -40,6 +42,10 @@ import { MarkAllRead, MarkConversationRead, UnreadsScreen } from "./screens/Unre
 import { YouScreen } from "./screens/YouScreen.ts"
 import { NotificationsScreen } from "./screens/NotificationsScreen.ts"
 import { SetNotificationPrefs } from "../queries/SetNotificationPrefs.ts"
+import { ChangeSettings, GetSettings } from "../queries/Settings.ts"
+import { SettingsScreen } from "./screens/SettingsScreen.ts"
+import { SignInScreen } from "./screens/SignInScreen.ts"
+import { me } from "../services/seed.ts"
 
 // The team chat on a phone, over the browser's routes, queries and service. Home, DMs, Activity
 // and You are the tabs; a conversation and a thread push on top, and Back (or Android's) pops
@@ -79,6 +85,10 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 		Notifications: () => "you",
 		Channels: () => "home",
 		NewMessage: () => "dms",
+		Settings: () => "you",
+		SettingsTab: () => "you",
+		SignIn: () => undefined,
+		Join: () => undefined,
 		NotFound: () => undefined,
 	})
 
@@ -101,6 +111,10 @@ const screenFor = (now: string) => (s: Native.H<never>, { route }: { readonly ro
 		Saved: () => SavedScreen(s, { key: "saved", props: {} }),
 		Scheduled: () => ScheduledScreen(s, { key: "scheduled", props: { now } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", me: me.id } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: `settings-${params.tab}`, props: { tab: params.tab, me: me.id } }),
+		SignIn: ({ search }) => SignInScreen(s, { key: "sign-in", props: { app: "Northwind Labs", ...(search.out === undefined ? {} : { signedOut: true }) } }),
+		Join: ({ params }) => SignInScreen(s, { key: "join", props: { app: "Northwind Labs", invitation: { workspace: "Northwind Labs", inviter: "Dana Ruiz", role: "Member", token: params.token } } }),
 		NotFound: () => s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open anything.", headingLevel: 2 })),
 	})
 
@@ -109,7 +123,7 @@ type Screens = ServicesOf<ReturnType<ReturnType<typeof screenFor>>>
 
 const isRecord = (route: TeamChatRoute) => route._tag === "Conversation" || route._tag === "Thread" || route._tag === "Files"
 
-const TeamChatNativeNoDeps = Native.component({
+const TeamChatShell = Native.component({
 	name: "TeamChatNative",
 	props: Schema.Struct({ stack: RouterStack.Stack(TeamChatRoute) }),
 	model: Schema.Struct({
@@ -185,6 +199,10 @@ const TeamChatNativeNoDeps = Native.component({
 				Notifications: () => "Notifications",
 				Channels: () => "Channels",
 				NewMessage: () => "New message",
+				Settings: () => "Settings",
+				SettingsTab: () => "Settings",
+				SignIn: () => "Sign in",
+				Join: () => "Join",
 				NotFound: () => "Not found",
 			})
 		const tabs = [
@@ -206,6 +224,8 @@ const TeamChatNativeNoDeps = Native.component({
 		const top = panes.list[panes.list.length - 1]!.route
 		const under = panes.list[panes.list.length - 2]?.route
 		const pushed = !tabHrefs.has(TeamChatRoute.print(top)) && top._tag !== "NotFound"
+		// signing in stands alone: no tabs, no bar
+		if (top._tag === "SignIn" || top._tag === "Join") return panes.main
 		return AppFrame(h, {
 			app: { name: workspace?.name ?? "Team chat", mark: (workspace?.name ?? "T").slice(0, 1), href: homeHref() },
 			sections: [{ items: tabs }],
@@ -223,6 +243,25 @@ const TeamChatNativeNoDeps = Native.component({
 	},
 })
 
+/** The shell in the workspace's theme and light or dark, with the reader's own pick over it. */
+const TeamChatNativeNoDeps = Native.component({
+	name: "TeamChatNativeRoot",
+	props: Schema.Struct({ stack: RouterStack.Stack(TeamChatRoute) }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	queries: { settings: { query: GetSettings, args: () => ({}) } },
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => {
+		const look = AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value : undefined
+		return ThemeProvider(h, {
+			...(look === undefined ? {} : { props: appearanceTheme(resolveAppearance(look.appearance, look.personal)) }),
+			view: () => TeamChatShell(h, { key: "shell", props: { stack: h.props.stack } }),
+		})
+	},
+})
+
 export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
@@ -231,7 +270,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
-			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer,
+			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer,
 		).pipe(Layer.provideMerge(ChatLive)),
 	),
 )
