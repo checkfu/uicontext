@@ -19,13 +19,17 @@ export const AutomationValue = /* @__PURE__ */ Schema.Union([
 ])
 export type AutomationValue = typeof AutomationValue.Type
 
+/** A field and what it is set to. */
+export const FieldSet = /* @__PURE__ */ Schema.Struct({ key: Schema.String, to: AutomationValue })
+export type FieldSet = typeof FieldSet.Type
+
 export const Automation = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** off keeps it without running it */
 	on: Schema.Boolean,
 	when: AutomationTrigger,
 	/** the fields it sets, in order */
-	then: Schema.Array(Schema.Struct({ key: Schema.String, to: AutomationValue })),
+	then: Schema.Array(FieldSet),
 })
 export type Automation = typeof Automation.Type
 
@@ -42,7 +46,14 @@ export const starts = (automation: Automation, before: Item | null, after: Item)
 	return when.to === undefined ? before !== null : holds(after.values[when.key], when.to)
 }
 
-const valueOf = (field: Property | undefined, to: AutomationValue, context: { readonly today: string; readonly me: string }): Value => {
+/** Who changes a record and when: what "today" and "the person" stand for. */
+export interface SetContext {
+	readonly today: string
+	readonly me: string
+}
+
+/** The value `to` stands for in `field`. */
+export const fieldValue = (field: Property | undefined, to: AutomationValue, context: SetContext): Value => {
 	switch (to.kind) {
 		case "today":
 			return context.today
@@ -69,9 +80,37 @@ export const runAutomations = (
 	const started = automations.filter((a) => starts(a, before, after))
 	if (started.length === 0) return { item: after, ran: [] }
 	const values = { ...after.values }
-	for (const a of started) for (const step of a.then) values[step.key] = valueOf(fields.find((f) => f.key === step.key), step.to, context)
+	for (const a of started) Object.assign(values, setValues(fields, a.then, context))
 	return { item: { ...after, values }, ran: started.map((a) => a.id) }
 }
+
+/** The values `sets` give their fields, in order. */
+export const setValues = (fields: ReadonlyArray<Property>, sets: ReadonlyArray<FieldSet>, context: SetContext): Record<string, Value> =>
+	Object.fromEntries(sets.map((set) => [set.key, fieldValue(fields.find((f) => f.key === set.key), set.to, context)]))
+
+/** The fields an automation or a button can set: dates, choices, people and checkboxes. */
+export const settable = (field: Property) => field.kind === "date" || field.kind === "select" || field.kind === "person" || field.kind === "checkbox"
+
+/** What `field` can be set to, each with a key for a picker and a label. */
+export const fieldTargets = (field: Property | undefined, person = "The person"): ReadonlyArray<{ readonly value: string; readonly label: string; readonly to: AutomationValue }> => {
+	if (field === undefined) return []
+	const empty = { value: "empty", label: "Nothing", to: { kind: "empty" as const } }
+	const options = (field.options ?? []).map((o) => ({ value: `v:${o.value}`, label: o.label, to: { kind: "value" as const, value: o.value } }))
+	switch (field.kind) {
+		case "date":
+			return [{ value: "today", label: "Today", to: { kind: "today" } }, empty]
+		case "checkbox":
+			return [{ value: "true", label: "Checked", to: { kind: "value", value: "true" } }, { value: "false", label: "Unchecked", to: { kind: "value", value: "false" } }]
+		case "person":
+			return [{ value: "me", label: person, to: { kind: "me" } }, ...options, empty]
+		default:
+			return [...options, empty]
+	}
+}
+
+/** The picker key of `to` among `field`'s targets. */
+export const targetKey = (field: Property | undefined, to: AutomationValue) =>
+	to.kind !== "value" ? to.kind : field?.kind === "checkbox" ? to.value : `v:${to.value}`
 
 const labelOf = (fields: ReadonlyArray<Property>, key: string) => fields.find((f) => f.key === key)?.label ?? key
 const choiceOf = (fields: ReadonlyArray<Property>, key: string, value: string) =>

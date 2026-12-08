@@ -90,6 +90,7 @@ import {
 	tocLevels,
 } from "./EditorBlocks.ts"
 import { parseTex } from "./Tex.ts"
+import { iconPaths } from "./icons/paths.ts"
 
 // Editor's Mount: one native contenteditable, run with the platform. The browser types, selects,
 // spell-checks, composes (IME) and deletes inside a block; this Mount reads the block back after each
@@ -135,7 +136,7 @@ export const EditorArgs = /* @__PURE__ */ Schema.Struct({
 	/** where the app's database views are: elements with `data-database-for`, placed over their blocks */
 	databasesId: Schema.String,
 	/** the words drawn inside the document, in the reader's language */
-	words: Schema.Struct({ contents: Schema.String, contentsEmpty: Schema.String, database: Schema.String }),
+	words: Schema.Struct({ contents: Schema.String, contentsEmpty: Schema.String, database: Schema.String, button: Schema.String, editButton: Schema.String }),
 	/** the PageTitle above the body (its `id`): ArrowUp on the first line goes into its title */
 	pageTitle: Schema.optional(Schema.String),
 })
@@ -167,6 +168,9 @@ export type EditorReport =
 	| { readonly _tag: "OpenedComment"; readonly comment: string }
 	/** a picture was pasted, dropped or chosen: the app stores it and sends back its address */
 	| { readonly _tag: "AddedImage"; readonly block: string; readonly file: ImageFile }
+	/** a button block was pressed, or the small button beside it that edits its steps */
+	| { readonly _tag: "PressedButton"; readonly block: string }
+	| { readonly _tag: "OpenedButton"; readonly block: string }
 
 /** A picture the person added, for the app to store: plain facts, and a local preview to read it from. */
 export const ImageFile = /* @__PURE__ */ Schema.Struct({
@@ -367,6 +371,23 @@ const fillInline = (container: HTMLElement, content: ReadonlyArray<Inline>) => {
 }
 
 const SVG = "http://www.w3.org/2000/svg"
+/** The pencil on the small button that edits a button block's steps. */
+const pencilGlyph = () => {
+	const svg = document.createElementNS(SVG, "svg")
+	svg.setAttribute("viewBox", "0 0 24 24")
+	svg.setAttribute("width", "14")
+	svg.setAttribute("height", "14")
+	svg.setAttribute("aria-hidden", "true")
+	svg.setAttribute("fill", "none")
+	svg.setAttribute("stroke", "currentColor")
+	svg.setAttribute("stroke-width", "2")
+	svg.setAttribute("stroke-linecap", "round")
+	svg.setAttribute("stroke-linejoin", "round")
+	const path = document.createElementNS(SVG, "path")
+	path.setAttribute("d", iconPaths.pencil)
+	svg.append(path)
+	return svg
+}
 const pageGlyph = () => {
 	const svg = document.createElementNS(SVG, "svg")
 	svg.setAttribute("viewBox", "0 0 16 16")
@@ -418,6 +439,8 @@ const englishWords: EditorArgs["words"] = {
 	contents: "Table of contents",
 	contentsEmpty: "Add headings to the page and they're listed here.",
 	database: "Database",
+	button: "Button",
+	editButton: "Edit button",
 }
 
 const drawBlock = (
@@ -458,6 +481,22 @@ const drawBlock = (
 				nav.append(link)
 			}
 			node.append(nav)
+			return node
+		}
+		case "button": {
+			// a real button with its label, and a small one beside it that opens its steps
+			node.contentEditable = "false"
+			const face = el("button", classOf(blockStyles.buttonFace))
+			face.type = "button"
+			face.dataset.action = "press-button"
+			face.textContent = plainText(block.content) || words.button
+			const edit = el("button", classOf(blockStyles.buttonEdit))
+			edit.type = "button"
+			edit.dataset.action = "edit-button"
+			edit.setAttribute("aria-label", words.editButton)
+			edit.title = words.editButton
+			edit.append(pencilGlyph())
+			node.append(face, edit)
 			return node
 		}
 		case "database": {
@@ -1988,6 +2027,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	on<KeyboardEvent>(root, "keydown", (event) => {
 		pressedAt = event.timeStamp
 		if (event.isComposing || composing) return
+		// a button inside the page (a button block's) takes its own Enter and Space
+		if (event.target instanceof HTMLButtonElement && event.target !== root && (event.key === "Enter" || event.key === " ")) return
 		if (upIntoTitle(event)) return
 		const mod = isMac() ? event.metaKey : event.ctrlKey
 		const key = event.key
@@ -2206,6 +2247,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const action = target.closest<HTMLElement>("[data-action]")
 		// the language list answers in `change`
 		if (action?.dataset.action === "language") return
+		if ((action?.dataset.action === "press-button" || action?.dataset.action === "edit-button") && root.contains(action)) {
+			event.preventDefault()
+			const id = blockElementOf(action)?.dataset.block
+			if (id !== undefined) report({ _tag: action.dataset.action === "press-button" ? "PressedButton" : "OpenedButton", block: id })
+			return
+		}
 		if (action?.dataset.action === "toc" && root.contains(action)) {
 			// a heading in the table of contents: scroll to it and put the caret at its start
 			event.preventDefault()

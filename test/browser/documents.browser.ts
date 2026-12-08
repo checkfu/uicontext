@@ -34,6 +34,7 @@ const Doc = Html.component({
 					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
+					RequestedPressButton: () => undefined,
 					RequestedMoveBlocks: () => undefined,
 				},
 			}),

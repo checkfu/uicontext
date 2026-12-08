@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Automation, automationText, type AutomationValue } from "../../../domain/Automation.ts"
+import { Automation, automationText, fieldTargets, settable } from "../../../domain/Automation.ts"
 import { Property } from "../../../domain/Record.ts"
 import { Button } from "../../../Button.ts"
 import { Select } from "../../../FormControls.ts"
@@ -14,23 +14,7 @@ import { EditCollection } from "../writes.ts"
 // A database's automations, on its page of its own: each in plain words with a switch, and a line
 // to make one ("When Status is set to Done, set Start to today"). Saved on the database for everyone.
 
-/** The fields an automation can set, and what each can be set to. */
-const settable = (f: Property) => f.kind === "date" || f.kind === "select" || f.kind === "person" || f.kind === "checkbox"
-
-const targetsOf = (field: Property | undefined): ReadonlyArray<{ readonly value: string; readonly label: string; readonly to: AutomationValue }> => {
-	if (field === undefined) return []
-	const empty = { value: "empty", label: "Nothing", to: { kind: "empty" as const } }
-	switch (field.kind) {
-		case "date":
-			return [{ value: "today", label: "Today", to: { kind: "today" } }, empty]
-		case "checkbox":
-			return [{ value: "true", label: "Checked", to: { kind: "value", value: "true" } }, { value: "false", label: "Unchecked", to: { kind: "value", value: "false" } }]
-		case "person":
-			return [{ value: "me", label: "The person who changed it", to: { kind: "me" } }, ...(field.options ?? []).map((o) => ({ value: `v:${o.value}`, label: o.label, to: { kind: "value" as const, value: o.value } })), empty]
-		default:
-			return [...(field.options ?? []).map((o) => ({ value: `v:${o.value}`, label: o.label, to: { kind: "value" as const, value: o.value } })), empty]
-	}
-}
+const targetsOf = (field: Property | undefined) => fieldTargets(field, "The person who changed it")
 
 const AutomationsMessage = UiSchema.TaggedEnum({
 	Toggled: { id: Schema.String, on: Schema.Boolean },

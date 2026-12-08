@@ -7,6 +7,8 @@ import {
 	contentLength,
 	deleteRange,
 	type Edit,
+	fromMarkdown,
+	indentOf,
 	inColumnOf,
 	type Inline,
 	insertImage,
@@ -29,7 +31,9 @@ import {
 	setType,
 	withChildren,
 } from "./Blocks.ts"
+import { appSteps, ButtonStep } from "./domain/BlockButton.ts"
 import { EditorComment } from "./domain/Comment.ts"
+import { Property } from "./domain/Record.ts"
 import { type IconName, iconPaths } from "./icons/paths.ts"
 import { dateMentions } from "./domain/DateWords.ts"
 import { labels } from "./locale/labels.ts"
@@ -158,6 +162,8 @@ export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	blockLink: Schema.optional(Schema.String),
 	/** pages the block menu's "Move to" offers; a pick sends `RequestedMoveBlocks` */
 	moveTargets: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String, icon: Schema.optional(Schema.String) }))),
+	/** the databases a button block can add rows to, with their fields; without them a button only puts blocks in */
+	buttonTargets: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String, fields: Schema.Array(Property) }))),
 	/**
 	 * the block menu offers Sync, which makes the chosen blocks a synced block (`Block.synced`), and
 	 * Unsync. The app keeps a synced block alike on every page that holds it
@@ -196,6 +202,11 @@ export const EditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	 * the end of page `to`. They're already gone from this page, with a `RequestedChange`
 	 */
 	RequestedMoveBlocks: { id: Schema.String, to: Schema.String, blocks: Schema.Array(Block) },
+	/**
+	 * A button block was pressed. The blocks its steps put in are already there, with a
+	 * `RequestedChange`; add the rows `steps` asks for (`setValues` gives each row's values).
+	 */
+	RequestedPressButton: { id: Schema.String, block: Schema.String, steps: Schema.Array(ButtonStep) },
 	/**
 	 * A picture was pasted, dropped or chosen. Its block shows the local `preview` while uploading;
 	 * store the file (fetch it from `preview`), then send the block back with its address and without
@@ -261,6 +272,7 @@ export const blockItems: ReadonlyArray<BlockItem> = [
 	{ type: "paragraph", columns: 2, label: "2 columns", description: "Two columns side by side.", glyph: "▥", keywords: ["columns", "layout", "side by side", "split"] },
 	{ type: "paragraph", columns: 3, label: "3 columns", description: "Three columns side by side.", glyph: "▥", keywords: ["columns", "layout", "side by side", "split"] },
 	{ type: "toc", label: "Table of contents", description: "Links to every heading on the page.", glyph: "≡", keywords: ["toc", "contents", "outline", "headings"] },
+	{ type: "button", label: "Button", description: "Runs its steps when pressed.", glyph: "▷", keywords: ["button", "action", "template", "automation", "add row"] },
 ]
 
 // each block's name and description, by its menu key
@@ -281,6 +293,7 @@ export const blockWords: Readonly<Record<string, readonly [LabelKey, LabelKey]>>
 	"t:columns-2": ["editor.block.columns2", "editor.block.columns2Description"],
 	"t:columns-3": ["editor.block.columns3", "editor.block.columns3Description"],
 	"t:toc": ["editor.block.toc", "editor.block.tocDescription"],
+	"t:button": ["editor.block.button", "editor.block.buttonDescription"],
 }
 
 /** The block types with their names and descriptions in the reader's language. */
@@ -425,7 +438,7 @@ export const menuItems = (
 	const basic = t(from, "editor.groupBasicBlocks")
 	const media = t(from, "editor.groupMedia")
 	const advanced = t(from, "editor.groupAdvanced")
-	const groupOf = (item: BlockItem) => (item.type === "image" ? media : item.columns !== undefined || item.type === "toc" ? advanced : basic)
+	const groupOf = (item: BlockItem) => (item.type === "image" ? media : item.columns !== undefined || item.type === "toc" || item.type === "button" ? advanced : basic)
 	const typeItems = ranked(types).map(({ item, score }) => ({ score, item: typeItem(item, itemKey(item), groupOf(item)) }))
 	const commandItems = ranked(commands).map(({ command, score }) => ({ score, item: commandItem(command, `c:${command.id}`, command.group ?? t(from, "editor.groupActions")) }))
 	if (query) {
@@ -471,9 +484,11 @@ export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, t
 	if (block === undefined) return cleared
 	const empty = isTextBlock(block) && contentLength(block.content) === 0
 	if (type === "image") return insertImage(cleared.blocks, block.id, undefined, makeId)
-	if (type === "divider" || type === "toc") {
+	if (type === "divider" || type === "toc" || type === "button") {
 		const next = paragraph(makeId())
-		const divider: Block = { id: empty ? block.id : makeId(), type, content: [] }
+		const divider: Block = type === "button"
+			? { id: empty ? block.id : makeId(), type, content: [], button: { steps: [] } }
+			: { id: empty ? block.id : makeId(), type, content: [] }
 		const out = empty
 			? [...cleared.blocks.slice(0, index), divider, next, ...cleared.blocks.slice(index + 1)]
 			: [...cleared.blocks.slice(0, index + 1), divider, next, ...cleared.blocks.slice(index + 1)]
@@ -487,6 +502,20 @@ export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, t
 		blocks: [...cleared.blocks.slice(0, index + 1), fresh, ...cleared.blocks.slice(index + 1)],
 		caret: { block: fresh.id, offset: 0 },
 	}
+}
+
+/**
+ * A press of button block `id`: the blocks its insert steps write go under it, nested as it is,
+ * after whatever it put in before stays; `steps` are the ones the app carries out (rows to add).
+ */
+export const pressButton = (blocks: ReadonlyArray<Block>, id: string, makeId: MakeId = newBlockId): { readonly blocks: ReadonlyArray<Block>; readonly steps: ReadonlyArray<ButtonStep> } => {
+	const index = blocks.findIndex((b) => b.id === id)
+	const button = blocks[index]
+	if (button === undefined || button.type !== "button") return { blocks, steps: [] }
+	const made = (button.button?.steps ?? []).flatMap((step) => (step.kind === "insert" ? fromMarkdown(step.markdown, makeId) : []))
+	const lift = indentOf(button)
+	const placed = made.map((b) => ({ ...b, ...(lift + indentOf(b) === 0 ? {} : { indent: lift + indentOf(b) }), ...(button.column === undefined ? {} : { column: button.column }) }))
+	return { blocks: [...blocks.slice(0, index + 1), ...placed, ...blocks.slice(index + 1)], steps: appSteps(button.button) }
 }
 
 /** Ids for the blocks one update makes: the editor's prefix and a count, so update stays pure. */

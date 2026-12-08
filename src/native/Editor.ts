@@ -62,6 +62,7 @@ import {
 	typeInField,
 	blockColorLabels,
 	blockItems,
+	pressButton,
 } from "../Editor.core.ts"
 import { searchMatches } from "../Menu.core.ts"
 import { compactLayout, layoutSource, type LayoutValue } from "../layout/key.ts"
@@ -165,6 +166,8 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a moment after that, with no carry: the block's actions open */
 	SettledRelease: { block: Schema.String },
 	PickedBlockAction: { action: BlockAction },
+	/** a button block was pressed: its steps run */
+	PressedButton: { block: Schema.String },
 	/** a kind the actions' search found ("Turn into Heading 1"): the block becomes it */
 	PickedTurnType: { type: Schema.String },
 	/** Tab or Escape from a hardware keyboard, in a field */
@@ -283,6 +286,8 @@ const styles = themed((t) => ({
 	danger: { ...t.type.body, color: t.color.danger },
 	lifted: { ...t.shadow.raised, zIndex: 10, borderRadius: t.corner.control, backgroundColor: t.color.panel, opacity: 0.96, marginHorizontal: -t.space.sm, paddingHorizontal: t.space.sm },
 	carrying: { zIndex: 10 },
+	buttonFace: { alignSelf: "flex-start", justifyContent: "center", minHeight: t.density.control, paddingHorizontal: t.space.md, marginVertical: t.space.xs, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	buttonText: { ...t.type.control, color: t.color.fg },
 	columns: { flexDirection: "row", alignItems: "flex-start", gap: t.space.xl },
 	column: { flex: 1, minWidth: 0 },
 	// over the rows, so showing it moves nothing
@@ -509,6 +514,15 @@ export const Editor = Native.component({
 						return change(next, focusedId === sheet.block ? (focus !== undefined && isTextBlock(focus) ? focus.id : null) : focusedId, { sheet: null })
 					}
 				}
+			},
+			PressedButton: ({ block }) => {
+				if (props.readOnly === true) return $.model
+				// its blocks go in here; the rows it adds are the app's to make
+				const pressed = pressButton(blocks, block, ids.make)
+				const asked = EditorEvents.RequestedPressButton({ id: props.id, block, steps: pressed.steps })
+				if (pressed.blocks === blocks) return pressed.steps.length === 0 ? $.model : $.emit(asked)
+				const step = change(pressed.blocks, focusedId)
+				return pressed.steps.length === 0 ? step : step.emit(asked)
 			},
 			PickedTurnType: ({ type }) => {
 				const sheet = model.sheet
@@ -798,6 +812,22 @@ export const Editor = Native.component({
 				case "callout": return h.view.style(s.callout).children(field(block, {}))
 				case "code": return field(block, s.code)
 				case "divider": return held(block, t(h, "editor.block.divider"), h.view.style(s.divider))
+				case "button": {
+					const label = plainText(block.content) || t(h, "editor.block.button")
+					const face = h.text.style(s.buttonText).prop("numberOfLines", 1).children(label)
+					return editable
+						? h.view.style(s.row).children(
+								Pressable(h, { onPress: EditorMessage.PressedButton({ block: block.id }), onLongPress: EditorMessage.StartedDrag({ block: block.id }), onPressOut: EditorMessage.ReleasedBlock({ block: block.id }), props: { delayLongPress: 300, ...pressFeedback(s.pressed) } })
+									.style(s.buttonFace)
+									.prop("role", "button")
+									.prop("accessibilityLabel", label)
+									.prop("accessibilityActions", moves)
+									.on("accessibilityAction", ({ actionName }) => moved(block.id, actionName))
+									.prop("testID", `button-${block.id}`)
+									.children(face),
+							)
+						: h.view.style(s.row).children(h.view.style(s.buttonFace).children(face))
+				}
 				default: {
 					const item = localBlockItems(h).find((i) => i.type === block.type && i.columns === undefined)
 					const caption = plainText(block.content)

@@ -70,7 +70,10 @@ import {
 	Trigger,
 	triggerRange,
 	blockColorLabels,
+	pressButton,
 } from "./Editor.core.ts"
+import { ButtonEditor } from "./EditorButton.ts"
+import { ButtonStep } from "./domain/BlockButton.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { iconPaths } from "./icons/paths.ts"
 import { only } from "./Emit.ts"
@@ -149,6 +152,8 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	chosen: Schema.Array(Schema.String),
 	/** `/` menu keys picked in this editor, newest first */
 	recent: Schema.Array(Schema.String),
+	/** the button block whose steps are being edited */
+	buttonEditor: Schema.NullOr(Schema.String),
 	/** this editor's random prefix for the blocks it makes, and how many it has made */
 	seed: Schema.String,
 	minted: Schema.Number,
@@ -171,6 +176,13 @@ export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	HoveredBlock: { block: Schema.String },
 	PlacedGutter: { roomBeside: Schema.Boolean },
 	PickedBlocks: { blocks: Schema.Array(Schema.String) },
+	/** a button block was pressed: its steps run */
+	PressedButton: { block: Schema.String },
+	/** the small button beside a button block: edit its label and steps */
+	OpenedButton: { block: Schema.String },
+	ClosedButton: {},
+	EditedButtonLabel: { block: Schema.String, label: Schema.String },
+	EditedButtonSteps: { block: Schema.String, steps: Schema.Array(ButtonStep) },
 	ClickedComment: { comment: Schema.String },
 	AddedImage: { block: Schema.String, file: ImageFile },
 	// people
@@ -792,6 +804,8 @@ const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
 			return [line("a", "Above the line"), { id: "b", type: "divider", content: [] }, line("c", "Below it")]
 		case "toc":
 			return [{ id: "t", type: "toc", content: [] }, line("a", "Overview", "heading1"), line("b", "How it works", "heading2"), line("c", "Next steps", "heading2")]
+		case "button":
+			return [{ id: "a", type: "button", content: [{ text: "Start a meeting" }], button: { steps: [] } }]
 		case "image":
 			return [{ id: "a", type: "image", content: [{ text: "The new onboarding flow" }], image: { src: PREVIEW_PICTURE, width: 4, height: 3 } }]
 		default:
@@ -833,6 +847,10 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 			return EditorMessage.ClickedComment({ comment: report.comment })
 		case "AddedImage":
 			return EditorMessage.AddedImage({ block: report.block, file: report.file })
+		case "PressedButton":
+			return EditorMessage.PressedButton({ block: report.block })
+		case "OpenedButton":
+			return EditorMessage.OpenedButton({ block: report.block })
 	}
 }
 
@@ -910,6 +928,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 		menuBeside: true,
 		chosen: [],
 		recent: [],
+		buttonEditor: null,
 		seed: "",
 		minted: 0,
 	}).run(SeedBlockIds.make()),
@@ -960,12 +979,15 @@ export const Editor = /* @__PURE__ */ Html.component({
 							const cleared = deleteRange(blocks, triggerRange(trigger))
 							return insertColumns(cleared.blocks, trigger.block, item.item.columns, ids.make)
 						})()
+			// a new button opens its steps, so it does something from the start
+			const button = item.item.type === "button" ? edit.blocks.find((b) => b.type === "button" && !blocks.some((x) => x.id === b.id && x.type === "button")) : undefined
 			return $.evolve({
 				trigger: null,
 				select: putBack({ anchor: edit.caret, focus: edit.caret }),
 				nonce: (n) => n + 1,
 				recent: remember(item),
 				minted: ids.minted,
+				...(button === undefined ? {} : { buttonEditor: button.id }),
 			}).emit(
 				changed(edit.blocks),
 			)
@@ -1146,6 +1168,20 @@ export const Editor = /* @__PURE__ */ Html.component({
 				return $.emit(EditorEvents.RequestedOpenLink({ id: p.id, href: message.href }))
 			case "AddedImage":
 				return $.emit(EditorEvents.RequestedUpload({ id: p.id, block: message.block, ...message.file }))
+			case "PressedButton": {
+				// its blocks go in here; the rows it adds are the app's to make
+				const pressed = pressButton(p.blocks, message.block, ids.make)
+				const step = pressed.blocks === p.blocks ? $.model : $.evolve({ minted: ids.minted }).emit(changed(pressed.blocks))
+				return pressed.steps.length === 0 ? step : step.emit(EditorEvents.RequestedPressButton({ id: p.id, block: message.block, steps: pressed.steps }))
+			}
+			case "OpenedButton":
+				return editable(p) ? $.evolve({ buttonEditor: message.block }) : $.model
+			case "ClosedButton":
+				return $.evolve({ buttonEditor: null })
+			case "EditedButtonLabel":
+				return $.emit(changed(p.blocks.map((b) => (b.id === message.block ? { ...b, content: message.label === "" ? [] : [{ text: message.label }] } : b))))
+			case "EditedButtonSteps":
+				return $.emit(changed(p.blocks.map((b) => (b.id === message.block ? { ...b, button: { steps: message.steps } } : b))))
 			case "ClickedMention":
 				return $.emit(EditorEvents.RequestedOpenMention({ id: p.id, mention: message.mention }))
 			case "MovedFocus":
@@ -1366,7 +1402,13 @@ export const Editor = /* @__PURE__ */ Html.component({
 							comments: comments.map((c) => ({ id: c.id, range: c.range, active: c.id === p.activeComment })),
 							bubblesId: ids.bubbles,
 							databasesId: ids.databases,
-							words: { contents: docWords(h, "editorBlocks.tableOfContents"), contentsEmpty: docWords(h, "editorBlocks.addHeadingsToThe"), database: docWords(h, "editorBlocks.database") },
+							words: {
+								contents: docWords(h, "editorBlocks.tableOfContents"),
+								contentsEmpty: docWords(h, "editorBlocks.addHeadingsToThe"),
+								database: docWords(h, "editorBlocks.database"),
+								button: docWords(h, "editorBlocks.button"),
+								editButton: t(h, "editor.editButton"),
+							},
 							...(p.pageTitle === undefined ? {} : { pageTitle: p.pageTitle }),
 						}).pipe(Mount.map(reportToMessage)),
 					),
@@ -1630,6 +1672,15 @@ export const Editor = /* @__PURE__ */ Html.component({
 					.attrs({ id: ids.aside, ...sx(styles.popover, styles.aside) })
 					.popover("manual", model.live && p.aside === true)
 					.children(model.live && p.aside === true && h.slots.aside),
+				// a button block's label and steps
+				editable(p) &&
+					ButtonEditor(h, {
+						block: model.buttonEditor === null ? undefined : p.blocks.find((b) => b.id === model.buttonEditor && b.type === "button"),
+						targets: p.buttonTargets ?? [],
+						onClose: EditorMessage.ClosedButton(),
+						onLabel: (label) => EditorMessage.EditedButtonLabel({ block: model.buttonEditor ?? "", label }),
+						onSteps: (steps) => EditorMessage.EditedButtonSteps({ block: model.buttonEditor ?? "", steps }),
+					}),
 			)
 	},
 })

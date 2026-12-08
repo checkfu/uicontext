@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { BlockButton } from "./domain/BlockButton.ts"
 import { OptionTone } from "./domain/OptionTone.ts"
 
 // The block model behind Editor: a page is a flat list of blocks, each with an id, a type, inline
@@ -31,6 +32,8 @@ export const BlockType = /* @__PURE__ */ Schema.Literals([
 	"database",
 	/** a table of contents: the document's headings, each a link to it (`headingsOf`) */
 	"toc",
+	/** a button: its text is the label; pressing it runs `button`'s steps */
+	"button",
 ])
 export type BlockType = typeof BlockType.Type
 
@@ -127,6 +130,8 @@ export const Block = /* @__PURE__ */ Schema.Struct({
 	 * every page that holds it (`syncedRuns`, `withSynced`). A line down its side marks it.
 	 */
 	synced: Schema.optional(Schema.String),
+	/** a button block's steps */
+	button: Schema.optional(BlockButton),
 })
 export type Block = typeof Block.Type
 
@@ -315,7 +320,7 @@ export const mentionText = (mention: MentionRef) =>
 			: `${mention.icon === undefined ? "" : `${mention.icon} `}${mention.label}`
 
 export const isTextBlock = (block: Block) =>
-	block.type !== "divider" && block.type !== "embed" && block.type !== "database" && block.type !== "toc"
+	block.type !== "divider" && block.type !== "embed" && block.type !== "database" && block.type !== "toc" && block.type !== "button"
 /** A heading as a table of contents lists it: 1 for the biggest. */
 export interface Heading {
 	readonly id: string
@@ -655,8 +660,8 @@ export const setType = (
 ): ReadonlyArray<Block> => {
 	const index = indexOf(blocks, id)
 	const block = blocks[index]
-	// a picture stays a picture: turning it into text would lose it
-	if (block === undefined || block.type === "image" || type === "image") return blocks
+	// a picture stays a picture and a button a button: turning either into text would lose it
+	if (block === undefined || block.type === "image" || type === "image" || block.type === "button" || type === "button") return blocks
 	const content =
 		type === "divider" || type === "embed" || type === "database" || type === "toc"
 			? []
@@ -1130,6 +1135,9 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 				break
 			case "toc":
 				lines.push("[TOC]")
+				break
+			case "button":
+				lines.push(`${pad}${text}`)
 				break
 			case "image":
 				lines.push(block.image === undefined ? "" : `${pad}![${escapeMarkdown(plainText(block.content) || (block.image.alt ?? ""))}](${block.image.src})`)
