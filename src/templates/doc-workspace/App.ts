@@ -13,7 +13,6 @@ import { frame, AppFrame, FrameIcon, PageBar, type FrameLink, type FrameSection 
 import { Button } from "../../Button.ts"
 import { Menu } from "../../Menu.ts"
 import { ancestorsOf, PageSection, sectionOf, type TreePage } from "../../PageTree.ts"
-import { SkeletonList } from "../../Skeleton.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { HostFrame } from "../shared/hostFrame.ts"
 import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
@@ -253,12 +252,11 @@ export const DocWorkspaceNoDeps = Html.component({
 		// a view without a page of its own gets a bar, which leads with the narrow frame's sidebar button
 		const homeBar = PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Home" }] })
 		// Home shows the start page, which the page tree names; a workspace with no pages yet offers to
-		// write the first. Should the tree fail, the start page shows its own error, with a retry.
-		const homePageView = home !== null && (tree !== null || AsyncResult.isFailure(h.queries.workspace))
+		// write the first. The usual start page loads at once, beside the tree rather than after it.
+		// Should the tree fail, the start page shows its own error, with a retry.
+		const homePageView = home !== null
 			? PagePage(h, { key: `page:${home}`, props: { id: home, now, block: null } })
-			: tree === null
-				? h.div.attrs(sx(frame.page)).children(homeBar, h.div.attrs(sx(styles.state)).children(SkeletonList(h, { label: "Loading pages", shape: "text", count: 8 })))
-				: h.div.attrs(sx(frame.page)).children(homeBar, h.div.attrs(sx(styles.state)).children(EmptyState(h, {
+			: h.div.attrs(sx(frame.page)).children(homeBar, h.div.attrs(sx(styles.state)).children(EmptyState(h, {
 					headingLevel: 2, title: "This workspace has no pages yet.",
 					actions: [Button(h, { tone: "primary" }).disabled(h.isRunning(CreatePage)).on("click", DocWorkspaceMessage.ClickedNewPage({ parent: null, section: "workspace" })).children("New page")],
 				})))

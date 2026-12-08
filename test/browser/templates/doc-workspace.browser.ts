@@ -41,6 +41,21 @@ describe("company brain template", () => {
 		await until(() => alerts().some((a) => a.includes("Couldn’t load this page.")), "it fails again, and says so again")
 	})
 
+	it("draws the page's outline at once, and loads the start page beside the page tree, not after it", async () => {
+		const mounted = mount(DocWorkspace, {}, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 600) })
+		dispose = mounted.dispose
+		const outline = () => [...mounted.root.querySelectorAll<HTMLElement>('[role="status"]')].find((s) => s.textContent === "Loading page")
+		// on the first frames: a page-wide outline, already showing
+		await until(() => outline() !== undefined, "the page's outline is there")
+		const box = outline()!.getBoundingClientRect()
+		expect(box.width).toBeGreaterThan(400)
+		expect(getComputedStyle(outline()!).opacity).toBe("1")
+		// the page and the tree each take one round trip, side by side
+		const started = performance.now()
+		await until(() => title(mounted.root).includes("Oakline wiki"), "the wiki loads")
+		expect(performance.now() - started).toBeLessThan(1100)
+	})
+
 	it("opens on the wiki with its pages to verify, and a spec with its database and comments", async () => {
 		const root = start()
 		await until(() => title(root).includes("Oakline wiki"), "the wiki loads")
