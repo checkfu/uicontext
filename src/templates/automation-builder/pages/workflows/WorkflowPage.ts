@@ -31,9 +31,11 @@ import {
 	allPaths, assistant, AssistantTag, builder, ConnectionsTag, describeConditions, earlierSteps, editPath, editStep,
 	emptyConditions, emptyStep, triggerAddressOf, findPath, findStep, flatten, handlerLabel, numbering, type Path, pathProblem, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
 	StepTest, titleOf, type Version, type Workflow, WorkflowsTag, changesBetween, changesNote, workflowFile,
+	mayEdit, viewOnlyReason,
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
+import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListVersions } from "../../queries/ListVersions.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
@@ -310,6 +312,7 @@ export const WorkflowPageNoDeps = Html.component({
 		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
 		assistant: { query: GetAssistant, args: ({ props }) => ({ id: props.id }) },
 		connections: { query: ListConnections, args: () => ({}) },
+		folders: { query: ListFolders, args: () => ({}) },
 		// the publish dialog reads the live version too, to say what changes
 		versions: { query: ListVersions, args: ({ props, model }) => (model.versions.open || model.publish.state !== "closed" ? { id: props.id } : undefined) },
 	},
@@ -552,6 +555,10 @@ export const WorkflowPageNoDeps = Html.component({
 		const upToDate = workflow !== undefined && live !== null && !workflow.changed && !saving
 		const savedText = saving ? "Saving…" : workflow === undefined ? "" : live === null ? "Draft saved" : workflow.changed ? `Draft saved · v${live} is live` : `v${live} is live`
 		const publishing = model.publish
+		// someone who may only look sees the steps and their setup without controls
+		const viewOnly = workflow !== undefined && !mayEdit(workflow.access)
+		const folders = AsyncResult.getOrElse(h.queries.folders, () => [])
+		const lock = { tone: "neutral" as const, text: viewOnlyReason(folders.find((f) => f.id === workflow?.folder)) }
 		const versions = AsyncResult.getOrElse(h.queries.versions, () => [] as ReadonlyArray<Version>)
 		const liveSteps = versions.find((v) => v.number === live)?.steps
 		const backButton = h.div.attrs(sx(styles.back)).children(Button(h, { size: "sm", emphasis: "ghost" }).on("click", WorkflowPageMessage.ClickedBackToSteps())
@@ -572,10 +579,10 @@ export const WorkflowPageNoDeps = Html.component({
 					}),
 					Toggle(h, { pressed: panel.open, size: "sm" }).attrs({ "aria-label": "Assistant" }).on("click", WorkflowPageMessage.ToggledAssistant())
 						.children(FrameIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
-					Button(h, { size: "sm" }).attrs({ "aria-label": "Test workflow", disabled: model.testingWorkflow || workflow === undefined ? "" : undefined })
+					!viewOnly && Button(h, { size: "sm" }).attrs({ "aria-label": "Test workflow", disabled: model.testingWorkflow || workflow === undefined ? "" : undefined })
 						.on("click", WorkflowPageMessage.ClickedTestWorkflow()).children(FrameIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(model.testingWorkflow ? "Testing…" : "Test")),
 					// once the draft matches the live version there's nothing to publish
-					Button(h, { tone: "primary", size: "sm" }).attrs({ disabled: workflow === undefined || publishing.state === "sending" || upToDate ? "" : undefined })
+					!viewOnly && Button(h, { tone: "primary", size: "sm" }).attrs({ disabled: workflow === undefined || publishing.state === "sending" || upToDate ? "" : undefined })
 						.on("click", WorkflowPageMessage.ClickedPublish()).children(live === null ? "Publish" : upToDate ? "Published" : "Publish changes"),
 				],
 			}),
@@ -594,7 +601,7 @@ export const WorkflowPageNoDeps = Html.component({
 						aside: [
 							h.span.attrs(sx(styles.onSwitch)).children(
 								Switch(h, {
-									checked: workflow.status === "on", size: "sm", disabled: live === null || model.settingOn,
+									checked: workflow.status === "on", size: "sm", disabled: live === null || model.settingOn || viewOnly,
 									label: live === null ? "Off until published" : workflow.status === "on" ? "On" : "Off",
 									onToggle: (on) => WorkflowPageMessage.ToggledOn({ on }),
 								}),
@@ -606,7 +613,7 @@ export const WorkflowPageNoDeps = Html.component({
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.canvas, model.detail && styles.canvasAway)).children(FlowDiagram(h, { key: "canvas", props: {
 							id: workflow.id, agentId: `canvas:${workflow.id}`, label: "Workflow steps", selected: model.detail || model.selected !== null ? selected : null,
-							can: ["add", "move", "remove", "duplicate", "disable"], maxSteps: 60,
+							can: ["add", "move", "remove", "duplicate", "disable"], maxSteps: 60, ...(viewOnly ? { readOnly: { notice: lock } } : {}),
 							steps: toCanvas(steps, steps, numbers, connections),
 						}, onEmit: only({
 							RequestedSelect: ({ step }) => WorkflowPageMessage.Selected({ step }),
@@ -650,7 +657,7 @@ export const WorkflowPageNoDeps = Html.component({
 										}),
 										StepPanel(h, {
 										key: step.id,
-										props: setupOf(step, steps, numbers, connections, { ...model, now: h.props.now }, workflow.id),
+										props: { ...setupOf(step, steps, numbers, connections, { ...model, now: h.props.now }, workflow.id), ...(viewOnly ? { readOnly: lock } : {}) },
 										onEmit: only({
 											RequestedAppEvent: ({ id, app, event }) => WorkflowPageMessage.PickedStep({ id, app, event }),
 											RequestedAccount: ({ id, account }) => WorkflowPageMessage.PickedAccount({ id, account }),
@@ -667,14 +674,14 @@ export const WorkflowPageNoDeps = Html.component({
 										? [
 											StepPanel(h, {
 												key: path.id,
-												props: pathSetupOf(path, pathOwner, steps, numbers, workflow.id),
+												props: { ...pathSetupOf(path, pathOwner, steps, numbers, workflow.id), ...(viewOnly ? { readOnly: lock } : {}) },
 												onEmit: only({
 													RequestedField: ({ id, field, value }) => WorkflowPageMessage.UpdatedField({ id, field, value }),
 													RequestedRename: ({ id, title }) => WorkflowPageMessage.Renamed({ id, title }),
 													RequestedContinue: ({ id }) => WorkflowPageMessage.ContinuedStep({ id }),
 												}),
 											}),
-											pathOwner.paths.length > 2 &&
+											!viewOnly && pathOwner.paths.length > 2 &&
 												Button(h, { size: "sm", tone: "danger", emphasis: "ghost", style: styles.deletePath })
 													.on("click", WorkflowPageMessage.ClickedDeletePath({ path: path.id })).children(`Delete ${path.label}`),
 										]
@@ -776,7 +783,7 @@ export const WorkflowPageNoDeps = Html.component({
 })
 
 export const WorkflowPage = WorkflowPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetWorkflow.layer, GetAssistant.layer, ListConnections.layer, ListVersions.layer, SaveSteps.layer, TestStep.layer, TestWorkflow.layer,
+	Layer.mergeAll(GetWorkflow.layer, GetAssistant.layer, ListConnections.layer, ListFolders.layer, ListVersions.layer, SaveSteps.layer, TestStep.layer, TestWorkflow.layer,
 		ConnectApp.layer, MakeWorkflow.layer, PublishWorkflow.layer, SetWorkflowOn.layer, NewTriggerAddress.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))

@@ -13,6 +13,7 @@ import {
 	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, readableValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
 	pausedReason, type TriggerEntry, type Workspace, triggerAddressOf,
+	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess,
 } from "../domain/Workflow.ts"
 import {
 	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
@@ -62,6 +63,8 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly create: (draft: { readonly title: string; readonly folder?: string | undefined; readonly description?: string | undefined; readonly steps?: ReadonlyArray<Step> | undefined }) => Effect.Effect<Workflow>
 	readonly folders: Effect.Effect<ReadonlyArray<Folder>, Unreachable>
 	readonly createFolder: (name: string) => Effect.Effect<Folder>
+	/** shares a folder, changes someone's access, or what everyone gets; only its owner may */
+	readonly shareFolder: (id: string, change: FolderChange) => Effect.Effect<Folder, NotAllowed>
 	/** files a workflow in another folder */
 	readonly move: (id: string, folder: string) => Effect.Effect<Workflow, WorkflowNotFound>
 	readonly templates: Effect.Effect<ReadonlyArray<WorkflowTemplate>, Unreachable>
@@ -431,11 +434,18 @@ export class Workflows extends Context.Service<Workflows, {
 
 		const thisMonth = (history: ReadonlyArray<RunSummary>) => history.filter((r) => r.test !== true)
 		const taskCount = (history: ReadonlyArray<RunSummary>) => thisMonth(history).reduce((n, r) => n + (r.cost?.value ?? 0), 0)
-		const summary = (workflow: Workflow, all: Readonly<Record<string, ReadonlyArray<RunSummary>>>, accounts: ReadonlyArray<Connection>): WorkflowSummary => {
+		// what the person looking may do: the folder's say, unless they own the workflow
+		const accessIn = (all: ReadonlyArray<Folder>, folder: string): Access => {
+			const found = all.find((f) => f.id === folder)
+			return found === undefined ? "editor" : folderAccess(found, builder.id)
+		}
+		const withAccess = (workflow: Workflow, all: ReadonlyArray<Folder>): Workflow => ({ ...workflow, access: workflowAccess(accessIn(all, workflow.folder), workflow.owner === builder.name) })
+		const summary = (workflow: Workflow, all: Readonly<Record<string, ReadonlyArray<RunSummary>>>, accounts: ReadonlyArray<Connection>, filed: ReadonlyArray<Folder>): WorkflowSummary => {
 			const history = all[workflow.id] ?? []
 			const last = history[0]
 			return {
 				id: workflow.id, title: workflow.title, description: workflow.description, status: workflow.status, folder: workflow.folder, owner: workflow.owner,
+				access: workflowAccess(accessIn(filed, workflow.folder), workflow.owner === builder.name),
 				live: workflow.live, changed: workflow.changed, steps: flatten(workflow.steps).length,
 				runs: history.length, lastRun: last === undefined ? null : { status: last.status, startedAt: last.startedAt },
 				apps: [...new Set(flatten(workflow.steps).flatMap((step) => appOf(step.app)?.name ?? []))],
@@ -473,19 +483,41 @@ export class Workflows extends Context.Service<Workflows, {
 			list: read(Effect.gen(function* () {
 				const all = yield* Ref.get(runs)
 				const accounts = yield* Ref.get(connections)
-				return (yield* Ref.get(workflows)).map((w) => summary(w, all, accounts))
+				const filed = yield* Ref.get(folders)
+				return (yield* Ref.get(workflows)).map((w) => summary(w, all, accounts, filed))
 			})),
-			get: (id) => read(find(id)),
+			get: (id) => read(Effect.gen(function* () {
+				return withAccess(yield* find(id), yield* Ref.get(folders))
+			})),
 			create: ({ title, folder, description, steps }) => roundTrip(Effect.gen(function* () {
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
 				const first = (yield* Ref.get(folders))[0]?.id ?? ""
 				const made = blankWorkflow(n, title, folder ?? first, steps ?? [emptyStep(`trigger-${n}`, "trigger")])
 				return yield* add(description === undefined ? made : { ...made, description })
 			})),
-			folders: read(Ref.get(folders)),
+			folders: read(Effect.map(Ref.get(folders), (all) => all.map((f) => ({ ...f, access: folderAccess(f, builder.id) })))),
+			shareFolder: (id, change) => roundTrip(Effect.gen(function* () {
+				const folder = (yield* Ref.get(folders)).find((f) => f.id === id)
+				if (folder === undefined) return yield* Effect.fail(new NotAllowed({ reason: "That folder is gone." }))
+				if (!mayShare(folderAccess(folder, builder.id))) return yield* Effect.fail(new NotAllowed({ reason: `Only ${personName(folder.owner)} can share ${folder.name}.` }))
+				const others = folder.shares.filter((s) => s.member !== (change._tag === "Everyone" ? "" : change.member))
+				const next: Folder = change._tag === "Everyone" ? { ...folder, everyone: change.role }
+					: change._tag === "Remove" ? { ...folder, shares: others }
+					: change.member === folder.owner ? folder
+					: { ...folder, shares: [...others, { member: change.member, role: change.role }] }
+				yield* Ref.update(folders, (all) => all.map((f) => (f.id === id ? next : f)))
+				const role = (r: "viewer" | "editor") => (r === "editor" ? "can edit" : "can view")
+				yield* record({
+					action: change._tag === "Everyone" ? `Everyone ${role(change.role)} ${folder.name}`
+						: change._tag === "Remove" ? `Removed ${personName(change.member)} from ${folder.name}`
+						: `${personName(change.member)} ${role(change.role)} ${folder.name}`,
+					kind: "workspace", place: folder.name,
+				})
+				return { ...next, access: folderAccess(next, builder.id) }
+			})),
 			createFolder: (name) => roundTrip(Effect.gen(function* () {
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
-				const folder: Folder = { id: `folder-${n}`, name: name.trim() || "New folder" }
+				const folder: Folder = { id: `folder-${n}`, name: name.trim() || "New folder", owner: builder.id, everyone: "editor", shares: [] }
 				yield* Ref.update(folders, (all) => [...all, folder])
 				return folder
 			})),

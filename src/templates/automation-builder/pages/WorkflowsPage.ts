@@ -17,8 +17,10 @@ import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since, timeZone } from "../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
-import { type Folder, FoldersTag, readWorkflowFile, statusLabel, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
-import { MakeWorkflow } from "../writes.ts"
+import { builder, type Folder, FolderChange, FoldersTag, mayEdit, readWorkflowFile, statusLabel, viewOnlyReason, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
+import { MakeWorkflow, ShareFolder } from "../writes.ts"
+import { Share } from "../../../Share.ts"
+import { folderChangeOf, folderShareProps } from "../folderSharing.ts"
 import { Dropzone } from "../../../upload/Dropzone.ts"
 import { only } from "../../../Emit.ts"
 import { ListFolders } from "../queries/ListFolders.ts"
@@ -52,6 +54,9 @@ export const WorkflowsPageMessage = UiSchema.TaggedEnum({
 	ReadImportFile: { text: Schema.String },
 	FailedReadImportFile: {},
 	SucceededImport: { id: Schema.String },
+	ToggledShare: { open: Schema.Boolean },
+	RequestedShareChange: { change: FolderChange },
+	SettledShare: { error: Schema.NullOr(Schema.String) },
 })
 
 /** Reads a chosen file's text. */
@@ -155,6 +160,9 @@ const WorkflowsPageModel = Schema.Struct({
 	newFolder: Schema.NullOr(Schema.String),
 	/** the import dialog, while open: reading or making the draft, and why the last file didn't work */
 	importing: Schema.NullOr(Schema.Struct({ busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
+	/** the folder's sharing dialog is open, and why the last change didn't take */
+	sharing: Schema.Boolean,
+	shareError: Schema.NullOr(Schema.String),
 })
 type WorkflowsPageModel = typeof WorkflowsPageModel.Type
 
@@ -206,7 +214,7 @@ const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary, folders: ReadonlyArray<
 			h.span.attrs(sx(styles.sub)).children(`${plural(workflow.runs, "run", "runs", localeOf(h, undefined) ?? "en-US")} · ${plural(workflow.tasks, "task", "tasks", localeOf(h, undefined) ?? "en-US")}`),
 		),
 		h.div.attrs(sx(styles.cell)).children(
-			h.select.attrs({ "aria-label": `Folder for ${workflow.title}`, ...sx(field.input, styles.move) }).value(workflow.folder)
+			h.select.attrs({ "aria-label": `Folder for ${workflow.title}`, disabled: mayEdit(workflow.access) ? undefined : "", ...sx(field.input, styles.move) }).value(workflow.folder)
 				.on("change", ({ value }) => move(value))
 				.children(folders.map((f) => h.option.key(f.id).attrs({ value: f.id }).children(f.name))),
 			h.span.attrs(sx(styles.sub)).children(workflow.owner),
@@ -226,7 +234,7 @@ export const WorkflowsPageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, creating: false, newFolder: null, importing: null }),
 }).make({
-	init: () => ({ creating: false, query: "", newFolder: null, importing: null }),
+	init: () => ({ creating: false, query: "", newFolder: null, importing: null, sharing: false, shareError: null }),
 	subscriptions: ($) => [WorkflowsPageAgent($)],
 	update: {
 		ClickedNewWorkflow: ($) => ($.model.creating ? $.model
@@ -254,6 +262,13 @@ export const WorkflowsPageNoDeps = Html.component({
 			return $.run(MakeWorkflow.make({ title: read.file.title, description: read.file.description, steps: read.file.steps, ...($.props.folder === undefined ? {} : { folder: $.props.folder }) })
 				.pipe(Command.map((w) => WorkflowsPageMessage.SucceededImport({ id: w.id }))))
 		},
+		ToggledShare: ($, { open }) => $.evolve({ sharing: open, shareError: null }),
+		RequestedShareChange: ($, { change }) => ($.props.folder === undefined ? $.model
+			: $.evolve({ shareError: null }).run(ShareFolder.make({ id: $.props.folder, change }).pipe(Command.match({
+				onSuccess: () => WorkflowsPageMessage.SettledShare({ error: null }),
+				onFailure: ({ reason }) => WorkflowsPageMessage.SettledShare({ error: reason }),
+			})))),
+		SettledShare: ($, { error }) => $.evolve({ shareError: error }),
 		SucceededImport: ($, { id }) => $.evolve({ importing: null }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
@@ -264,6 +279,7 @@ export const WorkflowsPageNoDeps = Html.component({
 		const inScope = folder === undefined ? all : all.filter((w) => w.folder === folder.id)
 		const shown = inScope.filter(matches(model.query))
 		const failing = inScope.filter((w) => w.failing > 0)
+		const failedRuns = failing.reduce((n, w) => n + w.failing, 0)
 		const groups = folder !== undefined ? [{ folder, items: shown }] : folders.map((f) => ({ folder: f, items: shown.filter((w) => w.folder === f.id) })).filter((g) => g.items.length > 0)
 		const newButton = (label: string) => Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": label, disabled: model.creating ? "" : undefined })
 			.on("click", WorkflowsPageMessage.ClickedNewWorkflow())
@@ -276,6 +292,8 @@ export const WorkflowsPageNoDeps = Html.component({
 			PageBar(h, { heading: false, sidebarId: SIDEBAR,
 				trail: folder === undefined ? [{ label: "Workflows" }] : [{ label: "Workflows", href: homeHref() }, { label: folder.name }],
 				actions: [
+					folder !== undefined && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "Share folder", "aria-haspopup": "dialog" }).on("click", WorkflowsPageMessage.ToggledShare({ open: true }))
+						.children(FrameIcon(h, "people"), h.span.attrs(sx(styles.label)).children("Share")),
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "New folder" }).on("click", WorkflowsPageMessage.ClickedNewFolder())
 						.children(FrameIcon(h, "folder"), h.span.attrs(sx(styles.label)).children("New folder")),
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "Import" }).on("click", WorkflowsPageMessage.ClickedImport())
@@ -290,7 +308,7 @@ export const WorkflowsPageNoDeps = Html.component({
 						h.h1.attrs(sx(frame.title)).children(folder?.name ?? "Workflows"),
 						h.p.attrs(sx(frame.hint)).children(folder === undefined
 							? "Each workflow starts from a trigger and runs its steps in order. Test every step before you publish."
-							: `${plural(inScope.length, "workflow", "workflows", localeOf(h, undefined) ?? "en-US")} in this folder.`),
+							: `${plural(inScope.length, "workflow", "workflows", localeOf(h, undefined) ?? "en-US")} in this folder.${folder.access === "viewer" ? ` ${viewOnlyReason(folder)}` : ""}`),
 					),
 					h.input.attrs({ type: "search", "aria-label": "Search workflows", placeholder: "Search workflows", ...sx(field.input, frame.control, styles.search) })
 						.value(model.query).on("input", ({ value }) => WorkflowsPageMessage.UpdatedQuery({ query: value })),
@@ -298,7 +316,7 @@ export const WorkflowsPageNoDeps = Html.component({
 				failing.length > 0 && h.section.key("failing").attrs({ "aria-labelledby": "failing-title", ...sx(styles.alert) }).children(
 					h.div.attrs(sx(styles.alertHead)).children(
 						h.h2.attrs({ id: "failing-title", ...sx(styles.alertTitle) }).children(
-							`${plural(failing.reduce((n, w) => n + w.failing, 0), "run", "runs", localeOf(h, undefined) ?? "en-US")} failed and ${failing.length === 1 ? "hasn’t" : "haven’t"} been replayed`,
+							`${plural(failedRuns, "run", "runs", localeOf(h, undefined) ?? "en-US")} failed and ${failedRuns === 1 ? "hasn’t" : "haven’t"} been replayed`,
 						),
 						h.a.attrs({ href: historyHref({ status: "failed" }), ...sx(styles.link) }).children("See failed runs"),
 					),
@@ -329,6 +347,15 @@ export const WorkflowsPageNoDeps = Html.component({
 							)),
 				}),
 			)),
+			folder !== undefined && Share(h, {
+				key: `share:${folder.id}`,
+				props: { ...folderShareProps(folder, builder.id), layout: "dialog", open: model.sharing, ...(model.shareError === null ? {} : { note: model.shareError }) },
+				onEmit: (event) => {
+					if (event._tag === "RequestedClose") return WorkflowsPageMessage.ToggledShare({ open: false })
+					const change = folderChangeOf(event)
+					return change === null ? undefined : WorkflowsPageMessage.RequestedShareChange({ change })
+				},
+			}),
 			Dialog(h, {
 				key: "import", open: model.importing !== null, title: "Import a workflow", size: "sm", onOpenChange: () => WorkflowsPageMessage.ClosedImport(),
 				children: [
@@ -362,5 +389,5 @@ export const WorkflowsPageNoDeps = Html.component({
 })
 
 export const WorkflowsPage = WorkflowsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, CreateWorkflow.layer, CreateFolder.layer, MoveWorkflow.layer, MakeWorkflow.layer).pipe(Layer.provide(WorkflowsLive)),
+	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, CreateWorkflow.layer, CreateFolder.layer, MoveWorkflow.layer, MakeWorkflow.layer, ShareFolder.layer).pipe(Layer.provide(WorkflowsLive)),
 ))

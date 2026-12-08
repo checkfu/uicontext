@@ -38,7 +38,7 @@ import { TemplateList } from "./screens/TemplateList.ts"
 import { StepScreen } from "./screens/StepScreen.ts"
 import { AuditList, TriggerList } from "./screens/WorkspaceScreens.ts"
 import { GetWorkspace, ListAudit, ListTriggers } from "../queries/Workspace.ts"
-import { PauseAll, ResumeAll } from "../writes.ts"
+import { PauseAll, ResumeAll, ShareFolder } from "../writes.ts"
 
 // The workflow builder on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The workflows are the bottom screen; a workflow pushes over them, then its runs and
@@ -210,7 +210,7 @@ const BuilderNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	splitPush(isRecord),
-	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, PauseAll.layer, ResumeAll.layer,
+	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, PauseAll.layer, ResumeAll.layer, ShareFolder.layer,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, MakeWorkflow.layer, SaveSteps.layer, TestStep.layer, PublishWorkflow.layer, TestWorkflow.layer, ReplayRun.layer,
 )

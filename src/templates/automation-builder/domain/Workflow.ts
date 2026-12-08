@@ -82,6 +82,10 @@ export const WorkflowStatus = /* @__PURE__ */ Schema.Literals(["draft", "on", "o
 export type WorkflowStatus = typeof WorkflowStatus.Type
 export const statusLabel: Readonly<Record<WorkflowStatus, string>> = { draft: "Draft", on: "On", off: "Off" }
 
+/** What someone may do in a folder, or with a workflow: see it, change it, or also share it. */
+export const Access = /* @__PURE__ */ Schema.Literals(["viewer", "editor", "owner"])
+export type Access = typeof Access.Type
+
 export const Version = /* @__PURE__ */ Schema.Struct({
 	number: Schema.Number,
 	at: Schema.String,
@@ -113,6 +117,8 @@ export const Workflow = /* @__PURE__ */ Schema.Struct({
 	addressVersion: Schema.Number,
 	/** the folder it's filed in */
 	folder: Schema.String,
+	/** what the person looking may do with it; set as it's read, and left out means they may change it */
+	access: Schema.optional(Access),
 	/** who built it and hears about it */
 	owner: Schema.String,
 })
@@ -126,6 +132,8 @@ export const WorkflowSummary = /* @__PURE__ */ Schema.Struct({
 	status: WorkflowStatus,
 	folder: Schema.String,
 	owner: Schema.String,
+	/** what the person looking may do with it */
+	access: Schema.optional(Access),
 	/** the live version, or null before the first publish; `changed` when the draft differs */
 	live: Schema.NullOr(Schema.Number),
 	changed: Schema.Boolean,
@@ -143,8 +151,60 @@ export const WorkflowSummary = /* @__PURE__ */ Schema.Struct({
 export type WorkflowSummary = typeof WorkflowSummary.Type
 
 /** A folder workflows are filed in. */
-export const Folder = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String })
+/** Someone the folder names, with their own access. */
+export const FolderShare = /* @__PURE__ */ Schema.Struct({ member: Schema.String, role: Schema.Literals(["viewer", "editor"]) })
+export type FolderShare = typeof FolderShare.Type
+
+export const Folder = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	/** the member who owns it, and shares it */
+	owner: Schema.String,
+	/** what everyone else in the workspace may do in it */
+	everyone: Schema.Literals(["viewer", "editor"]),
+	/** people it names with their own access, over `everyone` */
+	shares: Schema.Array(FolderShare),
+	/** what the person looking may do in it; set as the folder is read */
+	access: Schema.optional(Access),
+})
 export type Folder = typeof Folder.Type
+
+/** The workspace's people, to share folders with. */
+export const people: ReadonlyArray<Actor> = [
+	{ id: "tariq", name: "Tariq Hassan", kind: "person" },
+	{ id: "priya", name: "Priya Sethi", kind: "person" },
+	{ id: "dev", name: "Dev Patel", kind: "person" },
+	{ id: "jonah", name: "Jonah Okafor", kind: "person" },
+	{ id: "amara", name: "Amara Nwosu", kind: "person" },
+]
+export const personName = (id: string) => people.find((p) => p.id === id)?.name ?? id
+
+const rank: Readonly<Record<Access, number>> = { viewer: 1, editor: 2, owner: 3 }
+
+/** What `member` may do in a folder: its owner everything, someone it names their role, anyone else what everyone gets. */
+export const folderAccess = (folder: Pick<Folder, "owner" | "everyone" | "shares">, member: string): Access =>
+	folder.owner === member ? "owner" : (folder.shares.find((s) => s.member === member)?.role ?? folder.everyone)
+
+/** What someone may do with a workflow: its owner may change it wherever it's filed; anyone else, what the folder allows. */
+export const workflowAccess = (inFolder: Access, ownsIt: boolean): Access => (ownsIt ? "owner" : inFolder)
+export const mayEdit = (access: Access | undefined) => access === undefined || rank[access] >= rank.editor
+export const mayShare = (access: Access | undefined) => access === "owner"
+
+/** Why someone can only look, to show where the controls would be. */
+export const viewOnlyReason = (folder: Pick<Folder, "owner" | "name"> | undefined) =>
+	folder === undefined ? "View only." : `View only. ${personName(folder.owner)} shares ${folder.name}; ask them for edit access.`
+
+/** The change can't be made by the person asking. */
+export class NotAllowed extends Schema.TaggedError<NotAllowed>()("NotAllowed", { reason: Schema.String }) {}
+
+/** A change to who a folder is shared with. */
+export const FolderChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Add", { member: Schema.String, role: Schema.Literals(["viewer", "editor"]) }),
+	Schema.TaggedStruct("Role", { member: Schema.String, role: Schema.Literals(["viewer", "editor"]) }),
+	Schema.TaggedStruct("Remove", { member: Schema.String }),
+	Schema.TaggedStruct("Everyone", { role: Schema.Literals(["viewer", "editor"]) }),
+])
+export type FolderChange = typeof FolderChange.Type
 
 /** How failed runs are handled across the workspace. */
 export const RunSettings = /* @__PURE__ */ Schema.Struct({
