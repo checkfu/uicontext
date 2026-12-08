@@ -8,6 +8,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { PieChart } from "../../../../native/PieChart.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sparkline } from "../../../../native/Sparkline.ts"
+import { TextField } from "../../../../native/TextField.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { compact, dateTime, number, signedPercent } from "../../components/format.ts"
@@ -19,29 +20,32 @@ import { AnalyticsRoute } from "../../routes.ts"
 import { Card, changeColor, chartWidth, Row, styles } from "../parts.ts"
 import { ReportKey, ReportMessage, reportSource } from "../report.ts"
 
-// Events on a phone: every event the product sends, its count, change and trend; an event opens
+// Events on a phone: every event the product sends, its count, change and trend, narrowed by a
+// search of names and descriptions; an event opens
 // with its count by day beside the period before, who sent it by country, device, source or plan,
 // and the latest few. Press a slice's row to narrow every report to it.
 
 const EventsMessage = UiSchema.TaggedEnum({
 	PressedEvent: { name: Schema.String },
 	PressedRetry: {},
+	TypedSearch: { query: Schema.String },
 })
 
 export const EventsScreen = Native.component({
 	name: "AnalyticsEvents",
 	props: Schema.Struct({}),
-	model: Schema.Struct({}),
+	model: Schema.Struct({ query: Schema.String }),
 	message: EventsMessage,
 	reads: { theme: themeSource, report: reportSource },
 	queries: { events: { query: ListEvents, args: ({ reads }) => ({ range: reads.report.range, segment: reads.report.segment }) } },
 }).make({
-	init: () => ({}),
+	init: () => ({ query: "" }),
 	update: {
 		PressedEvent: ($, { name }) => $.run(Router.push(AnalyticsRoute, AnalyticsRoute.Event({ params: { name } })).pipe(Command.asNoop)),
 		PressedRetry: ($) => $.run(ReloadReports.make()),
+		TypedSearch: ($, { query }) => $.evolve({ query }),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const locale = localeRead(h)?.locale ?? "en-US"
@@ -49,9 +53,14 @@ export const EventsScreen = Native.component({
 		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading events", fill: true, retry: EventsMessage.PressedRetry(), ready: () => null }))
 		const events = result.value
 		if (events.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No events in this period", hint: "Pick a longer period, or clear the segment." }))
+		const needle = model.query.trim().toLowerCase()
+		const shown = events.filter((e) => needle === "" || `${e.name} ${e.description}`.toLowerCase().includes(needle))
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.scroll).contentContainerStyle(s.content).children(
-				Card(h, null, events.map((e, i) => {
+			h.scroll.style(s.scroll).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+				TextField(h, { key: "search", label: "Search events", value: model.query, placeholder: "Name or description", onChange: (query) => EventsMessage.TypedSearch({ query }), returnKey: "search", autoCapitalize: "none", testID: "events-search" }),
+				shown.length === 0
+					? EmptyState(h, { title: "No events match", hint: `Nothing matches “${model.query.trim()}”.` })
+					: Card(h, null, shown.map((e, i) => {
 					const change = h.reads.report.compare && e.previous > 0 ? (e.count - e.previous) / e.previous : null
 					return Row(h, {
 						key: e.name,
