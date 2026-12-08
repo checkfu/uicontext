@@ -44,7 +44,7 @@ const PickAttachments = /* @__PURE__ */ Command.make("uicontext/ComposerPickAtta
 	Effect.serviceOption(PickFiles).pipe(
 		Effect.flatMap(Option.match({
 			onNone: () => Effect.succeed(ComposerPhoneMessage.FailedAttach({ reason: "unavailable" })),
-			onSome: (pick) => (pick({ from, multiple: true }) as Effect.Effect<ReadonlyArray<PickedFile>, { readonly reason: PickFailure; readonly file?: string }>).pipe(Effect.match({
+			onSome: (pick) => (pick({ from, multiple: true }) as unknown as Effect.Effect<ReadonlyArray<PickedFile>, { readonly reason: PickFailure; readonly file?: string }>).pipe(Effect.match({
 				onSuccess: (files) => ComposerPhoneMessage.AttachedPicked({ files }),
 				onFailure: ({ reason, file }) => ComposerPhoneMessage.FailedAttach(file === undefined ? { reason } : { reason, file }),
 			})),
