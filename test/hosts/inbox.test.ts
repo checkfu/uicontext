@@ -77,7 +77,7 @@ describe("inbox on native", () => {
 				yield* play.expect(Locator.text("Unread 1")).toExist()
 				yield* play.fire(Locator.text("ENG-2  Issue 2"), "press", { x: 0, y: 0 })
 				expect(play.root.emitted).toContainEqual(InboxEvents.RequestedOpen({ item: "n2" }))
-				yield* play.fire(role("button", { name: "Done" }).pipe(Locator.inside(Locator.testId("inbox-row-n2"))), "press", { x: 0, y: 0 })
+				yield* play.fire(role("button", { name: "Done" }).pipe(Locator.inside(Locator.testId("inbox-item-n2"))), "press", { x: 0, y: 0 })
 				expect(play.root.emitted).toContainEqual(InboxEvents.RequestedDone({ item: "n2" }))
 			}),
 		))
@@ -87,8 +87,8 @@ describe("inbox on native", () => {
 			Effect.gen(function* () {
 				const waiting = row(4, { needsYou: true, actions: [{ id: "allow", label: "Allow", tone: "accent" }, { id: "deny", label: "Deny" }] })
 				const play = yield* Play.make(NativeInbox, { ...props, items: [waiting, ...props.items] })
-				yield* play.expect(role("button", { name: "ENG-4 Issue 4. Needs you. Change 4" })).toExist()
-				yield* play.expect(role("button", { name: "ENG-1 Issue 1. Change 1. Unread" })).toExist()
+				yield* play.expect(role("button", { name: "ENG-4 Issue 4, 2h ago, Needs you. Change 4" })).toExist()
+				yield* play.expect(role("button", { name: "ENG-1 Issue 1, 2h ago. Change 1. Unread" })).toExist()
 				yield* play.fire(role("button", { name: "Allow" }), "press", { x: 0, y: 0 })
 				yield* play.fire(role("button", { name: "Unread 1" }), "press", { x: 0, y: 0 })
 				yield* play.expect(Locator.text("ENG-2  Issue 2")).toBeAbsent()
