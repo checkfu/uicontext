@@ -19,11 +19,14 @@ await mkdir(out, { recursive: true })
 
 const { app, templates } = await makeNativeApp(work)
 
-// one entry holds every template and opens the one its link names
+// one entry holds every template and opens the one its link names: the link that started the app,
+// or else the first one it's sent, since the simulator asks before a link starts an app, so iOS
+// launches the app and then sends the link
 await writeFile(join(app, "index.js"), await pickerEntry(app, templates, [
-	`Linking.initialURL.pipe(Effect.map(Option.getOrElse(() => "")), Effect.orElseSucceed(() => ""),`,
+	`Linking.initialURL.pipe(Effect.orElseSucceed(() => Option.none()),`,
+	`Effect.flatMap((url) => Option.isSome(url) ? Effect.succeed(url.value) : Stream.runHead(Linking.urls).pipe(Effect.map(Option.getOrElse(() => "")))),`,
 	`Effect.map((url) => url.replace(/^[a-z]+:\\/\\//u, "").split(/[/?#]/u)[0]))`,
-].join(" "), [`import * as Linking from "@effect/ui-native/kit/Linking"`, `import { Option } from "effect"`]))
+].join(" "), [`import * as Linking from "@effect/ui-native/kit/Linking"`, `import { Option, Stream } from "effect"`]))
 
 const config = JSON.parse(await readFile(join(app, "app.json"), "utf8")) as { expo: Record<string, unknown> }
 config.expo = { ...config.expo, name: "Captures", slug: "captures", scheme, ios: { ...(config.expo["ios"] as object), bundleIdentifier: bundleId }, android: { ...(config.expo["android"] as object), package: bundleId } }
