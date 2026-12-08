@@ -2,8 +2,8 @@ import { Effect } from "effect"
 import { svgDataUrl } from "./Export.ts"
 
 // Saves an export (`sceneToSvg` in Export.ts) as a file in the browser: the SVG as it is, or painted
-// onto a PNG, JPEG or WebP at a scale; or copies it to the clipboard as a PNG. The canvas's export
-// dialogs run these as Commands.
+// onto a PNG, JPEG or WebP at a scale; or copies it to the clipboard as a PNG. It also puts copied
+// layers on the system clipboard. The canvas's export dialogs and copy run these as Commands.
 
 const saveBlob = (blob: Blob, file: string) => {
 	const url = URL.createObjectURL(blob)
@@ -61,4 +61,20 @@ export const copyExport = (options: { readonly svg: string; readonly w: number; 
 		if (typeof ClipboardItem === "undefined" || navigator.clipboard?.write === undefined) return yield* Effect.fail("no clipboard")
 		const blob = yield* rasterize({ ...options, format: "png" })
 		yield* Effect.tryPromise({ try: () => navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]), catch: () => "blocked" })
+	})
+
+/**
+ * Puts copied layers on the system clipboard: HTML (a picture with the layers inside) and JSON text,
+ * from `layersHtml` and `layersJson` in Clipboard.ts. Falls back to the text alone. Fails with why.
+ */
+export const copyLayers = (options: { readonly html: string; readonly json: string }): Effect.Effect<void, string> =>
+	Effect.gen(function* () {
+		if (navigator.clipboard === undefined) return yield* Effect.fail("no clipboard")
+		const rich = typeof ClipboardItem !== "undefined" && navigator.clipboard.write !== undefined
+		yield* Effect.tryPromise({
+			try: () => rich
+				? navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([options.html], { type: "text/html" }), "text/plain": new Blob([options.json], { type: "text/plain" }) })])
+				: navigator.clipboard.writeText(options.json),
+			catch: () => "blocked",
+		}).pipe(Effect.catch(() => Effect.tryPromise({ try: () => navigator.clipboard.writeText(options.json), catch: () => "blocked" })))
 	})

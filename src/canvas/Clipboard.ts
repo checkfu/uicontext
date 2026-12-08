@@ -1,0 +1,42 @@
+import { Schema } from "effect"
+import { Shape } from "./Scene.ts"
+
+// Layers on the system clipboard, so a copy leaves the canvas: as JSON for any app that reads text,
+// and as HTML that shows the layers as a picture in a doc or a mail, carrying the same JSON for the
+// way back. Reading takes either; text that holds no layers pastes as a text layer. Pure, with no
+// host: the browser's copy and paste events and a phone's clipboard both go through it.
+
+const Layers = /* @__PURE__ */ Schema.Struct({ type: Schema.Literal("canvas/layers"), shapes: Schema.Array(Shape) })
+const decode = /* @__PURE__ */ Schema.decodeUnknownOption(Layers)
+
+/** The layers as JSON text, to paste back into a canvas or read anywhere. */
+export const layersJson = (shapes: ReadonlyArray<Shape>) => JSON.stringify({ type: "canvas/layers", shapes })
+
+const attr = (text: string) => text.replaceAll("&", "&amp;").replaceAll("\"", "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+
+/** The layers as HTML: the picture (an SVG document) for other apps, the JSON in an attribute for a canvas. */
+export const layersHtml = (shapes: ReadonlyArray<Shape>, svg: string | null) =>
+	`<meta charset="utf-8"><div data-canvas-layers="${attr(layersJson(shapes))}">${svg ?? ""}</div>`
+
+const unattr = (text: string) => text.replaceAll("&quot;", "\"").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&#39;", "'").replaceAll("&amp;", "&")
+
+const parse = (json: string): ReadonlyArray<Shape> | null => {
+	try {
+		const layers = decode(JSON.parse(json))
+		return layers._tag === "Some" && layers.value.shapes.length > 0 ? layers.value.shapes : null
+	} catch {
+		return null
+	}
+}
+
+/** What a paste holds: layers copied from a canvas, or text to make a text layer of. Null for neither. */
+export type Pasted = { readonly _tag: "Layers"; readonly shapes: ReadonlyArray<Shape> } | { readonly _tag: "Text"; readonly text: string }
+
+/** Reads a paste: layers from the HTML or the text, else the text itself. */
+export const readPaste = (data: { readonly html: string; readonly text: string }): Pasted | null => {
+	const marked = /data-canvas-layers="([^"]*)"/u.exec(data.html)?.[1]
+	const shapes = (marked === undefined ? null : parse(unattr(marked))) ?? (data.text.trimStart().startsWith("{") ? parse(data.text) : null)
+	if (shapes !== null) return { _tag: "Layers", shapes }
+	const text = data.text.replace(/\r\n?/gu, "\n").trim()
+	return text === "" ? null : { _tag: "Text", text }
+}

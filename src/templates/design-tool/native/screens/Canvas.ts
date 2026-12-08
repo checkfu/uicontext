@@ -5,7 +5,7 @@ import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { CommentsEvents } from "../../../../Comments.core.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { answerCanvas, CanvasState, canvasState, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
+import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, clipboardWith, copyShapes, pasteCanvas, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
 import { canvasMenuEntries, canvasMenuPick, canvasMenuTitle } from "../../../../canvas/CanvasMenu.ts"
 import { canRedo, canUndo } from "../../../../canvas/History.ts"
 import { sceneToSvg, svgFileUrl } from "../../../../canvas/Export.ts"
@@ -108,6 +108,8 @@ const CanvasModel = Schema.Struct({
 	run: Schema.NullOr(AgentRun),
 	menu: ContextMenuState,
 	mode: TokenMode,
+	/** layers copied or cut here, to paste */
+	clipboard: CanvasClipboard,
 })
 type CanvasModel = typeof CanvasModel.Type
 
@@ -177,13 +179,19 @@ export const CanvasScreen = Native.component({
 	reads: { theme: themeSource },
 	queries: { file: { query: GetFile, args: ({ props }) => ({ id: props.file }) } },
 }).make({
-	init: ($) => ({ canvas: null, reveal: $.props.node, asks: 0, selected: $.props.node, tool: "select", sheet: "none", outcomes: [], prompt: "", run: null, menu: contextMenuClosed, mode: "light" }),
+	init: ($) => ({ canvas: null, reveal: $.props.node, asks: 0, selected: $.props.node, tool: "select", sheet: "none", outcomes: [], prompt: "", run: null, menu: contextMenuClosed, mode: "light", clipboard: { shapes: [], pastes: 0 } }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadFile.make()),
 		Answered: ($, { event, base }) => {
 			const before = stateOf($.model, base)
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
-			const after = followEdit(before, answerCanvas(before, event, `m-${$.model.asks}`), file)
+			// copy, cut and paste keep the layers here; the edit they make is an edit like any other
+			const clipboard = event._tag === "RequestedCopy" || event._tag === "RequestedCut" ? copyShapes(before.shapes, event.ids) : $.model.clipboard
+			const pasted = event._tag === "RequestedPaste" ? pasteCanvas(before, clipboardWith(clipboard, event.shapes), `m-${$.model.asks}`) : null
+			const answered = pasted !== null ? pasted.canvas
+				: event._tag === "RequestedCut" ? changeCanvas(before, [remove(event.ids)], { selection: [] })
+				: answerCanvas(before, event, `m-${$.model.asks}`)
+			const after = followEdit(before, answered, file)
 			const step = $.evolve({
 				canvas: after,
 				selected: after.selection.length === 1 ? after.selection[0]! : null,
@@ -191,6 +199,7 @@ export const CanvasScreen = Native.component({
 				asks: (n) => n + 1,
 				// a pick in the menu arrives as what its shortcut asks for, and closes it
 				menu: contextMenuClosed,
+				clipboard: pasted?.clipboard ?? clipboard,
 			})
 			if (after.shapes === before.shapes) return step
 			// instances on other pages follow an edit to their main too
@@ -346,9 +355,6 @@ export const CanvasScreen = Native.component({
 				case "LeftPointer":
 				case "RequestedComment":
 				case "RequestedLink":
-				case "RequestedCopy":
-				case "RequestedCut":
-				case "RequestedPaste":
 					return undefined
 				default:
 					return CanvasMessage.Answered({ event, base: page.shapes })
@@ -507,10 +513,13 @@ export const CanvasScreen = Native.component({
 			state: model.menu,
 			title: canvasMenuTitle(chosen, page.name),
 			onStateChange: (menu) => CanvasMessage.ChangedMenu({ menu }),
-			entries: canvasMenuEntries({ selection: chosen, empty: layers.length === 0 }),
+			entries: canvasMenuEntries({ selection: chosen, empty: layers.length === 0, clipboard: { full: model.clipboard.shapes.length > 0 } }),
 			onSelect: (event) => {
 				const pick = event._tag === "RequestedPick" ? canvasMenuPick(event.value) : undefined
 				if (pick?._tag === "Command") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedCommand({ command: pick.command }), base: page.shapes })
+				if (pick?._tag === "Copy") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedCopy({ ids: state.selection }), base: page.shapes })
+				if (pick?._tag === "Cut") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedCut({ ids: state.selection }), base: page.shapes })
+				if (pick?._tag === "Paste") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedPaste({}), base: page.shapes })
 				if (pick?._tag === "SelectAll") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedSelect({ ids: layers.filter((x) => (x.parent ?? null) === null).map((x) => x.id) }), base: page.shapes })
 				return CanvasMessage.ChangedMenu({ menu: contextMenuClosed })
 			},

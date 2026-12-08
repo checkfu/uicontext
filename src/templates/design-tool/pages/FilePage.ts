@@ -5,14 +5,15 @@ import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { canvasColor } from "../../../canvas/canvas.stylex.ts"
-import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, copyShapes, pasteCanvas } from "../../../canvas/Editor.ts"
+import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, clipboardWith, copyShapes, pasteCanvas } from "../../../canvas/Editor.ts"
+import { layersHtml, layersJson } from "../../../canvas/Clipboard.ts"
 import { canRedo, canUndo } from "../../../canvas/History.ts"
 import { canvasMenuEntries, canvasMenuPick } from "../../../canvas/CanvasMenu.ts"
 import { InspectPanel } from "../../../canvas/InspectPanel.ts"
 import { defaultGrid, GridPattern, setGridField } from "../../../canvas/LayoutGrid.ts"
 import { LayerTree } from "../../../canvas/LayerTree.ts"
 import { sceneToSvg } from "../../../canvas/Export.ts"
-import { copyExport, downloadExport, type ExportFormat, exportFormats, extensionOf } from "../../../canvas/ExportFile.ts"
+import { copyExport, copyLayers, downloadExport, type ExportFormat, exportFormats, extensionOf } from "../../../canvas/ExportFile.ts"
 import { fieldChanges } from "../../../canvas/Properties.ts"
 import {
 	alignChanges, applyChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, Paint, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape, topmost,
@@ -321,6 +322,14 @@ export class SaveTokens extends Command.Service<SaveTokens>()("design-tool/SaveT
 		design.saveTokens(id, tokens).pipe(Effect.match({ onSuccess: () => FilePageMessage.SavedTokens(), onFailure: () => FilePageMessage.SavedTokens() }))))
 }
 
+/** Puts copied layers on the system clipboard, as HTML with their picture and as JSON. A refusal leaves the canvas's own copy. */
+const CopyLayers = Command.make("design-tool/CopyLayers", { args: { html: Schema.String, json: Schema.String } }, (args) => Effect.ignore(copyLayers(args)))
+
+const systemCopy = (m: FilePageModel, clipboard: CanvasClipboard, ids: ReadonlyArray<string>) => {
+	const svg = sceneToSvg(resolveTokens(m.canvas.shapes, m.tokens.colors, m.tokenMode, m.tokens), { sketch: false, look: "design", background: null, padding: 0 }, ids)
+	return CopyLayers.make({ html: layersHtml(clipboard.shapes, svg?.svg ?? null), json: layersJson(clipboard.shapes) }).pipe(Command.asNoop)
+}
+
 /** Puts the tokens on the clipboard as a design tokens JSON document. */
 const CopyTokens = Command.make("design-tool/CopyTokens", { args: { json: Schema.String } }, ({ json }) =>
 	Effect.tryPromise(() => navigator.clipboard.writeText(json)).pipe(Effect.match({ onSuccess: () => FilePageMessage.CopiedTokens({ ok: true }), onFailure: () => FilePageMessage.CopiedTokens({ ok: false }) })))
@@ -461,7 +470,7 @@ const canvasMenuMessage = (m: FilePageModel, value: string) => {
 		case undefined: return undefined
 		case "Copy": return canvas(CanvasViewportEvents.RequestedCopy({ ids }))
 		case "Cut": return canvas(CanvasViewportEvents.RequestedCut({ ids }))
-		case "Paste": return canvas(CanvasViewportEvents.RequestedPaste())
+		case "Paste": return canvas(CanvasViewportEvents.RequestedPaste({}))
 		case "SelectAll": return canvas(CanvasViewportEvents.RequestedSelect({ ids: m.canvas.shapes.filter((s) => (s.parent ?? null) === null).map((s) => s.id) }))
 		case "Component": return FilePageMessage.ClickedCreateComponent()
 		case "Command": return canvas(CanvasViewportEvents.RequestedCommand({ command: pick.command }))
@@ -1017,16 +1026,19 @@ export const FilePageNoDeps = Html.component({
 					}
 					case "RequestedLink":
 						return save({ ...m, wires: [...m.wires.filter((w) => w.from !== e.from), interaction(`w-${m.nonce.slice(0, 6)}-${m.edit}`, e.from, e.to, m.wires.find((w) => w.from === e.from))], edit: m.edit + 1 })
-					case "RequestedCopy":
-						return $.set({ ...m, clipboard: copyShapes(m.canvas.shapes, e.ids) })
+					case "RequestedCopy": {
+						const clipboard = copyShapes(m.canvas.shapes, e.ids)
+						return $.set({ ...m, clipboard }).run(systemCopy(m, clipboard, e.ids))
+					}
 					case "RequestedCut": {
 						if (viewOnly) return $.set(m)
 						const clipboard = copyShapes(m.canvas.shapes, e.ids)
-						return save({ ...m, clipboard, canvas: changeCanvas(m.canvas, [remove(e.ids)], { selection: [] }), edit: m.edit + 1 })
+						return save({ ...m, clipboard, canvas: changeCanvas(m.canvas, [remove(e.ids)], { selection: [] }), edit: m.edit + 1 }).run(systemCopy(m, clipboard, e.ids))
 					}
 					case "RequestedPaste": {
-						if (viewOnly || m.clipboard.shapes.length === 0) return $.set(m)
-						const pasted = pasteCanvas(m.canvas, m.clipboard, `${m.nonce.slice(0, 6)}-v`)
+						const clipboard = clipboardWith(m.clipboard, e.shapes)
+						if (viewOnly || clipboard.shapes.length === 0) return $.set(m)
+						const pasted = pasteCanvas(m.canvas, clipboard, `${m.nonce.slice(0, 6)}-v`)
 						return save({ ...m, canvas: pasted.canvas, clipboard: pasted.clipboard, edit: m.edit + 1 })
 					}
 					case "MovedPointer":
