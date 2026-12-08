@@ -306,7 +306,7 @@ const knownAnswer = (question: string) => {
 const othersReaction = (reactions: ReadonlyArray<Reaction>, emoji: string, name: string): ReadonlyArray<Reaction> =>
 	reactions.some((r) => r.emoji === emoji)
 		? reactions.map((r) => (r.emoji !== emoji || r.names?.includes(name) === true ? r : { ...r, count: r.count + 1, ...(r.names === undefined ? {} : { names: [...r.names, name] }) }))
-		: [...reactions, { emoji, count: 1, names: [name] }]
+		: [...reactions, { emoji, count: 1, mine: false, names: [name] }]
 
 const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) => {
 	const tell = (event: ChatEvent) => Effect.asVoid(PubSub.publish(hub, event))

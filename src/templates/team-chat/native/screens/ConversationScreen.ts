@@ -19,7 +19,7 @@ import { TextField } from "../../../../native/TextField.ts"
 import { Channel } from "../../../../native/Channel.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { typingIn, agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
@@ -311,8 +311,8 @@ export const ConversationScreen = Native.component({
 	// who's typing here, as others start and stop
 	subscriptions: ({ props }) => [
 		Subscription.make("team-chat-typing", props.id, () => chatEvents.pipe(
-			Stream.filter((event) => event._tag === "Typing" && event.conversation === props.id),
-			Stream.map((event) => ConversationScreenMessage.ChangedTyping({ actor: event.actor, on: event._tag === "Typing" && event.on })),
+			Stream.filter(typingIn(props.id)),
+			Stream.map((event) => ConversationScreenMessage.ChangedTyping({ actor: event.actor, on: event.on })),
 		)),
 	],
 	view: (h, model) => {

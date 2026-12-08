@@ -55,6 +55,10 @@ export const ChatEvent = /* @__PURE__ */ Schema.Union([
 ])
 export type ChatEvent = typeof ChatEvent.Type
 
+/** Someone typing, or stopping, in `conversation`. */
+export const typingIn = (conversation: string) => (event: ChatEvent): event is Extract<ChatEvent, { readonly _tag: "Typing" }> =>
+	event._tag === "Typing" && event.conversation === conversation
+
 /** Whether an event changes what the queries hold, so the app refetches; typing only shows. */
 export const changesData = (event: ChatEvent) => event._tag !== "Typing"
 

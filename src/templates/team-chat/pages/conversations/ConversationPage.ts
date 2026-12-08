@@ -27,7 +27,7 @@ import { ChannelList } from "../../components/ChannelList.ts"
 import { ChannelDetailsDialog } from "../../components/ChannelDetailsDialog.ts"
 import { ForwardDialog } from "../../components/ForwardDialog.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
-import { agentsIn, Conversation, conversationLabel, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { agentsIn, Conversation, conversationLabel, typingIn, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { ListItem, ListStatus, ListView } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
@@ -568,8 +568,8 @@ export const ConversationPageNoDeps = Html.component({
 			PageAgent($),
 			// who's typing here, as others start and stop
 			Subscription.make("team-chat-typing", $.props.id, () => chatEvents.pipe(
-				Stream.filter((event) => event._tag === "Typing" && event.conversation === $.props.id),
-				Stream.map((event) => (event._tag === "Typing" && event.on ? ConversationPageMessage.StartedTyping({ actor: event.actor }) : ConversationPageMessage.StoppedTyping({ actor: event.actor }))),
+				Stream.filter(typingIn($.props.id)),
+				Stream.map((event) => (event.on ? ConversationPageMessage.StartedTyping({ actor: event.actor }) : ConversationPageMessage.StoppedTyping({ actor: event.actor }))),
 			)),
 			// Escape marks the conversation read: the "New" line goes
 			$.props.thread === null && $.model.unreadFrom !== undefined && $.model.unreadFrom !== null &&
