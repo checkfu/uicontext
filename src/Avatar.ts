@@ -4,6 +4,7 @@ import { Avatar as KitAvatar } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber, initials } from "./domain/Format.ts"
 import { AgentMark } from "./Glyph.ts"
+import { inCallMark } from "./icons/paths.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
@@ -85,10 +86,19 @@ const styles = stylex.create({
 	away: { backgroundColor: color.panel, boxShadow: `inset 0 0 0 2px ${color.caution}, 0 0 0 2px ${avatarVars.ring}` },
 	dnd: { backgroundColor: color.danger },
 	offline: { backgroundColor: color.panel, boxShadow: `inset 0 0 0 2px ${color.faint}, 0 0 0 2px ${avatarVars.ring}` },
+	// in a call: a green disc with headphones, a little larger than the dot so the glyph reads
+	call: { display: "grid", placeItems: "center", insetInlineEnd: -2, insetBlockEnd: -2, backgroundColor: color.success, color: color.accentFg },
+	callGlyph: { display: "block", inlineSize: "70%", blockSize: "70%" },
+	callXs: { inlineSize: 10, blockSize: 10 },
+	callSm: { inlineSize: 11, blockSize: 11 },
+	callMd: { inlineSize: 13, blockSize: 13 },
+	callLg: { inlineSize: 15, blockSize: 15 },
+	callXl: { inlineSize: 20, blockSize: 20, insetInlineEnd: 2, insetBlockEnd: 2 },
 })
 
 const hues = [styles.h0, styles.h1, styles.h2, styles.h3, styles.h4, styles.h5, styles.h6, styles.h7] as const
 const agentRadius = { xs: styles.agentXs, sm: styles.agentSm, md: styles.agentMd, lg: styles.agentLg, xl: styles.agentXl } as const
+const callSize = { xs: styles.callXs, sm: styles.callSm, md: styles.callMd, lg: styles.callLg, xl: styles.callXl } as const
 const dotSize = { xs: styles.dotXs, sm: styles.dotSm, md: styles.dotMd, lg: styles.dotLg, xl: styles.dotXl } as const
 const markSize = { xs: 13, sm: 16, md: 20, lg: 26, xl: 40 } as const
 
@@ -100,8 +110,8 @@ export const avatarHue = (id: string): number => {
 }
 
 /** What a screen reader hears for an avatar: "Ada Lovelace, away". */
-export const avatarLabel = (person: Pick<AvatarPerson, "name" | "presence">): string =>
-	person.presence === undefined ? person.name : `${person.name}, ${presenceWords[person.presence]}`
+export const avatarLabel = (person: Pick<AvatarPerson, "name" | "presence" | "inCall">): string =>
+	[person.name, person.inCall === true ? "in a call" : null, person.presence === undefined ? null : presenceWords[person.presence]].filter((w) => w !== null).join(", ")
 
 export interface AvatarOptions extends AvatarPerson {
 	/** Names this avatar among others in the same view; needed for more than one with a picture. */
@@ -121,7 +131,7 @@ const fallbackOf = <M>(h: Html.H<M>, options: AvatarOptions, size: AvatarSize) =
 export const Avatar = <M>(h: Html.H<M>, options: AvatarOptions): View.Content<M> => {
 	const size = options.size ?? "sm"
 	const agent = options.agent === true
-	const tile = [styles.avatar, styles[size], agent ? [styles.agent, agentRadius[size]] : hues[avatarHue(options.id)], options.presence === undefined && options.style]
+	const tile = [styles.avatar, styles[size], agent ? [styles.agent, agentRadius[size]] : hues[avatarHue(options.id)], options.presence === undefined && options.inCall !== true && options.style]
 	const named = options.decorative === true
 		? { "aria-hidden": "true" as const }
 		: { role: "img" as const, "aria-label": avatarLabel(options), title: options.name }
@@ -138,6 +148,16 @@ export const Avatar = <M>(h: Html.H<M>, options: AvatarOptions): View.Content<M>
 							avatar.fallback(h.span)?.children(fallbackOf(h, options, size)),
 						),
 				})
+	if (options.inCall === true) {
+		return h.span.attrs(sx(styles.face, options.style)).children(
+			face,
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, styles.call, callSize[size]) }).children(
+				h.svg.attrs({ viewBox: "0 0 24 24", fill: "none", ...sx(styles.callGlyph) }).children(
+					h.path.attrs({ d: inCallMark, stroke: "currentColor", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+				),
+			),
+		)
+	}
 	if (options.presence === undefined) return face
 	return h.span.attrs(sx(styles.face, options.style)).children(
 		face,
@@ -205,7 +225,7 @@ const groupStyles = stylex.create({
 const overlap = { xs: groupStyles.overlapXs, sm: groupStyles.overlapSm, md: groupStyles.overlapMd, lg: groupStyles.overlapLg, xl: groupStyles.overlapXl } as const
 const box = { xs: groupStyles.boxXs, sm: groupStyles.boxSm, md: groupStyles.boxMd, lg: groupStyles.boxLg, xl: groupStyles.boxXl } as const
 
-const withoutPresence = ({ presence: _, ...person }: AvatarPerson): AvatarPerson => person
+const withoutPresence = ({ presence: _, inCall: __, ...person }: AvatarPerson): AvatarPerson => person
 
 /**
  * Faces in an overlapping row, the first `max` of them, and a "+N" that opens the full list. The
@@ -249,7 +269,7 @@ export const AvatarGroup = /* @__PURE__ */ Html.component(AvatarGroupLogic).make
 									h.li.key(person.id).attrs(sx(groupStyles.row)).children(
 										Avatar(h, { ...person, key: `list-${person.id}`, size: "sm", decorative: true }),
 										h.span.attrs({ dir: "auto", ...sx(groupStyles.name) }).children(person.name),
-										person.presence === undefined ? null : h.span.attrs(sx(groupStyles.status)).children(presenceWords[person.presence]),
+										person.inCall === true ? h.span.attrs(sx(groupStyles.status)).children("in a call") : person.presence === undefined ? null : h.span.attrs(sx(groupStyles.status)).children(presenceWords[person.presence]),
 									)),
 								people.length > LISTED ? h.li.attrs(sx(groupStyles.rest)).children(t(h, "avatar.andFormatnumberMore", { formatNumber: formatNumber(people.length - LISTED) })) : null,
 							),

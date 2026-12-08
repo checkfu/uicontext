@@ -377,6 +377,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			...(unread.length > 0 ? { unread: true } : {}),
 			...(count > 0 ? { mentions: count } : {}),
 			...(state.muted.includes(c.id) ? { muted: true } : {}),
+			...(c.kind === "dm" && other !== undefined && state.call?.participants.some((p) => p.id === other.id) === true ? { inCall: true } : {}),
 			...(c.kind === "dm" && other !== undefined ? { presence: other.presence, ...(other.status === undefined ? {} : { status: other.status.emoji }) } : {}),
 			...((state.drafts[c.id] ?? "").trim() !== "" ? { draft: true } : {}),
 			...(state.call !== null && state.call.conversation === c.id && state.call.participants.length > 0 ? { live: state.call.participants.length } : {}),

@@ -30,6 +30,8 @@ export const ChannelDetailsDialog = <M>(h: Html.H<M>, options: {
 	readonly people: ReadonlyArray<Person>
 	/** the reader, by id */
 	readonly me: string
+	/** who's in this channel's call, by id: headphones on their faces */
+	readonly inCall?: ReadonlyArray<string>
 	/** people picked to add, by id */
 	readonly adding: ReadonlyArray<string>
 	readonly busy: boolean
@@ -62,7 +64,7 @@ export const ChannelDetailsDialog = <M>(h: Html.H<M>, options: {
 				h.h3.attrs({ id: "channel-members", ...sx(styles.heading) }).children(`${c.memberCount} ${c.memberCount === 1 ? "member" : "members"}`),
 				h.ul.attrs({ "aria-labelledby": "channel-members", ...sx(styles.list) }).children(
 					...members.map((p) => h.li.key(p.id).attrs(sx(styles.row)).children(
-						Avatar(h, { id: p.id, name: p.name, presence: p.presence, decorative: true, agent: p.kind === "agent" }),
+						Avatar(h, { id: p.id, name: p.name, presence: p.presence, inCall: options.inCall?.includes(p.id) === true, decorative: true, agent: p.kind === "agent" }),
 						h.span.attrs(sx(styles.who)).children(
 							h.span.attrs(sx(styles.name)).children(p.id === options.me ? `${p.name} (you)` : p.name),
 							p.title !== undefined && h.span.attrs(sx(styles.title)).children(p.title),

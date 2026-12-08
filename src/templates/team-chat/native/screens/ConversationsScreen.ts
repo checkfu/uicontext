@@ -57,6 +57,7 @@ const said = (row: SidebarRow) =>
 		row.kind === "dm" || row.kind === "group" || row.kind === "app" ? row.name : `${row.kind === "private" ? "private channel" : "channel"} ${row.name}`,
 		row.unread === true ? "unread" : undefined,
 		row.mentions !== undefined && row.mentions > 0 ? `${row.mentions} ${row.mentions === 1 ? "mention" : "mentions"}` : undefined,
+		row.inCall === true ? "in a call" : undefined,
 		row.muted === true ? "muted" : undefined,
 		row.draft === true ? "draft" : undefined,
 	].filter((part) => part !== undefined).join(", ")
@@ -91,7 +92,7 @@ export const ConversationsScreen = Native.component({
 				.children(
 					h.view.style(s.mark).children(
 						isDm(item)
-							? Avatar(h, { id: item.people?.[0]?.id ?? item.id, name: item.people?.[0]?.name ?? item.name, size: "xs", decorative: true, ...(item.presence === undefined ? {} : { presence: item.presence }) })
+							? Avatar(h, { id: item.people?.[0]?.id ?? item.id, name: item.people?.[0]?.name ?? item.name, size: "xs", decorative: true, inCall: item.inCall === true, ...(item.presence === undefined ? {} : { presence: item.presence }) })
 							: h.text.style({ ...s.hash, ...ink }).children(item.kind === "private" ? "🔒" : item.kind === "app" ? "✦" : "#"),
 					),
 					h.text.style({ ...s.name, ...(item.unread === true ? s.unread : {}), ...ink }).prop("numberOfLines", 1).children(

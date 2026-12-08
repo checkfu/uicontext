@@ -69,5 +69,8 @@ export type IconName = keyof typeof iconPaths
 
 // The agent mark: a four-point spark with a small companion, filled rather than stroked, on the same
 // 24-unit grid. Agents' avatars carry it on both hosts.
+/** Headphones: the badge on someone in a call. */
+export const inCallMark = "M4 13v-1a8 8 0 0 1 16 0v1M4 13v3a2 2 0 0 0 2 2h1v-6H6a2 2 0 0 0-2 2Zm16 0v3a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2Z"
+
 export const agentMark = "M12 4.25c.5 3.9 2.35 5.75 6.25 6.25-3.9.5-5.75 2.35-6.25 6.25-.5-3.9-2.35-5.75-6.25-6.25 3.9-.5 5.75-2.35 6.25-6.25Z"
 export const agentSpark = "M18.25 15.5c.2 1.45.8 2.05 2.25 2.25-1.45.2-2.05.8-2.25 2.25-.2-1.45-.8-2.05-2.25-2.25 1.45-.2 2.05-.8 2.25-2.25Z"

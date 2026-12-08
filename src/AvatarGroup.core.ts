@@ -23,6 +23,8 @@ export const AvatarPerson = /* @__PURE__ */ Schema.Struct({
 	image: Schema.optional(Schema.String),
 	/** Whether they're here: a dot on the avatar's corner, and a word in its name. */
 	presence: Schema.optional(AvatarPresence),
+	/** In a call: a headphones badge takes the presence dot's place, and "in a call" joins its name. */
+	inCall: Schema.optional(Schema.Boolean),
 	/** An agent: a rounded square with the agent mark. */
 	agent: Schema.optional(Schema.Boolean),
 })

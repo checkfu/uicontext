@@ -29,6 +29,14 @@ describe("team chat: the sample workspace", () => {
 			expect(row("dm-mira").unread).toBeUndefined()
 		})))
 
+	it("marks a DM whose person is in the huddle", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const rows = (yield* chat.workspace).sections.flatMap((s) => s.rows)
+			expect(rows.find((r) => r.id === "dm-mira")?.inCall).toBe(true)
+			expect(rows.find((r) => r.id === "dm-ben")?.inCall).toBeUndefined()
+		})))
+
 	it("lists 4 mentions, 2 threads and 2 reacted-to messages as activity", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

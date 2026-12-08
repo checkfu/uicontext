@@ -29,7 +29,7 @@ const styles = themed((t) => ({
 	rest: { ...t.type.meta, color: t.color.muted, paddingVertical: t.space.sm },
 } as const))
 
-const withoutPresence = ({ presence: _, ...person }: AvatarPerson): AvatarPerson => person
+const withoutPresence = ({ presence: _, inCall: __, ...person }: AvatarPerson): AvatarPerson => person
 
 export const AvatarGroup = Native.component(AvatarGroupLogic).make({
 	view: (h, { open }) => {
@@ -71,7 +71,7 @@ export const AvatarGroup = Native.component(AvatarGroupLogic).make({
 							h.view.key(person.id).style(s.listRow).children(
 								Avatar(h, { ...person, key: `list-${person.id}`, size: "md", decorative: true }),
 								h.text.style(s.name).prop("numberOfLines", 1).children(person.name),
-								person.presence !== undefined && h.text.style(s.status).children(presenceWords[person.presence]),
+								(person.inCall === true || person.presence !== undefined) && h.text.style(s.status).children(person.inCall === true ? "in a call" : presenceWords[person.presence!]),
 							)),
 						people.length > LISTED && h.text.style(s.rest).children(t(h, "avatar.andFormatnumberMore", { formatNumber: formatNumber(people.length - LISTED) })),
 					),

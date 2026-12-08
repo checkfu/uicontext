@@ -92,6 +92,8 @@ export const SidebarRow = /* @__PURE__ */ Schema.Struct({
 	muted: Schema.optional(Schema.Boolean),
 	/** a DM's person: whether they're here */
 	presence: Schema.optional(Presence),
+	/** a DM's person is in a call: headphones take the presence dot's place */
+	inCall: Schema.optional(Schema.Boolean),
 	/** a DM's person's picture's URL, in place of their initials */
 	image: Schema.optional(Schema.String),
 	/** a DM's person's status emoji: 🌴 */

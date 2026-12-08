@@ -409,7 +409,7 @@ const ConversationPageProps = Schema.Struct({
 	/** a DM's other person: "Away · 4:12 PM their time", under their name */
 	presence: Schema.optional(Schema.String),
 	/** the conversation's huddle: who's in it and whether the reader is */
-	call: Schema.NullOr(Schema.Struct({ people: Schema.Number, joined: Schema.Boolean, names: Schema.Array(Schema.String) })),
+	call: Schema.NullOr(Schema.Struct({ people: Schema.Number, joined: Schema.Boolean, names: Schema.Array(Schema.String), ids: Schema.optional(Schema.Array(Schema.String)) })),
 })
 type ConversationPageProps = typeof ConversationPageProps.Type
 
@@ -1128,6 +1128,7 @@ export const ConversationPageNoDeps = Html.component({
 				conversation,
 				people,
 				me: props.me.id,
+				inCall: props.call?.ids ?? [],
 				adding: model.details?.adding ?? [],
 				busy: model.details?.busy ?? false,
 				error: model.details?.error ?? null,

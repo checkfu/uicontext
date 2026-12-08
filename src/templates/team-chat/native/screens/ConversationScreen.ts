@@ -489,7 +489,7 @@ export const ConversationScreen = Native.component({
 						if (ws === undefined || other === undefined || other.kind !== "person") return body
 						return h.view.style(s.screen).children(
 							h.view.style(s.detailsRow).prop("testID", "dm-presence").children(
-								Avatar(h, { id: other.id, name: other.name, size: "xs", presence: other.presence, decorative: true }),
+								Avatar(h, { id: other.id, name: other.name, size: "xs", presence: other.presence, inCall: ws.call?.participants.some((p) => p.id === other.id) === true, decorative: true }),
 								h.text.style(s.detailsTopic).prop("numberOfLines", 1).children(presenceLine(other, ws.call, ws.conversations, h.props.now, localeRead(h)?.locale)),
 							),
 							body,

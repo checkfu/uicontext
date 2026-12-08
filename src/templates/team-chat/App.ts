@@ -385,7 +385,7 @@ export const TeamChatNoDeps = Html.component({
 				RequestedLayout: ({ layout }) => TeamChatMessage.RequestedLayoutCall({ layout }),
 			},
 		})
-		const conversationCall = (id: string) => call === null || call.conversation !== id ? null : { people: call.participants.length, joined: inCall, names: call.participants.map((p) => p.name) }
+		const conversationCall = (id: string) => call === null || call.conversation !== id ? null : { people: call.participants.length, joined: inCall, names: call.participants.map((p) => p.name), ids: call.participants.map((p) => p.id) }
 		const dmLine = (id: string) => {
 			const c = conversations.find((x) => x.id === id)
 			const other = c?.kind === "dm" ? people.find((p) => p.id !== me.id && c.members.includes(p.id)) : undefined

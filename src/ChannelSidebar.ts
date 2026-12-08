@@ -8,6 +8,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { inCallMark } from "./icons/paths.ts"
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { channelSidebarLabels } from "./locale/en/channelSidebar.ts"
@@ -262,6 +263,9 @@ const styles = stylex.create({
 	away: { backgroundColor: color.raised, borderWidth: 1.5, borderStyle: "solid", borderColor: color.faint },
 	dnd: { backgroundColor: color.danger },
 	offline: { backgroundColor: color.raised, borderWidth: 1.5, borderStyle: "solid", borderColor: color.lineStrong },
+	// a little larger than the dot, so the headphones read
+	inCall: { display: "grid", placeItems: "center", inlineSize: 13, blockSize: 13, insetInlineEnd: -4, insetBlockEnd: -4, backgroundColor: color.success, color: color.accentFg },
+	inCallGlyph: { display: "block", inlineSize: 9, blockSize: 9 },
 	name: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	status: { flexShrink: 0, fontSize: 13, lineHeight: 1 },
 	trailing: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, marginInlineStart: "auto" },
@@ -304,7 +308,15 @@ export const PresenceDot = <M>(h: Html.H<M>, presence: Presence, style?: stylex.
 	h.span.attrs({ "aria-hidden": "true", ...sx(styles.presence, styles[presence], style) })
 
 /** A row's icon: what kind of conversation it is. */
-export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "name" | "kind" | "presence" | "people" | "image">) => {
+/** Someone in a call: headphones on a green disc, where the presence dot would be. */
+export const InCallBadge = <M>(h: Html.H<M>, style?: stylex.StyleXStyles) =>
+	h.span.attrs({ "aria-hidden": "true", ...sx(styles.presence, styles.inCall, style) }).children(
+		h.svg.attrs({ viewBox: "0 0 24 24", fill: "none", ...sx(styles.inCallGlyph) }).children(
+			h.path.attrs({ d: inCallMark, stroke: "currentColor", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		),
+	)
+
+export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "name" | "kind" | "presence" | "inCall" | "people" | "image">) => {
 	switch (row.kind) {
 		case "public":
 			// drawn, not text: the row's name is the channel's, without the mark
@@ -314,7 +326,7 @@ export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "
 		case "dm":
 			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(
 				Avatar(h, { id: row.id, name: row.name, image: row.image }, 20),
-				row.presence !== undefined && PresenceDot(h, row.presence),
+				row.inCall === true ? InCallBadge(h) : row.presence !== undefined && PresenceDot(h, row.presence),
 			)
 		case "group": {
 			const [a, b] = row.people ?? []
@@ -334,6 +346,7 @@ const spoken = (from: object, row: SidebarRow) => [
 	row.name,
 	(row.mentions ?? 0) > 0 ? (row.kind === "dm" || row.kind === "group" ? `${row.mentions} new` : countLabel(from, row.mentions!, "mention")) : row.unread === true ? "unread" : null,
 	row.kind === "public" ? "channel" : row.kind === "private" ? "private channel" : null,
+	row.kind === "dm" && row.inCall === true ? "in a call" : null,
 	row.kind === "dm" && row.presence !== undefined ? presenceWords[row.presence] : null,
 	row.muted === true ? "muted" : null,
 	row.draft === true ? "draft" : null,

@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import { initials } from "../domain/Format.ts"
-import { agentMark, agentSpark } from "../icons/paths.ts"
+import { agentMark, agentSpark, inCallMark } from "../icons/paths.ts"
 import { PathIcon } from "./Icon.ts"
 import { alpha, type Theme, themed, themeOf } from "./Theme.ts"
 
@@ -22,6 +22,8 @@ export interface AvatarOptions {
 	readonly image?: string | undefined
 	/** Whether they're here: a dot on the avatar's corner, and a word in its name. */
 	readonly presence?: AvatarPresence | undefined
+	/** In a call: a headphones badge takes the dot's place, and "in a call" joins its name. */
+	readonly inCall?: boolean | undefined
 	/** An agent: a rounded square with the agent mark. */
 	readonly agent?: boolean | undefined
 	/** Names this avatar among others in the same view. */
@@ -37,8 +39,8 @@ export interface AvatarOptions {
 const presenceWords: Record<AvatarPresence, string> = { active: "online", away: "away", dnd: "do not disturb", offline: "offline" }
 
 /** What a screen reader hears for an avatar: "Ada Lovelace, away". */
-export const avatarLabel = (person: { readonly name: string; readonly presence?: AvatarPresence | undefined }): string =>
-	person.presence === undefined ? person.name : `${person.name}, ${presenceWords[person.presence]}`
+export const avatarLabel = (person: { readonly name: string; readonly presence?: AvatarPresence | undefined; readonly inCall?: boolean | undefined }): string =>
+	[person.name, person.inCall === true ? "in a call" : null, person.presence === undefined ? null : presenceWords[person.presence]].filter((w) => w !== null).join(", ")
 
 // the browser's eight hues, so a person is the same color on both hosts
 const HUES = [215, 255, 330, 15, 38, 150, 185, 280] as const
@@ -99,6 +101,7 @@ const styles = themed((t) => ({
 	active: { backgroundColor: t.color.success },
 	away: { borderWidth: 2, borderColor: t.color.caution },
 	dnd: { backgroundColor: t.color.danger },
+	call: { alignItems: "center", justifyContent: "center", backgroundColor: t.color.success },
 	offline: { borderWidth: 2, borderColor: t.color.faint },
 } as const))
 
@@ -130,7 +133,12 @@ export const Avatar = <M>(h: Native.H<M>, options: AvatarOptions) => {
 	const root = h.view
 		.style({ ...s.face, width: dims.box, height: dims.box })
 		.prop("testID", options.testID)
-		.children(face, options.presence === undefined ? null : h.view.style({ ...s.dot, width: dims.dot, height: dims.dot }).children(h.view.style({ ...s.mark, ...s[options.presence] })))
+		.children(
+			face,
+			options.inCall === true
+				? h.view.style({ ...s.dot, ...s.call, width: dims.dot + 5, height: dims.dot + 5 }).children(PathIcon(h, inCallMark, { size: Math.round((dims.dot + 5) * 0.7), color: theme.color.accentFg, strokeWidth: 2.6 }))
+				: options.presence === undefined ? null : h.view.style({ ...s.dot, width: dims.dot, height: dims.dot }).children(h.view.style({ ...s.mark, ...s[options.presence] })),
+		)
 	const named =
 		options.decorative === true
 			? root.prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true)
