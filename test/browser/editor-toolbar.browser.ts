@@ -106,6 +106,8 @@ describe("the selection toolbar", () => {
 		selectWord(text, "bravo")
 		const toolbar = await find(mounted.root, '[role="toolbar"]')
 		await until(() => toolbar.checkVisibility(), "the toolbar shows")
+		// a font a little wider than this machine's, as on other systems: the row still fits
+		toolbar.querySelector("select")!.style.letterSpacing = "2px"
 		// nothing waits behind the faded edge: the row doesn't scroll, and Comment is in full view
 		const row = toolbar.firstElementChild as HTMLElement
 		expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
