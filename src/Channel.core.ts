@@ -21,27 +21,7 @@ export const ChannelStatus = /* @__PURE__ */ Schema.Struct({
 })
 export type ChannelStatus = typeof ChannelStatus.Type
 
-/** The picker's choices: a short, calm set that covers what a team says with a reaction. */
-export const REACTION_CHOICES = ["👍", "❤️", "🎉", "👀", "✅", "🙏", "😄", "🚀", "🔥", "💯", "🤔", "👎"] as const
-
-/** The reactions after the reader toggles `emoji`: the pure update an app applies optimistically. */
-export const toggleReaction = (reactions: ReadonlyArray<Reaction>, emoji: string, on: boolean, me?: string): ReadonlyArray<Reaction> => {
-	const found = reactions.find((r) => r.emoji === emoji)
-	if (found === undefined) return on ? [...reactions, { emoji, count: 1, mine: true, ...(me === undefined ? {} : { names: [me] }) }] : reactions
-	if (found.mine === on) return reactions
-	return reactions
-		.map((r) => r.emoji !== emoji ? r : {
-			...r,
-			mine: on,
-			count: r.count + (on ? 1 : -1),
-			...(r.names === undefined || me === undefined ? {} : { names: on ? [...r.names, me] : r.names.filter((n) => n !== me) }),
-		})
-		.filter((r) => r.count > 0)
-}
-
-const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 })
-/** A chip's count, short enough for a chip: 1.2K past a thousand. The label keeps the exact number. */
-export const compactCount = (n: number) => (n < 1000 ? String(n) : compact.format(n))
+export { compactCount, REACTION_CHOICES, toggleReaction } from "./domain/Comment.ts"
 
 /** A link's preview under the message that pasted it. */
 export const LinkPreview = /* @__PURE__ */ Schema.Struct({

@@ -8,7 +8,7 @@ import { color, corner, elevation, font, motion, space, stroke, weight } from ".
 import { citeHost, citeTouch } from "./cite.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { citeLabels } from "./locale/en/cite.ts"
-import { Citation, citationName, sourceHost, splitCitations } from "./Conversation.core.ts"
+import { Citation, citationName, sourceHost, splitCitations } from "./domain/Citation.ts"
 
 export { Citation, citationName, sourceHost, splitCitations }
 
