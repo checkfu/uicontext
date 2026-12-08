@@ -1,0 +1,130 @@
+name: Device captures
+
+# Weekly and on demand: every template's native app on an iOS simulator and an Android emulator, in
+# light and dark, saved to the device-captures release for the site's Real device view. A weekly
+# run is skipped when nothing native has changed since the last captures.
+
+on:
+  schedule:
+    - cron: "0 4 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: device-captures
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      run: ${{ steps.source.outputs.run }}
+      source: ${{ steps.source.outputs.source }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # what the native apps are made of: the native pieces, the templates, the shared source they import and the pins
+          source=$(git ls-files -s -- src/native src/theme src/domain src/locale src/templates 'src/tokens*' registry/native-setup package.json bun.lock scripts/native-app.ts scripts/device-captures www/src/deviceCaptures.ts | sha256sum | cut -c1-16)
+          last=$(gh release download device-captures --repo "$GITHUB_REPOSITORY" --pattern source.txt --output - 2>/dev/null || true)
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = "schedule" ] && [ "$source" = "$last" ]; then echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+
+  ios:
+    name: iOS
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Boot a simulator
+        run: xcrun simctl boot "iPhone 16 Pro" && xcrun simctl bootstatus "iPhone 16 Pro"
+      - name: Build the capture app
+        run: bun scripts/device-captures/build.ts --platform ios --work "$RUNNER_TEMP/app" --out "$RUNNER_TEMP/build"
+      - name: Capture
+        run: bun scripts/device-captures/shoot.ts --platform ios --build "$RUNNER_TEMP/build" --out "$RUNNER_TEMP/captures"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: captures-ios
+          path: ${{ runner.temp }}/captures
+          retention-days: 7
+
+  android:
+    name: Android
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build the capture app
+        run: bun scripts/device-captures/build.ts --platform android --work "$RUNNER_TEMP/app" --out "$RUNNER_TEMP/build"
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bun scripts/device-captures/shoot.ts --platform android --build "$RUNNER_TEMP/build" --out "$RUNNER_TEMP/captures"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: captures-android
+          path: ${{ runner.temp }}/captures
+          retention-days: 7
+
+  publish:
+    name: Publish
+    needs: [changes, ios, android]
+    if: always() && needs.changes.outputs.run == 'true' && (needs.ios.result == 'success' || needs.android.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: captures-*
+          merge-multiple: true
+          path: captures
+      - name: Make WebP at twice the site's width
+        run: |
+          sudo apt-get install -y --no-install-recommends webp >/dev/null
+          mkdir -p shots
+          for png in captures/*.png; do cwebp -quiet -q 82 -resize 640 0 "$png" -o "shots/$(basename "${png%.png}").webp"; done
+          ls shots | wc -l
+      - name: Publish to the device-captures release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.changes.outputs.source }}
+        run: |
+          gh release view device-captures --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create device-captures --repo "$GITHUB_REPOSITORY" --title "Device captures" --notes "Screens from an iOS simulator and an Android emulator, for the site's Real device view. Replaced by each run." --latest=false
+          echo "$SOURCE" > source.txt
+          gh release upload device-captures --repo "$GITHUB_REPOSITORY" --clobber shots/*.webp source.txt
