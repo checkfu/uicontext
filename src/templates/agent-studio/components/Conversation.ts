@@ -7,6 +7,7 @@ import { ChangeSummary } from "../../../ChangeSummary.ts"
 import { Prose } from "../../../Prose.ts"
 import { type ToolCall, ToolCallGroup } from "../../../ToolCallGroup.ts"
 import { TurnFooter } from "../../../TurnFooter.ts"
+import { only } from "../../../Emit.ts"
 import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
@@ -164,10 +165,10 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 						outcome: last && main ? o.planOutcome ?? null : null,
 						agentId: `agent-studio-plan:${w.id}:${turn.id}`,
 					},
-					onEmit: o.answeredPlan === undefined ? {} : {
-						RequestedApprove: () => o.answeredPlan!(true),
-						RequestedRevise: ({ note }) => o.answeredPlan!(false, note),
-					},
+					onEmit: only({
+						RequestedApprove: () => o.answeredPlan?.(true),
+						RequestedRevise: ({ note }) => o.answeredPlan?.(false, note),
+					}),
 				})),
 				turn.state !== "running" && files.length > 0 && ChangeSummary(h, {
 					key: `${turn.id}:changes`,

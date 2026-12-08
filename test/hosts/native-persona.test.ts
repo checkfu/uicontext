@@ -15,6 +15,7 @@ parity<Accepts<PersonaAvatarOptions, Omit<WebPersonaAvatarOptions, "style">>>(tr
 
 const Faces = Native.component({ name: "Faces", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never, reads: { theme: themeSource } }).make({
 	init: () => ({}),
+	update: ($) => $.model,
 	view: (h) => h.view.children(
 		PersonaAvatar(h, { persona: { shape: "drop", color: "teal" }, state: "waiting", label: "Wren, waiting", testID: "wren" }),
 		PersonaAvatar(h, { persona: { shape: "hexagon", color: "amber" }, state: "working", testID: "otto" }),

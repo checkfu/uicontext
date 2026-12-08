@@ -49,7 +49,7 @@ export interface KitContracts {
 	readonly FileEditor: "ClickedDiscard" | "SubmittedSave" | "UpdatedText"
 	readonly FileTree: "ClickedFile" | "ToggledFolder"
 	readonly FilterBar: "AddedCondition" | "AddedGroup" | "ClearedFilter" | "ClickedDeleteView" | "ClickedSaveView" | "ClickedView" | "RemovedCondition" | "RemovedGroup" | "SubmittedNewView" | "UpdatedFilter"
-	readonly FlowDiagram: "ClickedAdd" | "ClickedAddPath" | "ClickedDisable" | "ClickedDuplicate" | "ClickedEdit" | "ClickedNextProblem" | "ClickedPath" | "ClickedRemove" | "ClickedStep" | "ConfirmedRemove" | "MovedStep"
+	readonly FlowDiagram: "ClickedAdd" | "ClickedAddPath" | "ClickedDisable" | "ClickedDuplicate" | "ClickedEdit" | "ClickedHandler" | "ClickedNextProblem" | "ClickedPath" | "ClickedRemove" | "ClickedStep" | "ConfirmedRemove" | "MovedStep"
 	readonly FormView: "ClickedSubmitAnother" | "SubmittedForm" | "UpdatedField"
 	readonly Gallery: "ActivatedRecord" | "ClickedCreate"
 	readonly Gate: "ClickedAction" | "ClickedSecondary"
