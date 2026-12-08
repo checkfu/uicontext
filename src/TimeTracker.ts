@@ -162,7 +162,7 @@ const styles = stylex.create({
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,
 	},
-	stop: { backgroundColor: color.danger, color: "light-dark(#ffffff, #18181b)" },
+	stop: { backgroundColor: color.danger, color: color.accentFg },
 	icon: {
 		display: "inline-grid",
 		placeItems: "center",

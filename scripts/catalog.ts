@@ -413,7 +413,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		],
 	},
 	"Canvas": {
-		canvas: ["Canvas", "An infinite canvas to pan and zoom, with shapes, selection handles, smart guides and rulers.", "src/canvas/Viewport.ts", "src/canvas/Editor.ts"],
+		canvas: ["Canvas", "An infinite canvas to pan and zoom, with shapes, selection handles, smart guides and rulers, a right-click menu, and export to PNG or SVG.", "src/canvas/Viewport.ts", "src/canvas/Editor.ts", "src/canvas/CanvasMenu.ts", "src/canvas/Export.ts", "src/canvas/ExportFile.ts"],
 		"image-annotator": ["Image Annotator", "Numbered notes pinned to places on a picture, listed beside it, such as feedback on a design or a bug on a screenshot.", "src/ImageAnnotator.ts", "src/touch.stylex.ts"],
 		"canvas-model": [
 			"Canvas Model",

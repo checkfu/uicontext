@@ -752,8 +752,8 @@ const styles = stylex.create({
 	stageLocked: { cursor: "not-allowed", color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.faint } } },
 	mark: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill,
 		fontSize: 10, fontWeight: weight.bold, lineHeight: 1 },
-	markDone: { backgroundColor: color.success, color: "light-dark(#ffffff, #052e16)" },
-	markAttention: { backgroundColor: color.caution, color: "light-dark(#ffffff, #1c1300)" },
+	markDone: { backgroundColor: color.success, color: color.accentFg },
+	markAttention: { backgroundColor: color.caution, color: color.accentFg },
 	markTodo: { boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}` },
 	stageBody: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0, margin: 0, padding: 0, borderWidth: 0 },
 	// the stage's next step, full width, kept in view at the panel's foot
