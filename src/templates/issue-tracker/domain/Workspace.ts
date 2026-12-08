@@ -1,5 +1,6 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
+import { Reaction, toggleReaction } from "../../../domain/Comment.ts"
 import type { Item } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { issueValues } from "./IssueValues.ts"
@@ -188,6 +189,10 @@ export const InitiativeStatus = /* @__PURE__ */ Schema.Literals(["planned", "act
 export type InitiativeStatus = typeof InitiativeStatus.Type
 export const initiativeStatusLabel: Record<InitiativeStatus, string> = { planned: "Planned", active: "Active", completed: "Completed" }
 
+/** A dated post on an initiative, as on a project, and how people answered it. */
+export const InitiativeUpdate = /* @__PURE__ */ Schema.Struct({ ...ProjectUpdate.fields, reactions: Schema.optional(Schema.Array(Reaction)) })
+export type InitiativeUpdate = typeof InitiativeUpdate.Type
+
 /** A goal above projects: the projects that get there, an owner and a target date. */
 export const Initiative = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
@@ -198,8 +203,20 @@ export const Initiative = /* @__PURE__ */ Schema.Struct({
 	target: Schema.String,
 	/** its projects' ids */
 	projects: Schema.Array(Schema.String),
+	/** the initiative it's part of */
+	parent: Schema.optional(Schema.NullOr(Schema.String)),
+	/** oldest first */
+	updates: Schema.optional(Schema.Array(InitiativeUpdate)),
 })
 export type Initiative = typeof Initiative.Type
+
+/** What can change on an initiative from its page. */
+export const InitiativeChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Post", { health: Health, body: Schema.String }),
+	Schema.TaggedStruct("React", { update: Schema.String, emoji: Schema.String, on: Schema.Boolean }),
+	Schema.TaggedStruct("Parent", { parent: Schema.NullOr(Schema.String) }),
+])
+export type InitiativeChange = typeof InitiativeChange.Type
 
 /** What the backend serves about the workspace beside its issues. */
 export const Workspace = /* @__PURE__ */ Schema.Struct({ cycles: Schema.Array(Cycle), projects: Schema.Array(Project), initiatives: Schema.Array(Initiative) })
@@ -307,9 +324,75 @@ export const latestUpdate = (project: Project): ProjectUpdate | undefined => pro
 
 const worst: ReadonlyArray<Health> = ["offTrack", "atRisk", "onTrack"]
 
-/** An initiative's projects by their latest health, and its own: the worst of theirs. */
-export const initiativeHealth = (initiative: Initiative, projects: ReadonlyArray<Project>) => {
-	const mine = initiative.projects.flatMap((id) => projects.filter((p) => p.id === id))
+/** The initiatives directly under this one. */
+export const childInitiatives = (id: string, all: ReadonlyArray<Initiative>) => all.filter((i) => i.parent === id)
+
+/** Every initiative in list order: each one followed by those under it, with how deep it sits. */
+export const initiativeTree = (all: ReadonlyArray<Initiative>): ReadonlyArray<{ readonly initiative: Initiative; readonly depth: number }> => {
+	const out: Array<{ readonly initiative: Initiative; readonly depth: number }> = []
+	const seen = new Set<string>()
+	const visit = (initiative: Initiative, depth: number) => {
+		if (seen.has(initiative.id)) return
+		seen.add(initiative.id)
+		out.push({ initiative, depth })
+		for (const child of childInitiatives(initiative.id, all)) visit(child, depth + 1)
+	}
+	for (const i of all) if (i.parent == null || !all.some((p) => p.id === i.parent)) visit(i, 0)
+	// a loop the data shouldn't have still lists each one
+	for (const i of all) visit(i, 0)
+	return out
+}
+
+/** This initiative and every one under it, each once. */
+const family = (initiative: Initiative, all: ReadonlyArray<Initiative>): ReadonlyArray<Initiative> => {
+	const out = [initiative]
+	for (let i = 0; i < out.length; i++) for (const child of childInitiatives(out[i]!.id, all)) if (!out.includes(child)) out.push(child)
+	return out
+}
+
+/** Its projects' ids and its sub-initiatives': a parent rolls up what's under it. */
+export const initiativeProjectIds = (initiative: Initiative, all: ReadonlyArray<Initiative> = []) =>
+	[...new Set(family(initiative, all).flatMap((i) => i.projects))]
+
+/** Why `parent` can't hold `id`: itself, one under it, or gone. */
+export const parentProblem = (all: ReadonlyArray<Initiative>, id: string, parent: string | null) => {
+	if (parent === null) return undefined
+	const target = all.find((i) => i.id === parent)
+	if (target === undefined) return "That initiative no longer exists."
+	const self = all.find((i) => i.id === id)
+	if (self !== undefined && family(self, all).includes(target)) return `${target.name} is part of this initiative already.`
+	return undefined
+}
+
+/** A change applied to an initiative, or why it can't be. */
+export const changeInitiative = (all: ReadonlyArray<Initiative>, id: string, change: InitiativeChange, update: { readonly id: string; readonly author: string; readonly at: string }):
+	{ readonly initiative: Initiative } | { readonly problem: string } => {
+	const initiative = all.find((i) => i.id === id)
+	if (initiative === undefined) return { problem: "This initiative no longer exists." }
+	switch (change._tag) {
+		case "Post": {
+			const body = change.body.trim()
+			if (body === "") return { problem: "Say how the initiative is going before you post." }
+			return { initiative: { ...initiative, updates: [...(initiative.updates ?? []), { id: update.id, health: change.health, body, author: update.author, at: update.at }] } }
+		}
+		case "React": {
+			const updates = initiative.updates ?? []
+			if (!updates.some((u) => u.id === change.update)) return { problem: "This update no longer exists." }
+			return { initiative: { ...initiative, updates: updates.map((u) => (u.id === change.update ? { ...u, reactions: toggleReaction(u.reactions ?? [], change.emoji, change.on, personName(update.author)) } : u)) } }
+		}
+		case "Parent": {
+			const problem = parentProblem(all, id, change.parent)
+			return problem === undefined ? { initiative: { ...initiative, parent: change.parent } } : { problem }
+		}
+	}
+}
+
+/** An initiative's health in its owner's words: the latest update's. */
+export const latestInitiativeUpdate = (initiative: Initiative) => initiative.updates?.at(-1)
+
+/** An initiative's projects by their latest health, and its own: the worst of theirs. Give `all` to roll up its sub-initiatives. */
+export const initiativeHealth = (initiative: Initiative, projects: ReadonlyArray<Project>, all: ReadonlyArray<Initiative> = []) => {
+	const mine = initiativeProjectIds(initiative, all).flatMap((id) => projects.filter((p) => p.id === id))
 	const healths = mine.flatMap((p) => latestUpdate(p)?.health ?? [])
 	const count = (health: Health) => healths.filter((h) => h === health).length
 	return {
@@ -331,8 +414,9 @@ export const healthCounts = (counts: { readonly onTrack: number; readonly atRisk
 	].filter((x) => x !== false).join(", ") || "No projects yet"
 
 /** An initiative's issues across its projects: how many, how many closed, and the share done by points. */
-export const initiativeProgress = (initiative: Initiative, issues: ReadonlyArray<Item>) => {
-	const mine = issues.filter((i) => initiative.projects.includes(String(issueValues(i).project ?? "")) && issueValues(i).status !== "canceled")
+export const initiativeProgress = (initiative: Initiative, issues: ReadonlyArray<Item>, all: ReadonlyArray<Initiative> = []) => {
+	const ids = initiativeProjectIds(initiative, all)
+	const mine = issues.filter((i) => ids.includes(String(issueValues(i).project ?? "")) && issueValues(i).status !== "canceled")
 	const done = mine.filter((i) => issueValues(i).status === "done")
 	const total = sum(mine)
 	return { issues: mine.length, done: done.length, share: total === 0 ? 0 : sum(done) / total }

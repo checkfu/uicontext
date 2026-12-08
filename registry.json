@@ -66133,6 +66133,7 @@
         "checkfu/uicontext/pull-request",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",
+        "checkfu/uicontext/reactions",
         "checkfu/uicontext/record-detail",
         "checkfu/uicontext/record-links",
         "checkfu/uicontext/record-list",
@@ -74307,6 +74308,11 @@
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
+        },
+        {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
         },
         {
           "path": "src/native/Reactions.ts",

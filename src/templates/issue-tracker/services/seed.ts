@@ -338,15 +338,32 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 
 export const seedInitiatives = (time: SampleTime): ReadonlyArray<Initiative> => [
 	{
-		id: "anywhere", name: "Buy from anywhere", status: "active", owner: "priya", target: time.day("2027-02-26"), projects: ["checkout", "offline"],
+		id: "growth", name: "Double paid teams", status: "active", owner: "kwame", target: time.day("2027-06-30"), projects: [],
+		summary: "Twice as many paying teams by summer: easier to buy, easier to start.",
+		updates: [
+			{ id: "iu-growth-1", health: "atRisk", author: "kwame", at: time.instant("2026-11-26T16:00:00.000Z"),
+				body: "Checkout is on track, but self-serve onboarding hasn't started. Ada is staffing it this week; if it slips past January we move the target.",
+				reactions: [{ emoji: "👀", count: 2, mine: false, names: ["Priya Das", "Ada Okoye"] }] },
+		],
+	},
+	{
+		id: "anywhere", name: "Buy from anywhere", status: "active", owner: "priya", target: time.day("2027-02-26"), projects: ["checkout", "offline"], parent: "growth",
 		summary: "Shoppers finish an order on any device, with or without a connection.",
+		updates: [
+			{ id: "iu-anywhere-1", health: "onTrack", author: "priya", at: time.instant("2026-11-12T17:00:00.000Z"),
+				body: "Saved cards shipped to everyone. Conversion on phones is up 4 points.",
+				reactions: [{ emoji: "🎉", count: 4, mine: true, names: ["Kwame Asare", "Noor Patel", "Sam Rivera", "Leo Martins"] }, { emoji: "👍", count: 2, mine: false, names: ["Elliot James", "Jonas Keller"] }] },
+			{ id: "iu-anywhere-2", health: "atRisk", author: "priya", at: time.instant("2026-11-25T15:30:00.000Z"),
+				body: "Offline mode needs a decision on conflicts before we can finish the queue. One-page checkout is in review.",
+				reactions: [{ emoji: "👍", count: 1, mine: false, names: ["Jonas Keller"] }] },
+		],
 	},
 	{
 		id: "partners", name: "Open to partners", status: "active", owner: "elliot", target: time.day("2027-03-31"), projects: ["api"],
 		summary: "Partners build on a stable API, with keys and webhooks they can trust.",
 	},
 	{
-		id: "self-serve", name: "Self-serve onboarding", status: "planned", owner: "ada", target: time.day("2027-06-30"), projects: [],
+		id: "self-serve", name: "Self-serve onboarding", status: "planned", owner: "ada", target: time.day("2027-06-30"), projects: [], parent: "growth",
 		summary: "A new team sets itself up in ten minutes, without a call.",
 	},
 ]

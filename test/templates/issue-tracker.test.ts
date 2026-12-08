@@ -8,7 +8,7 @@ import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/compon
 import { issueFieldsFor, slaOf } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { slaDue, slaStage } from "../../src/domain/Sla.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { addDays, blankProject, burnUp, capacityUse, changeCycle, draftOf, projectProblem, cycleName, cycleState, cycleTotals, healthCounts, initiativeHealth, initiativeOf, initiativeProgress, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { addDays, blankProject, burnUp, capacityUse, changeCycle, childInitiatives, draftOf, projectProblem, cycleName, cycleState, cycleTotals, healthCounts, initiativeHealth, initiativeOf, initiativeProgress, initiativeProjectIds, initiativeTree, parentProblem, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { paragraph } from "../../src/Blocks.ts"
@@ -145,7 +145,7 @@ describe("issue tracker: cycles and projects", () => {
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
 			const { projects, initiatives } = yield* issues.workspace
-			const [anywhere, partners, selfServe] = initiatives
+			const [anywhere, partners, selfServe] = ["anywhere", "partners", "self-serve"].map((id) => initiatives.find((i) => i.id === id))
 			// checkout is at risk, offline on track
 			const rollUp = initiativeHealth(anywhere!, projects)
 			expect(rollUp).toMatchObject({ health: "atRisk", onTrack: 1, atRisk: 1, offTrack: 0, quiet: 0 })
@@ -158,6 +158,39 @@ describe("issue tracker: cycles and projects", () => {
 			const both = initiativeProgress(anywhere!, all)
 			expect(both.issues).toBe(projectProgress("checkout", all).issues + projectProgress("offline", all).issues)
 			expect(initiativeProgress(selfServe!, all)).toEqual({ issues: 0, done: 0, share: 0 })
+		})))
+
+	it("rolls a parent initiative up from the ones under it", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const { projects, initiatives } = yield* issues.workspace
+			const growth = initiatives.find((i) => i.id === "growth")!
+			expect(childInitiatives("growth", initiatives).map((i) => i.id)).toEqual(["anywhere", "self-serve"])
+			expect(initiativeProjectIds(growth, initiatives)).toEqual(["checkout", "offline"])
+			expect(initiativeHealth(growth, projects, initiatives).health).toBe("atRisk")
+			expect(initiativeTree(initiatives).map((x) => `${x.depth}:${x.initiative.id}`)).toEqual(["0:growth", "1:anywhere", "1:self-serve", "0:partners"])
+			// a parent can't go under one of its own
+			expect(parentProblem(initiatives, "growth", "anywhere")).toMatch(/part of this initiative/)
+			expect(parentProblem(initiatives, "growth", "growth")).toMatch(/part of this initiative/)
+			expect(parentProblem(initiatives, "partners", "growth")).toBeUndefined()
+		})))
+
+	it("posts an initiative update, reacts to it, and moves an initiative under another", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const refused = yield* Effect.flip(issues.changeInitiative("partners", { _tag: "Post", health: "onTrack", body: "  " }))
+			expect(refused.reason).toMatch(/Say how/)
+			yield* issues.changeInitiative("partners", { _tag: "Post", health: "atRisk", body: "Webhooks slip a week." })
+			let partners = (yield* issues.workspace).initiatives.find((i) => i.id === "partners")!
+			const posted = partners.updates!.at(-1)!
+			expect(posted).toMatchObject({ health: "atRisk", body: "Webhooks slip a week.", author: "kwame" })
+			yield* issues.changeInitiative("partners", { _tag: "React", update: posted.id, emoji: "👍", on: true })
+			partners = (yield* issues.workspace).initiatives.find((i) => i.id === "partners")!
+			expect(partners.updates!.at(-1)!.reactions).toEqual([{ emoji: "👍", count: 1, mine: true, names: ["Kwame Asare"] }])
+			yield* issues.changeInitiative("partners", { _tag: "Parent", parent: "growth" })
+			expect((yield* issues.workspace).initiatives.find((i) => i.id === "partners")!.parent).toBe("growth")
+			const loop = yield* Effect.flip(issues.changeInitiative("growth", { _tag: "Parent", parent: "partners" }))
+			expect(loop.reason).toMatch(/part of this initiative/)
 		})))
 })
 

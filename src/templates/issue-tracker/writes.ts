@@ -6,7 +6,7 @@ import { DocumentCommentChange, DocumentHome, DocumentsTag } from "./domain/Docu
 import { InboxTag } from "./domain/Inbox.ts"
 import { Block } from "../../Blocks.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
-import { Cycle, CycleChange, Project, ProjectDraft, WorkspaceTag } from "./domain/Workspace.ts"
+import { Cycle, CycleChange, InitiativeChange, Project, ProjectDraft, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
 import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision } from "./domain/Issue.ts"
@@ -162,6 +162,17 @@ export class ChangeCycle extends Command.Service<ChangeCycle>()("issue-tracker/C
 	invalidates: () => [WorkspaceTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, change }) => issues.changeCycle(id, change)))
+}
+
+/** Posts an update on an initiative, reacts to one, or moves the initiative under another. */
+export class ChangeInitiative extends Command.Service<ChangeInitiative>()("issue-tracker/ChangeInitiative", {
+	args: { id: Schema.String, change: InitiativeChange },
+	success: Schema.Void,
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, change }) => issues.changeInitiative(id, change)))
 }
 
 export class SaveProject extends Command.Service<SaveProject>()("issue-tracker/SaveProject", {

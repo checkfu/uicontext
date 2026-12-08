@@ -15,7 +15,7 @@ import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { healthCounts, initiativeHealth, initiativeProgress, initiativeStatusLabel, personName, type Workspace } from "../../domain/Workspace.ts"
+import { healthCounts, initiativeHealth, initiativeProgress, initiativeStatusLabel, initiativeTree, personName, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -45,6 +45,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },
+	nested: (depth: number) => ({ paddingInlineStart: `calc(${depth} * 20px)` }),
 	nameLink: {
 		minWidth: 0, color: color.fg, fontWeight: weight.semibold, fontSize: font.sm, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`,
 		overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
@@ -105,11 +106,11 @@ export const InitiativesPageNoDeps = Html.component({
 					retry: InitiativesPageMessage.ClickedRetry(),
 					ready: () => h.div.children(
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(h.span.children("Name"), h.span.children("Health"), h.span.children("Owner"), h.span.children("Target"), h.span.children("Progress")),
-						h.ul.attrs({ "aria-label": "Initiatives", ...sx(styles.table) }).children(...initiatives.map((initiative) => {
-							const rollUp = initiativeHealth(initiative, workspace.projects)
-							const progress = initiativeProgress(initiative, issues)
+						h.ul.attrs({ "aria-label": "Initiatives", ...sx(styles.table) }).children(...initiativeTree(initiatives).map(({ initiative, depth }) => {
+							const rollUp = initiativeHealth(initiative, workspace.projects, workspace.initiatives)
+							const progress = initiativeProgress(initiative, issues, workspace.initiatives)
 							return h.li.key(initiative.id).attrs(sx(styles.row)).children(
-								h.div.attrs(sx(styles.name)).children(
+								h.div.attrs(sx(styles.name, depth > 0 && styles.nested(Math.min(depth, 3)))).children(
 									h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Initiative({ params: { id: initiative.id } })), ...sx(styles.nameLink) }).children(initiative.name),
 									h.span.attrs(sx(styles.summary)).children(`${initiativeStatusLabel[initiative.status]} · ${initiative.summary}`),
 								),

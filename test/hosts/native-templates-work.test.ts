@@ -475,6 +475,25 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("posts an initiative update, reacts to one, and moves the initiative under a parent", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate(IssueTrackerRoute.print(IssueTrackerRoute.Initiative({ params: { id: "partners" } })))
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.expect(Locator.text("Add to a parent initiative")).toExist()
+				yield* play.fire(Locator.testId("post-update"), "press", press)
+				yield* play.fire(Locator.testId("update-health-atRisk"), "press", press)
+				yield* play.fire(Locator.testId("update-body"), "input", { value: "Webhooks slip a week." })
+				yield* play.fire(Locator.testId("send-update"), "press", press)
+				yield* play.expect(Locator.text("Webhooks slip a week.")).toExist()
+				yield* play.expect(Locator.text("Updates · 1")).toExist()
+				yield* play.fire(Locator.testId("initiative-parent"), "press", press)
+				yield* play.fire(Locator.text("Double paid teams", { exact: true }), "press", press)
+				yield* play.expect(Locator.text("Part of Double paid teams")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("opens Settings: members, an API key shown once, and notifications", () =>
 		run(
 			Effect.gen(function* () {
