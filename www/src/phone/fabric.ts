@@ -104,8 +104,18 @@ const setAttr = (el: Element, name: string, value: string | undefined) => {
 
 const describe = (el: Element, p: Props, pressable: boolean) => {
 	const role = typeof p["role"] === "string" ? p["role"] : typeof p["accessibilityRole"] === "string" ? p["accessibilityRole"] : undefined
-	setAttr(el, "role", role === undefined ? undefined : roles[role])
-	setAttr(el, "aria-label", typeof p["accessibilityLabel"] === "string" ? p["accessibilityLabel"] : undefined)
+	const label = typeof p["accessibilityLabel"] === "string" ? p["accessibilityLabel"] : undefined
+	// a screen reader on a phone reads a pressable as a button and a labelled view by its label; ARIA
+	// names only elements with a role, so they take those
+	const aria = (role === undefined ? undefined : roles[role]) ?? (pressable ? "button" : label === undefined ? undefined : "group")
+	setAttr(el, "role", aria)
+	setAttr(el, "data-list", undefined)
+	setAttr(el, "aria-level", aria === "heading" ? "2" : undefined)
+	setAttr(el, "aria-label", label)
+	const value = (aria === "slider" || aria === "progressbar" || aria === "spinbutton" ? p["accessibilityValue"] ?? {} : {}) as Readonly<Record<string, unknown>>
+	for (const [key, name] of [["min", "aria-valuemin"], ["max", "aria-valuemax"], ["now", "aria-valuenow"], ["text", "aria-valuetext"]] as const) {
+		setAttr(el, name, typeof value[key] === "number" || typeof value[key] === "string" ? String(value[key]) : undefined)
+	}
 	setAttr(el, "aria-description", typeof p["accessibilityHint"] === "string" ? p["accessibilityHint"] : undefined)
 	setAttr(el, "data-testid", typeof p["testID"] === "string" ? p["testID"] : undefined)
 	const state = (p["accessibilityState"] ?? {}) as Readonly<Record<string, unknown>>
@@ -117,8 +127,34 @@ const describe = (el: Element, p: Props, pressable: boolean) => {
 	const hidden = p["importantForAccessibility"] === "no-hide-descendants" || p["accessibilityElementsHidden"] === true
 	setAttr(el, "aria-hidden", hidden ? "true" : undefined)
 	setAttr(el, "aria-live", p["accessibilityLiveRegion"] === "polite" || p["accessibilityLiveRegion"] === "assertive" ? String(p["accessibilityLiveRegion"]) : undefined)
-	// a pressable takes the keyboard's focus, and Enter or Space presses it
-	setAttr(el, "tabindex", pressable && !hidden && state["disabled"] !== true ? "0" : undefined)
+	// a pressable takes the keyboard's focus, and Enter or Space presses it; `structure` takes it out
+	// again inside a hidden view
+	const tabbable = pressable && !hidden && state["disabled"] !== true
+	setAttr(el, "data-tabbable", tabbable ? "" : undefined)
+	setAttr(el, "tabindex", tabbable ? "0" : undefined)
+}
+
+/**
+ * What ARIA asks of a whole tree, which a phone's screen reader doesn't: a pressable inside a hidden
+ * view stays out of the Tab order, a list's rows are its items, and menu items sit in a menu.
+ */
+const structure = (root: Element) => {
+	for (const el of root.querySelectorAll("[data-tabbable]")) setAttr(el, "tabindex", el.closest("[aria-hidden=true]") ? "-1" : "0")
+	for (const list of root.querySelectorAll("[role=list], [data-list]")) {
+		// a line between steps, or a view that says nothing, isn't a row
+		const rows = [...list.children].filter((row) => row.getAttribute("aria-hidden") !== "true" && (row.matches("[role], [aria-label]") || row.querySelector("[role], [aria-label]") !== null || (row.textContent ?? "") !== ""))
+		const plain = rows.every((row) => /^(group|listitem)?$/u.test(row.getAttribute("role") ?? ""))
+		// rows that are buttons can't be list items: the list is a labelled group of them instead
+		setAttr(list, "role", plain ? "list" : "group")
+		setAttr(list, "data-list", plain ? undefined : "")
+		if (plain) for (const row of rows) row.setAttribute("role", "listitem")
+	}
+	for (const item of root.querySelectorAll("[role=menuitem]")) {
+		const menu = item.parentElement
+		if (menu === null || item.closest("[role=menu], [role=menubar]") !== null) continue
+		if ([...menu.children].every((sibling) => /^(menuitem|separator)?$/u.test(sibling.getAttribute("role") ?? ""))) menu.setAttribute("role", "menu")
+		else item.setAttribute("role", "button")
+	}
 }
 
 // The platforms' spinners: iOS's eight spokes stepping round, Android's arc that grows and shrinks
@@ -512,6 +548,7 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 			removed = []
 			inset()
 			touchActions()
+			structure(root)
 			remeasure()
 		},
 		registerEventHandler: (handler) => {

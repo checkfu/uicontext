@@ -83,6 +83,8 @@ export const lineTabs = stylex.create({
 		fontWeight: weight.medium,
 		lineHeight: "1.25rem",
 		cursor: "pointer",
+		// a short word like "iOS" still takes a 44px tap: the gap between tabs holds the extra width
+		"::before": { content: '""', position: "absolute", top: -2, bottom: -2, left: "50%", width: "max(100% + 1.25rem, 44px)", translate: "-50% 0" },
 		scale: { default: null, ":active": motion.press },
 		transitionProperty: "color, scale",
 		transitionDuration: motion.fast,

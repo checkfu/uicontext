@@ -295,7 +295,7 @@ const PhoneOnStage = Html.component({
 		)
 		// a phone drawn smaller keeps the room it takes up; a tablet scales itself to its room
 		const scaled = scale === 1 || size === "tablet" ? box : h.div
-			.attrs(sx(phoneScreen.room(scale)))
+			.attrs({ "data-small-target": "the phone drawn smaller than life; its targets are full size on a device", ...sx(phoneScreen.room(scale)) })
 			.children(h.div.attrs(sx(phoneScreen.origin, phoneScreen.scaled(scale))).children(box))
 		return h.div.attrs({ "data-copy-skip": "", "data-device": size, ...sx(!bare && stage.root, !bare && stage.top, !bare && stage.phone, bare && phoneScreen.bare) }).children(
 			h.div.attrs(sx(phoneScreen.column)).children(

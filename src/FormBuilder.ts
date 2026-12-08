@@ -8,7 +8,7 @@ import { labels } from "./Locale.ts"
 import { formBuilderLabels } from "./locale/en/formBuilder.ts"
 import { sx } from "./Sx.ts"
 import { Switch } from "./Switch.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 const { t } = labels(formBuilderLabels)
 
@@ -39,7 +39,7 @@ const styles = stylex.create({
 	required: { color: color.danger },
 	edit: { display: "grid", gap: space.sm, paddingInlineStart: 28 },
 	end: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
-	move: { minInlineSize: 28, paddingInline: 0 },
+	move: { minInlineSize: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: 0 },
 	area: { resize: "vertical", minBlockSize: 56 },
 })
 
