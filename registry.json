@@ -38388,6 +38388,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Audit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Audit.ts"
+        },
+        {
           "path": "src/domain/Csv.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Csv.ts"
@@ -39908,6 +39913,11 @@
           "path": "src/domain/Attention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
+        },
+        {
+          "path": "src/domain/Audit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Audit.ts"
         },
         {
           "path": "src/domain/Auth.ts",
@@ -42503,6 +42513,11 @@
           "path": "src/domain/Attention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
+        },
+        {
+          "path": "src/domain/Audit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Audit.ts"
         },
         {
           "path": "src/domain/Auth.ts",
@@ -70484,6 +70499,11 @@
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
+          "path": "src/domain/Audit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Audit.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -79229,7 +79249,6 @@
         "@formatjs/intl-locale@5.5.3",
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -79250,19 +79269,9 @@
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
-          "path": "src/Audit.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Audit.ts"
-        },
-        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
           "path": "src/Composer.core.ts",
@@ -79285,11 +79294,6 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -79300,39 +79304,14 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
-          "path": "src/FieldMessage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FieldMessage.ts"
-        },
-        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
         },
         {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
           "path": "src/HeldRuns.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/HeldRuns.core.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -79348,11 +79327,6 @@
           "path": "src/Picker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Picker.core.ts"
-        },
-        {
-          "path": "src/QueryView.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/QueryView.ts"
         },
         {
           "path": "src/ReplayInput.core.ts",
@@ -79375,21 +79349,6 @@
           "target": "~/src/ui/uicontext/components/Share.core.ts"
         },
         {
-          "path": "src/Skeleton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Skeleton.ts"
-        },
-        {
-          "path": "src/States.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/States.ts"
-        },
-        {
-          "path": "src/StatusBadge.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/StatusBadge.ts"
-        },
-        {
           "path": "src/StepPanel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/StepPanel.core.ts"
@@ -79398,11 +79357,6 @@
           "path": "src/Suggest.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Suggest.core.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/Toast.core.ts",
@@ -79415,24 +79369,9 @@
           "target": "~/src/ui/uicontext/components/TriggerAddress.core.ts"
         },
         {
-          "path": "src/Truncated.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Truncated.ts"
-        },
-        {
-          "path": "src/agent/Agent.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
-        },
-        {
           "path": "src/blocks/AssistantPanel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.core.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/charts/ChartLayout.ts",
@@ -79478,6 +79417,11 @@
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
+          "path": "src/domain/Audit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Audit.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -79635,11 +79579,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
         },
         {
-          "path": "src/locale/en/audit.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/audit.ts"
-        },
-        {
           "path": "src/locale/en/callout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
@@ -79700,11 +79639,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
         },
         {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
-        },
-        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -79743,11 +79677,6 @@
           "path": "src/locale/en/sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
-        },
-        {
-          "path": "src/locale/en/states.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/states.ts"
         },
         {
           "path": "src/locale/en/stepPanel.ts",
@@ -80263,16 +80192,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",

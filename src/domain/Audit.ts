@@ -1,0 +1,61 @@
+import { Schema } from "effect"
+import { Actor } from "./Actor.ts"
+import { RunStatus } from "./Run.ts"
+import { formatTime } from "./Time.ts"
+
+// An audit log's entries: who did what, where, and how it ended. Data only, so a phone's screens and
+// a server read them without the browser's table.
+
+/**
+ * How an entry's action ended. An action is an execution, so it speaks the run status words; "info"
+ * is the one extra: an entry that records a fact (a setting was read, a policy applied) rather than
+ * something that ran.
+ */
+export const AuditStatus = /* @__PURE__ */ Schema.Literals([...RunStatus.literals, "info"])
+export type AuditStatus = typeof AuditStatus.Type
+
+export const AuditEntry = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** ISO timestamp */
+	at: Schema.String,
+	actor: Actor,
+	/** the person an agent or routine acted for */
+	onBehalfOf: Schema.optional(Actor),
+	/** the way in: "MCP", "the API", "a routine" */
+	via: Schema.optional(Schema.String),
+	/** what happened, as a phrase: "Posted a reply", "Changed the spend limit" */
+	action: Schema.String,
+	/** a category to filter by: "session", "settings", "network" */
+	kind: Schema.optional(Schema.String),
+	/** what it acted on */
+	target: Schema.optional(Schema.Struct({ label: Schema.String, href: Schema.optional(Schema.String) })),
+	/** where: "#design", "Q3 plan", "api.example.com" */
+	place: Schema.optional(Schema.String),
+	result: Schema.Struct({
+		/** held for approval is "waiting" */
+		status: AuditStatus,
+		/** replaces the default word: "Approved by Ben", "Forwarded" */
+		label: Schema.optional(Schema.String),
+		/** why: "Outside the allowed hosts", "Over the spend limit" */
+		reason: Schema.optional(Schema.String),
+	}),
+	/** a figure that goes with it: "3 credits", "1.2 s" */
+	detail: Schema.optional(Schema.String),
+	/** a row action this entry offers, by label ("End session") */
+	rowAction: Schema.optional(Schema.String),
+})
+export type AuditEntry = typeof AuditEntry.Type
+
+export const AuditFilter = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** "Person", "Kind", "Channel", "Outcome" */
+	label: Schema.String,
+	/** which part of an entry it matches */
+	field: Schema.Literals(["actor", "actorKind", "kind", "place", "status"]),
+	options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
+})
+export type AuditFilter = typeof AuditFilter.Type
+
+/** "Nov 29, 4:02 PM", in the reader's time zone. */
+export const auditTime = (iso: string, timeZone?: string, locale?: string) =>
+	formatTime(iso, { locale, timeZone }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })

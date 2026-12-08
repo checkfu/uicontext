@@ -290,7 +290,8 @@ const styles = stylex.create({
 	quoteLink: {
 		position: "relative", color: color.muted, fontSize: font.xs, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, justifySelf: "start",
 		// small type, a full tap
-		"::before": { content: '""', position: "absolute", insetInline: 0, top: "50%", height: { default: "100%", "@media (pointer: coarse)": "44px" }, translate: "0 -50%" },
+		"--tap": { default: "100%", "@media (pointer: coarse)": "44px" },
+		"::before": { content: '""', position: "absolute", insetInline: 0, top: "50%", height: "var(--tap)", translate: "0 -50%" },
 	},
 	first: { marginBlockStart: space.md, paddingBlockStart: space.sm },
 	ephemeral: {

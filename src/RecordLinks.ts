@@ -49,7 +49,8 @@ const styles = stylex.create({
 	link: {
 		position: "relative", display: "flex", alignItems: "baseline", gap: space.sm, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.sm,
 		// a finger's tap reaches the row's height and past it, the line of text alone is too short
-		"::before": { content: '""', position: "absolute", insetInline: 0, top: "50%", height: { default: "100%", "@media (pointer: coarse)": "44px" }, translate: "0 -50%" },
+		"--tap": { default: "100%", "@media (pointer: coarse)": "44px" },
+		"::before": { content: '""', position: "absolute", insetInline: 0, top: "50%", height: "var(--tap)", translate: "0 -50%" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, borderRadius: `calc(${corner.tag} - 2px)`,
 	},
 	title: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },

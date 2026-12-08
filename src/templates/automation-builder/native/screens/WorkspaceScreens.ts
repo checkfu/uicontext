@@ -2,8 +2,8 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { auditTime } from "../../../../domain/Audit.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
-import { auditTime } from "../../../../Audit.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -62,8 +62,9 @@ export const TriggerList = Native.component({
 		const theme = themeOf(h)
 		const s = { ...shared(theme), ...styles(theme) }
 		const { now } = h.props
-		const failed = AsyncResult.isFailure(h.queries.triggers) ? h.queries.triggers : AsyncResult.isFailure(h.queries.workspace) ? h.queries.workspace : null
-		if (failed !== null) return h.view.style(s.screen).children(QueryView(h, failed, { label: "Loading triggers", fill: true, retry: TriggerListMessage.PressedRetry(), ready: () => null }))
+		const failedView = (failed: AsyncResult.AsyncResult<unknown, unknown>) => h.view.style(s.screen).children(QueryView(h, failed, { label: "Loading triggers", fill: true, retry: TriggerListMessage.PressedRetry(), ready: () => null }))
+		if (AsyncResult.isFailure(h.queries.triggers)) return failedView(h.queries.triggers)
+		if (AsyncResult.isFailure(h.queries.workspace)) return failedView(h.queries.workspace)
 		const pause = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.paused : undefined
 		const triggers = AsyncResult.getOrElse(h.queries.triggers, () => [])
 		const card = pause === undefined ? null : pause !== null

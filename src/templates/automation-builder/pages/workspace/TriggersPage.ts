@@ -13,7 +13,7 @@ import { Input } from "../../../../FormControls.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx, visuallyHidden } from "../../../../Sx.ts"
-import { color, font, space, stroke, weight, corner } from "../../../../tokens.stylex.ts"
+import { color, corner, family, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { appOf } from "../../domain/Apps.ts"
@@ -184,7 +184,7 @@ const styles = stylex.create({
 	meta: { margin: 0, fontSize: font.sm, color: color.muted },
 	problem: { fontSize: font.sm, color: color.danger },
 	address: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
-	code: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
+	code: { fontFamily: family.mono, fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 })
 
 export const TriggersPage = TriggersPageNoDeps.pipe(Component.provide(
