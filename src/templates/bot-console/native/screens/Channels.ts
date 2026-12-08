@@ -75,7 +75,7 @@ export const ChannelsScreen = Native.component({
 			h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 				h.text.style(s.hint).prop("accessibilityLiveRegion", "polite").children(channelsSummary(bot)),
 				!inWorkspace(bot)
-					? Button(h, { key: "connect", label: `Add to ${workspace.name}`, tone: "primary", busy: busy === "Connect", busyLabel: "Adding…", disabled: busy !== null, onPress: ask({ _tag: "Connect" }) })
+					? Button(h, { label: `Add to ${workspace.name}`, tone: "primary", busy: busy === "Connect", busyLabel: "Adding…", disabled: busy !== null, onPress: ask({ _tag: "Connect" }) })
 					: [
 						...rows.map((row) => h.view.key(row.name).style(s.row).children(
 							Switch(h, {
@@ -89,7 +89,9 @@ export const ChannelsScreen = Native.component({
 								onToggle: (on) => ask({ _tag: "AnswerAll", channel: row.name, on }),
 							})),
 						)),
-						Button(h, { key: "disconnect", label: `Remove from ${workspace.name}`, size: "sm", emphasis: "ghost", busy: busy === "Disconnect", busyLabel: "Removing…", disabled: busy !== null, onPress: ChannelsMessage.PressedDisconnect() }),
+						h.view.key("disconnect").children(
+							Button(h, { label: `Remove from ${workspace.name}`, size: "sm", emphasis: "ghost", busy: busy === "Disconnect", busyLabel: "Removing…", disabled: busy !== null, onPress: ChannelsMessage.PressedDisconnect() }),
+						),
 					],
 				model.outcome?._tag === "Refused" && h.text.style(s.refusal).prop("role", "alert").children(model.outcome.reason),
 			),
