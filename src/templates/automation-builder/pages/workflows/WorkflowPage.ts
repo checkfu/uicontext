@@ -28,7 +28,7 @@ import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
 import { accountChoices, appOf, type Connection, eventOf, kindOf, operators, apps } from "../../domain/Apps.ts"
 import {
 	allPaths, assistant, AssistantTag, builder, ConnectionsTag, copySteps, describeConditions, earlierSteps, editPath, editSequence, editStep,
-	emptyConditions, emptyStep, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerLabel, handlerOf, numbering, outputOf, type Path, pathProblem, placeOf, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
+	emptyConditions, emptyStep, ERROR_OUTPUT, triggerAddressOf, errorSample, findPath, findStep, flatten, handlerLabel, handlerOf, numbering, outputOf, type Path, pathProblem, placeOf, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
 	StepTest, titleOf, type Version, type Workflow, WorkflowsTag,
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
@@ -41,7 +41,8 @@ import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
-import { SetWorkflowOn } from "../../writes.ts"
+import { NewTriggerAddress, SetWorkflowOn } from "../../writes.ts"
+import { TriggerAddress } from "../../../../TriggerAddress.ts"
 
 /** The catalog as the step picker reads it. */
 const pickerApps: ReadonlyArray<StepPickerApp> = apps.map((a) => ({
@@ -74,6 +75,7 @@ export const WorkflowPageMessage = UiSchema.TaggedEnum({
 	Duplicated: { step: Schema.String },
 	Disabled: { step: Schema.String, disabled: Schema.Boolean },
 	Handled: { step: Schema.String, on: Schema.Boolean },
+	RequestedNewAddress: {},
 	PickedStep: { id: Schema.String, app: Schema.String, event: Schema.String },
 	PickedAccount: { id: Schema.String, account: Schema.String },
 	RequestedConnectAccount: { id: Schema.String, account: Schema.NullOr(Schema.String) },
@@ -560,6 +562,8 @@ export const WorkflowPageNoDeps = Html.component({
 			}
 			case "Disabled":
 				return edit(editStep(steps, message.step, (s) => ({ ...s, disabled: message.disabled })))
+			case "RequestedNewAddress":
+				return $.run(NewTriggerAddress.make({ id }).pipe(Command.asNoop, Command.afterRefetch("3 seconds")))
 			case "Handled": {
 				const step = findStep(steps, message.step)
 				if (step === undefined || !handlesErrors(step.kind) || (step.paths.length > 0) === message.on) return m
@@ -776,7 +780,9 @@ export const WorkflowPageNoDeps = Html.component({
 				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading workflow", shape: "block" })),
 				copy: { Unreachable: "Couldn’t load this workflow." },
 				retry: WorkflowPageMessage.ClickedRetry(),
-				ready: (workflow) => [
+				ready: (workflow) => {
+					const addressOf = (s: Step) => (s.kind === "trigger" ? triggerAddressOf(workflow, s) : null)
+					return [
 					WorkflowHeader(h, {
 						id: workflow.id, title: workflow.title, description: workflow.description, status: workflow.status, tab: "editor",
 						live, changed: workflow.changed, onEdit: WorkflowPageMessage.ClickedDetails(),
@@ -831,7 +837,13 @@ export const WorkflowPageNoDeps = Html.component({
 							: h.aside.key("setup").attrs({ "aria-label": "Step setup", ...sx(styles.inspector, model.detail && styles.inspectorHere) }).children(
 								backButton,
 								step !== undefined
-									? StepPanel(h, {
+									? [
+										addressOf(step) !== null && TriggerAddress(h, {
+											key: `address-${workflow.addressVersion}`,
+											props: { ...addressOf(step)!, rotatable: true, waiting: step.sample === null && step.test === null },
+											onEmit: only({ RequestedNewAddress: () => WorkflowPageMessage.RequestedNewAddress() }),
+										}),
+										StepPanel(h, {
 										key: step.id,
 										props: setupOf(step, steps, numbers, connections, model, workflow.id),
 										onEmit: only({
@@ -844,7 +856,8 @@ export const WorkflowPageNoDeps = Html.component({
 											RequestedTest: ({ id }) => WorkflowPageMessage.TestedStep({ id }),
 											RequestedContinue: ({ id }) => WorkflowPageMessage.ContinuedStep({ id }),
 										}),
-									})
+									}),
+									]
 									: path !== undefined && pathOwner !== undefined
 										? [
 											StepPanel(h, {
@@ -863,7 +876,8 @@ export const WorkflowPageNoDeps = Html.component({
 										: h.p.attrs(sx(styles.hint)).children("Choose a step to set it up."),
 							),
 					),
-				],
+				]
+				},
 			}),
 			Dialog(h, {
 				key: "publish", open: publishing.state !== "closed", title: publishing.problems.length > 0 ? "Finish these steps to publish" : live === null ? "Publish and turn on" : `Publish version ${live + 1}`, onSubmit: WorkflowPageMessage.SubmittedPublish(), size: "sm", onOpenChange: () => WorkflowPageMessage.ClosedPublish(),
@@ -956,6 +970,6 @@ export const WorkflowPageNoDeps = Html.component({
 
 export const WorkflowPage = WorkflowPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(GetWorkflow.layer, GetAssistant.layer, ListConnections.layer, ListVersions.layer, SaveSteps.layer, TestStep.layer, TestWorkflow.layer,
-		ConnectAccount.layer, PublishWorkflow.layer, SetWorkflowOn.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
+		ConnectAccount.layer, PublishWorkflow.layer, SetWorkflowOn.layer, NewTriggerAddress.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))

@@ -103,6 +103,8 @@ describe("native parity", () => {
 				config: /\bconfigOf\(props\)/u,
 				// a run policy's turning-off choices, with their defaults
 				pauseChoices: /\bpauseChoicesOf\(props\)/u,
+				// a trigger address can be replaced only when there is one
+				rotatable: /\bcanRotate\(props\)/u,
 				channels: /\btypeahead\(model, props\)/u,
 				emoji: /\btypeahead\(model, props\)/u,
 				// Stop shows while the agent runs

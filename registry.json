@@ -1545,6 +1545,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
         },
         {
+          "path": "src/locale/en/triggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
+        },
+        {
           "path": "src/locale/en/turnFooter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
@@ -2808,6 +2813,11 @@
           "path": "src/locale/en/treemap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
+        },
+        {
+          "path": "src/locale/en/triggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
         },
         {
           "path": "src/locale/en/turnFooter.ts",
@@ -4080,6 +4090,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
         },
         {
+          "path": "src/locale/en/triggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
+        },
+        {
           "path": "src/locale/en/turnFooter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
@@ -5348,6 +5363,11 @@
           "path": "src/locale/en/treemap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
+        },
+        {
+          "path": "src/locale/en/triggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
         },
         {
           "path": "src/locale/en/turnFooter.ts",
@@ -6623,6 +6643,11 @@
           "path": "src/locale/en/treemap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
+        },
+        {
+          "path": "src/locale/en/triggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
         },
         {
           "path": "src/locale/en/turnFooter.ts",
@@ -33873,6 +33898,102 @@
       ]
     },
     {
+      "name": "trigger-address",
+      "type": "registry:item",
+      "title": "Trigger Address",
+      "description": "Where an automation listens: a webhook URL or email address to copy, and whether anything has arrived.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/copy-button"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TriggerAddress.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriggerAddress.core.ts"
+        },
+        {
+          "path": "src/TriggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriggerAddress.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/triggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "run-policy",
       "type": "registry:item",
       "title": "Run Policy",
@@ -39798,6 +39919,16 @@
           "target": "~/src/ui/uicontext/components/TreeView.ts"
         },
         {
+          "path": "src/TriggerAddress.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriggerAddress.core.ts"
+        },
+        {
+          "path": "src/TriggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriggerAddress.ts"
+        },
+        {
           "path": "src/Truncated.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Truncated.ts"
@@ -41731,6 +41862,11 @@
           "path": "src/locale/en/treemap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treemap.ts"
+        },
+        {
+          "path": "src/locale/en/triggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
         },
         {
           "path": "src/locale/en/turnFooter.ts",
@@ -48497,6 +48633,134 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "trigger-address-core",
+      "type": "registry:item",
+      "title": "Trigger Address core",
+      "description": "The trigger address's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/TriggerAddress.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriggerAddress.core.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "trigger-address-native",
+      "type": "registry:item",
+      "title": "Trigger Address for Effect UI Native",
+      "description": "The trigger address for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/CopyButton.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
+        },
+        {
+          "path": "src/TriggerAddress.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriggerAddress.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/copyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/triggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/TriggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TriggerAddress.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -62749,6 +63013,7 @@
         "checkfu/uicontext/switch",
         "checkfu/uicontext/tabs",
         "checkfu/uicontext/toggle",
+        "checkfu/uicontext/trigger-address",
         "checkfu/uicontext/usage"
       ],
       "files": [
@@ -69866,6 +70131,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/CopyButton.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
+        },
+        {
           "path": "src/RunPolicy.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
@@ -69874,6 +70144,11 @@
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/TriggerAddress.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriggerAddress.core.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -69981,6 +70256,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
+          "path": "src/locale/en/copyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -70014,6 +70294,11 @@
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/en/triggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/triggerAddress.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -70059,6 +70344,11 @@
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
         },
         {
           "path": "src/native/CountBadge.ts",
@@ -70139,6 +70429,11 @@
           "path": "src/native/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
+        },
+        {
+          "path": "src/native/TriggerAddress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TriggerAddress.ts"
         },
         {
           "path": "src/native/tokens.ts",

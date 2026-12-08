@@ -26,3 +26,13 @@ export class SetRunPolicy extends Command.Service<SetRunPolicy>()("automation-bu
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, policy }) => workflows.update(id, { policy })))
 }
+
+/** Replaces a workflow's trigger address; the old one stops working. */
+export class NewTriggerAddress extends Command.Service<NewTriggerAddress>()("automation-builder/NewTriggerAddress", {
+	args: { id: Schema.String },
+	success: Workflow,
+	error: WorkflowNotFound,
+	invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id }) => workflows.newAddress(id)))
+}

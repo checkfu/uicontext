@@ -9,7 +9,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
-import { handlerLabel, handlerOf, numbering, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
+import { handlerLabel, handlerOf, numbering, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
@@ -17,7 +17,8 @@ import { runRoute, WorkflowRoute } from "../../routes.ts"
 import { TestWorkflow } from "../commands.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
-import { SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { NewTriggerAddress, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { TriggerAddress } from "../../../../native/TriggerAddress.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../domain/RunPolicy.ts"
 import { RunPolicy } from "../../../../native/RunPolicy.ts"
 
@@ -37,6 +38,7 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedRun: { run: Schema.String },
 	ChangedPolicy: { policy: RunPolicyValue },
 	SettledPolicy: {},
+	RequestedNewAddress: {},
 	FailedPolicy: {},
 })
 
@@ -97,6 +99,8 @@ export const WorkflowScreen = Native.component({
 		ChangedPolicy: ($, { policy }) =>
 			$.run(SetRunPolicy.make({ id: $.props.id, policy }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledPolicy(), onFailure: () => WorkflowMessage.FailedPolicy() }))),
 		SettledPolicy: ($) => $.model,
+		RequestedNewAddress: ($) =>
+			$.run(NewTriggerAddress.make({ id: $.props.id }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledPolicy(), onFailure: () => WorkflowMessage.FailedPolicy() }))),
 		FailedPolicy: ($) => $.send(ToastProvider, showToast({ id: `policy-failed:${$.props.id}`, title: "Couldn't keep the policy", variant: "danger" })),
 	},
 	view: (h, model) => {
@@ -112,6 +116,8 @@ export const WorkflowScreen = Native.component({
 		const runs = AsyncResult.getOrElse(h.queries.runs, () => [])
 		const connections = AsyncResult.getOrElse(h.queries.connections, () => [])
 		const numbers = numbering(workflow.steps)
+		const trigger = workflow.steps[0]
+		const address = triggerAddressOf(workflow, trigger)
 		const published = workflow.live !== null
 		const indent = (depth: number) => ({ paddingStart: depth * 16 })
 		const drawn = lines(workflow.steps).map((line) => {
@@ -142,6 +148,11 @@ export const WorkflowScreen = Native.component({
 					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style(s.note).children("Publish it in the browser to turn it on.")),
 				h.view.style(s.actions).children(Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" })),
 			),
+			address !== null && h.view.style(s.policy).children(TriggerAddress(h, {
+				key: `address-${workflow.addressVersion}`,
+				props: { ...address, rotatable: true, waiting: trigger?.sample === null && trigger.test === null },
+				onEmit: { RequestedNewAddress: () => WorkflowMessage.RequestedNewAddress() },
+			})),
 			h.text.style(s.section).prop("role", "heading").children("When runs fail"),
 			h.view.style(s.policy).children(RunPolicy(h, {
 				key: "policy",

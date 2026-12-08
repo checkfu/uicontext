@@ -239,6 +239,12 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		views: { native: ["src/native/RunPolicy.ts"] },
 		props: "RunPolicyProps",
 	},
+	"trigger-address": {
+		title: "Trigger Address",
+		core: "src/TriggerAddress.core.ts",
+		views: { native: ["src/native/TriggerAddress.ts"] },
+		props: "TriggerAddressProps",
+	},
 	"record-chart": {
 		title: "Record Chart",
 		core: "src/RecordChart.core.ts",
