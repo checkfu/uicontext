@@ -14,7 +14,7 @@ import { personaColor } from "./persona.stylex.ts"
 //   idle      a blink every few seconds
 //   thinking  the eyes glance side to side
 //   working   a small bob
-//   waiting   an amber dot that breathes: it needs you
+//   waiting   an orange dot that breathes: it needs you
 //   blocked   a red dot: it can't go on
 //   done      still
 // Under reduced motion the face holds still; the dots stay, and the waiting dot only fades.
@@ -26,7 +26,7 @@ export { Persona, PersonaColor, personaColors, personaFor, PersonaShape, persona
 const blink = stylex.keyframes({ "0%, 92%, 100%": { transform: "scaleY(1)" }, "95%": { transform: "scaleY(0.12)" } })
 const glance = stylex.keyframes({ "0%, 20%": { transform: "translateX(-1.6px)" }, "50%, 70%": { transform: "translateX(1.6px)" }, "100%": { transform: "translateX(-1.6px)" } })
 const bob = stylex.keyframes({ from: { transform: "translateY(1px)" }, to: { transform: "translateY(-2px)" } })
-const breathe = stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.35 } })
+const breathe = stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.6 } })
 
 const still = "@media (prefers-reduced-motion: reduce)"
 
@@ -60,7 +60,8 @@ const styles = stylex.create({
 	},
 	dot: { stroke: color.panel, strokeWidth: 3 },
 	waiting: {
-		fill: color.warning,
+		// a signal, not text: bright orange reads at a glance on any face
+		fill: personaColor.orange,
 		// eslint-disable-next-line no-restricted-syntax -- the one motion reduced motion keeps: a slow fade, so a waiting persona still reads as waiting
 		animationName: breathe,
 		animationDuration: "2s",

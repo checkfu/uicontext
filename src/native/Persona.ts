@@ -7,7 +7,7 @@ import { type Theme, themed, themeOf } from "./Theme.ts"
 
 // An agent's face on a phone, as the browser draws it (../Persona.ts): a flat shape in a saturated
 // color with two white eyes, on the same 48-unit grid. The face says what the agent is doing:
-// working bobs, thinking looks aside, waiting shows an amber dot that breathes, blocked a red dot.
+// working bobs, thinking looks aside, waiting shows an orange dot that breathes, blocked a red dot.
 // Under reduced motion the face holds still and the dots stay.
 //
 //   PersonaAvatar(h, { persona: { shape: "drop", color: "blue" }, size: "md", state: "working" })
@@ -62,8 +62,10 @@ const eye = (cx: number, cy: number) => {
 
 const styles = themed((t) => ({
 	root: { flexShrink: 0 },
-	dot: { position: "absolute", borderWidth: 1.5, borderColor: t.color.panel, borderRadius: t.corner.pill },
-	waiting: { backgroundColor: t.color.warning },
+	// a ring of the surface keeps the dot apart from a face of any color
+	dot: { position: "absolute", borderWidth: 2, borderColor: t.color.panel, borderRadius: t.corner.pill },
+	// a signal, not text: the bright orange reads at a glance where the text-dark warning sinks into the face
+	waiting: { backgroundColor: personaInk(t, "orange") },
 	blocked: { backgroundColor: t.color.danger },
 } as const))
 
@@ -96,7 +98,7 @@ export const PersonaAvatar = <M>(h: Native.H<M>, options: PersonaAvatarOptions) 
 		Shape(h, { key: "body", d: body.d, fill: ink, ...(body.stroke === undefined ? {} : { stroke: ink, strokeWidth: body.stroke }) }),
 		Shape(h, { key: "eyes", d: `${eye(x - 5 + look, y)}${eye(x + 5 + look, y)}`, fill: EYE }),
 	])
-	const dotSize = Math.max(6, Math.round(size * 0.3))
+	const dotSize = Math.max(8, Math.round(size * 0.36))
 	const dot = state === "waiting" || state === "blocked"
 		? h.view.key("dot").style({ ...s.dot, ...s[state], width: dotSize, height: dotSize, top: -dotSize * 0.15, end: -dotSize * 0.15 })
 		: null
@@ -110,7 +112,7 @@ export const PersonaAvatar = <M>(h: Native.H<M>, options: PersonaAvatarOptions) 
 	).children(
 		bobbing,
 		// the waiting dot still fades under reduced motion: it's the one thing that says "needs you"
-		dot !== null && (state === "waiting" ? dot.pipe(Animation.style({ opacity: 0.35 }, breath(t), { opacity: 1 })) : dot),
+		dot !== null && (state === "waiting" ? dot.pipe(Animation.style({ opacity: 0.6 }, breath(t), { opacity: 1 })) : dot),
 	)
 }
 
