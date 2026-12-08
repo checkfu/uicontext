@@ -33,7 +33,7 @@ import { recordRoute, SIDEBAR, tableHref, TablesRoute, viewRoute } from "../../r
 import { Base, BaseLive } from "../../services/Base.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { CreateRecord, RemoveRecords } from "../../writes.ts"
+import { CreateRecord, RemoveRecords, responseRecord } from "../../writes.ts"
 
 // `/tables/:table` and `/tables/:table/views/:view`: one table through one saved view. The View
 // Toolbar holds the saved views, the layout switcher (table, board, list, calendar, form), Sort,
@@ -57,7 +57,7 @@ export const TablePageMessage = UiSchema.TaggedEnum({
 	RequestedAction: { action: Schema.String, items: Schema.Array(Schema.String) },
 	RequestedOpen: { item: Schema.String },
 	RequestedCreate: { group: Schema.optional(Schema.String) },
-	RequestedSubmit: { request: Schema.String, values: Schema.Record(Schema.String, Schema.Unknown) },
+	RequestedSubmit: { request: Schema.String, values: Schema.Record(Schema.String, Value) },
 	PickedMonth: { month: Schema.String },
 	ClosedDialog: {},
 	DraftedTitle: { title: Schema.String },
@@ -94,18 +94,6 @@ export class UpdateRecord extends Command.Service<UpdateRecord>()("tables/Update
 			onFailure: (error) => TablePageMessage.FailedUpdateRecord({ request, reason: error._tag === "RecordRefused" ? error.reason : "This record no longer exists." }),
 		}))))
 }
-
-export class SubmitForm extends Command.Service<SubmitForm>()("tables/SubmitForm", {
-	args: { table: TableName, request: Schema.String, values: Schema.Record(Schema.String, Schema.Unknown) },
-	success: TablePageMessage,
-	invalidates: () => [RecordsTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, request, values }) => {
-		const { title, ...rest } = values
-		return Effect.as(base.create(table, { title: typeof title === "string" ? title : "", values: rest }), TablePageMessage.SucceededSubmitForm({ request }))
-	}))
-}
-
 
 export class SaveView extends Command.Service<SaveView>()("tables/SaveView", {
 	args: { table: TableName, id: Schema.NullOr(Schema.String), label: Schema.String, view: View },
@@ -259,7 +247,7 @@ export const TablePageNoDeps = Html.component({
 		RequestedOpen: ($, { item }) => $.run(push(recordRoute($.props.table, item))),
 		RequestedCreate: ($, { group }) => $.evolve({ creating: group === undefined ? {} : { group }, draft: "" }),
 		RequestedSubmit: ($, { request, values }) =>
-			$.evolve({ formOutcome: pending(request) }).run(SubmitForm.make({ table: $.props.table, request, values }).pipe(Command.afterRefetch("3 seconds"))),
+			$.evolve({ formOutcome: pending(request) }).run(CreateRecord.make(responseRecord($.props.table, values)).pipe(Command.map(() => TablePageMessage.SucceededSubmitForm({ request })), Command.afterRefetch("3 seconds"))),
 		SucceededSubmitForm: ($, { request }) => $.evolve({ formOutcome: accepted(request) }),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
 		ClosedDialog: ($) => $.evolve({ creating: null }),
@@ -392,6 +380,6 @@ export const TablePageNoDeps = Html.component({
 
 /** The page with its queries and Commands, over the root's `Base`. */
 export const TablePage = TablePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListRecords.layer, ListFields.layer, ListViews.layer, UpdateRecord.layer, CreateRecord.layer, SubmitForm.layer,
+	Layer.mergeAll(ListRecords.layer, ListFields.layer, ListViews.layer, UpdateRecord.layer, CreateRecord.layer,
 		RemoveRecords.layer, SaveView.layer, DeleteView.layer, SaveField.layer, DeleteField.layer).pipe(Layer.provide(BaseLive)),
 ))

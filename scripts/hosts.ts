@@ -439,6 +439,22 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	"form-view": {
+		title: "Form View",
+		core: "src/FormView.core.ts",
+		views: { native: ["src/native/FormView.ts"] },
+		props: "FormViewProps",
+		skips: {
+			native: {
+				agentId: "agents fill forms in the browser",
+				records: "a form asks for a new record; it doesn't show the others",
+				label: "the title comes from formOf(props), which falls back to it",
+				fields: "the questions come from questionsOf(props, model)",
+				view: "the questions and the title come from formOf(props)",
+				locale: "the phone formats in the device's locale",
+			},
+		},
+	},
 	routines: {
 		title: "Routines",
 		core: "src/ScheduledTasks.core.ts",

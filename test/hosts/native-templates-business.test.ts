@@ -384,6 +384,35 @@ describe("tables on native", () => {
 			{ routes: TablesRoute },
 		))
 
+	it("fills the intake form: says what's missing, then takes the response and offers another", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
+				yield* (yield* Router.Router).navigate("/tables/companies/views/intake")
+				yield* play.expect(role("heading", { name: "Tell us about your company" })).toExist()
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				yield* play.expect(Locator.text("Fix 3 fields to submit")).toExist()
+				yield* play.fire(Locator.testId("field-title"), "input", { value: "Kestrel Labs" })
+				yield* play.fire(Locator.testId("field-website"), "input", { value: "kestrel" })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				yield* play.expect(Locator.text("Fix 2 fields to submit")).toExist()
+				yield* play.fire(Locator.testId("field-website"), "input", { value: "kestrel.example" })
+				yield* play.fire(role("button", { name: /^Industry: /u }).pipe(Locator.inside(Locator.testId("question-industry"))), "press", press)
+				yield* play.fire(role("radio", { name: "Software" }), "press", press)
+				yield* play.fire(Locator.testId("field-headcount"), "input", { value: "40" })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				yield* play.expect(Locator.text("Thanks! Someone from our team will be in touch tomorrow.")).toExist()
+				yield* play.fire(role("button", { name: "Submit another response" }), "press", press)
+				yield* play.expect(Locator.testId("field-title")).toExist()
+
+				// the response is a new company in the table's list
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.fire(Locator.testId("table-search"), "input", { value: "Kestrel" })
+				yield* play.expect(Locator.text("Kestrel Labs")).toExist()
+			}),
+			{ routes: TablesRoute },
+		))
+
 	it("searches a table, deletes a record from its screen, and deletes two from the list", () =>
 		run(
 			Effect.gen(function* () {
