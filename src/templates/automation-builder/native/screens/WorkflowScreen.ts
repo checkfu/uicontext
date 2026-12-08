@@ -70,8 +70,8 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	ConfirmedDelete: {},
 	Saved: {},
 	PressedVersions: {},
-	PressedDuplicate: {},
-	Duplicated: { id: Schema.String },
+	PressedDuplicateWorkflow: {},
+	DuplicatedWorkflow: { id: Schema.String },
 	PressedAssistant: {},
 	ClosedVersions: {},
 	PressedRestore: { version: Schema.Number },
@@ -229,13 +229,13 @@ export const WorkflowScreen = Native.component({
 		},
 		Saved: ($) => $.model,
 		PressedVersions: ($) => $.evolve({ versions: true, restoring: null }),
-		PressedDuplicate: ($) => {
+		PressedDuplicateWorkflow: ($) => {
 			const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
 			return workflow === undefined || $.model.busy ? $.model
 				: $.evolve({ busy: true }).run(MakeWorkflow.make({ title: `${workflow.title} copy`, description: workflow.description, folder: workflow.folder, steps: workflow.steps })
-					.pipe(Command.map((w) => WorkflowMessage.Duplicated({ id: w.id }))))
+					.pipe(Command.map((w) => WorkflowMessage.DuplicatedWorkflow({ id: w.id }))))
 		},
-		Duplicated: ($, { id }) => $.evolve({ busy: false }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
+		DuplicatedWorkflow: ($, { id }) => $.evolve({ busy: false }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
 		PressedAssistant: ($) => $.run(Router.push(WorkflowRoute, assistantRoute($.props.id)).pipe(Command.asNoop)),
 		ClosedVersions: ($) => $.evolve({ versions: false, restoring: null }),
 		PressedRestore: ($, { version }) => {
@@ -403,7 +403,7 @@ export const WorkflowScreen = Native.component({
 			}), Row(h, {
 				title: "Duplicate",
 				meta: "A draft copy, to try changes on",
-				onPress: WorkflowMessage.PressedDuplicate(),
+				onPress: WorkflowMessage.PressedDuplicateWorkflow(),
 				testID: "duplicate",
 			})),
 			sheet,
