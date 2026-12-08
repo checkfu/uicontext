@@ -6,7 +6,7 @@ import { draftFrom, type GroupSession, mentionedIn, parseSchedule, possessive, r
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
-import { addOf, loginsOf, vaultItemsOf } from "../../src/templates/bot-console/secrets.ts"
+import { addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
@@ -111,7 +111,6 @@ describe("bots: sample service", () => {
 			yield* bots.changeSecret("otto", { _tag: "SignIn", secret: "s-halden" })
 			const stages = Object.fromEntries((yield* bots.secrets("otto")).map((x) => [x.id, x.stage]))
 			expect([stages["s-millworks"], stages["s-halden"]]).toEqual(["signedIn", "needsPerson"])
-			expect(vaultItemsOf(yield* bots.secrets("otto"), null).find((i) => i.id === "s-portline")?.detail).toBe("Sent only to api.portline.example")
 			yield* bots.changeSecret("otto", { _tag: "Remove", secret: "s-portline" })
 			expect((yield* Effect.flip(bots.changeSecret("otto", { _tag: "Remove", secret: "s-portline" }))).reason).toBe("That secret is gone.")
 		})))

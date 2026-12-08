@@ -7,16 +7,16 @@ import { Button, ButtonLabel } from "../../../Button.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
 import { QueryView } from "../../../QueryView.ts"
-import { SecretField, SecretValues, Vault } from "../../../Secret.ts"
+import { SecretField, SecretValues, Vault, type VaultItem } from "../../../Secret.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { StatusBadge } from "../../../StatusBadge.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
-import { Bot, timeZone } from "../domain/Bot.ts"
+import { Bot, type BotSecret, timeZone } from "../domain/Bot.ts"
 import { ListSecrets, ReloadSecrets } from "../queries/ListSecrets.ts"
 import { botHref } from "../routes.ts"
 import { BotsLive } from "../services/Bots.ts"
-import { addOf, loginsOf, requestOf, vaultItemsOf } from "../secrets.ts"
+import { addOf, loginsOf, requestOf } from "../secrets.ts"
 import { ChangeSecret, SecretChange } from "../writes.ts"
 
 // The keys and website logins a bot uses, in its side panel. The bot writes $NAME; the vault puts
@@ -44,6 +44,20 @@ const styles = stylex.create({
 	section: { display: "flex", flexDirection: "column", gap: space.sm },
 	sectionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm },
 })
+
+/** Every secret as a vault row: its name, what it is, where it goes, and who saved it. */
+const vaultItemsOf = (secrets: ReadonlyArray<BotSecret>, outcome: Outcome | null): ReadonlyArray<VaultItem> =>
+	secrets.map((s) => ({
+		id: s.id,
+		name: s.name,
+		kind: s.kind === "key" ? "Key" : "Login",
+		detail: s.kind === "key" ? `Sent only to ${s.host}` : `${s.username ?? ""} · ${s.host}`,
+		saved: { at: s.savedAt, actor: { id: s.savedBy, name: s.savedBy, kind: "person" } },
+		...(s.stage === "rejected" ? { expires: "Turned away", expired: true } : {}),
+		inputs: [{ name: "value", label: s.kind === "key" ? "New value" : "New password" }],
+		removeWarning: s.kind === "key" ? `Anything that sends $${s.name} fails until you add it again.` : `The bot can't sign in to ${s.host} until you add it again.`,
+		...(outcome !== null && outcome.request === s.id ? { outcome } : {}),
+	}))
 
 export const SecretsPanelMessage = UiSchema.TaggedEnum({
 	RequestedChange: { change: SecretChange },
