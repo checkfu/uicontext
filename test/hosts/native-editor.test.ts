@@ -5,6 +5,7 @@ import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Block } from "../../src/Blocks.ts"
+import { only } from "../../src/Emit.ts"
 import { fieldContent, fieldText, fieldTrigger, insertBlockAfter, splitField, typeInField } from "../../src/Editor.core.ts"
 import { Editor } from "../../src/native/Editor.ts"
 import { LayoutProvider } from "../../src/native/Layout.ts"
@@ -354,7 +355,7 @@ describe("depth and columns on native", () => {
 			LayoutProvider(h, {
 				view: () =>
 					h.view.children(
-						Editor(h, { key: "doc", props: { id: "page", label: "Page", blocks: model.blocks }, onEmit: { RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) } as never }),
+						Editor(h, { key: "doc", props: { id: "page", label: "Page", blocks: model.blocks }, onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }) }),
 						h.text.prop("testID", "held").children(model.blocks.map((b) => `${b.id}${b.column === undefined ? "" : `@${b.column}`}`).join(" ")),
 					),
 			}),
