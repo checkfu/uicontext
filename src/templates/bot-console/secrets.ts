@@ -1,9 +1,9 @@
 import { Redacted } from "effect"
-import { type BotSecret, loginStages } from "./domain/Bot.ts"
+import { type AppAccount, type BotSecret, loginStages, possessive } from "./domain/Bot.ts"
 import type { SecretChange } from "./writes.ts"
 
 // What the browser's panel and the phone's screen both read from a bot's secrets: its logins with
-// where each sign-in stands. Values never pass through here.
+// where each sign-in stands, and who signs in to each app. Values never pass through here.
 
 /** The request id an outcome carries for a change. */
 export const requestOf = (change: SecretChange) =>
@@ -33,3 +33,7 @@ export const addOf = (kind: "key" | "login", values: Readonly<Record<string, Red
 	const name = kind === "key" ? text(values, "name") : `${host.split(".")[0] ?? "site"}_login`
 	return { _tag: "Add", kind, name, host, value: values["value"] ?? Redacted.make(""), ...(kind === "login" ? { username: text(values, "username") } : {}) }
 }
+
+/** Who signs in to an app: everyone with the one shared account, or each person with their own. */
+export const accountLine = (bot: string, a: AppAccount) =>
+	a.sharedBy === null ? "Each person signs in with their own account." : `Everyone on ${possessive(bot)} team uses ${a.account}. Shared by ${a.sharedBy}.`

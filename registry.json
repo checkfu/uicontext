@@ -69175,6 +69175,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/GetUsage.ts"
         },
         {
+          "path": "src/templates/bot-console/queries/ListAccounts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListAccounts.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/ListMemory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListMemory.ts"
@@ -79544,6 +79549,11 @@
           "path": "src/templates/bot-console/queries/GetUsage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/GetUsage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/ListAccounts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListAccounts.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ListMemory.ts",

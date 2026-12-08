@@ -230,6 +230,20 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("shares a bot's app account with its team, and switches it back off", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/bots/mae/secrets")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.expect(Locator.text("Shared by Tomás Lind.")).toExist()
+				yield* play.fire(Locator.testId("share-helpdesk"), "change", { checked: false })
+				yield* play.expect(Locator.text("Shared by Tomás Lind.")).toBeAbsent()
+				yield* play.fire(Locator.testId("share-mail"), "change", { checked: true })
+				yield* play.expect(Locator.text("uses bea@northfield.example. Shared by Bea Navarro.")).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("adds a bot to team chat and brings it into a channel", () =>
 		run(
 			Effect.gen(function* () {

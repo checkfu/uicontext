@@ -9,17 +9,20 @@ import { Callout } from "../../../../native/Callout.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
+import { Switch } from "../../../../native/Switch.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type BotSecret, timeZone } from "../../domain/Bot.ts"
+import { ListAccounts } from "../../queries/ListAccounts.ts"
 import { ListSecrets, ReloadSecrets } from "../../queries/ListSecrets.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
-import { loginsOf, requestOf } from "../../secrets.ts"
-import { ChangeSecret, SecretChange } from "../../writes.ts"
+import { accountLine, loginsOf, requestOf } from "../../secrets.ts"
+import { ChangeSecret, SecretChange, ShareAccount } from "../../writes.ts"
 
 // A bot's secrets on a phone: where each website sign-in stands, with Sign in and Take over, and
-// every key and login by name and site, with Remove. A value goes in on the web, where it's typed
-// straight into the vault; a phone never holds one.
+// every key and login by name and site, with Remove, and each app's account, shared with the team or
+// each person's own. A value goes in on the web, where it's typed straight into the vault; a phone
+// never holds one.
 
 const SecretsMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -29,6 +32,7 @@ const SecretsMessage = UiSchema.TaggedEnum({
 	PressedRemove: { secret: Schema.String },
 	CancelledRemove: {},
 	PressedTakeOver: {},
+	ToggledShare: { app: Schema.String, shared: Schema.Boolean },
 })
 
 const styles = themed((t) => ({
@@ -55,6 +59,7 @@ export const SecretsScreen = Native.component({
 	reads: { theme: themeSource },
 	queries: {
 		secrets: { query: ListSecrets, args: ({ props }) => ({ bot: props.bot }) },
+		accounts: { query: ListAccounts, args: ({ props }) => ({ bot: props.bot }) },
 		bots: { query: WatchBots, args: () => ({}) },
 	},
 }).make({
@@ -72,6 +77,13 @@ export const SecretsScreen = Native.component({
 		FailedChange: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 		PressedRemove: ($, { secret }) => $.evolve({ removing: secret }),
 		CancelledRemove: ($) => $.evolve({ removing: null }),
+		ToggledShare: ($, { app, shared }) => {
+			const request = `share:${app}`
+			return $.evolve({ outcome: pending(request) }).run(ShareAccount.make({ bot: $.props.bot, app, shared }).pipe(Command.match({
+				onSuccess: () => SecretsMessage.SucceededChange({ request }),
+				onFailure: (e) => SecretsMessage.FailedChange({ request, reason: e.reason }),
+			})))
+		},
 		// the bot's conversation shows its screen when it asks for you
 		PressedTakeOver: ($) => $.run(Router.push(BotsRoute, BotsRoute.Bot({ params: { bot: $.props.bot } })).pipe(Command.asNoop)),
 	},
@@ -101,6 +113,22 @@ export const SecretsScreen = Native.component({
 							login.canSignIn && Button(h, { label: "Sign in", size: "sm", emphasis: "outline", busy: inFlight === request, busyLabel: "Signing in…", disabled: inFlight !== null, onPress: SecretsMessage.RequestedChange({ change: { _tag: "SignIn", secret: login.id } }) }),
 							login.needsPerson && Button(h, { label: "Take over", size: "sm", tone: "primary", onPress: SecretsMessage.PressedTakeOver() }),
 						),
+						refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
+					)
+				}),
+			),
+			AsyncResult.isSuccess(h.queries.accounts) && h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children("Shared accounts"),
+				h.text.style(s.hint).children(`Share one account so everyone who works with ${name} uses it, or leave each person to sign in with their own.`),
+				h.queries.accounts.value.length === 0 && h.text.style(s.hint).children(`${name} uses no apps yet.`),
+				...h.queries.accounts.value.map((a) => {
+					const refusal = refusalFor(`share:${a.app}`)
+					return h.view.key(a.app).style(s.row).children(
+						Switch(h, {
+							key: `share-${a.app}`, checked: a.sharedBy !== null, label: a.name, testID: `share-${a.app}`,
+							description: accountLine(name, a), disabled: inFlight !== null,
+							onToggle: (shared) => SecretsMessage.ToggledShare({ app: a.app, shared }),
+						}),
 						refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
 					)
 				}),

@@ -22,6 +22,8 @@ export interface State {
 	readonly pages: ReadonlyArray<KeptPage>
 	readonly teams: Readonly<Record<string, BotTeam>>
 	readonly secrets: Readonly<Record<string, ReadonlyArray<BotSecret>>>
+	/** per bot, the apps whose account is shared, and who shared each */
+	readonly sharing: Readonly<Record<string, Readonly<Record<string, string>>>>
 }
 
 const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
@@ -581,6 +583,7 @@ export const seed = (now: number): State => {
 				invited: [{ id: "inv-1", email: "kei@northfield.example", role: "collaborator" }],
 			},
 		},
+		sharing: { mae: { helpdesk: "Tomás Lind" } },
 		secrets: {
 			otto: [
 				{ id: "s-halden", name: "HALDEN_LOGIN", host: "halden.example", kind: "login", username: "orders@northfield.example", stage: "signedIn", savedAt: at(60 * 24 * 12), savedBy: "Bea Navarro" },

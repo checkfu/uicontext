@@ -2,6 +2,7 @@ import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pendingOf, pending, refused } from "../../../domain/Outcome.ts"
 import { Button, ButtonLabel } from "../../../Button.ts"
 import { only } from "../../../Emit.ts"
@@ -10,18 +11,21 @@ import { QueryView } from "../../../QueryView.ts"
 import { SecretField, SecretValues, Vault, type VaultItem } from "../../../Secret.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { StatusBadge } from "../../../StatusBadge.ts"
+import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { Bot, type BotSecret, timeZone } from "../domain/Bot.ts"
+import { ListAccounts } from "../queries/ListAccounts.ts"
 import { ListSecrets, ReloadSecrets } from "../queries/ListSecrets.ts"
 import { botHref } from "../routes.ts"
 import { BotsLive } from "../services/Bots.ts"
-import { addOf, loginsOf, requestOf } from "../secrets.ts"
-import { ChangeSecret, SecretChange } from "../writes.ts"
+import { accountLine, addOf, loginsOf, requestOf } from "../secrets.ts"
+import { ChangeSecret, SecretChange, ShareAccount } from "../writes.ts"
 
 // The keys and website logins a bot uses, in its side panel. The bot writes $NAME; the vault puts
 // the value in on the way to that one site, so the bot never sees it. Values go in and never come
-// back: Replace types a new one. Each login says where its sign-in stands, and signs in again.
+// back: Replace types a new one. Each login says where its sign-in stands, and signs in again. An
+// owner or manager can share one app account with the whole team, and switch it off again.
 
 const styles = stylex.create({
 	frame: { display: "contents" },
@@ -42,6 +46,7 @@ const styles = stylex.create({
 	link: { color: color.fg, fontSize: font.sm, fontWeight: weight.medium, textUnderlineOffset: "3px" },
 	refusal: { margin: 0, color: color.danger, fontSize: font.sm },
 	section: { display: "flex", flexDirection: "column", gap: space.sm },
+	accountHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm },
 	sectionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm },
 })
 
@@ -66,6 +71,7 @@ export const SecretsPanelMessage = UiSchema.TaggedEnum({
 	ClickedAdd: { kind: Schema.Literals(["key", "login"]) },
 	ClickedCancelAdd: {},
 	SubmittedAdd: { values: SecretValues },
+	ToggledShare: { app: Schema.String, shared: Schema.Boolean },
 	ClickedRetry: {},
 })
 
@@ -75,7 +81,10 @@ export const SecretsPanelNoDeps = Html.component({
 	model: Schema.Struct({ adding: Schema.NullOr(Schema.Literals(["key", "login"])), outcome: Schema.NullOr(Outcome) }),
 	message: SecretsPanelMessage,
 	reads: { locale: localeSource },
-	queries: { secrets: { query: ListSecrets, args: ({ props }) => ({ bot: props.bot.id }) } },
+	queries: {
+		secrets: { query: ListSecrets, args: ({ props }) => ({ bot: props.bot.id }) },
+		accounts: { query: ListAccounts, args: ({ props }) => ({ bot: props.bot.id }) },
+	},
 	restore: () => ({ adding: null, outcome: null }),
 }).make({
 	init: () => ({ adding: null, outcome: null }),
@@ -99,6 +108,13 @@ export const SecretsPanelNoDeps = Html.component({
 			return $.evolve({ outcome: pending("add") }).run(ChangeSecret.make({ bot: $.props.bot.id, change }).pipe(Command.match({
 				onSuccess: () => SecretsPanelMessage.SucceededChange({ request: "add" }),
 				onFailure: (e) => SecretsPanelMessage.FailedChange({ request: "add", reason: e.reason }),
+			})))
+		},
+		ToggledShare: ($, { app, shared }) => {
+			const request = `share:${app}`
+			return $.evolve({ outcome: pending(request) }).run(ShareAccount.make({ bot: $.props.bot.id, app, shared }).pipe(Command.match({
+				onSuccess: () => SecretsPanelMessage.SucceededChange({ request }),
+				onFailure: (e) => SecretsPanelMessage.FailedChange({ request, reason: e.reason }),
 			})))
 		},
 		ClickedRetry: ($) => $.run(ReloadSecrets.make({ bot: $.props.bot.id })),
@@ -172,6 +188,29 @@ export const SecretsPanelNoDeps = Html.component({
 								)
 							})),
 					),
+					AsyncResult.isSuccess(h.queries.accounts) && h.section.attrs({ "aria-labelledby": `accounts-${bot.id}`, ...sx(styles.section) }).children(
+						h.h3.attrs({ id: `accounts-${bot.id}`, ...sx(styles.heading) }).children("Shared accounts"),
+						h.p.attrs(sx(styles.hint)).children(`Share one account so everyone who works with ${bot.name} uses it, or leave each person to sign in with their own.`),
+						h.queries.accounts.value.length === 0
+							? h.p.attrs(sx(styles.hint)).children(`${bot.name} uses no apps yet.`)
+							: h.ul.attrs(sx(styles.logins)).children(h.queries.accounts.value.map((a) => {
+								const request = `share:${a.app}`
+								const refusal = model.outcome?._tag === "Refused" && model.outcome.request === request ? model.outcome.reason : null
+								return h.li.key(a.app).attrs(sx(styles.login)).children(
+									h.div.attrs(sx(styles.accountHead)).children(
+										h.span.attrs(sx(styles.host)).children(a.name),
+										Switch(h, {
+											key: `share-${a.app}`, checked: a.sharedBy !== null, size: "sm",
+											disabled: inFlight !== null,
+											ariaLabel: `Share ${a.name} with the team`,
+											onToggle: (shared) => SecretsPanelMessage.ToggledShare({ app: a.app, shared }),
+										}),
+									),
+									h.span.attrs(sx(styles.meta)).children(accountLine(bot.name, a)),
+									refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
+								)
+							})),
+					),
 					Vault(h, {
 						key: `vault-${bot.id}`,
 						props: {
@@ -198,4 +237,4 @@ export const SecretsPanelNoDeps = Html.component({
 	},
 })
 
-export const SecretsPanel = SecretsPanelNoDeps.pipe(Component.provide(Layer.mergeAll(ListSecrets.layer, ChangeSecret.layer).pipe(Layer.provide(BotsLive))))
+export const SecretsPanel = SecretsPanelNoDeps.pipe(Component.provide(Layer.mergeAll(ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer).pipe(Layer.provide(BotsLive))))

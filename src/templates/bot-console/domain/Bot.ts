@@ -531,6 +531,18 @@ export const BotTeam = /* @__PURE__ */ Schema.Struct({
 })
 export type BotTeam = typeof BotTeam.Type
 
+/** One of a bot's apps: a single account everyone on the bot's team uses, or each person's own sign-in. */
+export const AppAccount = /* @__PURE__ */ Schema.Struct({
+	/** the connection's id */
+	app: Schema.String,
+	name: Schema.String,
+	/** the account a share hands to everyone */
+	account: Schema.String,
+	/** who shared it; null while each person signs in */
+	sharedBy: Schema.NullOr(Schema.String),
+})
+export type AppAccount = typeof AppAccount.Type
+
 /** A message of yours, or a bot's reply, that matches a search: in a bot's conversation or a group. */
 export const WorkHit = /* @__PURE__ */ Schema.Struct({
 	/** the entry's id */

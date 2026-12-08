@@ -6,7 +6,7 @@ import { draftFrom, type GroupSession, sectionOf, mentionedIn, parseSchedule, po
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
-import { addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
+import { accountLine, addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
 import { channelRowsOf, channelsSummary } from "../../src/templates/bot-console/channels.ts"
 import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
 import { alertsState, checkInHint } from "../../src/templates/bot-console/settings.ts"
@@ -253,6 +253,22 @@ describe("bots: sample service", () => {
 			expect(text).toContain("Juno and Sol can't use it until you connect it.")
 			expect(text).toContain("Its sign-in expired. Pip can't use it until you reconnect.")
 			expect(text).toContain("Reconnect")
+		})))
+
+	it("shares an app's account with the bot's team, and hands it back to each person", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const mae = yield* bots.accounts("mae")
+			// team chat is the workspace, not an account
+			expect(mae.map((a) => a.app)).toEqual(["helpdesk", "mail", "store"])
+			const helpdesk = mae.find((a) => a.app === "helpdesk")!
+			expect(accountLine("Mae", helpdesk)).toBe("Everyone on Mae's team uses help.northfield.example. Shared by Tomás Lind.")
+			yield* bots.shareAccount("mae", "helpdesk", false)
+			yield* bots.shareAccount("mae", "mail", true)
+			const after = yield* bots.accounts("mae")
+			expect(accountLine("Mae", after.find((a) => a.app === "helpdesk")!)).toBe("Each person signs in with their own account.")
+			expect(after.find((a) => a.app === "mail")?.sharedBy).toBe("Bea Navarro")
+			expect((yield* Effect.flip(bots.shareAccount("mae", "social", true))).reason).toBe("Mae doesn't use that app anymore.")
 		})))
 
 	it("adds up what the bots cost, apart from requests with no price, and says when a month is partial", () =>
