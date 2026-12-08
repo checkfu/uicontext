@@ -18,7 +18,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { createOf, type DiscountChange, DiscountDraft, draftProblems, emptyDraft, generatedCode, standing } from "../../domain/Discounts.ts"
-import { day, discountLabel, localDay, money } from "../../domain/Shop.ts"
+import { count, day, discountLabel, localDay, money } from "../../domain/Shop.ts"
 import type { Discount } from "../../domain/Store.ts"
 import { ListDiscounts } from "../../queries/ListDiscounts.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
@@ -143,7 +143,7 @@ export const AdminDiscountsScreen = Native.component({
 
 		return h.view.style(s.screen).children(
 			h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("testID", "discounts").children(
-				h.view.key("bar").style(s.bar).children(h.text.style(s.meta).children(AsyncResult.isSuccess(result) ? `${all.length} ${all.length === 1 ? "code" : "codes"}` : ""), create),
+				h.view.key("bar").style(s.bar).children(h.text.style(s.meta).children(AsyncResult.isSuccess(result) ? count(all.length, "code", "codes", locale) : ""), create),
 				...list(),
 			),
 			CreateSheet(h, model, h.props.now),
