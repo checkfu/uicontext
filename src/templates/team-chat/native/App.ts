@@ -22,7 +22,7 @@ import { activityHref, dmsHref, homeHref, TeamChatRoute, youHref } from "../rout
 import { ChatLive } from "../services/Chat.ts"
 import { ActivityScreen, MarkActivityRead } from "./screens/ActivityScreen.ts"
 import { ChangeMembership, ChannelsScreen, CreateChannel } from "./screens/ChannelsScreen.ts"
-import { AskAgent, ChangeMessage, ConversationScreen, conversationTitle, ForwardMessage, JoinConversation, PostMessage, ReactToMessage } from "./screens/ConversationScreen.ts"
+import { AskAgent, ChangeMessage, ChangeChannelMembers, ConversationScreen, conversationTitle, ForwardMessage, JoinConversation, PostMessage, ReactToMessage } from "./screens/ConversationScreen.ts"
 import { ConversationsScreen } from "./screens/ConversationsScreen.ts"
 import { CancelScheduled, ScheduledScreen, SendScheduledNow } from "./screens/ScheduledScreen.ts"
 import { CompleteSaved, SavedScreen, Unsave } from "./screens/SavedScreen.ts"
@@ -198,7 +198,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 		Layer.mergeAll(
 			splitPush(isRecord),
 			GetWorkspace.layer, GetConversation.layer, GetThread.layer, GetMe.layer, GetActivity.layer,
-			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer,
+			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
 		).pipe(Layer.provideMerge(ChatLive)),

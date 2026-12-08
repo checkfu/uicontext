@@ -23,6 +23,7 @@ import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, density, weight } from "../../../../tokens.stylex.ts"
 import { ChannelCanvas } from "../../components/ChannelCanvas.ts"
 import { ChannelList } from "../../components/ChannelList.ts"
+import { ChannelDetailsDialog } from "../../components/ChannelDetailsDialog.ts"
 import { ForwardDialog } from "../../components/ForwardDialog.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { agentsIn, Conversation, conversationLabel, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
@@ -77,6 +78,12 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	RequestedCopyLinkChannel: { message: Schema.String },
 	RequestedForwardChannel: { message: Schema.String },
 	ClickedJoinChannel: {},
+	RequestedMembersHeader: {},
+	PickedNewMembers: { people: Schema.Array(Schema.String) },
+	ClickedAddMembers: {},
+	ClickedLeaveChannel: {},
+	AnsweredDetails: { left: Schema.Boolean, reason: Schema.NullOr(Schema.String) },
+	ClosedDetails: {},
 	JoinedChannel: { reason: Schema.NullOr(Schema.String) },
 	UpdatedForwardTo: { value: Schema.String },
 	UpdatedForwardNote: { value: Schema.String },
@@ -287,6 +294,19 @@ export class RunWorkflow extends Command.Service<RunWorkflow>()("team-chat/RunWo
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (run) => chat.runWorkflow(run)))
 }
 
+/** Adds people to the channel, or takes the reader out of it. */
+export class ChangeChannelMembers extends Command.Service<ChangeChannelMembers>()("team-chat/ChangeChannelMembers", {
+	args: { id: Schema.String, add: Schema.Array(Schema.String) }, success: ConversationPageMessage, invalidates: () => [WorkspaceTag, MessagesTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ id, add }) => {
+		const leaving = add.length === 0
+		return (leaving ? chat.leave(id) : chat.addMembers(id, add)).pipe(Effect.match({
+			onSuccess: () => ConversationPageMessage.AnsweredDetails({ left: leaving, reason: null }),
+			onFailure: ({ reason }) => ConversationPageMessage.AnsweredDetails({ left: leaving, reason }),
+		}))
+	}))
+}
+
 /** The reader joins the public channel they're viewing. */
 export class JoinConversation extends Command.Service<JoinConversation>()("team-chat/JoinConversation", {
 	args: { id: Schema.String }, success: ConversationPageMessage, invalidates: () => [WorkspaceTag, MessagesTag],
@@ -375,6 +395,8 @@ const ConversationPageModel = Schema.Struct({
 	/** "Forward": the message, where it goes, the note, and whether it's on its way */
 	/** "Join": on its way to the server */
 	joining: Schema.Boolean,
+	/** the channel's details dialog: people picked to add, a change on its way, the app's refusal */
+	details: Schema.NullOr(Schema.Struct({ adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
 	forwarding: Schema.NullOr(Schema.Struct({ message: Schema.String, to: Schema.String, note: Schema.String, busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
 })
 type ConversationPageModel = typeof ConversationPageModel.Type
@@ -542,12 +564,12 @@ export const ConversationPageNoDeps = Html.component({
 		tools: { query: GetTools, args: ({ props }) => ({ conversation: props.id }) },
 		scheduled: { query: GetScheduled, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false }),
+	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false, details: null }),
 }).make({
 	init: () => ({
 		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null,
 		typing: [], tab: "messages" as const, draft: null, confirmDelete: null, error: null,
-		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false,
+		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false, details: null,
 	}),
 	subscriptions: ($) => {
 		// each time the newest message changes (on load, hydrated or fetched, and as messages arrive)
@@ -643,6 +665,29 @@ export const ConversationPageNoDeps = Html.component({
 			return $.run(CopyLink.make({ path: messageHref($.props.id, message, inThread ? $.props.thread! : undefined) }))
 		},
 		ClickedJoinChannel: ($) => ($.model.joining ? $.model : $.evolve({ joining: true, error: null }).run(JoinConversation.make({ id: $.props.id }))),
+		RequestedMembersHeader: ($) => {
+			const kind = $.props.conversations.find((c) => c.id === $.props.id)?.kind
+			return kind === "public" || kind === "private" ? $.evolve({ details: { adding: [], busy: false, error: null } }) : $.model
+		},
+		PickedNewMembers: ($, { people }) => $.evolve({ details: (d) => (d === null ? null : { ...d, adding: people, error: null }) }),
+		ClickedAddMembers: ($) => {
+			const d = $.model.details
+			return d === null || d.busy || d.adding.length === 0 ? $.model
+				: $.evolve({ details: { ...d, busy: true, error: null } }).run(ChangeChannelMembers.make({ id: $.props.id, add: d.adding }))
+		},
+		ClickedLeaveChannel: ($) => {
+			const d = $.model.details
+			return d === null || d.busy ? $.model : $.evolve({ details: { ...d, busy: true, error: null } }).run(ChangeChannelMembers.make({ id: $.props.id, add: [] }))
+		},
+		AnsweredDetails: ($, { left, reason }) => {
+			if (reason !== null) return $.evolve({ details: (d) => (d === null ? null : { ...d, busy: false, error: reason }) })
+			if (!left) return $.evolve({ details: (d) => (d === null ? null : { ...d, adding: [], busy: false }), note: "Added." })
+			// a private channel is gone once the reader leaves it; a public one can still be read
+			const closed = $.props.conversations.find((c) => c.id === $.props.id)?.kind === "private"
+			const next = $.evolve({ details: null, note: closed ? null : "You left. You can still read it." })
+			return closed ? next.run(routeTo(TeamChatRoute.Home())) : next
+		},
+		ClosedDetails: ($) => ($.model.details?.busy === true ? $.model : $.evolve({ details: null })),
 		JoinedChannel: ($, { reason }) => $.evolve({ joining: false, error: reason, note: reason === null ? "You joined." : null }),
 		RequestedForwardChannel: ($, { message }) =>
 			$.evolve({ forwarding: { message, to: "", note: "", busy: false, error: null }, note: null }),
@@ -910,6 +955,7 @@ export const ConversationPageNoDeps = Html.component({
 					RequestedMute: ({ muted }) => ConversationPageMessage.RequestedMuteHeader({ muted }),
 					RequestedCopyLink: () => ConversationPageMessage.RequestedShareCanvas(),
 					RequestedSummary: () => ConversationPageMessage.RequestedSummaryHeader(),
+					RequestedMembers: () => ConversationPageMessage.RequestedMembersHeader(),
 				}),
 			})),
 			detail === undefined
@@ -1062,6 +1108,19 @@ export const ConversationPageNoDeps = Html.component({
 						},
 					}),
 				),
+			conversation !== undefined && channelLike && ChannelDetailsDialog(h, {
+				open: model.details !== null,
+				conversation,
+				people,
+				me: props.me.id,
+				adding: model.details?.adding ?? [],
+				busy: model.details?.busy ?? false,
+				error: model.details?.error ?? null,
+				onPick: (people) => ConversationPageMessage.PickedNewMembers({ people }),
+				onAdd: ConversationPageMessage.ClickedAddMembers(),
+				onLeave: ConversationPageMessage.ClickedLeaveChannel(),
+				onClose: ConversationPageMessage.ClosedDetails(),
+			}),
 			ForwardDialog(h, {
 				open: model.forwarding !== null,
 				conversations: props.conversations,
@@ -1127,7 +1186,7 @@ const SparkIcon = <M>(h: Html.H<M>) => Svg(h, "M12 3v4M12 17v4M3 12h4M17 12h4M6 
 
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer,
+		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer,
 		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SaveDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer, AwaitAnswer.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive)),

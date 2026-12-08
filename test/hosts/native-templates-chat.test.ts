@@ -143,6 +143,21 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("shows a channel's members, adds someone, and leaves it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: /^channel office-lisbon/u }), "press", tap)
+				yield* play.fire(Locator.testId("channel-details"), "press", tap)
+				yield* play.expect(Locator.text("Maya Chen (you)")).toExist()
+				yield* play.fire(role("checkbox", { name: /Rosa/u }), "press", tap)
+				yield* play.fire(Locator.testId("add-members"), "press", tap)
+				yield* play.expect(Locator.text("12 members")).toExist()
+				yield* play.fire(Locator.testId("leave-channel"), "press", tap)
+				yield* play.expect(Locator.testId("join-channel")).toExist()
+			}),
+		))
+
 	it("catches up from Home: unreads, saved, scheduled and search", () =>
 		run(
 			Effect.gen(function* () {

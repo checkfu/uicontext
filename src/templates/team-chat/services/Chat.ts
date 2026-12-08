@@ -72,6 +72,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly join: (conversation: string) => Effect.Effect<void, ChatRefused>
 	/** the reader leaves a channel: it leaves their sidebar; #general can't be left */
 	readonly leave: (conversation: string) => Effect.Effect<void, ChatRefused>
+	/** people added to a channel the reader is in */
+	readonly addMembers: (conversation: string, people: ReadonlyArray<string>) => Effect.Effect<void, ChatRefused>
 	/** a new channel with the reader in it; its id comes back */
 	readonly createChannel: (channel: { readonly name: string; readonly private: boolean; readonly topic: string }) => Effect.Effect<string, ChatRefused>
 	readonly joinCall: (conversation: string, at: string) => Effect.Effect<void>
@@ -762,6 +764,18 @@ const make = (initial: State, persist: boolean) => {
 					// a private channel the reader left is gone from their view
 					.filter((x) => !(x.id === id && x.kind === "private")),
 				sections: s.sections.map((sec) => ({ ...sec, rows: sec.rows.filter((r) => r !== id) })),
+			}))
+		})),
+		addMembers: (id, people) => roundTrip(Effect.gen(function* () {
+			const c = state.conversations.find((x) => x.id === id)
+			if (c === undefined || (c.kind !== "public" && c.kind !== "private")) return yield* new ChatRefused({ reason: "Only channels take new members." })
+			if (id === "general") return yield* new ChatRefused({ reason: "Everyone is in #general." })
+			if (!c.members.includes(me.id)) return yield* new ChatRefused({ reason: `Join #${c.name} to add people.` })
+			const added = people.filter((p) => !c.members.includes(p) && state.people.some((x) => x.id === p && x.kind === "person"))
+			if (added.length === 0) return
+			yield* update((s) => ({
+				...s,
+				conversations: s.conversations.map((x) => (x.id === id ? { ...x, members: [...x.members, ...added], memberCount: x.memberCount + added.length } : x)),
 			}))
 		})),
 		createChannel: ({ name, private: closed, topic }) => roundTrip(Effect.gen(function* () {

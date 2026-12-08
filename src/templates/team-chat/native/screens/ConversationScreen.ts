@@ -1,4 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Duration, Effect, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -8,6 +9,7 @@ import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
+import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -48,6 +50,12 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	ClosedForward: {},
 	Forwarded: {},
 	PressedJoin: {},
+	PressedDetails: {},
+	ClosedDetails: {},
+	PickedNewMembers: { people: Schema.Array(Schema.String) },
+	PressedAddMembers: {},
+	PressedLeave: {},
+	AnsweredDetails: { left: Schema.Boolean, reason: Schema.NullOr(Schema.String) },
 	Joined: { reason: Schema.NullOr(Schema.String) },
 	FailedForward: { reason: Schema.String },
 	MarkedUnread: { id: Schema.String },
@@ -71,6 +79,21 @@ export class PostMessage extends Command.Service<PostMessage>()("team-chat/nativ
 			onSuccess: () => ConversationScreenMessage.Posted({ id: post.id }),
 			onFailure: ({ reason }) => ConversationScreenMessage.FailedPost({ id: post.id, reason }),
 		}))))
+}
+
+/** Adds people to the channel, or takes the reader out of it. */
+export class ChangeChannelMembers extends Command.Service<ChangeChannelMembers>()("team-chat/native/ChangeChannelMembers", {
+	args: { id: Schema.String, add: Schema.Array(Schema.String) },
+	success: ConversationScreenMessage,
+	invalidates: () => [MessagesTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ id, add }) => {
+		const leaving = add.length === 0
+		return (leaving ? chat.leave(id) : chat.addMembers(id, add)).pipe(Effect.match({
+			onSuccess: () => ConversationScreenMessage.AnsweredDetails({ left: leaving, reason: null }),
+			onFailure: ({ reason }) => ConversationScreenMessage.AnsweredDetails({ left: leaving, reason }),
+		}))
+	}))
 }
 
 /** The reader joins the public channel they're reading. */
@@ -153,6 +176,12 @@ const Post = Schema.Struct({ message: ChannelMessage, parent: Schema.NullOr(Sche
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	sheet: { gap: t.space.lg },
+	detailsRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
+	detailsTopic: { ...t.type.meta, color: t.color.muted, flex: 1 },
+	detailsCount: { ...t.type.meta, color: t.color.muted },
+	detailsHeading: { ...t.type.label },
+	member: { ...t.type.body, paddingVertical: t.space.xs },
+	pressed: { opacity: 0.6 },
 	joinBar: { gap: t.space.sm, alignItems: "center", padding: t.space.lg, borderTopWidth: 1, borderColor: t.color.line },
 	joinText: { ...t.type.meta, color: t.color.muted, textAlign: "center" },
 	error: { ...t.type.meta, color: t.color.danger },
@@ -174,7 +203,8 @@ export const ConversationScreen = Native.component({
 		focus: Schema.optional(Schema.String),
 		now: Schema.String,
 	}),
-	model: Schema.Struct({ posts: Schema.Array(Post), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String), forwarding: Schema.NullOr(Forwarding), joining: Schema.Boolean, joinError: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ posts: Schema.Array(Post), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String), forwarding: Schema.NullOr(Forwarding), joining: Schema.Boolean, joinError: Schema.NullOr(Schema.String),
+		details: Schema.NullOr(Schema.Struct({ adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })) }),
 	message: ConversationScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: {
@@ -184,7 +214,7 @@ export const ConversationScreen = Native.component({
 		me: { query: GetMe, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ posts: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null }),
+	init: () => ({ posts: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null }),
 	update: {
 		Sent: ($, { text, broadcast }) => {
 			const body = text.trim()
@@ -243,6 +273,25 @@ export const ConversationScreen = Native.component({
 		},
 		ClosedForward: ($) => ($.model.forwarding?.busy === true ? $.model : $.evolve({ forwarding: null })),
 		Forwarded: ($) => $.evolve({ forwarding: null }),
+		PressedDetails: ($) => $.evolve({ details: { adding: [], busy: false, error: null } }),
+		ClosedDetails: ($) => ($.model.details?.busy === true ? $.model : $.evolve({ details: null })),
+		PickedNewMembers: ($, { people }) => $.evolve({ details: (d) => (d === null ? null : { ...d, adding: people, error: null }) }),
+		PressedAddMembers: ($) => {
+			const d = $.model.details
+			return d === null || d.busy || d.adding.length === 0 ? $.model
+				: $.evolve({ details: { ...d, busy: true, error: null } }).run(ChangeChannelMembers.make({ id: $.props.id, add: d.adding }))
+		},
+		PressedLeave: ($) => {
+			const d = $.model.details
+			return d === null || d.busy ? $.model : $.evolve({ details: { ...d, busy: true, error: null } }).run(ChangeChannelMembers.make({ id: $.props.id, add: [] }))
+		},
+		AnsweredDetails: ($, { left, reason }) => {
+			if (reason !== null) return $.evolve({ details: (d) => (d === null ? null : { ...d, busy: false, error: reason }) })
+			if (!left) return $.evolve({ details: (d) => (d === null ? null : { ...d, adding: [], busy: false }) })
+			// a private channel is gone once the reader leaves it: back to the list
+			const kind = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.conversation.kind : "public"
+			return kind === "private" ? $.evolve({ details: null }).run(Router.replace(TeamChatRoute, TeamChatRoute.Home()).pipe(Command.asNoop)) : $.evolve({ details: null })
+		},
 		PressedJoin: ($) => ($.model.joining ? $.model : $.evolve({ joining: true, joinError: null }).run(JoinConversation.make({ id: $.props.id }))),
 		Joined: ($, { reason }) => $.evolve({ joining: false, joinError: reason }),
 		FailedForward: ($, { reason }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, busy: false, error: reason }) }),
@@ -347,6 +396,39 @@ export const ConversationScreen = Native.component({
 				Button(h, { label: "Forward", tone: "primary", busy: f?.busy === true, disabled: f === null || f.to === "", onPress: ConversationScreenMessage.PressedSendForward() }),
 			),
 		})
+		const d = model.details
+		const detailsSheet = (c: Conversation) => {
+			const everyone = c.id === "general"
+			const members = c.members.flatMap((id) => people.filter((p) => p.id === id))
+			const others = people.filter((p) => p.kind === "person" && !c.members.includes(p.id))
+			const unlisted = Math.max(0, c.memberCount - members.length)
+			return Sheet(h, {
+				key: "details",
+				open: d !== null,
+				title: conversationTitle(c),
+				onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedDetails()),
+				children: [h.view.style(s.sheet).children(
+					h.text.style(s.detailsTopic).children(c.topic ?? "No topic yet."),
+					h.text.style(s.detailsHeading).prop("role", "heading").children(`${c.memberCount} members`),
+					h.view.children(
+						...members.map((p) => h.text.key(p.id).style(s.member).children(p.id === me?.id ? `${p.name} (you)` : p.title === undefined ? p.name : `${p.name} · ${p.title}`)),
+						unlisted > 0 && h.text.key("more").style(s.detailsCount).children(`and ${unlisted} more`),
+					),
+					!everyone && others.length > 0 && CheckboxGroup(h, {
+						legend: "Add people",
+						options: others.map((p) => ({ value: p.id, label: p.name, ...(p.title === undefined ? {} : { description: p.title }) })),
+						value: d?.adding ?? [],
+						onChange: (value) => ConversationScreenMessage.PickedNewMembers({ people: value }),
+						testID: "add-people",
+					}),
+					d?.error != null && h.text.style(s.error).prop("role", "alert").children(d.error),
+				)],
+				footer: h.view.style(s.actions).children(
+					!everyone && Button(h, { label: `Leave ${conversationTitle(c)}`, tone: "danger", emphasis: "ghost", disabled: d?.busy === true, onPress: ConversationScreenMessage.PressedLeave(), testID: "leave-channel" }),
+					!everyone && Button(h, { label: (d?.adding.length ?? 0) > 1 ? `Add ${d?.adding.length} people` : "Add", tone: "primary", busy: d?.busy === true, disabled: (d?.adding.length ?? 0) === 0, onPress: ConversationScreenMessage.PressedAddMembers(), testID: "add-members" }),
+				),
+			})
+		}
 		return h.view.style(s.screen).prop("testID", thread === null ? `conversation-${h.props.id}` : `thread-${thread}`).children(
 			forwardSheet,
 			Loaded(h, h.queries.detail, {
@@ -368,11 +450,21 @@ export const ConversationScreen = Native.component({
 							),
 						)
 					}
+					const channelLike = detail.conversation.kind === "public" || detail.conversation.kind === "private"
+					const detailsRow = () =>
+							Pressable(h, { onPress: ConversationScreenMessage.PressedDetails(), props: { pressedStyle: s.pressed } })
+								.prop("role", "button").prop("testID", "channel-details").prop("aria-label", `${name} details, ${detail.conversation.memberCount} members`)
+								.style(s.detailsRow)
+								.children(
+									h.text.style(s.detailsTopic).prop("numberOfLines", 1).children(detail.conversation.topic ?? name),
+									h.text.style(s.detailsCount).children(`${detail.conversation.memberCount} members ›`),
+								)
 					if (thread === null) {
 						const field = isDm(detail.conversation) || detail.conversation.kind === "app" ? `Message ${detail.conversation.name}` : `Message ${name}`
-						return readOnly
+						const body = readOnly
 							? timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers)
 							: ChatScreen(h, { thread: timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers), composer: composer(field) })
+						return channelLike ? h.view.style(s.screen).children(detailsRow(), body, detailsSheet(detail.conversation)) : body
 					}
 					return Loaded(h, h.queries.thread, {
 						label: "Loading replies",

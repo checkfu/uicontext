@@ -85,6 +85,21 @@ describe("team chat template", () => {
 		await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #launch-q4"]')
 	})
 
+	it("shows a channel's members, adds someone, and leaves it", async () => {
+		const root = start({ route: TeamChatRoute.Conversation({ params: { id: "office-lisbon" }, search: {} }) })
+		await userEvent.click(await find<HTMLButtonElement>(root, 'button[aria-label="11 members"]'))
+		const dialog = await found(() => document.querySelector<HTMLElement>('[role="dialog"]:has(#channel-members), dialog:has(#channel-members)') ?? undefined, "the details open")
+		expect(text(dialog)).toContain("Maya Chen (you)")
+		await userEvent.click(await find<HTMLInputElement>(dialog, 'input[placeholder="Search by name"]'))
+		await userEvent.keyboard("Rosa")
+		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent?.includes("Rosa")), "Rosa is offered"))
+		await userEvent.click(await found(() => [...dialog.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Add"), "Add"))
+		await until(() => text(dialog).includes("12 members"), "the count goes up")
+		await userEvent.click(await found(() => [...dialog.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Leave #office-lisbon"), "Leave"))
+		await until(() => root.querySelector('a[href="/c/office-lisbon"]') === null, "it leaves the sidebar")
+		await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Join #office-lisbon"), "it can be joined again")
+	})
+
 	it("forwards a message to another channel with a note", async () => {
 		const root = start({ route: TeamChatRoute.Conversation({ params: { id: "design-crit" }, search: { m: "design-crit-2" } }) })
 		const linked = await found(() => root.querySelector<HTMLElement>('li[aria-current="true"]') ?? undefined, "the message loads")

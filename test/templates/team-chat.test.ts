@@ -119,6 +119,10 @@ describe("team chat: the sample workspace", () => {
 			expect(yield* inSidebar(id)).toBe(true)
 			expect(yield* Effect.flip(chat.createChannel({ name: "#launch-q4", private: false, topic: "" }))).toMatchObject({ reason: "#launch-q4 already exists." })
 			expect(channelNameOf("  #Big News_2027!! ")).toBe("big-news-2027")
+			yield* chat.addMembers("eng-platform", ["rosa", "ben", "nobody"])
+			expect((yield* chat.workspace).conversations.find((c) => c.id === "eng-platform")).toMatchObject({ memberCount: 24 })
+			expect(yield* Effect.flip(chat.addMembers("general", ["rosa"]))).toMatchObject({ reason: "Everyone is in #general." })
+			expect(yield* Effect.flip(chat.addMembers("book-club", ["rosa"]))).toMatchObject({ reason: "Join #book-club to add people." })
 		})))
 
 	it("refuses a post where only admins write", () =>
