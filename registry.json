@@ -76767,6 +76767,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Board.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Board.core.ts"
+        },
+        {
+          "path": "src/Calendar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Calendar.core.ts"
+        },
+        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -76942,6 +76952,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/board.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/board.ts"
+        },
+        {
+          "path": "src/locale/en/calendar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/calendar.ts"
+        },
+        {
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
@@ -77062,9 +77082,19 @@
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
         },
         {
+          "path": "src/native/Board.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Board.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Calendar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Calendar.ts"
         },
         {
           "path": "src/native/Checkbox.ts",

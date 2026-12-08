@@ -6,6 +6,9 @@ import { Property, Value, View } from "../../../../domain/Record.ts"
 import { filterItems } from "../../../../domain/RecordQuery.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
+import { Board } from "../../../../native/Board.ts"
+import { Calendar } from "../../../../native/Calendar.ts"
+import { sampleNow } from "../../../shared/clock.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { FieldEditor } from "../../../../native/FieldEditor.ts"
 import { FormView } from "../../../../native/FormView.ts"
@@ -31,6 +34,7 @@ import { CreateRecord, DeleteField, DeleteView, EditRecord, RemoveRecords, respo
 // A form view asks for a new record, one question at a time down the screen.
 
 const TableMessage = UiSchema.TaggedEnum({
+	PickedMonth: { month: Schema.String },
 	PressedRetry: {},
 	PickedView: { view: Schema.String },
 	ChangedView: { view: View },
@@ -57,6 +61,12 @@ const TableMessage = UiSchema.TaggedEnum({
 })
 
 const actions = [{ id: "delete", label: "Delete", tone: "danger", consequential: true }] as const
+
+// what a board's card shows, as in the browser
+const cards = {
+	Companies: [{ key: "arr" }, { key: "health" }, { key: "industry" }, { key: "owner", iconOnly: true }],
+	Contacts: [{ key: "company" }, { key: "role" }, { key: "owner", iconOnly: true }],
+} as const
 
 const TableProps = Schema.Struct({
 	table: TableName,
@@ -88,6 +98,8 @@ export const TableScreen = Native.component({
 		/** the field being edited: its key, "" for a new one; null while the editor is closed */
 		editingField: Schema.NullOr(Schema.String),
 		fieldOutcome: Schema.NullOr(Outcome),
+		/** the month a calendar view shows; the app's month until one is picked */
+		month: Schema.NullOr(Schema.String),
 	}),
 	message: TableMessage,
 	reads: { theme: themeSource },
@@ -99,9 +111,10 @@ export const TableScreen = Native.component({
 		otherFields: { query: ListFields, args: ({ props }) => ({ table: props.table === "Companies" ? "Contacts" as const : "Companies" as const }) },
 	},
 }).make({
-	init: () => ({ outcomes: [], query: "", deleting: [], formOutcome: null, draft: null, editingField: null, fieldOutcome: null }),
+	init: () => ({ outcomes: [], query: "", deleting: [], formOutcome: null, draft: null, editingField: null, fieldOutcome: null, month: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadTables.make()),
+		PickedMonth: ($, { month }) => $.evolve({ month }),
 		PickedView: ($, { view }) => {
 			const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id
 			return $.run(Router.replace(TablesRoute, viewRoute($.props.table, view, first)).pipe(Command.asNoop))
@@ -186,9 +199,26 @@ export const TableScreen = Native.component({
 				props: { label: `New ${one}`, records: all, fields, ...(view === undefined ? {} : { view }), outcome: model.formOutcome },
 				onEmit: only({ RequestedSubmit: ({ request, values }) => TableMessage.RequestedSubmit({ request, values }) }),
 			}))
+		// a board and a calendar draw as they do in the browser, each with its own touch moves
+		const opened = ({ item }: { readonly item: string }) => TableMessage.PressedRecord({ id: item })
+		const edited = ({ request, item, key, value }: { readonly request: string; readonly item: string; readonly key: string; readonly value: typeof Value.Type }) => TableMessage.RequestedEdit({ request, item, key, value })
+		const laidOut =
+			view?.layout === "board"
+				? h.view.key(`board:${saved?.id ?? ""}`).style(s.list).children(Board(h, {
+					props: { label: table, records, fields, view, outcomes: model.outcomes, card: cards[table] },
+					onEmit: only({ RequestedOpen: opened, RequestedEdit: edited }),
+				}))
+				: view?.layout === "calendar"
+				? h.view.key(`calendar:${saved?.id ?? ""}`).style(s.list).children(h.scroll.style(s.list).children(Calendar(h, {
+					props: { label: table, records, fields, view, month: model.month ?? sampleNow.slice(0, 7), today: sampleNow.slice(0, 10), outcomes: model.outcomes },
+					onEmit: only({ RequestedOpen: opened, RequestedEdit: edited, RequestedMonth: ({ month }) => TableMessage.PickedMonth({ month }) }),
+				})))
+				: null
 		const list = () =>
 			asking && !failed && !loading
 				? form()
+				: !failed && !loading && laidOut !== null
+				? laidOut
 				: failed
 				? QueryView(h, loaded, { label: `Loading ${table.toLowerCase()}`, fill: true, retry: TableMessage.PressedRetry(), ready: () => null })
 				: h.view.key(`list:${saved?.id ?? ""}`).style(s.list).children(RecordList(h, {
@@ -233,7 +263,7 @@ export const TableScreen = Native.component({
 					view,
 					views,
 					active: saved?.id ?? null,
-					// a phone draws every layout as a list, or a form: the layout stays the view's
+					// a phone draws a table as a list: the layout stays the view's
 					layouts: [view.layout],
 					can: ["editFields"],
 					count: loading ? undefined : { shown: filterItems(records, view.filter, fields).length, total: all.length, noun: { one, other: many } },
