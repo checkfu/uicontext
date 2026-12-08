@@ -473,6 +473,9 @@ const styles = stylex.create({
 		// as wide as the type it shows, not its longest option
 		fieldSizing: "content",
 		maxInlineSize: { default: null, [phone]: 112 },
+		// on a phone it gives up the last pixels when the fonts run wide, so the row never scrolls
+		flexShrink: { default: 0, [phone]: 1 },
+		minInlineSize: { default: null, [phone]: 72 },
 		height: 28,
 		paddingInline: space.sm,
 		borderWidth: 0,
