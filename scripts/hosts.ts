@@ -379,6 +379,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			native: {
 				digest: "agents answer by digest in the browser; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				mac: "a phone has no hardware keyboard, so no keycaps",
+				listed: "it hides keycaps until a card has focus; a phone has no keycaps",
 			},
 		},
 	},
@@ -468,6 +469,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				shortcuts: "a phone has no hardware keyboard",
 				undoToast: "a phone undoes by editing again; no undo yet",
 				showLocks: "a locked field says why to a screen reader; no lock mark yet",
+				undoKeys: "it turns off the page's Ctrl+Z; a phone has no hardware keyboard",
 			},
 		},
 	},
@@ -488,6 +490,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				shortcuts: "a phone has no hardware keyboard",
 				reorderable: "rows move by drag in the browser; a phone reorders on its own screen for now",
+				noun: "it names the rows in the selection bar's field buttons, which only the browser has",
 			},
 		},
 	},

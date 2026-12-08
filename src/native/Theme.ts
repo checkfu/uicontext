@@ -244,12 +244,11 @@ export const ThemeProvider = <M, R = never>(h: Native.H<M>, options: {
 		view: options.view,
 	}) as View.Content<M, R>
 
+// one object, so a render that changes nothing else leaves the ripple alone
+const ripple = { color: "rgba(128,128,128,0.24)" }
 /**
  * How a pressable piece answers a press: its pressed style, and the ripple Android draws. The kit
  * draws the ripple only on Android, so it goes on every platform:
  * `Pressable(h, { onPress, props: { ...pressFeedback(s.pressed), hitSlop: 8 } })`.
  */
-export const pressFeedback = (pressedStyle?: Native.ViewStyle) => ({
-	pressedStyle,
-	android_ripple: { color: "rgba(128,128,128,0.24)" },
-})
+export const pressFeedback = (pressedStyle?: Native.ViewStyle) => ({ pressedStyle, android_ripple: ripple })
