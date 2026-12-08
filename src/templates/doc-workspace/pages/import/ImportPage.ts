@@ -17,7 +17,6 @@ import { Docs, DocsLive } from "../../services/Docs.ts"
 export const ImportPageMessage = UiSchema.TaggedEnum({
 	PickedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
 	Imported: { page: Schema.String },
-	FailedImport: {},
 })
 
 export class ImportFile extends Command.Service<ImportFile>()("doc-workspace/ImportFile", {
@@ -32,25 +31,20 @@ export class ImportFile extends Command.Service<ImportFile>()("doc-workspace/Imp
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 640, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	intro: { margin: 0, marginBottom: space.lg, color: color.muted, fontSize: font.sm },
-	failed: { margin: 0, marginTop: space.md, color: color.danger, fontSize: font.sm },
 })
 
 export const ImportPageNoDeps = Html.component({
 	name: "DocImport",
-	model: Schema.Struct({ busy: Schema.Boolean, failed: Schema.Boolean }),
+	model: Schema.Struct({ busy: Schema.Boolean }),
 	message: ImportPageMessage,
 }).make({
-	init: () => ({ busy: false, failed: false }),
+	init: () => ({ busy: false }),
 	update: {
 		PickedFiles: ($, { files }) => {
 			const file = files[0]
-			return file === undefined ? $.model : $.evolve({ busy: true, failed: false }).run(ImportFile.make({ file }).pipe(Command.match({
-				onSuccess: (page) => ImportPageMessage.Imported({ page }),
-				onFailure: () => ImportPageMessage.FailedImport(),
-			})))
+			return file === undefined ? $.model : $.evolve({ busy: true }).run(ImportFile.make({ file }).pipe(Command.map((page) => ImportPageMessage.Imported({ page }))))
 		},
 		Imported: ($, { page }) => $.evolve({ busy: false }).run(Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Page({ params: { id: page } })).pipe(Command.asNoop)),
-		FailedImport: ($) => $.evolve({ busy: false, failed: true }),
 	},
 	view: (h, model) => h.div.attrs(sx(frame.page)).children(
 		PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Fieldnotes", href: homeHref() }, { label: "Import" }] }),
@@ -68,7 +62,6 @@ export const ImportPageNoDeps = Html.component({
 				},
 				onEmit: only({ RequestedPick: ({ files }) => ImportPageMessage.PickedFiles({ files }) }),
 			}),
-			model.failed && h.p.attrs({ role: "alert", ...sx(styles.failed) }).children("Couldn’t import that file. Try again."),
 		)),
 	),
 })
