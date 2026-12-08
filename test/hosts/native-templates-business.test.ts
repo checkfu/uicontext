@@ -242,7 +242,7 @@ describe("crm on native", () => {
 			{ routes: CrmRoute },
 		))
 
-	it("moves a deal on the pipeline board and opens it, adds a task, and says Import is on the web", () =>
+	it("moves a deal on the pipeline board, opens it, puts it back with Undo, adds a task, and says Import is on the web", () =>
 		run(
 			Effect.gen(function* () {
 				const { mine } = book
@@ -254,6 +254,12 @@ describe("crm on native", () => {
 				yield* play.expect(Locator.text(`Moved to ${stageLabel(next)}`)).toExist()
 				yield* play.fire(Locator.testId(`card-${mine.id}`), "press", press)
 				yield* play.expect(role("button", { name: `Stage: ${stageLabel(next)}` })).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				// the toast's Undo puts it back where it was
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.expect(role("button", { name: "Undo" })).toBeAbsent()
+				yield* play.fire(Locator.testId(`card-${mine.id}`), "press", press)
+				yield* play.expect(role("button", { name: `Stage: ${stageLabel(mine.stage)}` })).toExist()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 
 				yield* play.fire(role("tab", { name: /^Tasks/u }), "press", press)

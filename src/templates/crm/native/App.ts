@@ -8,12 +8,12 @@ import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, pageWidth, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
-import { Toaster } from "../../../native/Toast.ts"
+import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
-import { me } from "../domain/Crm.ts"
+import { me, Stage } from "../domain/Crm.ts"
 import { GetCompany } from "../queries/GetCompany.ts"
 import { GetDeal } from "../queries/GetDeal.ts"
 import { GetPerson } from "../queries/GetPerson.ts"
@@ -33,7 +33,7 @@ import { CompanyScreen, DealScreen, PersonScreen } from "./screens/Record.ts"
 import { Records } from "./screens/Records.ts"
 import { ReportsScreen } from "./screens/Reports.ts"
 import { TasksScreen } from "./screens/Tasks.ts"
-import { CreateDeal, EditRecord, LogTouch, SetTaskDone } from "../writes.ts"
+import { CreateDeal, EditRecord, LogTouch, SetTaskDone, undoFailure, undoOf, UndoMove } from "../writes.ts"
 
 // The CRM on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // The pipeline, deals, companies, people and tasks are the tab bar; the drawer adds the inbox,
@@ -52,6 +52,9 @@ const CrmMessage = UiSchema.TaggedEnum({
 	CreatedDeal: { id: Schema.String },
 	/** the toast's Open, on a new deal */
 	PressedOpenDeal: { id: Schema.String },
+	/** a move's Undo: put the deal back in the stage it left */
+	PressedUndo: { deal: Schema.String, stage: Stage },
+	FailedUndo: { reason: Schema.String },
 })
 
 /** The routes that open in the detail pane on a split screen. */
@@ -157,6 +160,9 @@ const CrmShell = Native.component({
 		ClosedNewDeal: ($) => $.evolve({ creating: null }),
 		CreatedDeal: ($) => $.evolve({ creating: null }),
 		PressedOpenDeal: ($, { id }) => $.run(push(CrmRoute.Deal({ params: { id } }))),
+		PressedUndo: ($, { deal, stage }) =>
+			$.run(UndoMove.make({ deal, stage }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: (e) => CrmMessage.FailedUndo({ reason: undoFailure(e) }) }))),
+		FailedUndo: ($, { reason }) => $.send(ToastProvider, showToast({ id: "undo-failed", title: "Couldn't undo the move", description: reason, variant: "danger" })),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(CrmRoute, model.stack, (navigation) => CrmMessage.Navigated({ navigation })),
@@ -193,7 +199,11 @@ const CrmShell = Native.component({
 			{ label: "Deal views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(CrmRoute.DealsView({ params: { view: v.id } })), icon: "grid" })) },
 		]
 		return Toaster(h, {
-			action: (toast) => (toast.id.startsWith("created:") ? { label: "Open", message: CrmMessage.PressedOpenDeal({ id: toast.id.slice("created:".length) }) } : undefined),
+			action: (toast) => {
+				if (toast.id.startsWith("created:")) return { label: "Open", message: CrmMessage.PressedOpenDeal({ id: toast.id.slice("created:".length) }) }
+				const undo = undoOf(toast.id)
+				return undo === undefined ? undefined : { label: "Undo", message: CrmMessage.PressedUndo(undo) }
+			},
 			children: [
 				AppFrame(h, {
 					app: { name: "Ridgeline", mark: "R", href: link(CrmRoute.Pipeline()) },
@@ -234,7 +244,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListDeals.layer, ListCompanies.layer, ListPeople.layer, ListViews.layer, ListEmails.layer, ListTasks.layer,
 	GetDeal.layer, GetCompany.layer, GetPerson.layer,
-	EditRecord.layer, CreateDeal.layer, CreateTask.layer, SetTaskDone.layer, LogTouch.layer,
+	EditRecord.layer, CreateDeal.layer, CreateTask.layer, SetTaskDone.layer, LogTouch.layer, UndoMove.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

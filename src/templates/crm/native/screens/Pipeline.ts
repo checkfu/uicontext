@@ -13,23 +13,23 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { due, localDate, moneyShort } from "../../components/format.ts"
-import { type Deal, dealFields, dealItem, isOpen, me, stageLabel, weighted } from "../../domain/Crm.ts"
+import { type Deal, dealFields, dealItem, isOpen, me, Stage, stageLabel, weighted } from "../../domain/Crm.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { CrmRoute, dealHref } from "../../routes.ts"
 import { ReloadCrm } from "../../queries/ReloadCrm.ts"
-import { EditRecord } from "../../writes.ts"
+import { EditRecord, movedToast } from "../../writes.ts"
 
 // The pipeline on a phone: open deals in columns by stage, side by side, with what the pipeline is
 // worth above them. Hold a card to carry it to another stage, or use Move to… in its actions; the
 // card lands at once, and a refusal (Won needs an amount) sends it back with the reason. A tap opens
-// the deal over the board. Mine or everyone's, as on the web.
+// the deal over the board. Its toast offers Undo. Mine or everyone's, as on the web.
 
 const PipelineMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedOwner: { owner: Schema.String },
 	RequestedEdit: Edit.fields,
-	SucceededMove: { request: Schema.String, name: Schema.String, to: Schema.String },
+	SucceededMove: { request: Schema.String, deal: Schema.String, name: Schema.String, from: Stage, to: Schema.String },
 	FailedMove: { request: Schema.String, reason: Schema.String },
 	RequestedOpen: { item: Schema.String },
 })
@@ -77,14 +77,16 @@ export const PipelineScreen = Native.component({
 			const deal = AsyncResult.getOrElse($.queries.deals, () => []).find((d) => d.id === item)
 			if (deal === undefined) return $.model
 			return $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(EditRecord.make({ kind: "deal", id: item, key, value }).pipe(Command.match({
-				onSuccess: () => PipelineMessage.SucceededMove({ request, name: deal.name, to: key === "stage" && typeof value === "string" ? value : "" }),
+				onSuccess: () => PipelineMessage.SucceededMove({ request, deal: deal.id, name: deal.name, from: deal.stage, to: key === "stage" && typeof value === "string" ? value : "" }),
 				onFailure: (e) => PipelineMessage.FailedMove({ request, reason: e._tag === "CrmRefused" ? e.reason : "This deal no longer exists." }),
 			})))
 		},
-		SucceededMove: ($, { request, name, to }) => {
+		SucceededMove: ($, { request, deal, name, from, to }) => {
 			const settled = $.evolve({ outcomes: (o) => settle(o, request, accepted(request)) })
-			if (to === "") return settled
-			return settled.send(ToastProvider, showToast({ id: `moved:${request}`, title: to === "won" ? `Won ${name}` : `Moved to ${stageLabel(to)}`, variant: to === "won" ? "success" : "neutral" }))
+			if (to === "" || to === from) return settled
+			// the toast's Undo puts it back: its id carries the deal and the stage it left
+			const won = to === "won"
+			return settled.send(ToastProvider, showToast({ id: movedToast(deal, from), title: won ? `Won ${name}` : `Moved to ${stageLabel(to)}`, ...(won ? {} : { description: name }), variant: won ? "success" : "neutral" }))
 		},
 		FailedMove: ($, { request, reason }) => $.evolve({ outcomes: (o) => settle(o, request, refused(request, reason)) }),
 		RequestedOpen: ($, { item }) => $.run(Router.push(CrmRoute, CrmRoute.Deal({ params: { id: item } })).pipe(Command.asNoop)),

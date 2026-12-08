@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
 import { Value } from "../../domain/Record.ts"
-import { CrmNotFound, CrmRefused, CrmTag, Deal, NewDeal, NewTouch, RecordKind, Touch } from "./domain/Crm.ts"
+import { CrmNotFound, CrmRefused, CrmTag, Deal, NewDeal, NewTouch, RecordKind, Stage, Touch } from "./domain/Crm.ts"
 import { Crm } from "./services/Crm.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -46,3 +46,24 @@ export class LogTouch extends Command.Service<LogTouch>()("crm/LogTouch", {
 }) {
 	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ touch }) => crm.log(touch)))
 }
+
+/** Puts a deal back in the stage it left, for a move's Undo. */
+export class UndoMove extends Command.Service<UndoMove>()("crm/UndoMove", {
+	args: { deal: Schema.String, stage: Stage },
+	error: Schema.Union([CrmRefused, CrmNotFound]),
+	invalidates: () => [CrmTag],
+}) {
+	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ deal, stage }) => crm.update({ kind: "deal", id: deal, key: "stage", value: stage })))
+}
+
+/** A move's toast id: it carries the deal and the stage it left, so the toast's Undo can put it back. */
+export const movedToast = (deal: string, from: Stage) => `moved:${deal}:${from}`
+
+/** What a toast's Undo puts back, from its id; undefined for any other toast. */
+export const undoOf = (id: string): { readonly deal: string; readonly stage: Stage } | undefined => {
+	const [kind, deal, stage] = id.split(":")
+	return kind === "moved" && deal !== undefined && Schema.is(Stage)(stage) ? { deal, stage } : undefined
+}
+
+/** Why an Undo didn't take. */
+export const undoFailure = (error: CrmRefused | CrmNotFound) => (error._tag === "CrmRefused" ? error.reason : "This deal no longer exists.")

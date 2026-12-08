@@ -1,15 +1,15 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
-import { Toaster } from "../../Toast.ts"
+import { showToast, Toaster, ToastProvider } from "../../Toast.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
-import { CrmTag, me, Stage } from "./domain/Crm.ts"
+import { me, Stage } from "./domain/Crm.ts"
 import { localDate } from "./components/format.ts"
 import { CompaniesPage } from "./pages/companies/CompaniesPage.ts"
 import { CompanyPage } from "./pages/companies/CompanyPage.ts"
@@ -29,7 +29,8 @@ import { ListPeople } from "./queries/ListPeople.ts"
 import { ListTasks } from "./queries/ListTasks.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { CrmRoute, dealsViewRoute, SIDEBAR } from "./routes.ts"
-import { Crm, CrmFixture, CrmLive } from "./services/Crm.ts"
+import { undoFailure, undoOf, UndoMove } from "./writes.ts"
+import { CrmFixture, CrmLive } from "./services/Crm.ts"
 import { localeSource } from "../../Locale.ts"
 
 // The CRM's root: it holds the route and the clock, draws the app frame (the pipeline, the record
@@ -45,6 +46,7 @@ export const CrmMessage = UiSchema.TaggedEnum({
 	FollowedLink: { href: Schema.String },
 	/** a toast's Undo: put the deal back in the stage it left */
 	UndidMove: { deal: Schema.String, stage: Stage },
+	FailedUndo: { reason: Schema.String },
 	/** an agent opens a deal, company or person by id */
 	RequestedOpenRecord: { kind: Schema.Literals(["deal", "company", "person"]), id: Schema.String },
 	/** an agent opens a screen by name */
@@ -53,17 +55,6 @@ export const CrmMessage = UiSchema.TaggedEnum({
 	RequestedOpenView: { view: Schema.String },
 })
 type CrmMessage = typeof CrmMessage.Type
-
-/**
- * Moves a deal back after an Undo. The stage it left was one it could be in, so the move back isn't
- * refused; the card returns once the deals refetch.
- */
-export class UndoMove extends Command.Service<UndoMove>()("crm/UndoMove", {
-	args: { deal: Schema.String, stage: Stage },
-	invalidates: () => [CrmTag],
-}) {
-	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ deal, stage }) => Effect.ignore(crm.update({ kind: "deal", id: deal, key: "stage", value: stage }))))
-}
 
 const CrmModel = Schema.Struct({ route: CrmRoute, now: Schema.String })
 type CrmModel = typeof CrmModel.Type
@@ -139,7 +130,12 @@ export const CrmNoDeps = Html.component({
 		ChangedRoute: ($, { route }) => $.evolve({ route }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		FollowedLink: ($, { href }) => Option.match(CrmRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
-		UndidMove: ($, { deal, stage }) => $.run(UndoMove.make({ deal, stage }).pipe(Command.afterRefetch("3 seconds"))),
+		UndidMove: ($, { deal, stage }) =>
+			$.run(UndoMove.make({ deal, stage }).pipe(
+				Command.match({ onSuccess: () => Component.noop, onFailure: (e) => CrmMessage.FailedUndo({ reason: undoFailure(e) }) }),
+				Command.afterRefetch("3 seconds"),
+			)),
+		FailedUndo: ($, { reason }) => $.send(ToastProvider, showToast({ id: "undo-failed", title: "Couldn’t undo the move", description: reason, variant: "danger" })),
 		RequestedOpenRecord: ($, { kind, id }) => $.run(push(kind === "deal" ? CrmRoute.Deal({ params: { id } }) : kind === "company" ? CrmRoute.Company({ params: { id } }) : CrmRoute.Person({ params: { id } }))),
 		RequestedOpenScreen: ($, { screen }) => $.run(push(screens[screen])),
 		RequestedOpenView: ($, { view }) => $.run(push(dealsViewRoute(view, AsyncResult.getOrElse($.queries.views, () => [])[0]?.id))),
@@ -177,8 +173,8 @@ export const CrmNoDeps = Html.component({
 			style: frame.root,
 			// a move's toast offers Undo: its id carries the deal and the stage it left
 			action: (toast) => {
-				const [kind, deal, stage] = toast.id.split(":")
-				return kind === "moved" && deal !== undefined && Schema.is(Stage)(stage) ? { label: "Undo", message: CrmMessage.UndidMove({ deal, stage }) } : undefined
+				const undo = undoOf(toast.id)
+				return undo === undefined ? undefined : { label: "Undo", message: CrmMessage.UndidMove(undo) }
 			},
 			children: [AppFrame(h, {
 				sidebarId: SIDEBAR,
