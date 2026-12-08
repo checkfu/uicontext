@@ -1,4 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
+import { TestDevice } from "@effect/ui-native/testing"
 import { UiSchema } from "effect/ui"
 import { Locator, Play, Scene, Story } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
@@ -128,6 +129,23 @@ describe("lightbox on native", () => {
 				yield* play.expect(role("button", { name: "Zoom out" })).toExist()
 				yield* play.fire(Locator.tag("modal"), "requestClose", {})
 				yield* play.expect(Locator.tag("modal")).toBeAbsent()
+			}),
+		))
+
+	it("turns the status bar's text light while it's open, and gives it back on close", () =>
+		run(
+			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				const play = yield* Play.make(Lightbox, photos)
+				const styles = () => device.log().flatMap((e) => (e._tag === "StatusBarStyle" ? [e.style] : []))
+				const before = styles().length
+				yield* play.fire(role("button", { name: "Hall, open full size" }), "press", { x: 0, y: 0 })
+				yield* Effect.sleep(5)
+				expect(styles().slice(before)).toContain("light-content")
+				const opened = styles().length
+				yield* play.fire(Locator.tag("modal"), "requestClose", {})
+				yield* Effect.sleep(5)
+				expect(styles().length).toBeGreaterThan(opened)
 			}),
 		))
 

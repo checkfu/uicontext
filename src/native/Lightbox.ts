@@ -3,6 +3,7 @@ import { Modal } from "@effect/ui-native/kit/Modal"
 import { Pan } from "@effect/ui-native/kit/Pan"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { SafeArea } from "@effect/ui-native/kit/SafeArea"
+import * as StatusBar from "@effect/ui-native/kit/StatusBar"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -74,6 +75,8 @@ export const Lightbox = Native.component(LightboxLogic, {
 	update: {
 		MeasuredStage: ($, stage) => $.evolve({ stage: { x: stage.x, y: stage.y, width: stage.width, height: stage.height } }),
 	},
+	// open, it's dark from edge to edge: the status bar's text goes light over it
+	subscriptions: ({ model }) => [model.open ? StatusBar.configure({ style: "light-content" }) : null],
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)

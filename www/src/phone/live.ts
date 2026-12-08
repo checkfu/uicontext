@@ -109,7 +109,20 @@ const start = (
 		if (/^https?:/u.test(url)) window.open(url, "_blank", "noopener")
 		return Promise.resolve(true)
 	}
-	const statusBar = { ...(device.module("StatusBarManager") as object), getConstants: () => ({ HEIGHT: insets.top }) }
+	// the app's status bar style colours the clock and icons drawn over the screen (phoneChrome's
+	// SystemBars read --native-bar), so a dark lightbox over a light app gets light text
+	const manager = device.module("StatusBarManager") as { readonly setStyle?: (style: string, animated?: boolean) => void }
+	const statusBar = {
+		...manager,
+		getConstants: () => ({ HEIGHT: insets.top }),
+		setStyle: (style: string, animated?: boolean) => {
+			manager.setStyle?.(style, animated)
+			const frame = screen.parentElement
+			if (style === "light-content") frame?.style.setProperty("--native-bar", "#fff")
+			else if (style === "dark-content") frame?.style.setProperty("--native-bar", "#000")
+			else frame?.style.removeProperty("--native-bar")
+		},
+	}
 	const modules: Readonly<Record<string, unknown>> = options.os === "android" ? {
 		DialogManagerAndroid: {
 			...(device.module("DialogManagerAndroid") as object),
