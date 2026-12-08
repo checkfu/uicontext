@@ -4,6 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
+import { only } from "../../../Emit.ts"
+import { Suggest, type SuggestEvents } from "../../../Suggest.ts"
 import { canvasColor } from "../../../canvas/canvas.stylex.ts"
 import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, clipboardWith, copyShapes, pasteCanvas } from "../../../canvas/Editor.ts"
 import { layersHtml, layersJson } from "../../../canvas/Clipboard.ts"
@@ -45,6 +47,7 @@ import { IconButton } from "../../../canvas/Inspector.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
+import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle } from "../domain/Critique.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { formatNumber } from "../../../domain/Format.ts"
@@ -115,6 +118,8 @@ const FilePageModel = Schema.Struct({
 	clipboard: CanvasClipboard,
 	prompt: Schema.String,
 	runs: Schema.Array(AgentRun),
+	/** the last critique, of one page, and what's been done with its findings */
+	review: Schema.NullOr(Review),
 	/** frames visited while presenting, for Back */
 	trail: Schema.Array(Schema.String),
 	versions: DesignFile.fields.versions,
@@ -195,6 +200,12 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ClickedDiscardAgent: {},
 	ReceivedAgentStep: { run: Schema.String, step: AgentStep },
 	CompletedGenerateDesign: { run: Schema.String },
+	ClickedCritique: {},
+	/** Fix (or Dismiss) on a finding */
+	DecidedFinding: { id: Schema.String, fix: Schema.Boolean },
+	/** Add token (or Dismiss) on a token suggestion */
+	DecidedTokenSuggestion: { id: Schema.String, accept: Schema.Boolean },
+	ClickedShowFinding: { id: Schema.String },
 	// inspector
 	EditedNumber: { field: Field, value: Schema.Number, live: Schema.Boolean },
 	ShiftedNumber: { field: Field, by: Schema.Number, live: Schema.Boolean },
@@ -902,6 +913,7 @@ const FilePageAgent = Agent.contract({
 		SubmittedPrompt: { description: "Ask the design agent for a screen; it draws three themed variants beside the page's frames" },
 		ClickedStopAgent: { description: "Stop the design agent; what it drew stays" },
 		ClickedDiscardAgent: { description: "Remove the frames the agent's last run drew" },
+		ClickedCritique: { description: "Critique this page: findings with fixes, and colors to make tokens of" },
 		PickedDevStatus: { description: "Mark a top-level frame ready for dev or completed, or back in design (status null)" },
 	},
 })
@@ -925,7 +937,7 @@ export const FilePageNoDeps = Html.component({
 			pages: file.pages, page: page.id, canvas: $.props.node === undefined ? canvas : { ...canvas, selection: [$.props.node] },
 			mode: "design" as const, tokenMode: "light" as const, left: "layers" as const, right: "design" as const, openPaint: null, paintStop: 0,
 			threads: file.threads, activeThread: null, draftPin: null, outcomes: [], wires: file.wires, dev: file.dev, clipboard: { shapes: [], pastes: 0 },
-			prompt: "", runs: [], trail: [], versions: file.versions, viewing: null,
+			prompt: "", runs: [], review: null, trail: [], versions: file.versions, viewing: null,
 			openRuns: [], naming: null, renamingPage: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
 			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
 			exportScale: 2 as const, exportFormat: "png" as const, exported: null, canvasMenu: contextMenuClosed, sharing: file.sharing, sharingOpen: false,
@@ -1225,6 +1237,30 @@ export const FilePageNoDeps = Html.component({
 				return run === undefined || run.status !== "working"
 					? $.set(m)
 					: $.set({ ...m, runs: updateRun(run.id, (x) => ({ ...x, status: "stopped", building: null, cursor: null, ended: m.tick, log: [...x.log, "Stopped"] })) }).run(Command.interrupt(GenerateDesign))
+			case "ClickedCritique":
+				return $.set({ ...m, left: "agent", review: reviewPage(m.page, m.canvas.shapes, m.tokens, `${m.nonce.slice(0, 6)}-${m.edit}`) })
+			case "DecidedFinding": {
+				const finding = m.review?.findings.find((f) => f.id === message.id)
+				if (m.review === null || finding === undefined) return $.set(m)
+				const review = settle(m.review, finding.id, message.fix ? "applied" : "dismissed")
+				return message.fix && finding.fix.length > 0 && m.review.page === m.page && !viewOnly
+					? save({ ...m, review, canvas: changeCanvas(m.canvas, finding.fix), edit: m.edit + 1 })
+					: $.set({ ...m, review })
+			}
+			case "DecidedTokenSuggestion": {
+				const suggestion = m.review?.suggestions.find((x) => x.id === message.id)
+				if (m.review === null || suggestion === undefined) return $.set(m)
+				const review = settle(m.review, suggestion.id, message.accept ? "applied" : "dismissed")
+				if (!message.accept || viewOnly || m.review.page !== m.page) return $.set({ ...m, review })
+				const adopted = adoptSuggestion(m.tokens, m.canvas.shapes, suggestion)
+				return save({ ...m, review, tokens: adopted.tokens, canvas: changeCanvas(m.canvas, adopted.changes), edit: m.edit + 1 }).run(SaveTokens.make({ id: p.initialFile.id, tokens: adopted.tokens }))
+			}
+			case "ClickedShowFinding": {
+				const finding = m.review?.findings.find((f) => f.id === message.id)
+				const index = indexScene(m.canvas.shapes)
+				const ids = finding?.layers.filter((id) => index.byId.has(id)) ?? []
+				return ids.length === 0 ? $.set(m) : $.set({ ...m, canvas: { ...m.canvas, selection: ids }, reveal: `${ids[0]}:${m.edit}:${m.tick}` })
+			}
 			case "ClickedKeepAgent":
 				return run === undefined ? $.set(m) : $.set({ ...m, runs: updateRun(run.id, (x) => ({ ...x, settled: true })) })
 			case "ClickedDiscardAgent": {
@@ -2076,11 +2112,47 @@ const AgentPanel = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boole
 		h.div.attrs({ role: "group", "aria-label": "Suggestions", ...sx(agentStyles.suggestions) }).children(
 			suggestions.map((text) => h.button.key(text).attrs({ type: "button", ...sx(agentStyles.suggestion) }).disabled(!canEdit || working).on("click", FilePageMessage.SubmittedPrompt({ prompt: text })).children(text)),
 		),
+		h.div.attrs(sx(agentStyles.suggestions)).children(Button(h, { size: "sm" }).disabled(working).on("click", FilePageMessage.ClickedCritique()).children(m.review?.page === m.page ? "Critique again" : "Critique this page")),
+		m.review !== null && m.review.page === m.page && ReviewList(h, m.review, canEdit),
 		m.runs.map((run) => h.section.key(run.id).attrs({ "aria-label": run.prompt, ...sx(agentStyles.run) }).children(
 			h.p.attrs(sx(agentStyles.ask)).children(run.prompt),
 			run.log.length > 0 && h.ul.attrs(sx(agentStyles.steps)).children(run.log.map((line, i) => h.li.key(`${i}`).children(line))),
 			h.p.attrs(sx(agentStyles.worked)).children(runStatus(run, m.tick, localeOf(h, undefined) ?? "en-US")),
 		)),
+	)
+}
+
+/** A critique's findings, each a card with its fix, then colors to make tokens of. */
+const ReviewList = (h: Html.H<FilePageMessage>, review: Review, canEdit: boolean) => {
+	const open = pendingOf(review)
+	const onFinding = only<typeof SuggestEvents.Type, FilePageMessage>({
+		RequestedAccept: ({ id }) => FilePageMessage.DecidedFinding({ id, fix: true }),
+		RequestedDismiss: ({ id }) => FilePageMessage.DecidedFinding({ id, fix: false }),
+		RequestedAction: ({ id }) => FilePageMessage.ClickedShowFinding({ id }),
+	})
+	const onToken = only<typeof SuggestEvents.Type, FilePageMessage>({
+		RequestedAccept: ({ id }) => FilePageMessage.DecidedTokenSuggestion({ id, accept: true }),
+		RequestedDismiss: ({ id }) => FilePageMessage.DecidedTokenSuggestion({ id, accept: false }),
+	})
+	return h.section.key(`review-${review.page}`).attrs({ "aria-label": "Critique", ...sx(agentStyles.run) }).children(
+		open.findings.length + open.suggestions.length === 0 && h.p.attrs(sx(agentStyles.worked)).children(reviewDone(review)),
+		open.findings.map((f) => Suggest(h, {
+			key: f.id,
+			props: {
+				id: f.id, agentId: `finding:${f.id}`, field: "Fix", value: { value: f.id, label: f.fixLabel ?? "Fix" }, status: "pending", layout: "card",
+				title: f.title, reason: f.detail, source: "Critique", acceptLabel: f.fixLabel ?? "Fix", ...(canEdit && f.fix.length > 0 ? {} : { can: [] }),
+				actions: [{ id: "show", label: f.layers.length > 1 ? "Select them" : "Select it" }],
+			},
+			onEmit: onFinding,
+		})),
+		open.suggestions.map((x) => Suggest(h, {
+			key: x.id,
+			props: {
+				id: x.id, agentId: `token-suggestion:${x.id}`, field: "Token", value: { value: x.name, label: x.name }, status: "pending", layout: "card",
+				title: `Make ${x.value} a token`, reason: x.reason, source: "Critique", acceptLabel: `Add ${x.name}`, ...(canEdit ? {} : { can: [] }),
+			},
+			onEmit: onToken,
+		})),
 	)
 }
 

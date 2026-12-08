@@ -434,7 +434,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const props = h.props
 		const camera = model.camera
 		const index = indexScene(props.shapes)
-		const preview = previewOf(props, index, model.gesture)
+		const preview = previewOf(props, index, model.gesture, model.dropped)
 		const live = preview.size === 0 ? index : indexScene(props.shapes.map((shape) => preview.get(shape.id) ?? shape))
 		const sketch = props.sketch === true
 		const local = (x: number, y: number) => ({ x: x - model.origin.x, y: y - model.origin.y })

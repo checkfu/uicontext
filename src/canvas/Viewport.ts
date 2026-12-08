@@ -1079,7 +1079,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 		const { camera, gesture } = model
 		const mode = props.mode ?? "design"
 		const edit = canEdit(props)
-		const moving = previewOf(props, index, gesture)
+		const moving = previewOf(props, index, gesture, model.dropped)
 		// a note being typed into grows with its lines as they wrap
 		const typing = model.editing === null ? undefined : index.byId.get(model.editing)
 		const preview: ReadonlyMap<string, Shape> = typing?.kind === "sticky" && props.sketch !== undefined

@@ -70951,6 +70951,7 @@
         "checkfu/uicontext/sharing",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/sortable-list",
+        "checkfu/uicontext/suggestions",
         "checkfu/uicontext/toolbar",
         "checkfu/uicontext/version-history"
       ],
@@ -70959,6 +70960,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -71041,6 +71047,11 @@
           "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
         },
         {
+          "path": "src/contrast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/contrast.ts"
+        },
+        {
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
@@ -71104,6 +71115,11 @@
           "path": "src/templates/design-tool/components/instances.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/components/instances.ts"
+        },
+        {
+          "path": "src/templates/design-tool/domain/Critique.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Critique.ts"
         },
         {
           "path": "src/templates/design-tool/domain/Design.ts",
@@ -82133,6 +82149,11 @@
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
         },
         {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -82151,6 +82172,11 @@
           "path": "src/Share.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Share.core.ts"
+        },
+        {
+          "path": "src/Suggest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Suggest.core.ts"
         },
         {
           "path": "src/canvas/Camera.ts",
@@ -82258,6 +82284,11 @@
           "target": "~/src/ui/uicontext/components/canvas/tools.ts"
         },
         {
+          "path": "src/contrast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/contrast.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -82301,6 +82332,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -82423,6 +82459,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
+          "path": "src/locale/en/suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/suggest.ts"
+        },
+        {
           "path": "src/locale/en/toolbar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toolbar.ts"
@@ -82503,6 +82544,11 @@
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -82553,6 +82599,11 @@
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
         },
         {
+          "path": "src/native/Suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Suggest.ts"
+        },
+        {
           "path": "src/native/TabBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
@@ -82601,6 +82652,11 @@
           "path": "src/templates/design-tool/components/instances.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/components/instances.ts"
+        },
+        {
+          "path": "src/templates/design-tool/domain/Critique.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Critique.ts"
         },
         {
           "path": "src/templates/design-tool/domain/Design.ts",

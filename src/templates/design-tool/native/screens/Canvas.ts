@@ -32,7 +32,11 @@ import { GetFile } from "../../queries/GetFile.ts"
 import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { SaveFollowers, SavePage, SaveThread } from "../commands.ts"
+import { SaveFollowers, SavePage, SaveThread, SaveTokens } from "../commands.ts"
+import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle } from "../../domain/Critique.ts"
+import type { SuggestEvents } from "../../../../Suggest.core.ts"
+import { Suggest } from "../../../../native/Suggest.ts"
+import { only } from "../../../../Emit.ts"
 
 // A page of the file on a phone or a tablet: the browser's canvas with a finger. Tap a layer to
 // select it, drag to move it, pull a corner to resize it or just past one to turn it; draw frames,
@@ -89,6 +93,11 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	PickedMode: { mode: TokenMode },
 	/** share the selection, or the page, as an SVG file */
 	PressedExport: { ids: Schema.Array(Schema.String) },
+	PressedCritique: {},
+	/** Fix (or Dismiss) on a finding */
+	DecidedFinding: { id: Schema.String, fix: Schema.Boolean },
+	/** Add token (or Dismiss) on a token suggestion */
+	DecidedTokenSuggestion: { id: Schema.String, accept: Schema.Boolean },
 })
 type CanvasMessage = typeof CanvasMessage.Type
 
@@ -110,6 +119,8 @@ const CanvasModel = Schema.Struct({
 	mode: TokenMode,
 	/** layers copied or cut here, to paste */
 	clipboard: CanvasClipboard,
+	/** the page's last critique, and what's been done with its findings */
+	review: Schema.NullOr(Review),
 })
 type CanvasModel = typeof CanvasModel.Type
 
@@ -126,6 +137,7 @@ const styles = themed((t) => ({
 	agentTitle: { ...t.type.meta, color: t.color.agent, fontWeight: t.weight.semibold },
 	agentNote: { ...t.type.meta, color: t.color.muted },
 	ask: { gap: t.space.md, paddingBottom: t.space.lg },
+	review: { gap: t.space.sm },
 } as const))
 
 /** Streams the agent's steps onto the page as it works. Stop interrupts it; what it drew stays. */
@@ -179,7 +191,7 @@ export const CanvasScreen = Native.component({
 	reads: { theme: themeSource },
 	queries: { file: { query: GetFile, args: ({ props }) => ({ id: props.file }) } },
 }).make({
-	init: ($) => ({ canvas: null, reveal: $.props.node, asks: 0, selected: $.props.node, tool: "select", sheet: "none", outcomes: [], prompt: "", run: null, menu: contextMenuClosed, mode: "light", clipboard: { shapes: [], pastes: 0 } }),
+	init: ($) => ({ canvas: null, reveal: $.props.node, asks: 0, selected: $.props.node, tool: "select", sheet: "none", outcomes: [], prompt: "", run: null, menu: contextMenuClosed, mode: "light", clipboard: { shapes: [], pastes: 0 }, review: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadFile.make()),
 		Answered: ($, { event, base }) => {
@@ -234,6 +246,37 @@ export const CanvasScreen = Native.component({
 			const out = sceneToSvg(shapes, { sketch: false, look: "design", background: null, padding: 0 }, ids)
 			const name = ids.length === 1 ? (shapes.find((x) => x.id === ids[0])?.name ?? page.name) : page.name
 			return out === null ? $.model : $.run(Share.make({ url: svgFileUrl(out.svg), subject: `${name}.svg` }).pipe(Command.asNoop))
+		},
+		PressedCritique: ($) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			if (file === undefined || page === undefined) return $.model
+			const tokens = { colors: file.colors, numbers: file.numbers, text: file.text }
+			return $.evolve({ review: reviewPage(page.id, stateOf($.model, page.shapes).shapes, tokens, `${page.id}-${$.model.asks}`), asks: (n) => n + 1 })
+		},
+		DecidedFinding: ($, { id, fix }) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			const finding = $.model.review?.findings.find((f) => f.id === id)
+			if ($.model.review === null || finding === undefined || page === undefined) return $.model
+			const review = settle($.model.review, id, fix ? "applied" : "dismissed")
+			if (!fix || finding.fix.length === 0) return $.evolve({ review })
+			const canvas = changeCanvas(stateOf($.model, page.shapes), finding.fix)
+			return $.evolve({ review, canvas }).run(save($.props, canvas.shapes))
+		},
+		DecidedTokenSuggestion: ($, { id, accept }) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			const suggestion = $.model.review?.suggestions.find((x) => x.id === id)
+			if ($.model.review === null || suggestion === undefined || file === undefined || page === undefined) return $.model
+			const review = settle($.model.review, id, accept ? "applied" : "dismissed")
+			if (!accept) return $.evolve({ review })
+			const before = stateOf($.model, page.shapes)
+			const adopted = adoptSuggestion({ colors: file.colors, numbers: file.numbers, text: file.text }, before.shapes, suggestion)
+			const canvas = changeCanvas(before, adopted.changes)
+			return $.evolve({ review, canvas }).run(save($.props, canvas.shapes)).run(
+				SaveTokens.make({ file: $.props.file, tokens: adopted.tokens }).pipe(Command.match({ onSuccess: () => CanvasMessage.SavedPage(), onFailure: () => CanvasMessage.SavedPage() })),
+			)
 		},
 		ClosedSheet: ($) => $.evolve({ sheet: "none" }),
 		SavedPage: ($) => $.model,
@@ -538,13 +581,15 @@ export const CanvasScreen = Native.component({
 				title: "Ask the agent",
 				description: `For ${page.name}`,
 				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
-				children: h.view.style(s.ask).children(
+				children: h.scroll.keyboardShouldPersistTaps("handled").children(h.view.style(s.ask).children(
 					TextField(h, {
 						key: "prompt", label: "What to design", value: model.prompt, placeholder: "A settings screen, a paywall, a profile…",
 						returnKey: "send", onChange: (prompt) => CanvasMessage.TypedPrompt({ prompt }), onSubmit: CanvasMessage.Asked(), testID: "agent-prompt",
 					}),
 					Button(h, { label: "Design it", icon: Icon(h, "send", 16), disabled: model.prompt.trim() === "", onPress: CanvasMessage.Asked() }),
-				),
+					Button(h, { label: model.review?.page === page.id ? "Critique again" : "Critique this page", emphasis: "ghost", onPress: CanvasMessage.PressedCritique() }),
+					model.review !== null && model.review.page === page.id && ReviewList(h, model.review),
+				)),
 			}),
 			Sheet(h, {
 				key: "layers",
@@ -600,3 +645,33 @@ export const CanvasScreen = Native.component({
 		)
 	},
 })
+
+/** A critique's findings, each a card with its fix, then colors to make tokens of. */
+const ReviewList = (h: Native.H<CanvasMessage>, review: Review) => {
+	const open = pendingOf(review)
+	const onFinding = only<typeof SuggestEvents.Type, CanvasMessage>({
+		RequestedAccept: ({ id }) => CanvasMessage.DecidedFinding({ id, fix: true }),
+		RequestedDismiss: ({ id }) => CanvasMessage.DecidedFinding({ id, fix: false }),
+	})
+	const onToken = only<typeof SuggestEvents.Type, CanvasMessage>({
+		RequestedAccept: ({ id }) => CanvasMessage.DecidedTokenSuggestion({ id, accept: true }),
+		RequestedDismiss: ({ id }) => CanvasMessage.DecidedTokenSuggestion({ id, accept: false }),
+	})
+	const s = styles(themeOf(h))
+	return h.view.key(`review-${review.page}`).style(s.review).children(
+		open.findings.length + open.suggestions.length === 0 && h.text.style(s.agentNote).children(reviewDone(review)),
+		...open.findings.map((f) => Suggest(h, {
+			key: f.id,
+			props: {
+				id: f.id, field: "Fix", value: { value: f.id, label: f.fixLabel ?? "Fix" }, status: "pending", layout: "card",
+				title: f.title, reason: f.detail, source: "Critique", acceptLabel: f.fixLabel ?? "Fix", ...(f.fix.length > 0 ? {} : { can: [] }),
+			},
+			onEmit: onFinding,
+		})),
+		...open.suggestions.map((x) => Suggest(h, {
+			key: x.id,
+			props: { id: x.id, field: "Token", value: { value: x.name, label: x.name }, status: "pending", layout: "card", title: `Make ${x.value} a token`, reason: x.reason, source: "Critique", acceptLabel: `Add ${x.name}` },
+			onEmit: onToken,
+		})),
+	)
+}
