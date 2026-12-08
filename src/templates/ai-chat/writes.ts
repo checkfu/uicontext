@@ -1,6 +1,8 @@
+import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import type { Rating } from "../../domain/Chat.ts"
-import type { Chats } from "./services/Chats.ts"
+import { ChatsTag } from "./domain/Chat.ts"
+import { Chats } from "./services/Chats.ts"
 
 // What a person changes about a chat, the same on every host: each host's command wraps these and
 // reports the outcome in its own messages.
@@ -28,3 +30,10 @@ export const rateAnswer = (
 	chats: Chats["Service"],
 	o: { readonly conversation: string; readonly message: string; readonly rating: Rating | null; readonly reasons: ReadonlyArray<string>; readonly comment: string },
 ) => (o.reasons.length > 0 || o.comment !== "" ? chats.feedback(o.conversation, o.message, o.reasons, o.comment) : chats.rate(o.conversation, o.message, o.rating))
+
+/** Brings a deleted chat back: a toast's Undo. */
+export class RestoreChat extends Command.Service<RestoreChat>()("ai-chat/RestoreChat", {
+	args: { id: Schema.String }, invalidates: () => [ChatsTag],
+}) {
+	static readonly layer = this.toLayer(Chats.useSync((chats) => ({ id }) => Effect.ignore(chats.restore(id))))
+}
