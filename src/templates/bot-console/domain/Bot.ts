@@ -310,18 +310,20 @@ export interface Connection {
 	readonly name: string
 	readonly description: string
 	readonly account: string
+	/** what kind of app, for the catalog's filter */
+	readonly category: string
 	readonly hints: RegExp
 }
 
 /** The apps bots work in. */
 export const connections: ReadonlyArray<Connection> = [
-	{ id: "store", name: "Store", description: "Orders, products and customers from the online shop.", account: "shop.northfield.example", hints: /\b(?:orders?|shop|store|sales|revenue|customers?|subscri)/iu },
-	{ id: "mail", name: "Mail", description: "Read, sort and draft email. Sending waits for your OK.", account: "bea@northfield.example", hints: /\b(?:e-?mail|inbox|mail)/iu },
-	{ id: "calendar", name: "Calendar", description: "Your day, and time to hold or move.", account: "bea@northfield.example", hints: /\b(?:calendar|meetings?)\b/iu },
-	{ id: "helpdesk", name: "Help desk", description: "Customer tickets and replies.", account: "help.northfield.example", hints: /\b(?:tickets?|support|customer|refund)/iu },
-	{ id: "social", name: "Social", description: "Your brand accounts. Publishing waits for your OK.", account: "@northfieldcoffee", hints: /\b(?:post|social|instagram|content|followers)/iu },
-	{ id: "chat", name: "Team chat", description: "Channels where bots post and listen.", account: "Northfield", hints: /#[a-z]|\b(?:channels?|team chat)\b/iu },
-	{ id: "inventory", name: "Inventory", description: "Green and roasted stock, and the roast plan.", account: "Roastery sheet", hints: /\b(?:inventory|stock|beans?|roast|green)/iu },
+	{ id: "store", name: "Store", description: "Orders, products and customers from the online shop.", account: "shop.northfield.example", category: "Sales", hints: /\b(?:orders?|shop|store|sales|revenue|customers?|subscri)/iu },
+	{ id: "mail", name: "Mail", description: "Read, sort and draft email. Sending waits for your OK.", account: "bea@northfield.example", category: "Communication", hints: /\b(?:e-?mail|inbox|mail)/iu },
+	{ id: "calendar", name: "Calendar", description: "Your day, and time to hold or move.", account: "bea@northfield.example", category: "Communication", hints: /\b(?:calendar|meetings?)\b/iu },
+	{ id: "helpdesk", name: "Help desk", description: "Customer tickets and replies.", account: "help.northfield.example", category: "Sales", hints: /\b(?:tickets?|support|customer|refund)/iu },
+	{ id: "social", name: "Social", description: "Your brand accounts. Publishing waits for your OK.", account: "@northfieldcoffee", category: "Marketing", hints: /\b(?:post|social|instagram|content|followers)/iu },
+	{ id: "chat", name: "Team chat", description: "Channels where bots post and listen.", account: "Northfield", category: "Communication", hints: /#[a-z]|\b(?:channels?|team chat)\b/iu },
+	{ id: "inventory", name: "Inventory", description: "Green and roasted stock, and the roast plan.", account: "Roastery sheet", category: "Operations", hints: /\b(?:inventory|stock|beans?|roast|green)/iu },
 ]
 
 /** A channel in the team chat workspace. A private one takes a bot only by an invite from inside it. */

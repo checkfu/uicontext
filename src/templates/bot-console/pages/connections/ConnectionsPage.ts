@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { SidebarButton } from "../../../../AppShell.ts"
-import { ConnectorCard } from "../../../../Connect.ts"
+import { ConnectorCatalog, ConnectorStatus } from "../../../../Connect.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { Bot, connections } from "../../domain/Bot.ts"
@@ -11,8 +11,9 @@ import { formatList } from "../../../../domain/Format.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
 
-// `/connections`: the apps bots work in. Each says which bots use it; disconnect one and those bots
-// lose it. A real backend runs each connection's sign-in; here the sample waits a moment and connects.
+// `/connections`: the apps bots work in, searchable by name or kind. Each says which bots use it,
+// and one whose sign-in expired says what stops until you reconnect. Disconnect one and those bots
+// lose it. A real backend runs each sign-in; here the sample waits a moment and connects.
 
 export const ConnectionsPageMessage = UiSchema.TaggedEnum({
 	RequestedConnect: { connection: Schema.String },
@@ -32,17 +33,18 @@ const styles = stylex.create({
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
-	body: { display: "flex", flexDirection: "column", gap: space.md, width: "100%", maxWidth: 640, marginInline: "auto", boxSizing: "border-box", padding: { default: space.xxl, [phone]: space.lg } },
+	body: { display: "flex", flexDirection: "column", gap: space.md, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", padding: { default: space.xxl, [phone]: space.lg } },
 	lead: { margin: 0, marginBottom: space.sm, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 })
 
 const Props = Schema.Struct({ bots: Schema.Array(Bot), sidebarId: Schema.String })
-const Model = Schema.Struct({ connected: Schema.Array(Schema.String), connecting: Schema.Array(Schema.String) })
+const Model = Schema.Struct({ status: Schema.Record(Schema.String, ConnectorStatus) })
 
-const usedBy = (bots: ReadonlyArray<Bot>, id: string) => {
-	const names = bots.filter((b) => b.connections.includes(id)).map((b) => b.name)
-	return names.length === 0 ? "No bot uses it yet." : `${formatList(names, "en-US")} stop using it.`
-}
+const namesOf = (bots: ReadonlyArray<Bot>, id: string) => bots.filter((b) => b.connections.includes(id)).map((b) => b.name)
+
+/** where each app stands in the sample: the calendar isn't connected, and Social's sign-in expired */
+const initial = (): Record<string, ConnectorStatus> =>
+	Object.fromEntries(connections.map((c) => [c.id, c.id === "calendar" ? "available" : c.id === "social" ? "expired" : "connected"]))
 
 export const ConnectionsPage = Html.component({
 	name: "ConnectionsPage",
@@ -50,13 +52,14 @@ export const ConnectionsPage = Html.component({
 	model: Model,
 	message: ConnectionsPageMessage,
 	reads: { locale: localeSource },
-	restore: (model) => ({ ...model, connecting: [] }),
+	// a sign-in in flight doesn't survive a reload
+	restore: (model) => ({ status: Object.fromEntries(Object.entries(model.status).map(([id, s]) => [id, s === "connecting" ? initial()[id] ?? "available" : s])) }),
 }).make({
-	init: () => ({ connected: connections.map((c) => c.id).filter((id) => id !== "calendar"), connecting: [] }),
+	init: () => ({ status: initial() }),
 	update: {
-		RequestedConnect: ($, { connection }) => $.evolve({ connecting: (all) => [...all, connection] }).run(Connect.make({ connection })),
-		CompletedConnect: ($, { connection }) => $.evolve({ connecting: (all) => all.filter((c) => c !== connection), connected: (all) => [...all, connection] }),
-		RequestedDisconnect: ($, { connection }) => $.evolve({ connected: (all) => all.filter((c) => c !== connection) }),
+		RequestedConnect: ($, { connection }) => $.evolve({ status: (all) => ({ ...all, [connection]: "connecting" }) }).run(Connect.make({ connection })),
+		CompletedConnect: ($, { connection }) => $.evolve({ status: (all) => ({ ...all, [connection]: "connected" }) }),
+		RequestedDisconnect: ($, { connection }) => $.evolve({ status: (all) => ({ ...all, [connection]: "disconnected" }) }),
 	},
 	view: (h, model) =>
 		h.section.attrs({ "aria-labelledby": "connections-title", ...sx(styles.root) }).children(
@@ -66,20 +69,30 @@ export const ConnectionsPage = Html.component({
 			),
 			h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.p.attrs(sx(styles.lead)).children("Apps your bots work in. Anything that sends, posts or orders still waits for your OK."),
-				connections.map((c) => ConnectorCard(h, {
-					key: c.id,
+				ConnectorCatalog(h, {
+					key: "apps",
 					props: {
-						id: c.id, name: c.name, description: c.description,
-						status: model.connecting.includes(c.id) ? "connecting" : model.connected.includes(c.id) ? "connected" : "available",
-						...(model.connected.includes(c.id) ? { account: c.account } : {}),
-						can: ["connect", "disconnect"], disconnectWarning: usedBy(h.props.bots, c.id),
+						label: "Apps", agentId: "bot-console-connections", layout: "row", searchable: true, searchPlaceholder: "Find an app",
+						connectors: connections.map((c) => {
+							const status = model.status[c.id] ?? "available"
+							const names = namesOf(h.props.bots, c.id)
+							const using = names.length === 0 ? undefined : formatList(names, "en-US")
+							return {
+								id: c.id, name: c.name, description: c.description, category: c.category, status,
+								...(status === "connected" || status === "expired" ? { account: c.account } : {}),
+								...(using === undefined ? {} : { usedBy: `Used by ${using}` }),
+								...(status === "expired" ? { detail: `Its sign-in expired. ${using ?? "Bots"} can't use it until you reconnect.` } : {}),
+								can: ["connect", "disconnect"],
+								disconnectWarning: using === undefined ? "No bot uses it yet." : `${using} stop using it.`,
+							}
+						}),
 					},
 					onEmit: only({
-						RequestedConnect: () => ConnectionsPageMessage.RequestedConnect({ connection: c.id }),
-						RequestedReconnect: () => ConnectionsPageMessage.RequestedConnect({ connection: c.id }),
-						RequestedDisconnect: () => ConnectionsPageMessage.RequestedDisconnect({ connection: c.id }),
+						RequestedConnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ connection: id }),
+						RequestedReconnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ connection: id }),
+						RequestedDisconnect: ({ id }) => ConnectionsPageMessage.RequestedDisconnect({ connection: id }),
 					}),
-				})),
+				}),
 			)),
 		),
 })
