@@ -6,7 +6,9 @@ import { localeSource } from "../../locale/key.ts"
 import { themeSource } from "../../theme/key.ts"
 import type { Notification } from "./domain/Inbox.ts"
 import { type Issue, statusGlyph } from "./domain/Issue.ts"
+import type { WorkflowState } from "../../domain/Workflow.ts"
 import { personName } from "./domain/Workspace.ts"
+import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { ListIssues } from "./queries/ListIssues.ts"
 import { ListNotifications } from "./queries/ListNotifications.ts"
 import { IssueTrackerRoute } from "./routes.ts"
@@ -41,6 +43,7 @@ const NotificationsDefinition = Component.define({
 	queries: {
 		inbox: { query: ListNotifications, args: () => ({}) },
 		issues: { query: ListIssues, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 })
 
@@ -67,8 +70,8 @@ export const NotificationsLogic = NotificationsDefinition.logic({
 })
 
 /** A notification as the Inbox lists it: the issue, what happened, by whom, with the issue's status. */
-const itemOf = (n: Notification, issue: Pick<Issue, "title" | "values"> | undefined, model: NotificationsModel): InboxItem => {
-	const glyph = statusGlyph(issue === undefined ? undefined : issueValues(issue).status)
+const itemOf = (n: Notification, issue: Pick<Issue, "title" | "values"> | undefined, model: NotificationsModel, states: ReadonlyArray<WorkflowState>): InboxItem => {
+	const glyph = statusGlyph(states, issue === undefined ? undefined : issueValues(issue).status)
 	const snoozedUntil = n.id in model.snoozed ? model.snoozed[n.id] : n.snoozedUntil
 	return {
 		id: n.id,
@@ -89,7 +92,8 @@ export const notificationItems = (
 	notifications: ReadonlyArray<Notification>,
 	issues: ReadonlyArray<Pick<Issue, "id" | "title" | "values">>,
 	model: NotificationsModel,
+	states: ReadonlyArray<WorkflowState>,
 ): ReadonlyArray<InboxItem> => {
 	const byId = new Map(issues.map((i) => [i.id, i]))
-	return notifications.filter((n) => !model.cleared.includes(n.id)).map((n) => itemOf(n, byId.get(n.issue), model))
+	return notifications.filter((n) => !model.cleared.includes(n.id)).map((n) => itemOf(n, byId.get(n.issue), model, states))
 }

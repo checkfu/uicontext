@@ -1,7 +1,8 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Item } from "../../../domain/Record.ts"
-import { issueValues } from "./IssueValues.ts"
+import type { WorkflowState } from "../../../domain/Workflow.ts"
+import { isClosed } from "./Workspace.ts"
 
 // The customers the team builds for, and what each asked for: a request ties a customer's words to
 // an issue, so an issue shows who wants it and how much revenue waits on it, and a customer shows
@@ -60,12 +61,12 @@ export const demandFor = (issue: string, data: Customers) => {
 }
 
 /** A customer's requests, newest first, and how many of their issues are still open. */
-export const customerSummary = (customer: string, data: Customers, issues: ReadonlyArray<Item>) => {
+export const customerSummary = (customer: string, data: Customers, issues: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>) => {
 	const requests = data.requests.filter((r) => r.customer === customer).sort(newestFirst)
 	const wanted = [...new Set(requests.map((r) => r.issue))]
 	const open = wanted.filter((id) => {
-		const status = issueValues(issues.find((i) => i.id === id) ?? { values: {} }).status
-		return status !== "done" && status !== "canceled"
+		const issue = issues.find((i) => i.id === id)
+		return issue === undefined || !isClosed(states, issue)
 	})
 	return { requests, issues: wanted.length, open: open.length }
 }

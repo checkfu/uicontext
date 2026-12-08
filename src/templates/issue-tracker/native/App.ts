@@ -14,7 +14,7 @@ import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me } from "../domain/Issue.ts"
-import { teamOf, teams } from "../domain/Workspace.ts"
+import { emptyWorkspace, inTriage, teamOf, teams } from "../domain/Workspace.ts"
 import { GetIssue } from "../queries/GetIssue.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
@@ -172,6 +172,7 @@ const TrackerShell = Native.component({
 		views: { query: ListViews, args: () => ({}) },
 		issues: { query: ListIssues, args: () => ({}) },
 		inbox: { query: ListNotifications, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
@@ -214,7 +215,8 @@ const TrackerShell = Native.component({
 		const views = AsyncResult.getOrElse(h.queries.views, () => []).filter((v) => !v.id.startsWith(MINE))
 		const link = (route: IssueTrackerRoute) => IssueTrackerRoute.print(route)
 		const unread = AsyncResult.getOrElse(h.queries.inbox, () => []).filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= model.now)).length
-		const triage = AsyncResult.getOrElse(h.queries.issues, () => []).filter((i) => i.values["status"] === "triage").length
+		const states = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).states
+		const triage = AsyncResult.getOrElse(h.queries.issues, () => []).filter((i) => inTriage(states, i)).length
 		const places: FrameSection = { items: [
 			{ id: "inbox", label: "Inbox", href: link(IssueTrackerRoute.Inbox()), icon: "inbox", ...(unread > 0 ? { count: unread } : {}) },
 			{ id: "issues", label: views[0]?.label ?? "All issues", href: link(IssueTrackerRoute.Issues()), icon: "issues" },

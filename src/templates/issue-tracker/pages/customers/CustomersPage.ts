@@ -11,7 +11,8 @@ import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { customerSummary, emptyCustomers, tierLabel } from "../../domain/Customers.ts"
-import { personName } from "../../domain/Workspace.ts"
+import { emptyWorkspace, personName } from "../../domain/Workspace.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListCustomers } from "../../queries/Customers.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -42,13 +43,14 @@ export const CustomersPageNoDeps = Html.component({
 	props: Schema.Struct({}),
 	model: Schema.Struct({}),
 	message: CustomersPageMessage,
-	queries: { customers: { query: ListCustomers, args: () => ({}) }, issues: { query: ListIssues, args: () => ({}) } },
+	queries: { customers: { query: ListCustomers, args: () => ({}) }, issues: { query: ListIssues, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: () => ({}),
 	update: { ClickedRetry: ($) => $.run(ReloadIssues.make()) },
 	view: (h) => {
 		const data = AsyncResult.getOrElse(h.queries.customers, () => emptyCustomers)
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
+		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const customers = [...data.customers].sort((a, b) => b.revenue - a.revenue)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }] }),
@@ -70,7 +72,7 @@ export const CustomersPageNoDeps = Html.component({
 							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Open"),
 						)),
 						h.tbody.children(...customers.map((c) => {
-							const summary = customerSummary(c.id, data, issues)
+							const summary = customerSummary(c.id, data, issues, states)
 							return h.tr.key(c.id).children(
 								h.td.attrs(sx(styles.td)).children(h.a.attrs({ href: customerHref(c.id), ...sx(styles.name) }).children(c.name), h.span.attrs(sx(styles.domain)).children(c.domain)),
 								h.td.attrs(sx(styles.td, styles.wide)).children(tierLabel[c.tier]),
@@ -87,4 +89,4 @@ export const CustomersPageNoDeps = Html.component({
 	},
 })
 
-export const CustomersPage = CustomersPageNoDeps.pipe(Component.provide(Layer.mergeAll(ListCustomers.layer, ListIssues.layer).pipe(Layer.provide(IssuesLive))))
+export const CustomersPage = CustomersPageNoDeps.pipe(Component.provide(Layer.mergeAll(ListCustomers.layer, ListIssues.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive))))

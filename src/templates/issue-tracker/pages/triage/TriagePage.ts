@@ -23,7 +23,8 @@ import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
-import { teamOf, type Workspace } from "../../domain/Workspace.ts"
+import { emptyWorkspace, inTriage, isCanceled, teamOf, type Workspace } from "../../domain/Workspace.ts"
+import type { WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -119,20 +120,19 @@ const decideSuggestion = (id: string, accept: boolean, value: string) =>
 		Command.afterRefetch("3 seconds"),
 	)
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 /** The queue: issues waiting in triage that weren't just decided, newest first. */
-const queueOf = (issues: ReadonlyArray<Item>, handled: ReadonlyArray<string>) =>
+const queueOf = (issues: ReadonlyArray<Item>, handled: ReadonlyArray<string>, states: ReadonlyArray<WorkflowState>) =>
 	issues
-		.filter((i) => issueValues(i).status === "triage" && !handled.includes(i.id))
+		.filter((i) => inTriage(states, i) && !handled.includes(i.id))
 		.sort((a, b) => (issueValues(b).created ?? "").localeCompare(issueValues(a).created ?? ""))
 
 /** The issues an incoming one can duplicate, best match first: its own team's first. */
-const mergeTargets = (issues: ReadonlyArray<Item>, from: Item | undefined, query: string) => {
+const mergeTargets = (issues: ReadonlyArray<Item>, from: Item | undefined, query: string, states: ReadonlyArray<WorkflowState>) => {
 	const needle = query.trim().toLowerCase()
 	const team = from === undefined ? undefined : issueValues(from).team
 	return issues
-		.filter((i) => i.id !== from?.id && issueValues(i).status !== "triage" && issueValues(i).status !== "canceled")
+		.filter((i) => i.id !== from?.id && !inTriage(states, i) && !isCanceled(states, i))
 		.filter((i) => needle === "" || `${i.id} ${i.title}`.toLowerCase().includes(needle))
 		.sort((a, b) => Number(issueValues(b).team === team) - Number(issueValues(a).team === team))
 		.slice(0, 30)
@@ -170,7 +170,7 @@ export const TriagePageNoDeps = Html.component({
 		detail: {
 			query: GetIssue,
 			args: ({ model, queries }) => {
-				const focus = focusOf(model, queueOf(AsyncResult.getOrElse(queries.issues, () => []), model.handled))
+				const focus = focusOf(model, queueOf(AsyncResult.getOrElse(queries.issues, () => []), model.handled, AsyncResult.getOrElse(queries.workspace, () => emptyWorkspace).states))
 				return focus === undefined ? undefined : { id: focus.id }
 			},
 		},
@@ -182,22 +182,22 @@ export const TriagePageNoDeps = Html.component({
 	// the same keys from anywhere on the page, and from the queue when it has focus (a listbox keeps
 	// page keys out, so it answers them itself)
 	subscriptions: ($) => [
-		$.model.merge === null && pageKeys(queueKeys(focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled)))),
+		$.model.merge === null && pageKeys(queueKeys(focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states)))),
 	],
 	update: {
 		ClickedRow: ($, { id }) => $.evolve({ focus: id }),
 		PressedMove: ($, { by }) => {
-			const queue = queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled)
+			const queue = queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states)
 			const at = queue.findIndex((i) => i.id === focusOf($.model, queue)?.id)
 			const next = queue[Math.min(queue.length - 1, Math.max(0, at + by))]
 			return next === undefined ? $.model : $.evolve({ focus: next.id }).run(HtmlCommand.scrollIntoView(Row.at(next.id), silent, { block: "nearest" }))
 		},
 		PressedOpen: ($) => {
-			const focus = focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled))
+			const focus = focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states))
 			return focus === undefined ? $.model : $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id: focus.id } })).pipe(Command.asNoop))
 		},
 		RequestedDecision: ($, { id, decision }) => {
-			const queue = queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled)
+			const queue = queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states)
 			const at = queue.findIndex((i) => i.id === id)
 			if (at < 0) return $.model
 			// the next issue takes focus, or the one above when this was the last
@@ -226,7 +226,7 @@ export const TriagePageNoDeps = Html.component({
 			if (suggestion === undefined) return $.model
 			// merging closes the issue: it leaves the queue at once, like a 2
 			const merging = accept && suggestion.key === "duplicateOf"
-			const queue = queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled)
+			const queue = queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states)
 			const at = queue.findIndex((i) => i.id === suggestion.issue)
 			const next = queue[at + 1] ?? queue[at - 1]
 			const notices = Object.fromEntries(Object.entries($.model.notices).filter(([key]) => key !== id))
@@ -236,7 +236,7 @@ export const TriagePageNoDeps = Html.component({
 			).run(decideSuggestion(id, accept, value))
 		},
 		PressedAcceptSuggestions: ($) => {
-			const focus = focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled))
+			const focus = focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states))
 			const pending = AsyncResult.getOrElse($.queries.suggestions, () => []).filter((s) => s.issue === focus?.id && s.status === "pending" && s.key !== "duplicateOf")
 			return pending.length === 0 ? $.model : $.run(...pending.map((s) => decideSuggestion(s.id, true, s.value.value)))
 		},
@@ -259,10 +259,11 @@ export const TriagePageNoDeps = Html.component({
 	view: (h, model) => {
 		const { now } = h.props
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const queue = queueOf(issues, model.handled)
+		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const queue = queueOf(issues, model.handled, states)
 		const focus = focusOf(model, queue)
 		const merging = model.merge === null ? undefined : issues.find((i) => i.id === model.merge?.id)
-		const targets = model.merge === null ? [] : mergeTargets(issues, merging, model.merge.query)
+		const targets = model.merge === null ? [] : mergeTargets(issues, merging, model.merge.query, states)
 		const detail = h.queries.detail
 		const decide = (id: string, decision: TriageDecision) => TriagePageMessage.RequestedDecision({ id, decision })
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
@@ -319,7 +320,7 @@ export const TriagePageNoDeps = Html.component({
 						h.section.attrs({ "aria-label": "Selected issue", ...sx(styles.preview) }).children(focus === undefined ? null : [
 							h.h2.attrs(sx(styles.previewTitle)).children(focus.title),
 							h.div.attrs(sx(styles.meta)).children(
-								GlyphView(h, statusGlyph("triage")!),
+								statusGlyph(states, issueValues(focus).status) !== undefined && GlyphView(h, statusGlyph(states, issueValues(focus).status)!),
 								h.span.children(focus.id),
 								h.span.children(`From ${issueValues(focus).source ?? "someone"}`),
 								h.span.children(teamOf(issueValues(focus).team ?? "")?.name ?? ""),
@@ -353,7 +354,7 @@ export const TriagePageNoDeps = Html.component({
 						key: `merge:${model.merge?.id}`,
 						props: {
 							label: "Find the issue it duplicates", placeholder: "Find an issue by title or key…", filter: "none", empty: "No issue matches.",
-							items: targets.map((t) => ({ value: t.id, key: t.id, label: t.title, glyph: statusGlyph(issueValues(t).status) })),
+							items: targets.map((t) => ({ value: t.id, key: t.id, label: t.title, glyph: statusGlyph(states, issueValues(t).status) })),
 						},
 						onEmit: only({
 							Searched: ({ query }) => TriagePageMessage.UpdatedMergeQuery({ query }),

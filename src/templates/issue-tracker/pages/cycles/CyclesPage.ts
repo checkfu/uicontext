@@ -14,7 +14,7 @@ import { commandOf, navigationCommands } from "../../commands.ts"
 import { CapacityMeter, cycleDates, cycleWhen, CycleProgress } from "../../components/CycleProgress.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { cycleName, cycleState, cycleTotals, type Workspace } from "../../domain/Workspace.ts"
+import { cycleName, cycleState, cycleTotals, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -51,7 +51,6 @@ const styles = stylex.create({
 	loading: { padding: space.xl },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const order: Record<string, number> = { upcoming: 0, current: 1, completed: 2 }
 const tagOf = { current: "Current", upcoming: "Upcoming", completed: "Completed" } as const
 
@@ -99,7 +98,7 @@ export const CyclesPageNoDeps = Html.component({
 					retry: CyclesPageMessage.ClickedRetry(),
 					ready: () => h.ol.attrs({ "aria-label": "Cycles", ...sx(styles.list) }).children(...cycles.map((cycle) => {
 							const state = cycleState(cycle, now)
-							const totals = cycleTotals(cycle, issues)
+							const totals = cycleTotals(cycle, issues, workspace.states)
 							const progress = totals.scope === 0 ? 0 : totals.completed / totals.scope
 							return h.li.key(cycle.id).attrs({ "aria-labelledby": `cycle-${cycle.id}`, ...sx(styles.card, state === "current" && styles.cardCurrent) }).children(
 								h.div.attrs(sx(styles.head)).children(
@@ -110,12 +109,12 @@ export const CyclesPageNoDeps = Html.component({
 									h.span.attrs(sx(styles.tag)).children(tagOf[state]),
 									h.span.attrs(sx(styles.dates)).children(cycleDates(cycle, localeOf(h, undefined) ?? "en-US")),
 									h.span.attrs(sx(styles.end)).children(
-										CapacityMeter(h, cycle, issues),
+										CapacityMeter(h, cycle, issues, workspace.states),
 										h.span.children(h.span.attrs(sx(styles.figure)).children(String(totals.scope)), " points in scope"),
 										state === "current" && h.span.children(cycleWhen(cycle, now)),
 									),
 								),
-								state === "current" && CycleProgress(h, { cycle, issues, now, height: 200 }),
+								state === "current" && CycleProgress(h, { cycle, issues, states: workspace.states, now, height: 200 }),
 							)
 						})),
 				}),

@@ -58,7 +58,7 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 		...(workspace?.projects ?? []).map((p) => ({ id: go(IssueTrackerRoute.Project({ params: { id: p.id } })), label: p.name, group: "Projects", keywords: ["project"], glyph: { _tag: "Swatch" as const, color: p.color } })),
 		...(workspace?.initiatives ?? []).map((i) => ({ id: go(IssueTrackerRoute.Initiative({ params: { id: i.id } })), label: i.name, group: "Initiatives", keywords: ["initiative", "goal"] })),
 		...issues.map((issue) => {
-			const glyph = statusGlyph(issueValues(issue).status)
+			const glyph = statusGlyph(workspace?.states ?? [], issueValues(issue).status)
 			return {
 				id: go(IssueTrackerRoute.Issue({ params: { id: issue.id } })),
 				label: issue.title,
@@ -106,12 +106,13 @@ export const issueCommands = (issue: Item, fields: ReadonlyArray<Property>, issu
 			})
 		}
 	}
+	const states = fields.find((f) => f.key === "status")?.options ?? []
 	for (const [key, label] of relationCommands) {
 		const parent = `relation|${key}`
 		out.push({ id: parent, label, group: "Relations" })
 		for (const other of issues) {
 			if (other.id === issue.id) continue
-			const glyph = statusGlyph(issueValues(other).status)
+			const glyph = states.find((o) => o.value === issueValues(other).status)?.glyph
 			out.push({ id: idOf({ _tag: "relate", key, target: other.id }), parent, label: other.title, hint: other.id, keywords: [other.id], ...(glyph === undefined ? {} : { glyph }) })
 		}
 	}

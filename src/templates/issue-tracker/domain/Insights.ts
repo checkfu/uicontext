@@ -1,6 +1,6 @@
 import type { Item } from "../../../domain/Record.ts"
 import { issueValues } from "./IssueValues.ts"
-import { addDays, type Cycle, cycleState, isClosed, personName, points, shortDate } from "./Workspace.ts"
+import { addDays, type Cycle, cycleState, isClosed, isDone, personName, points, shortDate, statusCategory, type Workspace } from "./Workspace.ts"
 
 // A team's numbers, as the insights page and screen show them: what it closed week by week, how
 // long work takes from started to done, what's open on each person, and the current cycle's burn-up.
@@ -73,10 +73,10 @@ const BUCKETS = [
 export const teamIssues = (issues: ReadonlyArray<Item>, team: string | null) => issues.filter((i) => team === null || issueValues(i).team === team)
 
 /** A team's insights at `now`; every team's when `team` is null. */
-export const insightsOf = (issues: ReadonlyArray<Item>, team: string | null, cycles: ReadonlyArray<Cycle>, now: string, locale?: string): Insights => {
+export const insightsOf = (issues: ReadonlyArray<Item>, team: string | null, { cycles, states }: Pick<Workspace, "cycles" | "states">, now: string, locale?: string): Insights => {
 	const mine = teamIssues(issues, team)
 	const first = addDays(now, -7 * WEEKS + 1)
-	const doneAt = (i: Item) => (issueValues(i).status === "done" && typeof i.values["completedAt"] === "string" ? (i.values["completedAt"] as string).slice(0, 10) : null)
+	const doneAt = (i: Item) => (isDone(states, i) && typeof i.values["completedAt"] === "string" ? (i.values["completedAt"] as string).slice(0, 10) : null)
 	const weeks = Array.from({ length: WEEKS }, (_, n) => {
 		const start = addDays(first, n * 7)
 		const end = addDays(start, 7)
@@ -92,12 +92,12 @@ export const insightsOf = (issues: ReadonlyArray<Item>, team: string | null, cyc
 		return at !== null && at >= from && at < to && days !== null ? [days] : []
 	})
 	const recent = timesBetween(first, addDays(now, 1))
-	const open = mine.filter((i) => !isClosed(i))
+	const open = mine.filter((i) => !isClosed(states, i))
 	const loads = new Map<string, Load>()
 	for (const issue of open) {
 		const who = typeof issue.values["assignee"] === "string" ? issue.values["assignee"] : "none"
 		const was = loads.get(who) ?? { id: who, label: who === "none" ? "No assignee" : personName(who), value: 0, issues: 0, started: 0 }
-		const started = ["started", "review"].includes(issueValues(issue).status ?? "")
+		const started = statusCategory(states, issue) === "started"
 		loads.set(who, { ...was, value: was.value + points(issue), issues: was.issues + 1, started: was.started + (started ? 1 : 0) })
 	}
 	const cycle = cycles.find((c) => cycleState(c, now) === "current") ?? null

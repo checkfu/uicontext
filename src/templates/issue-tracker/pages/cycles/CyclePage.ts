@@ -22,7 +22,7 @@ import { CapacityMeter, cycleDates, cycleWhen, CycleProgress } from "../../compo
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
-import { changeCycle, type Cycle, type CycleChange, cycleName, cycleState, type CycleState, cycleTotals, points, type Workspace } from "../../domain/Workspace.ts"
+import { changeCycle, type Cycle, type CycleChange, cycleName, cycleState, type CycleState, cycleTotals, points, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { ChangeCycle } from "../../writes.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -130,7 +130,6 @@ const CycleDraft = Schema.Struct({ name: Schema.String, start: Schema.String, en
 
 const CyclePageModel = Schema.Struct({ outcomes: Schema.Array(Outcome), confirming: Schema.Boolean, moving: Schema.Boolean, editing: Schema.NullOr(CycleDraft), changing: Schema.Boolean })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const cycleView = defaultView("list", { groupBy: "status", sort: [{ key: "priority", direction: "asc" }], hidden: [...quietFields, "cycle", "due"] })
 
 export const CyclePageNoDeps = Html.component({
@@ -210,7 +209,7 @@ export const CyclePageNoDeps = Html.component({
 		const fields = issueFieldsFor(workspace, all)
 		const records = all.filter((i) => i.values["cycle"] === id).map((i) => ({ ...i, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: i.id } })) }))
 		const next = nextCycle(workspace, id)
-		const totals = cycle === undefined ? undefined : cycleTotals(cycle, all)
+		const totals = cycle === undefined ? undefined : cycleTotals(cycle, all, workspace.states)
 		const unfinishedPoints = totals?.unfinished.reduce((n, i) => n + points(i), 0) ?? 0
 		const state = cycle === undefined ? undefined : cycleState(cycle, now)
 		const ready = () => {
@@ -245,8 +244,8 @@ export const CyclePageNoDeps = Html.component({
 						state === "current" && cycle.end > now.slice(0, 10) && Button(h, { size: "sm", emphasis: "outline" }).attrs({ type: "button", "aria-busy": model.changing ? "true" : undefined })
 							.on("click", CyclePageMessage.ClickedEndToday()).children("End today"),
 					),
-					h.div.attrs(sx(styles.meta)).children(CapacityMeter(h, cycle, all), h.span.children(cycleWhen(cycle, now))),
-					CycleProgress(h, { cycle, issues: all, now }),
+					h.div.attrs(sx(styles.meta)).children(CapacityMeter(h, cycle, all, workspace.states), h.span.children(cycleWhen(cycle, now))),
+					CycleProgress(h, { cycle, issues: all, states: workspace.states, now }),
 					totals.unfinished.length > 0 && next !== undefined && state !== "upcoming" &&
 						h.div.attrs(sx(styles.rollover)).children(
 							h.p.attrs(sx(styles.rolloverText)).children(

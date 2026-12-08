@@ -19,7 +19,7 @@ import { ago } from "../../components/ago.ts"
 import { HealthBadge, shortDate, UpdateComposer } from "../../components/ProjectParts.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { childInitiatives, Health, healthCounts, type Initiative, type InitiativeChange, initiativeHealth, initiativeProgress, initiativeStatusLabel, latestUpdate, parentProblem, personName, projectProgress, type Workspace } from "../../domain/Workspace.ts"
+import { childInitiatives, Health, healthCounts, type Initiative, type InitiativeChange, initiativeHealth, initiativeProgress, initiativeStatusLabel, latestUpdate, parentProblem, personName, projectProgress, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -76,7 +76,6 @@ const styles = stylex.create({
 	loading: { padding: space.xl },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 export const InitiativePageNoDeps = Html.component({
 	name: "InitiativePage",
@@ -136,7 +135,7 @@ export const InitiativePageNoDeps = Html.component({
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Initiatives()) }).children("All initiatives")] })
 			}
 			const rollUp = initiativeHealth(initiative, workspace.projects, workspace.initiatives)
-			const progress = initiativeProgress(initiative, issues, workspace.initiatives)
+			const progress = initiativeProgress(initiative, issues, workspace.states, workspace.initiatives)
 			const children = childInitiatives(initiative.id, workspace.initiatives)
 			const parents = workspace.initiatives.filter((i) => parentProblem(workspace.initiatives, initiative.id, i.id) === undefined)
 			const updates = (initiative.updates ?? []).slice().reverse()
@@ -190,7 +189,7 @@ export const InitiativePageNoDeps = Html.component({
 						? EmptyState(h, { headingLevel: 3, title: "No projects yet", hint: "Projects that work toward this goal show here, with their health." })
 						: h.ul.attrs(sx(styles.projects)).children(...rollUp.projects.map((project) => {
 							const update = latestUpdate(project)
-							const mine = projectProgress(project.id, issues)
+							const mine = projectProgress(project.id, issues, workspace.states)
 							return h.li.key(project.id).attrs(sx(styles.card)).children(
 								h.div.attrs(sx(styles.cardHead)).children(
 									h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id: project.id } })), ...sx(styles.cardTitle) }).children(
@@ -232,7 +231,7 @@ export const InitiativePageNoDeps = Html.component({
 /** A sub-initiative: its health, owner, target and progress, rolled up from what's under it. */
 const childCard = <M>(h: Html.H<M>, child: Initiative, workspace: Workspace, issues: Parameters<typeof initiativeProgress>[1], now: string, locale: string) => {
 	const rollUp = initiativeHealth(child, workspace.projects, workspace.initiatives)
-	const progress = initiativeProgress(child, issues, workspace.initiatives)
+	const progress = initiativeProgress(child, issues, workspace.states, workspace.initiatives)
 	return h.li.key(child.id).attrs(sx(styles.card)).children(
 		h.div.attrs(sx(styles.cardHead)).children(
 			h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Initiative({ params: { id: child.id } })), ...sx(styles.cardTitle) }).children(h.span.attrs(sx(styles.cardName)).children(child.name)),

@@ -13,7 +13,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
-import type { Workspace } from "../../domain/Workspace.ts"
+import { emptyWorkspace, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -37,7 +37,6 @@ const IssueListProps = Schema.Struct({
 	view: Schema.NullOr(Schema.String),
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 // sizes before a row is measured: a heading, and a row
 const GROUP = 36
@@ -81,7 +80,8 @@ export const IssueList = Native.component({
 		const { scope } = h.props
 		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const views = AsyncResult.getOrElse(h.queries.views, () => []).filter((v) => (scope._tag === "Mine") === v.id.startsWith(MINE))
-		const fields = issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), all)
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const fields = issueFieldsFor(workspace, all)
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
 		const loading = AsyncResult.isInitial(h.queries.issues) || saved === undefined
 
@@ -90,7 +90,7 @@ export const IssueList = Native.component({
 		const list = () => {
 			if (AsyncResult.isFailure(h.queries.issues)) return QueryView(h, h.queries.issues, { label: "Loading issues", fill: true, retry: IssueListMessage.PressedRetry(), ready: () => null })
 			if (loading || saved === undefined) return h.view.style(s.loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 }))))
-			const issues = viewOrder(scopeIssues(all, scope), saved.view, fields)
+			const issues = viewOrder(scopeIssues(all, scope, workspace.states), saved.view, fields)
 			if (issues.length === 0) return EmptyState(h, { title: "No issues here", hint: "Issues that match this view show here." })
 			const by = fields.find((f) => f.key === (saved.view.groupBy ?? "status"))
 			const groups: ReadonlyArray<Group> = by === undefined ? [{ value: "all", label: "Issues", items: issues }] : groupItems(issues, by, {})

@@ -73,7 +73,7 @@ export const NewIssue = Native.component({
 			if ($.model.busy) return $.model
 			if (title === "") return $.evolve({ error: "Give it a title." })
 			const values: Record<string, Value> = {
-				status: "todo", priority: null, labels: [], estimate: null, cycle: null, project: null,
+				priority: null, labels: [], estimate: null, cycle: null, project: null,
 				...$.props.values,
 				team: $.model.team,
 				assignee: $.model.mine ? me.id : ($.props.values["assignee"] ?? null),

@@ -13,7 +13,8 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { customerSummary, demandFor, emptyCustomers, requestProblem, requestsOn, tierLabel } from "../../domain/Customers.ts"
-import { personName } from "../../domain/Workspace.ts"
+import { emptyWorkspace, personName } from "../../domain/Workspace.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListCustomers } from "../../queries/Customers.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -149,7 +150,7 @@ const CustomersScreenNoDeps = Native.component({
 	model: Schema.Struct({}),
 	message: CustomersMessage,
 	reads: { theme: themeSource },
-	queries: { customers: { query: ListCustomers, args: () => ({}) }, issues: { query: ListIssues, args: () => ({}) } },
+	queries: { customers: { query: ListCustomers, args: () => ({}) }, issues: { query: ListIssues, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: () => ({}),
 	update: {
@@ -161,6 +162,7 @@ const CustomersScreenNoDeps = Native.component({
 		const s = styles(themeOf(h))
 		const data = AsyncResult.getOrElse(h.queries.customers, () => emptyCustomers)
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
+		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const customers = [...data.customers].sort((a, b) => b.revenue - a.revenue)
 		return h.view.style(s.screen).children(QueryView(h, AsyncResult.all({ customers: h.queries.customers, issues: h.queries.issues }), {
 			label: "Loading customers",
@@ -169,7 +171,7 @@ const CustomersScreenNoDeps = Native.component({
 			isEmpty: () => customers.length === 0,
 			empty: () => EmptyState(h, { title: "No customers yet", hint: "Customers come from your backend; requests tie them to issues." }),
 			ready: () => h.scroll.style(s.scroll).contentContainerStyle(s.content).children(h.view.style(s.list).children(...customers.map((c, i) => {
-				const summary = customerSummary(c.id, data, issues)
+				const summary = customerSummary(c.id, data, issues, states)
 				return Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { pressedStyle: s.pressed } })
 					.key(c.id).style(i === 0 ? { ...s.row, ...s.first } : s.row).prop("role", "link").prop("testID", `customer-row-${c.id}`)
 					.prop("accessibilityLabel", `${c.name}, ${tierLabel[c.tier]}, ${usd(c.revenue)} a year, ${requestsWord(summary.requests.length)}, ${summary.open} open`)
@@ -182,7 +184,7 @@ const CustomersScreenNoDeps = Native.component({
 	},
 })
 
-export const CustomersScreen = CustomersScreenNoDeps.pipe(Component.provide(Layer.mergeAll(ListCustomers.layer, ListIssues.layer).pipe(Layer.provide(IssuesLive))))
+export const CustomersScreen = CustomersScreenNoDeps.pipe(Component.provide(Layer.mergeAll(ListCustomers.layer, ListIssues.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive))))
 
 const CustomerScreenNoDeps = Native.component({
 	name: "TrackerCustomer",
@@ -190,7 +192,7 @@ const CustomerScreenNoDeps = Native.component({
 	model: Schema.Struct({}),
 	message: CustomersMessage,
 	reads: { theme: themeSource },
-	queries: { customers: { query: ListCustomers, args: () => ({}) }, issues: { query: ListIssues, args: () => ({}) } },
+	queries: { customers: { query: ListCustomers, args: () => ({}) }, issues: { query: ListIssues, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: () => ({}),
 	update: {
@@ -202,6 +204,7 @@ const CustomerScreenNoDeps = Native.component({
 		const s = styles(themeOf(h))
 		const data = AsyncResult.getOrElse(h.queries.customers, () => emptyCustomers)
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
+		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const customer = data.customers.find((c) => c.id === h.props.id)
 		return h.view.style(s.screen).children(QueryView(h, AsyncResult.all({ customers: h.queries.customers, issues: h.queries.issues }), {
 			label: "Loading the customer",
@@ -211,7 +214,7 @@ const CustomerScreenNoDeps = Native.component({
 			empty: () => EmptyState(h, { title: "Customer not found", hint: "They may have been removed." }),
 			ready: () => {
 				if (customer === undefined) return null
-				const summary = customerSummary(customer.id, data, issues)
+				const summary = customerSummary(customer.id, data, issues, states)
 				return h.scroll.style(s.scroll).contentContainerStyle(s.content).children(
 					h.view.style(s.section).children(
 						h.text.style(s.title).prop("role", "heading").children(customer.name),
@@ -237,4 +240,4 @@ const CustomerScreenNoDeps = Native.component({
 	},
 })
 
-export const CustomerScreen = CustomerScreenNoDeps.pipe(Component.provide(Layer.mergeAll(ListCustomers.layer, ListIssues.layer).pipe(Layer.provide(IssuesLive))))
+export const CustomerScreen = CustomerScreenNoDeps.pipe(Component.provide(Layer.mergeAll(ListCustomers.layer, ListIssues.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive))))

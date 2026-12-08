@@ -22,7 +22,7 @@ import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { personOptions } from "../../domain/Issue.ts"
-import { addDays, latestUpdate, personName, projectProgress, projectStatusLabel, type Workspace } from "../../domain/Workspace.ts"
+import { addDays, latestUpdate, personName, projectProgress, projectStatusLabel, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -71,7 +71,6 @@ const styles = stylex.create({
 	loading: { padding: space.xl },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 const projectFields: ReadonlyArray<Property> = [
 	{ key: "start", label: "Start", kind: "date" },
@@ -159,7 +158,7 @@ export const ProjectsPageNoDeps = Html.component({
 							: h.div.children(
 								h.div.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(h.span.children("Name"), h.span.children("Health"), h.span.children("Lead"), h.span.children("Target"), h.span.children("Progress")),
 								h.ul.attrs({ "aria-label": "Projects", ...sx(styles.table) }).children(...projects.map((p) => {
-									const progress = projectProgress(p.id, issues)
+									const progress = projectProgress(p.id, issues, workspace.states)
 									const update = latestUpdate(p)
 									return h.li.key(p.id).attrs(sx(styles.row)).children(
 										h.div.attrs(sx(styles.name)).children(

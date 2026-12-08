@@ -12,7 +12,7 @@ import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { Notifications } from "../../components/Notifications.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import type { Workspace } from "../../domain/Workspace.ts"
+import { emptyWorkspace, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListNotifications } from "../../queries/ListNotifications.ts"
@@ -44,7 +44,6 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, width: "100%", maxWidth: 880, marginInline: "auto", paddingBlock: space.md, boxSizing: "border-box" },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 export const InboxPageNoDeps = Html.component({
 	name: "InboxPage",
 	props: Schema.Struct({ now: Schema.String }),

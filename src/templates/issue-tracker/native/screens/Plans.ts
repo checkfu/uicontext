@@ -22,7 +22,8 @@ import { Reactions } from "../../../../native/Reactions.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
-import { capacityUse, changeCycle, type Cycle, type CycleChange, cycleDates, cycleName, cycleState, cycleTotals, cycleWhen, childInitiatives, Health, healthColor, healthCounts, healthLabel, type Initiative, type InitiativeChange, initiativeHealth, initiativeOf, initiativeProgress, initiativeStatusLabel, initiativeTree, latestUpdate, parentProblem, personName, type Project, projectProgress, projectStatusLabel, shortDate, type Workspace } from "../../domain/Workspace.ts"
+import type { WorkflowState } from "../../../../domain/Workflow.ts"
+import { capacityUse, changeCycle, type Cycle, type CycleChange, cycleDates, cycleName, cycleState, cycleTotals, cycleWhen, childInitiatives, Health, healthColor, healthCounts, healthLabel, type Initiative, type InitiativeChange, initiativeHealth, initiativeOf, initiativeProgress, initiativeStatusLabel, initiativeTree, latestUpdate, parentProblem, personName, type Project, projectProgress, projectStatusLabel, shortDate, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
@@ -54,7 +55,6 @@ const ProjectsMessage = UiSchema.TaggedEnum({
 	TrashedProject: { id: Schema.String, name: Schema.String },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const push = pushTo(IssueTrackerRoute)
 
 const styles = themed((t) => ({
@@ -101,8 +101,8 @@ const issuesByStatus = <M>(h: Native.H<M>, s: S, issues: ReadonlyArray<Item>, al
 
 // --- cycles ---------------------------------------------------------------------------------------
 
-const cycleCard = <M>(h: Native.H<M>, s: S, cycle: Cycle, issues: ReadonlyArray<Item>, now: string, onPress: M) => {
-	const totals = cycleTotals(cycle, issues)
+const cycleCard = <M>(h: Native.H<M>, s: S, cycle: Cycle, issues: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>, now: string, onPress: M) => {
+	const totals = cycleTotals(cycle, issues, states)
 	const done = totals.issues - totals.unfinished.length
 	return Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
 		.key(cycle.id)
@@ -144,7 +144,7 @@ export const CyclesScreen = Native.component({
 		const { now } = h.props
 		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const cycles = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).cycles
+		const { cycles, states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		if (cycles.length === 0) return EmptyState(h, { title: "No cycles yet", hint: "Cycles plan the team's next weeks." })
 		const order = ["current", "upcoming", "completed"] as const
 		const heading = { current: "Current", upcoming: "Upcoming", completed: "Completed" } as const
@@ -153,7 +153,7 @@ export const CyclesScreen = Native.component({
 				const these = cycles.filter((c) => cycleState(c, now) === state).sort((a, b) => (state === "completed" ? b.number - a.number : a.number - b.number))
 				return these.length === 0 ? [] : [
 					h.text.key(`h-${state}`).style(s.section).prop("role", "heading").children(heading[state]),
-					...these.map((c) => cycleCard(h, s, c, issues, now, PlansMessage.PressedCycle({ id: c.id }))),
+					...these.map((c) => cycleCard(h, s, c, issues, states, now, PlansMessage.PressedCycle({ id: c.id }))),
 				]
 			}),
 		)
@@ -236,7 +236,7 @@ export const CycleScreen = Native.component({
 		const cycle = workspace.cycles.find((c) => c.id === id)
 		if (cycle === undefined) return EmptyState(h, { title: "This cycle isn't here", hint: "It may have been removed." })
 		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const totals = cycleTotals(cycle, all)
+		const totals = cycleTotals(cycle, all, workspace.states)
 		const mine = all.filter((i) => i.values["cycle"] === cycle.id)
 		const state = cycleState(cycle, now)
 		const capacity = capacityUse(cycle.capacity, totals.scope)
@@ -286,8 +286,8 @@ export const CycleScreen = Native.component({
 
 // --- projects -------------------------------------------------------------------------------------
 
-const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: ReadonlyArray<Item>, now: string, onPress: M) => {
-	const progress = projectProgress(project.id, issues)
+const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>, now: string, onPress: M) => {
+	const progress = projectProgress(project.id, issues, states)
 	const health = latestUpdate(project)?.health
 	return Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
 		.key(project.id)
@@ -337,7 +337,7 @@ export const ProjectsScreen = Native.component({
 		const { now } = h.props
 		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: ProjectsMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const projects = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).projects
+		const { projects, states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const order = ["started", "planned", "paused", "completed"] as const
 		return h.view.style(s.screen).children(
 			projects.length === 0
@@ -348,7 +348,7 @@ export const ProjectsScreen = Native.component({
 						const these = projects.filter((p) => p.status === status)
 						return these.length === 0 ? [] : [
 							h.text.key(`h-${status}`).style(s.section).prop("role", "heading").children(projectStatusLabel[status]),
-							...these.map((p) => projectCard(h, s, p, issues, now, ProjectsMessage.PressedProject({ id: p.id }))),
+							...these.map((p) => projectCard(h, s, p, issues, states, now, ProjectsMessage.PressedProject({ id: p.id }))),
 						]
 					}),
 				),
@@ -397,7 +397,7 @@ export const ProjectScreen = Native.component({
 		const project = workspace.projects.find((p) => p.id === id)
 		if (project === undefined) return EmptyState(h, { title: "This project isn't here", hint: "It may have been removed." })
 		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const progress = projectProgress(project.id, all)
+		const progress = projectProgress(project.id, all, workspace.states)
 		const update = latestUpdate(project)
 		const initiative = initiativeOf(project.id, workspace.initiatives)
 		const mine = all.filter((i) => i.values["project"] === project.id)
@@ -437,7 +437,7 @@ export const ProjectScreen = Native.component({
 
 const initiativeCard = <M>(h: Native.H<M>, s: S, initiative: Initiative, workspace: Workspace, issues: ReadonlyArray<Item>, now: string, onPress: M, nested = false) => {
 	const rollUp = initiativeHealth(initiative, workspace.projects, workspace.initiatives)
-	const progress = initiativeProgress(initiative, issues, workspace.initiatives)
+	const progress = initiativeProgress(initiative, issues, workspace.states, workspace.initiatives)
 	return Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
 		.key(initiative.id)
 		.style(s.card)
@@ -559,7 +559,7 @@ export const InitiativeScreen = Native.component({
 		if (initiative === undefined) return EmptyState(h, { title: "This initiative isn't here", hint: "It may have been removed." })
 		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const rollUp = initiativeHealth(initiative, workspace.projects, workspace.initiatives)
-		const progress = initiativeProgress(initiative, all, workspace.initiatives)
+		const progress = initiativeProgress(initiative, all, workspace.states, workspace.initiatives)
 		const parent = workspace.initiatives.find((i) => i.id === initiative.parent)
 		const children = childInitiatives(initiative.id, workspace.initiatives)
 		const updates = (initiative.updates ?? []).slice().reverse()
@@ -604,7 +604,7 @@ export const InitiativeScreen = Native.component({
 					h.text.style(s.section).prop("role", "heading").children(`Projects · ${rollUp.projects.length}`),
 					rollUp.projects.length === 0
 						? h.text.style(s.meta).children("No projects yet. Projects that work toward this goal show here.")
-						: rollUp.projects.map((p) => projectCard(h, s, p, all, now, InitiativeMessage.PressedProject({ id: p.id }))),
+						: rollUp.projects.map((p) => projectCard(h, s, p, all, workspace.states, now, InitiativeMessage.PressedProject({ id: p.id }))),
 				),
 			),
 			Sheet(h, {

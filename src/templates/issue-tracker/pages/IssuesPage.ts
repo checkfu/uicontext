@@ -26,7 +26,8 @@ import { commandOf, navigationCommands } from "../commands.ts"
 import { PageEvents, scopeIssues } from "../components/scope.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag, withSla } from "../domain/Issue.ts"
-import { addDays, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { addDays, teamOf, type Workspace, emptyWorkspace } from "../domain/Workspace.ts"
+import { categoryOf, type WorkflowState } from "../../../domain/Workflow.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListViews } from "../queries/ListViews.ts"
@@ -225,7 +226,6 @@ const IssuesAgent = Agent.contract({
 	},
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 /** On a timeline, an issue with no start date runs from the day it was created to its due date. */
 const withStart = (records: ReadonlyArray<Item>): ReadonlyArray<Item> =>
@@ -237,14 +237,14 @@ const boardCache = new WeakMap<ReadonlyArray<Property>, Map<string, ReadonlyArra
  * A board's columns are its grouping field's choices. Leave out the ones the view's filter rules
  * out (Backlog when it shows only active work) and Triage, which has its own page.
  */
-const boardFields = (fields: ReadonlyArray<Property>, view: View): ReadonlyArray<Property> => {
+const boardFields = (fields: ReadonlyArray<Property>, view: View, states: ReadonlyArray<WorkflowState>): ReadonlyArray<Property> => {
 	const key = JSON.stringify([view.groupBy, view.filter])
 	const cached = boardCache.get(fields)?.get(key)
 	if (cached !== undefined) return cached
 	const out = fields.map((field) => {
 		if (field.key !== view.groupBy || field.options === undefined) return field
 		const ruled = view.filter.match === "all" ? view.filter.conditions.filter((c) => c.key === field.key) : []
-		const kept = field.options.filter((o) => o.value !== "triage" && ruled.every((c) => {
+		const kept = field.options.filter((o) => !(field.key === "status" && categoryOf(states, o.value) === "triage") && ruled.every((c) => {
 			const values = Array.isArray(c.value) ? c.value : [String(c.value)]
 			return c.op === "is" ? values.includes(o.value) : c.op === "isNot" ? !values.includes(o.value) : true
 		}))
@@ -337,9 +337,9 @@ export const IssuesPageNoDeps = Html.component({
 		const allViews = AsyncResult.getOrElse(viewsResult, () => [])
 		const views = inScope(allViews, scope)
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const issues = scopeIssues(all, scope)
+		const issues = scopeIssues(all, scope, workspace.states)
 		const saved = savedView(views, h.props.view)
-		const fields = withSla(issueFieldsFor(workspace, all), all, now)
+		const fields = withSla(issueFieldsFor(workspace, all), all, now, workspace.states)
 		const label = saved?.label ?? (AsyncResult.isSuccess(viewsResult) ? "View not found" : "Issues")
 		const view = draftOf(model, h.props) ?? saved?.view
 		const needle = query.trim().toLowerCase()
@@ -383,7 +383,7 @@ export const IssuesPageNoDeps = Html.component({
 				}))
 			}
 			return view.layout === "board"
-				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields: boardFields(fields, view), view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", locale: localeOf(h, undefined) ?? "en-US" },
+				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields: boardFields(fields, view, workspace.states), view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", locale: localeOf(h, undefined) ?? "en-US" },
 					onEmit: common })
 				// a narrow list gives its width to titles: no checkboxes (j/k and x still select) and no keys
 				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, fresh: h.props.fresh === null ? [] : [h.props.fresh],

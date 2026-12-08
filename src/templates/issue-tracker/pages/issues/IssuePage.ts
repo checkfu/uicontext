@@ -29,7 +29,8 @@ import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { commentCount, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../SlaBadge.ts"
-import { personName, teamOf, type Workspace } from "../../domain/Workspace.ts"
+import { emptyWorkspace, inTriage, isClosed, personName, teamOf, type Workspace } from "../../domain/Workspace.ts"
+import type { WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -244,7 +245,6 @@ const IssuePageProps = Schema.Struct({
 })
 
 const push = (route: IssueTrackerRoute) => Router.push(IssueTrackerRoute, route).pipe(Command.asNoop)
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 /** The rail's properties, in order: a relation shows once it holds an issue (Mod+K adds one). */
 
@@ -321,7 +321,7 @@ export const IssuePageNoDeps = Html.component({
 			const inherit = ["team", "cycle", "project", "milestone"].map((key) => [key, parent.values[key] ?? null] as const)
 			// the row shows at once, and settles when the list comes back
 			return $.evolve({ subTitle: "", subPending: (p) => [...p, title] })
-				.run(CreateSubIssue.make({ title, values: { ...Object.fromEntries(inherit), parent: parent.id, status: "todo" } }).pipe(Command.afterRefetch("3 seconds")))
+				.run(CreateSubIssue.make({ title, values: { ...Object.fromEntries(inherit), parent: parent.id, status: null } }).pipe(Command.afterRefetch("3 seconds")))
 		},
 		SucceededCreateSubIssue: ($) => $.evolve({ subPending: (p) => p.slice(1) }),
 		FailedCreateSubIssue: ($, { reason }) => $.evolve({ subPending: (p) => p.slice(1), subError: reason }),
@@ -415,7 +415,8 @@ export const IssuePageNoDeps = Html.component({
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const fields = withSla(issueFieldsFor(workspace, issues), issues, h.props.now)
+		const { states } = workspace
+		const fields = withSla(issueFieldsFor(workspace, issues), issues, h.props.now, states)
 		const issue = AsyncResult.isSuccess(result) ? result.value.issue : undefined
 		const team = teamOf(issue === undefined ? "" : (issueValues(issue).team ?? ""))
 		const teamHref = team === undefined ? IssueTrackerRoute.print(IssueTrackerRoute.Issues()) : IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: team.id } }))
@@ -424,18 +425,18 @@ export const IssuePageNoDeps = Html.component({
 			const comments = commentCount(threads)
 			const newSince = summary === null ? 0 : comments - summary.comments
 			const children = issues.filter((i) => i.values["parent"] === issue.id)
-			const closed = children.filter((i) => issueValues(i).status === "done" || issueValues(i).status === "canceled").length
+			const closed = children.filter((i) => isClosed(states, i)).length
 			const subscribers = issueValues(issue).subscribers ?? []
 			const subscribed = subscribers.includes(me.id)
 			const duplicate = typeof issue.values["duplicateOf"] === "string" ? issue.values["duplicateOf"] : null
-			const banner = issueValues(issue).status === "triage"
+			const banner = inTriage(states, issue)
 				? { tone: "warning" as const, text: `Waiting in triage${issueValues(issue).source == null ? "" : `, from ${issueValues(issue).source}`}.`, action: { id: "accept", label: "Accept" } }
 				: duplicate !== null ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.` } : null
-			const sla = slaOf(issue)
+			const sla = slaOf(issue, states)
 			return Detail(h, {
 				key: issue.id,
 				props: {
-					record: issue, fields, panel: issuePanel(issue), outcomes, titleEditable: true, shortcuts: issueShortcuts, banner,
+					record: issue, fields, panel: issuePanel(issue, states), outcomes, titleEditable: true, shortcuts: issueShortcuts, banner,
 					agentId: `issue-tracker-issue:${issue.id}`, locale: localeOf(h, undefined) ?? "en-US",
 					...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
 				},
@@ -477,7 +478,7 @@ export const IssuePageNoDeps = Html.component({
 								children.length > 0 && h.span.attrs(sx(styles.headCount)).children(`${closed}/${children.length}`),
 							),
 							h.ul.attrs({ "aria-label": `Sub-issues of ${issue.id}`, ...sx(styles.subs) }).children(
-								...children.map((child) => SubIssueRow(h, child)),
+								...children.map((child) => SubIssueRow(h, child, states)),
 								...model.subPending.map((title, i) => h.li.key(`pending:${i}`).attrs({ "aria-busy": "true", ...sx(styles.sub) }).children(
 									h.span.attrs(sx(styles.subKey)).children("…"),
 									h.span.attrs(sx(styles.subTitle)).children(title),
@@ -637,8 +638,8 @@ export const IssuePageNoDeps = Html.component({
 })
 
 /** One sub-issue: its status, key, title (a link) and assignee. */
-const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item) => {
-	const glyph = statusGlyph(issueValues(issue).status)
+const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item, states: ReadonlyArray<WorkflowState>) => {
+	const glyph = statusGlyph(states, issueValues(issue).status)
 	const assignee = typeof issue.values["assignee"] === "string" ? issue.values["assignee"] : null
 	return h.li.key(issue.id).attrs(sx(styles.sub)).children(
 		glyph !== undefined && h.span.attrs(sx(styles.glyph)).children(GlyphView(h, glyph)),

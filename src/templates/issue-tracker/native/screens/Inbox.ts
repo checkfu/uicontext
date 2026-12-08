@@ -6,6 +6,7 @@ import { Inbox } from "../../../../native/Inbox.ts"
 import { themed, themeOf } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { snoozeChoices } from "../../domain/Inbox.ts"
+import { emptyWorkspace } from "../../domain/Workspace.ts"
 import { notificationItems, NotificationsLogic, NotificationsMessage } from "../../notifications.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 
@@ -25,7 +26,7 @@ export const InboxScreen = Native.component(NotificationsLogic, { message: Phone
 		const s = styles(themeOf(h))
 		const { now } = h.props
 		if (!AsyncResult.isSuccess(h.queries.inbox)) return h.view.style(s.screen).children(QueryView(h, h.queries.inbox, { label: "Loading your inbox", fill: true, retry: PhoneMessage.PressedRetry(), ready: () => null }))
-		const items = notificationItems(AsyncResult.getOrElse(h.queries.inbox, () => []), AsyncResult.getOrElse(h.queries.issues, () => []), model)
+		const items = notificationItems(AsyncResult.getOrElse(h.queries.inbox, () => []), AsyncResult.getOrElse(h.queries.issues, () => []), model, AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).states)
 		return h.view.style(s.screen).children(
 			Inbox(h, {
 				key: "inbox",

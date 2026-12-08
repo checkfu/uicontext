@@ -13,7 +13,7 @@ import { StatTile } from "../../../../native/StatTile.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
 import { insightsOf, teamIssues } from "../../domain/Insights.ts"
-import { cycleName, cycleTotals, cycleWhen, teams, type Workspace } from "../../domain/Workspace.ts"
+import { cycleName, cycleTotals, cycleWhen, teams, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -32,7 +32,6 @@ const styles = themed((t) => ({
 
 const InsightsMessage = UiSchema.TaggedEnum({ PickedTeam: { team: Schema.String }, PressedRetry: {} })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const days = { style: "unit", unit: "day", digits: 1 } as const
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 
@@ -63,11 +62,12 @@ export const InsightsScreen = Native.component({
 			h.view.key(title).style(s.section).children(h.text.style(s.heading).prop("role", "heading").children(title), h.text.style(s.hint).children(hint), ...body)
 		const ready = () => {
 			const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-			const it = insightsOf(issues, team.id, AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).cycles, now, locale)
+			const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+			const it = insightsOf(issues, team.id, workspace, now, locale)
 			const thisWeek = it.weeks.at(-1)!
 			const lastWeek = it.weeks.at(-2)!
 			const closed = it.cycleTimes.reduce((n, b) => n + b.value, 0)
-			const totals = it.cycle === null ? null : cycleTotals(it.cycle, teamIssues(issues, team.id))
+			const totals = it.cycle === null ? null : cycleTotals(it.cycle, teamIssues(issues, team.id), workspace.states)
 			return [
 				TileRow(h, { label: "Key numbers", width, min: 140, tiles: [
 					StatTile(h, { label: "Points closed, 7 days", value: thisWeek.points, change: { value: thisWeek.points - lastWeek.points, period: "vs week before", as: "absolute" }, trend: it.weeks.map((w) => w.points), ...(locale === undefined ? {} : { locale }) }),

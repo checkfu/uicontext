@@ -4,14 +4,11 @@ import type { Item } from "../../../domain/Record.ts"
 // An issue's values are a Record, so any view, board or picker can show them. The ones the app reads
 // by name are typed here: the workflow status, where the issue lives, and who raised it.
 
-/** The workflow, in order. Triage comes first: new requests wait there until someone accepts them. */
-export const IssueStatus = /* @__PURE__ */ Schema.Literals(["triage", "backlog", "todo", "started", "review", "done", "canceled"])
-export type IssueStatus = typeof IssueStatus.Type
-
 const Text = /* @__PURE__ */ Schema.optional(Schema.NullOr(Schema.String))
 
 export const IssueValues = /* @__PURE__ */ Schema.Struct({
-	status: Schema.optional(IssueStatus),
+	/** a workflow state's id: the workspace's `states` say what it means */
+	status: Schema.optional(Schema.String),
 	team: Text,
 	cycle: Text,
 	project: Text,

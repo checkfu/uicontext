@@ -5,13 +5,14 @@ import { Inbox } from "../../../Inbox.ts"
 import { localeOf } from "../../../Locale.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { snoozeChoices } from "../domain/Inbox.ts"
+import { emptyWorkspace } from "../domain/Workspace.ts"
 import { notificationItems, NotificationsLogic, NotificationsMessage } from "../notifications.ts"
 
 /** The inbox's notifications in the browser; what they do is in notifications.ts. */
 export const Notifications = Html.component(NotificationsLogic).make({
 	view: (h, model) => {
 		const { now } = h.props
-		const items = notificationItems(AsyncResult.getOrElse(h.queries.inbox, () => []), AsyncResult.getOrElse(h.queries.issues, () => []), model)
+		const items = notificationItems(AsyncResult.getOrElse(h.queries.inbox, () => []), AsyncResult.getOrElse(h.queries.issues, () => []), model, AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).states)
 		return Inbox(h, {
 			key: "inbox",
 			props: {
