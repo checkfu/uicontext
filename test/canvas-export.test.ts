@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { exportBounds, sceneToSvg } from "../src/canvas/Export.ts"
+import { exportBounds, sceneToSvg, svgFileUrl } from "../src/canvas/Export.ts"
 import type { Shape } from "../src/canvas/Scene.ts"
 
 const shapes: ReadonlyArray<Shape> = [
@@ -28,5 +28,12 @@ describe("exporting a design", () => {
 	it("keeps shadows and type", () => {
 		expect(svg).toContain("<feDropShadow")
 		expect(svg).toContain(`font-weight="700" letter-spacing="-0.4"`)
+	})
+})
+
+describe("an SVG as a file", () => {
+	it("encodes the document as base64, text beyond ASCII included", () => {
+		const svg = "<svg>é ✓</svg>"
+		expect(svgFileUrl(svg)).toBe(`data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`)
 	})
 })

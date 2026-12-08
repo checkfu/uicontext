@@ -1,3 +1,4 @@
+import { Share } from "@effect/ui-native/kit/Share"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema, Stream } from "effect"
@@ -7,8 +8,9 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { answerCanvas, CanvasState, canvasState, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
 import { canvasMenuEntries, canvasMenuPick, canvasMenuTitle } from "../../../../canvas/CanvasMenu.ts"
 import { canRedo, canUndo } from "../../../../canvas/History.ts"
+import { sceneToSvg, svgFileUrl } from "../../../../canvas/Export.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../native/ContextMenu.ts"
-import { boundsOf, create, indexScene, remove, selectionBounds, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
+import { boundsOf, type CanvasChange, create, indexScene, remove, selectionBounds, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
 import { designTools } from "../../../../canvas/tools.ts"
 import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.core.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -23,7 +25,9 @@ import { Icon, PathIcon } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { type DesignFile, layerFacts, layerKind, PinnedThread, resolveTokens } from "../../domain/Design.ts"
+import { bindChanges, type DesignFile, fillTokenChanges, type FileTokens, layerFacts, layerKind, PinnedThread, resolveTokens, settleBindings, TokenMode } from "../../domain/Design.ts"
+import { detach, reinstance, resetOverride } from "../../components/instances.ts"
+import { InstanceSection, TokenBindings, TokenList } from "./Tokens.ts"
 import { GetFile } from "../../queries/GetFile.ts"
 import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
@@ -33,11 +37,13 @@ import { SavePage, SaveThread } from "../commands.ts"
 // A page of the file on a phone or a tablet: the browser's canvas with a finger. Tap a layer to
 // select it, drag to move it, pull a corner to resize it or just past one to turn it; draw frames,
 // shapes, text and ink with the tools; drag empty canvas to pan. Edits save as they settle. Inspect
-// reads a layer's properties, Layers lists the page to rename, hide, lock and reorder, and Comments holds the threads: reply, start
+// edits a layer's properties, binds them to tokens and resets an instance's overrides, Tokens lists
+// the file's tokens in light or dark, Export shares a layer or the page as SVG, Layers lists the page
+// to rename, hide, lock and reorder, and Comments holds the threads: reply, start
 // one, edit, delete or resolve, and @ a collaborator. The spark asks the design agent for a screen: it
 // draws on the page as you watch, then each frame waits for Keep or Discard.
 
-const Sheets = Schema.Literals(["none", "layers", "inspect", "comments", "agent"])
+const Sheets = Schema.Literals(["none", "layers", "inspect", "comments", "agent", "tokens"])
 
 /** The design agent's latest run on this page, from the ask to every frame kept or discarded. */
 const AgentRun = Schema.Struct({
@@ -79,6 +85,10 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	PressedDiscardAll: { base: Schema.Array(Shape) },
 	/** the long-press menu opened or closed */
 	ChangedMenu: { menu: ContextMenuState },
+	/** the token mode the canvas draws in */
+	PickedMode: { mode: TokenMode },
+	/** share the selection, or the page, as an SVG file */
+	PressedExport: { ids: Schema.Array(Schema.String) },
 })
 type CanvasMessage = typeof CanvasMessage.Type
 
@@ -97,6 +107,7 @@ const CanvasModel = Schema.Struct({
 	prompt: Schema.String,
 	run: Schema.NullOr(AgentRun),
 	menu: ContextMenuState,
+	mode: TokenMode,
 })
 type CanvasModel = typeof CanvasModel.Type
 
@@ -154,12 +165,16 @@ export const CanvasScreen = Native.component({
 	reads: { theme: themeSource },
 	queries: { file: { query: GetFile, args: ({ props }) => ({ id: props.file }) } },
 }).make({
-	init: ($) => ({ canvas: null, reveal: $.props.node, asks: 0, selected: $.props.node, tool: "select", sheet: "none", outcomes: [], prompt: "", run: null, menu: contextMenuClosed }),
+	init: ($) => ({ canvas: null, reveal: $.props.node, asks: 0, selected: $.props.node, tool: "select", sheet: "none", outcomes: [], prompt: "", run: null, menu: contextMenuClosed, mode: "light" }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadFile.make()),
 		Answered: ($, { event, base }) => {
 			const before = stateOf($.model, base)
-			const after = answerCanvas(before, event, `m-${$.model.asks}`)
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const edited = answerCanvas(before, event, `m-${$.model.asks}`)
+			// a field typed over stops following its token, in the same step
+			const settle = event._tag === "RequestedChange" && file !== undefined ? settleBindings(edited.shapes, file) : null
+			const after = settle === null || event._tag !== "RequestedChange" ? edited : answerCanvas(before, CanvasViewportEvents.RequestedChange({ changes: [...event.changes, settle], ...(event.group !== undefined && { group: event.group }) }), `m-${$.model.asks}`)
 			const step = $.evolve({
 				canvas: after,
 				selected: after.selection.length === 1 ? after.selection[0]! : null,
@@ -184,6 +199,16 @@ export const CanvasScreen = Native.component({
 		Picked: ($, { id }) => $.evolve({ selected: id, canvas: (c) => (c === null ? c : { ...c, selection: [id] }), reveal: `${id}:${$.model.asks}`, asks: (n) => n + 1, sheet: "none" }),
 		Opened: ($, { sheet }) => $.evolve({ sheet }),
 		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
+		PickedMode: ($, { mode }) => $.evolve({ mode }),
+		PressedExport: ($, { ids }) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			if (file === undefined || page === undefined) return $.model
+			const shapes = resolveTokens(stateOf($.model, page.shapes).shapes, file.colors, $.model.mode, file)
+			const out = sceneToSvg(shapes, { sketch: false, look: "design", background: null, padding: 0 }, ids)
+			const name = ids.length === 1 ? (shapes.find((x) => x.id === ids[0])?.name ?? page.name) : page.name
+			return out === null ? $.model : $.run(Share.make({ url: svgFileUrl(out.svg), subject: `${name}.svg` }).pipe(Command.asNoop))
+		},
 		ClosedSheet: ($) => $.evolve({ sheet: "none" }),
 		SavedPage: ($) => $.model,
 		ChangedThread: ($, { request, thread }) =>
@@ -286,6 +311,9 @@ export const CanvasScreen = Native.component({
 		const index = indexScene(layers)
 		const selected = model.selected === null ? undefined : index.byId.get(model.selected)
 		const threads = unresolved(file.threads, page.id)
+		const tokens: FileTokens = { colors: file.colors, numbers: file.numbers, text: file.text }
+		const all = file.pages.flatMap((p) => (p.id === page.id ? layers : p.shapes))
+		const edit = (changes: ReadonlyArray<CanvasChange>) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedChange({ changes }), base: page.shapes })
 		const answer = (event: CanvasViewportEvents): CanvasMessage | undefined => {
 			switch (event._tag) {
 				case "RequestedOpenPin": {
@@ -314,7 +342,7 @@ export const CanvasScreen = Native.component({
 			key: `canvas:${page.id}`,
 			props: {
 				label: page.name,
-				shapes: resolveTokens(layers, file.colors, "light"),
+				shapes: resolveTokens(layers, file.colors, model.mode, file),
 				selection: state.selection,
 				tool: model.tool,
 				pins: threads.map((th) => ({ id: th.id, x: th.x, y: th.y, author: th.comments[0]?.actor.name ?? "", count: th.comments.length, preview: th.comments[0]?.body ?? "" })),
@@ -336,6 +364,7 @@ export const CanvasScreen = Native.component({
 				Button(h, { label: "Redo", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, REDO, 18), disabled: !canRedo(state.history), onPress: CanvasMessage.PressedRedo() }),
 				Button(h, { label: "Ask the agent", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 18), disabled: model.run?.status === "working", onPress: CanvasMessage.Opened({ sheet: "agent" }) }),
 				Button(h, { label: "Layers", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "layers" }) }),
+				Button(h, { label: "Tokens", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "tokens" }) }),
 				Button(h, { label: `Comments${threads.length > 0 ? ` ${threads.length}` : ""}`, emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "comments" }) }),
 			),
 		})
@@ -347,6 +376,7 @@ export const CanvasScreen = Native.component({
 					h.text.style(s.name).prop("numberOfLines", 1).children(selected.name),
 				),
 				Button(h, { label: "Inspect", size: "sm", onPress: CanvasMessage.Opened({ sheet: "inspect" }) }),
+				Button(h, { label: "Export as SVG", iconOnly: true, emphasis: "ghost", icon: Icon(h, "download", 16), onPress: CanvasMessage.PressedExport({ ids: [selected.id] }) }),
 				Button(h, { label: "Delete", iconOnly: true, emphasis: "ghost", icon: Icon(h, "trash", 16), onPress: CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedCommand({ command: "delete" }), base: page.shapes }) }),
 				Button(h, { label: "Deselect", iconOnly: true, emphasis: "ghost", icon: Icon(h, "close", 16), onPress: CanvasMessage.Selected({ id: null }) }),
 			)
@@ -358,8 +388,25 @@ export const CanvasScreen = Native.component({
 				h.view.key("properties").style(s.section).children(Properties(h, {
 					shapes: layers,
 					selection: [selected.id],
-					palette: file.colors.map((c) => c.light),
+
 					onChange: (changes, group) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedChange({ changes, group }), base: page.shapes }),
+				})),
+				h.view.key("instance").children(InstanceSection(h, {
+					all,
+					shapes: [selected],
+					onReset: edit(selected.component === undefined ? [] : reinstance(layers, all, selected.id, selected.component)),
+					onDetach: edit(detach(layers, selected.id)),
+					onResetField: (field) => edit(resetOverride(all, [selected], field)),
+				})),
+				h.view.key("tokens").children(TokenBindings(h, {
+					shapes: [selected],
+					tokens,
+					mode: model.mode,
+					onBind: (field, token) => edit([bindChanges(layers, [selected.id], field, token, tokens)]),
+					onFill: (name) => {
+						const token = tokens.colors.find((c) => c.name === name)
+						return edit(token === undefined ? [] : [fillTokenChanges(layers, [selected.id], token)])
+					},
 				})),
 				// what the fields above don't edit, to read: paints, effects, text. One fill is the swatch row's
 				...layerFacts(selected, parent).filter((section) => !["Position", "Layout", "Appearance"].includes(section.title) && !(section.title === "Fill" && section.facts.length === 1))
@@ -479,7 +526,18 @@ export const CanvasScreen = Native.component({
 				title: "Layers",
 				description: page.name,
 				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
-				children: h.scroll.keyboardShouldPersistTaps("handled").children(tree),
+				children: h.scroll.keyboardShouldPersistTaps("handled").children(
+					h.view.style(s.section).children(Button(h, { label: "Export page as SVG", size: "sm", emphasis: "ghost", icon: Icon(h, "download", 16), disabled: layers.length === 0, onPress: CanvasMessage.PressedExport({ ids: [] }) })),
+					tree,
+				),
+			}),
+			Sheet(h, {
+				key: "tokens",
+				open: model.sheet === "tokens",
+				title: "Tokens",
+				description: "Colors, numbers and text styles",
+				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
+				children: h.scroll.children(TokenList(h, { tokens, mode: model.mode, onMode: (mode) => CanvasMessage.PickedMode({ mode }) })),
 			}),
 			Sheet(h, {
 				key: "inspect",

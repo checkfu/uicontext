@@ -210,6 +210,58 @@ export const bindChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<str
 		} }
 	}))
 
+/** What each bindable field is called. */
+export const bindNames: Record<BindField, string> = { radius: "Corner radius", strokeWidth: "Stroke weight", gap: "Gap", padding: "Padding", text: "Text style" }
+
+/**
+ * The fields of the selection a token can drive: corner radius, stroke weight when every layer has a
+ * stroke, an auto layout's gap and padding, a text layer's style. None without tokens of the kind.
+ */
+export const bindableFields = (shapes: ReadonlyArray<Shape>, tokens: Pick<FileTokens, "numbers" | "text">): ReadonlyArray<BindField> => {
+	if (shapes.length === 0) return []
+	const numbers = tokens.numbers.length > 0
+	const layout = shapes.every((s) => (s.kind === "frame" || s.kind === "component" || s.kind === "instance") && s.layout !== undefined)
+	return [
+		...(numbers ? ["radius" as const] : []),
+		...(numbers && shapes.every((s) => (s.strokes ?? []).length > 0) ? ["strokeWidth" as const] : []),
+		...(numbers && layout ? ["gap" as const, "padding" as const] : []),
+		...(tokens.text.length > 0 && shapes.every((s) => s.kind === "text") ? ["text" as const] : []),
+	]
+}
+
+/** The token every layer binds a field to; null when none or they differ ("mixed" when some do). */
+export const boundTo = (shapes: ReadonlyArray<Shape>, field: BindField): { readonly token: string | null; readonly mixed: boolean } => {
+	const names = shapes.map((s) => s.bindings?.[field] ?? null)
+	const token = names.every((n) => n === names[0]) ? (names[0] ?? null) : null
+	return { token, mixed: token === null && names.some((n) => n !== null) }
+}
+
+/**
+ * Lets go of every binding whose field no longer holds its token's value: a field typed over keeps
+ * the typed value and stops following the token.
+ */
+export const settleBindings = (shapes: ReadonlyArray<Shape>, tokens: Pick<FileTokens, "numbers" | "text">): CanvasChange | null => {
+	const patches = shapes.flatMap((s) => {
+		if (s.bindings === undefined) return []
+		const kept = Object.entries(s.bindings).filter(([field, name]) => {
+			const want = bound(s, { [field]: name }, tokens)
+			const now = { radius: s.radius, strokeWidth: s.strokeWidth, gap: s.layout?.gap, padding: s.layout?.padding.join(), text: s.font === undefined ? undefined : `${s.font.size}/${s.font.weight}/${s.font.lineHeight}` }
+			const then = { radius: want.radius, strokeWidth: want.strokeWidth, gap: want.layout?.gap, padding: want.layout?.padding.join(), text: want.font === undefined ? undefined : `${want.font.size}/${want.font.weight}/${want.font.lineHeight}` }
+			return !(field in now) || now[field as BindField] === then[field as BindField]
+		})
+		return kept.length === Object.keys(s.bindings).length ? [] : [{ id: s.id, patch: { bindings: Object.fromEntries(kept) } }]
+	})
+	return patches.length === 0 ? null : patch(patches)
+}
+
+/** Fills each layer with a color token: its top fill takes the token, or it gets one. */
+export const fillTokenChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<string>, token: ColorToken): CanvasChange =>
+	patch(shapes.filter((s) => ids.includes(s.id)).map((s) => {
+		const fills = s.fills ?? []
+		const top = fills.length - 1
+		return { id: s.id, patch: { fills: top < 0 ? [{ id: `${s.id}-f0`, color: token.light, token: token.name }] : fills.map((p, i) => { if (i !== top) return p; const { gradient: _, ...flat } = p; return { ...flat, color: token.light, token: token.name } }) } }
+	}))
+
 export const TokenChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("AddedToken", { kind: TokenKind }),
 	Schema.TaggedStruct("RenamedToken", { kind: TokenKind, from: Schema.String, to: Schema.String }),

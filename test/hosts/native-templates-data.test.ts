@@ -85,6 +85,32 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("resets an instance's override, binds a field to a token and shows the tokens in dark mode", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/flows?node=home-dark-card-0")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.fire(role("button", { name: "Inspect" }), "press", press)
+				yield* play.expect(Locator.text("Fill changed")).toExist()
+				yield* play.fire(Locator.testId("reset-fills"), "press", press)
+				yield* play.expect(Locator.text("Fill changed")).toBeAbsent()
+				const checked = (id: string) => (Locator.get(play.root.container, Locator.testId(id))!.props!["accessibilityState"] as { checked?: boolean }).checked
+				yield* play.fire(Locator.testId("token-radius-radius/lg"), "press", press)
+				expect(checked("token-radius-radius/lg")).toBe(true)
+				// typing over the field lets the token go
+				yield* play.fire(Locator.testId("property-radius"), "input", { value: "4" })
+				yield* play.fire(Locator.testId("property-radius"), "blur", {})
+				expect(checked("token-radius-none")).toBe(true)
+				yield* play.fire(Locator.testId("token-color/accent"), "press", press)
+				expect(checked("token-color/accent")).toBe(true)
+				yield* play.fire(role("button", { name: "Tokens" }), "press", press)
+				yield* play.expect(Locator.text("color/streak")).toExist()
+				yield* play.fire(role("radio", { name: "Dark" }), "press", press)
+				yield* play.expect(Locator.text("#8C9EFF")).toExist()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("renames, hides and reorders layers from the list", () =>
 		run(
 			Effect.gen(function* () {

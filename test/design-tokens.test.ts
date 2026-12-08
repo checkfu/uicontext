@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { applyChanges, type Shape } from "../src/canvas/Scene.ts"
-import { bindChanges, changeTokens, type DesignPage, type FileTokens, mergeTokens, parseTokens, resolveTokens, tokensJson } from "../src/templates/design-tool/domain/Design.ts"
+import { applyChanges, patch, type Shape } from "../src/canvas/Scene.ts"
+import { bindableFields, bindChanges, changeTokens, fillTokenChanges, settleBindings, type DesignPage, type FileTokens, mergeTokens, parseTokens, resolveTokens, tokensJson } from "../src/templates/design-tool/domain/Design.ts"
 
 const tokens: FileTokens = {
 	colors: [{ name: "color/bg", light: "#FFFFFF", dark: "#111111" }],
@@ -40,5 +40,20 @@ describe("design tokens", () => {
 		expect(parseTokens("{}")).toBe(null)
 		const merged = mergeTokens(tokens, { colors: [{ name: "color/bg", light: "#FAFAFA", dark: "#000000" }], numbers: [], text: [] })
 		expect(merged.colors).toEqual([{ name: "color/bg", light: "#FAFAFA", dark: "#000000" }])
+	})
+
+	it("offers the fields a selection can bind, and lets go of a field typed over", () => {
+		expect(bindableFields([card], tokens)).toEqual(["radius"])
+		expect(bindableFields([label], tokens)).toEqual(["radius", "text"])
+		const bound = applyChanges([card], [bindChanges([card], ["c"], "radius", "radius/md", tokens)])
+		expect(settleBindings(bound, tokens)).toBeNull()
+		const typed = applyChanges(bound, [patch([{ id: "c", patch: { radius: 3 } }])])
+		expect(applyChanges(typed, [settleBindings(typed, tokens)!])[0]).toMatchObject({ radius: 3, bindings: {} })
+	})
+
+	it("fills a layer from a color token", () => {
+		const plain: Shape = { ...card, fills: [{ id: "f", color: "#000000" }] }
+		const filled = applyChanges([plain], [fillTokenChanges([plain], ["c"], tokens.colors[0]!)])
+		expect(filled[0]!.fills).toEqual([{ id: "f", color: "#FFFFFF", token: "color/bg" }])
 	})
 })

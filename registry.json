@@ -81721,6 +81721,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
         },
         {
+          "path": "src/canvas/Export.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
+        },
+        {
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
@@ -82179,6 +82184,11 @@
           "path": "src/templates/design-tool/native/screens/ShareSheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/native/screens/ShareSheet.ts"
+        },
+        {
+          "path": "src/templates/design-tool/native/screens/Tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/native/screens/Tokens.ts"
         },
         {
           "path": "src/templates/design-tool/queries/GetFile.ts",

@@ -6,7 +6,7 @@ import {
 } from "../../../canvas/Inspector.ts"
 import type { GridPattern } from "../../../canvas/LayoutGrid.ts"
 import { NumberScrubber } from "../../../canvas/NumberScrubber.ts"
-import type { BindField } from "../domain/Design.ts"
+import { type BindField, bindableFields, bindNames, boundTo, type TextToken } from "../domain/Design.ts"
 import { type OverrideField, overrideNames } from "./instances.ts"
 import type { AlignEdge, Constraint, EffectKind, LayoutAlign, Paint, Shape, Sizing, TextStyle } from "../../../canvas/Scene.ts"
 import { framePresetLabel, framePresets } from "../../../canvas/Viewport.ts"
@@ -129,7 +129,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 	readonly tokens: ReadonlyArray<ColorSwatch>
 	/** the file's number tokens and text styles, to bind fields to */
 	readonly numberTokens?: ReadonlyArray<{ readonly name: string; readonly value: number }>
-	readonly textTokens?: ReadonlyArray<{ readonly name: string; readonly size: number; readonly lineHeight: number }>
+	readonly textTokens?: ReadonlyArray<TextToken>
 	/** offer Create component: the selection holds no component or instance */
 	readonly canCreateComponent?: boolean
 	/** the fields the selected instance layers changed from their main */
@@ -305,7 +305,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 			onKind: on.effectKind,
 			onField: on.effectField,
 		}),
-		bindings(h, options, frames.length === shapes.length && anyLayout, texts.length === shapes.length),
+		bindings(h, options),
 		texts.length > 0 && InspectorSection(h, {
 			key: "type",
 			title: "Text",
@@ -321,29 +321,17 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 	]
 }
 
-const bindNames: Record<BindField, string> = { radius: "Corner radius", strokeWidth: "Stroke weight", gap: "Gap", padding: "Padding", text: "Text style" }
-
-/**
- * Which token drives each field the selection has: corner radius and stroke weight, an auto layout's
- * gap and padding, a text layer's style. Picking one sets the field from it; editing the field lets it go.
- */
-const bindings = <M>(h: Html.H<M>, options: Parameters<typeof DesignInspector<M>>[1], layout: boolean, text: boolean) => {
+const bindings = <M>(h: Html.H<M>, options: Parameters<typeof DesignInspector<M>>[1]) => {
 	const { shapes, on } = options
 	const numbers = options.numberTokens ?? []
 	const styles_ = options.textTokens ?? []
-	const fields: ReadonlyArray<BindField> = [
-		...(numbers.length > 0 ? ["radius" as const] : []),
-		...(numbers.length > 0 && shapes.every((s) => (s.strokes ?? []).length > 0) ? ["strokeWidth" as const] : []),
-		...(numbers.length > 0 && layout ? ["gap" as const, "padding" as const] : []),
-		...(styles_.length > 0 && text ? ["text" as const] : []),
-	]
-	if (fields.length === 0 || shapes.length === 0) return null
+	const fields = bindableFields(shapes, { numbers, text: styles_ })
+	if (fields.length === 0) return null
 	return InspectorSection(h, {
 		key: "bindings",
 		title: "Tokens",
 		children: fields.map((field) => {
-			const current = common(shapes.map((s) => s.bindings?.[field] ?? null))
-			const mixed = current === null && shapes.some((s) => s.bindings?.[field] !== undefined)
+			const { token: current, mixed } = boundTo(shapes, field)
 			const choices = field === "text" ? styles_.map((t) => [t.name, `${t.name} · ${t.size}/${t.lineHeight}`] as const) : numbers.map((t) => [t.name, `${t.name} · ${t.value}`] as const)
 			return h.label.key(field).attrs(sx(styles.bindRow)).children(
 				h.span.attrs(sx(styles.bindLabel)).children(bindNames[field]),
