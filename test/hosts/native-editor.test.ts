@@ -255,8 +255,8 @@ describe("moving blocks on native", () => {
 				yield* play.fire(Locator.testId("move-to-p-plan"), "press", press)
 				// it leaves with what's nested under it
 				expect(latest(play).map((b) => b.id)).toEqual(["a", "d", "e"])
-				const moved = play.root.emitted.filter((e): e is { readonly _tag: "RequestedMoveBlocks"; readonly to: string; readonly blocks: ReadonlyArray<Block> } => (e as { readonly _tag: string })._tag === "RequestedMoveBlocks")
-				expect(moved.map((e) => [e.to, e.blocks.map((b) => b.id)])).toEqual([["p-plan", ["b", "c"]]])
+				const moved = play.root.emitted.flatMap((e) => (e._tag === "RequestedMoveBlocks" ? [[e.to, e.blocks.map((b) => b.id)]] : []))
+				expect(moved).toEqual([["p-plan", ["b", "c"]]])
 			}),
 		))
 

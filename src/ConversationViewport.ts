@@ -208,7 +208,7 @@ const roomAbove = (inset: number) => (inset > 0 ? inset : 12)
 /** Lets rows that arrive at the bottom rise into place; the reader's own and others' alike. */
 const arrivals = (viewport: HTMLElement, following: () => boolean) => {
 	const rows = () => viewport.querySelectorAll<HTMLElement>("[data-anchor]")
-	let last: Element | undefined = [...rows()].at(-1)
+	let last: HTMLElement | undefined = [...rows()].at(-1)
 	const observer = new MutationObserver((records) => {
 		const all = [...rows()]
 		const before = last

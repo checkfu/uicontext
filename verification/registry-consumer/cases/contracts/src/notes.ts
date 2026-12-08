@@ -79,6 +79,7 @@ export const Notes = Html.component({
 					RequestedOpenLink: () => undefined,
 					RequestedOpenMention: () => undefined,
 					RequestedOpenComment: () => undefined,
+					RequestedMoveBlocks: () => undefined,
 					RequestedUpload: () => undefined,
 					Blurred: () => undefined,
 				},

@@ -163,7 +163,6 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		color: color.muted,
-		whiteSpace: "nowrap",
 		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,

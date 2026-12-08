@@ -14,7 +14,7 @@ describe("automation builder approvals", () => {
 		sample(Effect.gen(function* () {
 			const workflows = yield* Workflows
 			const pending = (yield* workflows.approvals).filter((a) => a.state._tag === "Pending")
-			expect(pending.map((a) => a.title)).toEqual(["Invoice Morrow Labs, 60 seats for $7200", "Invoice Halcyon Health, 240 seats for $28800"])
+			expect(pending.map((a) => a.title)).toEqual(["Invoice Morrow Labs, 60 seats for $7,200", "Invoice Halcyon Health, 240 seats for $28,800"])
 			const waiting = (yield* workflows.runs("deal-invoice")).find((r) => r.id === pending[0]!.run)
 			expect([waiting?.status, waiting?.statusLabel]).toEqual(["waiting", "Needs approval"])
 			const before = yield* workflows.run("deal-invoice", pending[0]!.run)
