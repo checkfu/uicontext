@@ -10,6 +10,7 @@ import { filterLabels } from "../locale/en/filter.ts"
 import { themeSource } from "../theme/key.ts"
 import {
 	activeViewOf,
+	copyName,
 	describeCondition,
 	groupable,
 	groupingLayouts,
@@ -31,6 +32,7 @@ import { Icon } from "./Icon.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { Sheet } from "./Sheet.ts"
 import { Switch } from "./Switch.ts"
+import { TextField } from "./TextField.ts"
 import { themed, themeOf } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
@@ -39,7 +41,8 @@ export { ViewToolbarEvents, ViewToolbarProps } from "../ViewToolbar.core.ts"
 const { t } = labels(filterLabels)
 
 // View Toolbar on a phone: the bar over a record view, as the browser's (../ViewToolbar.core.ts).
-// Saved views sit in a row of chips, with Reset and Save when the shown view has changed. Below,
+// Saved views sit in a row of chips, with Reset, Save and Save as new when the shown view has
+// changed; a press on the shown view's chip opens its sheet, to rename, duplicate or delete it. Below,
 // Display opens a sheet with the layout, grouping, order and the fields shown; each condition of
 // the filter is a chip that opens its editor, and "+ Filter" adds one. Every change is
 // `RequestedView` with the whole next View, so the app passes it back as `view`.
@@ -47,12 +50,20 @@ const { t } = labels(filterLabels)
 //   ViewToolbar(h, { props: { label: "Deals", fields, view: model.view, views, active: model.active, count },
 //     onEmit: { RequestedView: ({ view }) => ..., RequestedSelectView: ({ view }) => ..., RequestedSaveView: ..., ... } })
 
-const Sheets = Schema.Literals(["display", "filter"])
+/** display and filter edit the view; view renames, duplicates or deletes the shown saved view; naming saves a new one */
+const Sheets = Schema.Literals(["display", "filter", "view", "naming"])
 
 const ViewToolbarMessage = UiSchema.TaggedEnum({
 	PressedView: { view: Schema.String },
 	PressedSave: {},
 	PressedReset: {},
+	PressedSaveAs: {},
+	TypedName: { text: Schema.String },
+	SubmittedName: {},
+	PressedDuplicate: {},
+	PressedDelete: {},
+	PressedKeep: {},
+	ConfirmedDelete: {},
 	Opened: { sheet: Sheets, condition: Schema.optional(Schema.Number) },
 	Closed: {},
 	PickedLayout: { layout: ViewLayout },
@@ -73,6 +84,10 @@ const ViewToolbarModel = Schema.Struct({
 	sheet: Schema.NullOr(Sheets),
 	/** the condition the filter sheet edits; null while it offers fields for a new one */
 	condition: Schema.NullOr(Schema.Number),
+	/** the name typed for a new view, or for the shown one */
+	name: Schema.String,
+	/** the view sheet asks before a delete */
+	deleting: Schema.Boolean,
 })
 
 const styles = themed((t) => ({
@@ -100,6 +115,8 @@ const styles = themed((t) => ({
 		backgroundColor: t.color.panel,
 	},
 	note: { ...t.type.body, color: t.color.muted },
+	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingTop: t.space.md, paddingBottom: t.space.md },
+	footer: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },
 } as const))
 
 const fieldOf = (fields: ReadonlyArray<Property>, key: string) => (key === TITLE_FIELD.key ? TITLE_FIELD : fields.find((f) => f.key === key))
@@ -123,7 +140,7 @@ export const ViewToolbar = Native.component({
 	events: ViewToolbarEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
-	init: () => ({ sheet: null, condition: null }),
+	init: () => ({ sheet: null, condition: null, name: "", deleting: false }),
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
@@ -136,14 +153,38 @@ export const ViewToolbar = Native.component({
 		const setCondition = (next: Condition) =>
 			model.condition === null ? $.model : change({ ...view, filter: { ...view.filter, conditions: conditions.map((c, i) => (i === model.condition ? next : c)) } })
 
+		const editable = props.locked === undefined
+		const closed = () => $.evolve({ sheet: null, condition: null, name: "", deleting: false })
+
 		return ViewToolbarMessage.match(message, {
+			// a press on the shown view opens its sheet; on another, shows that one
 			PressedView: ({ view: id }) =>
-				id === props.active || !(props.views ?? []).some((v) => v.id === id) ? $.model : $.emit(ViewToolbarEvents.RequestedSelectView({ view: id })),
+				id === props.active
+					? active === undefined || !editable ? $.model : $.evolve({ sheet: "view", condition: null, name: active.label, deleting: false })
+					: !(props.views ?? []).some((v) => v.id === id) ? $.model : $.emit(ViewToolbarEvents.RequestedSelectView({ view: id })),
 			PressedSave: () =>
 				active === undefined || props.locked !== undefined ? $.model : $.emit(ViewToolbarEvents.RequestedSaveView({ view: active.id, label: active.label, config: view })),
 			PressedReset: () => (active === undefined ? $.model : change(active.view)),
+			PressedSaveAs: () => (editable ? $.evolve({ sheet: "naming", condition: null, name: "", deleting: false }) : $.model),
+			TypedName: ({ text }) => $.evolve({ name: text }),
+			SubmittedName: () => {
+				const name = model.name.trim()
+				if (!editable || name === "") return $.model
+				if (model.sheet === "naming") return closed().emit(ViewToolbarEvents.RequestedSaveView({ view: null, label: name, config: view }))
+				// an unchanged name keeps the view as it is
+				if (model.sheet === "view" && active !== undefined) return name === active.label ? closed() : closed().emit(ViewToolbarEvents.RequestedRenameView({ view: active.id, label: name }))
+				return $.model
+			},
+			// the shown view copies as shown, unsaved changes included
+			PressedDuplicate: () =>
+				active === undefined || !editable
+					? $.model
+					: closed().emit(ViewToolbarEvents.RequestedSaveView({ view: null, label: copyName(active.label, (props.views ?? []).map((v) => v.label)), config: view })),
+			PressedDelete: () => (active === undefined || !editable ? $.model : $.evolve({ deleting: true })),
+			PressedKeep: () => $.evolve({ deleting: false }),
+			ConfirmedDelete: () => (active === undefined || !editable ? closed() : closed().emit(ViewToolbarEvents.RequestedDeleteView({ view: active.id }))),
 			Opened: ({ sheet, condition }) => $.evolve({ sheet, condition: condition !== undefined && conditions[condition] !== undefined ? condition : null }),
-			Closed: () => $.evolve({ sheet: null, condition: null }),
+			Closed: () => closed(),
 			PickedLayout: ({ layout }) => (offeredLayouts(props).includes(layout) && layout !== view.layout ? change({ ...view, layout }) : $.model),
 			PickedGroup: ({ key }) => {
 				if (key === null) return change({ ...view, groupBy: null })
@@ -202,12 +243,19 @@ export const ViewToolbar = Native.component({
 				.prop("accessibilityState", a11yState({ checked }))
 				.children(h.text.style(s.optionLabel).prop("numberOfLines", 1).children(label), checked && Icon(h, "check", { size: 18, color: theme.color.accent }))
 
+		const editable = props.locked === undefined
+		const active = activeViewOf(props)
 		const viewRow =
 			views.length > 0 &&
 			hscroll(t(h, "filter.labelViews", { label: props.label })).children(
-				views.map((v) => Chip(h, { label: v.id === props.active && unsaved ? `${v.label} •` : v.label, selected: v.id === props.active, onPress: ViewToolbarMessage.PressedView({ view: v.id }) }).key(v.id)),
+				views.map((v) =>
+					Chip(h, { label: v.id === props.active && unsaved ? `${v.label} •` : v.label, selected: v.id === props.active, onPress: ViewToolbarMessage.PressedView({ view: v.id }) })
+						.key(v.id)
+						.prop("accessibilityHint", v.id === props.active && editable ? t(h, "filter.labelOptions", { label: v.label }) : undefined),
+				),
 				unsaved && Button(h, { label: t(h, "filter.reset"), size: "sm", emphasis: "ghost", onPress: ViewToolbarMessage.PressedReset() }),
-				unsaved && Button(h, { label: t(h, "filter.save"), size: "sm", emphasis: "outline", ...(props.locked === undefined ? { onPress: ViewToolbarMessage.PressedSave() } : { disabled: true }) }),
+				unsaved && Button(h, { label: t(h, "filter.save"), size: "sm", emphasis: "outline", ...(editable ? { onPress: ViewToolbarMessage.PressedSave() } : { disabled: true }) }),
+				unsaved && editable && Button(h, { label: t(h, "filter.saveAsNew"), size: "sm", emphasis: "ghost", onPress: ViewToolbarMessage.PressedSaveAs() }),
 			)
 
 		const shown = props.count
@@ -326,18 +374,70 @@ export const ViewToolbar = Native.component({
 						filterable.map((f) => option(f.key, f.label, false, ViewToolbarMessage.PickedFilterField({ key: f.key }))),
 					)
 
+		// --- the view sheet: the shown view's name, Duplicate and Delete; and the name of a new view
+		const nameField = (label: string) =>
+			TextField(h, {
+				label,
+				value: model.name,
+				onChange: (text) => ViewToolbarMessage.TypedName({ text }),
+				onSubmit: ViewToolbarMessage.SubmittedName(),
+				returnKey: "done",
+				autoCapitalize: "sentences",
+				testID: "view-name",
+			})
+		const named = model.name.trim() !== ""
+		const viewSheet =
+			model.sheet === "naming"
+				? {
+					title: t(h, "filter.saveAsANew"),
+					children: h.view.children(
+						nameField(t(h, "filter.viewName")),
+						h.text.style(s.note).children(t(h, "filter.keepsTheTolowercaseLayout", { toLowerCase: layoutNames[view.layout].toLowerCase() })),
+					),
+					footer: Button(h, { label: t(h, "filter.saveView"), disabled: !named, onPress: ViewToolbarMessage.SubmittedName() }) }
+				: active === undefined
+					? undefined
+					: model.deleting
+						? {
+							title: active.shared === true ? t(h, "filter.deleteLabelForEveryone", { label: active.label }) : t(h, "filter.deleteLabel", { label: active.label }),
+							children: null,
+							footer: h.view.style(s.footer).children(
+								Button(h, { label: t(h, "filter.keep"), emphasis: "ghost", onPress: ViewToolbarMessage.PressedKeep() }),
+								Button(h, { label: t(h, "filter.deleteView"), tone: "danger", onPress: ViewToolbarMessage.ConfirmedDelete() }),
+							),
+						}
+						: {
+							title: active.label,
+							children: h.view.children(
+								nameField(t(h, "filter.viewName")),
+								h.view.style(s.actions).children(
+									Button(h, { label: t(h, "filter.duplicate"), emphasis: "outline", onPress: ViewToolbarMessage.PressedDuplicate() }),
+									Button(h, { label: t(h, "filter.deleteView"), emphasis: "ghost", tone: "danger", icon: Icon(h, "trash", 16), onPress: ViewToolbarMessage.PressedDelete() }),
+								),
+							),
+							footer: Button(h, { label: t(h, "filter.rename"), disabled: !named || model.name.trim() === active.label, onPress: ViewToolbarMessage.SubmittedName() }),
+						}
+
+		const sheet = model.sheet === "view" || model.sheet === "naming"
+			? viewSheet
+			: {
+				title: model.sheet === "display" ? t(h, "filter.displayOptions") : field !== undefined ? field.label : t(h, "filter.filterBy"),
+				children: model.sheet === "display" ? display : filterSheet,
+				...(editing === undefined || model.condition === null
+					? {}
+					: { footer: Button(h, { label: t(h, "filter.remove"), emphasis: "ghost", tone: "danger", onPress: ViewToolbarMessage.RemovedCondition({ index: model.condition }) }) }),
+			}
+
 		return h.view.style(s.root).children(
 			viewRow,
 			filterRow,
 			Sheet(h, {
 				key: "sheet",
-				open: model.sheet !== null,
-				title: model.sheet === "display" ? t(h, "filter.displayOptions") : field !== undefined ? field.label : t(h, "filter.filterBy"),
+				open: model.sheet !== null && sheet !== undefined,
+				title: sheet?.title ?? "",
 				onOpenChange: (open) => (open ? undefined : ViewToolbarMessage.Closed()),
-				children: model.sheet === "display" ? display : filterSheet,
-				...(editing === undefined || model.condition === null
-					? {}
-					: { footer: Button(h, { label: t(h, "filter.remove"), emphasis: "ghost", tone: "danger", onPress: ViewToolbarMessage.RemovedCondition({ index: model.condition }) }) }),
+				children: sheet?.children ?? null,
+				...(sheet?.footer === undefined ? {} : { footer: sheet.footer }),
 			}),
 		)
 	},

@@ -505,7 +505,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: {
 			native: {
 				agentId: "agents reach the browser's toolbar; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
-				outcome: "a phone saves to the shown view; Save as new is the browser's for now",
+				outcome: "a phone's name sheet closes as it asks for the new view, so it has no pending state to settle",
 				can: "editing fields and sharing views are the browser's for now",
 				display: "a phone always gathers the layout, grouping, order and fields in one sheet",
 			},

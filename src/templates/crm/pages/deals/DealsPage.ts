@@ -21,12 +21,13 @@ import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { toCsv } from "../../components/csv.ts"
 import { localDate, moneyShort } from "../../components/format.ts"
 import { NewDealDialog } from "../../components/NewDeal.ts"
-import { type Company, CrmTag, type Deal, dealFields, dealItem, me, NewDeal, stageLabel, teammateName, ViewsTag } from "../../domain/Crm.ts"
+import { type Company, CrmTag, type Deal, dealFields, dealItem, me, NewDeal, stageLabel, teammateName } from "../../domain/Crm.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { CrmRoute, dealHref, dealsViewRoute, SIDEBAR } from "../../routes.ts"
+import { DeleteDealView, SaveDealView } from "../../writes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
@@ -82,22 +83,6 @@ export class AddDeal extends Command.Service<AddDeal>()("crm/AddDeal", {
 			onSuccess: (created) => DealsPageMessage.SucceededCreateDeal({ id: created.id, name: created.name }),
 			onFailure: ({ reason }) => DealsPageMessage.FailedCreateDeal({ reason }),
 		}))))
-}
-
-export class SaveDealView extends Command.Service<SaveDealView>()("crm/SaveDealView", {
-	args: { id: Schema.NullOr(Schema.String), label: Schema.String, view: View },
-	success: DealsPageMessage,
-	invalidates: () => [ViewsTag],
-}) {
-	static readonly layer = this.toLayer(Crm.useSync((crm) => (draft) => Effect.map(crm.saveView(draft), ({ id }) => DealsPageMessage.SucceededSaveView({ id }))))
-}
-
-export class DeleteDealView extends Command.Service<DeleteDealView>()("crm/DeleteDealView", {
-	args: { id: Schema.String },
-	success: DealsPageMessage,
-	invalidates: () => [ViewsTag],
-}) {
-	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ id }) => Effect.as(crm.deleteView(id), DealsPageMessage.SucceededDeleteView({ id }))))
 }
 
 /** Hands the deals on screen to the browser as a CSV file. */
@@ -172,13 +157,15 @@ export const DealsPageNoDeps = Html.component({
 			const views = AsyncResult.getOrElse($.queries.views, () => [])
 			return views.some((v) => v.id === view) ? $.run(push(dealsViewRoute(view, views[0]?.id))) : $.model
 		},
-		RequestedSaveView: ($, { view, label, config }) => $.run(SaveDealView.make({ id: view, label, view: config }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedSaveView: ($, { view, label, config }) =>
+			$.run(SaveDealView.make({ id: view, label, view: config }).pipe(Command.map(({ id }) => DealsPageMessage.SucceededSaveView({ id })), Command.afterRefetch("3 seconds"))),
 		SucceededSaveView: ($, { id }) => {
 			const views = AsyncResult.getOrElse($.queries.views, () => [])
 			const showing = savedView(views, $.props.view)?.id
 			return id === showing ? $.evolve({ config: null }) : $.evolve({ config: null }).run(push(dealsViewRoute(id, views[0]?.id)))
 		},
-		RequestedDeleteView: ($, { view }) => $.run(DeleteDealView.make({ id: view }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedDeleteView: ($, { view }) =>
+			$.run(DeleteDealView.make({ id: view }).pipe(Command.map(() => DealsPageMessage.SucceededDeleteView({ id: view })), Command.afterRefetch("3 seconds"))),
 		SucceededDeleteView: ($, { id }) => (id === $.props.view ? $.run(push(CrmRoute.Deals())) : $.model),
 		SearchedDeals: ($, { query }) => $.evolve({ query }),
 		PickedRange: ($, { range }) => $.evolve({ range }),

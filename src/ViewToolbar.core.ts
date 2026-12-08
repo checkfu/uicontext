@@ -228,3 +228,13 @@ export const toolbarUnsaved = (props: ViewToolbarProps): boolean => {
 	const active = activeViewOf(props)
 	return active !== undefined && !sameView(active.view, toolbarView(props))
 }
+
+/** "Pipeline copy", then "Pipeline copy 2", so a duplicate never takes a name in use. */
+export const copyName = (label: string, taken: ReadonlyArray<string>) => {
+	const base = `${label} copy`
+	const lower = new Set(taken.map((t) => t.toLowerCase()))
+	if (!lower.has(base.toLowerCase())) return base
+	let n = 2
+	while (lower.has(`${base} ${n}`.toLowerCase())) n++
+	return `${base} ${n}`
+}

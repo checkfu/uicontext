@@ -131,6 +131,9 @@ const styles = themed((t) => ({
 	pending: { opacity: 0.6 },
 } as const))
 
+/** The view's order: its sort and grouping. */
+const orderKey = (view: typeof RecordListProps.Type["view"]) => JSON.stringify([view?.sort ?? null, view?.groupBy ?? null, view?.subGroupBy ?? null])
+
 export const RecordList = Native.component({
 	name: "RecordList",
 	props: RecordListProps,
@@ -363,6 +366,8 @@ export const RecordList = Native.component({
 				),
 			notice,
 			VirtualList(h, {
+				// a new order starts at the top, rather than keeping the row that was first in view
+				key: orderKey(props.view),
 				props: { keys: layout.keys, itemSize: props.rowHeight ?? 56, initialCount: 20, overscan: 6 },
 				view: (list) =>
 					list

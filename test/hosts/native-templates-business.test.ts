@@ -342,6 +342,35 @@ describe("crm on native", () => {
 			}),
 			{ routes: CrmRoute },
 		))
+
+	it("sorts the deals, saves that as a new view, renames it, and deletes it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* (yield* Router.Router).navigate("/deals")
+				yield* play.fire(role("button", { name: "Display" }), "press", press)
+				yield* play.fire(role("radio", { name: "Amount" }), "press", press)
+				yield* play.fire(role("button", { name: "Save as new" }), "press", press)
+				yield* play.fire(Locator.testId("view-name"), "input", { value: "Small deals" })
+				yield* play.fire(role("button", { name: "Save view" }), "press", press)
+				yield* play.expect(role("button", { name: "Small deals" })).toExist()
+				yield* play.expect(role("button", { name: "Save as new" })).toBeAbsent()
+
+				// the shown view's chip opens its sheet
+				yield* play.fire(role("button", { name: "Small deals" }), "press", press)
+				yield* play.fire(Locator.testId("view-name"), "input", { value: "Smallest deals" })
+				yield* play.fire(role("button", { name: "Rename" }), "press", press)
+				yield* play.expect(role("button", { name: "Smallest deals" })).toExist()
+
+				yield* play.fire(role("button", { name: "Smallest deals" }), "press", press)
+				yield* play.fire(role("button", { name: "Delete view" }), "press", press)
+				yield* play.expect(Locator.text("Delete “Smallest deals”?")).toExist()
+				yield* play.fire(role("button", { name: "Delete view" }), "press", press)
+				yield* play.expect(role("button", { name: "Smallest deals" })).toBeAbsent()
+				yield* play.expect(role("button", { name: "Open deals" })).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
 })
 
 /** The first company and contact, and an owner the company doesn't have, as the sample base starts. */

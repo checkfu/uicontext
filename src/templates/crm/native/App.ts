@@ -33,7 +33,7 @@ import { CompanyScreen, DealScreen, PersonScreen } from "./screens/Record.ts"
 import { Records } from "./screens/Records.ts"
 import { ReportsScreen } from "./screens/Reports.ts"
 import { TasksScreen } from "./screens/Tasks.ts"
-import { CreateDeal, EditRecord, LogTouch, SetTaskDone, undoFailure, undoOf, UndoMove } from "../writes.ts"
+import { CreateDeal, DeleteDealView, EditRecord, LogTouch, SaveDealView, SetTaskDone, undoFailure, undoOf, UndoMove } from "../writes.ts"
 
 // The CRM on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // The pipeline, deals, companies, people and tasks are the tab bar; the drawer adds the inbox,
@@ -243,7 +243,7 @@ const CrmNoDeps = Native.component({
 const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListDeals.layer, ListCompanies.layer, ListPeople.layer, ListViews.layer, ListEmails.layer, ListTasks.layer,
-	GetDeal.layer, GetCompany.layer, GetPerson.layer,
+	GetDeal.layer, GetCompany.layer, GetPerson.layer, SaveDealView.layer, DeleteDealView.layer,
 	EditRecord.layer, CreateDeal.layer, CreateTask.layer, SetTaskDone.layer, LogTouch.layer, UndoMove.layer,
 )
 

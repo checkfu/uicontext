@@ -42,6 +42,7 @@ import { given, labels, localeOf, localeSource } from "./Locale.ts"
 import { filterLabels } from "./locale/en/filter.ts"
 import {
 	activeViewOf,
+	copyName,
 	describeCondition,
 	describeFilter,
 	groupable,
@@ -64,6 +65,7 @@ import {
 const { t } = labels(filterLabels)
 
 export {
+	copyName,
 	describeCondition,
 	describeFilter,
 	groupable,
@@ -1480,16 +1482,6 @@ const directionLabel = (field: Property | undefined, direction: "asc" | "desc") 
 const RenameInput = /* @__PURE__ */ Html.ref("ViewToolbar.rename", "input")
 const ViewTab = /* @__PURE__ */ Html.ref("ViewToolbar.tab", "button")
 const silent = () => Component.noop
-
-/** "Pipeline copy", then "Pipeline copy 2", so a duplicate never takes a name in use. */
-export const copyName = (label: string, taken: ReadonlyArray<string>) => {
-	const base = `${label} copy`
-	const lower = new Set(taken.map((t) => t.toLowerCase()))
-	if (!lower.has(base.toLowerCase())) return base
-	let n = 2
-	while (lower.has(`${base} ${n}`.toLowerCase())) n++
-	return `${base} ${n}`
-}
 
 export const ViewToolbar = /* @__PURE__ */ Html.component({
 	name: "ViewToolbar",
