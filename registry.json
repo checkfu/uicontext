@@ -79866,7 +79866,6 @@
       "description": "The design template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "files": [
@@ -79886,16 +79885,6 @@
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
         },
         {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -79904,16 +79893,6 @@
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
-        },
-        {
-          "path": "src/SortableList.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SortableList.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/canvas/Camera.ts",
@@ -80116,11 +80095,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/layerTree.ts"
         },
         {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
-        },
-        {
           "path": "src/locale/en/numberInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/numberInput.ts"
@@ -80149,11 +80123,6 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
-        },
-        {
-          "path": "src/locale/en/sortableList.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/sortableList.ts"
         },
         {
           "path": "src/locale/en/toolbar.ts",
@@ -80374,21 +80343,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/touch.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         },
         {
           "path": "src/variants.ts",
