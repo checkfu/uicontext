@@ -66568,6 +66568,16 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/components/shop.stylex.ts"
         },
         {
+          "path": "src/templates/storefront/domain/Customers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Customers.ts"
+        },
+        {
+          "path": "src/templates/storefront/domain/Discounts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Discounts.ts"
+        },
+        {
           "path": "src/templates/storefront/domain/Filters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Filters.ts"
@@ -66576,6 +66586,11 @@
           "path": "src/templates/storefront/domain/Orders.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Orders.ts"
+        },
+        {
+          "path": "src/templates/storefront/domain/Sales.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Sales.ts"
         },
         {
           "path": "src/templates/storefront/domain/Shop.ts",
@@ -74992,6 +75007,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/DatePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -75015,6 +75035,36 @@
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -75067,6 +75117,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
@@ -75082,9 +75137,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/datePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
+        },
+        {
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
         },
         {
           "path": "src/locale/en/numberInput.ts",
@@ -75107,9 +75172,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
+          "path": "src/locale/en/segmentField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
         },
         {
           "path": "src/locale/en/stepper.ts",
@@ -75157,6 +75232,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
@@ -75175,6 +75255,11 @@
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/DatePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DatePicker.ts"
         },
         {
           "path": "src/native/Direction.ts",
@@ -75227,6 +75312,11 @@
           "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
         },
         {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -75235,6 +75325,16 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
+        },
+        {
+          "path": "src/native/StatTile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatTile.ts"
         },
         {
           "path": "src/native/Stepper.ts",
@@ -75262,6 +75362,11 @@
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
+          "path": "src/native/TileRow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TileRow.ts"
+        },
+        {
           "path": "src/native/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
@@ -75287,6 +75392,16 @@
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
         },
         {
+          "path": "src/templates/storefront/domain/Customers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Customers.ts"
+        },
+        {
+          "path": "src/templates/storefront/domain/Discounts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Discounts.ts"
+        },
+        {
           "path": "src/templates/storefront/domain/Filters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Filters.ts"
@@ -75295,6 +75410,11 @@
           "path": "src/templates/storefront/domain/Orders.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Orders.ts"
+        },
+        {
+          "path": "src/templates/storefront/domain/Sales.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Sales.ts"
         },
         {
           "path": "src/templates/storefront/domain/Shop.ts",
@@ -75325,6 +75445,21 @@
           "path": "src/templates/storefront/native/screens/Addresses.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/Addresses.ts"
+        },
+        {
+          "path": "src/templates/storefront/native/screens/AdminCustomers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/AdminCustomers.ts"
+        },
+        {
+          "path": "src/templates/storefront/native/screens/AdminDashboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/AdminDashboard.ts"
+        },
+        {
+          "path": "src/templates/storefront/native/screens/AdminDiscounts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/AdminDiscounts.ts"
         },
         {
           "path": "src/templates/storefront/native/screens/AdminOrder.ts",
