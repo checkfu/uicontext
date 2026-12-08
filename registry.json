@@ -67706,9 +67706,19 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/agent.ts"
         },
         {
+          "path": "src/templates/bot-console/channels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/channels.ts"
+        },
+        {
           "path": "src/templates/bot-console/components/BotSettings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/BotSettings.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/ChannelsPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/ChannelsPanel.ts"
         },
         {
           "path": "src/templates/bot-console/components/Conversation.ts",
@@ -77591,6 +77601,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/bot-console/channels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/channels.ts"
+        },
+        {
           "path": "src/templates/bot-console/domain/Bot.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/domain/Bot.ts"
@@ -77624,6 +77639,11 @@
           "path": "src/templates/bot-console/native/screens/BotScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/BotScreen.ts"
+        },
+        {
+          "path": "src/templates/bot-console/native/screens/Channels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Channels.ts"
         },
         {
           "path": "src/templates/bot-console/native/screens/Directory.ts",
