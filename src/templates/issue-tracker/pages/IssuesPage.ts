@@ -25,10 +25,10 @@ import { color, density, font, motion, space, stroke } from "../../../tokens.sty
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../commands.ts"
 import { changeToast, PageEvents, scopeIssues } from "../components/scope.ts"
+import { boardFields, issueCard as card } from "../components/board.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag, withSla } from "../domain/Issue.ts"
 import { addDays, teamOf, type Workspace, emptyWorkspace } from "../domain/Workspace.ts"
-import { categoryOf, type WorkflowState } from "../../../domain/Workflow.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListViews } from "../queries/ListViews.ts"
@@ -197,10 +197,6 @@ const listColumns = [
 	{ key: "assignee", iconOnly: true },
 ] as const
 const compactHidden: ReadonlyArray<string> = ["labels", "project", "milestone", "cycle", "estimate", "due", "start", "created", "creator", "team"]
-const card = [
-	{ key: "priority", iconOnly: true }, { key: "labels" }, { key: "project" }, { key: "estimate" }, { key: "due" }, { key: "cycle", iconOnly: true },
-	{ key: "assignee", at: "corner" },
-] as const
 
 const IssuesPageProps = Schema.Struct({
 	scope: IssueScope,
@@ -258,30 +254,6 @@ const IssuesAgent = Agent.contract({
 const withStart = (records: ReadonlyArray<Item>): ReadonlyArray<Item> =>
 	records.map((r) => (r.values["start"] == null && typeof r.values["created"] === "string" ? { ...r, values: { ...r.values, start: r.values["created"].slice(0, 10) } } : r))
 
-const boardCache = new WeakMap<ReadonlyArray<Property>, Map<string, ReadonlyArray<Property>>>()
-
-/**
- * A board's columns are its grouping field's choices. Leave out the ones the view's filter rules
- * out (Backlog when it shows only active work) and Triage, which has its own page.
- */
-const boardFields = (fields: ReadonlyArray<Property>, view: View, states: ReadonlyArray<WorkflowState>): ReadonlyArray<Property> => {
-	const key = JSON.stringify([view.groupBy, view.filter])
-	const cached = boardCache.get(fields)?.get(key)
-	if (cached !== undefined) return cached
-	const out = fields.map((field) => {
-		if (field.key !== view.groupBy || field.options === undefined) return field
-		const ruled = view.filter.match === "all" ? view.filter.conditions.filter((c) => c.key === field.key) : []
-		const kept = field.options.filter((o) => !(field.key === "status" && categoryOf(states, o.value) === "triage") && ruled.every((c) => {
-			const values = Array.isArray(c.value) ? c.value : [String(c.value)]
-			return c.op === "is" ? values.includes(o.value) : c.op === "isNot" ? !values.includes(o.value) : true
-		}))
-		return { ...field, options: kept }
-	})
-	const byView = boardCache.get(fields) ?? new Map<string, ReadonlyArray<Property>>()
-	byView.set(key, out)
-	boardCache.set(fields, byView)
-	return out
-}
 
 export const IssuesPageNoDeps = Html.component({
 	name: "IssuesPage",

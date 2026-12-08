@@ -3,15 +3,20 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { only } from "../../../../Emit.ts"
+import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import type { Item } from "../../../../domain/Record.ts"
-import { type Group, groupItems } from "../../../../domain/RecordQuery.ts"
+import { Edit, type Group, groupItems } from "../../../../domain/RecordQuery.ts"
+import { Board } from "../../../../native/Board.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
+import { boardFields, issueCard } from "../../components/board.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
+import { EditIssue } from "../../writes.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
 import { emptyWorkspace, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -23,12 +28,16 @@ import { IssueRow } from "./rows.ts"
 
 // A list of issues on a phone: the scope's saved views as tabs, each view's issues in its groups
 // (by status, most often), every row with its status ring, key, title, priority and assignee. A
-// row opens its issue over the list. Only the rows on screen are drawn.
+// row opens its issue over the list. Only the rows on screen are drawn. A board view shows its columns
+// side by side; a long press carries a card to another column.
 
 const IssueListMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedView: { view: Schema.String },
 	PressedIssue: { id: Schema.String },
+	RequestedEdit: Edit.fields,
+	SucceededEdit: { request: Schema.String },
+	FailedEdit: { request: Schema.String, reason: Schema.String },
 })
 
 const IssueListProps = Schema.Struct({
@@ -55,7 +64,7 @@ const styles = themed((t) => ({
 export const IssueList = Native.component({
 	name: "IssueList",
 	props: IssueListProps,
-	model: Schema.Struct({}),
+	model: Schema.Struct({ outcomes: Schema.Array(Outcome) }),
 	message: IssueListMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -64,7 +73,7 @@ export const IssueList = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({}),
+	init: () => ({ outcomes: [] }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		// the tabs swap the view in place, so Back leaves the list rather than walking its tabs
@@ -73,8 +82,17 @@ export const IssueList = Native.component({
 			return $.run(Router.replace(IssueTrackerRoute, viewRoute($.props.scope, view, views[0]?.id)).pipe(Command.asNoop))
 		},
 		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
+		RequestedEdit: ($, { request, item, key, value }) =>
+			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
+				EditIssue.make({ id: item, key, value }).pipe(Command.match({
+					onSuccess: () => IssueListMessage.SucceededEdit({ request }),
+					onFailure: (e) => IssueListMessage.FailedEdit({ request, reason: e._tag === "IssueRefused" ? e.reason : "This issue is gone." }),
+				})),
+			),
+		SucceededEdit: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
+		FailedEdit: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const { scope } = h.props
@@ -91,6 +109,16 @@ export const IssueList = Native.component({
 			if (AsyncResult.isFailure(h.queries.issues)) return QueryView(h, h.queries.issues, { label: "Loading issues", fill: true, retry: IssueListMessage.PressedRetry(), ready: () => null })
 			if (loading || saved === undefined) return h.view.style(s.loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 }))))
 			const issues = viewOrder(scopeIssues(all, scope, workspace.states), saved.view, fields)
+			if (saved.view.layout === "board") {
+				return Board(h, {
+					key: `board:${saved.id}:${JSON.stringify(scope)}`,
+					props: { label: "Issues", records: issues, fields: boardFields(fields, saved.view, workspace.states), view: saved.view, card: issueCard, outcomes: model.outcomes, columnWidth: "narrow" },
+					onEmit: only({
+						RequestedEdit: (e) => IssueListMessage.RequestedEdit(e),
+						RequestedOpen: ({ item }) => IssueListMessage.PressedIssue({ id: item }),
+					}),
+				})
+			}
 			if (issues.length === 0) return EmptyState(h, { title: "No issues here", hint: "Issues that match this view show here." })
 			const by = fields.find((f) => f.key === (saved.view.groupBy ?? "status"))
 			const groups: ReadonlyArray<Group> = by === undefined ? [{ value: "all", label: "Issues", items: issues }] : groupItems(issues, by, {})

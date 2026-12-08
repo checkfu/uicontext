@@ -68940,6 +68940,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ago.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/board.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/board.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/scope.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/scope.ts"
@@ -76317,6 +76322,11 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/Board.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Board.core.ts"
+        },
+        {
           "path": "src/Channel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
@@ -76652,6 +76662,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
         },
         {
+          "path": "src/locale/en/board.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/board.ts"
+        },
+        {
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
@@ -76855,6 +76870,11 @@
           "path": "src/native/BarList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/BarList.ts"
+        },
+        {
+          "path": "src/native/Board.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Board.ts"
         },
         {
           "path": "src/native/Button.ts",
@@ -77110,6 +77130,11 @@
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/board.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/board.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/scope.ts",
