@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import {
-	changesBetween, changesNote, describeConditions, earlierSteps, editStep, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
+	changesBetween, changesNote, describeConditions, readWorkflowFile, workflowFile, earlierSteps, editStep, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
 } from "../../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 import { clockReading } from "../../src/templates/automation-builder/stepSetup.ts"
@@ -66,6 +66,17 @@ describe("workflow builder: domain", () => {
 		expect(changesBetween(digest, edited)).toEqual(["Changed Channel in 2. Send channel message", "Turned off 2. Send channel message", "Moved 3. Wait 5 minutes", "Removed Find the week’s top contact"])
 		expect(changesNote(changesBetween(digest, edited))).toBe("Changed Channel in 2. Send channel message, and 3 more changes")
 		expect(changesBetween(removeStep(digest, "wait")!.steps, digest)).toEqual(["Added 3. Wait 5 minutes"])
+	})
+
+	it("saves a workflow as a file without its accounts or tests, and reads one back", () => {
+		const digest = seedWorkflows.find((w) => w.id === "pipeline-digest")!
+		const read = readWorkflowFile(workflowFile(digest))
+		if (!("file" in read)) throw new Error(read.error)
+		expect(read.file.title).toBe("Weekly pipeline digest")
+		expect(read.file.steps.map((s) => s.id)).toEqual(digest.steps.map((s) => s.id))
+		expect(read.file.steps.every((s) => s.account === null && s.test === null)).toBe(true)
+		expect(readWorkflowFile("not json")).toEqual({ error: "This file isn’t a workflow. Export one from a workflow’s menu." })
+		expect(readWorkflowFile(JSON.stringify({ kind: "workflow", title: "x", description: "", steps: [] }))).toEqual({ error: "The workflow in this file has no trigger." })
 	})
 })
 

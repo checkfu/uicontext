@@ -109,6 +109,15 @@ export class UseTemplate extends Command.Service<UseTemplate>()("automation-buil
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ template, folder }) => Effect.orDie(workflows.useTemplate(template, folder))))
 }
 
+/** A new draft with these steps: a copy of a workflow, or one read from a file. Answers the draft. */
+export class MakeWorkflow extends Command.Service<MakeWorkflow>()("automation-builder/MakeWorkflow", {
+	args: { title: Schema.String, description: Schema.String, folder: Schema.optional(Schema.String), steps: Schema.Array(Step) },
+	success: Workflow,
+	invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ title, description, folder, steps }) => workflows.create({ title, description, folder, steps })))
+}
+
 /** Saves a workflow's steps as the person edits them, in order; the workflow shows them at once. */
 export class SaveSteps extends Command.Service<SaveSteps>()("automation-builder/SaveSteps", {
 	args: { id: Schema.String, steps: Schema.Array(Step) },

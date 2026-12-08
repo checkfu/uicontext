@@ -558,3 +558,35 @@ export const changesBetween = (before: ReadonlyArray<Step>, after: ReadonlyArray
 /** Changes as a version's note: the first, and how many more. */
 export const changesNote = (changes: ReadonlyArray<string>): string =>
 	changes.length === 0 ? "" : changes.length === 1 ? changes[0]! : `${changes[0]}, and ${changes.length - 1} more ${changes.length === 2 ? "change" : "changes"}`
+
+/** A workflow as a file to keep or share: its name, what it does and its steps, without its accounts. */
+export const WorkflowFile = /* @__PURE__ */ Schema.Struct({
+	kind: Schema.Literal("workflow"),
+	title: Schema.String,
+	description: Schema.String,
+	steps: Schema.Array(Step),
+})
+export type WorkflowFile = typeof WorkflowFile.Type
+
+const withoutAccounts = (steps: ReadonlyArray<Step>): ReadonlyArray<Step> =>
+	steps.map((s) => ({ ...s, account: null, test: null, paths: s.paths.map((p) => ({ ...p, steps: withoutAccounts(p.steps) })) }))
+
+/** The file's text: accounts and tests stay behind, so whoever opens it picks their own and tests again. */
+export const workflowFile = (workflow: { readonly title: string; readonly description: string; readonly steps: ReadonlyArray<Step> }): string =>
+	JSON.stringify({ kind: "workflow", title: workflow.title, description: workflow.description, steps: withoutAccounts(workflow.steps) } satisfies WorkflowFile, null, "\t")
+
+const decodeFile = /* @__PURE__ */ Schema.decodeUnknownOption(WorkflowFile)
+
+/** A workflow read from a file's text, or why it can't be. */
+export const readWorkflowFile = (text: string): { readonly file: WorkflowFile } | { readonly error: string } => {
+	let raw: unknown
+	try {
+		raw = JSON.parse(text)
+	} catch {
+		return { error: "This file isn’t a workflow. Export one from a workflow’s menu." }
+	}
+	const file = decodeFile(raw)
+	if (file._tag === "None") return { error: "This file isn’t a workflow. Export one from a workflow’s menu." }
+	if (file.value.steps[0]?.kind !== "trigger") return { error: "The workflow in this file has no trigger." }
+	return { file: file.value }
+}

@@ -56,7 +56,8 @@ const tasks = (value: number) => ({ value, unit: value === 1 ? "task" : "tasks" 
 export class Workflows extends Context.Service<Workflows, {
 	readonly list: Effect.Effect<ReadonlyArray<WorkflowSummary>, Unreachable>
 	readonly get: (id: string) => Effect.Effect<Workflow, WorkflowNotFound | Unreachable>
-	readonly create: (draft: { readonly title: string; readonly folder?: string | undefined }) => Effect.Effect<Workflow>
+	/** a draft: empty but for its trigger, or with `steps` (a copy, or a workflow from a file) */
+	readonly create: (draft: { readonly title: string; readonly folder?: string | undefined; readonly description?: string | undefined; readonly steps?: ReadonlyArray<Step> | undefined }) => Effect.Effect<Workflow>
 	readonly folders: Effect.Effect<ReadonlyArray<Folder>, Unreachable>
 	readonly createFolder: (name: string) => Effect.Effect<Folder>
 	/** files a workflow in another folder */
@@ -369,10 +370,11 @@ export class Workflows extends Context.Service<Workflows, {
 				return (yield* Ref.get(workflows)).map((w) => summary(w, all, accounts))
 			})),
 			get: (id) => read(find(id)),
-			create: ({ title, folder }) => roundTrip(Effect.gen(function* () {
+			create: ({ title, folder, description, steps }) => roundTrip(Effect.gen(function* () {
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
 				const first = (yield* Ref.get(folders))[0]?.id ?? ""
-				return yield* add(blankWorkflow(n, title, folder ?? first, [emptyStep(`trigger-${n}`, "trigger")]))
+				const made = blankWorkflow(n, title, folder ?? first, steps ?? [emptyStep(`trigger-${n}`, "trigger")])
+				return yield* add(description === undefined ? made : { ...made, description })
 			})),
 			folders: read(Ref.get(folders)),
 			createFolder: (name) => roundTrip(Effect.gen(function* () {

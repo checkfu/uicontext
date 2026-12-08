@@ -27,7 +27,7 @@ import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { ListHeld } from "../../queries/ListHeld.ts"
 import { HeldRuns } from "../../../../native/HeldRuns.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
-import { DiscardHeld, NewTriggerAddress, PublishWorkflow, RestoreVersion, RunHeld, SaveSteps, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { DiscardHeld, MakeWorkflow, NewTriggerAddress, PublishWorkflow, RestoreVersion, RunHeld, SaveSteps, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
 import { ListVersions } from "../../queries/ListVersions.ts"
 import { TriggerAddress } from "../../../../native/TriggerAddress.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../domain/RunPolicy.ts"
@@ -70,6 +70,8 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	ConfirmedDelete: {},
 	Saved: {},
 	PressedVersions: {},
+	PressedDuplicateWorkflow: {},
+	DuplicatedWorkflow: { id: Schema.String },
 	PressedAssistant: {},
 	ClosedVersions: {},
 	PressedRestore: { version: Schema.Number },
@@ -227,6 +229,13 @@ export const WorkflowScreen = Native.component({
 		},
 		Saved: ($) => $.model,
 		PressedVersions: ($) => $.evolve({ versions: true, restoring: null }),
+		PressedDuplicateWorkflow: ($) => {
+			const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
+			return workflow === undefined || $.model.busy ? $.model
+				: $.evolve({ busy: true }).run(MakeWorkflow.make({ title: `${workflow.title} copy`, description: workflow.description, folder: workflow.folder, steps: workflow.steps })
+					.pipe(Command.map((w) => WorkflowMessage.DuplicatedWorkflow({ id: w.id }))))
+		},
+		DuplicatedWorkflow: ($, { id }) => $.evolve({ busy: false }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
 		PressedAssistant: ($) => $.run(Router.push(WorkflowRoute, assistantRoute($.props.id)).pipe(Command.asNoop)),
 		ClosedVersions: ($) => $.evolve({ versions: false, restoring: null }),
 		PressedRestore: ($, { version }) => {
@@ -391,6 +400,11 @@ export const WorkflowScreen = Native.component({
 				meta: "Ask about this workflow, or have it propose changes",
 				onPress: WorkflowMessage.PressedAssistant(),
 				testID: "assistant",
+			}), Row(h, {
+				title: "Duplicate",
+				meta: "A draft copy, to try changes on",
+				onPress: WorkflowMessage.PressedDuplicateWorkflow(),
+				testID: "duplicate",
 			})),
 			sheet,
 			Sheet(h, {
