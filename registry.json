@@ -24190,6 +24190,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/Tex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Tex.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -24323,6 +24328,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Tex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Tex.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -41758,6 +41768,11 @@
           "path": "src/Teams.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Teams.ts"
+        },
+        {
+          "path": "src/Tex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Tex.ts"
         },
         {
           "path": "src/TextAnnotator.ts",
@@ -69099,6 +69114,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/Tex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Tex.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -69829,6 +69849,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Tex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Tex.ts"
         },
         {
           "path": "src/Timeline.core.ts",
@@ -71762,6 +71787,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Tex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Tex.ts"
         },
         {
           "path": "src/agent/Agent.ts",

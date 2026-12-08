@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { afterEach, describe, expect, it } from "vitest"
+import { page } from "vitest/browser"
 import { Block } from "../../src/Blocks.ts"
 import { Editor } from "../../src/Editor.ts"
 import { BlocksView } from "../../src/EditorBlocks.ts"
@@ -70,6 +71,8 @@ describe("equations and framed pages", () => {
 			// what the subset can't read is shown as written, not guessed
 			const raw = mounted.root.querySelector(`${where} [data-block="u"]`)
 			expect(raw?.textContent).toContain("\\unknowncommand{x}")
+			// to look at (left out of the repository)
+			await page.screenshot({ path: `../../.vitest/math-${where.slice(1)}.png`, element: mounted.root.querySelector<HTMLElement>(where)! })
 			// a page over https shows in a sandboxed frame with no access to the page around it
 			const frame = mounted.root.querySelector<HTMLIFrameElement>(`${where} [data-block="f"] iframe`)
 			expect(frame?.getAttribute("src")).toBe("https://www.youtube.com/embed/abc")
