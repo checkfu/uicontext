@@ -40,7 +40,7 @@ describe("AccessRequest", () => {
 				const waiting = yield* Story.make(AccessRequest, { ...none, status: "asked", asked: "edit" })
 				waiting.send({ _tag: "PressedRequest" })
 				expect(waiting.current.emitted).toEqual([])
-				const busy = yield* Story.make(AccessRequest, { ...none, pending: true })
+				const busy = yield* Story.make(AccessRequest, { ...none, busy: true })
 				busy.send({ _tag: "PressedRequest" })
 				expect(busy.current.emitted).toEqual([])
 				const declined = yield* Story.make(AccessRequest, { ...none, status: "declined" })

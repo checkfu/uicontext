@@ -29,19 +29,19 @@ const Send = Command.make("Example.SendAccessRequest", { args: { role: Schema.St
 
 export const LockedPage = Html.component({
 	name: "LockedPage",
-	model: Schema.Struct({ status: Schema.Literals(["none", "asked", "declined"]), asked: Schema.String, pending: Schema.Boolean }),
+	model: Schema.Struct({ status: Schema.Literals(["none", "asked", "declined"]), asked: Schema.String, busy: Schema.Boolean }),
 	message: Message,
 }).make({
-	init: () => ({ status: "none" as const, asked: "", pending: false }),
+	init: () => ({ status: "none" as const, asked: "", busy: false }),
 	update: {
-		Asked: ($, { role }) => $.evolve({ pending: true }).run(Send.make({ role })),
-		Sent: ($, { role }) => $.evolve({ pending: false, status: "asked", asked: role }),
+		Asked: ($, { role }) => $.evolve({ busy: true }).run(Send.make({ role })),
+		Sent: ($, { role }) => $.evolve({ busy: false, status: "asked", asked: role }),
 		Declined: ($) => $.evolve({ status: "declined" }),
 	},
-	view: (h, { status, asked, pending }) =>
+	view: (h, { status, asked, busy }) =>
 		h.div.attrs(sx(styles.frame)).children(
 			AccessRequest(h, {
-				props: { roles, defaultRole: "edit", status, asked, pending },
+				props: { roles, defaultRole: "edit", status, asked, busy },
 				onEmit: { RequestedAccess: ({ role }) => Message.Asked({ role }) },
 			}),
 			status === "asked" && Button(h, { size: "sm", emphasis: "ghost" }).on("click", Message.Declined()).children("Decline it, as the owner would"),

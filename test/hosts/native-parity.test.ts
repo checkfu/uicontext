@@ -146,6 +146,9 @@ describe("native parity", () => {
 				outcome: /\b(?:sending|refusalOf|pendingRequest)\(props\)|\b(?:inFlight|refusal)\(props, model\)/u,
 				// the access picked at first is the core's rule
 				defaultRole: /\bpickedRole\(props, model\)/u,
+				// a request on its way, by either name, is the core's rule
+				busy: /\bisBusy\(props\)/u,
+				pending: /\bisBusy\(props\)/u,
 			}
 			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])

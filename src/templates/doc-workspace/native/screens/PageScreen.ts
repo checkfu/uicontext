@@ -233,7 +233,7 @@ export const PageScreen = Native.component({
 					key: `access:${id}`,
 					props: {
 						roles: requestRoles, defaultRole: "edit", title: "You can’t open this page",
-						status: mine?.status ?? "none", ...(mine?.role === undefined ? {} : { asked: mine.role }), pending: h.isRunning(RequestAccess),
+						status: mine?.status ?? "none", ...(mine?.role === undefined ? {} : { asked: mine.role }), busy: h.isRunning(RequestAccess),
 					},
 					onEmit: { RequestedAccess: ({ role, note }) => PageMessage.RequestedAccess({ role, note }) },
 				}),
