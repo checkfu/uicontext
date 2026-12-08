@@ -914,6 +914,23 @@ describe("scheduling on native", () => {
 			{ routes: SchedulingRoute },
 		))
 
+	it("shows a teammate's calendar beside yours, and hides it again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				yield* play.expect(Locator.testId("calendar-sofia")).toExist()
+				// the events the month's days count
+				const days = Locator.make("the month's days", (root) => Locator.elements(root).filter((n) => /^day-\d{4}-/u.test(String(n.props?.["testID"] ?? ""))))
+				const counted = () => Locator.all(play.root.container, days).reduce((sum, n) => sum + Number(/, (\d+)$/u.exec(String(n.props?.["accessibilityLabel"] ?? ""))?.[1] ?? 0), 0)
+				const mine = counted()
+				yield* play.fire(Locator.testId("calendar-sofia"), "press", press)
+				expect(counted()).toBeGreaterThan(mine)
+				yield* play.fire(Locator.testId("calendar-sofia"), "press", press)
+				expect(counted()).toBe(mine)
+			}),
+			{ routes: SchedulingRoute },
+		))
+
 	it("finds a time with Priya, schedules it, and sees it on the calendar", () =>
 		run(
 			Effect.gen(function* () {

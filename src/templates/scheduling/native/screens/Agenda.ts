@@ -20,6 +20,8 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { draftOf, draftProblems, EventDraft, eventFromDraft, RepeatChoice } from "../../../../schedule/EventDraft.ts"
 import { eventOf, expandEvents, millis, type Occurrence, ScheduleEvent, SeriesScope } from "../../../../schedule/Events.ts"
 import { me, timeZone } from "../../domain/Scheduling.ts"
+import { ListPeople } from "../../queries/ListPeople.ts"
+import { Chip } from "../../../../native/Chip.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { reasonOf } from "../commands.ts"
 import { dateOf, dayOf, spanOf } from "../time.ts"
@@ -34,6 +36,7 @@ import { MoveEvent, RemoveOccurrence, SaveOccurrence, ScheduleMeeting } from "..
 const AgendaMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedMonth: { month: Schema.String },
+	ToggledPerson: { person: Schema.String },
 	OpenedEvent: { item: Schema.NullOr(Schema.String) },
 	RequestedMove: { request: Schema.String, item: Schema.String, value: Schema.String },
 	SucceededMove: { request: Schema.String, key: Schema.String, title: Schema.String },
@@ -79,7 +82,9 @@ const styles = themed((t) => ({
 	times: { flexDirection: "row", gap: t.space.sm },
 	half: { flex: 1, minWidth: 0 },
 	error: { ...t.type.meta, color: t.color.danger },
-	bar: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: t.space.lg, paddingTop: t.space.sm },
+	bar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingStart: t.space.lg, paddingEnd: t.space.lg, paddingTop: t.space.sm },
+	people: { flex: 1, minWidth: 0 },
+	peopleRow: { flexDirection: "row", gap: t.space.xs },
 } as const))
 
 /** The next half hour from now, in the team's zone: "2026-12-03T10:30". */
@@ -140,20 +145,24 @@ export const Agenda = Native.component({
 		editing: Schema.NullOr(Editing),
 		asking: Schema.NullOr(Asking),
 		seq: Schema.Number,
+		/** whose calendars show: yours, and anyone added */
+		people: Schema.Array(Schema.String),
 	}),
 	message: AgendaMessage,
 	reads: { theme: themeSource },
-	queries: { events: { query: ListEvents, args: () => ({}) } },
+	queries: { events: { query: ListEvents, args: () => ({}) }, people: { query: ListPeople, args: () => ({}) } },
 }).make({
-	init: () => ({ month: null, outcomes: [], opened: null, editing: null, asking: null, seq: 0 }),
+	init: () => ({ month: null, outcomes: [], opened: null, editing: null, asking: null, seq: 0, people: [me] }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadScheduling.make()),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
+		// your own calendar always shows
+		ToggledPerson: ($, { person }) => (person === me ? $.model : $.evolve({ people: (list) => (list.includes(person) ? list.filter((p) => p !== person) : [...list, person]) })),
 		OpenedEvent: ($, { item }) => $.evolve({ opened: item }),
 		RequestedMove: ($, { request, item, value }) => {
 			const events = AsyncResult.getOrElse($.queries.events, () => [])
 			const month = $.model.month ?? monthOf($.props.now)
-			const o = occurrencesIn(events, month).find((x) => x.id === item)
+			const o = occurrencesIn(events, month, $.model.people).find((x) => x.id === item)
 			if (o === undefined) return $.evolve({ outcomes: (list) => [...list.slice(-40), refused(request, "This event is gone.")] })
 			const { start, end } = movedTimes(o, value)
 			return $.evolve({ outcomes: (list) => [...list.slice(-40), pending(request)] }).run(
@@ -175,7 +184,7 @@ export const Agenda = Native.component({
 		// a repeat's editor shows this day's times; saving asks which days
 		PressedEdit: ($) => {
 			const events = AsyncResult.getOrElse($.queries.events, () => [])
-			const o = occurrencesIn(events, $.model.month ?? monthOf($.props.now)).find((x) => x.id === $.model.opened)
+			const o = occurrencesIn(events, $.model.month ?? monthOf($.props.now), $.model.people).find((x) => x.id === $.model.opened)
 			const event = o === undefined ? undefined : eventOf(events, o.id)
 			if (o === undefined || event === undefined) return $.model
 			const repeats = o.repeats === true && o.date !== undefined
@@ -184,7 +193,7 @@ export const Agenda = Native.component({
 		},
 		PressedDelete: ($) => {
 			const events = AsyncResult.getOrElse($.queries.events, () => [])
-			const o = occurrencesIn(events, $.model.month ?? monthOf($.props.now)).find((x) => x.id === $.model.opened)
+			const o = occurrencesIn(events, $.model.month ?? monthOf($.props.now), $.model.people).find((x) => x.id === $.model.opened)
 			if (o === undefined) return $.model
 			if (o.repeats === true && o.date !== undefined) return $.evolve({ opened: null, asking: { _tag: "Remove", occurrence: o.id, title: o.title, event: null } })
 			return $.evolve({ opened: null }).run(removeOf(o.id, "this", o.title))
@@ -257,7 +266,9 @@ export const Agenda = Native.component({
 		if (!AsyncResult.isSuccess(h.queries.events)) return h.view.style(s.screen).children(QueryView(h, h.queries.events, { label: "Loading your calendar", fill: true, retry: AgendaMessage.PressedRetry(), ready: () => null }))
 		const now = h.props.now
 		const month = model.month ?? monthOf(now)
-		const occurrences = occurrencesIn(AsyncResult.getOrElse(h.queries.events, () => []), month)
+		const occurrences = occurrencesIn(AsyncResult.getOrElse(h.queries.events, () => []), month, model.people)
+		const people = AsyncResult.getOrElse(h.queries.people, () => [])
+		const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id
 		const records = occurrences.map(recordOf)
 		const opened = model.opened === null ? undefined : occurrences.find((o) => o.id === model.opened)
 		const line = (label: string, value: string) =>
@@ -269,7 +280,15 @@ export const Agenda = Native.component({
 		const problems = editing === null || !editing.tried ? {} : draftProblems(editing.draft)
 		const today = wallTime(millis(now), timeZone).date
 		return h.view.style(s.screen).prop("testID", "calendar-screen").children(
-			h.view.style(s.bar).children(Button(h, { label: "New event", size: "sm", icon: h.text.children("+"), onPress: AgendaMessage.RequestedNew({ day: null }), testID: "new-event" })),
+			h.view.style(s.bar).children(
+				h.scroll.horizontal(true).style(s.people).prop("showsHorizontalScrollIndicator", false).contentContainerStyle(s.peopleRow).prop("accessibilityLabel", "Calendars").children(
+					people.map((p) => h.view.key(p.id).children(Chip(h, {
+						label: p.id === me ? "You" : p.name.split(" ")[0]!, selected: model.people.includes(p.id),
+						onPress: AgendaMessage.ToggledPerson({ person: p.id }), testID: `calendar-${p.id}`,
+					}))),
+				),
+				Button(h, { label: "New event", size: "sm", icon: h.text.children("+"), onPress: AgendaMessage.RequestedNew({ day: null }), testID: "new-event" }),
+			),
 			h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			Calendar(h, {
 				key: "calendar",
@@ -291,7 +310,9 @@ export const Agenda = Native.component({
 					opened.location !== undefined && line("Where", opened.location),
 					opened.video !== undefined && line("Video", opened.video),
 					opened.repeats === true && line("Repeats", "Yes"),
-					opened.locked === undefined && h.view.style(s.actions).children(
+					opened.calendar !== undefined && opened.calendar !== me && line("Calendar", nameOf(opened.calendar)),
+					// someone else's events are theirs to change
+					opened.locked === undefined && opened.calendar === me && h.view.style(s.actions).children(
 						Button(h, { label: "Edit", onPress: AgendaMessage.PressedEdit(), testID: "edit-event" }),
 						Button(h, { label: "Delete", tone: "danger", emphasis: "ghost", onPress: AgendaMessage.PressedDelete(), testID: "delete-event" }),
 					),
@@ -345,8 +366,8 @@ const removeOf = (occurrence: string, scope: SeriesScope, title: string) =>
 		onFailure: (err) => AgendaMessage.FailedChange({ reason: reasonOf(err) }),
 	}))
 
-/** Your events in the weeks a month shows, a week either side. */
-const occurrencesIn = (events: ReadonlyArray<ScheduleEvent>, month: string) => {
+/** The events of the calendars shown in the weeks a month shows, a week either side. */
+const occurrencesIn = (events: ReadonlyArray<ScheduleEvent>, month: string, people: ReadonlyArray<string>) => {
 	const first = `${month}-01` as IsoDate
-	return expandEvents(events.filter((e) => e.calendar === me), `${addDays(first, -7)}T00:00:00Z`, `${addDays(first, 42)}T00:00:00Z`)
+	return expandEvents(events.filter((e) => e.calendar !== undefined && people.includes(e.calendar)), `${addDays(first, -7)}T00:00:00Z`, `${addDays(first, 42)}T00:00:00Z`)
 }
