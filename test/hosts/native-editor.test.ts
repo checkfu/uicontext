@@ -1,9 +1,13 @@
+import * as Native from "@effect/ui-native/Native"
+import { TestDevice } from "@effect/ui-native/testing"
+import { UiSchema } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
-import { Effect } from "effect"
+import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import type { Block } from "../../src/Blocks.ts"
+import { Block } from "../../src/Blocks.ts"
 import { fieldContent, fieldText, fieldTrigger, insertBlockAfter, splitField, typeInField } from "../../src/Editor.core.ts"
 import { Editor } from "../../src/native/Editor.ts"
+import { LayoutProvider } from "../../src/native/Layout.ts"
 import { role, run } from "./native.ts"
 
 const press = { x: 0, y: 0 }
@@ -307,6 +311,89 @@ describe("moving blocks on native", () => {
 				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: rows })
 				yield* play.fire(Locator.testId("text-e"), "accessibilityAction", { actionName: "moveUp" })
 				expect(latest(play).map((b) => b.id)).toEqual(["a", "b", "c", "e", "d"])
+			}),
+		))
+})
+
+describe("depth and columns on native", () => {
+	const carry = (dx: number, dy: number) => ({ x0: 0, y0: 0, moveX: dx, moveY: dy, dx, dy, vx: 0, vy: 0, numberActiveTouches: 1 })
+
+	it("nests a carried block under the one above when it's carried a step across, as the web does", () =>
+		run(
+			Effect.gen(function* () {
+				const blocks: ReadonlyArray<Block> = [
+					{ id: "x", type: "paragraph", content: [{ text: "One" }] },
+					{ id: "y", type: "bulleted", content: [{ text: "Two" }] },
+					{ id: "z", type: "paragraph", content: [{ text: "Three" }] },
+				]
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks })
+				yield* Effect.forEach(["x", "y", "z"], (id, i) => play.fire(Locator.testId(`row-${id}`), "layout", { layout: { x: 0, y: i * 40, width: 350, height: 40 } }), { discard: true })
+				yield* play.fire(Locator.testId("text-z"), "longPress", press)
+				// a little across is a wobble, not a step
+				yield* play.fire(Locator.testId("drag-z"), "pan", carry(10, 0))
+				yield* play.expect(Locator.testId("drop")).toBeAbsent()
+				yield* play.fire(Locator.testId("drag-z"), "pan", carry(40, 0))
+				yield* play.expect(Locator.testId("drop")).toHaveCount(1)
+				yield* play.fire(Locator.testId("drag-z"), "panEnd", carry(40, 0))
+				expect(latest(play).map((b) => [b.id, b.indent ?? 0])).toEqual([["x", 0], ["y", 0], ["z", 1]])
+			}),
+		))
+
+	const columns: ReadonlyArray<Block> = [
+		{ id: "t", type: "paragraph", content: [{ text: "Above" }] },
+		{ id: "l1", type: "paragraph", content: [{ text: "Left one" }], column: 0 },
+		{ id: "l2", type: "paragraph", content: [{ text: "Left two" }], column: 0 },
+		{ id: "r1", type: "paragraph", content: [{ text: "Right one" }], column: 1 },
+		{ id: "z", type: "paragraph", content: [{ text: "Below" }] },
+	]
+	const HostMessage = UiSchema.TaggedEnum({ Edited: { blocks: Schema.Array(Block) } })
+	const Host = Native.component({ name: "ColumnsHost", props: Schema.Struct({}), model: Schema.Struct({ blocks: Schema.Array(Block) }), message: HostMessage }).make({
+		init: () => ({ blocks: columns }),
+		update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
+		view: (h, model) =>
+			LayoutProvider(h, {
+				view: () =>
+					h.view.children(
+						Editor(h, { key: "doc", props: { id: "page", label: "Page", blocks: model.blocks }, onEmit: { RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) } as never }),
+						h.text.prop("testID", "held").children(model.blocks.map((b) => `${b.id}${b.column === undefined ? "" : `@${b.column}`}`).join(" ")),
+					),
+			}),
+	})
+	const held = (play: Played) => Locator.textOf(play.root.get(Locator.testId("held")) as Locator.Node)
+	const at = <A, E>(size: { readonly width: number; readonly height: number }, journey: (play: Played & Play.Play<unknown, unknown, unknown, unknown>) => Effect.Effect<A, E, unknown>) =>
+		run(
+			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				device.resize(size)
+				const play = yield* Play.make(Host, {})
+				return yield* journey(play as never)
+			}),
+		)
+
+	it("sets columns side by side on a tablet and stacks them on a phone", async () => {
+		await at({ width: 1180, height: 820 }, (play) => play.expect(Locator.testId("columns-l1")).toHaveCount(1))
+		await at({ width: 390, height: 844 }, (play) => play.expect(Locator.testId("columns-l1")).toBeAbsent())
+	})
+
+	it("carries a block within its column on a tablet", () =>
+		at({ width: 1180, height: 820 }, (play) =>
+			Effect.gen(function* () {
+				yield* play.fire(Locator.testId("row-t"), "layout", { layout: { x: 0, y: 0, width: 900, height: 40 } })
+				yield* play.fire(Locator.testId("columns-l1"), "layout", { layout: { x: 0, y: 40, width: 900, height: 80 } })
+				yield* play.fire(Locator.testId("row-l1"), "layout", { layout: { x: 0, y: 0, width: 440, height: 40 } })
+				yield* play.fire(Locator.testId("row-l2"), "layout", { layout: { x: 0, y: 40, width: 440, height: 40 } })
+				yield* play.fire(Locator.testId("row-r1"), "layout", { layout: { x: 0, y: 0, width: 440, height: 40 } })
+				yield* play.fire(Locator.testId("row-z"), "layout", { layout: { x: 0, y: 120, width: 900, height: 40 } })
+				yield* play.fire(Locator.testId("text-l2"), "longPress", press)
+				yield* play.fire(Locator.testId("drag-l2"), "pan", carry(0, -45))
+				yield* play.fire(Locator.testId("drag-l2"), "panEnd", carry(0, -45))
+				expect(held(play)).toBe("t l2@0 l1@0 r1@1 z")
+				// Below, carried up from outside, lands above the whole run
+				yield* play.fire(Locator.testId("columns-l2"), "layout", { layout: { x: 0, y: 40, width: 900, height: 80 } })
+				yield* play.fire(Locator.testId("text-z"), "longPress", press)
+				yield* play.fire(Locator.testId("drag-z"), "pan", carry(0, -100))
+				yield* play.fire(Locator.testId("drag-z"), "panEnd", carry(0, -100))
+				expect(held(play)).toBe("t z l2@0 l1@0 r1@1")
 			}),
 		))
 })

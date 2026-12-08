@@ -29,6 +29,8 @@ import {
 	mentionText,
 	withChildren,
 	BlockColor,
+	columnRuns,
+	dropDepths,
 	blocksIn,
 	colorBlocks,
 	contentLength,
@@ -58,6 +60,7 @@ import {
 	typeInField,
 	blockColorLabels,
 } from "../Editor.core.ts"
+import { compactLayout, layoutSource, type LayoutValue } from "../layout/key.ts"
 import { localeSource } from "../locale/key.ts"
 import { labels } from "../locale/labels.ts"
 import { editorLabels } from "../locale/en/editor.ts"
@@ -77,7 +80,8 @@ const { t } = labels(editorLabels)
 // starts the next block and Backspace at the start joins it to the one above. While a field has
 // focus, a toolbar above the keyboard marks the selection, adds a block, turns this one into
 // another kind, indents a list item and closes the keyboard. "/" opens the block menu as a sheet;
-// "@" offers people and pages in the toolbar.
+// "@" offers people and pages in the toolbar. A long press picks a block up; carried a step across,
+// it nests under the block above. On a tablet, columns sit side by side (the layout provider's size).
 //
 //   Editor(h, { key: "body", props: { id: "page-1", label: "Page", blocks: model.blocks },
 //     onEmit: { RequestedChange: ({ blocks }) => Msg.EditedBody({ blocks }) } })
@@ -112,13 +116,15 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	/** the block whose field should take focus */
 	target: Schema.NullOr(Schema.String),
 	recent: Schema.Array(Schema.String),
-	/** each row's top and height, for where a carried block lands */
-	boxes: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number })),
+	/** each row's top and height, for where a carried block lands; in a column, from the top of its run (`unit`) */
+	boxes: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number, unit: Schema.optional(Schema.String) })),
+	/** the top and height of each run of columns drawn side by side, by its first block */
+	units: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number })),
 	/**
 	 * the block a long press picked up, and how far it has been carried; `released`: let go before
 	 * it moved, so its actions open unless a carry starts right after
 	 */
-	drag: Schema.NullOr(Schema.Struct({ block: Schema.String, dy: Schema.Number, moved: Schema.Boolean, released: Schema.Boolean })),
+	drag: Schema.NullOr(Schema.Struct({ block: Schema.String, dx: Schema.Number, dy: Schema.Number, moved: Schema.Boolean, released: Schema.Boolean })),
 	seed: Schema.String,
 	minted: Schema.Number,
 })
@@ -141,11 +147,13 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedDone: {},
 	PressedEnd: {},
 	PressedBlock: { block: Schema.String },
-	MeasuredBlock: { block: Schema.String, y: Schema.Number, height: Schema.Number },
+	MeasuredBlock: { block: Schema.String, y: Schema.Number, height: Schema.Number, unit: Schema.optional(Schema.String) },
+	/** a run of columns drawn side by side, by its first block */
+	MeasuredUnit: { unit: Schema.String, y: Schema.Number, height: Schema.Number },
 	StartedDrag: { block: Schema.String },
-	Dragged: { dy: Schema.Number },
-	/** where the carried block lands: before this block, or at the end with null */
-	Dropped: { before: Schema.NullOr(Schema.String) },
+	Dragged: { dx: Schema.Number, dy: Schema.Number },
+	/** where the carried block lands: before this block, or at the end with null; at this depth, in this column (null: none) */
+	Dropped: { before: Schema.NullOr(Schema.String), depth: Schema.Number, column: Schema.NullOr(Schema.Number) },
 	CancelledDrag: {},
 	/** the finger left a block a long press picked up */
 	ReleasedBlock: { block: Schema.String },
@@ -263,6 +271,8 @@ const styles = themed((t) => ({
 	danger: { ...t.type.body, color: t.color.danger },
 	lifted: { ...t.shadow.raised, zIndex: 10, borderRadius: t.corner.control, backgroundColor: t.color.panel, opacity: 0.96, marginHorizontal: -t.space.sm, paddingHorizontal: t.space.sm },
 	carrying: { zIndex: 10 },
+	columns: { flexDirection: "row", alignItems: "flex-start", gap: t.space.xl },
+	column: { flex: 1, minWidth: 0 },
 	// over the rows, so showing it moves nothing
 	drop: { position: "absolute", top: -2, start: 0, end: 0, height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), zIndex: 5 },
 } as const))
@@ -285,9 +295,9 @@ export const Editor = Native.component({
 	model: EditorModel,
 	message: EditorMessage,
 	events: EditorEvents,
-	reads: { locale: localeSource, theme: themeSource },
+	reads: { locale: localeSource, theme: themeSource, layout: layoutSource },
 }).make({
-	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], boxes: {}, drag: null, seed: "", minted: 0 }).run(SeedIds.make({})),
+	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], boxes: {}, units: {}, drag: null, seed: "", minted: 0 }).run(SeedIds.make({})),
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
@@ -428,9 +438,10 @@ export const Editor = Native.component({
 			},
 			ClosedSheet: () => $.evolve({ sheet: null, trigger: null }),
 			Seeded: ({ seed }) => $.evolve({ seed }),
-			MeasuredBlock: ({ block, y, height }) => $.evolve({ boxes: { ...model.boxes, [block]: { y, height } } }),
-			StartedDrag: ({ block }) => (props.readOnly === true || find(block) === undefined ? $.model : $.evolve({ drag: { block, dy: 0, moved: false, released: false } })),
-			Dragged: ({ dy }) => (model.drag === null ? $.model : $.evolve({ drag: { ...model.drag, dy, moved: model.drag.moved || Math.abs(dy) > 4, released: false } })),
+			MeasuredBlock: ({ block, y, height, unit }) => $.evolve({ boxes: { ...model.boxes, [block]: unit === undefined ? { y, height } : { y, height, unit } } }),
+			MeasuredUnit: ({ unit, y, height }) => $.evolve({ units: { ...model.units, [unit]: { y, height } } }),
+			StartedDrag: ({ block }) => (props.readOnly === true || find(block) === undefined ? $.model : $.evolve({ drag: { block, dx: 0, dy: 0, moved: false, released: false } })),
+			Dragged: ({ dx, dy }) => (model.drag === null ? $.model : $.evolve({ drag: { ...model.drag, dx, dy, moved: model.drag.moved || Math.hypot(dx, dy) > 4, released: false } })),
 			ReleasedBlock: ({ block }) => {
 				const drag = model.drag
 				return drag === null || drag.block !== block || drag.moved ? $.model : $.evolve({ drag: { ...drag, released: true } }).run(SettleRelease.make({ block }))
@@ -492,10 +503,10 @@ export const Editor = Native.component({
 				)
 			},
 			// the view works out where it lands, from the rows it has drawn
-			Dropped: ({ before }) => {
+			Dropped: ({ before, depth, column }) => {
 				const drag = model.drag
 				if (drag === null) return $.model
-				const next = before !== null && find(before) === undefined ? blocks : moveBlocksTo(blocks, [drag.block], before)
+				const next = before !== null && find(before) === undefined ? blocks : moveBlocksTo(blocks, [drag.block], before, column, depth)
 				return next === blocks ? $.evolve({ drag: null }) : change(next, focusedId, { drag: null })
 			},
 			CancelledDrag: () => $.evolve({ drag: null }),
@@ -526,51 +537,127 @@ export const Editor = Native.component({
 			action === "moveUp" ? EditorMessage.PressedMove({ block, delta: -1 }) : action === "moveDown" ? EditorMessage.PressedMove({ block, delta: 1 }) : undefined
 
 		const drag = model.drag
-		const line = h.view.key("drop").style(s.drop).prop("importantForAccessibility", "no").prop("testID", "drop")
+		const step = theme.space.xl
+		// on a tablet, a run of columns sits side by side; on a phone, its blocks stack
+		const layout = (h as { readonly reads?: { readonly layout?: LayoutValue } }).reads?.layout ?? compactLayout
+		const sideBySide = layout.size === "compact" ? [] : columnRuns(blocks).filter((run) => run.columns.length > 1)
+		/** where a block sits in a run drawn side by side: the run's first block, and its column */
+		const placeOf = new Map<string, { readonly unit: string; readonly column: number }>()
+		/** what the list draws, one after another: a block, or a run of columns */
+		const units: Array<{ readonly key: string; readonly start: number; readonly end: number; readonly columns?: ReadonlyArray<ReadonlyArray<number>> }> = []
+		for (let i = 0; i < blocks.length;) {
+			const run = sideBySide.find((r) => r.start === i)
+			if (run === undefined) {
+				units.push({ key: blocks[i]!.id, start: i, end: i + 1 })
+				i += 1
+				continue
+			}
+			const key = blocks[i]!.id
+			run.columns.forEach((column, c) => column.forEach((index) => placeOf.set(blocks[index]!.id, { unit: key, column: c })))
+			units.push({ key, start: run.start, end: run.end, columns: run.columns })
+			i = run.end
+		}
 		/**
-		 * While a block is carried: where it would land among the rows drawn now, unless that leaves it
-		 * where it is. A row out of the window may have moved since it was measured, so only the drawn
-		 * ones count; a drag can't reach past them, since the page doesn't scroll meanwhile.
+		 * While a block is carried: where it would land among the rows drawn now, at what depth and in
+		 * which column, unless that leaves it where it is. A row out of the window may have moved since
+		 * it was measured, so only the drawn ones count; a drag can't reach past them, since the page
+		 * doesn't scroll meanwhile. Across, a whole indent step nests it under the block above or steps
+		 * it out. In columns side by side, a block moves within its own column, and a block from
+		 * outside takes a run as one slot.
 		 */
 		const landingAmong = (drawn: ReadonlyArray<number>) => {
-			if (drag === null) return undefined
-			const boxes = Object.fromEntries(drawn.flatMap((i) => {
-				const id = blocks[i]?.id
-				const box = id === undefined ? undefined : model.boxes[id]
-				return id === undefined || box === undefined ? [] : [[id, box] as const]
-			}))
-			return dropBefore(blocks, boxes, drag.block, drag.dy)
+			const carried = drag === null ? undefined : blocks.find((b) => b.id === drag.block)
+			if (drag === null || carried === undefined) return undefined
+			const own = placeOf.get(carried.id)
+			const boxes: Record<string, { readonly y: number; readonly height: number }> = {}
+			for (const u of drawn) {
+				const unit = units[u]
+				if (unit === undefined) continue
+				for (let i = unit.start; i < unit.end; i++) {
+					const id = blocks[i]!.id
+					const place = placeOf.get(id)
+					if (own !== undefined && (place?.unit !== own.unit || place.column !== own.column)) continue
+					if (own === undefined && place !== undefined) {
+						const run = model.units[place.unit]
+						if (id === place.unit && run !== undefined) boxes[id] = run
+						continue
+					}
+					const box = model.boxes[id]
+					const top = box?.unit === undefined ? 0 : model.units[box.unit]?.y
+					if (box !== undefined && top !== undefined) boxes[id] = { y: top + box.y, height: box.height }
+				}
+			}
+			let before = dropBefore(blocks, boxes, carried.id, drag.dy)
+			if (before === undefined) return undefined
+			let column: number | null = null
+			if (own !== undefined) {
+				// the end of its own column: before whatever follows that column's last block
+				if (before === null) {
+					const last = blocks.findLastIndex((b) => placeOf.get(b.id)?.unit === own.unit && placeOf.get(b.id)?.column === own.column)
+					before = blocks[last + 1]?.id ?? null
+				}
+				column = carried.column ?? null
+			} else if (layout.size === "compact" && before !== null) {
+				// stacked on a phone, a block dropped into a column's blocks joins that column
+				column = blocks.find((b) => b.id === before)?.column ?? null
+			}
+			const moving = withChildren(blocks, [carried.id])
+			const range = dropDepths(blocks, moving, before)
+			const stays = before === null ? blocks.findIndex((b) => b.id === carried.id) + moving.length === blocks.length : moving.includes(before) || blocks[blocks.findIndex((b) => b.id === carried.id) + moving.length]?.id === before
+			const below = before === null ? undefined : blocks.find((b) => b.id === before)
+			const base = stays ? indentOf(carried) : below === undefined ? 0 : indentOf(below)
+			const shift = Math.sign(drag.dx) * Math.floor(Math.abs(drag.dx) / step)
+			const depth = Math.max(range.min, Math.min(range.max, base + shift))
+			return { before, column, depth }
 		}
+		const line = (depth: number) => h.view.key("drop").style({ ...s.drop, start: depth * step }).prop("importantForAccessibility", "no").prop("testID", "drop")
 
 		/** A block's row: measured, and carried by a long press and a drag. */
-		const placed = (block: Block, landing: string | null | undefined, target: string | null | undefined) => {
+		const placed = (block: Block, landing: ReturnType<typeof landingAmong>, target: string | null | undefined, unit?: string) => {
 			const carried = drag?.block === block.id
+			// carried, it sits at the depth it would land at
+			const across = carried && landing !== undefined ? (landing.depth - indentOf(block)) * step : 0
 			const body = h.view
-				.style({ ...(block.synced === undefined ? {} : s.synced), ...(carried && drag !== null ? { ...s.lifted, transform: [{ translateY: drag.dy }, { scale: 1.02 }] } : {}) })
+				.style({ ...(block.synced === undefined ? {} : s.synced), ...(carried && drag !== null ? { ...s.lifted, transform: [{ translateX: across }, { translateY: drag.dy }, { scale: 1.02 }] } : {}) })
 				.prop("testID", `drag-${block.id}`)
 				.children(row(block))
 			return h.view
 				.key(block.id)
 				.style(carried ? { ...s.slot, ...s.carrying } : s.slot)
 				.prop("testID", `row-${block.id}`)
-				.on("layout", ({ layout }) => EditorMessage.MeasuredBlock({ block: block.id, y: layout.y, height: layout.height }))
+				.on("layout", ({ layout }) => EditorMessage.MeasuredBlock({ block: block.id, y: layout.y, height: layout.height, ...(unit === undefined ? {} : { unit }) }))
 				.children(
-					target === block.id && line,
+					target === block.id && landing !== undefined && line(landing.depth),
 					// the pan answers once a long press has picked the block up; until then the page scrolls
 					Pan(h, {
 						element: body,
 						props: { threshold: carried ? 0 : 10_000, capture: carried },
-						onMove: (g) => (carried ? EditorMessage.Dragged({ dy: g.dy }) : undefined),
+						onMove: (g) => (carried ? EditorMessage.Dragged({ dx: g.dx, dy: g.dy }) : undefined),
 						onEnd: () =>
 							!carried || drag === null ? undefined
 							// held and let go where it was: its actions
 							: !drag.moved ? EditorMessage.ReleasedBlock({ block: block.id })
 							: landing === undefined ? EditorMessage.CancelledDrag()
-							: EditorMessage.Dropped({ before: landing }),
+							: EditorMessage.Dropped(landing),
 						onCancel: () => (carried ? EditorMessage.CancelledDrag() : undefined),
 					}),
 				)
 		}
+
+		/** A run of columns side by side, each its blocks one under another. */
+		const columnsOf = (unit: (typeof units)[number], landing: ReturnType<typeof landingAmong>, target: string | null | undefined) =>
+			h.view
+				.key(unit.key)
+				.style(s.columns)
+				.prop("testID", `columns-${unit.key}`)
+				.on("layout", ({ layout }) => EditorMessage.MeasuredUnit({ unit: unit.key, y: layout.y, height: layout.height }))
+				.children(
+					// a block from outside lands above the whole run
+					target === unit.key && landing !== undefined && placeOf.get(drag?.block ?? "") === undefined && line(landing.depth),
+					...(unit.columns ?? []).map((column, c) =>
+						h.view.key(`c${c}`).style(s.column).children(...column.map((i) => placed(blocks[i]!, landing, placeOf.get(drag?.block ?? "") === undefined ? undefined : target, unit.key))),
+					),
+				)
 
 		const runs = (block: Block) =>
 			block.content.map((inline, i) => {
@@ -765,18 +852,21 @@ export const Editor = Native.component({
 					// a long page draws only the blocks near the screen; the one being typed in is kept in view
 					VirtualList(h, {
 						props: {
-							keys: blocks.map((b) => b.id),
+							keys: units.map((u) => u.key),
 							itemSize: 40,
 							initialCount: 24,
 							...(model.target === null ? {} : { scrollTo: { target: { _tag: "Key" as const, key: model.target }, align: "nearest" as const } }),
 						},
 						view: (list) => {
 							const landing = landingAmong(list.items)
-							const target = drag === null || landing === undefined || moveBlocksTo(blocks, [drag.block], landing) === blocks ? undefined : landing
+							const target = drag === null || landing === undefined || moveBlocksTo(blocks, [drag.block], landing.before, landing.column, landing.depth) === blocks ? undefined : landing.before
 							return list.list(h.scroll.style(s.scroll).prop("scrollEnabled", drag === null).keyboardShouldPersistTaps("handled").contentContainerStyle(s.content).prop("accessibilityLabel", props.label)).children(
-								...list.items.map((index) => list.item({ element: placed(blocks[index]!, landing, target), index })),
+								...list.items.map((index) => {
+									const unit = units[index]!
+									return list.item({ element: unit.columns === undefined ? placed(blocks[unit.start]!, landing, target) : columnsOf(unit, landing, target), index })
+								}),
 								blocks.length === 0 && h.text.key("empty").style({ ...s.field, color: theme.color.faint }).children(emptyPlaceholder),
-								editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end").children(target === null && line),
+								editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end").children(target === null && landing !== undefined && line(landing.depth)),
 							)
 						},
 					}),
