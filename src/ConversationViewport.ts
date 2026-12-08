@@ -282,7 +282,12 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 		} else {
 			// Growth alone leaves the previous scroll position in place. Only actual upward
 			// movement pauses following, even when a scroll and a resize arrive in one frame.
-			if (previousTop - top > bottomTolerance) follow(false)
+			if (previousTop - top > bottomTolerance) {
+				follow(false)
+				// moved up by anything (Find in page, a screen reader, a script), not only a wheel or a key:
+				// it stops opening where it opened, so older rows loading above keep this place
+				settled = false
+			}
 			if (following) viewport.scrollTop = bottom
 			previousTop = viewport.scrollTop
 		}

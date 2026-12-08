@@ -159,6 +159,20 @@ const msg = (id: string, who: Person, when: string, body: string, extra: Partial
 
 const names = (...ps: ReadonlyArray<Person>) => ps.map((p) => p.name)
 
+// #random's months of small talk, so a long history pages in as the reader scrolls back
+const smallTalk = [
+	"Anyone up for lunch at the noodle place?", "The coffee machine on 3 is fixed ☕", "Who has the spare HDMI adapter?",
+	"Friday quiz is at 4. Teams of three.", "Found someone's blue umbrella in room B.", "Reminder: plants need water on Mondays 🌱",
+	"New board games in the lounge.", "The bike rack has room again.", "Cake in the kitchen, first come first served 🎂",
+	"Recommendations for a podcast on the commute?", "The lift on the left is slow today.", "Sunset from the roof was something else.",
+]
+const randomBacklog: ReadonlyArray<Seed> = Array.from({ length: 140 }, (_, i) => {
+	const who = [theo, ben, dana, priya, mira][i % 5]!
+	// every half day or so, from early October to just before the newest
+	const at = new Date(Date.UTC(2026, 9, 1, 9) + i * 9 * 3_600_000).toISOString()
+	return msg(`random-old-${i + 1}`, who, at, smallTalk[(i * 7) % smallTalk.length]!)
+})
+
 export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 	general: [
 		msg("general-1", dana, "2026-11-27T16:02:00.000Z", "Reminder: the office closes at noon Thursday for the holiday party. Please ship nothing risky Wednesday afternoon 🙏", {
@@ -239,6 +253,7 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 		msg("incidents-2", sam, "2026-11-30T11:55:00.000Z", "@Maya Chen customers say the upgrade dialog is cut off on tablets. Screenshot in the thread."),
 	],
 	random: [
+		...randomBacklog,
 		msg("random-1", theo, "2026-11-27T09:12:00.000Z", "Who left 40 croissants in the kitchen? 🥐🥐🥐"),
 		msg("random-2", ben, "2026-11-30T12:30:00.000Z", "🐶"),
 		msg("random-3", dana, "2026-11-30T12:31:00.000Z", "🐶🐶🐶"),
