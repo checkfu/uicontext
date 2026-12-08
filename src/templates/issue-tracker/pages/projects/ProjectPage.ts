@@ -22,6 +22,7 @@ import { color, corner, density, font, motion, space, stroke, weight, typography
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
+import { ProjectEditor } from "../../components/ProjectEditor.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
@@ -54,6 +55,10 @@ export const ProjectPageMessage = UiSchema.TaggedEnum({
 	FailedEditProjectIssue: { request: Schema.String, reason: Schema.String },
 	RequestedCommand: { id: Schema.String },
 	ClickedRetry: {},
+	ClickedEdit: {},
+	ClosedEdit: {},
+	SavedProject: {},
+	TrashedProject: { name: Schema.String },
 })
 type ProjectPageMessage = typeof ProjectPageMessage.Type
 
@@ -122,6 +127,7 @@ const styles = stylex.create({
 	milestoneBar: { gridColumn: { default: "auto", [narrow]: "1 / -1" } },
 	issues: { display: "flex", flexDirection: "column", height: 520, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, overflow: "hidden" },
 	section: { display: "grid", gap: space.md },
+	headRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	loading: { padding: space.xl },
 })
@@ -133,6 +139,7 @@ const ProjectPageModel = Schema.Struct({
 	posting: Schema.NullOr(Schema.Struct({ health: Health, body: Schema.String })),
 	error: Schema.NullOr(Schema.String),
 	outcomes: Schema.Array(Outcome),
+	editing: Schema.Boolean,
 })
 
 const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
@@ -158,10 +165,17 @@ export const ProjectPageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
-	restore: (model) => ({ ...model, posting: null, outcomes: [] }),
+	restore: (model) => ({ ...model, posting: null, outcomes: [], editing: false }),
 }).make({
-	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [] }),
+	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [], editing: false }),
 	update: {
+		ClickedEdit: ($) => $.evolve({ editing: true }),
+		ClosedEdit: ($) => $.evolve({ editing: false }),
+		SavedProject: ($) => $.evolve({ editing: false }).send(ToastProvider, showToast({ id: `project:${$.props.id}`, title: "Saved the project", variant: "success" })),
+		// the app's toast offers Undo, by the id
+		TrashedProject: ($, { name }) => $.evolve({ editing: false })
+			.send(ToastProvider, showToast({ id: `trashed-project:${$.props.id}`, title: `Moved ${name} to the trash`, variant: "success" }))
+			.run(Router.replace(IssueTrackerRoute, IssueTrackerRoute.Projects()).pipe(Command.asNoop)),
 		PickedHealth: ($, { health }) => $.evolve({ health }),
 		UpdatedUpdateBody: ($, { body }) => $.evolve({ body, error: null }),
 		SubmittedUpdate: ($) => {
@@ -212,8 +226,16 @@ export const ProjectPageNoDeps = Html.component({
 			const shownUpdate = model.posting === null ? latest : { ...model.posting, author: "kwame", at: now, id: "posting" }
 			const prop = (label: string, value: unknown) => [h.dt.key(`${label}:l`).attrs(sx(styles.propLabel)).children(label), h.dd.key(`${label}:v`).attrs(sx(styles.propValue)).children(value as never)]
 			return h.div.attrs(sx(styles.body)).children(
+				model.editing && ProjectEditor(h, {
+					key: `edit:${project.id}`,
+					props: { project, projects: workspace.projects, me: "kwame", now },
+					onEmit: { Saved: () => ProjectPageMessage.SavedProject(), Trashed: ({ name }) => ProjectPageMessage.TrashedProject({ name }), Closed: () => ProjectPageMessage.ClosedEdit() },
+				}),
 				h.header.attrs(sx(styles.section)).children(
-					h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, styles.iconColor(project.color)) }).children(project.name.charAt(0)),
+					h.div.attrs(sx(styles.headRow)).children(
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, styles.iconColor(project.color)) }).children(project.name.charAt(0)),
+						Button(h, { size: "sm" }).attr("type", "button").on("click", ProjectPageMessage.ClickedEdit()).children("Edit project"),
+					),
 					h.h1.attrs(sx(styles.title)).children(project.name),
 					h.p.attrs(sx(styles.summary)).children(project.summary),
 				),

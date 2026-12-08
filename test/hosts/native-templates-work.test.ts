@@ -383,6 +383,32 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("creates a project, renames it from its screen, and moves it to the trash", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/projects")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId("new-project"), "press", press)
+				yield* play.fire(Locator.testId("save-project"), "press", press)
+				yield* play.expect(Locator.text("Give the project a name.")).toExist()
+				yield* play.fire(Locator.testId("project-name"), "input", { value: "Checkout Redesign" })
+				yield* play.fire(Locator.testId("save-project"), "press", press)
+				yield* play.expect(Locator.text("There's already a project called Checkout redesign.")).toExist()
+				yield* play.fire(Locator.testId("project-name"), "input", { value: "Search" })
+				yield* play.fire(Locator.testId("save-project"), "press", press)
+				yield* play.expect(role("heading", { name: "Search" })).toExist()
+				yield* play.fire(Locator.testId("edit-project"), "press", press)
+				yield* play.fire(Locator.testId("project-name"), "input", { value: "Search everywhere" })
+				yield* play.fire(Locator.testId("save-project"), "press", press)
+				yield* play.expect(role("heading", { name: "Search everywhere" })).toExist()
+				yield* play.fire(Locator.testId("edit-project"), "press", press)
+				yield* play.fire(Locator.testId("trash-project"), "press", press)
+				yield* play.expect(Locator.text("Moved Search everywhere to the trash")).toExist()
+				yield* play.expect(role("heading", { name: "Search everywhere" })).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("opens an issue from the list, moves it to In Progress, and goes back", () =>
 		run(
 			Effect.gen(function* () {

@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { Command, UiSchema } from "effect/ui"
+import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { Item } from "../../../../domain/Record.ts"
@@ -25,6 +25,7 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ChangeCycle } from "../../writes.ts"
+import { ProjectSheet } from "./ProjectSheet.ts"
 import { IssueRow } from "./rows.ts"
 
 // Cycles, projects and initiatives on a phone. Each list is a column of cards with what to know at a glance (a
@@ -39,6 +40,15 @@ const plansFields = {
 	PressedIssue: { id: Schema.String },
 } as const
 const PlansMessage = UiSchema.TaggedEnum(plansFields)
+
+const ProjectsMessage = UiSchema.TaggedEnum({
+	...plansFields,
+	PressedNewProject: {},
+	PressedEditProject: {},
+	ClosedProjectSheet: {},
+	SavedProject: { id: Schema.String, name: Schema.String, created: Schema.Boolean },
+	TrashedProject: { id: Schema.String, name: Schema.String },
+})
 
 const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const push = pushTo(IssueTrackerRoute)
@@ -294,37 +304,53 @@ const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: Readonly
 export const ProjectsScreen = Native.component({
 	name: "TrackerProjects",
 	props: Schema.Struct({ now: Schema.String }),
-	model: Schema.Struct({}),
-	message: PlansMessage,
-	reads: { theme: themeSource },
+	model: Schema.Struct({ editing: Schema.Boolean }),
+	message: ProjectsMessage,
+	reads: { theme: themeSource, toast: { owner: ToastProvider, optional: true } },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({}),
+	init: () => ({ editing: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedInitiative: ($, { id }) => $.run(push(IssueTrackerRoute.Initiative({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
+		PressedNewProject: ($) => $.evolve({ editing: true }),
+		PressedEditProject: ($) => $.model,
+		ClosedProjectSheet: ($) => $.evolve({ editing: false }),
+		SavedProject: ($, { id, name }) => $.evolve({ editing: false })
+			.send(ToastProvider, showToast({ id: `project:${id}`, title: `Created ${name}`, variant: "success" }))
+			.run(push(IssueTrackerRoute.Project({ params: { id } }))),
+		TrashedProject: ($) => $.evolve({ editing: false }),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const { now } = h.props
-		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: ProjectsMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const projects = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).projects
-		if (projects.length === 0) return EmptyState(h, { title: "No projects yet", hint: "Projects gather issues toward an outcome and a date." })
 		const order = ["started", "planned", "paused", "completed"] as const
-		return h.scroll.style(s.list).contentContainerStyle(s.content).children(
-			order.flatMap((status) => {
-				const these = projects.filter((p) => p.status === status)
-				return these.length === 0 ? [] : [
-					h.text.key(`h-${status}`).style(s.section).prop("role", "heading").children(projectStatusLabel[status]),
-					...these.map((p) => projectCard(h, s, p, issues, now, PlansMessage.PressedProject({ id: p.id }))),
-				]
+		return h.view.style(s.screen).children(
+			projects.length === 0
+				? EmptyState(h, { title: "No projects yet", hint: "Projects gather issues toward an outcome and a date.", actions: Button(h, { label: "New project", size: "sm", onPress: ProjectsMessage.PressedNewProject() }) })
+				: h.scroll.style(s.list).contentContainerStyle(s.content).children(
+					h.view.key("actions").style(s.actions).children(Button(h, { label: "New project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedNewProject(), testID: "new-project" })),
+					...order.flatMap((status) => {
+						const these = projects.filter((p) => p.status === status)
+						return these.length === 0 ? [] : [
+							h.text.key(`h-${status}`).style(s.section).prop("role", "heading").children(projectStatusLabel[status]),
+							...these.map((p) => projectCard(h, s, p, issues, now, ProjectsMessage.PressedProject({ id: p.id }))),
+						]
+					}),
+				),
+			model.editing && ProjectSheet(h, {
+				key: "new-project",
+				props: { project: null, projects, me: "kwame", now },
+				onEmit: { Saved: (e) => ProjectsMessage.SavedProject(e), Trashed: (e) => ProjectsMessage.TrashedProject(e), Closed: () => ProjectsMessage.ClosedProjectSheet() },
 			}),
 		)
 	},
@@ -333,27 +359,35 @@ export const ProjectsScreen = Native.component({
 export const ProjectScreen = Native.component({
 	name: "TrackerProject",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
-	model: Schema.Struct({}),
-	message: PlansMessage,
-	reads: { theme: themeSource },
+	model: Schema.Struct({ editing: Schema.Boolean }),
+	message: ProjectsMessage,
+	reads: { theme: themeSource, toast: { owner: ToastProvider, optional: true } },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({}),
+	init: () => ({ editing: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedInitiative: ($, { id }) => $.run(push(IssueTrackerRoute.Initiative({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
+		PressedNewProject: ($) => $.model,
+		PressedEditProject: ($) => $.evolve({ editing: true }),
+		ClosedProjectSheet: ($) => $.evolve({ editing: false }),
+		SavedProject: ($) => $.evolve({ editing: false }).send(ToastProvider, showToast({ id: `project:${$.props.id}`, title: "Saved the project", variant: "success" })),
+		// the app's toast offers Undo, by the id
+		TrashedProject: ($, { id, name }) => $.evolve({ editing: false })
+			.send(ToastProvider, showToast({ id: `trashed-project:${id}`, title: `Moved ${name} to the trash`, variant: "success" }))
+			.run(Router.Back.make().pipe(Command.asNoop)),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const { now, id } = h.props
 		const loaded = AsyncResult.all([h.queries.workspace, h.queries.issues])
-		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading plans", fill: true, retry: ProjectsMessage.PressedRetry(), ready: () => null }))
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const project = workspace.projects.find((p) => p.id === id)
 		if (project === undefined) return EmptyState(h, { title: "This project isn't here", hint: "It may have been removed." })
@@ -362,25 +396,33 @@ export const ProjectScreen = Native.component({
 		const update = latestUpdate(project)
 		const initiative = initiativeOf(project.id, workspace.initiatives)
 		const mine = all.filter((i) => i.values["project"] === project.id)
-		return h.scroll.style(s.list).contentContainerStyle(s.issues).children(
-			h.view.style(s.head).children(
-				h.text.style(s.title).prop("role", "heading").children(project.name),
-				h.text.style(s.meta).children(`${projectStatusLabel[project.status]} · Led by ${personName(project.lead)} · Target ${shortDate(project.target, now)}`),
-				project.summary !== "" && h.text.style(s.summary).children(project.summary),
-				initiative !== undefined && Pressable(h, { onPress: PlansMessage.PressedInitiative({ id: initiative.id }), props: { pressedStyle: s.pressed } })
-					.style(s.link).prop("role", "link").prop("accessibilityLabel", `Part of ${initiative.name}`).prop("testID", `initiative-link-${initiative.id}`)
-					.children(h.text.style(s.linkText).children(`Part of ${initiative.name}`)),
-				Progress(h, { label: "Done", value: progress.share * 100, valueText: doneOf(progress.done, progress.issues), tone: "success" }),
-				update !== undefined && h.view.style(s.card).children(
-					h.view.style(s.top).children(
-						h.view.style({ ...s.dot, backgroundColor: healthColor[update.health] }),
-						h.text.style(s.name).children(healthLabel[update.health]),
-						h.text.style(s.meta).children(`${personName(update.author)} · ${shortDate(update.at, now)}`),
+		return h.view.style(s.screen).children(
+			h.scroll.style(s.list).contentContainerStyle(s.issues).children(
+				h.view.style(s.head).children(
+					h.text.style(s.title).prop("role", "heading").children(project.name),
+					h.text.style(s.meta).children(`${projectStatusLabel[project.status]} · Led by ${personName(project.lead)} · Target ${shortDate(project.target, now)}`),
+					h.view.style(s.actions).children(Button(h, { label: "Edit project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedEditProject(), testID: "edit-project" })),
+					project.summary !== "" && h.text.style(s.summary).children(project.summary),
+					initiative !== undefined && Pressable(h, { onPress: ProjectsMessage.PressedInitiative({ id: initiative.id }), props: { pressedStyle: s.pressed } })
+						.style(s.link).prop("role", "link").prop("accessibilityLabel", `Part of ${initiative.name}`).prop("testID", `initiative-link-${initiative.id}`)
+						.children(h.text.style(s.linkText).children(`Part of ${initiative.name}`)),
+					Progress(h, { label: "Done", value: progress.share * 100, valueText: doneOf(progress.done, progress.issues), tone: "success" }),
+					update !== undefined && h.view.style(s.card).children(
+						h.view.style(s.top).children(
+							h.view.style({ ...s.dot, backgroundColor: healthColor[update.health] }),
+							h.text.style(s.name).children(healthLabel[update.health]),
+							h.text.style(s.meta).children(`${personName(update.author)} · ${shortDate(update.at, now)}`),
+						),
+						h.text.style(s.summary).prop("numberOfLines", 6).children(update.body),
 					),
-					h.text.style(s.summary).prop("numberOfLines", 6).children(update.body),
 				),
+				...issuesByStatus(h, s, mine, all, workspace, (issue) => ProjectsMessage.PressedIssue({ id: issue })),
 			),
-			...issuesByStatus(h, s, mine, all, workspace, (issue) => PlansMessage.PressedIssue({ id: issue })),
+			model.editing && ProjectSheet(h, {
+				key: `edit:${project.id}`,
+				props: { project, projects: workspace.projects, me: "kwame", now },
+				onEmit: { Saved: (e) => ProjectsMessage.SavedProject(e), Trashed: (e) => ProjectsMessage.TrashedProject(e), Closed: () => ProjectsMessage.ClosedProjectSheet() },
+			}),
 		)
 	},
 })

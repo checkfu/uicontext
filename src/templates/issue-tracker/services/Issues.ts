@@ -33,7 +33,7 @@ import {
 	type TriageDecision,
 	type ViewDraft,
 } from "../domain/Issue.ts"
-import { changeCycle, type Cycle, type CycleChange, cycleName, type NewUpdate, type ProjectUpdate, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { changeCycle, type Cycle, type CycleChange, cycleName, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, teamOf, type Workspace } from "../domain/Workspace.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import {
 	seedActivity,
@@ -98,6 +98,10 @@ export class Issues extends Context.Service<Issues, {
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
 	/** renames a cycle, moves its dates or capacity, or starts or ends it today, by `changeCycle`'s rules */
 	readonly changeCycle: (id: string, change: CycleChange) => Effect.Effect<Cycle, IssueRefused>
+	/** creates a project (`id` null) or changes one, by `projectProblem`'s rules */
+	readonly saveProject: (save: { readonly id: string | null; readonly draft: ProjectDraft }) => Effect.Effect<Project, IssueRefused>
+	/** moves a project to the trash, or back out; its issues keep it, so restoring brings them back */
+	readonly trashProject: (trash: { readonly id: string; readonly trashed: boolean }) => Effect.Effect<void, IssueRefused>
 	/** the signed-in person's notifications, newest first */
 	readonly notifications: Effect.Effect<ReadonlyArray<Notification>, Unreachable>
 	readonly markRead: (ids: ReadonlyArray<string>, read: boolean) => Effect.Effect<void>
@@ -419,7 +423,7 @@ export class Issues extends Context.Service<Issues, {
 				return fresh
 			})),
 			deleteView: (id) => roundTrip(Ref.update(views, (all) => all.filter((v) => v.id !== id))),
-			workspace: read(Ref.get(workspace)),
+			workspace: read(Effect.map(Ref.get(workspace), (w) => ({ ...w, projects: liveProjects(w.projects) }))),
 			postUpdate: ({ project, health, body }) => roundTrip(Effect.gen(function* () {
 				if (body.trim() === "") return yield* new IssueRefused({ reason: "Say how the project is going before you post." })
 				const { projects } = yield* Ref.get(workspace)
@@ -434,6 +438,24 @@ export class Issues extends Context.Service<Issues, {
 				if ("problem" in result) return yield* new IssueRefused({ reason: result.problem })
 				yield* Ref.update(workspace, (w) => ({ ...w, cycles: w.cycles.map((c) => (c.id === id ? result.cycle : c)) }))
 				return result.cycle
+			})),
+			saveProject: ({ id, draft }) => roundTrip(Effect.gen(function* () {
+				const { projects } = yield* Ref.get(workspace)
+				const problem = projectProblem(draft, projects, id)
+				if (problem !== null) return yield* new IssueRefused({ reason: problem })
+				const fields = { ...draft, name: draft.name.trim(), summary: draft.summary.trim() }
+				const existing = id === null ? undefined : projects.find((p) => p.id === id && p.trashed !== true)
+				if (id !== null && existing === undefined) return yield* new IssueRefused({ reason: "This project no longer exists." })
+				const project: Project = existing === undefined
+					? { id: yield* freshId("project"), color: teamOf(draft.teams[0] ?? "")?.color ?? "#6366f1", members: [draft.lead], milestones: [], updates: [], ...fields }
+					: { ...existing, ...fields, members: existing.members.includes(draft.lead) ? existing.members : [...existing.members, draft.lead] }
+				yield* Ref.update(workspace, (w) => ({ ...w, projects: existing === undefined ? [...w.projects, project] : w.projects.map((p) => (p.id === project.id ? project : p)) }))
+				return project
+			})),
+			trashProject: ({ id, trashed }) => roundTrip(Effect.gen(function* () {
+				const { projects } = yield* Ref.get(workspace)
+				if (!projects.some((p) => p.id === id)) return yield* new IssueRefused({ reason: "This project no longer exists." })
+				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id !== id ? p : trashed ? { ...p, trashed: true } : (({ trashed: _, ...rest }) => rest)(p))) }))
 			})),
 			notifications: read(Effect.map(Ref.get(inbox), (all) => [...all].sort((a, b) => b.at.localeCompare(a.at)))),
 			markRead: (ids, read) => roundTrip(Ref.update(inbox, (all) => all.map((n) => (ids.includes(n.id) ? { ...n, read } : n)))),

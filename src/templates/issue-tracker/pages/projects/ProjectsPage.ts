@@ -4,6 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
+import { Button } from "../../../../Button.ts"
+import { showToast, ToastProvider } from "../../../../Toast.ts"
+import { ProjectEditor } from "../../components/ProjectEditor.ts"
 import type { Item, Property } from "../../../../domain/Record.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
@@ -35,6 +38,9 @@ import { ColorDot } from "../../../../ColorDot.ts"
 
 export const ProjectsPageMessage = UiSchema.TaggedEnum({
 	PickedLayout: { layout: Schema.Literals(["list", "timeline"]) },
+	ClickedNewProject: {},
+	ClosedNewProject: {},
+	CreatedProject: { id: Schema.String, name: Schema.String },
 	RequestedOpen: { item: Schema.String },
 	RequestedCommand: { id: Schema.String },
 	ClickedRetry: {},
@@ -76,19 +82,24 @@ const projectFields: ReadonlyArray<Property> = [
 export const ProjectsPageNoDeps = Html.component({
 	name: "ProjectsPage",
 	props: Schema.Struct({ now: Schema.String }),
-	model: Schema.Struct({ layout: Schema.Literals(["list", "timeline"]) }),
+	model: Schema.Struct({ layout: Schema.Literals(["list", "timeline"]), creating: Schema.Boolean }),
 	message: ProjectsPageMessage,
 	events: PageEvents,
-	reads: { locale: localeSource },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ layout: "list" as const }),
+	init: () => ({ layout: "list" as const, creating: false }),
 	update: {
 		PickedLayout: ($, { layout }) => $.evolve({ layout }),
+		ClickedNewProject: ($) => $.evolve({ creating: true }),
+		ClosedNewProject: ($) => $.evolve({ creating: false }),
+		CreatedProject: ($, { id, name }) => $.evolve({ creating: false })
+			.send(ToastProvider, showToast({ id: `project:${id}`, title: `Created ${name}`, variant: "success" }))
+			.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Project({ params: { id } })).pipe(Command.asNoop)),
 		RequestedOpen: ($, { item }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Project({ params: { id: item } })).pipe(Command.asNoop)),
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
@@ -111,7 +122,12 @@ export const ProjectsPageNoDeps = Html.component({
 			values: { start: p.start, target: p.target, lead: p.lead },
 		}))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [SegmentedControl(h, {
+			model.creating && ProjectEditor(h, {
+				key: "new-project",
+				props: { project: null, projects, me: "kwame", now },
+				onEmit: { Saved: ({ id, name }) => ProjectsPageMessage.CreatedProject({ id, name }), Trashed: () => ProjectsPageMessage.ClosedNewProject(), Closed: () => ProjectsPageMessage.ClosedNewProject() },
+			}),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [Button(h, { tone: "primary", size: "sm" }).attr("type", "button").on("click", ProjectsPageMessage.ClickedNewProject()).children("New project"), SegmentedControl(h, {
 				label: "Layout",
 				size: "sm",
 				value: model.layout,
@@ -151,7 +167,7 @@ export const ProjectsPageNoDeps = Html.component({
 												ColorDot(h, { color: p.color, shape: "square", size: "md" }),
 												h.span.attrs(sx(styles.nameText)).children(p.name),
 											),
-											h.span.attrs(sx(styles.summary)).children(`${projectStatusLabel[p.status]} · ${p.summary}`),
+											h.span.attrs(sx(styles.summary)).children(p.summary === "" ? projectStatusLabel[p.status] : `${projectStatusLabel[p.status]} · ${p.summary}`),
 										),
 										h.span.attrs(sx(styles.cell)).children(update === undefined ? "No updates" : HealthBadge(h, update.health)),
 										h.span.attrs(sx(styles.cell, styles.hideNarrow)).children(Avatar(h, { id: p.lead, name: personName(p.lead), size: "xs", decorative: true }), personName(p.lead)),

@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect"
 import { AgentWorkTag } from "./domain/Agent.ts"
 import { InboxTag } from "./domain/Inbox.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
-import { Cycle, CycleChange, WorkspaceTag } from "./domain/Workspace.ts"
+import { Cycle, CycleChange, Project, ProjectDraft, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
 import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision } from "./domain/Issue.ts"
@@ -158,4 +158,21 @@ export class ChangeCycle extends Command.Service<ChangeCycle>()("issue-tracker/C
 	invalidates: () => [WorkspaceTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, change }) => issues.changeCycle(id, change)))
+}
+
+export class SaveProject extends Command.Service<SaveProject>()("issue-tracker/SaveProject", {
+	args: { id: Schema.NullOr(Schema.String), draft: ProjectDraft },
+	success: Project,
+	error: IssueRefused,
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (save) => issues.saveProject(save)))
+}
+
+export class TrashProject extends Command.Service<TrashProject>()("issue-tracker/TrashProject", {
+	args: { id: Schema.String, trashed: Schema.Boolean },
+	error: IssueRefused,
+	invalidates: () => [WorkspaceTag, IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (trash) => issues.trashProject(trash)))
 }

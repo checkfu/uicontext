@@ -1,0 +1,118 @@
+import * as Native from "@effect/ui-native/Native"
+import { Command, UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { only } from "../../../../Emit.ts"
+import { Button } from "../../../../native/Button.ts"
+import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
+import { DatePicker } from "../../../../native/DatePicker.ts"
+import { Combobox } from "../../../../native/Picker.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { TextField } from "../../../../native/TextField.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, projectStatusLabel, teams } from "../../domain/Workspace.ts"
+import { SaveProject, TrashProject } from "../../writes.ts"
+
+// The project form in a sheet: a new project from Projects, or an existing one's fields from its
+// screen, with Move to trash. The same rules as the browser's form, from `projectProblem`.
+
+export const ProjectSheetEvents = UiSchema.TaggedEnum({
+	Saved: { id: Schema.String, name: Schema.String, created: Schema.Boolean },
+	Trashed: { id: Schema.String, name: Schema.String },
+	Closed: {},
+})
+
+const Field = Schema.Literals(["name", "summary", "status", "lead", "start", "target"])
+
+export const ProjectSheetMessage = UiSchema.TaggedEnum({
+	Edited: { field: Field, value: Schema.String },
+	PickedTeams: { teams: Schema.Array(Schema.String) },
+	PressedSave: {},
+	PressedTrash: {},
+	Closed: {},
+	SucceededSave: { project: Project },
+	SucceededTrash: {},
+	Failed: { reason: Schema.String },
+})
+
+const styles = themed((t) => ({
+	problem: { ...t.type.body, color: t.color.danger },
+}))
+
+const noGlyph = { _tag: "Text", text: "" } as const
+
+export const ProjectSheet = Native.component({
+	name: "ProjectSheet",
+	props: Schema.Struct({
+		/** null for a new project */
+		project: Schema.NullOr(Project),
+		projects: Schema.Array(Project),
+		me: Schema.String,
+		now: Schema.String,
+	}),
+	model: Schema.Struct({ draft: ProjectDraft, problem: Schema.NullOr(Schema.String), busy: Schema.NullOr(Schema.Literals(["save", "trash"])) }),
+	message: ProjectSheetMessage,
+	events: ProjectSheetEvents,
+	reads: { theme: themeSource },
+}).make({
+	init: ($) => ({ draft: $.props.project === null ? blankProject($.props.me, teams[0].id, $.props.now) : draftOf($.props.project), problem: null, busy: null }),
+	update: {
+		Edited: ($, { field, value }) => $.evolve({ draft: (d) => ({ ...d, [field]: field === "status" ? Schema.decodeUnknownSync(ProjectStatus)(value) : value }), problem: null }),
+		PickedTeams: ($, { teams: picked }) => $.evolve({ draft: (d) => ({ ...d, teams: picked }), problem: null }),
+		PressedSave: ($) => {
+			if ($.model.busy !== null) return $.model
+			const id = $.props.project?.id ?? null
+			const problem = projectProblem($.model.draft, $.props.projects, id)
+			if (problem !== null) return $.evolve({ problem })
+			return $.evolve({ busy: "save" }).run(SaveProject.make({ id, draft: $.model.draft }).pipe(Command.match({
+				onSuccess: (project) => ProjectSheetMessage.SucceededSave({ project }),
+				onFailure: ({ reason }) => ProjectSheetMessage.Failed({ reason }),
+			})))
+		},
+		PressedTrash: ($) => {
+			const project = $.props.project
+			if (project === null || $.model.busy !== null) return $.model
+			return $.evolve({ busy: "trash" }).run(TrashProject.make({ id: project.id, trashed: true }).pipe(Command.match({
+				onSuccess: () => ProjectSheetMessage.SucceededTrash(),
+				onFailure: ({ reason }) => ProjectSheetMessage.Failed({ reason }),
+			})))
+		},
+		Closed: ($) => ($.model.busy !== null ? $.model : $.emit(ProjectSheetEvents.Closed())),
+		SucceededSave: ($, { project }) => $.evolve({ busy: null }).emit(ProjectSheetEvents.Saved({ id: project.id, name: project.name, created: $.props.project === null })),
+		SucceededTrash: ($) => $.evolve({ busy: null }).emit(ProjectSheetEvents.Trashed({ id: $.props.project?.id ?? "", name: $.props.project?.name ?? "" })),
+		Failed: ($, { reason }) => $.evolve({ busy: null, problem: reason }),
+	},
+	view: (h, { draft, problem, busy }) => {
+		const s = styles(themeOf(h))
+		const existing = h.props.project
+		const edit = (field: typeof Field.Type) => (value: string) => ProjectSheetMessage.Edited({ field, value })
+		const today = h.props.now.slice(0, 10)
+		return Sheet(h, {
+			key: "project",
+			open: true,
+			title: existing === null ? "New project" : `Edit ${existing.name}`,
+			onOpenChange: (open) => (open ? undefined : ProjectSheetMessage.Closed()),
+			children: [
+				TextField(h, { key: "name", label: "Name", value: draft.name, placeholder: "Offline mode", onChange: edit("name"), testID: "project-name" }),
+				TextField(h, { key: "summary", label: "Summary", optional: true, multiline: true, value: draft.summary, placeholder: "The outcome, in a sentence.", onChange: edit("summary"), testID: "project-summary" }),
+				Combobox(h, {
+					key: "status",
+					props: { name: "Status", options: ProjectStatus.literals.map((v) => ({ value: v, label: projectStatusLabel[v], glyph: noGlyph })), selected: draft.status, empty: { value: "", label: "Status", glyph: noGlyph } },
+					onEmit: only({ RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "status", value }) }),
+				}),
+				Combobox(h, {
+					key: "lead",
+					props: { name: "Lead", options: people.map((p) => ({ value: p.id, label: p.name, glyph: { _tag: "Person" as const, id: p.id, name: p.name, agent: false } })), selected: draft.lead, empty: { value: "", label: "Lead", glyph: noGlyph } },
+					onEmit: only({ RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "lead", value }) }),
+				}),
+				DatePicker(h, { key: "start", props: { label: "Start", value: draft.start, today, clearable: false }, onEmit: { RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "start", value: value ?? "" }) } }),
+				DatePicker(h, { key: "target", props: { label: "Target", value: draft.target, today, clearable: false, min: draft.start }, onEmit: { RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "target", value: value ?? "" }) } }),
+				CheckboxGroup(h, { key: "teams", legend: "Teams", options: teams.map((t) => ({ value: t.id, label: t.name })), value: draft.teams, onChange: (picked) => ProjectSheetMessage.PickedTeams({ teams: picked }) }),
+				problem !== null && h.text.key("problem").style(s.problem).prop("role", "alert").children(problem),
+			],
+			footer: [
+				existing !== null && Button(h, { key: "trash", label: "Move to trash", tone: "danger", emphasis: "ghost", busy: busy === "trash", busyLabel: "Moving…", onPress: ProjectSheetMessage.PressedTrash(), testID: "trash-project" }),
+				Button(h, { key: "save", label: existing === null ? "Create project" : "Save", tone: "accent", busy: busy === "save", busyLabel: "Saving…", onPress: ProjectSheetMessage.PressedSave(), testID: "save-project" }),
+			],
+		})
+	},
+})

@@ -143,8 +143,46 @@ export const Project = /* @__PURE__ */ Schema.Struct({
 	milestones: Schema.Array(Milestone),
 	/** newest last */
 	updates: Schema.Array(ProjectUpdate),
+	/** in the trash: out of every list until it's restored */
+	trashed: Schema.optional(Schema.Boolean),
 })
 export type Project = typeof Project.Type
+
+/** What the project form edits: a new project's fields, or an existing one's. */
+export const ProjectDraft = /* @__PURE__ */ Schema.Struct({
+	name: Schema.String,
+	summary: Schema.String,
+	status: ProjectStatus,
+	lead: Schema.String,
+	teams: Schema.Array(Schema.String),
+	/** YYYY-MM-DD */
+	start: Schema.String,
+	target: Schema.String,
+})
+export type ProjectDraft = typeof ProjectDraft.Type
+
+export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10) })
+
+/** A new project: planned, led by the reader, from today for six weeks. */
+export const blankProject = (lead: string, team: string, today: string): ProjectDraft =>
+	({ name: "", summary: "", status: "planned", lead, teams: [team], start: today.slice(0, 10), target: addDays(today, 42) })
+
+/** Why the form can't save, or null: a unique name, a known lead, a team, and a target after the start. */
+export const projectProblem = (draft: ProjectDraft, projects: ReadonlyArray<Project>, id: string | null): string | null => {
+	const name = draft.name.trim()
+	if (name === "") return "Give the project a name."
+	if (name.length > 60) return "Keep the name under 60 characters."
+	const twin = projects.find((p) => p.id !== id && p.trashed !== true && p.name.trim().toLowerCase() === name.toLowerCase())
+	if (twin !== undefined) return `There's already a project called ${twin.name}.`
+	if (!people.some((p) => p.id === draft.lead)) return "Pick who leads it."
+	if (draft.teams.length === 0) return "Pick at least one team."
+	if (!/^\d{4}-\d{2}-\d{2}$/u.test(draft.start) || !/^\d{4}-\d{2}-\d{2}$/u.test(draft.target)) return "Pick a start and a target date."
+	if (draft.target < draft.start) return "The target comes after the start."
+	return null
+}
+
+/** The projects every list shows: the ones not in the trash. */
+export const liveProjects = (projects: ReadonlyArray<Project>) => projects.filter((p) => p.trashed !== true)
 
 export const InitiativeStatus = /* @__PURE__ */ Schema.Literals(["planned", "active", "completed"])
 export type InitiativeStatus = typeof InitiativeStatus.Type

@@ -22,7 +22,7 @@ import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
-import { ChangeAgentWork, ChangeCycle, ChangeComment, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, TriageIssue } from "../writes.ts"
+import { ChangeAgentWork, ChangeCycle, SaveProject, TrashProject, ChangeComment, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
 import { GetAgentWork } from "../queries/GetAgentWork.ts"
@@ -52,6 +52,7 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	CreatedIssue: { id: Schema.String },
 	/** the toast's Open, on a new issue */
 	PressedOpenIssue: { id: Schema.String },
+	PressedRestoreProject: { id: Schema.String },
 })
 
 /** The routes that open in the detail pane on a split screen. */
@@ -177,6 +178,7 @@ const TrackerShell = Native.component({
 		ClosedNewIssue: ($) => $.evolve({ creating: null }),
 		CreatedIssue: ($) => $.evolve({ creating: null }),
 		PressedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
+		PressedRestoreProject: ($, { id }) => $.run(TrashProject.make({ id, trashed: false }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop }))),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(IssueTrackerRoute, model.stack, (navigation) => TrackerMessage.Navigated({ navigation })),
@@ -211,7 +213,11 @@ const TrackerShell = Native.component({
 			{ label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: link(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },
 		]
 		return Toaster(h, {
-			action: (toast) => (toast.id.startsWith("created:") ? { label: "Open", message: TrackerMessage.PressedOpenIssue({ id: toast.id.slice("created:".length) }) } : undefined),
+			action: (toast) => toast.id.startsWith("created:")
+				? { label: "Open", message: TrackerMessage.PressedOpenIssue({ id: toast.id.slice("created:".length) }) }
+				: toast.id.startsWith("trashed-project:")
+				? { label: "Undo", message: TrackerMessage.PressedRestoreProject({ id: toast.id.slice("trashed-project:".length) }) }
+				: undefined,
 			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					app: { name: "Northstar", mark: "N", href: link(IssueTrackerRoute.Issues()) },
@@ -255,7 +261,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
-	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, SearchIssues.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
+	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, SaveProject.layer, TrashProject.layer, SearchIssues.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

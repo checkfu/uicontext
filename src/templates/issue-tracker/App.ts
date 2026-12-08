@@ -40,7 +40,7 @@ import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHre
 import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
-import { CreateIssue } from "./writes.ts"
+import { CreateIssue, TrashProject } from "./writes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
 
 // The issue tracker's root: it holds the route and the clock, draws the app frame (Inbox, My issues
@@ -58,6 +58,7 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	FollowedLink: { href: Schema.String },
 	/** an agent opens an issue by its key ("WEB-42") */
 	RequestedOpenIssue: { id: Schema.String },
+	RequestedRestoreProject: { id: Schema.String },
 	/** an agent shows a saved view by its id ("board") */
 	RequestedOpenView: { view: Schema.String },
 	/** c, the sidebar's New issue, or a page's request: open the dialog with these values */
@@ -231,6 +232,7 @@ export const IssueTrackerNoDeps = Html.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		FollowedLink: ($, { href }) => Option.match(IssueTrackerRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		RequestedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: id.toUpperCase() } }))),
+		RequestedRestoreProject: ($, { id }) => $.run(TrashProject.make({ id, trashed: false }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop }))),
 		RequestedOpenView: ($, { view }) => {
 			const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id
 			return $.run(push(view === first ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view } })))
@@ -338,6 +340,8 @@ export const IssueTrackerNoDeps = Html.component({
 			style: frame.root,
 			action: (toast) => toast.id.startsWith("created:")
 				? { label: "Open", message: IssueTrackerMessage.RequestedOpenIssue({ id: toast.id.slice("created:".length) }) }
+				: toast.id.startsWith("trashed-project:")
+				? { label: "Undo", message: IssueTrackerMessage.RequestedRestoreProject({ id: toast.id.slice("trashed-project:".length) }) }
 				: undefined,
 			children: [
 				h.props.frame === "host"
@@ -392,7 +396,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, CreateIssue.layer).pipe(Layer.provideMerge(IssuesLive))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, CreateIssue.layer, TrashProject.layer).pipe(Layer.provideMerge(IssuesLive))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))

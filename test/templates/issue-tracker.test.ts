@@ -8,7 +8,7 @@ import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/compon
 import { issueFieldsFor, slaOf } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { slaDue, slaStage } from "../../src/domain/Sla.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { addDays, burnUp, capacityUse, changeCycle, cycleName, cycleState, cycleTotals, healthCounts, initiativeHealth, initiativeOf, initiativeProgress, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { addDays, blankProject, burnUp, capacityUse, changeCycle, draftOf, projectProblem, cycleName, cycleState, cycleTotals, healthCounts, initiativeHealth, initiativeOf, initiativeProgress, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
@@ -423,6 +423,34 @@ describe("issue tracker: search", () => {
 			const [comment] = searchResults("parser", [{ issue: all[0]!.id, title: all[0]!.title, where: "comment", snippet: "…the parser…" }], all)
 			expect(comment).toMatchObject({ snippet: "…the parser…", meta: "In a comment" })
 			expect(searchResults("x", hits, all)).toEqual([])
+		})))
+})
+
+describe("issue tracker: projects", () => {
+	it("creates a project by the rules, edits it, and trashes and restores it", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const { projects } = yield* issues.workspace
+			const checkout = projects.find((p) => p.id === "checkout")!
+			const draft = blankProject("kwame", "web", "2026-12-01")
+			expect(draft).toMatchObject({ status: "planned", lead: "kwame", teams: ["web"], start: "2026-12-01", target: "2027-01-12" })
+			expect(projectProblem(draft, projects, null)).toBe("Give the project a name.")
+			expect(projectProblem({ ...draft, name: " checkout REDESIGN " }, projects, null)).toBe("There's already a project called Checkout redesign.")
+			expect(projectProblem({ ...draft, name: "Search", teams: [] }, projects, null)).toBe("Pick at least one team.")
+			expect(projectProblem({ ...draft, name: "Search", target: "2026-11-01" }, projects, null)).toBe("The target comes after the start.")
+			expect(projectProblem(draftOf(checkout), projects, checkout.id)).toBeNull()
+			const refused = yield* Effect.flip(issues.saveProject({ id: null, draft }))
+			expect(refused.reason).toBe("Give the project a name.")
+			const made = yield* issues.saveProject({ id: null, draft: { ...draft, name: "  Search  ", lead: "noor" } })
+			expect(made).toMatchObject({ name: "Search", lead: "noor", members: ["noor"], milestones: [], updates: [] })
+			const moved = yield* issues.saveProject({ id: made.id, draft: { ...draftOf(made), status: "started", lead: "ada" } })
+			expect(moved).toMatchObject({ status: "started", lead: "ada", members: ["noor", "ada"] })
+			yield* issues.trashProject({ id: made.id, trashed: true })
+			expect((yield* issues.workspace).projects.some((p) => p.id === made.id)).toBe(false)
+			// a name in the trash is free again
+			expect(projectProblem({ ...draft, name: "Search" }, [{ ...made, trashed: true }], null)).toBeNull()
+			yield* issues.trashProject({ id: made.id, trashed: false })
+			expect((yield* issues.workspace).projects.find((p) => p.id === made.id)).toMatchObject({ name: "Search" })
 		})))
 })
 
