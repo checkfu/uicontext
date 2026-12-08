@@ -188,6 +188,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"avatar-group": { title: "Avatar Group", core: "src/AvatarGroup.core.ts", views: { native: ["src/native/AvatarGroup.ts"] }, props: "AvatarGroupProps" },
 	chip: { title: "Chip", views: { native: ["src/native/Chip.ts"] } },
 	accordion: { title: "Accordion", views: { native: ["src/native/Accordion.ts"] } },
+	"review-summary": { title: "Review Summary", views: { native: ["src/native/ReviewSummary.ts"] } },
 	skeleton: { title: "Skeleton", views: { native: ["src/native/Skeleton.ts"] } },
 	progress: { title: "Progress", views: { native: ["src/native/Progress.ts"] } },
 	meter: { title: "Meter", views: { native: ["src/native/Meter.ts"] } },

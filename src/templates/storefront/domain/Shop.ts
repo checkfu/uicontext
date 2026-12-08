@@ -1,4 +1,5 @@
-import type { Address, Cart, CartEdit, CartLine, Cents, Collection, DeliveryOption, Discount, Order, OrderLine, Product, ReturnRequest, Variant } from "./Store.ts"
+import type { Address, Cart, CartEdit, CartLine, Cents, Collection, DeliveryOption, Discount, Order, OrderLine, Product, ProductDetail, ReturnRequest, Review, Variant } from "./Store.ts"
+import type { Review as SummaryReview } from "../../../domain/Review.ts"
 import { formatNumber, pluralOf } from "../../../domain/Format.ts"
 import { formatTime, isoDay } from "../../../domain/Time.ts"
 
@@ -327,3 +328,12 @@ export const count = (n: number, one: string, other = `${one}s`, locale = "en-US
 
 /** "Nov 30, 2026". */
 export const day = (iso: string, locale = "en-US") => formatTime(new Date(iso), { locale }, { month: "short", day: "numeric", year: "numeric" })
+
+/** A shop review as ReviewSummary lists it: the size they bought shows beside the author. */
+export const summaryReview = (r: Review): SummaryReview => ({
+	id: r.id, author: r.author, rating: r.rating, title: r.title, body: r.body, date: r.date, verified: r.verified,
+	...(r.size === null ? {} : { notes: [`Bought ${r.size}`] }),
+})
+
+/** How many gave each number of stars, 1 star first, as ReviewSummary counts them; the service counts 5 stars first. */
+export const starCounts = (detail: ProductDetail): ReadonlyArray<number> => [...detail.histogram].reverse()

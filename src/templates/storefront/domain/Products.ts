@@ -115,3 +115,27 @@ export const pricing = (d: ProductDraft) => {
 
 /** The price a new variant starts at: the typed base price, else the first one for sale. */
 export const basePrice = (d: ProductDraft, typed: string) => parseMoney(typed) ?? d.variants.find((v) => v.offered)?.price ?? 0
+
+/** What a status change to several products says: "3 products archived". */
+export const statusChanged = (noun: string, status: ProductStatus) =>
+	status === "archived" ? `${noun} archived` : status === "draft" ? `${noun} set to draft` : `${noun} set active`
+
+/**
+ * A toast id that remembers each product's status before a change, so its Undo can put them back:
+ * "statuses:4:p1=active,p2=draft". `round` keeps two changes apart.
+ */
+export const statusUndoId = (round: number, before: ReadonlyArray<Pick<Product, "id" | "status">>) =>
+	`statuses:${round}:${before.map((p) => `${p.id}=${p.status}`).join(",")}`
+
+/** The statuses to put back from a `statusUndoId`, grouped by status; empty for any other id. */
+export const statusUndoOf = (toast: string): ReadonlyArray<{ readonly status: ProductStatus; readonly ids: ReadonlyArray<string> }> => {
+	if (!toast.startsWith("statuses:")) return []
+	const groups = new Map<ProductStatus, Array<string>>()
+	for (const pair of toast.split(":").slice(2).join(":").split(",")) {
+		const at = pair.lastIndexOf("=")
+		const status = pair.slice(at + 1)
+		if (at <= 0 || (status !== "active" && status !== "draft" && status !== "archived")) continue
+		groups.set(status, [...(groups.get(status) ?? []), pair.slice(0, at)])
+	}
+	return [...groups].map(([status, ids]) => ({ status, ids }))
+}

@@ -25,6 +25,8 @@ import type { AvatarOptions as WebAvatarOptions } from "../../src/Avatar.ts"
 import type { ChipListOptions as WebChipListOptions, ChipOptions as WebChipOptions } from "../../src/Chip.ts"
 import type { AccordionItemData, AccordionOptions as WebAccordionOptions, DisclosureOptions as WebDisclosureOptions } from "../../src/Accordion.ts"
 import type { AccordionOptions, DisclosureOptions } from "../../src/native/Accordion.ts"
+import type { ReviewItemOptions as WebReviewItemOptions, ReviewSummaryOptions as WebReviewSummaryOptions } from "../../src/ReviewSummary.ts"
+import type { ReviewItemOptions, ReviewSummaryOptions } from "../../src/native/ReviewSummary.ts"
 import { Avatar, type AvatarOptions } from "../../src/native/Avatar.ts"
 import { CitedText, SourceList, type SourceListOptions } from "../../src/native/Cite.ts"
 import type { SourceList as WebSourceList } from "../../src/Cite.ts"
@@ -87,6 +89,9 @@ parity<Accepts<ChipOptions<never>, Omit<WebChipOptions<never>, "style" | "icon">
 // a panel's content is each host's own, and a phone has no heading levels
 parity<Accepts<Omit<AccordionOptions<never, AccordionItemData>, "panel">, Omit<WebAccordionOptions<never, AccordionItemData>, "style" | "panel" | "headingLevel">>>(true)
 parity<Accepts<Omit<DisclosureOptions<never>, "children">, Omit<WebDisclosureOptions<never, never>, "style" | "children">>>(true)
+// a phone has no heading levels
+parity<Accepts<ReviewSummaryOptions<never>, Omit<WebReviewSummaryOptions<never>, "style" | "headingLevel">>>(true)
+parity<Accepts<ReviewItemOptions, Omit<WebReviewItemOptions, "headingLevel">>>(true)
 parity<Accepts<ChipListOptions, Omit<WebChipListOptions, "style">>>(true)
 parity<Accepts<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
 parity<Accepts<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)

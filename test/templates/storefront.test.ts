@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { applyFilters, filtersOf } from "../../src/templates/storefront/domain/Filters.ts"
 import { inCollection } from "../../src/templates/storefront/pages/collections/CollectionPage.ts"
-import { rebuildVariants } from "../../src/templates/storefront/domain/Products.ts"
+import { rebuildVariants, statusUndoId, statusUndoOf } from "../../src/templates/storefront/domain/Products.ts"
 import { draftProblems } from "../../src/templates/storefront/domain/Discounts.ts"
 import { sampleClock } from "../../src/templates/shared/clock.ts"
 import {
@@ -246,5 +246,11 @@ describe("storefront: pure pieces", () => {
 		const draft = { code: "W", kind: "percent", value: "120", min: "abc", limit: "1.5", ends: "", tried: true }
 		expect(Object.keys(draftProblems(draft)).sort()).toEqual(["code", "limit", "min", "value"])
 		expect(draftProblems({ ...draft, code: "WINTER20", value: "20", min: "", limit: "" })).toEqual({})
+	})
+
+	it("remembers each product's status before a change, so Undo puts each back", () => {
+		const id = statusUndoId(3, [{ id: "p1", status: "active" }, { id: "p2", status: "draft" }, { id: "p3", status: "active" }])
+		expect(statusUndoOf(id)).toEqual([{ status: "active", ids: ["p1", "p3"] }, { status: "draft", ids: ["p2"] }])
+		expect(statusUndoOf("removed:0:1:v1")).toEqual([])
 	})
 })

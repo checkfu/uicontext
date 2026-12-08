@@ -11,6 +11,7 @@ import { Toaster } from "../../../native/Toast.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { itemCount } from "../domain/Shop.ts"
+import { statusUndoOf } from "../domain/Products.ts"
 import { GetCart } from "../queries/GetCart.ts"
 import { GetMyOrder } from "../queries/GetMyOrder.ts"
 import { GetProduct } from "../queries/GetProduct.ts"
@@ -48,9 +49,9 @@ import { ChangeDiscount, ChangeOrder, DeleteAddress, EditCart, PlaceOrderCommand
 
 // The shop on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The tab bar holds Shop, Bag and Account; the drawer adds the collections. A product,
-// checkout and an order push over their tab; Account leads to addresses and returns. The merchant's
-// screens stay in the browser: a phone says so and links to them. On a tablet the places sit in a
-// sidebar, and held sideways an order opens beside the account's list of them.
+// checkout and an order push over their tab; Account leads to addresses and returns. The drawer's
+// "Your store" holds the merchant's screens. On a tablet the places sit in a sidebar, and held
+// sideways an order opens beside the account's list of them.
 
 const StorefrontMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(StoreRoute) },
@@ -61,6 +62,8 @@ const StorefrontMessage = UiSchema.TaggedEnum({
 	/** a removed line's toast: Undo puts it back where it was */
 	PressedUndo: { variant: Schema.String, quantity: Schema.Number, index: Schema.Number },
 	Restored: {},
+	/** a status change's toast: Undo sets each product back to what it was */
+	PressedUndoStatuses: { toast: Schema.String },
 })
 
 /** The routes that open in the detail pane on a split screen. */
@@ -158,6 +161,8 @@ const StorefrontShell = Native.component({
 				onFailure: () => StorefrontMessage.Restored(),
 			}))),
 		Restored: ($) => $.model,
+		PressedUndoStatuses: ($, { toast }) =>
+			$.run(...statusUndoOf(toast).map(({ ids, status }) => SetStatus.make({ ids, status }).pipe(Command.match({ onSuccess: () => StorefrontMessage.Restored(), onFailure: () => StorefrontMessage.Restored() }), Command.afterRefetch("3 seconds")))),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(StoreRoute, model.stack, (navigation) => StorefrontMessage.Navigated({ navigation })),
@@ -220,6 +225,7 @@ const StorefrontShell = Native.component({
 			action: (toast) =>
 				toast.id.startsWith("added:") ? { label: "View bag", message: StorefrontMessage.Opened({ href: bagHref }) }
 				: toast.id.startsWith("removed:") ? { label: "Undo", message: StorefrontMessage.PressedUndo(removedLine(toast.id)) }
+				: statusUndoOf(toast.id).length > 0 ? { label: "Undo", message: StorefrontMessage.PressedUndoStatuses({ toast: toast.id }) }
 				: undefined,
 			children: [
 				AppFrame(h, {

@@ -10862,6 +10862,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Review.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Review.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -39276,6 +39281,11 @@
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
         },
         {
+          "path": "src/domain/Review.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Review.ts"
+        },
+        {
           "path": "src/domain/Routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Routine.ts"
@@ -41729,6 +41739,11 @@
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
+          "path": "src/domain/Review.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Review.ts"
         },
         {
           "path": "src/domain/Routine.ts",
@@ -47947,6 +47962,98 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "review-summary-native",
+      "type": "registry:item",
+      "title": "Review Summary for Effect UI Native",
+      "description": "The review summary for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Review.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Review.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/reviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/ReviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ReviewSummary.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -69233,6 +69340,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
+          "path": "src/domain/Review.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Review.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -78815,6 +78927,11 @@
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
         },
         {
+          "path": "src/domain/Review.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Review.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -78898,6 +79015,11 @@
           "path": "src/locale/en/queryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
+        },
+        {
+          "path": "src/locale/en/reviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
         },
         {
           "path": "src/locale/en/segmentField.ts",
@@ -79043,6 +79165,11 @@
           "path": "src/native/RadioGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
+        },
+        {
+          "path": "src/native/ReviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ReviewSummary.ts"
         },
         {
           "path": "src/native/SegmentedControl.ts",
