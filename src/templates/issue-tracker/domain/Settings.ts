@@ -4,6 +4,7 @@ import type { Value } from "../../../domain/Record.ts"
 import { PersonalAppearance, WorkspaceAppearance } from "../../../domain/Appearance.ts"
 import { ApiAccess, ApiKey } from "../../../domain/Saas.ts"
 import { Member, PendingInvitation } from "../../../Members.core.ts"
+import { Team } from "../../../domain/Team.ts"
 import { NotifyChannel, NotifyGroup, NotifyValue } from "../../../NotificationMatrix.core.ts"
 import type { NewIssue } from "./Issue.ts"
 import { firstOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
@@ -23,6 +24,8 @@ export const WorkspaceSettings = /* @__PURE__ */ Schema.Struct({
 	appearance: WorkspaceAppearance,
 	/** the signed-in person's own picks; an app keeps these on the device */
 	personal: PersonalAppearance,
+	/** the teams, who's in each, and which are archived */
+	teams: Schema.Array(Team),
 })
 export type WorkspaceSettings = typeof WorkspaceSettings.Type
 
@@ -39,6 +42,10 @@ export const SettingsChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Notify", { value: NotifyValue, cadence: Schema.Record(Schema.String, Schema.String) }),
 	Schema.TaggedStruct("Appearance", { appearance: WorkspaceAppearance }),
 	Schema.TaggedStruct("PersonalAppearance", { personal: PersonalAppearance }),
+	Schema.TaggedStruct("CreateTeam", { name: Schema.String }),
+	Schema.TaggedStruct("RenameTeam", { team: Schema.String, name: Schema.String }),
+	Schema.TaggedStruct("ArchiveTeam", { team: Schema.String, archived: Schema.Boolean }),
+	Schema.TaggedStruct("TeamMember", { team: Schema.String, person: Schema.String, member: Schema.Boolean }),
 ])
 export type SettingsChange = typeof SettingsChange.Type
 

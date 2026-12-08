@@ -2,6 +2,7 @@ import { Context, Duration, Effect, Layer, PubSub, Ref, Stream } from "effect"
 import type { TrackerEvent } from "../domain/Events.ts"
 import type { Actor } from "../../../domain/Actor.ts"
 import type { Viewer } from "../../../domain/Viewers.ts"
+import { type Team as KitTeam, teamProblem } from "../../../domain/Team.ts"
 import { mayChange, standingOfRole } from "../../../domain/ChangePolicy.ts"
 import type { Condition, Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
@@ -704,6 +705,9 @@ export class Issues extends Context.Service<Issues, {
 				// who's here is for owners and admins to change
 				const manager = mayChange("managers", standingOfRole(current.members.find((m) => m.id === meActor.id)?.role ?? "member"))
 				if (!manager && ["Invite", "Role", "Remove", "Suspend", "Resend", "Revoke"].includes(change._tag)) return yield* refuse("Only owners and admins can change who's here.")
+				if (!manager && ["CreateTeam", "RenameTeam", "ArchiveTeam", "TeamMember"].includes(change._tag)) return yield* refuse("Only owners and admins manage teams.")
+				const editTeam = (id: string, f: (t: KitTeam) => KitTeam) =>
+					current.teams.some((t) => t.id === id) ? set({ teams: current.teams.map((t) => (t.id === id ? f(t) : t)) }) : refuse("This team no longer exists.")
 				switch (change._tag) {
 					case "Invite": {
 						const email = change.email.trim().toLowerCase()
@@ -759,6 +763,25 @@ export class Issues extends Context.Service<Issues, {
 					}
 					case "PersonalAppearance":
 						yield* set({ personal: change.personal })
+						return null
+					case "CreateTeam": {
+						const problem = teamProblem(current.teams, change.name)
+						if (problem !== undefined) return yield* refuse(problem)
+						const id = yield* freshId("team")
+						yield* set({ teams: [...current.teams, { id, name: change.name.trim(), members: [meActor.id] }] })
+						return null
+					}
+					case "RenameTeam": {
+						const problem = teamProblem(current.teams, change.name, change.team)
+						if (problem !== undefined) return yield* refuse(problem)
+						yield* editTeam(change.team, (t) => ({ ...t, name: change.name.trim() }))
+						return null
+					}
+					case "ArchiveTeam":
+						yield* editTeam(change.team, (t) => (change.archived ? { ...t, archived: true } : (({ archived: _, ...rest }) => rest)(t)))
+						return null
+					case "TeamMember":
+						yield* editTeam(change.team, (t) => ({ ...t, members: change.member ? [...t.members.filter((p) => p !== change.person), change.person] : t.members.filter((p) => p !== change.person) }))
 						return null
 				}
 			})),

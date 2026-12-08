@@ -762,4 +762,19 @@ describe("issue tracker: settings", () => {
 			const member = yield* Effect.flip(issues.changeSettings({ _tag: "Suspend", person: "noor", suspended: true }))
 			expect(member.reason).toBe("Only owners and admins can change who's here.")
 		})))
+
+	it("an owner makes, renames and archives a team and picks who's in it; names stay unique", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.changeSettings({ _tag: "CreateTeam", name: "Design" })
+			const made = (yield* issues.settings).teams.find((t) => t.name === "Design")!
+			expect(made.members).toEqual(["kwame"])
+			const taken = yield* Effect.flip(issues.changeSettings({ _tag: "RenameTeam", team: made.id, name: "web" }))
+			expect(taken.reason).toBe("There's already a team called Web.")
+			yield* issues.changeSettings({ _tag: "TeamMember", team: made.id, person: "noor", member: true })
+			yield* issues.changeSettings({ _tag: "ArchiveTeam", team: "mob", archived: true })
+			const after = (yield* issues.settings).teams
+			expect(after.find((t) => t.id === made.id)?.members).toEqual(["kwame", "noor"])
+			expect(after.find((t) => t.id === "mob")?.archived).toBe(true)
+		})))
 })

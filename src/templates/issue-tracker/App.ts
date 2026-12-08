@@ -26,7 +26,7 @@ import { RefetchChanged, trackerEvents } from "./queries/TrackerEvents.ts"
 import { commandOf, navigationCommands } from "./commands.ts"
 import { scopeIssues, viewOrder } from "./components/scope.ts"
 import { issueFieldsFor, me } from "./domain/Issue.ts"
-import { emptyWorkspace, inTriage, teams, type Workspace } from "./domain/Workspace.ts"
+import { emptyWorkspace, inTriage, teamOf, teams, type Workspace } from "./domain/Workspace.ts"
 import { firstOf, type WorkflowState } from "../../domain/Workflow.ts"
 import { CyclePage } from "./pages/cycles/CyclePage.ts"
 import { CyclesPage } from "./pages/cycles/CyclesPage.ts"
@@ -410,9 +410,10 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()), icon: "settings" },
 		] }
 		const viewLinks: FrameSection = { label: "Views", items: teamViews.slice(1).map((saved) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })) }
-		const teamLinks: FrameSection = { label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) }
+		const look = AsyncResult.getOrElse(h.queries.settings, () => ({ appearance: defaultAppearance, personal: defaultPersonal, teams: teams.map((t) => ({ id: t.id, name: t.name, archived: false })) }))
+		// the settings name the teams and archive them; an archived team leaves the sidebar
+		const teamLinks: FrameSection = { label: "Teams", items: look.teams.filter((t) => t.archived !== true).map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: teamOf(t.id)?.color ?? "#94a3b8" })) }
 		// toasts the root posts about the whole app, such as a new issue with a way to open it
-		const look = AsyncResult.getOrElse(h.queries.settings, () => ({ appearance: defaultAppearance, personal: defaultPersonal }))
 		return h.div.attrs(appearanceAttrs(resolveAppearance(look.appearance, look.personal), frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
 			action: (toast) => toast.id === model.undoable
