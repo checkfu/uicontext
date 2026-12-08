@@ -1,9 +1,18 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
+import { Share } from "@effect/ui-native/kit/Share"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { RunSummary } from "../../../../domain/Run.ts"
+import { matchesAll, queryWords } from "../../../../domain/TextSearch.ts"
+import { runTotals } from "../../../../domain/Run.ts"
+import { Button } from "../../../../native/Button.ts"
+import { Chart } from "../../../../native/Chart.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
+import { StatTile } from "../../../../native/StatTile.ts"
+import { TextField } from "../../../../native/TextField.ts"
+import { localeRead } from "../../../../locale/labels.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -15,13 +24,17 @@ import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { runRoute, WorkflowRoute } from "../../routes.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { Row, RunBadge, runMeta, runWords, styles } from "../parts.ts"
+import { daysCsv, runSeries, USAGE_DAYS, usageDays } from "../../usageReport.ts"
 
-// Runs on a phone, newest first: one workflow's, or every workflow's (the history), where All and
-// Failed switch in place. A row opens the run and its steps.
+// Runs on a phone, newest first: one workflow's, or every workflow's (the history), where All,
+// Failed and Usage switch in place and a search finds runs by their data. A row opens the run and its
+// steps; Usage shows the last 30 days and shares them as CSV.
 
 const RunListMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
-	PickedFilter: { failed: Schema.Boolean },
+	PickedFilter: { show: Schema.Literals(["all", "failed", "usage"]) },
+	TypedSearch: { q: Schema.String },
+	PressedShare: {},
 	PressedRun: { workflow: Schema.String, run: Schema.String },
 })
 
@@ -31,11 +44,15 @@ export const RunList = Native.component({
 		/** one workflow's runs; null for every workflow's */
 		workflow: Schema.NullOr(Schema.String),
 		failed: Schema.Boolean,
+		/** the last 30 days, in place of the runs; the history only */
+		usage: Schema.Boolean,
+		/** words the runs shown have in their title, failure, trigger or data */
+		q: Schema.String,
 		now: Schema.String,
 	}),
 	model: Schema.Struct({}),
 	message: RunListMessage,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, layout: layoutSource },
 	queries: {
 		history: { query: ListHistory, args: () => ({}) },
 		runs: { query: ListRuns, args: ({ props }) => (props.workflow === null ? undefined : { id: props.workflow }) },
@@ -46,12 +63,19 @@ export const RunList = Native.component({
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		// the filter swaps in place, so Back leaves the history rather than walking its filters
-		PickedFilter: ($, { failed }) => $.run(Router.replace(WorkflowRoute, WorkflowRoute.History({ search: failed ? { status: "failed" } : {} })).pipe(Command.asNoop)),
+		PickedFilter: ($, { show }) => $.run(Router.replace(WorkflowRoute, WorkflowRoute.History({ search: show === "all" ? {} : show === "failed" ? { status: "failed" } : { tab: "usage" } })).pipe(Command.asNoop)),
+		TypedSearch: ($, { q }) => {
+			const search = { ...($.props.failed ? { status: "failed" as const } : {}), ...(q.trim() === "" ? {} : { q }) }
+			return $.run(Router.replace(WorkflowRoute, WorkflowRoute.History({ search })).pipe(Command.asNoop))
+		},
+		PressedShare: ($) => AsyncResult.isSuccess($.queries.history)
+			? $.run(Share.make({ title: "Runs by day", message: daysCsv(usageDays($.queries.history.value, $.props.now)) }).pipe(Command.asNoop))
+			: $.model,
 		PressedRun: ($, { workflow, run }) => $.run(Router.push(WorkflowRoute, runRoute(workflow, run)).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		const { workflow, failed, now } = h.props
+		const { workflow, failed, usage, q, now } = h.props
 		const loading = workflow === null ? AsyncResult.isInitial(h.queries.history) : AsyncResult.isInitial(h.queries.runs)
 		// a failure says so, where an empty history would otherwise show
 		const listed: AsyncResult.AsyncResult<unknown, unknown> = workflow === null ? h.queries.history : h.queries.runs
@@ -60,20 +84,41 @@ export const RunList = Native.component({
 		const entries: ReadonlyArray<HistoryEntry> = workflow === null
 			? AsyncResult.getOrElse(h.queries.history, () => [])
 			: AsyncResult.getOrElse(h.queries.runs, () => [] as ReadonlyArray<RunSummary>).map((run) => ({ workflow, run }))
-		const shown = failed ? entries.filter((e) => needsLook(e.run)) : entries
+		const words = queryWords(q)
+		const shown = entries.filter((e) => (!failed || needsLook(e.run)) && (words.length === 0 || matchesAll(words, e.run.title, e.run.reason ?? "", e.run.trigger ?? "", e.data ?? "")))
 		const filter = workflow !== null
 			? null
-			: h.view.style({ padding: 16 }).children(SegmentedControl(h, {
+			: h.view.style({ padding: 16, gap: 12 }).children(SegmentedControl(h, {
 				label: "Show",
-				value: failed ? "failed" : "all",
-				options: [{ value: "all", label: "All runs" }, { value: "failed", label: "Failed", count: entries.filter((e) => needsLook(e.run)).length }],
-				onChange: (value) => RunListMessage.PickedFilter({ failed: value === "failed" }),
+				value: usage ? "usage" : failed ? "failed" : "all",
+				options: [{ value: "all", label: "All runs" }, { value: "failed", label: "Failed", count: entries.filter((e) => needsLook(e.run)).length }, { value: "usage", label: "Usage" }],
+				onChange: (value) => RunListMessage.PickedFilter({ show: value === "failed" ? "failed" : value === "usage" ? "usage" : "all" }),
 				fullWidth: true,
-			}))
+			}), !usage && TextField(h, { label: "Search runs", value: q, placeholder: "Runs and their data", returnKey: "search", autoCapitalize: "none", onChange: (value) => RunListMessage.TypedSearch({ q: value }), testID: "run-search" }))
+		if (workflow === null && usage) {
+			const theme = themeOf(h)
+			const locale = localeRead(h)?.locale ?? "en-US"
+			const days = loading ? [] : usageDays(entries, now)
+			const totals = runTotals(days)
+			const width = pageWidth(layoutOf(h), theme.density.sidebar) - theme.space.xl * 2
+			const tile = (label: string, value: number | null, more: { readonly trend?: ReadonlyArray<number>; readonly good?: "down"; readonly format?: { readonly style: "percent" } } = {}) =>
+				h.view.style({ flexBasis: "47%", flexGrow: 1 }).children(StatTile(h, { label, value, loading, locale, ...more }))
+			return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "usage").children(filter, h.view.style(s.padded).children(
+				h.view.style({ flexDirection: "row", flexWrap: "wrap", gap: theme.space.md }).children(
+					tile("Runs", totals.runs, { trend: days.map((d) => d.runs) }),
+					tile("Tasks", totals.cost, { trend: days.map((d) => d.cost) }),
+					tile("Failed runs", totals.failed, { trend: days.map((d) => d.failed), good: "down" }),
+					tile("Succeeded", totals.successRate, { format: { style: "percent" } }),
+				),
+				Chart(h, { type: "bar", label: "Succeeded and failed runs by day", series: runSeries(days), x: { kind: "time", unit: "day" }, stacked: "stacked", width, height: 180, status: loading ? "loading" : "ready", locale, empty: `No runs in the last ${USAGE_DAYS} days.` }),
+				h.text.style(s.note).children("Tests aren’t counted."),
+				Button(h, { label: "Share runs by day as CSV", onPress: RunListMessage.PressedShare(), disabled: loading }),
+			))
+		}
 		const body = loading
 			? h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 52 }))))
 			: shown.length === 0
-				? EmptyState(h, failed ? { title: "Nothing failed", hint: "Failed runs wait here until someone replays them." } : { title: "No runs yet", hint: "Runs show here as the trigger fires." })
+				? EmptyState(h, words.length > 0 ? { title: "No runs match", hint: "Try other words." } : failed ? { title: "Nothing failed", hint: "Failed runs wait here until someone replays them." } : { title: "No runs yet", hint: "Runs show here as the trigger fires." })
 				: h.view.children(...shown.slice(0, 60).map(({ workflow: id, run }) => {
 					const title = workflow === null ? (titles.get(id) ?? run.title) : runMeta(run, now)
 					const meta = workflow === null ? runMeta(run, now) : run.reason

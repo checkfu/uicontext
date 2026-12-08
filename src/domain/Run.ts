@@ -89,3 +89,50 @@ export const RunStep = /* @__PURE__ */ Schema.Struct({
 	fix: Schema.optional(Schema.Struct({ label: Schema.String })),
 })
 export type RunStep = typeof RunStep.Type
+
+// ---------------------------------------------------------------------------
+// Runs over time: what a history of runs did, day by day
+// ---------------------------------------------------------------------------
+
+/** One day of runs: how many ran, how they ended, and what they cost. Tests aren't counted. */
+export const RunDay = /* @__PURE__ */ Schema.Struct({
+	/** YYYY-MM-DD, in UTC */
+	day: Schema.String,
+	runs: Schema.Number,
+	succeeded: Schema.Number,
+	failed: Schema.Number,
+	/** the runs' cost added up, in their unit: tasks, credits */
+	cost: Schema.Number,
+})
+export type RunDay = typeof RunDay.Type
+
+const DAY_MS = 86_400_000
+
+/**
+ * The `days` days ending on `now`'s day, oldest first, empty days included. Tests aren't counted:
+ * they cost nothing and aren't the automation doing its job. A refused run counts as failed.
+ */
+export const runsByDay = (runs: ReadonlyArray<Pick<RunSummary, "status" | "startedAt" | "test" | "cost">>, now: string, days = 30): ReadonlyArray<RunDay> => {
+	const end = Date.parse(`${now.slice(0, 10)}T00:00:00Z`)
+	const series = Array.from({ length: days }, (_, i): RunDay => ({ day: new Date(end - (days - 1 - i) * DAY_MS).toISOString().slice(0, 10), runs: 0, succeeded: 0, failed: 0, cost: 0 }))
+	const at = new Map(series.map((d, i) => [d.day, i]))
+	for (const run of runs) {
+		const i = run.test === true ? undefined : at.get(new Date(run.startedAt).toISOString().slice(0, 10))
+		if (i === undefined) continue
+		const d = series[i]!
+		series[i] = {
+			...d,
+			runs: d.runs + 1,
+			succeeded: d.succeeded + (run.status === "succeeded" ? 1 : 0),
+			failed: d.failed + (run.status === "failed" || run.status === "refused" ? 1 : 0),
+			cost: d.cost + (run.cost?.value ?? 0),
+		}
+	}
+	return series
+}
+
+/** The days added up, with the share of finished runs that succeeded (null before any). */
+export const runTotals = (days: ReadonlyArray<RunDay>) => {
+	const t = days.reduce((a, d) => ({ runs: a.runs + d.runs, succeeded: a.succeeded + d.succeeded, failed: a.failed + d.failed, cost: a.cost + d.cost }), { runs: 0, succeeded: 0, failed: 0, cost: 0 })
+	return { ...t, successRate: t.succeeded + t.failed === 0 ? null : t.succeeded / (t.succeeded + t.failed) }
+}

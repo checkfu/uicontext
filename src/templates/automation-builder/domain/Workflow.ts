@@ -158,7 +158,12 @@ export const RunSettings = /* @__PURE__ */ Schema.Struct({
 export type RunSettings = typeof RunSettings.Type
 
 /** A run in the workspace's history, with the workflow it belongs to. */
-export const HistoryEntry = /* @__PURE__ */ Schema.Struct({ workflow: Schema.String, run: RunSummary })
+export const HistoryEntry = /* @__PURE__ */ Schema.Struct({
+	workflow: Schema.String,
+	run: RunSummary,
+	/** what its trigger received, as text, so a search finds a run by its data: "Halcyon Health · finance@halcyon.example" */
+	data: Schema.optional(Schema.String),
+})
 
 /**
  * A run that waits for someone: it failed or was refused, it wasn't a test, and nobody has replayed

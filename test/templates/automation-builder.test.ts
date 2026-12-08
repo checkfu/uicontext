@@ -10,6 +10,7 @@ import { parseClock } from "../../src/domain/Schedule.ts"
 import { Workflows } from "../../src/templates/automation-builder/services/Workflows.ts"
 import { seedConnections, seedWorkflows } from "../../src/templates/automation-builder/services/seed.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { daysCsv, usageDays } from "../../src/templates/automation-builder/usageReport.ts"
 
 // The workflow builder's sample service: what a backend must do for the template to work, checked
 // against the in-memory implementation, and the domain helpers the editor builds on.
@@ -323,6 +324,20 @@ describe("workflow builder: runs across workflows", () => {
 			expect((yield* workflows.runs("failed-payment"))[0]).toMatchObject({ id: answered.run, status: "succeeded" })
 			// answered once; a second answer changes nothing
 			expect((yield* workflows.answerFix("failed-payment", fix!.id, "dismiss", fix!.run, at)).fix.status).toBe("accepted")
+		})))
+
+	it("keeps what each run's trigger received, so a search finds a run by its data, and counts runs by day", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const history = yield* workflows.history
+			const halcyon = history.filter((e) => e.data?.includes("Halcyon") === true)
+			// the same customer turns up in the runs of every workflow it passed through
+			expect(new Set(halcyon.map((e) => e.workflow))).toEqual(new Set(["deal-invoice", "lead-intake", "meeting-prep"]))
+			const days = usageDays(history, at)
+			expect(days).toHaveLength(30)
+			expect(days.at(-1)?.day).toBe("2026-11-30")
+			expect(days.reduce((n, d) => n + d.runs, 0)).toBe(history.filter((e) => e.run.test !== true).length)
+			expect(daysCsv(days).split("\r\n")[0]).toBe("Day,Runs,Succeeded,Failed,Tasks")
 		})))
 
 	it("counts this month's tasks by workflow, tests left out", () =>

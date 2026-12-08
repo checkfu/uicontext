@@ -2,7 +2,7 @@ import type { Item, Property, Value } from "./Record.ts"
 
 // Comma-separated files, read: `parseCsv` splits one into its header and rows (commas, semicolons
 // or tabs, quoted or not, from any spreadsheet), and `csvTable` turns it into a database's fields
-// and records, guessing each column's kind from its values. No host.
+// and records, guessing each column's kind from its values. And written: `toCsv`. No host.
 
 export interface ParsedCsv {
 	readonly headers: ReadonlyArray<string>
@@ -99,3 +99,19 @@ export const csvTable = (csv: ParsedCsv, idOf: (row: number) => string): { reado
 	}))
 	return { title, fields, items }
 }
+
+/**
+ * A cell as a spreadsheet reads it back: quoted when it holds a comma, a quote or a line break, and
+ * text that starts like a formula ("=", "+", "-", "@") kept as text with a leading quote, so opening
+ * the file runs nothing. Numbers are written as they are.
+ */
+const csvCell = (value: string | number | null) => {
+	if (value === null) return ""
+	if (typeof value === "number") return Number.isFinite(value) ? String(value) : ""
+	const text = /^[=+\-@\t\r]/u.test(value) ? `'${value}` : value
+	return /[",\n\r]/u.test(text) || /^\s|\s$/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+}
+
+/** A header and rows as CSV, with the CRLF line ends spreadsheets expect. */
+export const toCsv = (header: ReadonlyArray<string>, rows: ReadonlyArray<ReadonlyArray<string | number | null>>): string =>
+	[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n"

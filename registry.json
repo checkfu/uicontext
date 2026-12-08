@@ -70320,6 +70320,7 @@
         "checkfu/uicontext/approval",
         "checkfu/uicontext/bar-list",
         "checkfu/uicontext/button",
+        "checkfu/uicontext/chart-foundations",
         "checkfu/uicontext/chip",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/connections",
@@ -70334,6 +70335,7 @@
         "checkfu/uicontext/held-runs",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
+        "checkfu/uicontext/line-chart",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/popover",
@@ -70345,6 +70347,7 @@
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
+        "checkfu/uicontext/stat",
         "checkfu/uicontext/status",
         "checkfu/uicontext/step-panel",
         "checkfu/uicontext/streaming-text",
@@ -70457,6 +70460,11 @@
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
         },
         {
+          "path": "src/domain/Csv.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Csv.ts"
+        },
+        {
           "path": "src/domain/Flow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Flow.ts"
@@ -70482,6 +70490,11 @@
           "target": "~/src/ui/uicontext/components/domain/Notice.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -70495,6 +70508,16 @@
           "path": "src/domain/Proposal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -70515,6 +70538,11 @@
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
+        },
+        {
+          "path": "src/domain/TextSearch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -70720,6 +70748,11 @@
           "path": "src/templates/automation-builder/templateCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/templateCards.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/usageReport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/usageReport.ts"
         },
         {
           "path": "src/templates/automation-builder/writes.ts",
@@ -79247,6 +79280,31 @@
           "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.core.ts"
         },
         {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -79280,6 +79338,11 @@
           "path": "src/domain/Conditions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
+        },
+        {
+          "path": "src/domain/Csv.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Csv.ts"
         },
         {
           "path": "src/domain/Flow.ts",
@@ -79327,6 +79390,16 @@
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
@@ -79350,6 +79423,11 @@
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
+        },
+        {
+          "path": "src/domain/TextSearch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -79402,6 +79480,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
         },
         {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -79442,6 +79525,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
           "path": "src/locale/en/heldRuns.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
@@ -79475,6 +79563,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
         },
         {
           "path": "src/locale/en/stepPanel.ts",
@@ -79565,6 +79658,11 @@
           "path": "src/native/Callout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
         },
         {
           "path": "src/native/Checkbox.ts",
@@ -79680,6 +79778,16 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
+        },
+        {
+          "path": "src/native/StatTile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatTile.ts"
         },
         {
           "path": "src/native/StatusBadge.ts",
@@ -79930,6 +80038,11 @@
           "path": "src/templates/automation-builder/templateCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/templateCards.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/usageReport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/usageReport.ts"
         },
         {
           "path": "src/templates/automation-builder/writes.ts",

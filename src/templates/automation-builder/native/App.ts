@@ -75,9 +75,9 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string) => {
 			: search.step === undefined
 			? WorkflowScreen(s, { key: `workflow:${params.id}`, props: { id: params.id, now } })
 			: StepScreen(s, { key: `step:${params.id}:${search.step}`, props: { id: params.id, step: search.step, now } }),
-		Runs: ({ params }) => RunList(s, { key: `runs:${params.id}`, props: { workflow: params.id, failed: false, now } }),
+		Runs: ({ params }) => RunList(s, { key: `runs:${params.id}`, props: { workflow: params.id, failed: false, usage: false, q: "", now } }),
 		Run: ({ params }) => RunScreen(s, { key: `run:${params.run}`, props: { id: params.id, run: params.run, now } }),
-		History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", now } }),
+		History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", usage: search.tab === "usage", q: search.q ?? "", now } }),
 		Approvals: () => ApprovalList(s, { key: "approvals", props: { now } }),
 		Templates: () => TemplateList(s, { key: "templates", props: {} }),
 		Connections: () => ConnectionList(s, { key: "connections", props: {} }),

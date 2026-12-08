@@ -26,6 +26,8 @@ export const WorkflowRoute = Route.union({
 			range: Schema.optional(HistoryRange),
 			run: Schema.optional(Schema.String),
 			tab: Schema.optional(Schema.Literals(["runs", "usage"])),
+			/** words a run's title, failure, trigger or data contains */
+			q: Schema.optional(Schema.String),
 		},
 	}),
 	/** runs waiting on someone to approve a step, and what was answered */
