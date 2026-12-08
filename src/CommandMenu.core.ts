@@ -193,19 +193,29 @@ const matchWord = (text: string, lower: string, word: string): FuzzyMatch | null
 }
 
 /**
- * Last, the letters in order anywhere, inside words too: "asgn" finds Assign. Each letter takes its
- * earliest place after the one before; it ranks below every match at word starts, and a spread-out
- * match (letters far apart) ranks lowest, or not at all past three letters' room per letter.
+ * Last, the letters in order inside one word, from its start: "asgn" finds Assign. Each letter takes
+ * its earliest place after the one before; it ranks below every match at word starts, and a
+ * spread-out match ranks lowest. Letters strewn across words ("lau" in "Mira Patel, Dana Ruiz")
+ * aren't a match: that reads as noise, not as what was meant.
  */
 const loose = (text: string, lower: string, word: string): FuzzyMatch | null => {
-	const positions: Array<number> = []
-	let from = 0
-	for (const char of word) {
-		const at = lower.indexOf(char, from)
-		if (at < 0) return null
-		positions.push(at)
-		from = at + 1
+	for (let start = lower.indexOf(word[0]!); start >= 0; start = lower.indexOf(word[0]!, start + 1)) {
+		if (!startsWord(text, start)) continue
+		const positions: Array<number> = [start]
+		let from = start + 1
+		for (const char of word.slice(1)) {
+			const at = lower.indexOf(char, from)
+			if (at < 0) break
+			positions.push(at)
+			from = at + 1
+		}
+		if (positions.length < word.length || /[\s›/_.:,;-]/u.test(text.slice(start, positions.at(-1)! + 1))) continue
+		return scoreLoose(text, positions, word)
 	}
+	return null
+}
+
+const scoreLoose = (text: string, positions: ReadonlyArray<number>, word: string): FuzzyMatch | null => {
 	const spread = positions.at(-1)! - positions[0]! + 1 - positions.length
 	if (spread > word.length * 3) return null
 	const runs = positions.filter((p, i) => i > 0 && positions[i - 1] === p - 1).length
