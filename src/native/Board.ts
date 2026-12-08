@@ -176,11 +176,20 @@ export const Board = Native.component({
 			switch (plan._tag) {
 				case "None":
 					return $.evolve({ drag: null, moving: null })
+				// a card dropped among others sorted by a choice takes its neighbours' (a priority)
 				case "Reorder":
-					return $.evolve({ drag: null, moving: null, placed: plan.placed, said: plan.said }).emit(BoardEvents.RequestedReorder({ item, before: plan.before }))
+					return plan.sorted
+						.reduce(
+							(step, edit) => step.emit(BoardEvents.RequestedEdit(edit)),
+							$.evolve({ drag: null, moving: null, placed: plan.placed, pending: [...pending, ...plan.sorted], seq: model.seq + 1, said: plan.said }),
+						)
+						.emit(BoardEvents.RequestedReorder({ item, before: plan.before }))
 				case "Edit": {
-					const step = $.evolve({ drag: null, moving: null, placed: plan.placed, pending: [...pending, plan.edit], seq: model.seq + 1, said: plan.said })
-						.emit(BoardEvents.RequestedEdit(plan.edit))
+					const step = plan.sorted.reduce(
+						(st, edit) => st.emit(BoardEvents.RequestedEdit(edit)),
+						$.evolve({ drag: null, moving: null, placed: plan.placed, pending: [...pending, plan.edit, ...plan.sorted], seq: model.seq + 1, said: plan.said })
+							.emit(BoardEvents.RequestedEdit(plan.edit)),
+					)
 					return plan.before === undefined ? step : step.emit(BoardEvents.RequestedReorder({ item, before: plan.before }))
 				}
 			}

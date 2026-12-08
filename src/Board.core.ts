@@ -14,6 +14,7 @@ import {
 	recordName,
 	sameValue,
 	shownEdit,
+	sortedDropValues,
 	sortItems,
 } from "./domain/RecordQuery.ts"
 
@@ -149,7 +150,8 @@ export const layoutOf = (model: BoardState, props: BoardProps): BoardLayout => {
 	const view = viewOf(props.view, "board")
 	const groupBy = boardGroupBy(props)
 	const property = props.fields.find((p) => p.key === groupBy)
-	const live = model.pending.filter((e) => e.key === groupBy)
+	// edits that move a card: its column, and the field its column is sorted by
+	const live = model.pending.filter((e) => e.key === groupBy || view.sort.some((s) => s.key === e.key))
 	const cacheKey = JSON.stringify([
 		view.sort,
 		view.filter,
@@ -170,8 +172,13 @@ export const layoutOf = (model: BoardState, props: BoardProps): BoardLayout => {
 		live.length === 0
 			? records
 			: records.map((item) => {
-					const value = shownValue(model, props, item, groupBy)
-					return sameValue(value, item.values[groupBy]) ? item : { ...item, values: { ...item.values, [groupBy]: value } }
+					const changed = Object.fromEntries(
+						[...new Set(live.filter((e) => e.item === item.id).map((e) => e.key))].flatMap((key) => {
+							const value = shownValue(model, props, item, key)
+							return sameValue(value, item.values[key]) ? [] : [[key, value]]
+						}),
+					)
+					return Object.keys(changed).length === 0 ? item : { ...item, values: { ...item.values, ...changed } }
 				})
 	const sorted = sortItems(shown, props.fields, view.sort, props.locale)
 	const groups =
@@ -250,6 +257,8 @@ export type BoardMove =
 			readonly _tag: "Reorder"
 			readonly placed: BoardState["placed"]
 			readonly before: string | null
+			/** the sort field it takes from its new neighbours, so the sort keeps it there */
+			readonly sorted: ReadonlyArray<Edit>
 			readonly said: string
 	  }
 	| {
@@ -258,6 +267,7 @@ export type BoardMove =
 			readonly edit: Edit
 			/** a place in the new column, with `reorderable` */
 			readonly before: string | null | undefined
+			readonly sorted: ReadonlyArray<Edit>
 			readonly said: string
 	  }
 
@@ -279,8 +289,24 @@ export const planMove = (
 	const target = move.before === undefined || props.reorderable !== true ? undefined : move.before
 	const placing = target === undefined || target === move.item ? [] : [{ item: move.item, before: target }]
 	const placed = [...state.placed.filter((p) => p.item !== move.item), ...placing].slice(-20)
+	const view = viewOf(props.view, "board")
+	const sorted: ReadonlyArray<Edit> =
+		target === undefined
+			? []
+			: Object.entries(
+					sortedDropValues(
+						column.items.filter((i) => i.id !== move.item),
+						props.fields,
+						view.sort,
+						{ ...item, values: { ...item.values, ...Object.fromEntries(view.sort.map((s) => [s.key, shownValue(state, props, item, s.key)])) } },
+						target,
+						props.locale,
+					),
+				).flatMap(([key, value]) =>
+					key === layout.groupBy || lockedReason(props, item, key) !== undefined ? [] : [{ request: `${move.request}:${key}`, item: move.item, key, value }],
+				)
 	if (groupValue(current) === move.to) {
-		return target === undefined ? { _tag: "None" } : { _tag: "Reorder", placed, before: target, said: `Moved ${recordName(item)}.` }
+		return target === undefined ? { _tag: "None" } : { _tag: "Reorder", placed, before: target, sorted, said: `Moved ${recordName(item)}.` }
 	}
 	const property = layout.property!
 	const to = move.to
@@ -300,6 +326,7 @@ export const planMove = (
 		placed,
 		edit: { request: move.request, item: move.item, key: layout.groupBy, value },
 		before: target,
+		sorted,
 		said: `Moved ${recordName(item)} to ${column.group.label}.`,
 	}
 }

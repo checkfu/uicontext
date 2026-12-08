@@ -1,8 +1,8 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Outcome } from "./domain/Outcome.ts"
-import { FieldShortcut, Item, Property, RecordViewEvents, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
-import { filterItems, type Group, groupItems, ItemAction, sortItems, TITLE } from "./domain/RecordQuery.ts"
+import { FieldShortcut, Item, Property, RecordViewEvents, type Value, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
+import { filterItems, type Group, groupItems, ItemAction, sameValue, sortItems, TITLE } from "./domain/RecordQuery.ts"
 import { nestRecords } from "./domain/RecordTree.ts"
 
 // What a record list is, on any host: its props, the events it asks the app for, and how records
@@ -118,9 +118,36 @@ const layouts = new WeakMap<
 	{ readonly key: string; readonly fields: RecordListProps["fields"]; readonly layout: Layout }
 >()
 
+/**
+ * Rows moved here before the app answers: values asked for that move a row (its group, its sort
+ * field), and where a dropped row sits until the app's order shows it there.
+ */
+export interface Moves {
+	readonly values: ReadonlyArray<{ readonly item: string; readonly key: string; readonly value: Value }>
+	readonly placed: ReadonlyArray<{ readonly item: string; readonly before: string | null }>
+}
+
+const noMoves: Moves = { values: [], placed: [] }
+
+/** The fields whose values decide where a row sits: the view's grouping and sort. */
+export const placingKeys = (props: RecordListProps): ReadonlyArray<string> => {
+	const view = viewOf(props.view, "list")
+	return [...(view.groupBy == null ? [] : [view.groupBy]), ...(view.subGroupBy == null ? [] : [view.subGroupBy]), ...view.sort.map((s) => s.key)]
+}
+
+/** Puts `item` before `before` among `items` (last for null), when it's there. */
+const placeIn = (items: ReadonlyArray<Item>, item: string, before: string | null): ReadonlyArray<Item> => {
+	const from = items.findIndex((i) => i.id === item)
+	if (from < 0) return items
+	const rest = items.filter((i) => i.id !== item)
+	const to = before === null ? -1 : rest.findIndex((i) => i.id === before)
+	return to < 0 ? [...rest, items[from]!] : [...rest.slice(0, to), items[from]!, ...rest.slice(to)]
+}
+
 /** The rows and group headers a list draws for its props and collapsed groups, in order. */
-export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string>): Layout => {
-	const cacheKey = JSON.stringify([props.view, props.columns, collapsed, props.locale])
+export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string>, moves: Moves = noMoves): Layout => {
+	const moving = moves.values.length > 0 || moves.placed.length > 0
+	const cacheKey = JSON.stringify([props.view, props.columns, collapsed, props.locale, ...(moving ? [moves.values, moves.placed] : [])])
 	const cached = layouts.get(props.records)
 	if (cached !== undefined && cached.key === cacheKey && cached.fields === props.fields) {
 		return cached.layout
@@ -136,7 +163,14 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 		TITLE,
 		...columns.filter((c) => c.column.at !== "start").map((c) => c.property.key),
 	]
-	const filtered = filterItems(props.records, view.filter, props.fields)
+	// a row asked to move sits where it's going until the app answers
+	const records = moves.values.length === 0
+		? props.records
+		: props.records.map((item) => {
+				const changed = moves.values.filter((v) => v.item === item.id && !sameValue(item.values[v.key], v.value))
+				return changed.length === 0 ? item : { ...item, values: { ...item.values, ...Object.fromEntries(changed.map((v) => [v.key, v.value])) } }
+			})
+	const filtered = filterItems(records, view.filter, props.fields)
 	const sorted = sortItems(filtered, props.fields, view.sort, props.locale)
 	const grouped = view.groupBy === null ? undefined : props.fields.find((p) => p.key === view.groupBy)
 	const subGrouped = grouped === undefined || view.subGroupBy == null || view.subGroupBy === grouped.key
@@ -147,7 +181,8 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 	// with sub-items, each run of rows nests under its parents; a folded parent's rows are left out
 	const parent = view.subItems === undefined ? undefined : props.fields.find((p) => p.key === view.subItems)
 	const folded = collapsed.flatMap((key) => (key.startsWith("r:") ? [key.slice(2)] : []))
-	const rowsOf = (items: ReadonlyArray<Item>, group: string | null, shown: boolean) => {
+	const rowsOf = (given: ReadonlyArray<Item>, group: string | null, shown: boolean) => {
+		const items = moves.placed.reduce((list, p) => placeIn(list, p.item, p.before), given)
 		if (parent === undefined) {
 			for (const item of items) {
 				order.push(item)

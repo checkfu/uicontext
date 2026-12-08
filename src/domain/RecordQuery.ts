@@ -414,6 +414,39 @@ export const sortItems = (
 		.map((x) => x.item)
 }
 
+/**
+ * What a record dropped among others sorted by a choice (priority) takes so the sort keeps it there:
+ * the leading sort field, moved just enough to sit between its new neighbours. `others` are the
+ * records around it in the order shown, without it; `before` the one it lands above (null for the
+ * end). Empty when it already fits, or the field isn't a choice a person sets.
+ */
+export const sortedDropValues = (
+	others: ReadonlyArray<Item>,
+	properties: ReadonlyArray<Property>,
+	sort: ReadonlyArray<Sort> | null | undefined,
+	item: Item,
+	before: string | null,
+	locale?: string,
+): Readonly<Record<string, Value>> => {
+	const lead = sort?.[0]
+	const property = lead === undefined ? undefined : properties.find((p) => p.key === lead.key)
+	if (lead === undefined || property === undefined || property.readOnly !== undefined || valueKind(property) !== "select") return {}
+	const at = before === null ? others.length : others.findIndex((i) => i.id === before)
+	if (at < 0) return {}
+	const above = others[at - 1]
+	const below = others[at]
+	const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" })
+	const sign = lead.direction === "asc" ? 1 : -1
+	const own = readValue(item, lead.key)
+	const order = (a: Value | undefined, b: Value | undefined) => {
+		const d = compareValues(property, a, b, collator)
+		return isEmpty(a) || isEmpty(b) ? d : sign * d
+	}
+	if (above !== undefined && order(own, readValue(above, lead.key)) < 0) return { [lead.key]: readValue(above, lead.key) }
+	if (below !== undefined && order(own, readValue(below, lead.key)) > 0) return { [lead.key]: readValue(below, lead.key) }
+	return {}
+}
+
 export interface Group {
 	/** the group's value: an option's value, "" for empty, "true"/"false" for a checkbox */
 	readonly value: string

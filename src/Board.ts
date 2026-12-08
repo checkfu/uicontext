@@ -860,18 +860,29 @@ export const Board = /* @__PURE__ */ Html.component({
 		const move = (itemId: string, to: string, before: string | null | undefined, follow = false) => {
 			const plan = planMove({ pending, placed }, props, layout, { item: itemId, to, before, request: `${model.nonce}.${model.seq}` })
 			if (plan._tag === "None") return $.evolve({ dragging: null })
+			// a card dropped among others sorted by a choice takes its neighbours' (a priority), so it stays put
+			const base = $.evolve({ dragging: null })
+			const sorted = (step: typeof base) => plan.sorted.reduce((s, edit) => s.emit(BoardEvents.RequestedEdit(edit)), step)
 			if (plan._tag === "Reorder") {
-				const step = $.evolve({ dragging: null, placed: plan.placed, said: plan.said, following: follow ? itemId : model.following })
-					.emit(BoardEvents.RequestedReorder({ item: itemId, before: plan.before }))
+				const step = sorted(
+					$.evolve({
+						dragging: null,
+						placed: plan.placed,
+						said: plan.said,
+						following: follow ? itemId : model.following,
+						seq: model.seq + 1,
+						pending: [...pending, ...plan.sorted],
+					}).emit(BoardEvents.RequestedReorder({ item: itemId, before: plan.before })),
+				)
 				return follow ? step.run(focusCard(itemId)) : step
 			}
-			let step = $.evolve({
+			let step = sorted($.evolve({
 				dragging: null,
 				placed: plan.placed,
 				seq: model.seq + 1,
-				pending: [...pending, plan.edit],
+				pending: [...pending, plan.edit, ...plan.sorted],
 				said: plan.said,
-			}).emit(BoardEvents.RequestedEdit(plan.edit))
+			}).emit(BoardEvents.RequestedEdit(plan.edit)))
 			if (plan.before !== undefined) step = step.emit(BoardEvents.RequestedReorder({ item: itemId, before: plan.before }))
 			// the keyboard's focus goes with the card into its new column, which opens if it was folded
 			return follow
