@@ -66869,6 +66869,11 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Orders.ts"
         },
         {
+          "path": "src/templates/storefront/domain/Products.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Products.ts"
+        },
+        {
           "path": "src/templates/storefront/domain/Sales.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Sales.ts"
@@ -75429,6 +75434,11 @@
           "target": "~/src/ui/uicontext/components/Stepper.core.ts"
         },
         {
+          "path": "src/TagInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TagInput.core.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -75587,6 +75597,11 @@
           "path": "src/locale/en/stepper.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/stepper.ts"
+        },
+        {
+          "path": "src/locale/en/tagInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tagInput.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -75749,6 +75764,11 @@
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
         },
         {
+          "path": "src/native/TagInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TagInput.ts"
+        },
+        {
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
@@ -75779,11 +75799,6 @@
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
         },
         {
-          "path": "src/templates/shared/native/WebOnly.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
-        },
-        {
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
@@ -75807,6 +75822,11 @@
           "path": "src/templates/storefront/domain/Orders.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Orders.ts"
+        },
+        {
+          "path": "src/templates/storefront/domain/Products.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Products.ts"
         },
         {
           "path": "src/templates/storefront/domain/Sales.ts",
@@ -75867,6 +75887,16 @@
           "path": "src/templates/storefront/native/screens/AdminOrders.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/AdminOrders.ts"
+        },
+        {
+          "path": "src/templates/storefront/native/screens/AdminProduct.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/AdminProduct.ts"
+        },
+        {
+          "path": "src/templates/storefront/native/screens/AdminProducts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/AdminProducts.ts"
         },
         {
           "path": "src/templates/storefront/native/screens/Bag.ts",
