@@ -36,7 +36,7 @@ const modeNames: Record<CanvasMode, string> = { design: "Design", prototype: "Pr
 const styles = themed((t) => ({
 	bar: { flexDirection: "row", alignItems: "center", backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	scroll: { flex: 1 },
-	pinned: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingHorizontal: t.space.xs, borderLeftWidth: t.stroke.hairline, borderColor: t.color.line },
+	pinned: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingHorizontal: t.space.xs, borderStartWidth: t.stroke.hairline, borderColor: t.color.line },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingHorizontal: t.space.sm, paddingVertical: t.space.xs },
 	tool: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	on: { backgroundColor: t.color.accent },
