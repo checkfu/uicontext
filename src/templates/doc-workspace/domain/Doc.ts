@@ -9,6 +9,7 @@ import type { DatabaseLayout, DatabaseView } from "../../../domain/Database.ts"
 import { ancestorsOf, PageSection, TreePage } from "../../../domain/PageTree.ts"
 import { closesLoop, daysBetween, dependenciesOf, shiftDependents } from "../../../domain/Dependency.ts"
 import { nestRefusal } from "../../../domain/RecordTree.ts"
+import { Automation } from "../../../domain/Automation.ts"
 import { type RoleOption, ShareEntry } from "../../../domain/Share.ts"
 
 // The company brain's nouns. A page has a place in the tree, a header (icon, cover, title and, for a
@@ -138,6 +139,8 @@ export const Collection = /* @__PURE__ */ Schema.Struct({
 	 * fields are that database's, and a new or changed record lands there.
 	 */
 	source: Schema.optional(Schema.Struct({ id: Schema.String, title: Schema.String })),
+	/** what happens on its own when a record is added or a field is set */
+	automations: Schema.optional(Schema.Array(Automation)),
 	/** a table of its own, as an imported CSV brings: the title column's name and the other fields */
 	table: Schema.optional(Schema.Struct({ title: Schema.String, fields: Schema.Array(Property) })),
 })

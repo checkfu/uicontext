@@ -39156,6 +39156,11 @@
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
           "path": "src/domain/Calculation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
@@ -41634,6 +41639,11 @@
           "path": "src/domain/Attention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
         },
         {
           "path": "src/domain/Calculation.ts",
@@ -67149,6 +67159,7 @@
         "checkfu/uicontext/sharing",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/spark-bars",
+        "checkfu/uicontext/switch",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/view-toolbar"
       ],
@@ -67217,6 +67228,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -67352,6 +67368,11 @@
           "path": "src/templates/doc-workspace/components/AskPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/AskPanel.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/components/Automations.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/Automations.ts"
         },
         {
           "path": "src/templates/doc-workspace/components/Database.ts",
@@ -75191,6 +75212,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
         },
         {
           "path": "src/domain/Calculation.ts",

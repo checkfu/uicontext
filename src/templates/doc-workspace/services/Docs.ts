@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { Item, SavedView, Value } from "../../../domain/Record.ts"
 import { csvTable, parseCsv } from "../../../domain/Csv.ts"
+import { type Automation, runAutomations } from "../../../domain/Automation.ts"
 import { type Block, type Embed, fromMarkdown, insertDatabase, plainText, syncedContents, syncedRuns, withSynced } from "../../../Blocks.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
@@ -120,7 +121,7 @@ export class Docs extends Context.Service<Docs, {
 	/** a database with the page it sits in, for a screen of its own */
 	readonly database: (id: string) => Effect.Effect<DatabaseDetail, PageNotFound | Unreachable>
 	/** renames a database, shows another of its views, or saves its views */
-	readonly editCollection: (id: string, change: { readonly title?: string | undefined; readonly view?: string | undefined; readonly views?: ReadonlyArray<SavedView> | undefined }) => Effect.Effect<void>
+	readonly editCollection: (id: string, change: { readonly title?: string | undefined; readonly view?: string | undefined; readonly views?: ReadonlyArray<SavedView> | undefined; readonly automations?: ReadonlyArray<Automation> | undefined }) => Effect.Effect<void>
 	readonly addRecord: (collection: string) => Effect.Effect<Item>
 	readonly editRecord: (collection: string, item: string, key: string, value: Value) => Effect.Effect<void>
 	/** a database's form as anyone with its link fills it, never its records */
@@ -310,7 +311,7 @@ export class Docs extends Context.Service<Docs, {
 			const c = s.collections[id]
 			if (c?.source === undefined) return c
 			const from = s.collections[c.source.id]
-			return from === undefined ? { ...c, items: [] } : { ...c, schema: from.schema ?? "tasks", ...(from.table === undefined ? {} : { table: from.table }), items: from.items, source: { id: c.source.id, title: from.title } }
+			return from === undefined ? { ...c, items: [] } : { ...c, schema: from.schema ?? "tasks", ...(from.table === undefined ? {} : { table: from.table }), ...(from.automations === undefined ? {} : { automations: from.automations }), items: from.items, source: { id: c.source.id, title: from.title } }
 		}
 		const shown = (s: State, ids: ReadonlyArray<string>) =>
 			Object.fromEntries(ids.flatMap((c) => { const r = resolved(s, c); return r === undefined ? [] : [[c, r]] }))
@@ -462,29 +463,40 @@ export class Docs extends Context.Service<Docs, {
 				const page = s.pages.find((p) => p.blocks.some((b) => b.type === "database" && b.embed?.id === collection))
 				return { id: collection, collection: found, page: page === undefined ? null : { id: page.id, title: page.title, ...(page.icon === undefined ? {} : { icon: page.icon }) } }
 			})),
-			editCollection: (collection, { title, view, views }) => roundTrip(Ref.update(state, (s) => {
+			editCollection: (collection, { title, view, views, automations }) => roundTrip(Ref.update(state, (s) => {
+				// a linked view's automations are its source's
+				const target = automations === undefined ? collection : home(s, collection)
 				const found = s.collections[collection]
-				if (found === undefined) return s
-				return { ...s, collections: { ...s.collections, [collection]: { ...found, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }), ...(views === undefined ? {} : { views }) } } }
+				const source = s.collections[target]
+				if (found === undefined || source === undefined) return s
+				const own = { ...found, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }), ...(views === undefined ? {} : { views }) }
+				return { ...s, collections: { ...s.collections, [collection]: own, ...(automations === undefined ? {} : { [target]: { ...(target === collection ? own : source), automations } }) } }
 			})),
 			addRecord: (to) => roundTrip(Effect.gen(function* () {
 				const s0 = yield* Ref.get(state)
 				const collection = home(s0, to)
 				const schema = schemaOf(s0.collections[collection] ?? {})
-				const item: Item = { id: yield* id("record"), title: schema.create, values: { ...schema.blank, owner: me.id } }
+				const made: Item = { id: yield* id("record"), title: schema.create, values: { ...schema.blank, owner: me.id } }
+				const today = (yield* now).slice(0, 10)
+				const item = runAutomations(s0.collections[collection]?.automations ?? [], fieldsOf(s0.collections[collection] ?? { title: "", items: [] }), null, made, { today, me: me.id }).item
 				yield* Ref.update(state, (s) => {
 					const found = s.collections[collection]
 					return found === undefined ? s : { ...s, collections: { ...s.collections, [collection]: { ...found, items: [...found.items, item] } } }
 				})
 				return item
 			})),
-			editRecord: (to, item, key, value) => roundTrip(Ref.update(state, (s) => {
+			editRecord: (to, item, key, value) => roundTrip(Effect.flatMap(now, (at) => Ref.update(state, (s) => {
 				const collection = home(s, to)
 				const found = s.collections[collection]
 				if (found === undefined) return s
-				const items = editedRecords(found, item, key, value)
+				const edited = editedRecords(found, item, key, value)
+				// the automations the change starts run on the record changed
+				const before = found.items.find((i) => i.id === item) ?? null
+				const after = edited.find((i) => i.id === item)
+				const run = after === undefined || before === null ? null : runAutomations(found.automations ?? [], fieldsOf(found), before, after, { today: at.slice(0, 10), me: me.id })
+				const items = run === null ? edited : edited.map((i) => (i.id === item ? run.item : i))
 				return { ...s, collections: { ...s.collections, [collection]: { ...found, items } } }
-			})),
+			}))),
 			publicForm: (collection, view) => read(Effect.gen(function* () {
 				const found = resolved(yield* Ref.get(state), collection)
 				const saved = found === undefined ? undefined : formViewOf(found, view)

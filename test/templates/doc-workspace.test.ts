@@ -300,6 +300,20 @@ describe("company brain: sample Docs service", () => {
 			expect(fieldsOf(collection).map((f) => f.kind)).toEqual(["number"])
 		})))
 
+	it("runs a database's automations as its records change", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const before = (yield* docs.database("tasks")).collection
+			const todo = before.items.find((i) => i.values["status"] === "todo")!
+			yield* docs.editRecord("tasks", todo.id, "status", "doing")
+			const after = (yield* docs.database("tasks")).collection.items.find((i) => i.id === todo.id)!
+			expect(after.values["start"]).toMatch(/^\d{4}-\d{2}-\d{2}$/u)
+			yield* docs.editCollection("tasks", { automations: (before.automations ?? []).map((a) => ({ ...a, on: false })) })
+			const other = before.items.find((i) => i.values["status"] === "todo" && i.id !== todo.id)!
+			yield* docs.editRecord("tasks", other.id, "status", "doing")
+			expect((yield* docs.database("tasks")).collection.items.find((i) => i.id === other.id)?.values["start"]).toBe(other.values["start"])
+		})))
+
 	it("keeps notification settings: the workspace level, a page's own level, channels and the digest hour", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
