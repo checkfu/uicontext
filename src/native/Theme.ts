@@ -2,8 +2,8 @@ import * as AccessibilityInfo from "@effect/ui-native/kit/AccessibilityInfo"
 import * as Appearance from "@effect/ui-native/kit/Appearance"
 import * as Native from "@effect/ui-native/Native"
 import type { View } from "effect/ui"
-import { UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Subscription, UiSchema } from "effect/ui"
+import { Schema, Stream } from "effect"
 import { ThemeKey, themeSource, ThemeValue } from "../theme/key.ts"
 import { type LanguageName, languages, type NativeLanguage, reducedMotion, type Shadow, type TypeRoleName } from "./tokens.ts"
 
@@ -44,6 +44,10 @@ export interface ShadowStyle {
 export interface Theme {
 	readonly name: LanguageName
 	readonly scheme: "light" | "dark"
+	/** the platform the app runs on, for the few looks that differ: "android", or "ios" otherwise */
+	readonly os: "ios" | "android"
+	/** a monospace family the platform has, or the app's own `fonts.mono` */
+	readonly monospace: string
 	readonly color: Of<keyof NativeLanguage["color"], string>
 	readonly status: Of<keyof NativeLanguage["status"], string>
 	readonly priority: Of<keyof NativeLanguage["priority"], string>
@@ -81,6 +85,8 @@ const resolve = (value: ThemeValue): Theme => {
 	return {
 		name,
 		scheme: value.scheme,
+		os: value.os === "android" ? "android" : "ios",
+		monospace: value.fonts.mono ?? (value.os === "android" ? "monospace" : "Menlo"),
 		color: pick(l.color, dark),
 		status: pick(l.status, dark),
 		priority: pick(l.priority, dark),
@@ -117,7 +123,7 @@ const resolved = new Map<string, Theme>()
 
 /** A theme value's resolved values, made once per value. */
 export const themeFor = (value: ThemeValue): Theme => {
-	const key = JSON.stringify([value.name, value.scheme, value.reduceMotion, value.fonts.sans, value.fonts.mono, value.fonts.serif])
+	const key = JSON.stringify([value.name, value.scheme, value.reduceMotion, value.os === "android", value.fonts.sans, value.fonts.mono, value.fonts.serif])
 	let theme = resolved.get(key)
 	if (theme === undefined) {
 		theme = resolve(value)
@@ -182,16 +188,21 @@ export type ThemeProviderProps = typeof ThemeProviderProps.Type
 const ThemeMessage = UiSchema.TaggedEnum({
 	ChangedSystemScheme: { scheme: Schema.Literals(["light", "dark"]) },
 	ChangedReduceMotion: { enabled: Schema.Boolean },
+	FoundOs: { os: Schema.String },
 })
 
-const ThemeModel = Schema.Struct({ system: Schema.Literals(["light", "dark"]), reduceMotion: Schema.Boolean })
+const ThemeModel = Schema.Struct({ system: Schema.Literals(["light", "dark"]), reduceMotion: Schema.Boolean, os: Schema.String })
 
 const valueOf = (props: ThemeProviderProps, model: typeof ThemeModel.Type): ThemeValue => ({
 	name: props.name ?? "default",
 	scheme: props.scheme === "light" || props.scheme === "dark" ? props.scheme : model.system,
 	reduceMotion: model.reduceMotion,
+	os: model.os,
 	fonts: props.fonts ?? {},
 })
+
+// the device's platform, read once as the provider starts
+const platform = Subscription.make("platform", Stream.fromEffect(Native.Device.useSync((d) => ThemeMessage.FoundOs({ os: d.os }))))
 
 const ThemeOwner = Native.component({
 	name: "Theme",
@@ -200,16 +211,18 @@ const ThemeOwner = Native.component({
 	message: ThemeMessage,
 	shares: { key: ThemeKey, value: ({ props, model }) => valueOf(props, model), schema: ThemeValue },
 }).make({
-	init: () => ({ system: "light", reduceMotion: false }),
+	init: () => ({ system: "light", reduceMotion: false, os: "unknown" }),
 	update: {
 		ChangedSystemScheme: ($, { scheme }) => $.evolve({ system: scheme }),
 		ChangedReduceMotion: ($, { enabled }) => $.evolve({ reduceMotion: enabled }),
+		FoundOs: ($, { os }) => $.evolve({ os }),
 	},
 	subscriptions: ({ props }) => [
 		props.scheme === "light" || props.scheme === "dark"
 			? null
 			: Appearance.onChange((scheme) => ThemeMessage.ChangedSystemScheme({ scheme })),
 		AccessibilityInfo.onChange("reduceMotion", (enabled) => ThemeMessage.ChangedReduceMotion({ enabled })),
+		platform,
 	],
 	parts: (p, model) => themeFor(valueOf(p.props, model)),
 })

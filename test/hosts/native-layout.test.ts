@@ -73,7 +73,7 @@ const App = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { props: { hinge: h.props.hinge }, view: () => Shell(h, { props: { sheet: h.props.sheet, single: h.props.single } }) }) }),
 })
 
-const at = <A, E>(size: { readonly width: number; readonly height: number }, journey: (play: Play.Play<unknown, unknown, unknown, unknown>) => Effect.Effect<A, E, unknown>, options: { readonly hinge?: Hinge; readonly sheet?: boolean; readonly single?: boolean } = {}) =>
+const at = <A, E>(size: { readonly width: number; readonly height: number }, journey: (play: Play.Play<unknown, unknown, unknown, unknown>) => Effect.Effect<A, E, unknown>, options: { readonly hinge?: Hinge; readonly sheet?: boolean; readonly single?: boolean; readonly os?: "ios" | "android" } = {}) =>
 	Effect.gen(function* () {
 		const device = yield* TestDevice.TestDevice
 		device.resize(size)
@@ -82,7 +82,7 @@ const at = <A, E>(size: { readonly width: number; readonly height: number }, jou
 	}).pipe(
 		(effect) => effect as Effect.Effect<A, E, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
 		Effect.scoped,
-		Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))),
+		Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer(options.os ?? "ios"))),
 		Effect.runPromise,
 	)
 
@@ -260,6 +260,15 @@ describe("a sheet at each size", () => {
 				expect(play.root.all(handle)).toHaveLength(1)
 				expect(play.root.all(dialog)).toHaveLength(0)
 			}), { sheet: true }))
+
+	it("takes Android's corners and handle on Android", () =>
+		at(phone, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(panel).toExist()
+				expect(play.root.all(handle)).toHaveLength(0)
+				expect(play.root.all(styled("Android handle", (s) => s["width"] === 32 && s["height"] === 4))).toHaveLength(1)
+				expect(play.root.all(styled("Android corners", (s) => s["borderTopStartRadius"] === 28))).toHaveLength(1)
+			}), { sheet: true, os: "android" }))
 
 	it("stands in the middle of a tablet, as a dialog", () =>
 		at(tablet, (play) =>
