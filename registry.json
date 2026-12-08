@@ -67036,6 +67036,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Documents.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Events.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Events.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
@@ -67244,6 +67249,11 @@
           "path": "src/templates/issue-tracker/queries/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Settings.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/TrackerEvents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/TrackerEvents.ts"
         },
         {
           "path": "src/templates/issue-tracker/routes.ts",
@@ -75074,6 +75084,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Documents.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Events.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Events.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
@@ -75282,6 +75297,11 @@
           "path": "src/templates/issue-tracker/queries/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Settings.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/TrackerEvents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/TrackerEvents.ts"
         },
         {
           "path": "src/templates/issue-tracker/routes.ts",
