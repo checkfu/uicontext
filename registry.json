@@ -63784,6 +63784,11 @@
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
         },
         {
+          "path": "src/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommandMenu.core.ts"
+        },
+        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -64059,6 +64064,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Reacting.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Search.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Suggestions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Suggestions.ts"
@@ -64157,6 +64167,11 @@
           "path": "src/templates/issue-tracker/queries/ReloadIssues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ReloadIssues.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/SearchIssues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/SearchIssues.ts"
         },
         {
           "path": "src/templates/issue-tracker/routes.ts",
@@ -70925,6 +70940,11 @@
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
         },
         {
+          "path": "src/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommandMenu.core.ts"
+        },
+        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
@@ -71398,6 +71418,11 @@
           "path": "src/templates/issue-tracker/domain/Reacting.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Reacting.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Search.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Suggestions.ts",

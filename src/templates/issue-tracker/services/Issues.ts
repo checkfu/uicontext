@@ -1,7 +1,8 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
-import { type Block, fromMarkdown } from "../../../Blocks.ts"
+import { type Block, fromMarkdown, toMarkdown } from "../../../Blocks.ts"
+import { type SearchHit, snippetAround } from "../domain/Search.ts"
 import type { Comment, CommentThread } from "../../../domain/Comment.ts"
 import { toggleReaction } from "../../../Channel.core.ts"
 import { normalizeUrl, type RecordLink, titleOf } from "../../../RecordLinks.core.ts"
@@ -79,6 +80,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly mergePullRequest: (issue: string, pr: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	/** runs a failed check again */
 	readonly rerunCheck: (issue: string, pr: string, check: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
+	/** issues whose title, description or comments say `query`, best first: titles, then descriptions, then comments */
+	readonly search: (query: string) => Effect.Effect<ReadonlyArray<SearchHit>, Unreachable>
 	/** writes the discussion's summary again, from the comments as they are now */
 	readonly summarize: (issue: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	/** asks for a review */
@@ -321,6 +324,22 @@ export class Issues extends Context.Service<Issues, {
 				yield* changeThreads(found.id, (all) => all.map((t) => ({
 					...t, comments: t.comments.map((c) => (c.id === comment ? { ...c, body: body.trim(), edited: true } : c)),
 				})))
+			})),
+			search: (query) => read(Effect.gen(function* () {
+				if (query.trim().length < 2) return []
+				const all = yield* Ref.get(issues)
+				const texts = yield* Ref.get(descriptions)
+				const discussions = yield* Ref.get(threads)
+				const hits: Array<SearchHit> = []
+				for (const where of ["title", "description", "comment"] as const) {
+					for (const issue of all) {
+						if (hits.some((h) => h.issue === issue.id)) continue
+						const bodies = where === "title" ? [issue.title] : where === "description" ? [toMarkdown(texts[issue.id] ?? [])] : (discussions[issue.id] ?? []).flatMap((t) => t.comments.map((c) => c.body))
+						const snippet = bodies.map((b) => snippetAround(b, query)).find((s) => s !== null)
+						if (snippet !== undefined && snippet !== null) hits.push({ issue: issue.id, title: issue.title, where, snippet })
+					}
+				}
+				return hits.slice(0, 8)
 			})),
 			summarize: (issue) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(issue)

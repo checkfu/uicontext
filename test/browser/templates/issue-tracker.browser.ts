@@ -192,6 +192,17 @@ describe("issue tracker template", () => {
 		expect(text(root)).toContain("Regenerate")
 	})
 
+	it("finds an issue by its comments from the command menu, and opens it", async () => {
+		const root = start(IssueTrackerRoute.Issues())
+		await until(() => text(root).includes("Rate-limit headers"), "the issues load")
+		await userEvent.keyboard("{Control>}k{/Control}")
+		const field = await find<HTMLInputElement>(document.body, 'input[role="combobox"]')
+		await userEvent.type(field, "parser only")
+		const hit = await found(() => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent?.includes("PLT-44 · in a comment")), "a comment's issue is found")
+		await userEvent.click(hit)
+		await until(() => text(root).includes("The parser only reads seconds"), "the issue opens")
+	})
+
 	it("delegates an issue to the agent, which reports its steps, takes a message and stops", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-41" } }))
 		const panel = () => root.querySelector<HTMLElement>('section[aria-labelledby="delegation-WEB-41"]')?.textContent ?? ""

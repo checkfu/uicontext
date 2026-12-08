@@ -25,6 +25,8 @@ export type TrackerCommand = typeof TrackerCommand.Type
 const CommandId = /* @__PURE__ */ Schema.fromJsonString(TrackerCommand)
 const idOf = (command: TrackerCommand): string => Schema.encodeSync(CommandId)(command)
 const go = (route: IssueTrackerRoute) => idOf({ _tag: "go", route })
+/** The command that opens an issue: a search hit for it takes its place. */
+export const openIssueId = (issue: string) => go(IssueTrackerRoute.Issue({ params: { id: issue } }))
 
 /** What a command id asks for, or undefined for a page of choices. */
 export const commandOf = (id: string): TrackerCommand | undefined => Option.getOrUndefined(Schema.decodeUnknownOption(CommandId)(id))

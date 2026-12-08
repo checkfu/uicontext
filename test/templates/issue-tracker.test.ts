@@ -1,3 +1,4 @@
+import { hitCommand, withHits } from "../../src/templates/issue-tracker/domain/Search.ts"
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import { defaultView } from "../../src/domain/Record.ts"
@@ -364,4 +365,25 @@ describe("issue tracker: discussion summary", () => {
 				expect(yield* Effect.flip(issues.summarize(quiet.id))).toMatchObject({ reason: "There’s no discussion to summarize yet." })
 			}
 		})))
+})
+
+describe("issue tracker: search", () => {
+	it("finds issues by title, then description, then comments, with the words around the match", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const hits = yield* issues.search("retry-after")
+			expect(hits.map((h) => h.issue)).toContain("PLT-44")
+			const plt = hits.find((h) => h.issue === "PLT-44")!
+			expect(plt.snippet.toLowerCase()).toContain("retry-after")
+			expect(yield* issues.search("x")).toEqual([])
+			const where = (yield* issues.search("the")).map((h) => h.where)
+			expect(where).toEqual([...where].sort((a, b) => ["title", "description", "comment"].indexOf(a) - ["title", "description", "comment"].indexOf(b)))
+		})))
+
+	it("puts hits first and lets a hit replace the page's command for the same issue", () => {
+		const page = [{ id: "a", label: "Go to Inbox" }, { id: "open-1", label: "Fix the thing" }]
+		const hit = hitCommand({ issue: "WEB-1", title: "Fix the thing", where: "comment", snippet: "…" }, "open-1", "parser")
+		expect(withHits(page, [hit]).map((c) => c.id)).toEqual(["open-1", "a"])
+		expect(hit).toMatchObject({ group: "Search results", hint: "WEB-1 · in a comment", keywords: ["parser", "WEB-1"] })
+	})
 })
