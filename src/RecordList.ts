@@ -1550,6 +1550,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 													contentWidth(column, property, props.records, localeOf(h, props.locale)) ??
 													chipWidth(property.kind, compact)),
 											column.wide && styles.wideOnly,
+											// a blank cell on a phone would leave its second line empty
+											!editing && property.emptyAs === "blank" && (value === null || value === "" || (Array.isArray(value) && value.length === 0)) && styles.wideOnly,
 											!compact && styles.lineTwo,
 										),
 									)

@@ -206,6 +206,7 @@ const styles = stylex.create({
 	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },
 	flushTitle: { marginBlockEnd: 0 },
+	phoneHead: { display: "grid", gap: space.sm, paddingInline: space.md, paddingBlockStart: space.md },
 	pageHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, marginBlockEnd: space.md },
 	newLink: { fontSize: font.sm, fontWeight: weight.medium, color: color.accent, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	settingsLink: { display: "inline-block", marginBlockStart: space.md, color: color.accent, fontSize: font.sm, textUnderlineOffset: 3 },
@@ -394,16 +395,16 @@ export const TeamChatNoDeps = Html.component({
 		]
 		const dmSections = sections.filter((s) => s.id === "dms")
 		// the conversation list, or why it isn't there
-		const sidebarOf = (only: ReadonlyArray<SidebarSection> | undefined, key: string) => QueryView(h, h.queries.workspace, {
+		const sidebarOf = (only: ReadonlyArray<SidebarSection> | undefined, key: string, mark = true) => QueryView(h, h.queries.workspace, {
 			label: "Loading conversations",
 			loading: () => SkeletonList(h, { label: "Loading conversations", shape: "rows", count: 8 }),
 			copy: { Unreachable: "Couldn’t load your conversations." },
 			retry: TeamChatMessage.ClickedRetry(),
-			ready: () => sidebar(only, key),
+			ready: () => sidebar(only, key, mark ? current : undefined),
 		})
-		const sidebar = (only: ReadonlyArray<SidebarSection> | undefined, key: string) => ChannelSidebar(h, {
+		const sidebar = (only: ReadonlyArray<SidebarSection> | undefined, key: string, marked: string | undefined) => ChannelSidebar(h, {
 			key,
-			props: { label: "Conversations", sections: only ?? sections, current, unreadsOnly, unreadsFilter: false, movable: true, agentId: `team-chat-${key}` },
+			props: { label: "Conversations", sections: only ?? sections, current: marked, unreadsOnly, unreadsFilter: false, movable: true, agentId: `team-chat-${key}` },
 			onEmit: {
 				RequestedToggleSection: ({ section, collapsed }) => TeamChatMessage.RequestedToggleSectionSidebar({ section, collapsed }),
 				RequestedUnreadsOnly: ({ on }) => TeamChatMessage.RequestedUnreadsOnlySidebar({ on }),
@@ -455,7 +456,15 @@ export const TeamChatNoDeps = Html.component({
 			? h.div.attrs(sx(styles.stage)).children(callView("stage"))
 			: TeamChatRoute.match(route, {
 				Home: () => h.div.attrs(sx(styles.main)).children(
-					h.div.attrs(sx(styles.onlyPhone)).children(views("home-views"), h.div.attrs(sx(styles.page)).children(sidebarOf(undefined, "home-list"))),
+					// a phone's Home is the list itself: no conversation is open, so none is marked
+					h.div.attrs(sx(styles.onlyPhone)).children(
+						h.div.attrs(sx(styles.phoneHead)).children(
+							h.h1.attrs({ title: workspace?.name, ...sx(styles.workspaceName) }).children(workspace?.name ?? "Northwind Labs"),
+							h.a.attrs({ href: searchHref(), ...sx(styles.jump) }).children(RailIconView(h, "search", 16), "Search"),
+						),
+						views("home-views"),
+						h.div.attrs(sx(styles.page)).children(sidebarOf(undefined, "home-list", false)),
+					),
 					h.div.attrs(sx(styles.notPhone)).children(conversationPage(model.last, null)),
 				),
 				Conversation: (r) => conversationPage(r.params.id, null, r.search.m),
