@@ -16,6 +16,7 @@ import {
 	type MentionRef,
 	numbering,
 	imageSrc,
+	isMath,
 	isPerson,
 	mediaSrc,
 	frameSrc,
@@ -332,6 +333,19 @@ export const blockStyles = stylex.create({
 		fontSize: "1.2em",
 		lineHeight: 1.5,
 		whiteSpace: "nowrap",
+	},
+	/** an equation inside a line of text */
+	mathInline: {
+		display: "inline-block",
+		fontFamily: "'STIX Two Math', 'Cambria Math', 'Latin Modern Math', 'Times New Roman', serif",
+		fontSize: "1.05em",
+		lineHeight: 1.2,
+		whiteSpace: "nowrap",
+		verticalAlign: "baseline",
+		paddingInline: "0.15em",
+		borderRadius: corner.tag,
+		cursor: "pointer",
+		backgroundColor: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	mathSource: { fontFamily: family.mono, fontSize: font.sm, color: color.muted, whiteSpace: "pre-wrap" },
 	mathVar: { fontStyle: "italic" },
@@ -743,6 +757,17 @@ export const classOf = (...styles: ReadonlyArray<Style>) => sx(...styles).class 
 // ---------------------------------------------------------------------------
 
 const inlineView = <M>(h: Html.H<M>, inline: Inline) => {
+	if (inline.mention !== undefined && isMath(inline.mention)) {
+		const m = inline.mention
+		const tex = parseTex(m.label)
+		const kit: TexKit<View.Input<M>> = {
+			node: (tag, styles, children, grid) => h[tag].attrs({ ...sx(...styles), ...(grid === undefined ? {} : { style: `grid-template-columns: ${grid}` }) }).children(...children),
+			text: (value) => value,
+		}
+		return h.span
+			.attrs({ "data-mention": m.kind, "data-id": m.id, "data-label": m.label, role: "math", "aria-label": m.label, ...sx(blockStyles.mathInline, tex === undefined && blockStyles.mathSource) })
+			.children(tex === undefined ? m.label : layTex(kit, tex))
+	}
 	if (inline.mention !== undefined) {
 		const m = inline.mention
 		const inner = isPerson(m) || isTime(m)

@@ -19,6 +19,7 @@ const blocks: ReadonlyArray<Block> = [
 	{ id: "h", type: "embed", content: [], embed: { kind: "page", id: "h", title: "Plain http", href: "http://example.com/x", media: "frame" } },
 	{ id: "j", type: "embed", content: [], embed: { kind: "page", id: "j", title: "Script", href: "javascript:alert(1)", media: "frame" } },
 	{ id: "t", type: "paragraph", content: [{ text: "After" }] },
+	{ id: "i", type: "paragraph", content: [{ text: "Energy " }, { text: "\\frac{a}{b}", mention: { kind: "math", id: "e1", label: "\\frac{a}{b}" } }, { text: " in a line" }] },
 ]
 
 const Host = Html.component({ name: "MathHost", model: Schema.Struct({}), message: Schema.Never }).make({
@@ -76,6 +77,20 @@ describe("equations and framed pages", () => {
 			expect(mounted.root.querySelector(`${where} [data-block="h"] iframe`)).toBeNull()
 			expect(mounted.root.querySelector(`${where} [data-block="j"] iframe`)).toBeNull()
 			expect(mounted.root.querySelector(`${where} [data-block="j"] a`)).toBeNull()
+		}
+	})
+
+	it("typesets an equation inside a line of text, keeping its LaTeX to read and to edit", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		for (const where of ["#live", "#read"]) {
+			const line = await find<HTMLElement>(mounted.root, `${where} [data-block="i"]`)
+			const equation = line.querySelector<HTMLElement>("[data-mention='math']")!
+			expect(equation.getAttribute("role")).toBe("math")
+			expect(equation.getAttribute("aria-label")).toBe("\\frac{a}{b}")
+			expect(equation.getAttribute("data-id")).toBe("e1")
+			expect(equation.textContent).not.toContain("\\frac")
+			expect(line.textContent).toContain("in a line")
 		}
 	})
 })

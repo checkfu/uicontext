@@ -28,8 +28,10 @@ import {
 	insertImage,
 	linkAt,
 	inlineShortcut,
+	toInlineMath,
 	insertText,
 	isCollapsed,
+	isMath,
 	isTextBlock,
 	type Mark,
 	marksAt,
@@ -296,6 +298,21 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string) =
 
 const fillInline = (container: HTMLElement, content: ReadonlyArray<Inline>) => {
 	for (const inline of content) {
+		if (inline.mention !== undefined && isMath(inline.mention)) {
+			const m = inline.mention
+			const tex = parseTex(m.label)
+			const chip = el("span", classOf(blockStyles.mathInline, ...(tex === undefined ? [blockStyles.mathSource] : [])))
+			chip.contentEditable = "false"
+			chip.dataset.mention = m.kind
+			chip.dataset.id = m.id
+			chip.dataset.label = m.label
+			chip.setAttribute("role", "math")
+			chip.setAttribute("aria-label", m.label)
+			if (tex === undefined) chip.textContent = m.label
+			else chip.append(layTex(domKit, tex))
+			container.append(chip)
+			continue
+		}
 		if (inline.mention !== undefined) {
 			const m = inline.mention
 			const href = m.href === undefined ? undefined : safeHref(m.href)
@@ -1674,7 +1691,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const caret = selection !== null && isCollapsed(selection) ? selection.anchor : null
 		if (inputType === "insertText" && data !== null && caret !== null) {
 			const blockEdit = data === " " || data === "`" || data === "-" ? blockShortcut(doc, caret) : null
-			const inlineEdit = blockEdit === null && "*_~`".includes(data) ? inlineShortcut(doc, caret) : null
+			const inlineEdit = blockEdit === null && "*_~`$".includes(data) ? inlineShortcut(doc, caret) : null
 			const shortcut = blockEdit ?? inlineEdit
 			if (shortcut !== null) {
 				// undo goes back to the text as typed
@@ -2104,6 +2121,15 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			return turnInto(digit)
 		}
 		if (event.altKey) return
+		// Mod+Shift+E turns the selected text into an equation
+		if (event.shiftKey && lower === "e") {
+			const sel = selection ?? read()
+			if (sel === null || isCollapsed(sel)) return
+			event.preventDefault()
+			const edit = toInlineMath(doc, sel, newBlockId())
+			if (edit !== null) apply(edit, "format")
+			return
+		}
 		const mark: Mark | undefined =
 			lower === "b" && !event.shiftKey
 				? "bold"
