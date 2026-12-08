@@ -472,11 +472,23 @@ export const makeSurface = (root: HTMLElement): Surface => {
 			el.rows = 1
 			el.style.setProperty("field-sizing", "content")
 		}
+		// a one-line field that nothing stretches is as wide as its text, as the platform's is, within its row
+		else if (fitsText(p)) {
+			el.style.setProperty("field-sizing", "content")
+			if (p["maxWidth"] === undefined) el.style.setProperty("max-width", "100%")
+		}
 		// the field keeps what the reader types; only text the host sends anew replaces it
 		const text = p["text"]
 		if (typeof text === "string" && text !== e.shadow?.props["text"] && el.value !== text) el.value = text
+		if (el.tagName === "INPUT" && fitsText(p)) fitSize(el)
 		if (p["autoFocus"] === true && e.shadow === undefined) queueMicrotask(() => el.focus({ preventScroll: true }))
 		if (p["multiline"] === true) resizeInput(e, el)
+	}
+
+	const fitsText = (p: Props) => ["width", "flex", "flexGrow", "flexBasis", "alignSelf", "position"].every((k) => p[k] === undefined)
+	// where the browser can't size a field to its content, its width in characters stands in
+	const fitSize = (el: HTMLInputElement) => {
+		if (!CSS.supports("field-sizing", "content")) el.size = Math.max(4, (el.value || el.placeholder).length)
 	}
 
 	// a multiline field reports the size its text needs, which a growing composer follows
@@ -495,6 +507,7 @@ export const makeSurface = (root: HTMLElement): Surface => {
 			e.edits = (e.edits ?? 0) + 1
 			emit(e, "topChange", { text: el.value, eventCount: e.edits })
 			resizeInput(e, el)
+			if (el instanceof HTMLInputElement && fitsText(e.shadow?.props ?? {})) fitSize(el)
 		})
 		el.addEventListener("focus", () => emit(e, "topFocus", {}))
 		el.addEventListener("blur", () => {
