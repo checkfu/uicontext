@@ -8,7 +8,7 @@ import { themeSource } from "../../theme/key.ts"
 import { estimateOptions, labelOptions, priorityOptions } from "./domain/Issue.ts"
 import { ordered, stateOf, type WorkflowState } from "../../domain/Workflow.ts"
 import { changeTemplates, type IssueTemplate, type TemplateChange } from "./domain/Team.ts"
-import { emptyWorkspace, people, teamOf, teams } from "./domain/Workspace.ts"
+import { emptyWorkspace, people, teams, startingTeams, type LiveTeam } from "./domain/Workspace.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { ChangeTemplates } from "./writes.ts"
 
@@ -119,10 +119,10 @@ export const TemplatesLogic = TemplatesDefinition.logic({
 export const templatesLead = "A new issue can start from one: its words and fields fill in. A team's own templates show only in that team."
 
 /** "Platform · Todo · Urgent · Noor Patel · 2 points · Bug", or that it sets no fields. */
-export const templateSummary = (t: Omit<IssueTemplate, "id" | "name" | "title" | "description">, states: ReadonlyArray<WorkflowState>) => {
+export const templateSummary = (t: Omit<IssueTemplate, "id" | "name" | "title" | "description">, states: ReadonlyArray<WorkflowState>, teams: ReadonlyArray<LiveTeam> = startingTeams) => {
 	const labels = t.labels.map((l) => labelOptions.find((o) => o.value === l)?.label ?? l).join(", ")
 	return [
-		t.team === null ? "Every team" : teamOf(t.team)?.name,
+		t.team === null ? "Every team" : teams.find((x) => x.id === t.team)?.name,
 		stateOf(states, t.status)?.name,
 		priorityOptions.find((p) => p.value === t.priority)?.label,
 		people.find((p) => p.id === t.assignee)?.name,

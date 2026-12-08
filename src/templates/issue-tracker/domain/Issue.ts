@@ -199,6 +199,10 @@ export const personOptions: ReadonlyArray<PropertyOption> = people.map((p) => ({
 
 export const teamOptions: ReadonlyArray<PropertyOption> = teams.map((t) => ({ value: t.id, label: t.name, glyph: { _tag: "Swatch", color: t.color } }))
 
+/** The team field's choices, by the teams' current names; an archived team stays for the issues that name it. */
+const liveTeamOptions = (workspace: Workspace): ReadonlyArray<PropertyOption> =>
+	workspace.teams.map((t) => ({ value: t.id, label: t.name, glyph: { _tag: "Swatch", color: t.color } }))
+
 /** The relation fields: the kit edits them as searchable pickers of other issues. */
 export const relationKeys = ["parent", "blocks", "blockedBy", "duplicateOf", "related"] as const
 export type RelationKey = (typeof relationKeys)[number]
@@ -243,7 +247,7 @@ const buildFields = (workspace: Workspace, issues: ReadonlyArray<Item>): Readonl
 		{ key: "milestone", label: "Milestone", kind: "select", empty: "No milestone", options: workspace.projects.flatMap((p) => p.milestones.map((m) => ({
 			value: m.id, label: m.name, glyph: { _tag: "Text", text: "◇" },
 		}))) },
-		{ key: "team", label: "Team", kind: "select", options: teamOptions },
+		{ key: "team", label: "Team", kind: "select", options: liveTeamOptions(workspace) },
 		{ key: "due", label: "Due date", kind: "date" },
 		{ key: "start", label: "Start date", kind: "date" },
 		{ key: "created", label: "Created", kind: "date", readOnly: "Set when the issue is created" },

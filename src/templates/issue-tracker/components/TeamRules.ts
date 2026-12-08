@@ -10,9 +10,9 @@ import { SettingsBody, SettingsSection } from "../../../Settings.ts"
 import { sx } from "../../../Sx.ts"
 import { color, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { labelOptions } from "../domain/Issue.ts"
-import { emptyWorkspace } from "../domain/Workspace.ts"
+import { activeTeams, emptyWorkspace } from "../domain/Workspace.ts"
 import { fieldChoice, fieldChoices, priorityChoice, priorityChoices, templateMenu, TemplatesLogic, TemplatesMessage, templatesLead, templateSummary } from "../issueTemplates.ts"
-import { SlaLogic, SlaMessage, slaLead, slaRows, slaTeams } from "../sla.ts"
+import { SlaLogic, SlaMessage, slaLead, slaRows } from "../sla.ts"
 import { slaRulesOf } from "../domain/Team.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 
@@ -49,8 +49,10 @@ const fieldMenu = (h: Html.H<TemplatesMessage>, field: keyof typeof fieldNames, 
 
 export const SlaRules = Html.component(SlaLogic).make({
 	view: (h, model) => {
-		const rules = slaRulesOf(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).slaRules, model.team)
-		const team = slaTeams.find((t) => t.value === model.team)?.label ?? "the team"
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const rules = slaRulesOf(workspace.slaRules, model.team)
+		const teams = activeTeams(workspace).map((t) => ({ value: t.id, label: t.name }))
+		const team = teams.find((t) => t.value === model.team)?.label ?? "the team"
 		return SettingsBody(h, {
 			title: "SLAs",
 			headingLevel: 1,
@@ -60,7 +62,7 @@ export const SlaRules = Html.component(SlaLogic).make({
 				SettingsSection(h, {
 					title: "By priority",
 					description: "Issues without a priority have no SLA.",
-					aside: SegmentedControl(h, { key: "sla-team", label: "Team", size: "sm", value: model.team, options: slaTeams, onChange: (team) => SlaMessage.PickedTeam({ team }) }),
+					aside: SegmentedControl(h, { key: "sla-team", label: "Team", size: "sm", value: model.team, options: teams, onChange: (team) => SlaMessage.PickedTeam({ team }) }),
 					card: "flush",
 					children: h.ul.attrs({ "aria-label": `${team} SLA by priority`, ...sx(styles.list) }).children(
 						...slaRows(rules).map((row) => h.li.key(row.priority).attrs(sx(styles.row)).children(
@@ -80,7 +82,7 @@ export const SlaRules = Html.component(SlaLogic).make({
 
 export const IssueTemplates = Html.component(TemplatesLogic).make({
 	view: (h, model) => {
-		const { templates, states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const { templates, states, teams: liveTeams } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const choices = fieldChoices(states)
 		const d = model.editing
 		const removing = templates.find((t) => t.id === model.removing)
@@ -102,7 +104,7 @@ export const IssueTemplates = Html.component(TemplatesLogic).make({
 							...templates.map((t) => h.li.key(t.id).attrs(sx(styles.row)).children(
 								h.div.attrs(sx(styles.what)).children(
 									h.span.attrs(sx(styles.name)).children(t.name),
-									h.span.attrs(sx(styles.meta)).children(templateSummary(t, states)),
+									h.span.attrs(sx(styles.meta)).children(templateSummary(t, states, liveTeams)),
 								),
 								Menu(h, {
 									key: `template:${t.id}`,

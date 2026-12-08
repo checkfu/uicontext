@@ -44,6 +44,16 @@ describe("issue tracker: sample workspace", () => {
 			expect((yield* issues.views).map((v) => v.id)).toContain("timeline")
 		})))
 
+	it("serves the teams by their current names: a rename shows in the issues' team field", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.changeSettings({ _tag: "RenameTeam", team: "plat", name: "Infrastructure" })
+			const workspace = yield* issues.workspace
+			expect(workspace.teams.find((t) => t.id === "plat")).toMatchObject({ name: "Infrastructure", key: "PLT" })
+			const field = issueFieldsFor(workspace, yield* issues.list).find((f) => f.key === "team")
+			expect(field?.options?.find((o) => o.value === "plat")?.label).toBe("Infrastructure")
+		})))
+
 	it("numbers a new issue in its team and starts it with the defaults", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues

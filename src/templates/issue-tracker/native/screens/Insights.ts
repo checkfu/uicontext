@@ -13,7 +13,7 @@ import { StatTile } from "../../../../native/StatTile.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
 import { insightsOf, teamIssues } from "../../domain/Insights.ts"
-import { cycleName, cycleTotals, cycleWhen, teams, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { cycleName, cycleTotals, cycleWhen, type Workspace, emptyWorkspace, activeTeams, startingTeams } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -56,7 +56,8 @@ export const InsightsScreen = Native.component({
 		const s = styles(theme)
 		const { now } = h.props
 		const locale = localeRead(h)?.locale
-		const team = teams.find((t) => t.id === model.team) ?? teams[0]
+		const teams = activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace))
+		const team = teams.find((t) => t.id === model.team) ?? teams[0] ?? startingTeams[0]!
 		const width = pageWidth(layoutOf(h), theme.density.sidebar) - theme.space.lg * 2
 		const section = (title: string, hint: string, ...body: ReadonlyArray<Native.NoTextInput<typeof InsightsMessage.Type> | false | null>) =>
 			h.view.key(title).style(s.section).children(h.text.style(s.heading).prop("role", "heading").children(title), h.text.style(s.hint).children(hint), ...body)

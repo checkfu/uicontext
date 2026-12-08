@@ -267,7 +267,8 @@ export class ChangeSettings extends Command.Service<ChangeSettings>()("issue-tra
 	success: Schema.NullOr(Schema.Redacted(Schema.String)),
 	error: IssueRefused,
 	mode: "queue",
-	invalidates: () => [SettingsTag],
+	// a team's name lives in both
+	invalidates: () => [SettingsTag, WorkspaceTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) =>
 		Effect.map(issues.changeSettings(change), (value) => (value === null ? null : Redacted.make(value)))))

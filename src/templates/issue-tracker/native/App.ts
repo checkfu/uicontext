@@ -18,7 +18,7 @@ import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me } from "../domain/Issue.ts"
-import { emptyWorkspace, inTriage, teamOf, teams } from "../domain/Workspace.ts"
+import { emptyWorkspace, inTriage, teamIn, activeTeams, type Workspace } from "../domain/Workspace.ts"
 import { GetIssue } from "../queries/GetIssue.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
@@ -105,10 +105,10 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 	}
 }
 
-const titleOf = (route: IssueTrackerRoute): string => {
+const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 	switch (route._tag) {
 		case "MyIssues": case "MyView": return "My issues"
-		case "Team": case "TeamView": return teamOf(route.params.team)?.name ?? "Team"
+		case "Team": case "TeamView": return teamIn(workspace, route.params.team)?.name ?? "Team"
 		case "Issue": return route.params.id
 		case "Inbox": return "Inbox"
 		case "Triage": return "Triage"
@@ -227,7 +227,8 @@ const TrackerShell = Native.component({
 		const views = AsyncResult.getOrElse(h.queries.views, () => []).filter((v) => !v.id.startsWith(MINE))
 		const link = (route: IssueTrackerRoute) => IssueTrackerRoute.print(route)
 		const unread = AsyncResult.getOrElse(h.queries.inbox, () => []).filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= model.now)).length
-		const states = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).states
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const states = workspace.states
 		const triage = AsyncResult.getOrElse(h.queries.issues, () => []).filter((i) => inTriage(states, i)).length
 		const places: FrameSection = { items: [
 			{ id: "inbox", label: "Inbox", href: link(IssueTrackerRoute.Inbox()), icon: "inbox", ...(unread > 0 ? { count: unread } : {}) },
@@ -247,7 +248,7 @@ const TrackerShell = Native.component({
 				{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()), icon: "settings" },
 			] },
 			{ label: "Views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: "grid" })) },
-			{ label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: link(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },
+			{ label: "Teams", items: activeTeams(workspace).map((t) => ({ id: `team:${t.id}`, label: t.name, href: link(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },
 		]
 		return Toaster(h, {
 			action: (toast) => toast.id.startsWith("created:")
@@ -261,7 +262,7 @@ const TrackerShell = Native.component({
 					sections,
 					tabBar: places.items,
 					current: currentLink(topOf(model.stack)),
-					title: titleOf(top),
+					title: titleOf(top, workspace),
 					account: { name: me.name, meta: me.meta },
 					navigate: (href) => TrackerMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },
@@ -272,7 +273,7 @@ const TrackerShell = Native.component({
 						Button(h, { label: "New issue", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: TrackerMessage.PressedNewIssue(), testID: "new-issue" }),
 					),
 					main: panes.main,
-					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record, workspace) }),
 				}),
 				model.creating !== null && NewIssue(h, {
 					key: `new:${model.creating.n}`,

@@ -17,7 +17,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { commentCount, type IssueDetail, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../native/SlaBadge.ts"
-import { teamOf, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -202,7 +202,7 @@ export const IssueScreen = Native.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const fields = withSla(issueFieldsFor(workspace, issues), issues, h.props.now, workspace.states)
 		const text = toMarkdown(description).trim()
-		const team = teamOf(String(issue.values["team"] ?? ""))
+		const team = teamIn(workspace, String(issue.values["team"] ?? ""))
 		const sla = slaOf(issue, workspace.states)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 			Detail(h, {

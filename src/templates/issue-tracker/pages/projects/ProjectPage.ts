@@ -25,7 +25,7 @@ import { ProjectEditor } from "../../components/ProjectEditor.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
-import { Health, initiativeOf, latestUpdate, personName, projectProgress, projectStatusLabel, teamOf, type Workspace, WorkspaceTag, emptyWorkspace } from "../../domain/Workspace.ts"
+import { Health, initiativeOf, latestUpdate, personName, projectProgress, projectStatusLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -234,7 +234,7 @@ export const ProjectPageNoDeps = Html.component({
 					...prop("Dates", h.span.attrs(sx(styles.chip)).children(`${shortDate(project.start, now, localeOf(h, undefined) ?? "en-US")} → ${shortDate(project.target, now, localeOf(h, undefined) ?? "en-US")}`)),
 					...(initiative === undefined ? [] : prop("Initiative", h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Initiative({ params: { id: initiative.id } })), ...sx(styles.chip, styles.chipLink) }).children(initiative.name))),
 					...prop("Teams", project.teams.map((t) => {
-						const team = teamOf(t)
+						const team = teamIn(workspace, t)
 						return h.span.key(t).attrs(sx(styles.chip)).children(
 							ColorDot(h, { color: team?.color ?? "currentColor" }),
 							team?.name ?? t,
