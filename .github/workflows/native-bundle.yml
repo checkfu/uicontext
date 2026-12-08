@@ -1,0 +1,30 @@
+name: Native bundle
+
+# Nightly: a new Expo app with the native setup and every template's native app, bundled for iOS and
+# Android. Catches a native app that no longer bundles; no device, so it's cheap.
+
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-bundle
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: Native bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Bundle the native apps
+        run: bun scripts/verify-native-bundle.ts
+        timeout-minutes: 25
