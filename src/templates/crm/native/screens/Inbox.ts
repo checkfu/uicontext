@@ -12,6 +12,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { clockTime, day, localDate } from "../../components/format.ts"
@@ -31,6 +32,9 @@ import { CreateTask } from "../commands.ts"
 const Folder = Schema.Literals(["all", "in", "out"])
 
 const InboxMessage = UiSchema.TaggedEnum({
+	/** pulled the list down: everything again */
+	Pulled: {},
+	Refreshed: {},
 	PressedRetry: {},
 	TypedSearch: { query: Schema.String },
 	PickedFolder: { folder: Schema.String },
@@ -72,7 +76,7 @@ const fromLine = (e: Touch, contact: Person | undefined) => (e.direction === "in
 export const InboxScreen = Native.component({
 	name: "InboxScreen",
 	props: Schema.Struct({ now: Schema.String }),
-	model: Schema.Struct({ query: Schema.String, folder: Folder }),
+	model: Schema.Struct({ query: Schema.String, folder: Folder, refreshing: Schema.Boolean }),
 	message: InboxMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -80,9 +84,11 @@ export const InboxScreen = Native.component({
 		people: { query: ListPeople, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ query: "", folder: "all" }),
+	init: () => ({ query: "", folder: "all", refreshing: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadCrm.make()),
+		Pulled: ($) => ($.model.refreshing ? $.model : $.evolve({ refreshing: true }).run(ReloadCrm.make().pipe(Command.map(() => InboxMessage.Refreshed())))),
+		Refreshed: ($) => $.evolve({ refreshing: false }),
 		TypedSearch: ($, { query }) => $.evolve({ query }),
 		PickedFolder: ($, { folder }) => $.evolve({ folder: Schema.is(Folder)(folder) ? folder : "all" }),
 		PressedEmail: ($, { id }) => $.run(Router.push(CrmRoute, CrmRoute.Email({ params: { id } })).pipe(Command.asNoop)),
@@ -132,7 +138,8 @@ export const InboxScreen = Native.component({
 					props: { keys: shown.map((e) => e.id), itemSize: ROW, initialCount: 12 },
 					view: (list) =>
 						list.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(
-							list.items.map((index) => list.item({ element: h.view.key(shown[index]!.id), index }).children(row(shown[index]!))),
+							PullToRefresh(h, { refreshing: model.refreshing, onRefresh: InboxMessage.Pulled() }),
+							...list.items.map((index) => list.item({ element: h.view.key(shown[index]!.id), index }).children(row(shown[index]!))),
 						),
 				})
 

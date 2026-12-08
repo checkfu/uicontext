@@ -12,6 +12,7 @@ import { Icon, type IconName } from "../../../../native/Icon.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { snoozeActions, type ThreadAction, threadActions } from "../../components/actions.ts"
@@ -35,6 +36,9 @@ import { Compose } from "./Compose.ts"
 // on screen are drawn.
 
 const MailListMessage = UiSchema.TaggedEnum({
+	/** pulled the list down: everything again */
+	Pulled: {},
+	Refreshed: {},
 	PressedRetry: {},
 	PickedSplit: { split: Split },
 	PressedRow: { id: Schema.String },
@@ -74,6 +78,7 @@ const MailListModel = Schema.Struct({
 	acting: Schema.NullOr(Schema.String),
 	/** the conversations picked to change together; while any are, a tap picks rather than opens */
 	selected: Schema.Array(Schema.String),
+	refreshing: Schema.Boolean,
 })
 
 // the screen reader's actions for a row: one array per kind of row, so a render doesn't resend them
@@ -142,9 +147,11 @@ export const MailList = Native.component({
 		settings: { query: GetSettings, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ split: "important", search: $.props.query ?? "", composing: null, seq: 0, acting: null, selected: [] }),
+	init: ($) => ({ split: "important", search: $.props.query ?? "", composing: null, seq: 0, acting: null, selected: [], refreshing: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadMail.make()),
+		Pulled: ($) => ($.model.refreshing ? $.model : $.evolve({ refreshing: true }).run(ReloadMail.make().pipe(Command.map(() => MailListMessage.Refreshed())))),
+		Refreshed: ($) => $.evolve({ refreshing: false }),
 		PickedSplit: ($, { split }) => $.evolve({ split }),
 		PressedRow: ($, { id }) => {
 			const { selected } = $.model
@@ -277,7 +284,8 @@ export const MailList = Native.component({
 					},
 					view: (list) =>
 						list.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(
-							list.items.map((index) => {
+							PullToRefresh(h, { refreshing: model.refreshing, onRefresh: MailListMessage.Pulled() }),
+							...list.items.map((index) => {
 								const entry = entries[index]!
 								return "group" in entry
 									? list.item({ element: h.view.key(entry.key), index }).children(h.text.style(s.group).prop("role", "heading").children(entry.group))
