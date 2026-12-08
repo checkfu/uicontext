@@ -603,7 +603,7 @@ export class Issues extends Context.Service<Issues, {
 				if (problem !== null) return yield* new IssueRefused({ reason: problem })
 				if (!(yield* Ref.get(issues)).some((i) => i.id === issue)) return yield* new IssueRefused({ reason: "This issue no longer exists." })
 				if (!(yield* Ref.get(customers)).customers.some((c) => c.id === customer)) return yield* new IssueRefused({ reason: "That customer isn’t in the workspace." })
-				const id = yield* freshId("req")
+				const id = yield* freshId("request")
 				const at = yield* now
 				yield* Ref.update(customers, (all) => ({ ...all, requests: [...all.requests, { id, customer, issue, body: body.trim(), author: meActor.id, at }] }))
 			})),
