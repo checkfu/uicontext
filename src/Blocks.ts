@@ -64,8 +64,12 @@ export type Inline = typeof Inline.Type
 /** The two ways text takes a color: its own, or behind it. */
 export type TextColor = "color" | "highlight"
 
-/** How an embed's file shows in the page: played (video, audio) or read (a PDF) in place. */
-export const EmbedMedia = /* @__PURE__ */ Schema.Literals(["video", "audio", "pdf"])
+/**
+ * How an embed shows in the page: a file played (video, audio) or read (a PDF) in place, a web page
+ * shown in a sandboxed frame (`frame`, an `https://` address: a video host, a design file, a map), or an
+ * equation typeset from the TeX in `detail` (`math`).
+ */
+export const EmbedMedia = /* @__PURE__ */ Schema.Literals(["video", "audio", "pdf", "frame", "math"])
 export type EmbedMedia = typeof EmbedMedia.Type
 
 export const Embed = /* @__PURE__ */ Schema.Struct({
@@ -74,7 +78,7 @@ export const Embed = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	detail: Schema.optional(Schema.String),
 	href: Schema.optional(Schema.String),
-	/** the file at `href` plays or opens in the page, above its card; without it, only the card shows */
+	/** the file at `href` plays or opens in the page, above its card; without it, only the card shows. `math` shows `detail` as an equation and no card. */
 	media: Schema.optional(EmbedMedia),
 })
 export type Embed = typeof Embed.Type
@@ -690,6 +694,20 @@ export const mediaSrc = (src: string): string | undefined => {
 	return /^(?:https?:\/\/|\/(?!\/)|blob:)/iu.test(trimmed) ? trimmed : undefined
 }
 
+/**
+ * A web page's address the page may show in a frame: `https://` only (the frame is sandboxed too, so
+ * what loads can't reach the page around it).
+ */
+export const frameSrc = (src: string): string | undefined => {
+	const trimmed = src.trim()
+	if (!/^https:\/\/[^\s/?#]+/iu.test(trimmed)) return undefined
+	try {
+		return new URL(trimmed).protocol === "https:" ? trimmed : undefined
+	} catch {
+		return undefined
+	}
+}
+
 /** A picture's block, at an empty line or after `at`; the caret goes to its caption. */
 export const insertImage = (blocks: ReadonlyArray<Block>, at: string, image: BlockImage | undefined, makeId: MakeId = newBlockId): Edit => {
 	const index = indexOf(blocks, at)
@@ -1121,6 +1139,8 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 				lines.push(
 					block.embed === undefined
 						? ""
+						: block.embed.media === "math" && block.embed.detail !== undefined
+							? `$$${block.embed.detail}$$`
 						: block.embed.href === undefined
 							? escapeMarkdown(block.embed.title)
 							: `[${escapeMarkdown(block.embed.title)}](${block.embed.href})`,
