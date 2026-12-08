@@ -64,6 +64,7 @@ const styles = stylex.create({
 	// an icon-only trigger that opens more of what the button beside it does: Send ▾
 	chevronIcon: { width: 14, height: 14, flexShrink: 0 },
 	triggerOpen: { backgroundColor: color.hover },
+	iconRoot: { display: "flex" },
 	// a menu button with words is a full touch target on a phone
 	touchTarget: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	// 24px by pointer, 40px by touch
@@ -388,7 +389,8 @@ export const Menu = /* @__PURE__ */ Html.component(MenuLogic).make({
 				RequestedClose: () => MenuMessage.RequestedCloseMenu(),
 			},
 			view: (menu) =>
-				h.div.children(
+				// an icon button's box is its own, not a text line's: it lines up with the buttons beside it
+				h.div.attrs(sx(props.iconOnly === true && styles.iconRoot)).children(
 					menu
 						.trigger({ element: h.button })
 						.attrs({
