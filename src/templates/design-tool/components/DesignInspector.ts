@@ -335,7 +335,7 @@ const bindings = <M>(h: Html.H<M>, options: Parameters<typeof DesignInspector<M>
 				h.select.attrs({ "aria-label": `${bindNames[field]} token`, ...sx(styles.select) })
 					.on("change", ({ value }) => on.bind(field, value === "" ? null : value))
 					.children(
-						mixed && h.option.attrs({ value: "", disabled: true }).selected(true).children("Mixed"),
+						mixed && h.option.attrs({ value: "", disabled: "" }).selected(true).children("Mixed"),
 						h.option.attrs({ value: "" }).selected(!mixed && current === null).children("None"),
 						choices.map(([name, label]) => h.option.key(name).attrs({ value: name }).selected(current === name).children(label)),
 					),
