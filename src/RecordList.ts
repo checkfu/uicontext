@@ -1493,20 +1493,22 @@ export const RecordList = /* @__PURE__ */ Html.component({
 
 		if (layout.order.length === 0) {
 			const title = props.empty?.title ?? "Nothing here"
-			const emptyState = props.empty?.hint === undefined ? { title, density: "compact" as const } : { title, hint: props.empty.hint, density: "compact" as const }
+			// the one thing to do sits under the words, not apart from them
+			const create = props.empty?.create === undefined ? undefined : h.button
+				.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) })
+				.on("click", RecordListMessage.ClickedCreate({}))
+				.children(props.empty.create)
 			return h.div.attrs(sx(styles.root)).children(
 				actionBar,
 				// the caller's own empty state, when it passes `slots.empty`, replaces this one
 				h.div.attrs(sx(slot.box)).children(h.slots.empty),
 				h.div.attrs(sx(slot.fallback)).children(
-					EmptyState(h, emptyState),
-					props.empty?.create !== undefined &&
-						h.div.attrs(sx(styles.bar)).children(
-							h.button
-								.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) })
-								.on("click", RecordListMessage.ClickedCreate({}))
-								.children(props.empty.create),
-						),
+					EmptyState(h, {
+						title,
+						density: "compact",
+						...(props.empty?.hint === undefined ? {} : { hint: props.empty.hint }),
+						...(create === undefined ? {} : { actions: create }),
+					}),
 				),
 			)
 		}
