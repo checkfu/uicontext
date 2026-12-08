@@ -7,7 +7,7 @@ import { searchLabels } from "../locale/en/search.ts"
 import { SearchListLogic, SearchListMessage, type SearchListItem, searchListMatches } from "../SearchList.core.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { SearchListEvents, SearchListItem, SearchListProps } from "../SearchList.core.ts"
@@ -60,7 +60,7 @@ export const SearchList = Native.component(SearchListLogic).make({
 		const row = (item: SearchListItem) => {
 			const selected = props.selected === item.value
 			const disabled = item.disabled === true
-			return Pressable(h, disabled ? {} : { onPress: SearchListMessage.Picked({ value: item.value }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, disabled ? {} : { onPress: SearchListMessage.Picked({ value: item.value }), props: { ...pressFeedback(s.pressed) } })
 				.key(item.value)
 				.style({ ...s.item, ...(selected ? s.selected : {}), ...(disabled ? s.disabled : {}) })
 				.prop("role", "button")

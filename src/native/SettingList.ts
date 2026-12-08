@@ -5,7 +5,7 @@ import { editable, SettingListCoreMessage, SettingListLogic, type SettingItem } 
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { Switch } from "./Switch.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { SettingItem, SettingListEvents, SettingListProps } from "../SettingList.core.ts"
@@ -74,7 +74,7 @@ export const SettingList = Native.component(SettingListLogic).make({
 								testID: `setting-${item.id}`,
 							}),
 						)
-					: Pressable(h, locked ? {} : { onPress: SettingListCoreMessage.OpenedChoice({ id: item.id }), props: { pressedStyle: s.pressed } })
+					: Pressable(h, locked ? {} : { onPress: SettingListCoreMessage.OpenedChoice({ id: item.id }), props: { ...pressFeedback(s.pressed) } })
 							.style(s.choice)
 							.prop("role", "button")
 							.prop("accessibilityLabel", `${item.label}: ${options.find((o) => o.value === item.value)?.label ?? ""}`)
@@ -107,7 +107,7 @@ export const SettingList = Native.component(SettingListLogic).make({
 				children: h.view.style(s.options).prop("role", "radiogroup").prop("accessibilityLabel", choosing?.label).children(
 					(choosing?.options ?? []).map((o) => {
 						const checked = o.value === choosing?.value
-						return Pressable(h, { onPress: SettingListCoreMessage.Picked({ id: choosing!.id, value: o.value }), props: { pressedStyle: s.pressed } })
+						return Pressable(h, { onPress: SettingListCoreMessage.Picked({ id: choosing!.id, value: o.value }), props: { ...pressFeedback(s.pressed) } })
 							.key(o.value)
 							.style(s.option)
 							.prop("role", "radio")

@@ -9,7 +9,7 @@ import { labels } from "../locale/labels.ts"
 import { toastLabels } from "../locale/en/toast.ts"
 import { variantOf } from "../Toast.core.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { closeToast, showToast, type ToastInput, ToastVariant, variantOf } from "../Toast.core.ts"
 
@@ -131,10 +131,10 @@ export const ToastProvider = Native.component({
 			toasts: model.toasts.map((toast, index): ToastItem => ({ ...toast, limited: index >= limit })),
 			/** makes an element close the toast `id` on a press */
 			close: p.part("view", (b, id: string, pressedStyle?: Native.ViewStyle) =>
-				Pressable({ view: b }, { element: b, onPress: ToastMessage.PressedClose({ id }), props: { pressedStyle } })),
+				Pressable({ view: b }, { element: b, onPress: ToastMessage.PressedClose({ id }), props: { ...pressFeedback(pressedStyle) } })),
 			/** makes an element close the toast `id` on a press, and send its action to the Toaster's caller */
 			action: p.part("view", (b, id: string, pressedStyle?: Native.ViewStyle) =>
-				Pressable({ view: b }, { element: b, onPress: ToastMessage.PressedAction({ id }), props: { pressedStyle } })),
+				Pressable({ view: b }, { element: b, onPress: ToastMessage.PressedAction({ id }), props: { ...pressFeedback(pressedStyle) } })),
 		}
 	},
 })

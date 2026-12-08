@@ -12,7 +12,7 @@ import { agent } from "../../domain/Agent.ts"
 import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { Prose } from "../../../../native/Prose.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { commentCount, type IssueDetail, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
@@ -232,7 +232,7 @@ export const IssueScreen = Native.component({
 						}),
 						pullRequests.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Pull requests"),
 						...pullRequests.map((pr) => h.view.key(pr.id).style(s.pull).children(
-							Pressable(h, { onPress: IssueMessage.PressedLink({ url: pr.href }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: IssueMessage.PressedLink({ url: pr.href }), props: { ...pressFeedback(s.pressed) } })
 								.prop("role", "link").prop("accessibilityLabel", `${pr.title}, ${pullRequestLine(pr)}`).prop("testID", `pr-${pr.id}`)
 								.children(
 									h.text.style(s.pullTitle).children(pr.title),

@@ -15,7 +15,7 @@ import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { Skeleton } from "./Skeleton.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { BoardCardProperty, BoardEvents, BoardProps } from "../Board.core.ts"
@@ -249,7 +249,7 @@ export const Board = Native.component({
 			const body = Pressable(h, {
 				onPress: BoardMessage.PressedCard({ item: item.id }),
 				...(locked === undefined ? { onLongPress: BoardMessage.StartedDrag({ item: item.id }) } : {}),
-				props: { pressedStyle: s.cardPressed, delayLongPress: 250 },
+				props: { ...pressFeedback(s.cardPressed), delayLongPress: 250 },
 			})
 				.style({
 					...s.card,
@@ -329,7 +329,7 @@ export const Board = Native.component({
 						h.view.style(s.spacer),
 						props.create !== undefined &&
 							props.readOnly === undefined &&
-							Pressable(h, { onPress: BoardMessage.ClickedCreate({ group }), props: { pressedStyle: s.pressed, hitSlop: 4 } })
+							Pressable(h, { onPress: BoardMessage.ClickedCreate({ group }), props: { ...pressFeedback(s.pressed), hitSlop: 4 } })
 								.style(s.add)
 								.prop("role", "button")
 								.prop("accessibilityLabel", t(h, "board.createInLabel", { create: props.create, label: c.group.label }))
@@ -372,7 +372,7 @@ export const Board = Native.component({
 				children: h.view.style(s.options).prop("role", "radiogroup").children(
 					...layout.columns.map((c) => {
 						const checked = c.group.value === current || (current === "" && c.group.value === "")
-						return Pressable(h, { onPress: BoardMessage.PickedColumn({ group: c.group.value }), props: { pressedStyle: s.pressed } })
+						return Pressable(h, { onPress: BoardMessage.PickedColumn({ group: c.group.value }), props: { ...pressFeedback(s.pressed) } })
 							.key(c.group.value || "none")
 							.style(s.option)
 							.prop("role", "radio")

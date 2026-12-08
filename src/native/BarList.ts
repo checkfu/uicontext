@@ -3,7 +3,7 @@ import type * as Native from "@effect/ui-native/Native"
 import { barShares, sharePercent } from "../charts/Data.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { localeRead } from "../locale/labels.ts"
-import { mix, themed, themeOf } from "./Theme.ts"
+import { mix, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 // Ranked rows with a bar behind each, as long as its share of the largest: top pages, countries,
 // plans. Each row reads as "label: value" to a screen reader; with `onSelect` a row is a button.
@@ -76,7 +76,7 @@ export const BarList = <M>(h: Native.H<M>, options: BarListOptions<M>) => {
 				const shown = format(row.value)
 				const part = options.share === true ? sharePercent(total === 0 ? 0 : Math.max(0, row.value) / total, locale) : null
 				const said = [`${row.label}: ${shown}`, part, ...(row.columns ?? []).map((c, k) => (headings[k + 2] === undefined ? c : `${headings[k + 2]} ${c}`))].filter((x) => x !== null).join(", ")
-				return Pressable(h, options.onSelect === undefined ? {} : { onPress: options.onSelect(row.id), props: { pressedStyle: s.pressed } })
+				return Pressable(h, options.onSelect === undefined ? {} : { onPress: options.onSelect(row.id), props: { ...pressFeedback(s.pressed) } })
 					.key(row.id)
 					.style(s.row)
 					.prop("role", options.onSelect === undefined ? undefined : "button")

@@ -10,7 +10,7 @@ import { themeSource } from "../theme/key.ts"
 import { pressRow, type TreeRow, TreeViewEvents, TreeViewProps, visibleRows } from "../TreeView.core.ts"
 import { GlyphView } from "./Glyph.ts"
 import { PathIcon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { TreeNode, TreeViewEvents, TreeViewProps } from "../TreeView.core.ts"
@@ -77,7 +77,7 @@ export const TreeView = Native.component({
 			const selected = node.id === props.selected
 			const disabled = node.disabled === true
 			const ink = disabled ? theme.color.faint : theme.color.muted
-			return Pressable(h, disabled ? {} : { onPress: TreeViewMessage.Pressed({ id: node.id }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, disabled ? {} : { onPress: TreeViewMessage.Pressed({ id: node.id }), props: { ...pressFeedback(s.pressed) } })
 				.key(node.id)
 				.style({ ...s.row, paddingStart: indent(level), ...(selected ? s.selected : {}), ...(disabled ? s.disabled : {}) })
 				.prop("role", "button")

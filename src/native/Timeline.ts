@@ -32,7 +32,7 @@ import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { PathIcon } from "./Icon.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { TimelineDependency, TimelineEvents, TimelineMilestone, TimelineProps } from "../Timeline.core.ts"
@@ -231,7 +231,7 @@ export const Timeline = Native.component({
 							]
 						: []
 				// a tap opens the record; a drag moves the bar
-				const tap = Pressable(h, { onPress: TimelineMessage.PressedBar({ item: item.id }), props: { pressedStyle: s.pressed } })
+				const tap = Pressable(h, { onPress: TimelineMessage.PressedBar({ item: item.id }), props: { ...pressFeedback(s.pressed) } })
 				const pan = Pan(h, {
 					element: tap,
 					props: { axis: "x", threshold: 6 },
@@ -286,7 +286,7 @@ export const Timeline = Native.component({
 				),
 				span === null
 					? locked === undefined
-						? Pressable(h, { onPress: TimelineMessage.PressedSchedule({ item: item.id }), props: { pressedStyle: s.pressed } })
+						? Pressable(h, { onPress: TimelineMessage.PressedSchedule({ item: item.id }), props: { ...pressFeedback(s.pressed) } })
 								.style(s.track)
 								.prop("role", "button")
 								.prop("accessibilityLabel", `${t(h, "timeline.nameNoDates", { name })}. ${t(h, "timeline.schedule")}`)

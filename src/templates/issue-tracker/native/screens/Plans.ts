@@ -15,7 +15,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Progress } from "../../../../native/Progress.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { Reactions } from "../../../../native/Reactions.ts"
@@ -107,7 +107,7 @@ const issuesByStatus = <M>(h: Native.H<M>, s: S, issues: ReadonlyArray<Item>, al
 const cycleCard = <M>(h: Native.H<M>, s: S, cycle: Cycle, issues: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>, now: string, onPress: M) => {
 	const totals = cycleTotals(cycle, issues, states)
 	const capacity = capacityUse(cycle.capacity, totals.scope)
-	return Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
+	return Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(cycle.id)
 		.style(s.card)
 		.prop("role", "button")
@@ -293,7 +293,7 @@ export const CycleScreen = Native.component({
 const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>, now: string, onPress: M) => {
 	const progress = projectProgress(project.id, issues, states)
 	const health = latestUpdate(project)?.health
-	return Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
+	return Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(project.id)
 		.style(s.card)
 		.prop("role", "button")
@@ -412,7 +412,7 @@ export const ProjectScreen = Native.component({
 					h.text.style(s.meta).children(`${projectStatusLabel[project.status]} · Led by ${personName(project.lead)} · Target ${shortDate(project.target, now)}`),
 					h.view.style(s.actions).children(Button(h, { label: "Edit project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedEditProject(), testID: "edit-project" })),
 					project.summary !== "" && h.text.style(s.summary).children(project.summary),
-					initiative !== undefined && Pressable(h, { onPress: ProjectsMessage.PressedInitiative({ id: initiative.id }), props: { pressedStyle: s.pressed } })
+					initiative !== undefined && Pressable(h, { onPress: ProjectsMessage.PressedInitiative({ id: initiative.id }), props: { ...pressFeedback(s.pressed) } })
 						.style(s.link).prop("role", "link").prop("accessibilityLabel", `Part of ${initiative.name}`).prop("testID", `initiative-link-${initiative.id}`)
 						.children(h.text.style(s.linkText).children(`Part of ${initiative.name}`)),
 					Progress(h, { label: "Done", value: progress.share * 100, valueText: doneOf(progress.done, progress.issues), tone: "success" }),
@@ -442,7 +442,7 @@ export const ProjectScreen = Native.component({
 const initiativeCard = <M>(h: Native.H<M>, s: S, initiative: Initiative, workspace: Workspace, issues: ReadonlyArray<Item>, now: string, onPress: M, nested = false) => {
 	const rollUp = initiativeHealth(initiative, workspace.projects, workspace.initiatives)
 	const progress = initiativeProgress(initiative, issues, workspace.states, workspace.initiatives)
-	return Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
+	return Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(initiative.id)
 		.style(s.card)
 		.prop("role", "button")
@@ -574,7 +574,7 @@ export const InitiativeScreen = Native.component({
 					h.text.style(s.title).prop("role", "heading").children(initiative.name),
 					h.text.style(s.meta).children(`${initiativeStatusLabel[initiative.status]} · Owned by ${personName(initiative.owner)} · Target ${shortDate(initiative.target, now)}`),
 					h.text.style(s.summary).children(initiative.summary),
-					Pressable(h, { onPress: parent === undefined ? InitiativeMessage.PressedParent() : InitiativeMessage.PressedInitiative({ id: parent.id }), props: { pressedStyle: s.pressed } })
+					Pressable(h, { onPress: parent === undefined ? InitiativeMessage.PressedParent() : InitiativeMessage.PressedInitiative({ id: parent.id }), props: { ...pressFeedback(s.pressed) } })
 						.style(s.link).prop("role", parent === undefined ? "button" : "link").prop("testID", "initiative-parent")
 						.children(h.text.style(s.linkText).children(parent === undefined ? "Add to a parent initiative" : `Part of ${parent.name}`)),
 					h.view.style(s.top).children(

@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { type Theme, themed, themeOf } from "../../../native/Theme.ts"
+import { type Theme, themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 
 // What the analytics screens share on a phone: cards and a pressable row.
 
@@ -57,7 +57,7 @@ export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 	]
 	const label = o.label ?? [o.title, o.meta, o.value].filter((x) => x !== undefined).join(", ")
 	if (o.onPress === undefined) return h.view.key(o.key).style(style).prop("accessible", true).prop("accessibilityLabel", label).prop("testID", o.testID).children(...children)
-	return Pressable(h, { onPress: o.onPress, props: { pressedStyle: s.rowPressed } })
+	return Pressable(h, { onPress: o.onPress, props: { ...pressFeedback(s.rowPressed) } })
 		.key(o.key)
 		.style(style)
 		.prop("role", "button")

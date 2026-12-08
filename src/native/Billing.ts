@@ -16,7 +16,7 @@ import { RadioGroup } from "./RadioGroup.ts"
 import { SettingsBody, SettingsSection } from "./Settings.ts"
 import { Sheet } from "./Sheet.ts"
 import { TextField } from "./TextField.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 // The billing page on a phone: the plan and what it costs, usage against its limits, the card and
 // billing email, and every invoice, a press opening its PDF. Cancelling asks why in a sheet and says
@@ -141,7 +141,7 @@ export const Billing = Native.component(BillingLogic, { message: NativeMessage }
 							? h.text.style(s.empty).children(props.firstInvoice === undefined ? "Invoices show here after each payment." : `The first invoice arrives on ${props.firstInvoice}.`)
 							: h.view.children(props.invoices.map((invoice, i) => {
 								const [label, tone] = statusBadge[invoice.status]
-								return Pressable(h, { onPress: NativeMessage.PressedInvoice({ href: invoice.href }), props: { pressedStyle: s.pressed } })
+								return Pressable(h, { onPress: NativeMessage.PressedInvoice({ href: invoice.href }), props: { ...pressFeedback(s.pressed) } })
 									.key(invoice.id)
 									.style({ ...s.row, ...(i === 0 ? {} : s.rule) })
 									.prop("role", "link")

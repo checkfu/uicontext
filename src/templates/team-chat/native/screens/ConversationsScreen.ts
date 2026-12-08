@@ -6,7 +6,7 @@ import type { SidebarRow, SidebarSection } from "../../../../Channel.core.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { formatStamp } from "../../../../domain/Time.ts"
 import { localeRead } from "../../../../locale/labels.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -96,7 +96,7 @@ export const ConversationsScreen = Native.component({
 		const dm = (item: SidebarRow) => {
 			const ink = item.muted === true ? s.muted : {}
 			const unread = item.unread === true && item.muted !== true
-			return Pressable(h, { onPress: ConversationsScreenMessage.PressedRow({ href: item.href }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, { onPress: ConversationsScreenMessage.PressedRow({ href: item.href }), props: { ...pressFeedback(s.pressed) } })
 				.key(item.id)
 				.style(s.dm)
 				.prop("role", "link")
@@ -119,7 +119,7 @@ export const ConversationsScreen = Native.component({
 		const row = (item: SidebarRow) => {
 			if (h.props.only === "dms" && isDm(item)) return dm(item)
 			const ink = item.muted === true ? s.muted : {}
-			return Pressable(h, { onPress: ConversationsScreenMessage.PressedRow({ href: item.href }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, { onPress: ConversationsScreenMessage.PressedRow({ href: item.href }), props: { ...pressFeedback(s.pressed) } })
 				.key(item.id)
 				.style(s.row)
 				.prop("role", "link")
@@ -138,7 +138,7 @@ export const ConversationsScreen = Native.component({
 				)
 		}
 		const jump = (label: string, href: string, icon: IconName, count = 0) =>
-			Pressable(h, { onPress: ConversationsScreenMessage.PressedRow({ href }), props: { pressedStyle: s.pressed } })
+			Pressable(h, { onPress: ConversationsScreenMessage.PressedRow({ href }), props: { ...pressFeedback(s.pressed) } })
 				.key(href)
 				.style(s.row)
 				.prop("role", "link")

@@ -3,7 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Icon } from "../../../../native/Icon.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { ListChannels } from "../../queries/ListChannels.ts"
 import { ReloadTeam } from "../../queries/ReloadTeam.ts"
 import { TeamAssistantRoute } from "../../routes.ts"
@@ -52,7 +52,7 @@ export const ChannelsScreen = Native.component({
 				ready: (channels) =>
 					h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 						...channels.map((c) =>
-							Pressable(h, { onPress: ChannelsMessage.PressedChannel({ channel: c.id }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: ChannelsMessage.PressedChannel({ channel: c.id }), props: { ...pressFeedback(s.pressed) } })
 								.key(c.id)
 								.style(s.row)
 								.prop("role", "button")

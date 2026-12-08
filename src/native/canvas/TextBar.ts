@@ -6,7 +6,7 @@ import { labels } from "../../locale/labels.ts"
 import { viewportLabels } from "../../locale/en/viewport.ts"
 import { a11yState } from "../AccessibilityState.ts"
 import { PathIcon } from "../Icon.ts"
-import { themed, themeOf } from "../Theme.ts"
+import { themed, themeOf, pressFeedback } from "../Theme.ts"
 
 const { t } = labels(viewportLabels)
 
@@ -44,7 +44,7 @@ export const TextBar = <M>(h: Native.H<M>, options: TextBarOptions<M>) => {
 	const s = styles(theme)
 	const now = textFormatOf(options.shape)
 	const key = (id: string, label: string, on: boolean | null, action: TextFormatAction, content: Native.NoTextInput<M>) =>
-		Pressable(h, { onPress: options.onFormat(action), ...(options.onPress !== undefined && { onPressIn: options.onPress }), props: { pressedStyle: s.pressed } })
+		Pressable(h, { onPress: options.onFormat(action), ...(options.onPress !== undefined && { onPressIn: options.onPress }), props: { ...pressFeedback(s.pressed) } })
 			.key(id)
 			.style({ ...s.key, ...(on === true ? s.on : {}) })
 			.prop("role", "button")

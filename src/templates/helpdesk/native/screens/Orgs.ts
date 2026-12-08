@@ -9,7 +9,7 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { type Customer, type Org, planLabels, statuses, type Ticket } from "../../domain/Helpdesk.ts"
 import { GetOrg } from "../../queries/GetOrg.ts"
@@ -62,7 +62,7 @@ export const Orgs = Native.component({
 		const orgs = [...AsyncResult.getOrElse(h.queries.orgs, () => [])].sort((a, b) => a.name.localeCompare(b.name))
 		if (orgs.length === 0) return EmptyState(h, { title: "No organizations yet", hint: "Companies show here once their people write in." })
 		const row = (o: Org) =>
-			Pressable(h, { onPress: OrgsMessage.PressedOrg({ id: o.id }), props: { pressedStyle: s.rowPressed } })
+			Pressable(h, { onPress: OrgsMessage.PressedOrg({ id: o.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(o.id)
 				.style(s.row)
 				.prop("role", "button")
@@ -110,7 +110,7 @@ export const OrgScreen = Native.component({
 		}
 		const { org, people, tickets } = result.value
 		const person = (c: Customer) =>
-			Pressable(h, { onPress: OrgMessage.PressedPerson({ id: c.id }), props: { pressedStyle: s.rowPressed } })
+			Pressable(h, { onPress: OrgMessage.PressedPerson({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(c.id)
 				.style(s.line)
 				.prop("role", "button")
@@ -124,7 +124,7 @@ export const OrgScreen = Native.component({
 				)
 		const ticket = (t: Ticket) => {
 			const st = statuses.find((x) => x.value === t.status)!
-			return Pressable(h, { onPress: OrgMessage.PressedTicket({ id: t.id }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: OrgMessage.PressedTicket({ id: t.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(t.id)
 				.style(s.line)
 				.prop("role", "button")

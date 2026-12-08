@@ -15,7 +15,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TagInput } from "../../../../native/TagInput.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -177,7 +177,7 @@ export const Queue = Native.component({
 			const state = sla === null ? null : slaState(sla, now)
 			const priority = priorities.find((p) => p.value === ticket.priority)!
 			const on = model.selected.includes(ticket.id)
-			return Pressable(h, { onPress: QueueMessage.PressedTicket({ id: ticket.id }), onLongPress: QueueMessage.LongPressedTicket({ id: ticket.id }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: QueueMessage.PressedTicket({ id: ticket.id }), onLongPress: QueueMessage.LongPressedTicket({ id: ticket.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(ticket.id)
 				.style(on ? { ...s.row, ...s.rowSelected } : s.row)
 				.prop("role", selecting ? "checkbox" : "button")
@@ -232,7 +232,7 @@ export const Queue = Native.component({
 						? h.view.prop("role", "radiogroup").prop("accessibilityLabel", "Assignee").children(
 							// you first: taking tickets is the usual pick
 							[...team].sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id)).map((agent) =>
-								Pressable(h, { onPress: QueueMessage.PickedAssignee({ id: agent.id }), props: { pressedStyle: s.rowPressed } })
+								Pressable(h, { onPress: QueueMessage.PickedAssignee({ id: agent.id }), props: { ...pressFeedback(s.rowPressed) } })
 									.key(agent.id)
 									.style(s.option)
 									.prop("role", "radio")

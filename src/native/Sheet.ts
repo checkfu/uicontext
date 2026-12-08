@@ -6,7 +6,7 @@ import type * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { sheetLabels } from "../locale/en/sheet.ts"
 import { type LayoutValue, WithLayout } from "./Layout.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(sheetLabels)
 
@@ -115,7 +115,7 @@ const panelFor = <M, R>(h: Native.H<M>, options: SheetOptions<M, R>, layout: Lay
 						options.title !== "" && h.text.style(s.title).prop("role", "heading").children(options.title),
 						options.description !== undefined && h.text.style(s.description).children(options.description),
 					),
-					Pressable(h, { ...(close === undefined ? {} : { onPress: close }), props: { pressedStyle: s.closePressed, hitSlop: 4 } })
+					Pressable(h, { ...(close === undefined ? {} : { onPress: close }), props: { ...pressFeedback(s.closePressed), hitSlop: 4 } })
 						.style(s.close)
 						.prop("role", "button")
 						.prop("accessibilityLabel", t(h, "sheet.close"))

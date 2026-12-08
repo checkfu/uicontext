@@ -35,7 +35,7 @@ import { Button } from "./Button.ts"
 import { Reactions } from "./Reactions.ts"
 import { Receipt, SeenBy } from "./ReadReceipts.ts"
 import { Sheet } from "./Sheet.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { ChannelEvents, ChannelProps } from "../Channel.core.ts"
@@ -268,7 +268,7 @@ export const Channel = Native.component({
 			const readers = readersAt(props, m)
 			const marks = [m.pinned === true && t(h, "channel.pinned"), m.saved === true && t(h, "channel.savedForLater")].filter((x) => x !== false).join(" · ")
 			const reactions = m.reactions ?? []
-			return Pressable(h, { ...(actionable(m) ? { onLongPress: ChannelMessages.LongPressed({ message: m.id }) } : {}), props: { pressedStyle: s.rowPressed, delayLongPress: 350 } })
+			return Pressable(h, { ...(actionable(m) ? { onLongPress: ChannelMessages.LongPressed({ message: m.id }) } : {}), props: { ...pressFeedback(s.rowPressed), delayLongPress: 350 } })
 				.key(m.id)
 				.style({ ...s.row, ...(g.first ? s.rowFirst : {}), ...(m.mentioned === true ? s.mentioned : {}), ...(props.focus === m.id ? s.linked : {}), ...(m.delivery === "pending" ? s.pending : {}) })
 				.prop("testID", `message-${m.id}`)
@@ -346,7 +346,7 @@ export const Channel = Native.component({
 						m.replies !== undefined &&
 							m.replies.count > 0 &&
 							props.thread !== true &&
-							Pressable(h, { onPress: ChannelMessages.PressedReplies({ message: m.id }), props: { pressedStyle: s.rowPressed } })
+							Pressable(h, { onPress: ChannelMessages.PressedReplies({ message: m.id }), props: { ...pressFeedback(s.rowPressed) } })
 								.style(s.replies)
 								.prop("role", "button")
 								.prop("accessibilityLabel", `${m.replies.count} ${t(h, "channel.replies")}, ${t(h, "channel.lastReplyValue", { value: relativeTime(m.replies.lastAt, now, format) })}`)
@@ -386,7 +386,7 @@ export const Channel = Native.component({
 		const linked = props.focus !== undefined && messages.some((m) => m.id === props.focus)
 		const open = model.sheet === null ? undefined : findMessage(props, model.sheet)
 		const option = (label: string, onPress: typeof ChannelMessages.Type, key: string, danger = false) =>
-			Pressable(h, { onPress, props: { pressedStyle: s.optionPressed } })
+			Pressable(h, { onPress, props: { ...pressFeedback(s.optionPressed) } })
 				.key(key)
 				.style(s.option)
 				.prop("role", "menuitem")
@@ -397,7 +397,7 @@ export const Channel = Native.component({
 				h.view.key(":quick").style(s.quick).prop("role", "group").prop("accessibilityLabel", t(h, "channel.reactions")).children(
 					...(props.quickReactions ?? ["👍", "🎉", "👀"]).slice(0, 4).map((emoji) => {
 						const mineAlready = m.reactions?.some((r) => r.emoji === emoji && r.mine) === true
-						return Pressable(h, { onPress: ChannelMessages.PressedReaction({ message: m.id, emoji, on: !mineAlready }), props: { pressedStyle: s.optionPressed } })
+						return Pressable(h, { onPress: ChannelMessages.PressedReaction({ message: m.id, emoji, on: !mineAlready }), props: { ...pressFeedback(s.optionPressed) } })
 							.key(emoji)
 							.style(s.quickChoice)
 							.prop("role", "button")

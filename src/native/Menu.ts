@@ -4,7 +4,7 @@ import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmen
 import { Button } from "./Button.ts"
 import { Icon, type IconName, iconPaths, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 // Menu on a phone: a button that opens its entries in a sheet from the bottom, where a thumb reaches
@@ -59,7 +59,7 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 		readonly submenu?: boolean
 		readonly onPress: M | undefined
 	}) =>
-		Pressable(h, { ...(o.onPress === undefined || o.disabled === true ? {} : { onPress: o.onPress }), props: { disabled: o.disabled === true, pressedStyle: s.pressed } })
+		Pressable(h, { ...(o.onPress === undefined || o.disabled === true ? {} : { onPress: o.onPress }), props: { disabled: o.disabled === true, ...pressFeedback(s.pressed) } })
 			.key(o.key)
 			.style({ ...s.row, ...(o.disabled === true ? s.disabled : {}) })
 			.prop("role", o.role)
@@ -137,7 +137,7 @@ export const Menu = Native.component(MenuLogic).make({
 				onOpenChange: (open) => (open ? undefined : MenuMessage.RequestedCloseMenu()),
 				children: [
 					submenu !== undefined &&
-						Pressable(h, { onPress: MenuMessage.RequestedCloseSubmenu({ value: submenu.value }), props: { pressedStyle: s.pressed } })
+						Pressable(h, { onPress: MenuMessage.RequestedCloseSubmenu({ value: submenu.value }), props: { ...pressFeedback(s.pressed) } })
 							.style({ ...s.row, marginHorizontal: -t.space.md })
 							.prop("role", "button")
 							.prop("accessibilityLabel", props.title ?? props.label)

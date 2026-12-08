@@ -9,7 +9,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
@@ -145,7 +145,7 @@ export const TriageScreen = Native.component({
 			const team = teamOf(String(issue.values["team"] ?? ""))
 			const glyph = statusGlyph(states, issue.values["status"])
 			return h.view.key(issue.id).style(s.card).prop("testID", `triage-${issue.id}`).children(
-				Pressable(h, { onPress: TriageMessage.PressedIssue({ id: issue.id }), props: { pressedStyle: s.pressed } })
+				Pressable(h, { onPress: TriageMessage.PressedIssue({ id: issue.id }), props: { ...pressFeedback(s.pressed) } })
 					.prop("role", "button")
 					.prop("accessibilityLabel", `${issue.id} ${issue.title}`)
 					.children(
@@ -184,7 +184,7 @@ export const TriageScreen = Native.component({
 					TextField(h, { key: "search", label: "Find the issue", value: model.merge.query, placeholder: "Key or title", autoCapitalize: "none", onChange: (query) => TriageMessage.TypedMerge({ query }) }),
 					h.view.key("targets").style(s.targets).children(
 						mergeTargets(issues, merging, model.merge.query, states).map((target) =>
-							Pressable(h, { onPress: TriageMessage.Decided({ id: merging.id, decision: { _tag: "Merge", into: target.id } }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: TriageMessage.Decided({ id: merging.id, decision: { _tag: "Merge", into: target.id } }), props: { ...pressFeedback(s.pressed) } })
 								.key(target.id)
 								.style(s.target)
 								.prop("role", "button")

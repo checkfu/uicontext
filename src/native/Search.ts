@@ -21,7 +21,7 @@ import { EmptyState } from "./EmptyState.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { SearchAnswer, SearchEvents, SearchProps, SearchResult, SearchScope, SearchSource } from "../Search.core.ts"
@@ -153,7 +153,7 @@ export const Search = Native.component(SearchLogic).make({
 									const body = [h.text.style(s.citeLabel).children(`[${c.label}]`), h.text.style(s.citeTitle).prop("numberOfLines", 2).children(c.source === undefined ? c.title : `${c.title} · ${c.source}`)]
 									return c.href === undefined || c.unavailable === true
 										? h.view.key(c.id).style(s.cite).children(body)
-										: Link(h, { href: c.href, props: { pressedStyle: s.pressed } }).key(c.id).style(s.cite).prop("role", "link").children(body)
+										: Link(h, { href: c.href, props: { ...pressFeedback(s.pressed) } }).key(c.id).style(s.cite).prop("role", "link").children(body)
 								}),
 							],
 					)
@@ -164,8 +164,8 @@ export const Search = Native.component(SearchLogic).make({
 		const result = (r: SearchResult, heading: boolean) => {
 			const meta = [props.grouped === true ? undefined : r.source, r.meta].filter((x) => x !== undefined).join(" · ")
 			const row = (r.href === undefined
-				? Pressable(h, { onPress: SearchMessage.OpenedResult({ id: r.id }), props: { pressedStyle: s.pressed } })
-				: Link(h, { href: r.href, onPress: SearchMessage.OpenedResult({ id: r.id }), props: { pressedStyle: s.pressed } }))
+				? Pressable(h, { onPress: SearchMessage.OpenedResult({ id: r.id }), props: { ...pressFeedback(s.pressed) } })
+				: Link(h, { href: r.href, onPress: SearchMessage.OpenedResult({ id: r.id }), props: { ...pressFeedback(s.pressed) } }))
 				.style(s.result)
 				.prop("role", r.href === undefined ? "button" : "link")
 				.prop("accessibilityLabel", [r.title, meta === "" ? undefined : meta, r.path, r.snippet].filter((x) => x !== undefined).join(", "))
@@ -192,7 +192,7 @@ export const Search = Native.component(SearchLogic).make({
 					? h.view.children(
 							h.text.style(s.heading).prop("role", "heading").children(t(h, "search.recentSearches")),
 							recent.map((q) =>
-								Pressable(h, { onPress: SearchMessage.ClickedRecent({ query: q }), props: { pressedStyle: s.pressed } })
+								Pressable(h, { onPress: SearchMessage.ClickedRecent({ query: q }), props: { ...pressFeedback(s.pressed) } })
 									.key(q)
 									.style(s.recent)
 									.prop("role", "button")

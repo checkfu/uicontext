@@ -6,7 +6,7 @@ import { labels } from "../locale/labels.ts"
 import { reactionsLabels } from "../locale/en/reactions.ts"
 import { PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { mix, themed, themeOf } from "./Theme.ts"
+import { mix, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export type { Reaction } from "../domain/Comment.ts"
@@ -74,7 +74,7 @@ export const ReactionPicker = <M>(h: Native.H<M>, options: ReactionPickerOptions
 	const s = styles(theme)
 	const mine = new Set(options.mine ?? [])
 	return [
-		Pressable(h, { onPress: options.onOpenChange(!options.open), props: { pressedStyle: s.addPressed, hitSlop: 4 } })
+		Pressable(h, { onPress: options.onOpenChange(!options.open), props: { ...pressFeedback(s.addPressed), hitSlop: 4 } })
 			.key(`${options.id}-add`)
 			.style(s.add)
 			.prop("role", "button")
@@ -88,7 +88,7 @@ export const ReactionPicker = <M>(h: Native.H<M>, options: ReactionPickerOptions
 			children: h.view.style(s.grid).prop("role", "group").prop("accessibilityLabel", t(h, "reactions.pickAReaction")).children(
 				...(options.choices ?? REACTION_CHOICES).map((emoji) => {
 					const chosen = mine.has(emoji)
-					return Pressable(h, { onPress: options.onToggle(emoji, !chosen), props: { pressedStyle: s.choicePressed } })
+					return Pressable(h, { onPress: options.onToggle(emoji, !chosen), props: { ...pressFeedback(s.choicePressed) } })
 						.key(emoji)
 						.style({ ...s.choice, ...(chosen ? s.chosen : {}) })
 						.prop("role", "button")
@@ -120,7 +120,7 @@ export const Reactions = <M>(h: Native.H<M>, options: ReactionsOptions<M>) => {
 	return h.view.style(s.bar).prop("role", "group").prop("accessibilityLabel", t(h, "reactions.reactions")).children(
 		...options.reactions.map((r) => {
 			const who = r.names === undefined || r.names.length === 0 ? `${r.count}` : listOf(r.names)
-			return Pressable(h, { ...(canReact ? { onPress: options.onToggle(r.emoji, !r.mine) } : {}), props: { disabled: !canReact, pressedStyle: s.chipPressed } })
+			return Pressable(h, { ...(canReact ? { onPress: options.onToggle(r.emoji, !r.mine) } : {}), props: { disabled: !canReact, ...pressFeedback(s.chipPressed) } })
 				.key(r.emoji)
 				.style({ ...s.chip, ...(r.mine ? s.mine : {}), ...(canReact ? {} : s.disabled) })
 				.prop("role", "button")

@@ -34,7 +34,7 @@ import { Icon } from "./Icon.ts"
 import { Switch } from "./Switch.ts"
 import { Sheet } from "./Sheet.ts"
 import { TextField } from "./TextField.ts"
-import { mix, themed, themeOf } from "./Theme.ts"
+import { mix, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { DetailBanner, DetailEvents, DetailProps } from "../Detail.core.ts"
@@ -217,7 +217,7 @@ export const Detail = Native.component({
 			const pressable = locked === undefined && editorOf(property) !== "none"
 			const toggle = editorOf(property) === "toggle"
 			return h.view.key(property.key).children(
-				Pressable(h, pressable ? { onPress: DetailMessage.PressedProperty({ key: property.key }), props: { pressedStyle: s.pressed } } : {})
+				Pressable(h, pressable ? { onPress: DetailMessage.PressedProperty({ key: property.key }), props: { ...pressFeedback(s.pressed) } } : {})
 					.style({ ...s.field, ...(busy(property.key) ? s.pending : {}) })
 					.prop("role", toggle ? "switch" : pressable ? "button" : undefined)
 					.prop("accessibilityLabel", `${property.label}: ${text === "" ? none : text}`)
@@ -258,7 +258,7 @@ export const Detail = Native.component({
 					onOpenChange,
 					children: h.view.style(s.options).prop("role", many ? "list" : "radiogroup").prop("accessibilityLabel", editing.label).children(
 						choiceItems(editing, shown(editing.key), NONE).map((o) =>
-							Pressable(h, { onPress: DetailMessage.PickedOption({ value: o.value }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: DetailMessage.PickedOption({ value: o.value }), props: { ...pressFeedback(s.pressed) } })
 								.key(o.value)
 								.style(s.option)
 								.prop("role", many ? "checkbox" : "radio")
@@ -320,7 +320,7 @@ export const Detail = Native.component({
 						props.banner.action !== undefined && Button(h, { label: props.banner.action.label, size: "sm", onPress: DetailMessage.PressedBannerAction() }),
 					),
 			h.view.children(
-				Pressable(h, titleLocked === undefined ? { onPress: DetailMessage.PressedProperty({ key: TITLE }), props: { pressedStyle: s.pressed } } : {})
+				Pressable(h, titleLocked === undefined ? { onPress: DetailMessage.PressedProperty({ key: TITLE }), props: { ...pressFeedback(s.pressed) } } : {})
 					.style({ ...s.titlePressable, ...(busy(TITLE) ? s.pending : {}) })
 					.prop("role", titleLocked === undefined ? "button" : "heading")
 					.prop("accessibilityLabel", titleLocked === undefined ? t(h, "detail.titleTitletextEdit", { titleText }) : titleText)

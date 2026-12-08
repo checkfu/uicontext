@@ -14,7 +14,7 @@ import { TextField } from "../../../../native/TextField.ts"
 import { only } from "../../../../Emit.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { applyFilters, boundsOf, filterCount, sorts } from "../../domain/Filters.ts"
 import { Slider } from "../../../../native/Slider.ts"
@@ -143,7 +143,7 @@ export const Shop = Native.component({
 			const stocked = inStock(product)
 			const first = product.colors[0] ?? null
 			const said = [product.title, `${price.max > price.min ? "from " : ""}${money(price.min)}`, stocked ? undefined : "Sold out"].filter(Boolean).join(", ")
-			return Pressable(h, { onPress: ShopMessage.PressedProduct({ handle: product.handle }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: ShopMessage.PressedProduct({ handle: product.handle }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(product.id)
 				.style(s.row)
 				.prop("role", "button")
@@ -172,7 +172,7 @@ export const Shop = Native.component({
 			const price = priceRange(product)
 			const stocked = inStock(product)
 			const said = [product.title, `${price.max > price.min ? "from " : ""}${money(price.min)}`, stocked ? undefined : "Sold out"].filter(Boolean).join(", ")
-			return Pressable(h, { onPress: ShopMessage.PressedProduct({ handle: product.handle }), props: { pressedStyle: s.cardPressed } })
+			return Pressable(h, { onPress: ShopMessage.PressedProduct({ handle: product.handle }), props: { ...pressFeedback(s.cardPressed) } })
 				.key(product.id)
 				.style({ ...s.card, width: cardWidth })
 				.prop("role", "button")

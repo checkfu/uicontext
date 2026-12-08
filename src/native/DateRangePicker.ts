@@ -12,7 +12,7 @@ import { Chip } from "./Chip.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { Switch } from "./Switch.ts"
-import { mix, themed, themeOf, themeSource } from "./Theme.ts"
+import { mix, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(dateRangePickerLabels)
 
@@ -162,7 +162,7 @@ export const DateRangePicker = Native.component({
 			const off = dateProblem(d, props, props.locale) !== null
 			const isEnd = current !== null && (d === current.start || d === current.end)
 			const inside = current !== null && d > current.start && d < current.end
-			return Pressable(h, off ? {} : { onPress: DateRangePickerMessage.PickedDay({ day: d }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, off ? {} : { onPress: DateRangePickerMessage.PickedDay({ day: d }), props: { ...pressFeedback(s.pressed) } })
 				.key(d)
 				.style({ ...s.day, ...(d === props.today ? s.today : {}), ...(inside ? s.inside : {}), ...(isEnd ? s.end : {}) })
 				.prop("role", "button")
@@ -171,7 +171,7 @@ export const DateRangePicker = Native.component({
 				.children(h.text.style({ ...s.dayText, ...(isEnd ? s.dayEnd : off ? s.dayOff : {}) }).children(String(partsOf(d)!.day)))
 		}
 		const step = (by: number, can: boolean) =>
-			Pressable(h, can ? { onPress: DateRangePickerMessage.MovedMonth({ by }), props: { pressedStyle: s.pressed } } : {})
+			Pressable(h, can ? { onPress: DateRangePickerMessage.MovedMonth({ by }), props: { ...pressFeedback(s.pressed) } } : {})
 				.style({ ...s.step, ...(can ? {} : s.off) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", t(h, by < 0 ? "dateRangePicker.previousMonth" : "dateRangePicker.nextMonth"))
@@ -181,7 +181,7 @@ export const DateRangePicker = Native.component({
 		const said = summary === null ? t(h, "dateRangePicker.pickAPeriod") : [summary.primary, summary.secondary].filter((x) => x !== "").join(", ")
 		return h.view.style({ ...s.root, ...(props.disabled === true ? s.disabled : {}) }).children(
 			props.hideLabel !== true && h.text.style(s.label).prop("importantForAccessibility", "no").children(props.label),
-			Pressable(h, props.disabled === true ? {} : { onPress: DateRangePickerMessage.Opened(), props: { pressedStyle: s.pressed } })
+			Pressable(h, props.disabled === true ? {} : { onPress: DateRangePickerMessage.Opened(), props: { ...pressFeedback(s.pressed) } })
 				.style({ ...s.field, ...(props.error == null ? {} : s.invalid) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${props.label}, ${said}`)

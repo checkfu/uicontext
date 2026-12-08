@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 // RadioGroup on a phone: one choice among a few, each a full-width row with a round mark. A press
 // anywhere on the row picks it; the caller keeps `value`. A description is read after its label.
@@ -86,7 +86,7 @@ export const RadioGroup = <M>(h: Native.H<M>, options: RadioGroupOptions<M>) => 
 				const disabled = options.disabled === true || option.disabled === true
 				const inert = disabled || options.readOnly === true || picked
 				// a disabled Pressable would replace the state with its own, so an inert one just has no press
-				return Pressable(h, inert ? {} : { onPress: options.onChange(option.value), props: { pressedStyle: s.pressed } })
+				return Pressable(h, inert ? {} : { onPress: options.onChange(option.value), props: { ...pressFeedback(s.pressed) } })
 					.key(option.value)
 					.style({ ...s.option, ...(disabled ? s.disabled : {}) })
 					.prop("role", "radio")

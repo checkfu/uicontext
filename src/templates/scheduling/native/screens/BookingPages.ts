@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { EventColor, eventColors } from "../../../../schedule/Events.ts"
@@ -145,7 +145,7 @@ export const BookingPages = Native.component({
 		}
 		const row = (type: EventTypeRecord) =>
 			h.view.key(type.id).style(s.row).children(
-				Pressable(h, { onPress: BookingPagesMessage.PressedType({ host: type.host, slug: type.slug }), props: { pressedStyle: s.pressed } })
+				Pressable(h, { onPress: BookingPagesMessage.PressedType({ host: type.host, slug: type.slug }), props: { ...pressFeedback(s.pressed) } })
 					.style(type.active ? s.open : { ...s.open, ...s.off })
 					.prop("role", "button")
 					.prop("accessibilityLabel", [type.title, lengths(type), type.location, type.active ? undefined : "Paused"].filter((x) => x !== undefined).join(". "))
@@ -209,7 +209,7 @@ const editorSheet = (h: Native.H<typeof BookingPagesMessage.Type>, editing: type
 				h.text.style(s.label).children("Color"),
 				h.view.style(s.chips).prop("role", "radiogroup").prop("accessibilityLabel", "Color").children(eventColors.map((c) => {
 					const on = draft.color === c
-					return Pressable(h, { onPress: BookingPagesMessage.PickedColor({ color: c }), props: { pressedStyle: s.pressed } })
+					return Pressable(h, { onPress: BookingPagesMessage.PickedColor({ color: c }), props: { ...pressFeedback(s.pressed) } })
 						.key(c)
 						.style(on ? { ...s.swatch, ...s.swatchOn } : s.swatch)
 						.prop("role", "radio")

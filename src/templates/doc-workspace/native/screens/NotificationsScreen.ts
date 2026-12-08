@@ -11,7 +11,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { digestOn, hourLabel, notifyChannels, notifyGroups, WatchLevel, watchChoices } from "../../domain/Notify.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
@@ -126,7 +126,7 @@ export const NotificationsScreen = Native.component({
 						: h.view.children(n.pages.map((p, i) =>
 							h.view.key(p.page).style({ ...s.row, ...(i === 0 ? {} : s.ruled) }).prop("testID", `notify-page-${p.page}`).children(
 								h.view.style(s.head).children(
-									Pressable(h, { onPress: NotificationsMessage.PressedPage({ page: p.page }), props: { pressedStyle: s.pressed } }).style(s.link)
+									Pressable(h, { onPress: NotificationsMessage.PressedPage({ page: p.page }), props: { ...pressFeedback(s.pressed) } }).style(s.link)
 										.prop("role", "link").prop("accessibilityLabel", p.title)
 										.children(h.text.style(s.title).prop("numberOfLines", 1).children(p.title)),
 									Button(h, { label: "Follow workspace", size: "sm", emphasis: "soft", onPress: NotificationsMessage.PressedFollowWorkspace({ page: p.page }), testID: `follow-${p.page}` }),

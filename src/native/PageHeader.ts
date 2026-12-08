@@ -3,7 +3,7 @@ import type * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { pageHeaderLabels } from "../locale/en/pageHeader.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(pageHeaderLabels)
 
@@ -78,7 +78,7 @@ export const PageHeader = <M, R = never>(h: Native.H<M>, options: PageHeaderOpti
 		.prop("testID", options.testID)
 		.children(
 			back !== undefined &&
-				Pressable(h, { onPress: back.onPress, props: { pressedStyle: s.backPressed, hitSlop: 4 } })
+				Pressable(h, { onPress: back.onPress, props: { ...pressFeedback(s.backPressed), hitSlop: 4 } })
 					.style(s.back)
 					.prop("role", "button")
 					.prop("accessibilityLabel", t(h, "pageHeader.back", { screen: back.label }))

@@ -14,7 +14,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { DocumentCommentChange, DocumentHome, documentsIn, titleProblem } from "../../domain/Documents.ts"
 import { meActor, members } from "../../domain/Issue.ts"
@@ -122,7 +122,7 @@ const DocumentListNoDeps = Native.component({
 			live.length === 0
 				? model.title === null && h.text.style(s.empty).children("No documents yet.")
 				: h.view.style(s.list).children(...live.map((d, i) =>
-					Pressable(h, { onPress: ListMessage.PressedDocument({ id: d.id }), props: { pressedStyle: s.pressed } })
+					Pressable(h, { onPress: ListMessage.PressedDocument({ id: d.id }), props: { ...pressFeedback(s.pressed) } })
 						.key(d.id).style(i === 0 ? { ...s.row, ...s.first } : s.row).prop("role", "link")
 						.prop("accessibilityLabel", `${d.title}. Edited by ${personName(d.updatedBy)} ${since(d.updatedAt, h.props.now)}`)
 						.prop("testID", `document-row-${d.id}`)

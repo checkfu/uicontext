@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { PersonaAvatar } from "../../../native/Persona.ts"
-import { themed, themeOf } from "../../../native/Theme.ts"
+import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 import type { Bot } from "../domain/Bot.ts"
 
 // One line of a list on a phone: a bot's face (its persona), a title, a line of state under it and a time at the
@@ -30,7 +30,7 @@ export interface RowOptions<M> {
 
 export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 	const s = styles(themeOf(h))
-	return Pressable(h, { onPress: o.onPress, props: { pressedStyle: s.pressed } })
+	return Pressable(h, { onPress: o.onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(o.key)
 		.style(s.row)
 		.prop("role", "button")

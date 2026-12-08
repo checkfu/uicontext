@@ -12,7 +12,7 @@ import { Button } from "../../../../native/Button.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { Sparkline } from "../../../../native/Sparkline.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
@@ -202,7 +202,7 @@ export const Overview = Native.component({
 				h.view.style(s.card).children(
 					h.text.style(s.cardTitle).prop("role", "heading").children("Largest accounts"),
 					...largest.map((c) =>
-						Pressable(h, { onPress: OverviewMessage.PressedCustomer({ id: c.id }), props: { pressedStyle: s.rowPressed } })
+						Pressable(h, { onPress: OverviewMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
 							.key(c.id)
 							.style(s.row)
 							.prop("role", "button")

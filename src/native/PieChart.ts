@@ -9,7 +9,7 @@ import { pieChartLabels } from "../locale/en/pieChart.ts"
 import { Button } from "./Button.ts"
 import { swatchStyle } from "./Chart.ts"
 import { Drawing, Shape } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...pieChartLabels, ...frameLabels })
@@ -131,7 +131,7 @@ export const PieChart = <M>(h: Native.H<M>, options: PieChartOptions<M>) => {
 		]
 		const style = { ...s.row, ...(active?.id === d.id ? s.rowActive : {}), ...(off ? s.rowOff : {}) }
 		if (onSelect === undefined || off) return h.view.key(d.id).style(style).prop("accessible", true).prop("accessibilityLabel", `${d.label}, ${value}`).children(...inner)
-		return Pressable(h, { onPress: onSelect(d.id), props: { pressedStyle: s.rowPressed } })
+		return Pressable(h, { onPress: onSelect(d.id), props: { ...pressFeedback(s.rowPressed) } })
 			.key(d.id)
 			.style(style)
 			.prop("role", "button")

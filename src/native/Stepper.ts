@@ -4,7 +4,7 @@ import { type Step, type StepStatus, stepStatus, stepWords } from "../Stepper.co
 import { labels } from "../locale/labels.ts"
 import { stepperLabels } from "../locale/en/stepper.ts"
 import { Icon } from "./Icon.ts"
-import { mix, themed, themeOf } from "./Theme.ts"
+import { mix, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(stepperLabels)
 
@@ -74,7 +74,7 @@ export const Stepper = <M, S extends Step>(h: Native.H<M>, options: StepperOptio
 	const marker = (step: S, index: number) => {
 		const status = statuses[index]!
 		const reachable = options.onCurrentChange !== undefined && (status === "complete" || status === "error")
-		return Pressable(h, reachable ? { onPress: options.onCurrentChange!(step.id), props: { pressedStyle: s.pressed } } : {})
+		return Pressable(h, reachable ? { onPress: options.onCurrentChange!(step.id), props: { ...pressFeedback(s.pressed) } } : {})
 			.style({ ...s.mark, ...s[status] })
 			.prop("role", reachable ? "button" : undefined)
 			.prop("accessible", true)

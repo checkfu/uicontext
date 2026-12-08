@@ -4,7 +4,7 @@ import { labels } from "../locale/labels.ts"
 import { workRailLabels } from "../locale/en/workRail.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { Icon, PathIcon } from "./Icon.ts"
-import { alpha, type Theme, themed, themeOf } from "./Theme.ts"
+import { alpha, type Theme, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(workRailLabels)
 
@@ -143,7 +143,7 @@ const Card = <M>(h: Native.H<M>, options: {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	return h.view.key(options.id).style(s.card).children(
-		Pressable(h, { onPress: options.onToggle(options.id, !options.open), props: { pressedStyle: s.headPressed } })
+		Pressable(h, { onPress: options.onToggle(options.id, !options.open), props: { ...pressFeedback(s.headPressed) } })
 			.style(s.head)
 			.prop("role", "button")
 			.prop("accessibilityLabel", options.count === undefined ? options.title : `${options.title}, ${options.count}`)
@@ -182,7 +182,7 @@ export const WorkRail = <M>(h: Native.H<M>, options: WorkRailOptions<M>) => {
 					const kind = kindOf(theme, output.name)
 					const making = output.generating === true
 					const meta = making ? t(h, "workRail.makingIt") : output.detail
-					return Pressable(h, making ? {} : { onPress: output.onOpen, props: { pressedStyle: s.outputPressed } })
+					return Pressable(h, making ? {} : { onPress: output.onOpen, props: { ...pressFeedback(s.outputPressed) } })
 						.key(output.id)
 						.style({ ...s.output, ...(output.current === true ? s.outputOn : {}) })
 						.prop("role", "button")

@@ -16,7 +16,7 @@ import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import {
 	dayOf, formatDue, groupByStatus, isOverdue, ListItem, newListItem, priorities, priorityLabel, statuses, statusLabel,
 } from "../../domain/ChannelTools.ts"
@@ -242,7 +242,7 @@ export const ChannelTools = Native.component({
 					const row = (item: ListItem) => {
 						const owner = nameOf(item.owner)
 						const late = isOverdue(item, now)
-						return Pressable(h, { onPress: ChannelToolsMessage.PressedItem({ id: item.id }), props: { pressedStyle: s.pressed } })
+						return Pressable(h, { onPress: ChannelToolsMessage.PressedItem({ id: item.id }), props: { ...pressFeedback(s.pressed) } })
 							.key(item.id).style(s.item).prop("role", "button").prop("testID", `item-${item.id}`)
 							.prop("aria-label", [item.title, statusLabel[item.status], priorityLabel[item.priority], owner, item.due === null ? null : `${late ? "Overdue, due" : "Due"} ${formatDue(item.due)}`].filter((x) => x !== null).join(", "))
 							.children(

@@ -20,7 +20,7 @@ import { RecordList } from "../../../../native/RecordList.ts"
 import { Timeline } from "../../../../native/Timeline.ts"
 import { TimelineScale } from "../../../../Timeline.core.ts"
 import { dependenciesOf } from "../../../../domain/Dependency.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
@@ -221,13 +221,13 @@ export const DatabaseScreen = Native.component({
 						h.view.style(s.head).children(
 							h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 2).children(label),
 							collection.source !== undefined && h.text.style(s.linked).children(`↗ Linked to ${collection.source.title}`),
-							page !== null && Pressable(h, { onPress: DatabaseMessage.PressedPage({ page: page.id }), props: { pressedStyle: { opacity: 0.6 } } })
+							page !== null && Pressable(h, { onPress: DatabaseMessage.PressedPage({ page: page.id }), props: { ...pressFeedback({ opacity: 0.6 }) } })
 								.style({ alignSelf: "flex-start" })
 								.prop("role", "link")
 								.prop("accessibilityLabel", `Open ${page.title || "Untitled"}`)
 								.children(h.text.style(s.place).prop("numberOfLines", 1).children(`In ${page.icon === undefined ? "" : `${page.icon} `}${page.title || "Untitled"}`)),
 							// what fills itself in: each automation in plain words, to turn on or off; made on the web
-							automations.length > 0 && Pressable(h, { onPress: DatabaseMessage.PressedAutomations(), props: { pressedStyle: { opacity: 0.6 } } })
+							automations.length > 0 && Pressable(h, { onPress: DatabaseMessage.PressedAutomations(), props: { ...pressFeedback({ opacity: 0.6 }) } })
 								.style({ alignSelf: "flex-start" })
 								.prop("role", "button")
 								.prop("accessibilityState", a11yState({ expanded: model.automating }))

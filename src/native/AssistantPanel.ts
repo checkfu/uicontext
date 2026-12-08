@@ -7,7 +7,7 @@ import { Button } from "./Button.ts"
 import { Composer } from "./Composer.ts"
 import { ConversationView } from "./Conversation.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { AssistantPanelEvents, AssistantPanelLogic, AssistantPanelProps } from "../blocks/AssistantPanel.core.ts"
 
@@ -83,7 +83,7 @@ export const AssistantPanel = Native.component(AssistantPanelLogic).make({
 					h.text.style(s.changeTitle).children(change.title),
 					state !== "" && h.text.style({ ...s.state, ...(status === "accepted" && !busy ? s.applied : {}) }).prop("role", "status").children(state),
 				),
-				Pressable(h, { onPress: AssistantPanelMessage.ClickedTarget({ change: change.id }), props: { pressedStyle: s.pressed } })
+				Pressable(h, { onPress: AssistantPanelMessage.ClickedTarget({ change: change.id }), props: { ...pressFeedback(s.pressed) } })
 					.style(s.target).prop("role", "link").prop("accessibilityLabel", `Go to ${change.target.label}`).prop("testID", `assistant-target-${change.id}`)
 					.children(h.text.style(s.targetText).prop("numberOfLines", 1).children(`↗ ${change.target.label}`)),
 				body,

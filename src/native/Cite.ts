@@ -3,7 +3,7 @@ import type * as Native from "@effect/ui-native/Native"
 import { type Citation, citationName, sourceHost, splitCitations } from "../Conversation.core.ts"
 import { labels } from "../locale/labels.ts"
 import { citeLabels } from "../locale/en/cite.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(citeLabels)
 
@@ -72,7 +72,7 @@ export const SourceList = <M>(h: Native.H<M>, options: SourceListOptions<M>) => 
 			const host = sourceHost(c)
 			const gone = c.unavailable === true
 			const opens = options.onOpen !== undefined && !gone
-			return Pressable(h, opens ? { onPress: options.onOpen!(c.id), props: { pressedStyle: s.pressed } } : {})
+			return Pressable(h, opens ? { onPress: options.onOpen!(c.id), props: { ...pressFeedback(s.pressed) } } : {})
 				.key(c.id)
 				.style({ ...s.item, ...(gone ? s.faded : {}) })
 				.prop("role", opens ? "link" : undefined)

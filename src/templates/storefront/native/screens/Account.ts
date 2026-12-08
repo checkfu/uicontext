@@ -8,7 +8,7 @@ import { formatTime } from "../../../../domain/Time.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { count, money } from "../../domain/Shop.ts"
 import type { Order } from "../../domain/Store.ts"
@@ -68,7 +68,7 @@ export const AccountScreen = Native.component({
 		const row = (order: Order) => {
 			const status = orderStatus(order.fulfillment)
 			const items = count(order.lines.reduce((n, l) => n + l.quantity, 0), "item")
-			return Pressable(h, { onPress: AccountMessage.PressedOrder({ id: order.id }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: AccountMessage.PressedOrder({ id: order.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(order.id)
 				.style(s.row)
 				.prop("role", "button")
@@ -87,7 +87,7 @@ export const AccountScreen = Native.component({
 		}
 
 		const place = (label: string, onPress: typeof AccountMessage.Type, testID: string) =>
-			Pressable(h, { onPress, props: { pressedStyle: s.rowPressed } }).style(s.place).prop("role", "link").prop("accessibilityLabel", label).prop("testID", testID).children(
+			Pressable(h, { onPress, props: { ...pressFeedback(s.rowPressed) } }).style(s.place).prop("role", "link").prop("accessibilityLabel", label).prop("testID", testID).children(
 				h.text.style(s.placeLabel).children(label),
 				Icon(h, "forward", { size: 16, color: theme.color.faint }),
 			)

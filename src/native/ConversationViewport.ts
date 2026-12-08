@@ -5,7 +5,7 @@ import { Effect, Option, Schema } from "effect"
 import { localeSource } from "../locale/key.ts"
 import { labels } from "../locale/labels.ts"
 import { conversationViewportLabels } from "../locale/en/conversationViewport.ts"
-import { themed, themeOf, themeSource } from "./Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 
 // A conversation's scroll on a phone, anchored to the bottom, as the browser's ConversationViewport:
 // it opens at the newest and follows what arrives (a streaming answer, a tool call, an approval)
@@ -103,7 +103,7 @@ export const ConversationViewport = Native.component({
 				.on("contentSizeChange", (e) => ConversationViewportMessage.GrewContent({ content: e.height }))
 				.children(h.slots.content),
 			behind && h.view.key("jump").style(s.actions).prop("pointerEvents", "box-none").children(
-				Pressable(h, { onPress: ConversationViewportMessage.PressedJump(), props: { pressedStyle: s.jumpPressed, hitSlop: 6 } })
+				Pressable(h, { onPress: ConversationViewportMessage.PressedJump(), props: { ...pressFeedback(s.jumpPressed), hitSlop: 6 } })
 					.style(s.jump)
 					.prop("role", "button")
 					.prop("accessibilityLabel", t(h, "conversationViewport.jumpToLatest"))

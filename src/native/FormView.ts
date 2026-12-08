@@ -26,7 +26,7 @@ import { DatePicker } from "./DatePicker.ts"
 import { Combobox } from "./Picker.ts"
 import { RadioGroup } from "./RadioGroup.ts"
 import { TextField } from "./TextField.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { FormViewEvents, FormViewLogic, FormViewMessage, FormViewProps } from "../FormView.core.ts"
 
@@ -139,7 +139,7 @@ export const FormView = Native.component(FormViewLogic).make({
 					const n = typeof held === "number" ? held : 0
 					return labeled(asked, h.view.style(s.stars).prop("role", "radiogroup").prop("accessibilityLabel", asked.label).children(
 						...Array.from({ length: max }, (_, i) => i + 1).map((star) =>
-							Pressable(h, { onPress: update(asked.key)(star), props: { pressedStyle: s.starPressed, disabled: submitting } })
+							Pressable(h, { onPress: update(asked.key)(star), props: { ...pressFeedback(s.starPressed), disabled: submitting } })
 								.key(`star-${star}`)
 								.style(s.starButton)
 								.prop("role", "radio")

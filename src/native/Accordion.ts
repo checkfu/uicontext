@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { PathIcon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 // Accordion on a phone: sections under headings, each opened and closed by a tap on its heading, such
@@ -76,7 +76,7 @@ export const Accordion = <M, I extends AccordionItemData, R = never>(h: Native.H
 			const disabled = item.disabled === true
 			const label = item.meta === undefined ? item.title : `${item.title}, ${item.meta}`
 			return h.view.key(item.value).style(index === last ? { ...s.item, ...s.last } : s.item).children(
-				Pressable(h, disabled ? {} : { onPress: options.onOpenChange(toggled(options.open, item.value, options.multiple === true)), props: { pressedStyle: s.pressed } })
+				Pressable(h, disabled ? {} : { onPress: options.onOpenChange(toggled(options.open, item.value, options.multiple === true)), props: { ...pressFeedback(s.pressed) } })
 					.style(disabled ? { ...s.trigger, ...s.disabled } : s.trigger)
 					.prop("role", "button")
 					.prop("accessibilityLabel", label)
@@ -111,7 +111,7 @@ export const Disclosure = <M, R = never>(h: Native.H<M>, options: DisclosureOpti
 	const s = styles(theme)
 	const disabled = options.disabled === true
 	return h.view.key(options.key ?? "disclosure").style(s.root).children(
-		Pressable(h, disabled ? {} : { onPress: options.onOpenChange(!options.open), props: { pressedStyle: s.pressed } })
+		Pressable(h, disabled ? {} : { onPress: options.onOpenChange(!options.open), props: { ...pressFeedback(s.pressed) } })
 			.style(disabled ? { ...s.disclosure, ...s.disabled } : s.disclosure)
 			.prop("role", "button")
 			.prop("accessibilityLabel", options.title)

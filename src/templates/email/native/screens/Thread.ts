@@ -9,7 +9,7 @@ import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Icon } from "../../../../native/Icon.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { defaultSignature, replyDraft, ReplyMode } from "../../components/drafts.ts"
@@ -265,7 +265,7 @@ export const ThreadScreen = Native.component({
 		const message = (m: Message, index: number) => {
 			const open = openByDefault(thread, m, index) !== model.toggled.includes(m.id)
 			const when = fullTime(m.at, now)
-			const card = Pressable(h, { onPress: ThreadMessage.PressedMessage({ id: m.id }), props: { pressedStyle: s.cardPressed } })
+			const card = Pressable(h, { onPress: ThreadMessage.PressedMessage({ id: m.id }), props: { ...pressFeedback(s.cardPressed) } })
 				.style(s.card)
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${displayName(m.from)}, ${when}${open ? "" : `. ${snippetOf(m.body)}`}`)

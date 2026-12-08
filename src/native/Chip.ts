@@ -5,7 +5,7 @@ import type { Router } from "effect/ui"
 import { labels } from "../locale/labels.ts"
 import { chipLabels } from "../locale/en/chip.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(chipLabels)
 
@@ -79,7 +79,7 @@ const chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) => {
 		const removeLabel = options.removeLabel ?? t(h, "chip.removeLabel", { label: options.label })
 		return h.view.style({ ...s.chip, ...s.removable }).prop("testID", options.testID).children(
 			...inner,
-			Pressable(h, { onPress: options.onRemove, props: { pressedStyle: s.removePressed } })
+			Pressable(h, { onPress: options.onRemove, props: { ...pressFeedback(s.removePressed) } })
 				.style(s.remove)
 				.prop("role", "button")
 				.prop("accessibilityLabel", removeLabel)
@@ -87,7 +87,7 @@ const chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) => {
 		)
 	}
 	if (options.href !== undefined) {
-		return Link(h, { href: options.href, props: { pressedStyle: s.pressed } })
+		return Link(h, { href: options.href, props: { ...pressFeedback(s.pressed) } })
 			.style({ ...s.chip, ...s.pressable })
 			.prop("role", "link")
 			.prop("accessibilityLabel", options.label)
@@ -95,7 +95,7 @@ const chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) => {
 			.children(...inner)
 	}
 	if (options.onPress !== undefined) {
-		return Pressable(h, { onPress: options.onPress, props: { pressedStyle: options.selected === true ? { transform: s.pressed.transform } : s.pressed } })
+		return Pressable(h, { onPress: options.onPress, props: { ...pressFeedback(options.selected === true ? { transform: s.pressed.transform } : s.pressed) } })
 			.style({ ...s.chip, ...s.pressable, ...(options.selected === true ? s.selected : {}) })
 			.prop("role", "button")
 			.prop("accessibilityLabel", options.label)

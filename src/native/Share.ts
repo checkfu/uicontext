@@ -33,7 +33,7 @@ import { Button } from "./Button.ts"
 import { Chip } from "./Chip.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { GeneralOption, RoleOption, ShareCandidate, ShareEntry, ShareEvents, ShareProps } from "../Share.core.ts"
@@ -140,7 +140,7 @@ export const Share = /* @__PURE__ */ Native.component(ShareLogic, {
 				),
 			)
 		const rolePick = (target: string, label: string, current: string, busy = false) =>
-			Pressable(h, { ...(busy ? {} : { onPress: NativeMessage.ToggledRoles({ for: target }) }), props: { disabled: busy, pressedStyle: s.pressed } })
+			Pressable(h, { ...(busy ? {} : { onPress: NativeMessage.ToggledRoles({ for: target }) }), props: { disabled: busy, ...pressFeedback(s.pressed) } })
 				.style(s.rolePick)
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${label}: ${roleLabel(props, current)}`)
@@ -188,7 +188,7 @@ export const Share = /* @__PURE__ */ Native.component(ShareLogic, {
 				(suggestions.length > 0 || offerEmail) &&
 					h.view.style(s.card).prop("role", "list").prop("accessibilityLabel", t(h, "share.suggestions")).children(
 						...suggestions.map((c, index) =>
-							Pressable(h, { onPress: ShareCoreMessage.PickedSuggestion({ index }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: ShareCoreMessage.PickedSuggestion({ index }), props: { ...pressFeedback(s.pressed) } })
 								.key(c.id)
 								.style({ ...s.suggestion, ...(index === 0 ? {} : { borderTopWidth: theme.stroke.hairline, borderColor: theme.color.line }) })
 								.prop("role", "button")
@@ -202,7 +202,7 @@ export const Share = /* @__PURE__ */ Native.component(ShareLogic, {
 								),
 						),
 						offerEmail &&
-							Pressable(h, { onPress: ShareCoreMessage.PickedSuggestion({ index: suggestions.length }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: ShareCoreMessage.PickedSuggestion({ index: suggestions.length }), props: { ...pressFeedback(s.pressed) } })
 								.key(`email:${typed}`)
 								.style(s.suggestion)
 								.prop("role", "button")
@@ -289,7 +289,7 @@ export const Share = /* @__PURE__ */ Native.component(ShareLogic, {
 					...general.options.map((o, index) => {
 						const checked = o.value === general.value
 						const locked = o.lockedReason !== undefined || !manage
-						return Pressable(h, { ...(locked ? {} : { onPress: ShareCoreMessage.PickedGeneral({ value: o.value }) }), props: { disabled: locked, pressedStyle: s.pressed } })
+						return Pressable(h, { ...(locked ? {} : { onPress: ShareCoreMessage.PickedGeneral({ value: o.value }) }), props: { disabled: locked, ...pressFeedback(s.pressed) } })
 							.key(o.value)
 							.style({ ...s.row, ...(index === 0 ? s.first : {}), ...(locked && !checked ? s.busy : {}) })
 							.prop("role", "radio")

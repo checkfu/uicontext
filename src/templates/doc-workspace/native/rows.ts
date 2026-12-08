@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { themed, themeOf } from "../../../native/Theme.ts"
+import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 
 // A row that opens a page, shared by the phone's lists: its icon, title, a line under it, and the
 // time at the end.
@@ -30,7 +30,7 @@ const styles = themed((t) => ({
 
 export const PageRow = <M>(h: Native.H<M>, options: PageRowOptions<M>) => {
 	const s = styles(themeOf(h))
-	return Pressable(h, { onPress: options.onPress, props: { pressedStyle: s.pressed } })
+	return Pressable(h, { onPress: options.onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(options.key)
 		.style(s.row)
 		.prop("role", "link")

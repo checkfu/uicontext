@@ -68,10 +68,23 @@ it("opens Compose over the mail list's day headings", async () => {
 	await until(() => screen.querySelectorAll("[data-scroll] [role=heading]").length > 1, "the list's day headings")
 	// scroll a day's heading under the button
 	const list = screen.querySelector<HTMLElement>("[data-scroll]")!
-	const heading = [...list.querySelectorAll<HTMLElement>("[role=heading]")].at(-1)!
+	// the phone settles its insets and layout as it starts, so aim again until a heading stays put
+	// under the button, taking the last one the list can scroll that far
+	const offset = (heading: HTMLElement) => {
+		const box = compose.getBoundingClientRect()
+		return heading.getBoundingClientRect().y - (box.y + box.height / 2 - 4)
+	}
+	const aim = () => {
+		const max = list.scrollHeight - list.clientHeight
+		const heading = [...list.querySelectorAll<HTMLElement>("[role=heading]")].findLast((h) => list.scrollTop + offset(h) <= max - 1)
+		if (heading === undefined) return false
+		const off = offset(heading)
+		if (Math.abs(off) < 2) return true
+		list.scrollTop += off
+		return false
+	}
+	await until(aim, "a heading under the button")
 	const box = compose.getBoundingClientRect()
-	list.scrollTop += heading.getBoundingClientRect().y - (box.y + box.height / 2 - 4)
-	await until(() => Math.abs(heading.getBoundingClientRect().y - (box.y + box.height / 2 - 4)) < 2, "the heading under the button")
 	expect(compose.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))).toBe(true)
 	await userEvent.click(compose)
 	await until(() => screen.textContent?.includes("New message") === true, "the compose sheet")

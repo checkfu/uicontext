@@ -7,7 +7,7 @@ import { inlineDatabaseLabels } from "../locale/en/inlineDatabase.ts"
 import { Button } from "./Button.ts"
 import { Icon, type IconName } from "./Icon.ts"
 import { TextField } from "./TextField.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { InlineDatabaseEvents, InlineDatabaseProps } from "../InlineDatabase.core.ts"
@@ -87,7 +87,7 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 				.children(
 					...props.views.map((v) => {
 						const on = v.id === props.view
-						return Pressable(h, { onPress: InlineDatabaseMessage.ClickedView({ view: v.id }), props: { pressedStyle: s.tabPressed } })
+						return Pressable(h, { onPress: InlineDatabaseMessage.ClickedView({ view: v.id }), props: { ...pressFeedback(s.tabPressed) } })
 							.key(v.id)
 							.style({ ...s.tab, ...(on ? s.tabOn : {}) })
 							.prop("role", "tab")
@@ -117,7 +117,7 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 						onSubmit: InlineDatabaseMessage.PressedTitleKey({ key: "Enter" }),
 					}))
 					: may(props, "edit")
-						? Pressable(h, { onPress: InlineDatabaseMessage.ClickedTitle(), props: { pressedStyle: s.titlePressed } })
+						? Pressable(h, { onPress: InlineDatabaseMessage.ClickedTitle(), props: { ...pressFeedback(s.titlePressed) } })
 							.style(s.title)
 							.prop("role", "button")
 							.prop("accessibilityLabel", props.linked === undefined ? props.title : `${props.title}, ${t(h, "inlineDatabase.linkedTo", { source: props.linked })}`)

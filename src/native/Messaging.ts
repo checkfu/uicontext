@@ -2,7 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { splitMentions } from "../Mention.ts"
 import { PathIcon } from "./Icon.ts"
-import { mix, themed, themeOf } from "./Theme.ts"
+import { mix, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 // Messaging on a phone: the pieces of a one-to-one conversation with an agent.
 //
@@ -105,7 +105,7 @@ export const ThreadEvent = <M>(h: Native.H<M>, options: ThreadEventOptions<M>) =
 		options.subject === undefined
 			? undefined
 			: options.onSelect !== undefined
-				? Pressable(h, { onPress: options.onSelect, props: { pressedStyle: s.pressed, hitSlop: 8 } })
+				? Pressable(h, { onPress: options.onSelect, props: { ...pressFeedback(s.pressed), hitSlop: 8 } })
 						.style(s.subject)
 						.prop("role", "link")
 						.prop("accessibilityLabel", options.subject)

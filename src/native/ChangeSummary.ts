@@ -7,7 +7,7 @@ import { changeSummaryLabels } from "../locale/en/changeSummary.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { ChangeSummaryEvents, ChangeSummaryProps } from "../ChangeSummary.core.ts"
 
@@ -79,11 +79,11 @@ export const ChangeSummary = Native.component(ChangeSummaryLogic).make({
 					stat(file),
 				]
 				return can(props, "open")
-					? Pressable(h, { onPress: ChangeSummaryMessage.ClickedFile({ path: file.path }), props: { pressedStyle: s.pressed } }).key(file.path).style(s.file)
+					? Pressable(h, { onPress: ChangeSummaryMessage.ClickedFile({ path: file.path }), props: { ...pressFeedback(s.pressed) } }).key(file.path).style(s.file)
 						.prop("role", "button").prop("accessibilityLabel", words).children(...body)
 					: h.view.key(file.path).style(s.file).prop("accessible", true).prop("accessibilityLabel", words).children(...body)
 			}),
-			rest.length > 0 && Pressable(h, { onPress: ChangeSummaryMessage.ClickedMore(), props: { pressedStyle: s.pressed } }).key("more").style(s.file)
+			rest.length > 0 && Pressable(h, { onPress: ChangeSummaryMessage.ClickedMore(), props: { ...pressFeedback(s.pressed) } }).key("more").style(s.file)
 				.prop("role", "button").prop("accessibilityState", a11yState({ expanded: model.expanded }))
 				.prop("accessibilityLabel", model.expanded ? t(h, "changeSummary.showFewer") : t(h, "changeSummary.formatnumberMore", { formatNumber: formatNumber(rest.length, locale) }))
 				.children(

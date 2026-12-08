@@ -6,7 +6,7 @@ import { channelBrowserLabels } from "../locale/en/channelBrowser.ts"
 import { Button } from "./Button.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { TextField } from "./TextField.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(channelBrowserLabels)
 
@@ -69,7 +69,7 @@ export const ChannelBrowser = Native.component(ChannelBrowserLogic).make({
 				: h.view.prop("accessibilityLabel", t(h, "channelBrowser.channels")).children(
 					...channels.map((c) =>
 						h.view.key(c.id).style({ ...s.row, ...(c.pending === true ? s.pending : {}) }).children(
-							Pressable(h, { onPress: ChannelBrowserMessage.ClickedOpen({ channel: c.id }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: ChannelBrowserMessage.ClickedOpen({ channel: c.id }), props: { ...pressFeedback(s.pressed) } })
 								.style(s.pressable)
 								.prop("role", "link")
 								.prop("accessibilityLabel", [`${c.private === true ? t(h, "channelBrowser.private") : "#"}${c.private === true ? " " : ""}${c.name}`, c.joined ? t(h, "channelBrowser.joined") : undefined, countLabel(h, c.members, "member")].filter((x) => x !== undefined).join(", "))

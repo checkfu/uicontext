@@ -6,7 +6,7 @@ import { countLabel, labels } from "../locale/labels.ts"
 import { diffReviewLabels } from "../locale/en/diffReview.ts"
 import { Button } from "./Button.ts"
 import { TextField } from "./TextField.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 export { DiffReviewEvents, DiffReviewProps } from "../DiffReview.core.ts"
 
@@ -148,7 +148,7 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 						: commenting ? DiffReviewMessage.RequestedCommentFiles({ path: file.path, ...ref }) : undefined
 					rows.push(press === undefined
 						? h.view.key(`${hunk.key}-${key}-${line.op}`).style({ ...s.line, ...tint }).prop("accessible", true).prop("accessibilityLabel", words).children(...body)
-						: Pressable(h, { onPress: press, props: { pressedStyle: s.pressed } }).key(`${hunk.key}-${key}-${line.op}`).style({ ...s.line, ...tint })
+						: Pressable(h, { onPress: press, props: { ...pressFeedback(s.pressed) } }).key(`${hunk.key}-${key}-${line.op}`).style({ ...s.line, ...tint })
 							.prop("role", "button").prop("accessibilityLabel", words).prop("accessibilityHint", marks !== undefined ? "Opens the comments" : "Comments on this line").children(...body))
 					if (isOpen) rows.push(thread)
 				}

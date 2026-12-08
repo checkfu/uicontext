@@ -7,7 +7,7 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import type { Item, Property } from "../../../../domain/Record.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Detail } from "../../../../native/Detail.ts"
-import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { type Theme, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { companyFields, companyItem, type Deal, dealFields, dealItem, isOpen, personFields, personItem, Stage, stageLabel, stages, type Touch, teammateName } from "../../domain/Crm.ts"
@@ -95,7 +95,7 @@ const touchLine = <M>(h: Native.H<M>, s: ReturnType<typeof styles>, touch: Touch
 	)
 
 const relatedRow = <M>(h: Native.H<M>, s: ReturnType<typeof styles>, key: string, title: string, meta: string, onPress: M) =>
-	Pressable(h, { onPress, props: { pressedStyle: s.relatedPressed } })
+	Pressable(h, { onPress, props: { ...pressFeedback(s.relatedPressed) } })
 		.key(key)
 		.style(s.related)
 		.prop("role", "link")

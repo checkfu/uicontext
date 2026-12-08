@@ -10,7 +10,7 @@ import { shellAt } from "./AppShell.ts"
 import { Icon, PathIcon } from "./Icon.ts"
 import { type LayoutValue, navigationBeside, WithLayout } from "./Layout.ts"
 import { TabBar } from "./TabBar.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
@@ -200,7 +200,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 			item.count !== undefined && h.text.style(s.count).prop("importantForAccessibility", "no").children(formatNumber(item.count)),
 		]
 		if (options.navigate !== undefined) {
-			return Pressable(h, { onPress: options.navigate(item.href), props: { pressedStyle: s.linkPressed } })
+			return Pressable(h, { onPress: options.navigate(item.href), props: { ...pressFeedback(s.linkPressed) } })
 				.key(item.id)
 				.style(style)
 				.prop("role", "link")
@@ -208,7 +208,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 				.prop("accessibilityState", a11yState({ selected: here }))
 				.children(...body)
 		}
-		return Link(h, { href: item.href, ...(close === undefined ? {} : { onPress: close }), props: { pressedStyle: s.linkPressed } })
+		return Link(h, { href: item.href, ...(close === undefined ? {} : { onPress: close }), props: { ...pressFeedback(s.linkPressed) } })
 			.key(item.id)
 			.style(style)
 			.prop("role", "link")
@@ -235,7 +235,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 	const back = options.back
 	const lead =
 		back !== undefined
-			? Pressable(h, { onPress: back.onPress, props: { pressedStyle: s.barPressed, hitSlop: 4 } })
+			? Pressable(h, { onPress: back.onPress, props: { ...pressFeedback(s.barPressed), hitSlop: 4 } })
 					.key("back")
 					.style(s.barButton)
 					.prop("role", "button")
@@ -245,7 +245,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 						back.label !== undefined && h.text.style(s.backLabel).prop("numberOfLines", 1).prop("importantForAccessibility", "no").children(back.label),
 					)
 			: nav !== undefined && !beside
-				? Pressable(h, { onPress: nav.onOpenChange(true), props: { pressedStyle: s.barPressed, hitSlop: 4 } })
+				? Pressable(h, { onPress: nav.onOpenChange(true), props: { ...pressFeedback(s.barPressed), hitSlop: 4 } })
 						.key("menu")
 						.style(s.barButton)
 						.prop("role", "button")

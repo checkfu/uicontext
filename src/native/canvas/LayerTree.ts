@@ -6,7 +6,7 @@ import { labels } from "../../locale/labels.ts"
 import { layerTreeLabels } from "../../locale/en/layerTree.ts"
 import { a11yState } from "../AccessibilityState.ts"
 import { PathIcon } from "../Icon.ts"
-import { themed, themeOf } from "../Theme.ts"
+import { themed, themeOf, pressFeedback } from "../Theme.ts"
 
 const { t } = labels(layerTreeLabels)
 
@@ -69,7 +69,7 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 			.on("input", ({ value }) => LayerTreeMessage.TypedQuery({ query: value }))
 		if (rows.length === 0) return h.view.children(search, h.text.style(s.empty).prop("role", "status").children(t(h, "layerTree.noMatch")))
 		const button = (key: string, id: string, label: string, d: string, onPress: typeof LayerTreeMessage.Type, pressed?: boolean) =>
-			Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
+			Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
 				.key(key)
 				.style(s.button)
 				.prop("role", "button")
@@ -98,7 +98,7 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 					.on("submit", LayerTreeMessage.FinishedRename())
 					.on("blur", LayerTreeMessage.FinishedRename())
 				: h.text.style({ ...s.name, ...(row.depth === 0 && shape.kind === "frame" ? s.frameName : {}), ...(faded ? s.faded : {}) }).prop("numberOfLines", 1).children(shape.name)
-			return Pressable(h, { onPress: LayerTreeMessage.ClickedRow({ id: shape.id, shift: false, mod: false }), onLongPress: LayerTreeMessage.LongPressedRow({ id: shape.id }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, { onPress: LayerTreeMessage.ClickedRow({ id: shape.id, shift: false, mod: false }), onLongPress: LayerTreeMessage.LongPressedRow({ id: shape.id }), props: { ...pressFeedback(s.pressed) } })
 				.key(shape.id)
 				.style({ ...s.row, paddingStart: theme.space.xs + row.depth * theme.space.lg, ...(on ? s.selected : inside ? { backgroundColor: theme.color.hover } : {}) })
 				.prop("role", "button")
@@ -107,7 +107,7 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 				.prop("testID", `layer-${shape.id}`)
 				.children(
 					row.hasChildren
-						? Pressable(h, { onPress: LayerTreeMessage.ClickedToggle({ id: shape.id }), props: { pressedStyle: s.pressed } })
+						? Pressable(h, { onPress: LayerTreeMessage.ClickedToggle({ id: shape.id }), props: { ...pressFeedback(s.pressed) } })
 							.key("toggle")
 							.style({ ...s.button, transform: [{ rotate: row.open ? "90deg" : "0deg" }] })
 							.prop("role", "button")

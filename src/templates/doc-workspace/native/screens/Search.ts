@@ -7,7 +7,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { noFilters, type SearchHit } from "../../domain/Brain.ts"
 import { SearchPages } from "../../queries/SearchPages.ts"
@@ -64,7 +64,7 @@ export const Search = Native.component({
 		const query = model.query.trim()
 		const hits = h.queries.hits
 		const hit = (r: SearchHit) =>
-			Pressable(h, { onPress: SearchMessage.PressedHit({ page: r.page, block: r.block }), props: { pressedStyle: s.pressed } })
+			Pressable(h, { onPress: SearchMessage.PressedHit({ page: r.page, block: r.block }), props: { ...pressFeedback(s.pressed) } })
 				.key(`${r.page}-${r.block ?? ""}`)
 				.style(s.hit)
 				.prop("role", "link")
@@ -85,7 +85,7 @@ export const Search = Native.component({
 			onOpenChange: (open) => (open ? undefined : SearchMessage.RequestedClose()),
 			children: [
 				TextField(h, { label: "Search pages", value: model.query, placeholder: "Title or words in a page", onChange: (text) => SearchMessage.ChangedQuery({ text }), returnKey: "search", autoCapitalize: "none", testID: "search-field" }),
-				query !== "" && Pressable(h, { onPress: SearchMessage.PressedAsk(), props: { pressedStyle: s.pressed } })
+				query !== "" && Pressable(h, { onPress: SearchMessage.PressedAsk(), props: { ...pressFeedback(s.pressed) } })
 					.style(s.ask)
 					.prop("role", "button")
 					.prop("accessibilityLabel", `Ask AI: ${query}`)

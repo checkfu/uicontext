@@ -10,7 +10,7 @@ import { actionRequest, findItem, type NavItem, NavLogic, NavMessage, type NavSe
 import { GlyphView } from "./Glyph.ts"
 import { Icon, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(navLabels)
@@ -97,7 +97,7 @@ export const Nav = Native.component(NavLogic, { message: PhoneMessage, model: Ph
 			]
 			const press = {
 				...(hasActions ? { onLongPress: PhoneMessage.LongPressedItem({ id: item.id }) } : {}),
-				props: { pressedStyle: s.pressed },
+				props: { ...pressFeedback(s.pressed) },
 			}
 			const style = { ...s.body, ...(item.muted === true ? s.muted : {}) }
 			const state = { selected: here, ...(expandable ? { expanded } : {}) }
@@ -124,7 +124,7 @@ export const Nav = Native.component(NavLogic, { message: PhoneMessage, model: Ph
 				.style({ ...s.row, ...(here ? s.current : {}), paddingStart: (level - 1) * theme.space.lg })
 				.children(
 					expandable
-						? Pressable(h, { onPress: NavMessage.ToggledItem({ id: item.id }), props: { pressedStyle: s.pressed, hitSlop: 4 } })
+						? Pressable(h, { onPress: NavMessage.ToggledItem({ id: item.id }), props: { ...pressFeedback(s.pressed), hitSlop: 4 } })
 								.style(s.chevron)
 								.prop("role", "button")
 								.prop("accessibilityLabel", item.label)
@@ -144,7 +144,7 @@ export const Nav = Native.component(NavLogic, { message: PhoneMessage, model: Ph
 				.children(
 					sec.title !== undefined &&
 						h.view.style(s.head).children(
-							Pressable(h, { onPress: NavMessage.ClickedSection({ section: sec.id }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: NavMessage.ClickedSection({ section: sec.id }), props: { ...pressFeedback(s.pressed) } })
 								.style(s.title)
 								.prop("role", "button")
 								.prop("accessibilityLabel", sec.title)
@@ -154,7 +154,7 @@ export const Nav = Native.component(NavLogic, { message: PhoneMessage, model: Ph
 									PathIcon(h, folded ? RIGHT : DOWN, { size: 12, color: theme.color.faint }),
 								),
 							sec.add !== undefined &&
-								Pressable(h, { onPress: NavMessage.ClickedSectionAdd({ section: sec.id }), props: { pressedStyle: s.pressed, hitSlop: 4 } })
+								Pressable(h, { onPress: NavMessage.ClickedSectionAdd({ section: sec.id }), props: { ...pressFeedback(s.pressed), hitSlop: 4 } })
 									.style(s.add)
 									.prop("role", "button")
 									.prop("accessibilityLabel", sec.add)
@@ -178,7 +178,7 @@ export const Nav = Native.component(NavLogic, { message: PhoneMessage, model: Ph
 					title: acting?.label ?? "",
 					onOpenChange: (opened) => (opened ? undefined : PhoneMessage.ClosedActions()),
 					children: (acting?.actions ?? []).map((action) =>
-						Pressable(h, action.disabled === undefined ? { onPress: NavMessage.PickedAction({ id: (acting as NavItem).id, action: action.id }), props: { pressedStyle: s.pressed } } : {})
+						Pressable(h, action.disabled === undefined ? { onPress: NavMessage.PickedAction({ id: (acting as NavItem).id, action: action.id }), props: { ...pressFeedback(s.pressed) } } : {})
 							.key(action.id)
 							.style({ ...s.action, ...(action.disabled === undefined ? {} : s.disabled) })
 							.prop("role", "menuitem")

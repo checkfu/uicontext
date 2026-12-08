@@ -6,7 +6,7 @@ import { countLabel, labels } from "../locale/labels.ts"
 import { avatarLabels } from "../locale/en/avatar.ts"
 import { Avatar, avatarBox } from "./Avatar.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(avatarLabels)
@@ -52,7 +52,7 @@ export const AvatarGroup = Native.component(AvatarGroupLogic).make({
 			folded &&
 				(noList
 					? h.view.style({ ...s.more, ...tile, ...overlap }).prop("role", "img").prop("accessibilityLabel", t(h, "avatar.formatnumberMore", { formatNumber: formatNumber(hidden) })).children(more)
-					: Pressable(h, { onPress: AvatarGroupMessage.ToggledMore({ open: true }), props: { pressedStyle: s.pressed, hitSlop: 8 } })
+					: Pressable(h, { onPress: AvatarGroupMessage.ToggledMore({ open: true }), props: { ...pressFeedback(s.pressed), hitSlop: 8 } })
 							.style({ ...s.more, ...tile, ...overlap })
 							.prop("role", "button")
 							.prop("accessibilityLabel", t(h, "avatar.moretextShowAllFormatcount", { moreText: moreText(hidden), formatCount: counted }))

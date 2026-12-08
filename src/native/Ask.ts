@@ -9,7 +9,7 @@ import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { TextField } from "./TextField.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
 const { t } = labels(askLabels)
 
@@ -70,7 +70,7 @@ export const Ask = Native.component(AskLogic).make({
 
 		const optionRow = (o: NonNullable<AskProps["options"]>[number], several: boolean) => {
 			const on = several && model.picked.includes(o.value)
-			return Pressable(h, busy ? {} : { onPress: several ? AskMessage.ToggledOption({ value: o.value, on: !on }) : AskMessage.PickedOption({ value: o.value }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, busy ? {} : { onPress: several ? AskMessage.ToggledOption({ value: o.value, on: !on }) : AskMessage.PickedOption({ value: o.value }), props: { ...pressFeedback(s.pressed) } })
 				.key(o.value)
 				.style({ ...s.option, ...(on ? s.optionOn : {}), ...(busy ? s.busy : {}) })
 				.prop("role", several ? "checkbox" : "button")

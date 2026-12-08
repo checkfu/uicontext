@@ -8,7 +8,7 @@ import { countLabel, labels } from "../locale/labels.ts"
 import { callLabels } from "../locale/en/call.ts"
 import { Avatar } from "./Avatar.ts"
 import { PathIcon } from "./Icon.ts"
-import { mix, themed, themeOf, themeSource } from "./Theme.ts"
+import { mix, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(callLabels)
@@ -102,7 +102,7 @@ export const Call = Native.component({
 		const meta = [`${countLabel(h, people.length, "person")} · ${callLength(props.startedAt, props.now)}`, said].filter((x) => x !== "").join(" · ")
 		const noun = nounOf({ noun: props.noun })
 		const control = (key: string, label: string, icon: string, message: typeof CallMessage.Type, look?: object, ink?: string, pressed?: boolean) =>
-			Pressable(h, { onPress: message, props: { pressedStyle: s.pressed } }).key(key)
+			Pressable(h, { onPress: message, props: { ...pressFeedback(s.pressed) } }).key(key)
 				.style(look === undefined ? s.control : { ...s.control, ...look }).prop("role", "button").prop("accessibilityLabel", label).prop("testID", `call-${key}`)
 				.prop("accessibilityState", pressed === undefined ? undefined : a11yState({ selected: pressed }))
 				.children(PathIcon(h, icon, { size: 20, color: ink ?? theme.color.fg }))
@@ -114,7 +114,7 @@ export const Call = Native.component({
 		// the bar is narrow: Invite and Chat sit in its head, and in the row with the rest on the stage
 		const extras = [
 			props.invite === true && control("invite", t(h, "call.invitePeople"), icons.invite, CallMessage.PressedInvite()),
-			props.chat !== undefined && Pressable(h, { onPress: CallMessage.PressedChat(), props: { pressedStyle: s.pressed } }).key("chat").style(s.control).prop("role", "button")
+			props.chat !== undefined && Pressable(h, { onPress: CallMessage.PressedChat(), props: { ...pressFeedback(s.pressed) } }).key("chat").style(s.control).prop("role", "button")
 				.prop("accessibilityLabel", `${t(h, "call.chat")}, ${countLabel(h, props.chat, "message")}`).prop("testID", "call-chat")
 				.children(PathIcon(h, icons.chat, { size: 20 }), props.chat > 0 && h.view.style(s.count).children(h.text.style(s.countText).children(String(props.chat)))),
 		]

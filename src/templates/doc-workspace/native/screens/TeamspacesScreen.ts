@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { browsable, me, membersLine } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -73,7 +73,7 @@ export const TeamspacesScreen = Native.component({
 				const icon = h.text.style(s.icon).prop("importantForAccessibility", "no").children(t.icon)
 				// a teamspace of theirs opens its pages; the rest join or ask from the row's button
 				return standing === "member"
-					? Pressable(h, { onPress: TeamspacesMessage.PressedOpen({ page: t.page }), props: { pressedStyle: s.pressed } }).key(t.id).style(s.row)
+					? Pressable(h, { onPress: TeamspacesMessage.PressedOpen({ page: t.page }), props: { ...pressFeedback(s.pressed) } }).key(t.id).style(s.row)
 						.prop("role", "link").prop("accessibilityLabel", `${t.name}. ${t.description}`).prop("testID", `teamspace-${t.id}`)
 						.children(icon, text)
 					: h.view.key(t.id).style(s.row).prop("testID", `teamspace-${t.id}`).children(

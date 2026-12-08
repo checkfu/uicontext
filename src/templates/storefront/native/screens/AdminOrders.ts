@@ -10,7 +10,7 @@ import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { fulfillmentStatus, inTab, matchesOrder, orderTabs, paymentStatus } from "../../domain/Orders.ts"
 import { count, moneyExact } from "../../domain/Shop.ts"
 import type { Order } from "../../domain/Store.ts"
@@ -79,7 +79,7 @@ export const AdminOrdersScreen = Native.component({
 			const f = fulfillmentStatus(order.fulfillment)
 			const p = paymentStatus(order.payment)
 			const items = count(order.lines.reduce((n, l) => n + l.quantity, 0), "item", "items")
-			return Pressable(h, { onPress: AdminOrdersMessage.PressedOrder({ id: order.id }), props: { pressedStyle: s.rowPressed } })
+			return Pressable(h, { onPress: AdminOrdersMessage.PressedOrder({ id: order.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(order.id)
 				.style(s.row)
 				.prop("role", "button")

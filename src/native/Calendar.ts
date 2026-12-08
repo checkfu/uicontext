@@ -25,7 +25,7 @@ import { makeRequestNonce } from "../RequestNonce.ts"
 import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
-import { alpha, themed, themeOf } from "./Theme.ts"
+import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { CalendarEvents, CalendarProps } from "../Calendar.core.ts"
@@ -213,7 +213,7 @@ export const Calendar = Native.component({
 		}
 
 		const arrow = (icon: "back" | "forward", label: string, to: string) =>
-			Pressable(h, { onPress: CalendarMessage.PickedMonth({ month: to }), props: { pressedStyle: s.pressed, hitSlop: 4 } })
+			Pressable(h, { onPress: CalendarMessage.PickedMonth({ month: to }), props: { ...pressFeedback(s.pressed), hitSlop: 4 } })
 				.style(s.arrow)
 				.prop("role", "button")
 				.prop("accessibilityLabel", label)
@@ -227,7 +227,7 @@ export const Calendar = Native.component({
 			const isToday = day === today
 			const on = day === selected && moving === undefined
 			const count = records.length === 0 ? "" : `, ${records.length}`
-			return Pressable(h, { onPress: CalendarMessage.PickedDay({ day }), props: { pressedStyle: s.pressed } })
+			return Pressable(h, { onPress: CalendarMessage.PickedDay({ day }), props: { ...pressFeedback(s.pressed) } })
 				.key(day)
 				.style({ ...s.day, ...(on ? s.daySelected : {}), ...(moving !== undefined && !outside ? s.dayTarget : {}) })
 				.prop("role", "button")
@@ -257,7 +257,7 @@ export const Calendar = Native.component({
 			return Pressable(h, {
 				onPress: CalendarMessage.PressedRecord({ item: item.id }),
 				...(locked === undefined ? { onLongPress: CalendarMessage.StartedMove({ item: item.id }) } : {}),
-				props: { pressedStyle: s.recordPressed, delayLongPress: 300 },
+				props: { ...pressFeedback(s.recordPressed), delayLongPress: 300 },
 			})
 				.key(item.id)
 				.style({

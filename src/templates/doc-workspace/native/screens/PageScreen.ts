@@ -18,7 +18,7 @@ import { PublicLink } from "../../../../native/PublicLink.ts"
 import { Share } from "../../../../native/Share.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
@@ -263,7 +263,7 @@ export const PageScreen = Native.component({
 		const state = verificationState(page.verification, now)
 
 		const pageRow = (key: string, target: string, icon: string | undefined, title: string, excerpt?: string) =>
-			Pressable(h, { onPress: PageMessage.PressedOpen({ page: target }), props: { pressedStyle: s.linkPressed } })
+			Pressable(h, { onPress: PageMessage.PressedOpen({ page: target }), props: { ...pressFeedback(s.linkPressed) } })
 				.key(key)
 				.style(s.link)
 				.prop("role", "link")
@@ -285,7 +285,7 @@ export const PageScreen = Native.component({
 		// editing, the page is the block editor under its title: it scrolls, and its toolbar rides the keyboard
 		const editor = h.view.style(s.screen).children(
 			h.view.style(s.editHead).children(
-				Pressable(h, { onPress: PageMessage.PressedTitle(), props: { pressedStyle: s.linkPressed } })
+				Pressable(h, { onPress: PageMessage.PressedTitle(), props: { ...pressFeedback(s.linkPressed) } })
 					.style(s.editTitle)
 					.prop("role", "button")
 					.prop("accessibilityLabel", `Edit title: ${page.title || "Untitled"}`)
