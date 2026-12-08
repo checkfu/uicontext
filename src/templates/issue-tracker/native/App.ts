@@ -1,8 +1,9 @@
 import * as Native from "@effect/ui-native/Native"
-import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
-import { Layer, Option, Schema } from "effect"
+import { Command, Component, Router, RouterStack, Subscription, UiSchema } from "effect/ui"
+import { Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Value } from "../../../domain/Record.ts"
+import { RefetchChanged, trackerEvents } from "../queries/TrackerEvents.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
@@ -47,6 +48,8 @@ import { TriageScreen } from "./screens/Triage.ts"
 const TrackerMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(IssueTrackerRoute) },
 	Ticked: { now: Schema.String },
+	/** someone else changed something: refetch it */
+	HeardChange: {},
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
@@ -180,6 +183,7 @@ const TrackerShell = Native.component({
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(IssueTrackerRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
+		HeardChange: ($) => $.run(RefetchChanged.make()),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		// a place from the drawer or the tab bar takes the place of the one showing; over an issue, a
@@ -203,6 +207,8 @@ const TrackerShell = Native.component({
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(IssueTrackerRoute, model.stack, (navigation) => TrackerMessage.Navigated({ navigation })),
 		clock((now) => TrackerMessage.Ticked({ now })),
+		// a teammate's reply or change shows without a reload
+		Subscription.make("issue-tracker-events", trackerEvents.pipe(Stream.map(() => TrackerMessage.HeardChange()))),
 	],
 	view: (h, model) => {
 		const panes = stackPanes(h, {
