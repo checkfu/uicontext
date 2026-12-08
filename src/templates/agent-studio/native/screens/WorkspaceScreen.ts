@@ -21,7 +21,7 @@ import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { changedFiles, chatRunning, harnesses, harnessOf, fileStats, modelName, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
+import { changedFiles, chatRunning, harnesses, harnessOf, fileStats, modelName, planWaiting, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
 import { Pane, sharedHref, StudioRoute, workspaceRoute } from "../../routes.ts"
@@ -209,7 +209,7 @@ export const WorkspaceScreen = Native.component({
 				key: `composer-${w.id}`,
 				props: {
 					label: "Message the agent",
-					placeholder: locked !== undefined ? "Read only" : chatRunning(w) ? "Queue a follow-up" : "Ask for a change",
+					placeholder: locked !== undefined ? "Read only" : w.gate !== null || planWaiting(w) ? "Answer the agent above first" : chatRunning(w) ? "Queue a follow-up" : "Ask for a change",
 					running: chatRunning(w) && mayChange,
 					disabledReason: locked ?? null,
 					modes: [{ id: "code", label: "Code" }, { id: "plan", label: "Plan" }, { id: "ask", label: "Ask" }],
@@ -305,8 +305,9 @@ export const WorkspaceScreen = Native.component({
 		return h.view.style(s.screen).prop("testID", `workspace-${w.id}`).children(
 			h.view.style(s.head).children(
 				h.view.style(s.meta).children(
-					StatusBadge(h, { tone: statusTone(status), label: statusWords[status] }),
-					h.text.style(s.branch).prop("numberOfLines", 1).children(harnesses.length > 1 ? `${w.branch} · ${harnessOf(w)?.name ?? ""}` : w.branch),
+					// the badge keeps to the top of a column; here it centers on the row
+					h.view.children(StatusBadge(h, { tone: statusTone(status), label: statusWords[status] })),
+					h.text.style(s.branch).prop("numberOfLines", 1).children([w.owner, w.branch, harnesses.length > 1 ? harnessOf(w)?.name : undefined].filter((x) => x !== undefined && x !== "").join(" · ")),
 					canShare && Button(h, { label: w.share != null ? "Shared" : "Share", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledShare(), testID: "share" }),
 					mayChange && Button(h, { label: w.archived ? "Restore" : "Archive", size: "sm", emphasis: "ghost", onPress: act({ _tag: "Archive", archived: !w.archived }) }),
 				),
@@ -340,7 +341,8 @@ export const WorkspaceScreen = Native.component({
 					fullWidth: true,
 					options: [
 						{ value: "chat", label: "Chat" },
-						{ value: "changes", label: changed.length > 0 ? `Changes ${changed.length}` : "Changes" },
+						// a count doesn't fit four segments on a phone; the tab lists the files
+						{ value: "changes", label: "Changes" },
 						{ value: "checks", label: "Checks" },
 						{ value: "terminal", label: "Terminal" },
 					],

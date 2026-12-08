@@ -280,7 +280,7 @@ export const NewWorkspaceNoDeps = Html.component({
 						options: (repo?.branches ?? []).map((b) => ({ value: b, label: b })), picked: (base) => NewWorkspaceMessage.PickedBase({ base }) })),
 			),
 			h.textarea.attrs({
-				"aria-label": "What should the agent work on?", placeholder: "What should the agent work on?", rows: "4",
+				"aria-label": "What should the agent work on?", placeholder: "A bug to fix, a feature to build, a question…", rows: "4",
 				"aria-invalid": model.error === null ? undefined : "true", "aria-describedby": model.error === null ? undefined : errorId,
 				autofocus: h.props.autoFocus === true ? "" : undefined, ...sx(styles.task),
 			})

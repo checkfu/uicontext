@@ -345,6 +345,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	metaBranch: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: family.mono },
+	metaOwner: { flexShrink: 0 },
 	hideSmall: { display: { default: "inline", "@container (max-width: 560px)": "none" } },
 	status: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	actions: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
@@ -1012,6 +1013,8 @@ export const WorkspacePageNoDeps = Html.component({
 						h.span.attrs(sx(styles.hideSmall)).children(w.repo),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.hideSmall) }).children("·"),
 						h.span.attrs({ title: w.branch, ...sx(styles.metaBranch) }).children(w.branch),
+						// a teammate's workspace says whose it is
+						w.owner !== undefined && [h.span.attrs({ "aria-hidden": "true" }).children("·"), h.span.attrs(sx(styles.metaOwner)).children(w.owner)],
 					),
 				),
 				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status) }).children(statusWords[status] !== "" ? [WorkspaceGlyph(h, status), h.span.attrs(sx(styles.hideSmall)).children(statusWords[status])] : null),

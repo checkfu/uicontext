@@ -64,7 +64,9 @@ const BotScreenModel = Schema.Struct({
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
-	tools: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	// one row that scrolls sideways, so the conversation keeps the height on a phone
+	toolsBar: { flexGrow: 0, flexShrink: 0, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	tools: { flexDirection: "row", gap: t.space.xs, paddingHorizontal: t.space.lg, paddingVertical: t.space.xs },
 	list: { flex: 1 },
 	content: { padding: t.space.xl, gap: t.space.lg },
 	mine: { alignSelf: "flex-end", maxWidth: "85%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
@@ -226,7 +228,7 @@ export const BotScreen = Native.component({
 			}),
 		)
 		return h.view.style(s.screen).prop("testID", `bot-${h.props.bot}`).children(
-			h.view.style(s.tools).children(
+			h.scroll.horizontal(true).style(s.toolsBar).contentContainerStyle(s.tools).prop("showsHorizontalScrollIndicator", false).prop("role", "toolbar").prop("accessibilityLabel", `About ${name}`).children(
 				Button(h, { label: "Memory", size: "sm", emphasis: "ghost", icon: Icon(h, "brain", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Memory({ params: { bot: h.props.bot } }) }) }),
 				Button(h, { label: "Skills", size: "sm", emphasis: "ghost", icon: Icon(h, "spark", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Skills({ params: { bot: h.props.bot } }) }) }),
 				Button(h, { label: "Team", size: "sm", emphasis: "ghost", icon: Icon(h, "people", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Team({ params: { bot: h.props.bot } }) }) }),
