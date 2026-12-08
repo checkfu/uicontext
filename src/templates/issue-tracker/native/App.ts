@@ -59,6 +59,7 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	Opened: { href: Schema.String },
 	PressedNewIssue: {},
 	PressedSearch: {},
+	PressedSignOut: {},
 	ClosedNewIssue: {},
 	CreatedIssue: { id: Schema.String },
 	/** the toast's Open, on a new issue */
@@ -204,6 +205,8 @@ const TrackerShell = Native.component({
 			return $.evolve({ creating: { values, n: $.model.opened }, opened: (n) => n + 1, drawer: false })
 		},
 		// search pushes, so Back returns to the screen it was opened from
+		// signing out leaves the workspace for the sign-in screen
+		PressedSignOut: ($) => $.evolve({ drawer: false }).run(Router.replace(IssueTrackerRoute, IssueTrackerRoute.SignIn({ search: { out: "1" } })).pipe(Command.asNoop)),
 		PressedSearch: ($) => (topOf($.model.stack)._tag === "Search" ? $.model : $.evolve({ drawer: false }).run(push(searchRoute("")))),
 		ClosedNewIssue: ($) => $.evolve({ creating: null }),
 		CreatedIssue: ($) => $.evolve({ creating: null }),
@@ -263,7 +266,7 @@ const TrackerShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(topOf(model.stack)),
 					title: titleOf(top, workspace),
-					account: { name: me.name, meta: me.meta },
+					account: { id: me.id, name: me.name, meta: me.meta, items: [{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()) }], picked: (id) => (id === "settings" ? TrackerMessage.Opened({ href: link(IssueTrackerRoute.Settings()) }) : undefined), signOut: TrackerMessage.PressedSignOut() },
 					navigate: (href) => TrackerMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },
 					...(panes.list.length > 1 ? { back: { onPress: TrackerMessage.PressedBack() } } : {}),

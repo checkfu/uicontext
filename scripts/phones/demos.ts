@@ -70,6 +70,7 @@ import { Teams } from "../../src/native/Teams.ts"
 import { EmailSignIn, emailSignInLayer, sampleAuth } from "../../src/native/EmailSignIn.ts"
 import { Members } from "../../src/native/Members.ts"
 import { Appearance } from "../../src/native/Appearance.ts"
+import { AccountMenu } from "../../src/native/AccountMenu.ts"
 import { ViewingNow } from "../../src/native/ViewingNow.ts"
 import { defaultPersonal, type WorkspaceAppearance } from "../../src/domain/Appearance.ts"
 import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../src/native/Messaging.ts"
@@ -1101,6 +1102,14 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) => ViewingNow(h, { viewers: [{ id: "ana", name: "Ana Lima" }, { id: "bo", name: "Bo Chen", doing: "replying" }] }),
 		(h) => ViewingNow(h, { viewers: ["Ana Lima", "Bo Chen", "Cy Park", "Di Okafor", "Eli Ross", "Scout"].map((name, i) => ({ id: `v${i}`, name, ...(name === "Scout" ? { kind: "agent" as const, doing: "editing" as const } : {}) })) }),
 	),
+	"account-menu": padded((h) => AccountMenu(h, {
+		props: {
+			person: { id: "ada", name: "Ada Park", kind: "person", email: "ada@northstar.dev" },
+			workspace: { id: "northstar", name: "Northstar" },
+			workspaces: [{ id: "northstar", name: "Northstar", detail: "Team plan · 14 members" }, { id: "labs", name: "Northstar Labs" }],
+			items: [{ id: "settings", label: "Settings" }, { id: "help", label: "Help" }],
+		},
+	})),
 	appearance: padded((h, s) => Appearance(h, {
 		props: { workspace: s.get("workspace", lookSample), personal: s.get("personal", defaultPersonal), themes: ["default", "paper", "slate", "midnight"] },
 		onEmit: { RequestedWorkspace: ({ appearance }) => s.to("workspace", appearance), RequestedPersonal: ({ personal }) => s.to("personal", personal) },

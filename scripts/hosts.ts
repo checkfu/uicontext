@@ -83,6 +83,16 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "TeamsProps",
 		skips: { native: { agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
+	"account-menu": {
+		title: "Account Menu",
+		core: "src/AccountMenu.core.ts",
+		views: { native: ["src/native/AccountMenu.ts"] },
+		props: "AccountMenuProps",
+		skips: { native: {
+			side: "the menu opens as a sheet from the bottom",
+			agentId: "agents reach the browser's menu; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
+		} },
+	},
 	members: {
 		title: "Members",
 		core: "src/Members.core.ts",

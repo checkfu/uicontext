@@ -77,6 +77,32 @@ describe("AppFrame with sidebar: false", () => {
 		))
 })
 
+describe("AppFrame's account row", () => {
+	const WithMenu = Html.component({ name: "WithMenu", model: Schema.Struct({}), message: Message }).make({
+		init: () => ({}),
+		update: { Heard: ($) => $.model },
+		view: (h) => AppFrame(h, {
+			app: { name: "Northwind", mark: "N", href: "/" },
+			agentId: "frame",
+			sections: [{ items: [{ id: "inbox", label: "Inbox", href: "/inbox" }] }],
+			current: "inbox",
+			account: { name: "Ada Park", meta: "Owner", items: [{ id: "settings", label: "Settings", href: "/settings" }], signOut: Message.Heard({ event: "sign-out" }) },
+			main: h.p.children("the page"),
+		}),
+	})
+
+	it("is a button that opens the account menu when it has items or Sign out", async () => {
+		const html = await ssr(WithMenu, {})
+		expect(html).toMatch(/<button[^>]*aria-label="Ada Park, account menu"/u)
+		expect(html).toContain("Owner")
+	})
+
+	it("stays a plain row without them", async () => {
+		const html = await ssr(Frame, { bare: false, pinned: false })
+		expect(html).not.toContain("account menu")
+	})
+})
+
 describe("AppFrame's pinned link group", () => {
 	it("draws the groups in order, with only the pinned group's styles changed", async () => {
 		const plain = await ssr(Frame, { bare: false, pinned: false })
