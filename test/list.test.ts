@@ -141,8 +141,9 @@ describe("List logic", () => {
 		s.send(RecordListMessage.FocusedCell({ item: "i2", key: "title" }))
 		s.send(RecordListMessage.PressedKey({ key: "ArrowDown", shift: false, alt: true, mod: false }))
 		s.emitted(RecordListEvents.RequestedReorder({ item: "i2", before: "i4" }))
+		// the row moved at once, so Up takes it back above the one it passed
 		s.send(RecordListMessage.PressedKey({ key: "ArrowUp", shift: false, alt: true, mod: false }))
-		s.emitted(RecordListEvents.RequestedReorder({ item: "i2", before: "i1" }))
+		s.emitted(RecordListEvents.RequestedReorder({ item: "i2", before: "i3" }))
 	})
 })
 

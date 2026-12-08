@@ -76,6 +76,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly get: (id: string) => Effect.Effect<IssueDetail, IssueNotFound | Unreachable>
 	readonly create: (issue: NewIssue) => Effect.Effect<Item, IssueRefused>
 	readonly update: (edit: IssueEdit) => Effect.Effect<Item, IssueRefused | IssueNotFound>
+	/** puts an issue just above `before` in the workspace's own order (last for null): the order a view keeps among equals */
+	readonly reorder: (id: string, before: string | null) => Effect.Effect<void, IssueNotFound>
 	/** accept, decline or merge an issue waiting in triage */
 	readonly triage: (id: string, decision: TriageDecision) => Effect.Effect<Item, IssueRefused | IssueNotFound>
 	/** moves every unfinished issue of cycle `from` to cycle `to`; answers how many moved */
@@ -319,6 +321,14 @@ export class Issues extends Context.Service<Issues, {
 				yield* record(id, { action: "created the issue" })
 				for (const key of relationKeys) if (issue.values[key] != null) yield* relate(id, key, null, issue.values[key]!)
 				return issue
+			})),
+			reorder: (id, before) => roundTrip(Effect.gen(function* () {
+				const issue = yield* find(id)
+				yield* Ref.update(issues, (all) => {
+					const rest = all.filter((i) => i.id !== id)
+					const at = before === null ? -1 : rest.findIndex((i) => i.id === before)
+					return at < 0 ? [...rest, issue] : [...rest.slice(0, at), issue, ...rest.slice(at)]
+				})
 			})),
 			update: ({ id, key, value }) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)

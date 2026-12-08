@@ -140,6 +140,24 @@ describe("Board logic", () => {
 		expect(s.model.dragging).toBeNull()
 	})
 
+	it("drops among cards sorted by priority: the card takes its neighbours' priority and sits there at once", () => {
+		const priority: Property = { key: "priority", label: "Priority", kind: "select", options: [{ value: "high", label: "High" }, { value: "low", label: "Low" }] }
+		const sorted = props({
+			fields: [...properties, priority],
+			records: [item(1, "todo", { values: { status: "todo", priority: "high" } }), item(2, "todo", { values: { status: "todo", priority: "low" } }), item(3, "doing", { values: { status: "doing", priority: "low" } })],
+			view: { groupBy: "status", sort: [{ key: "priority", direction: "asc" }] },
+		})
+		const s = Story.start(Board, sorted)
+		s.send(BoardMessage.DroppedCard({ item: "i3", group: "todo", on: "i1", below: false }))
+		const [status, sort] = s.model.pending
+		s.emitted(
+			BoardEvents.RequestedEdit({ request: status!.request, item: "i3", key: "status", value: "todo" }),
+			BoardEvents.RequestedEdit({ request: sort!.request, item: "i3", key: "priority", value: "high" }),
+			BoardEvents.RequestedReorder({ item: "i3", before: "i1" }),
+		)
+		expect(boardColumns(s.model, sorted)[0]!.items).toEqual(["i3", "i1", "i2"])
+	})
+
 	it("reorders within a column with Alt+Arrow", () => {
 		const s = Story.start(Board, props())
 		s.send(BoardMessage.FocusedCard({ item: "i1" }))

@@ -14,7 +14,8 @@ import {
 	visibleFields,
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
-import { createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type RecordListColumn, RecordListEvents, RecordListProps } from "./RecordList.core.ts"
+import { groupValue, sortedDropValues } from "./domain/RecordQuery.ts"
+import { createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps } from "./RecordList.core.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
@@ -118,6 +119,8 @@ export const RecordListModel = /* @__PURE__ */ Schema.Struct({
 	collapsed: Schema.Array(Schema.String),
 	scroll: Schema.NullOr(VirtualListScrollTo),
 	dragging: Schema.NullOr(Schema.String),
+	/** where rows dropped here sit until the app's order shows them there */
+	placed: Schema.Array(Schema.Struct({ item: Schema.String, before: Schema.NullOr(Schema.String) })),
 	/** the record the Peek sheet shows */
 	peek: Schema.NullOr(Schema.String),
 })
@@ -193,6 +196,34 @@ const shownValue = (model: RecordListModel, props: RecordListProps, item: Item, 
 	const shown = shownEdit(model.pending, props.outcomes, item, key)
 	return shown._tag === "Pending" ? shown.value : readValue(item, key)
 }
+
+/**
+ * Where rows sit before the app answers: the values asked for that place a row (group, sort), and
+ * drops whose place the app's order doesn't show yet.
+ */
+const movesOf = (model: RecordListModel, props: RecordListProps): Moves => {
+	const keys = placingKeys(props)
+	const values = keys.length === 0 ? [] : model.pending.filter((e) => keys.includes(e.key) && shownEdit(model.pending, props.outcomes, props.records.find((i) => i.id === e.item) ?? { id: e.item, title: "", values: {} }, e.key)._tag === "Pending")
+	if (values.length === 0 && model.placed.length === 0) return { values: [], placed: [] }
+	const groupBy = viewOf(props.view, "list").groupBy
+	const groupOf = (item: Item) => groupBy == null ? "" : groupValue(values.findLast((v) => v.item === item.id && v.key === groupBy)?.value ?? readValue(item, groupBy))
+	// a drop holds until the app's own order has the row just before the one it was dropped above
+	const placed = model.placed.filter(({ item, before }) => {
+		const record = props.records.find((i) => i.id === item)
+		if (record === undefined) return false
+		const same = props.records.filter((i) => groupOf(i) === groupOf(record))
+		return (same[same.findIndex((i) => i.id === item) + 1]?.id ?? null) !== before
+	})
+	return { values, placed }
+}
+
+/** Rows can move between groups by drag: the list is grouped by one choice a person sets, without sub-groups. */
+const crossGroups = (props: RecordListProps, layout: Layout) =>
+	props.reorderable === true &&
+	layout.grouped !== undefined &&
+	layout.subGrouped === undefined &&
+	layout.grouped.kind === "select" &&
+	fieldLocked(layout.grouped) === undefined
 
 const visibleSelection = (model: RecordListModel, layout: Layout) => model.selected.filter((id) => layout.byId.has(id))
 
@@ -924,6 +955,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 		collapsed: [],
 		scroll: null,
 		dragging: null,
+		placed: [],
 		peek: null,
 	}),
 	subscriptions: ($) => [
@@ -935,7 +967,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
-		const layout = layoutOf(withLocale($, props), model.collapsed)
+		const moves = movesOf(model, props)
+		const layout = layoutOf(withLocale($, props), model.collapsed, moves)
 		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		const shortcuts = usableShortcuts(props.shortcuts, props.fields)
 		const closed = { editing: null, targets: [], draft: "", query: "" }
@@ -1053,9 +1086,36 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			return step.run(focusCell(itemId, cellKey))
 		}
 
-		const reorder = (itemId: string, before: string | null) => {
-			if (props.reorderable !== true || itemId === before) return $.evolve({ dragging: null })
-			return $.evolve({ dragging: null }).emit(RecordListEvents.RequestedReorder({ item: itemId, before }))
+		/**
+		 * Puts a row before another in a group (null: last), and asks for the reorder. A row landing in
+		 * another group takes its value, and one landing among rows sorted by a choice (a priority)
+		 * takes its neighbours', so it stays where it was put. It sits there before the app answers.
+		 */
+		const reorder = (itemId: string, before: string | null, group: string | null = null) => {
+			const item = layout.byId.get(itemId)
+			if (props.reorderable !== true || itemId === before || item === undefined) return $.evolve({ dragging: null })
+			const view = viewOf(props.view, "list")
+			const groupBy = layout.grouped?.key
+			const into = group ?? (groupBy === undefined ? null : groupValue(shownValue(model, props, item, groupBy)))
+			const shown: Item = { ...item, values: { ...item.values, ...Object.fromEntries(view.sort.map((s) => [s.key, shownValue(model, props, item, s.key)])) } }
+			const others = layout.entries.flatMap((e) => (e._tag === "Row" && e.item.id !== itemId && (into === null || e.group === into) ? [e.item] : []))
+			const values: Record<string, Value> = {
+				...(groupBy !== undefined && into !== null && into !== groupValue(shownValue(model, props, item, groupBy)) ? { [groupBy]: into === "" ? null : into } : {}),
+				...sortedDropValues(others, props.fields, view.sort, shown, before, props.locale),
+			}
+			let seq = model.seq
+			const asks: Array<Edit> = []
+			for (const [key, value] of Object.entries(values)) {
+				if (lockedReason(props, item, key) !== undefined) continue
+				asks.push({ request: `${model.nonce}.${seq}`, item: itemId, key, value })
+				seq += 1
+			}
+			const placed = [...moves.placed.filter((p) => p.item !== itemId), { item: itemId, before }].slice(-20)
+			const step = asks.reduce(
+				(st, ask) => st.emit(RecordListEvents.RequestedEdit(ask)),
+				$.evolve({ dragging: null, seq, pending: [...pending, ...asks], placed }).emit(RecordListEvents.RequestedReorder({ item: itemId, before })),
+			)
+			return step
 		}
 
 		const peekAt = (itemId: string) =>
@@ -1300,11 +1360,22 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			EndedDrag: () => $.evolve({ dragging: null }),
 			DroppedRow: ({ item, on, below }) => {
 				if (item === on) return $.evolve({ dragging: null })
-				// no row to land before: the end
-				if (on === "") return reorder(item, null)
-				const ids = layout.order.map((i) => i.id).filter((id) => id !== item)
-				const at = ids.indexOf(on)
-				return reorder(item, below ? (ids[at + 1] ?? null) : on)
+				if (!crossGroups(props, layout)) {
+					// no row to land before: the end
+					if (on === "") return reorder(item, null)
+					const ids = layout.order.map((i) => i.id).filter((id) => id !== item)
+					const at = ids.indexOf(on)
+					return reorder(item, below ? (ids[at + 1] ?? null) : on)
+				}
+				// across groups the headers count as places: landing above one is the end of the group before it
+				const entries = layout.entries.filter((e) => e._tag === "Group" || e.item.id !== item)
+				const keyOf = (e: Entry) => (e._tag === "Group" ? groupKey(e.group.value) : e.item.id)
+				const found = on === "" ? entries.length : entries.findIndex((e) => keyOf(e) === on)
+				const at = found < 0 ? entries.length : found + (below ? 1 : 0)
+				const header = entries.slice(0, at).findLast((e) => e._tag === "Group")
+				if (header === undefined || header._tag !== "Group") return $.evolve({ dragging: null })
+				const next = entries[at]
+				return reorder(item, next?._tag === "Row" ? next.item.id : null, header.group.value)
 			},
 			CompletedFocus: ({ found, item, key, retry }) =>
 				// a jump far down renders its row a frame later: try again once it's painted
@@ -1316,7 +1387,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const layout = layoutOf(withLocale(h, props), model.collapsed)
+		const layout = layoutOf(withLocale(h, props), model.collapsed, movesOf(model, props))
 		const selectable = props.selectable !== false
 		const editorTriggerId = h.id("editor")
 		const hintPrefix = h.id("hint")
@@ -1559,6 +1630,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 							: cell
 					}
 
+					const across = crossGroups(props, layout)
 					const rowView = (entry: Extract<Entry, { _tag: "Row" }>, element: ReturnType<typeof rowElement>) => {
 						const { item } = entry
 						const isSelected = selected.has(item.id)
@@ -1663,7 +1735,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 									props.fresh?.includes(item.id) === true && !isSelected && styles.rowFresh,
 									props.reorderable === true && styles.rowMovable,
 								),
-								...(props.reorderable === true ? dragSortAttrs.item(item.id, item.locked !== undefined, entry.group ?? undefined) : {}),
+								...(props.reorderable === true ? dragSortAttrs.item(item.id, item.locked !== undefined, across ? undefined : (entry.group ?? undefined)) : {}),
 							})
 							.children(
 								...starts.map((c) => cellView(item, c.column, c.property, false)),
@@ -1677,7 +1749,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 						const id = groupKey(entry.group.value)
 						const isFocus = focusItem?.item === id
 						return element
-							.attrs({ role: "row", "aria-level": `${entry.depth}`, "aria-expanded": `${!entry.collapsed}` })
+							// across groups a header is a place to drop above: the end of the group before it
+							.attrs({ role: "row", "aria-level": `${entry.depth}`, "aria-expanded": `${!entry.collapsed}`, ...(across ? dragSortAttrs.item(id, true) : {}) })
 							.children(
 								h.div
 									.ref(cellRef(id, TITLE))

@@ -53,6 +53,7 @@ export const IssuesPageMessage = UiSchema.TaggedEnum({
 	RequestedDeleteView: { view: Schema.String },
 	SearchedIssues: { query: Schema.String },
 	RequestedEdit: Edit.fields,
+	RequestedReorder: { item: Schema.String, before: Schema.NullOr(Schema.String) },
 	RequestedOpen: { item: Schema.String },
 	RequestedCreate: { group: Schema.optional(Schema.String), values: Schema.optional(Schema.Record(Schema.String, Value)) },
 	Resized: { compact: Schema.Boolean },
@@ -82,6 +83,15 @@ export class UpdateIssue extends Command.Service<UpdateIssue>()("issue-tracker/U
 				request, reason: error._tag === "IssueRefused" ? error.reason : "This issue no longer exists.",
 			}),
 		}))))
+}
+
+export class ReorderIssue extends Command.Service<ReorderIssue>()("issue-tracker/ReorderIssue", {
+	args: { id: Schema.String, before: Schema.NullOr(Schema.String) },
+	success: Schema.Void,
+	mode: "queue",
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, before }) => Effect.ignore(issues.reorder(id, before))))
 }
 
 export class SaveView extends Command.Service<SaveView>()("issue-tracker/SaveView", {
@@ -303,6 +313,7 @@ export const IssuesPageNoDeps = Html.component({
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
 				.run(UpdateIssue.make({ request, id: item, key, value }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedReorder: ($, { item, before }) => $.run(ReorderIssue.make({ id: item, before }).pipe(Command.asNoop)),
 		SucceededUpdateIssue: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedUpdateIssue: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id: item } })).pipe(Command.asNoop)),
@@ -354,7 +365,7 @@ export const IssuesPageNoDeps = Html.component({
 			RequestedCreate: ({ group, values }: { readonly group?: string | undefined; readonly values?: Readonly<Record<string, Value>> | undefined }) =>
 				IssuesPageMessage.RequestedCreate({ ...(group === undefined ? {} : { group }), ...(values === undefined ? {} : { values }) }),
 			RequestedAction: () => undefined,
-			RequestedReorder: () => undefined,
+			RequestedReorder: ({ item, before }: { readonly item: string; readonly before: string | null }) => IssuesPageMessage.RequestedReorder({ item, before }),
 			RequestedView: ({ view }: { readonly view: View }) => IssuesPageMessage.RequestedView({ view }),
 			Selected: () => undefined,
 		}
@@ -383,10 +394,10 @@ export const IssuesPageNoDeps = Html.component({
 				}))
 			}
 			return view.layout === "board"
-				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields: boardFields(fields, view, workspace.states), view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", locale: localeOf(h, undefined) ?? "en-US" },
+				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields: boardFields(fields, view, workspace.states), view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", reorderable: true, locale: localeOf(h, undefined) ?? "en-US" },
 					onEmit: common })
 				// a narrow list gives its width to titles: no checkboxes (j/k and x still select) and no keys
-				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, fresh: h.props.fresh === null ? [] : [h.props.fresh],
+				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, reorderable: true, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, fresh: h.props.fresh === null ? [] : [h.props.fresh],
 					create: "New issue", locale: localeOf(h, undefined) ?? "en-US",
 					empty: { title: needle === "" ? "No issues match this view" : `No issues match “${query.trim()}”`, hint: "Change the filter or clear the search.", create: "New issue" } },
 				onEmit: common })
@@ -449,5 +460,5 @@ export const IssuesPageNoDeps = Html.component({
 
 /** The page with its queries and Commands, over the root's `Issues`. */
 export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, SaveView.layer, DeleteView.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer).pipe(Layer.provide(IssuesLive)),
 ))
