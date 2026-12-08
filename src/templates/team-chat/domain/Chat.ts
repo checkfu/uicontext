@@ -44,8 +44,8 @@ export type Conversation = typeof Conversation.Type
 export const ChatEvent = /* @__PURE__ */ Schema.Union([
 	/** a new message, in the conversation or in a thread (`parent`) */
 	Schema.TaggedStruct("Posted", { conversation: Schema.String, message: Schema.String, parent: Schema.NullOr(Schema.String), actor: Actor }),
-	/** someone started or stopped typing */
-	Schema.TaggedStruct("Typing", { conversation: Schema.String, actor: Actor, on: Schema.Boolean }),
+	/** someone started or stopped typing, in the conversation or in a thread (`parent`) */
+	Schema.TaggedStruct("Typing", { conversation: Schema.String, actor: Actor, on: Schema.Boolean, parent: Schema.optional(Schema.NullOr(Schema.String)) }),
 	/** someone changed a message's text, or deleted it */
 	Schema.TaggedStruct("Edited", { conversation: Schema.String, message: Schema.String, actor: Actor }),
 	Schema.TaggedStruct("Deleted", { conversation: Schema.String, message: Schema.String, actor: Actor }),

@@ -1527,7 +1527,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 						h.ol.key("replies").attrs({ "aria-label": t(h, "channel.replies"), ...sx(styles.list) }).children(
 							...rowsOf(ctx, rows),
 						),
-						TypingIndicator(h, props.typing ?? []),
+						TypingIndicator(h, (props.typing ?? []).filter((a) => a.id !== props.me)),
 					)
 				})()
 				: h.div.attrs(sx(styles.timeline)).children(
@@ -1542,7 +1542,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 								...rowsOf(ctx, day.messages, gap),
 							),
 						)),
-					TypingIndicator(h, props.typing ?? []),
+					TypingIndicator(h, (props.typing ?? []).filter((a) => a.id !== props.me)),
 				)
 			const own = [...messages].reverse().find((m) => m.actor.id === props.me)
 			const focused = props.focus !== undefined && shown.some((m) => m.id === props.focus)
