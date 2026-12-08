@@ -20,14 +20,18 @@ describe("properties", () => {
 		expect(fieldValue(index, t, "radius")).toBe(null)
 		expect(fieldValue(index, r, "gap")).toBe(null)
 		expect(fieldValue(index, index.byId.get("g")!, "gap")).toBe(8)
+		expect(fieldValue(index, r, "padTop")).toBe(null)
+		expect(fieldValue(index, index.byId.get("g")!, "padRight")).toBe(0)
 	})
 
-	it("writes them back: X from the parent, size, opacity, gap and fill", () => {
+	it("writes them back: X from the parent, size, opacity, gap, padding and fill", () => {
 		expect(after(fieldChanges(shapes, ["r"], "x", () => 40)).byId.get("r")!.x).toBe(140)
 		const grown = after(fieldChanges(shapes, ["f"], "w", () => 400))
 		expect([grown.byId.get("f")!.w, grown.byId.get("r")!.w]).toEqual([400, 50])
 		expect(after(fieldChanges(shapes, ["r"], "opacity", () => 50)).byId.get("r")!.opacity).toBe(0.5)
 		expect(after(fieldChanges(shapes, ["g"], "gap", (g) => g + 4)).byId.get("g")!.layout!.gap).toBe(12)
+		expect(after(fieldChanges(shapes, ["g"], "padLeft", () => 16)).byId.get("g")!.layout!.padding).toEqual([0, 0, 0, 16])
+		expect(fieldChanges(shapes, ["r"], "padTop", () => 16)).toEqual([])
 		expect(after(fillChanges(shapes, ["r", "t"], "#5B5BD6")).byId.get("t")!.fills).toEqual([{ id: "t-fill", color: "#5B5BD6" }])
 		expect(after(fillChanges(shapes, ["r"], "#5B5BD6")).byId.get("r")!.fills).toEqual([{ id: "p", color: "#5B5BD6" }])
 	})

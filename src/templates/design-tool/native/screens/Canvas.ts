@@ -227,7 +227,9 @@ export const CanvasScreen = Native.component({
 					onChange: (changes, group) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedChange({ changes, group }), base: page.shapes }),
 				})),
 				// what the fields above don't edit, to read: paints, effects, text
-				...layerFacts(selected, parent).filter((section) => !["Position", "Layout", "Appearance"].includes(section.title)).map((section) =>
+				...layerFacts(selected, parent).filter((section) => !["Position", "Layout", "Appearance"].includes(section.title))
+					// size, gap and padding are fields above; direction is left to read
+					.map((section) => (section.title === "Auto layout" ? { ...section, facts: section.facts.filter((f) => f.term === "Direction") } : section)).map((section) =>
 					h.view.key(section.title).style(s.section).children(
 						h.text.style(s.heading).prop("role", "heading").children(section.title),
 						DescriptionList(h, { items: section.facts.map((f) => ({ term: f.term, value: f.value })), label: section.title }),

@@ -45,11 +45,11 @@ const sections: ReadonlyArray<{ readonly title: "properties.position" | "propert
 	{ title: "properties.position", fields: [["x", "properties.x"], ["y", "properties.y"], ["rotation", "properties.rotation"]] },
 	{ title: "properties.size", fields: [["w", "properties.width"], ["h", "properties.height"]] },
 	{ title: "properties.appearance", fields: [["opacity", "properties.opacity"], ["radius", "properties.radius"], ["strokeWidth", "properties.stroke"]] },
-	{ title: "properties.autoLayout", fields: [["gap", "properties.gap"]] },
+	{ title: "properties.autoLayout", fields: [["gap", "properties.gap"], ["padTop", "properties.padTop"], ["padRight", "properties.padRight"], ["padBottom", "properties.padBottom"], ["padLeft", "properties.padLeft"]] },
 ]
 
 const limits: Partial<Record<PropertyField, { readonly min?: number; readonly max?: number; readonly suffix?: string }>> = {
-	w: { min: 1 }, h: { min: 1 }, opacity: { min: 0, max: 100, suffix: "%" }, radius: { min: 0 }, gap: { min: 0 }, strokeWidth: { min: 0 }, rotation: { min: -180, max: 180, suffix: "°" },
+	w: { min: 1 }, h: { min: 1 }, opacity: { min: 0, max: 100, suffix: "%" }, radius: { min: 0 }, gap: { min: 0 }, padTop: { min: 0 }, padRight: { min: 0 }, padBottom: { min: 0 }, padLeft: { min: 0 }, strokeWidth: { min: 0 }, rotation: { min: -180, max: 180, suffix: "°" },
 }
 
 export const Properties = <M>(h: Native.H<M>, options: PropertiesOptions<M>) => {

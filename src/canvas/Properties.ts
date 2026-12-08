@@ -1,12 +1,17 @@
 import { type CanvasChange, indexScene, patch, resizeChanges, type SceneIndex, type Shape, type ShapePatch } from "./Scene.ts"
 
 // A layer's numbers as a properties panel shows and edits them, host-free: X and Y from its parent's
-// corner, size, turn, opacity in percent, corner radius, auto-layout gap and stroke weight. The
+// corner, size, turn, opacity in percent, corner radius, auto-layout gap and padding, and stroke weight. The
 // browser's inspector and the phone's (native/canvas/Properties.ts) read and write them alike.
 
-export type PropertyField = "x" | "y" | "w" | "h" | "rotation" | "opacity" | "radius" | "gap" | "strokeWidth"
+export type PropertyField = "x" | "y" | "w" | "h" | "rotation" | "opacity" | "radius" | "gap" | PaddingField | "strokeWidth"
 
-/** What a field shows for a layer, or null when it doesn't apply: a gap without auto layout. */
+/** An auto-layout frame's padding, one side each: top, right, bottom, left as the layout keeps them. */
+export type PaddingField = "padTop" | "padRight" | "padBottom" | "padLeft"
+const paddingSides: ReadonlyArray<PaddingField> = ["padTop", "padRight", "padBottom", "padLeft"]
+const isPadding = (field: PropertyField): field is PaddingField => (paddingSides as ReadonlyArray<string>).includes(field)
+
+/** What a field shows for a layer, or null when it doesn't apply: a gap or padding without auto layout. */
 export const fieldValue = (index: SceneIndex, shape: Shape, field: PropertyField): number | null => {
 	const parent = shape.parent === undefined || shape.parent === null ? undefined : index.byId.get(shape.parent)
 	switch (field) {
@@ -24,6 +29,11 @@ export const fieldValue = (index: SceneIndex, shape: Shape, field: PropertyField
 			return shape.kind === "rect" || shape.kind === "frame" || shape.kind === "component" || shape.kind === "instance" || shape.kind === "image" ? shape.radius ?? 0 : null
 		case "gap":
 			return shape.layout === undefined ? null : shape.layout.gap
+		case "padTop":
+		case "padRight":
+		case "padBottom":
+		case "padLeft":
+			return shape.layout === undefined ? null : shape.layout.padding[paddingSides.indexOf(field)]!
 		case "strokeWidth":
 			return (shape.strokes ?? []).length === 0 ? null : shape.strokeWidth ?? 1
 	}
@@ -46,7 +56,7 @@ export const fieldChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<st
 	if (field === "w" || field === "h") return layers.map((s) => resizeChanges(shapes, [s.id], box(s), { ...box(s), [field]: Math.max(1, next(s[field])) }))
 	const patchOf = (s: Shape): ShapePatch | null => {
 		const current = fieldValue(index, s, field)
-		if (current === null && field === "gap") return null
+		if (current === null && (field === "gap" || isPadding(field))) return null
 		const value = next(current ?? (field === "strokeWidth" ? s.strokeWidth ?? 1 : 0))
 		switch (field) {
 			case "opacity":
@@ -57,6 +67,15 @@ export const fieldChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<st
 				return { radius: Math.max(0, value) }
 			case "gap":
 				return s.layout === undefined ? null : { layout: { ...s.layout, gap: Math.max(0, value) } }
+			case "padTop":
+			case "padRight":
+			case "padBottom":
+			case "padLeft": {
+				if (s.layout === undefined) return null
+				const [top, right, bottom, left] = s.layout.padding
+				const v = Math.max(0, value)
+				return { layout: { ...s.layout, padding: [field === "padTop" ? v : top, field === "padRight" ? v : right, field === "padBottom" ? v : bottom, field === "padLeft" ? v : left] } }
+			}
 			case "strokeWidth":
 				return { strokeWidth: Math.max(0, value) }
 		}
