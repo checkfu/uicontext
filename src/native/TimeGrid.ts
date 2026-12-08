@@ -1,5 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
+import { Command, Component, Renderer, UiSchema } from "effect/ui"
+import { Effect, Option, Schema } from "effect"
 import { addDays, epochDay, firstDayOfWeek, type IsoDate, type TimeZoneId, wallTime, zoneName } from "../dates/DateMath.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { timeGridLabels } from "../locale/en/timeGrid.ts"
@@ -87,7 +89,6 @@ const styles = themed((t) => ({
 	allDayLabel: { fontSize: 10, color: t.color.faint, textAlign: "right", paddingEnd: t.space.xs, paddingTop: 4 },
 	bars: { flex: 1, position: "relative" },
 	bar: { position: "absolute", height: BAR - 2, borderRadius: t.corner.tag, paddingHorizontal: t.space.xs, justifyContent: "center" },
-	body: { flex: 1 },
 	grid: { flexDirection: "row", height: HOUR * 24 },
 	gutter: { flexDirection: "row" },
 	hours: { height: HOUR * 24 },
@@ -104,6 +105,34 @@ const styles = themed((t) => ({
 	now: { position: "absolute", start: -4, end: 0, height: 2, backgroundColor: t.color.danger, flexDirection: "row", alignItems: "center" },
 	nowDot: { width: 8, height: 8, borderRadius: 4, marginTop: -3, backgroundColor: t.color.danger },
 } as const))
+
+const Hours = Native.ref("TimeGrid.hours")
+
+/** Scrolls the hours to `y`, as they open. */
+const ScrollHours = Command.make("TimeGrid.scrollHours", { args: { y: Schema.Number } }, ({ y }) =>
+	Effect.gen(function* () {
+		const node = yield* Renderer.Refs.use((refs) => refs.lookup(Hours))
+		const host = yield* Effect.serviceOption(Native.Host)
+		if (Option.isSome(node) && Option.isSome(host)) host.value.scrollTo(node.value, 0, y, false)
+		return Component.noop
+	}))
+
+const HoursScrollMessage = UiSchema.TaggedEnum({ LaidOutHours: {} })
+
+/** The hours' scroll, opened at `y` once it has a size. */
+const HoursScroll = Native.component({
+	name: "TimeGridHours",
+	props: Schema.Struct({ y: Schema.Number }),
+	model: Schema.Struct({ scrolled: Schema.Boolean }),
+	message: HoursScrollMessage,
+	slots: ["hours"],
+}).make({
+	init: () => ({ scrolled: false }),
+	update: {
+		LaidOutHours: ($) => ($.model.scrolled ? $.model : $.evolve({ scrolled: true }).run(ScrollHours.make({ y: $.props.y }))),
+	},
+	view: (h) => h.scroll.ref(Hours).style({ flex: 1 }).on("layout", () => HoursScrollMessage.LaidOutHours()).children(h.slots.hours),
+})
 
 /** A day or a week of hours with their events: tap one to open it, or an empty hour to add one. */
 export const TimeGrid = <M>(h: Native.H<M>, options: TimeGridOptions<M>) => {
@@ -131,7 +160,8 @@ export const TimeGrid = <M>(h: Native.H<M>, options: TimeGridOptions<M>) => {
 
 	const toolbar = options.controls !== false && [
 		h.view.key("toolbar").style(s.toolbar).children(
-			h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(periodTitle(days, locale)),
+			// the day heads its own column, so a day is titled by its month
+			h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(periodTitle(days.length === 1 ? [first, first] : days, locale)),
 			options.onDate !== undefined && Button(h, { label: t(h, "timeGrid.today2"), size: "sm", emphasis: "ghost", onPress: options.onDate(today) }).key("today"),
 			options.onDate !== undefined && Button(h, { label: t(h, "timeGrid.previous"), size: "sm", emphasis: "ghost", iconOnly: true, icon: Icon(h, "back", { size: 16, color: theme.color.fg }), onPress: options.onDate(addDays(options.date, -periodDays(options.view))) }).key("previous"),
 			options.onDate !== undefined && Button(h, { label: t(h, "timeGrid.next"), size: "sm", emphasis: "ghost", iconOnly: true, icon: Icon(h, "forward", { size: 16, color: theme.color.fg }), onPress: options.onDate(addDays(options.date, periodDays(options.view))) }).key("next"),
@@ -245,8 +275,11 @@ export const TimeGrid = <M>(h: Native.H<M>, options: TimeGridOptions<M>) => {
 		...(toolbar === false ? [] : toolbar),
 		head,
 		allDay,
-		h.scroll.key(`body:${options.view}`).style(s.body).prop("contentOffset", { x: 0, y: ((options.scrollTo ?? 7 * 60) / 60) * HOUR }).children(
-			h.view.style(s.grid).children(gutterView, ...days.map(column)),
-		),
+		HoursScroll(h, {
+			key: options.view,
+			// a little above the hour, so its label shows
+			props: { y: Math.max(0, ((options.scrollTo ?? 7 * 60) / 60) * HOUR - 12) },
+			slots: { hours: h.view.style(s.grid).children(gutterView, ...days.map(column)) },
+		}),
 	)
 }

@@ -58,7 +58,7 @@ const Harness = Native.component({
 describe("native time grid", () => {
 	it("opens an event, adds one on an empty hour, and pages by the view's span", () => {
 		const s = Scene.start(Harness, { view: "day" })
-		s.expect(Locator.text("Wednesday, December 9, 2026")).toExist()
+		s.expect(role("heading", { name: "Wednesday, December 9, today" })).toExist()
 		s.expect(Locator.text("GMT")).toExist()
 		s.fire(role("button", { name: "Design review, 9:00 AM – 10:00 AM, Wednesday, December 9" }), "press", { x: 0, y: 0 })
 		s.expect(Locator.text("opened a")).toExist()
@@ -67,7 +67,7 @@ describe("native time grid", () => {
 		// the all-day event is tomorrow: not on this day
 		s.expect(Locator.text("Offsite")).toBeAbsent()
 		s.fire(role("button", { name: "Next" }), "press", { x: 0, y: 0 })
-		s.expect(Locator.text("Thursday, December 10, 2026")).toExist()
+		s.expect(role("heading", { name: "Thursday, December 10" })).toExist()
 		s.expect(Locator.text("Offsite")).toExist()
 	})
 
