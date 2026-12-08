@@ -55,13 +55,13 @@ const android = {
 	look: (look: Scheme) => adb("shell", "cmd", "uimode", "night", look === "dark" ? "yes" : "no"),
 	open: (template: string) => {
 		adb("shell", "am", "force-stop", bundleId)
-		adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", `${scheme}://${template}`, "-p", bundleId)
+		console.log(adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", `${scheme}://${template}`, "-p", bundleId).toString().trim())
 	},
 	shoot: async (file: string) => {
 		// a capture of the home screen is worse than none: stop with what the app logged
 		const front = adb("shell", "dumpsys", "activity", "activities").toString().split("\n").find((line) => line.includes("mResumedActivity") || line.includes("topResumedActivity")) ?? ""
 		if (!front.includes(bundleId)) {
-			console.error(adb("logcat", "-d", "-t", "200", "*:W").toString())
+			console.error(adb("logcat", "-d", "-s", "AndroidRuntime:E", "ReactNativeJS:V", "ReactNative:V", "ActivityTaskManager:I", "SoLoader:V").toString().split("\n").slice(-150).join("\n"))
 			throw new Error(`The app isn't in front: ${front.trim()}`)
 		}
 		await writeFile(file, adb("exec-out", "screencap", "-p"))
