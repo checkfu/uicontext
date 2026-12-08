@@ -179,6 +179,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"activity-feed": { title: "Activity Feed", core: "src/Activity.core.ts", views: { native: ["src/native/Activity.ts"] }, props: "ActivityProps", skips: { native: { agentId: "agents reach the browser's feed; a phone has no WebMCP" } } },
 	"avatar-group": { title: "Avatar Group", core: "src/AvatarGroup.core.ts", views: { native: ["src/native/AvatarGroup.ts"] }, props: "AvatarGroupProps" },
 	chip: { title: "Chip", views: { native: ["src/native/Chip.ts"] } },
+	accordion: { title: "Accordion", views: { native: ["src/native/Accordion.ts"] } },
 	skeleton: { title: "Skeleton", views: { native: ["src/native/Skeleton.ts"] } },
 	progress: { title: "Progress", views: { native: ["src/native/Progress.ts"] } },
 	meter: { title: "Meter", views: { native: ["src/native/Meter.ts"] } },

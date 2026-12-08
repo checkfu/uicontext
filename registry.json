@@ -47106,6 +47106,58 @@
       ]
     },
     {
+      "name": "accordion-native",
+      "type": "registry:item",
+      "title": "Accordion for Effect UI Native",
+      "description": "The accordion for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Accordion.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
       "name": "skeleton-native",
       "type": "registry:item",
       "title": "Skeleton for Effect UI Native",
@@ -63073,6 +63125,11 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Dashboard.ts"
         },
         {
+          "path": "src/templates/saas-dashboard/domain/Help.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Help.ts"
+        },
+        {
           "path": "src/templates/saas-dashboard/domain/Search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Search.ts"
@@ -69805,6 +69862,11 @@
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
+          "path": "src/native/Accordion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Accordion.ts"
+        },
+        {
           "path": "src/native/AppFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
@@ -69990,6 +70052,11 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Dashboard.ts"
         },
         {
+          "path": "src/templates/saas-dashboard/domain/Help.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Help.ts"
+        },
+        {
           "path": "src/templates/saas-dashboard/domain/Search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Search.ts"
@@ -70018,6 +70085,11 @@
           "path": "src/templates/saas-dashboard/native/screens/Customers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/screens/Customers.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/native/screens/Help.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/screens/Help.ts"
         },
         {
           "path": "src/templates/saas-dashboard/native/screens/Notifications.ts",
@@ -70093,11 +70165,6 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
-        },
-        {
-          "path": "src/templates/shared/native/WebOnly.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",

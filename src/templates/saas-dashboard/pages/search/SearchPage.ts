@@ -18,7 +18,7 @@ import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { customerHref, DashboardRoute } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
-import { articles } from "../docs/DocsPage.ts"
+import { articles } from "../../domain/Help.ts"
 import { matchAccounts, matchScreens, screenHits } from "../../domain/Search.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 

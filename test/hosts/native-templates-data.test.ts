@@ -551,6 +551,26 @@ describe("saas dashboard on a phone", () => {
 			{ routes: DashboardRoute },
 		))
 
+	it("opens help one article at a time, without the keyboard's", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
+				yield* (yield* Router.Router).navigate("/docs")
+				yield* play.expect(role("heading", { name: "Help" })).toExist()
+				const health = role("button", { name: "How health is scored" })
+				const failed = role("button", { name: "When a payment fails" })
+				expect(Locator.all(play.root.container, health)[0]?.props?.["accessibilityState"]).toMatchObject({ expanded: true })
+				yield* play.expect(Locator.text("Below 50, an account counts as at risk and shows on the Overview.")).toExist()
+				yield* play.fire(failed, "press", press)
+				yield* play.expect(Locator.text("After the last retry the account moves to past due, and its owner is notified.")).toExist()
+				yield* play.expect(Locator.text("Below 50, an account counts as at risk and shows on the Overview.")).toBeAbsent()
+				yield* play.expect(role("button", { name: "Working with tabs and panels" })).toBeAbsent()
+				yield* play.fire(failed, "press", press)
+				yield* play.expect(Locator.text("After the last retry the account moves to past due, and its owner is notified.")).toBeAbsent()
+			}),
+			{ routes: DashboardRoute },
+		))
+
 	it("says when the accounts can't load, and offers to try again", () =>
 		run(
 			Effect.gen(function* () {

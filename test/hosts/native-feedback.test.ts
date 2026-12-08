@@ -23,6 +23,8 @@ import type { CalloutOptions as WebCalloutOptions } from "../../src/Callout.ts"
 import type { EmptyStateOptions as WebEmptyStateOptions } from "../../src/States.ts"
 import type { AvatarOptions as WebAvatarOptions } from "../../src/Avatar.ts"
 import type { ChipListOptions as WebChipListOptions, ChipOptions as WebChipOptions } from "../../src/Chip.ts"
+import type { AccordionItemData, AccordionOptions as WebAccordionOptions, DisclosureOptions as WebDisclosureOptions } from "../../src/Accordion.ts"
+import type { AccordionOptions, DisclosureOptions } from "../../src/native/Accordion.ts"
 import { Avatar, type AvatarOptions } from "../../src/native/Avatar.ts"
 import { CitedText, SourceList, type SourceListOptions } from "../../src/native/Cite.ts"
 import type { SourceList as WebSourceList } from "../../src/Cite.ts"
@@ -82,6 +84,9 @@ parity<Accepts<MeterOptions, Omit<WebMeterOptions, "style">>>(true)
 parity<Accepts<MeterBreakdownOptions, Omit<WebMeterBreakdownOptions, "style">>>(true)
 // a chip's `icon` is any content on either host, each its own kind
 parity<Accepts<ChipOptions<never>, Omit<WebChipOptions<never>, "style" | "icon">>>(true)
+// a panel's content is each host's own, and a phone has no heading levels
+parity<Accepts<AccordionOptions<never, AccordionItemData>, Omit<WebAccordionOptions<never, AccordionItemData>, "style" | "panel" | "headingLevel">>>(true)
+parity<Accepts<DisclosureOptions<never>, Omit<WebDisclosureOptions<never, never>, "style" | "children">>>(true)
 parity<Accepts<ChipListOptions, Omit<WebChipListOptions, "style">>>(true)
 parity<Accepts<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
 parity<Accepts<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)

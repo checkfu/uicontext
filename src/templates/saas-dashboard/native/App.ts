@@ -19,11 +19,11 @@ import { GetSettings } from "../queries/GetSettings.ts"
 import { ListCustomers } from "../queries/ListCustomers.ts"
 import { ListNotices } from "../queries/ListNotices.ts"
 import { DashboardRoute } from "../routes.ts"
-import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { DashboardLive } from "../services/Dashboard.ts"
 import { AddNote, ChangeSettings, MarkRead, RetryPayments, SetCancelled } from "../writes.ts"
 import { CustomerScreen } from "./screens/Customer.ts"
 import { Customers } from "./screens/Customers.ts"
+import { HelpScreen } from "./screens/Help.ts"
 import { Notifications } from "./screens/Notifications.ts"
 import { Overview } from "./screens/Overview.ts"
 import { SearchScreen } from "./screens/Search.ts"
@@ -60,6 +60,7 @@ const currentLink = (route: DashboardRoute): string | undefined => {
 		case "Settings": case "SettingsTab": return "settings"
 		case "Notifications": return "notifications"
 		case "Search": return "search"
+		case "Docs": return "help"
 		case "Overview": case "NotFound": return "overview"
 		default: return undefined
 	}
@@ -70,7 +71,7 @@ const titleOf = (route: DashboardRoute): string => {
 		case "Customers": return "Accounts"
 		case "Billing": return "Billing"
 		case "Search": return "Search"
-		case "Docs": return "Docs"
+		case "Docs": return "Help"
 		case "Settings": case "SettingsTab": return "Settings"
 		case "Customer": return "Account"
 		case "Notifications": return "Notifications"
@@ -116,6 +117,7 @@ const DashboardShell = Native.component({
 			{ id: "search", label: "Search", href: link(DashboardRoute.Search()), icon: "search" },
 			{ id: "billing", label: "Billing", href: link(DashboardRoute.Billing()), icon: "bag" },
 			{ id: "settings", label: "Settings", href: link(DashboardRoute.Settings()), icon: "settings" },
+			{ id: "help", label: "Help", href: link(DashboardRoute.Docs()), icon: "doc" },
 		] }
 		return Toaster(h, {
 			children: h.view.style({ flex: 1 }).children(
@@ -140,8 +142,7 @@ const DashboardShell = Native.component({
 								Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now: model.now } }),
 								Notifications: () => Notifications(s, { key: "notifications", props: { now: model.now } }),
 								Search: () => SearchScreen(s, { key: "search", props: {} }),
-								// the help articles stay in the browser for now
-								Docs: () => WebOnly(s, { title: "Docs", href: webUrl("saas-dashboard", link(route)) }),
+								Docs: () => HelpScreen(s, { key: "help", props: {} }),
 								Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, now: model.now } }),
 								SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now: model.now } }),
 								NotFound: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
