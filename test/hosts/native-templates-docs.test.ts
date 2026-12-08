@@ -493,6 +493,24 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("starts a workspace on a branch found by search", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* play.expect(role("heading", { name: "Workspaces" })).toExist()
+				yield* play.fire(Locator.testId("new-workspace"), "press", press)
+				yield* play.expect(Locator.text("Starts from")).toExist()
+				yield* play.fire(Locator.testId("new-workspace-branch"), "press", press)
+				yield* play.fire(Locator.testId("search-list-field"), "input", { value: "onboarding" })
+				yield* play.fire(Locator.testId("search-list-rohan/onboarding-copy"), "press", press)
+				yield* play.expect(Locator.text("Works on")).toExist()
+				yield* play.fire(Locator.testId("new-workspace-task"), "input", { value: "Shorten the onboarding copy" })
+				yield* play.fire(Locator.testId("new-workspace-start"), "press", press)
+				yield* play.expect(Locator.text("rohan/onboarding-copy")).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("leads back to the workspaces from one that's gone", () =>
 		run(
 			Effect.gen(function* () {
