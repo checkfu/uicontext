@@ -79567,6 +79567,11 @@
           "target": "~/src/ui/uicontext/components/Search.core.ts"
         },
         {
+          "path": "src/SettingList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingList.core.ts"
+        },
+        {
           "path": "src/Skills.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Skills.core.ts"
@@ -80000,6 +80005,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/SettingList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SettingList.ts"
         },
         {
           "path": "src/native/Sheet.ts",
