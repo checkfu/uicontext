@@ -1,8 +1,10 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
 import { Value } from "../../../../domain/Record.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Chip, ChipList } from "../../../../native/Chip.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Switch } from "../../../../native/Switch.ts"
@@ -10,15 +12,18 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { me } from "../../domain/Issue.ts"
-import { teams } from "../../domain/Workspace.ts"
+import { emptyWorkspace, teams } from "../../domain/Workspace.ts"
+import { applyTemplate } from "../../issueTemplates.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { CreateIssue } from "../../writes.ts"
 
-// A new issue, in a sheet over any screen: a title, its team, a few words of description, and
-// whether it's yours. Create files it in Todo and says so in a toast with a way to open it.
+// A new issue, in a sheet over any screen: the template it starts from, a title, its team, a few words
+// of description, and whether it's yours. Create files it and says so in a toast with a way to open it.
 
 const NewIssueMessage = UiSchema.TaggedEnum({
 	ChangedTitle: { value: Schema.String },
 	ChangedDescription: { value: Schema.String },
+	PickedTemplate: { id: Schema.NullOr(Schema.String) },
 	PickedTeam: { team: Schema.String },
 	ToggledMine: { on: Schema.Boolean },
 	PressedCreate: {},
@@ -42,6 +47,9 @@ const NewIssueModel = Schema.Struct({
 	title: Schema.String,
 	description: Schema.String,
 	team: Schema.String,
+	/** the template it started from, and the priority and labels that brought */
+	template: Schema.NullOr(Schema.String),
+	values: Schema.Record(Schema.String, Value),
 	mine: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
 	busy: Schema.Boolean,
@@ -54,11 +62,14 @@ export const NewIssue = Native.component({
 	message: NewIssueMessage,
 	events: NewIssueEvents,
 	reads: { theme: themeSource },
+	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: ($) => ({
 		title: "",
 		description: "",
 		team: typeof $.props.values["team"] === "string" ? $.props.values["team"] : (teams[0]?.id ?? "web"),
+		template: null,
+		values: $.props.values,
 		mine: false,
 		error: null,
 		busy: false,
@@ -67,6 +78,11 @@ export const NewIssue = Native.component({
 		ChangedTitle: ($, { value }) => $.evolve({ title: value, error: null }),
 		ChangedDescription: ($, { value }) => $.evolve({ description: value }),
 		PickedTeam: ($, { team }) => $.evolve({ team }),
+		PickedTemplate: ($, { id }) => {
+			const { templates } = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace)
+			const next = templates.find((t) => t.id === id)
+			return $.evolve({ ...applyTemplate($.model, templates.find((t) => t.id === $.model.template), next), template: next?.id ?? null })
+		},
 		ToggledMine: ($, { on }) => $.evolve({ mine: on }),
 		PressedCreate: ($) => {
 			const title = $.model.title.trim()
@@ -74,7 +90,7 @@ export const NewIssue = Native.component({
 			if (title === "") return $.evolve({ error: "Give it a title." })
 			const values: Record<string, Value> = {
 				priority: null, labels: [], estimate: null, cycle: null, project: null,
-				...$.props.values,
+				...$.model.values,
 				team: $.model.team,
 				assignee: $.model.mine ? me.id : ($.props.values["assignee"] ?? null),
 			}
@@ -91,12 +107,17 @@ export const NewIssue = Native.component({
 			$.evolve({ busy: false }).send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" })).emit(NewIssueEvents.Created({ id })),
 		FailedCreate: ($, { reason }) => $.evolve({ busy: false, error: reason }),
 	},
-	view: (h, model) =>
-		h.view.children(Sheet(h, {
+	view: (h, model) => {
+		const { templates } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		return h.view.children(Sheet(h, {
 			open: true,
 			title: "New issue",
 			onOpenChange: (open) => (open ? undefined : NewIssueMessage.RequestedClose()),
 			children: [
+				templates.length > 0 && ChipList(h, { label: "Start from" }, [
+					Chip(h, { label: "Blank", selected: model.template === null, onPress: NewIssueMessage.PickedTemplate({ id: null }) }).key(":blank"),
+					...templates.map((t) => Chip(h, { label: t.name, selected: model.template === t.id, onPress: NewIssueMessage.PickedTemplate({ id: t.id }) }).key(t.id)),
+				]),
 				TextField(h, { key: "title", label: "Title", value: model.title, placeholder: "What needs doing?", onChange: (value) => NewIssueMessage.ChangedTitle({ value }), returnKey: "next", testID: "new-issue-title", ...(model.error === null ? {} : { error: model.error }) }),
 				SegmentedControl(h, {
 					key: "team",
@@ -112,5 +133,6 @@ export const NewIssue = Native.component({
 			footer: [
 				Button(h, { label: "Create issue", tone: "accent", busy: model.busy, busyLabel: "Creating…", onPress: NewIssueMessage.PressedCreate(), testID: "new-issue-create" }),
 			],
-		})),
+		}))
+	},
 })

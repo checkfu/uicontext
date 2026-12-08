@@ -14,7 +14,9 @@ import { Switch } from "../../../Switch.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { space } from "../../../tokens.stylex.ts"
 import { issueFieldsFor, IssuesTag } from "../domain/Issue.ts"
-import { emptyWorkspace, type Workspace } from "../domain/Workspace.ts"
+import { emptyWorkspace } from "../domain/Workspace.ts"
+import type { IssueTemplate } from "../domain/Team.ts"
+import { applyTemplate } from "../issueTemplates.ts"
 import { categoryOf, type WorkflowState } from "../../../domain/Workflow.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
@@ -32,6 +34,7 @@ export const NewIssueDialogMessage = UiSchema.TaggedEnum({
 	UpdatedTitle: { title: Schema.String },
 	UpdatedDescription: { text: Schema.String },
 	PickedChipValue: { key: Schema.String, value: Schema.String },
+	PickedTemplate: { id: Schema.String },
 	ToggledLabel: { value: Schema.String, checked: Schema.Boolean },
 	ToggledCreateMore: { on: Schema.Boolean },
 	SubmittedIssue: {},
@@ -77,6 +80,8 @@ const NewIssueDialogModel = Schema.Struct({
 	title: Schema.String,
 	description: Schema.String,
 	values: Schema.Record(Schema.String, Value),
+	/** the template it started from */
+	template: Schema.NullOr(Schema.String),
 	createMore: Schema.Boolean,
 	/** where the form stands: being edited, sent and waiting, or refused with why */
 	status: UiSchema.TaggedEnum({ Editing: {}, Sending: {}, Refused: { reason: Schema.String } }),
@@ -95,11 +100,17 @@ export const NewIssueDialogNoDeps = Html.component({
 	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: false,
 }).make({
-	init: ($) => ({ title: "", description: "", values: $.props.initialValues, createMore: false, status: { _tag: "Editing" as const } }),
+	init: ($) => ({ title: "", description: "", values: $.props.initialValues, template: null, createMore: false, status: { _tag: "Editing" as const } }),
 	update: {
 		UpdatedTitle: ($, { title }) => $.evolve({ title, status: (s) => (s._tag === "Refused" ? { _tag: "Editing" as const } : s) }),
 		UpdatedDescription: ($, { text }) => $.evolve({ description: text }),
 		PickedChipValue: ($, { key, value }) => $.evolve({ values: (v) => ({ ...v, [key]: value === NONE ? null : value }) }),
+		PickedTemplate: ($, { id }) => {
+			const { templates } = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace)
+			const next = templates.find((t) => t.id === id)
+			const applied = applyTemplate($.model, templates.find((t) => t.id === $.model.template), next)
+			return $.evolve({ ...applied, template: next?.id ?? null })
+		},
 		ToggledLabel: ($, { value, checked }) => $.evolve({ values: (v) => {
 			const labels = Array.isArray(v["labels"]) ? v["labels"] : []
 			return { ...v, labels: checked ? [...labels.filter((l) => l !== value), value] : labels.filter((l) => l !== value) }
@@ -111,7 +122,9 @@ export const NewIssueDialogNoDeps = Html.component({
 			return $.evolve({ status: { _tag: "Sending" } }).run(CreateDraftIssue.make({ title: $.model.title, values: $.model.values, description: $.model.description }).pipe(Command.afterRefetch("3 seconds")))
 		},
 		SucceededCreateDraftIssue: ($, { id }) => {
-			const posted = $.evolve({ status: { _tag: "Editing" }, title: "", description: "" })
+			// the next one starts from the same template
+			const template = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).templates.find((t) => t.id === $.model.template)
+			const posted = $.evolve({ status: { _tag: "Editing" }, title: template?.title ?? "", description: template?.description ?? "" })
 				.send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" }))
 				.emit(NewIssueDialogEvents.RequestedCreate({ id, more: $.model.createMore }))
 			return $.model.createMore ? posted.run(HtmlCommand.focus(Title, silent)) : posted
@@ -131,6 +144,7 @@ export const NewIssueDialogNoDeps = Html.component({
 							Textarea(h, { style: styles.description }).attrs({ ...attrs, rows: "4", placeholder: "Add a description…" })
 								.value(model.description).on("input", ({ value }) => NewIssueDialogMessage.UpdatedDescription({ text: value }))),
 						h.div.attrs({ role: "group", "aria-label": "Fields", ...sx(styles.chips) }).children(
+							TemplateChip(h, workspace.templates, model.template),
 							...chipFields.map((key) => Chip(h, fields, key, model.values, workspace.states)),
 							LabelsChip(h, fields, model.values),
 						),
@@ -171,6 +185,21 @@ const Chip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Property>,
 		onEmit: only({
 			RequestedPickRadio: ({ group, value }) => NewIssueDialogMessage.PickedChipValue({ key: group, value }),
 		}),
+	})
+}
+
+/** Where the issue starts: a template fills its title, description, priority and labels. */
+const TemplateChip = (h: Html.H<NewIssueDialogMessage>, templates: ReadonlyArray<IssueTemplate>, current: string | null) => {
+	if (templates.length === 0) return null
+	const chosen = templates.find((t) => t.id === current)
+	return Menu(h, {
+		key: "chip:template",
+		props: {
+			label: chosen === undefined ? "Template" : `Template: ${chosen.name}`,
+			size: "sm",
+			entries: [{ _tag: "Radio", group: "template", label: "Start from", value: chosen?.id ?? NONE, options: [{ value: NONE, label: "No template" }, ...templates.map((t) => ({ value: t.id, label: t.name }))] }],
+		},
+		onEmit: only({ RequestedPickRadio: ({ value }) => NewIssueDialogMessage.PickedTemplate({ id: value }) }),
 	})
 }
 

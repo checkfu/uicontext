@@ -12,6 +12,8 @@ import { Item, Value } from "../../domain/Record.ts"
 import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision } from "./domain/Issue.ts"
 import { SettingsChange, SettingsTag } from "./domain/Settings.ts"
 import { WorkflowChange } from "../../domain/Workflow.ts"
+import { SlaLength } from "../../domain/Sla.ts"
+import { TemplateChange } from "./domain/Team.ts"
 
 // The writes both hosts make, over the `Issues` service. One that answers does so with the service's
 // own result; a page or a screen maps it to its message with `Command.map` or `Command.match`.
@@ -279,4 +281,24 @@ export class ChangeWorkflow extends Command.Service<ChangeWorkflow>()("issue-tra
 	invalidates: () => [WorkspaceTag, IssuesTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeWorkflow(change)))
+}
+
+/** Sets how long a priority gives before an issue is late, or clears its SLA. */
+export class ChangeSla extends Command.Service<ChangeSla>()("issue-tracker/ChangeSla", {
+	args: { priority: Schema.String, length: Schema.NullOr(SlaLength) },
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ priority, length }) => issues.changeSla(priority, length)))
+}
+
+/** Saves or removes an issue template. */
+export class ChangeTemplates extends Command.Service<ChangeTemplates>()("issue-tracker/ChangeTemplates", {
+	args: { change: TemplateChange },
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeTemplates(change)))
 }

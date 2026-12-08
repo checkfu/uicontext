@@ -66804,6 +66804,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ProjectParts.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/TeamRules.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TeamRules.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/TeamTabs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TeamTabs.ts"
@@ -66889,9 +66894,19 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Suggestions.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Team.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/issueTemplates.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/issueTemplates.ts"
         },
         {
           "path": "src/templates/issue-tracker/main.ts",
@@ -67062,6 +67077,11 @@
           "path": "src/templates/issue-tracker/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/seed.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/sla.ts"
         },
         {
           "path": "src/templates/issue-tracker/workflow.ts",
@@ -74892,9 +74912,19 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Suggestions.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Team.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/issueTemplates.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/issueTemplates.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/App.ts",
@@ -74960,6 +74990,11 @@
           "path": "src/templates/issue-tracker/native/screens/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Settings.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/TeamRules.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/TeamRules.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Triage.ts",
@@ -75060,6 +75095,11 @@
           "path": "src/templates/issue-tracker/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/seed.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/sla.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/sla.ts"
         },
         {
           "path": "src/templates/issue-tracker/workflow.ts",
