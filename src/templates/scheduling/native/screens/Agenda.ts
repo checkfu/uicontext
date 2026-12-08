@@ -8,6 +8,7 @@ import type { Item, Property } from "../../../../domain/Record.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Calendar } from "../../../../native/Calendar.ts"
 import { Menu } from "../../../../native/Menu.ts"
+import { only } from "../../../../Emit.ts"
 import { TimeGrid } from "../../../../native/TimeGrid.ts"
 import { Dialog } from "../../../../native/Dialog.ts"
 import { DatePicker } from "../../../../native/DatePicker.ts"
@@ -343,7 +344,7 @@ export const Agenda = Native.component({
 							options: [{ value: "none", label: "None" }, ...zones.map((zone) => ({ value: zone, label: cityOf(zone) }))],
 						}],
 					},
-					onEmit: { RequestedPickRadio: ({ value }) => AgendaMessage.PickedSecondZone({ zone: value }) },
+					onEmit: only({ RequestedPickRadio: ({ value }) => AgendaMessage.PickedSecondZone({ zone: value }) }),
 				}),
 			),
 			model.view === "month"
