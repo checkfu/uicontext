@@ -40729,6 +40729,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
         },
         {
+          "path": "src/canvas/CanvasMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
+        },
+        {
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
@@ -69867,6 +69872,11 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -69880,6 +69890,11 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/canvas/CanvasMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -69955,6 +69970,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
           "path": "src/templates/design-tool/App.ts",
@@ -70035,6 +70055,11 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/themes.stylex.ts",
@@ -80453,6 +80478,11 @@
           "target": "~/src/ui/uicontext/components/Mention.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -80461,6 +80491,11 @@
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/CanvasMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -80638,6 +80673,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/commandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
+        },
+        {
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
@@ -80743,6 +80783,11 @@
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
         },
         {
+          "path": "src/native/ContextMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ContextMenu.ts"
+        },
+        {
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
@@ -80771,6 +80816,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/NumberInput.ts",

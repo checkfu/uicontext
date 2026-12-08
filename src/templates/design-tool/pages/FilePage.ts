@@ -5,8 +5,9 @@ import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { canvasColor } from "../../../canvas/canvas.stylex.ts"
-import { answerCanvas, CanvasClipboard, CanvasCommand, CanvasState, canvasState, changeCanvas, copyShapes, pasteCanvas } from "../../../canvas/Editor.ts"
+import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, copyShapes, pasteCanvas } from "../../../canvas/Editor.ts"
 import { canRedo, canUndo } from "../../../canvas/History.ts"
+import { canvasMenuEntries, canvasMenuPick } from "../../../canvas/CanvasMenu.ts"
 import { InspectPanel } from "../../../canvas/InspectPanel.ts"
 import { LayerTree } from "../../../canvas/LayerTree.ts"
 import { sceneToSvg } from "../../../canvas/Export.ts"
@@ -24,7 +25,7 @@ import { Avatar } from "../../../Glyph.ts"
 import { Comments, CommentsEvents } from "../../../Comments.ts"
 import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../ContextMenu.ts"
-import { Menu, type MenuEntry } from "../../../Menu.ts"
+import { Menu } from "../../../Menu.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { SortableList as KitSortableList } from "effect/ui/kit"
 import { moveItem } from "../../../SortableList.ts"
@@ -381,43 +382,19 @@ const layoutOf = (width: number): Layout => (width < 700 ? "phone" : width < 110
 
 // --- scene edits ----------------------------------------------------------------------------------
 
-/** What a right-click on the canvas offers: for the selection, or for the page when nothing is selected. */
-const canvasMenuEntries = (m: FilePageModel): ReadonlyArray<MenuEntry> => {
-	const sel = selected(m)
-	const item = (value: string, label: string, shortcut?: string, disabled = false): MenuEntry => ({ _tag: "Item", value, label, ...(shortcut !== undefined && { shortcut }), ...(disabled && { disabled }) })
-	const line: MenuEntry = { _tag: "Separator" }
-	const paste = item("paste", "Paste", "mod+v", m.clipboard.shapes.length === 0)
-	if (sel.length === 0) return [paste, item("select-all", "Select all", "mod+a", m.canvas.shapes.length === 0)]
-	const hidden = sel.every((s) => s.hidden === true), locked = sel.every((s) => s.locked === true)
-	return [
-		item("copy", "Copy", "mod+c"), item("cut", "Cut", "mod+x"), paste, item("duplicate", "Duplicate", "mod+d"),
-		line,
-		item("front", "Bring to front", "]"), item("forward", "Bring forward", "mod+]"), item("backward", "Send backward", "mod+["), item("back", "Send to back", "["),
-		line,
-		item("group", "Group", "mod+g"), item("ungroup", "Ungroup", "mod+shift+g", !sel.some((s) => s.kind === "group")), item("frame", "Frame selection", "mod+alt+g"),
-		item("component", "Create component", undefined, sel.every((s) => s.kind === "component" || s.kind === "instance")),
-		line,
-		item("flip-x", "Flip horizontal", "shift+h"), item("flip-y", "Flip vertical", "shift+v"),
-		item("hide", hidden ? "Show" : "Hide", "mod+shift+h"), item("lock", locked ? "Unlock" : "Lock", "mod+shift+l"),
-		line,
-		{ _tag: "Item", value: "delete", label: "Delete", shortcut: "backspace", tone: "danger" },
-	]
-}
-
 /** The message a canvas menu item sends: the same one its shortcut sends. */
-const canvasMenuPick = (m: FilePageModel, value: string) => {
+const canvasMenuMessage = (m: FilePageModel, value: string) => {
+	const pick = canvasMenuPick(value)
 	const ids = m.canvas.selection
 	const canvas = (event: typeof CanvasViewportEvents.Type) => FilePageMessage.RequestedCanvas({ event })
-	switch (value) {
-		case "copy": return canvas(CanvasViewportEvents.RequestedCopy({ ids }))
-		case "cut": return canvas(CanvasViewportEvents.RequestedCut({ ids }))
-		case "paste": return canvas(CanvasViewportEvents.RequestedPaste())
-		case "select-all": return canvas(CanvasViewportEvents.RequestedSelect({ ids: m.canvas.shapes.filter((s) => (s.parent ?? null) === null).map((s) => s.id) }))
-		case "component": return FilePageMessage.ClickedCreateComponent()
-		default: {
-			const command = Schema.decodeUnknownOption(CanvasCommand)(value)
-			return command._tag === "None" ? undefined : canvas(CanvasViewportEvents.RequestedCommand({ command: command.value }))
-		}
+	switch (pick?._tag) {
+		case undefined: return undefined
+		case "Copy": return canvas(CanvasViewportEvents.RequestedCopy({ ids }))
+		case "Cut": return canvas(CanvasViewportEvents.RequestedCut({ ids }))
+		case "Paste": return canvas(CanvasViewportEvents.RequestedPaste())
+		case "SelectAll": return canvas(CanvasViewportEvents.RequestedSelect({ ids: m.canvas.shapes.filter((s) => (s.parent ?? null) === null).map((s) => s.id) }))
+		case "Component": return FilePageMessage.ClickedCreateComponent()
+		case "Command": return canvas(CanvasViewportEvents.RequestedCommand({ command: pick.command }))
 	}
 }
 
@@ -1624,8 +1601,8 @@ export const FilePageNoDeps = Html.component({
 						key: "canvas-menu",
 						state: m.canvasMenu,
 						onStateChange: (menu) => FilePageMessage.ChangedCanvasMenu({ menu }),
-						entries: canvasMenuEntries(m),
-						onSelect: (event) => (event._tag === "RequestedPick" ? canvasMenuPick(m, event.value) : undefined),
+						entries: canvasMenuEntries({ selection: selected(m), empty: m.canvas.shapes.length === 0, clipboard: { full: m.clipboard.shapes.length > 0 }, components: true }),
+						onSelect: (event) => (event._tag === "RequestedPick" ? canvasMenuMessage(m, event.value) : undefined),
 						disabled: !canEdit || m.mode !== "design",
 						view: (area) => area(h.div, undefined, styles.canvasArea).children(
 							CanvasViewport(h, {

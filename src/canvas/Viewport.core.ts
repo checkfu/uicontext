@@ -284,6 +284,8 @@ export const CanvasViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedGuides: { guides: Schema.Array(RulerGuide) },
 	/** keep or discard one layer an agent proposed */
 	RequestedReview: { id: Schema.String, keep: Schema.Boolean },
+	/** show the canvas's menu, for the layer at `target` or the page; a browser's right-click opens its own */
+	RequestedMenu: { target: Schema.NullOr(Schema.String) },
 })
 export type CanvasViewportEvents = typeof CanvasViewportEvents.Type
 type ViewportEvent = CanvasViewportEvents
@@ -1050,9 +1052,14 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		case "OpenedMenu": {
 			if (m.gesture._tag !== "Idle" || props.tool !== "select") return none
 			// a layer outside the selection becomes it; one inside keeps the whole selection; the page clears it
+			// a press inside a selected layer, a board's empty area too, is for the selection
+			const leaf = message.target === null ? undefined : index.byId.get(message.target)
+			const held = leaf === undefined ? undefined : [leaf, ...ancestorsOf(index, leaf.id)].find((s) => props.selection.includes(s.id))
+			if (held !== undefined) return { model: m, events: [CanvasViewportEvents.RequestedMenu({ target: held.id })] }
 			const pick = pickTarget(index, message.target, m.scope, message.mod || mode === "inspect")
-			if (pick === null) return props.selection.length === 0 ? none : { model: m, events: [select([])] }
-			return props.selection.includes(pick) ? none : { model: m, events: [select([pick])] }
+			const menu = CanvasViewportEvents.RequestedMenu({ target: pick })
+			if (pick === null) return { model: m, events: props.selection.length === 0 ? [menu] : [select([]), menu] }
+			return { model: m, events: props.selection.includes(pick) ? [menu] : [select([pick]), menu] }
 		}
 		case "ReviewedProposal":
 			return (props.proposals ?? []).includes(message.id) && edit ? { model: m, events: [CanvasViewportEvents.RequestedReview({ id: message.id, keep: message.keep })] } : none

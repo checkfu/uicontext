@@ -2,9 +2,9 @@ import { Image } from "@effect/ui-native/kit/Image"
 import { Pan } from "@effect/ui-native/kit/Pan"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { Command, Component, UiSchema } from "effect/ui"
+import { Command, Component, Subscription, UiSchema } from "effect/ui"
 import * as Renderer from "effect/ui/Renderer"
-import { Effect, Option, Schema } from "effect"
+import { Effect, Option, Schema, Stream } from "effect"
 import { type Camera, toScreen, toWorld, zoomLabel } from "../../canvas/Camera.ts"
 import { defaultInk, defaultSticky, inkOn, parseHex } from "../../canvas/Color.ts"
 import { type Box, boxFromPoints, type Point, union } from "../../canvas/Geometry.ts"
@@ -14,7 +14,7 @@ import { dropGuide, guideOnScreen } from "../../canvas/Rulers.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "../../canvas/Sketch.ts"
-import { canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, previewOf, showsTextBar } from "../../canvas/Viewport.core.ts"
+import { canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, previewOf, reduce, showsTextBar } from "../../canvas/Viewport.core.ts"
 import { labels } from "../../locale/labels.ts"
 import { viewportLabels } from "../../locale/en/viewport.ts"
 import { Drawing, Icon, Shape as Path } from "../Icon.ts"
@@ -32,7 +32,13 @@ const { t } = labels(viewportLabels)
 
 const NativeMessage = UiSchema.TaggedEnum({
 	MeasuredOrigin: { x: Schema.Number, y: Schema.Number },
+	/** the finger in press `n` stayed down and still long enough to open the menu */
+	HeldPointer: { n: Schema.Number },
 })
+
+/** How long a finger stays down, and how far it may wander, to open the menu. */
+const HOLD_MS = 450
+const HOLD_SLOP = 10
 
 const Root = Native.ref("CanvasViewport")
 
@@ -376,10 +382,36 @@ const cameraTransform = (camera: Camera): Native.ViewStyle => ({
  */
 export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLogic, {
 	message: NativeMessage,
-	model: Schema.Struct({ origin: Schema.Struct({ x: Schema.Number, y: Schema.Number }) }),
+	model: Schema.Struct({
+		origin: Schema.Struct({ x: Schema.Number, y: Schema.Number }),
+		/** the press that may become a long press, and how many presses there have been */
+		held: Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number, target: Schema.NullOr(Schema.String), n: Schema.Number })),
+		presses: Schema.Number,
+	}),
 }).make({
-	init: () => ({ origin: { x: 0, y: 0 } }),
+	init: () => ({ origin: { x: 0, y: 0 }, held: null, presses: 0 }),
+	subscriptions: ($) => {
+		const held = $.model.held
+		return [held !== null && Subscription.make("CanvasViewport.hold", String(held.n), () => Stream.fromEffect(Effect.as(Effect.sleep(`${HOLD_MS} millis`), NativeMessage.HeldPointer({ n: held.n }))))]
+	},
 	update: {
+		// the logic has the press; a finger that stays put opens the menu instead
+		PressedPointer: ($, { x, y, target }) => $.evolve({ held: { x, y, target, n: $.model.presses + 1 }, presses: (n) => n + 1 }),
+		MovedPointer: ($, { x, y }) => {
+			const held = $.model.held
+			return held === null || Math.hypot(x - held.x, y - held.y) <= HOLD_SLOP ? $.model : $.evolve({ held: null })
+		},
+		ReleasedPointer: ($) => ($.model.held === null ? $.model : $.evolve({ held: null })),
+		CancelledPointer: ($) => ($.model.held === null ? $.model : $.evolve({ held: null })),
+		HeldPointer: ($, { n }) => {
+			const held = $.model.held
+			const g = $.model.gesture._tag
+			if (held === null || held.n !== n || $.props.tool !== "select" || (g !== "Moving" && g !== "Panning" && g !== "Marquee")) return $.model
+			// the press stops being a drag, and the menu opens for what's under it
+			const still = reduce($.props, $.model, CanvasViewportMessage.CancelledPointer())
+			const opened = reduce($.props, still.model, CanvasViewportMessage.OpenedMenu({ target: held.target, mod: false }))
+			return $.set({ ...$.model, ...opened.model, held: null }).emit(...opened.events)
+		},
 		// the logic keeps the size; the screen position is the host's to find
 		MeasuredViewport: ($) => $.run(MeasureOrigin.make()),
 		PickedTextFormat: ($) => ($.model.editing === null ? $.model : $.run(FocusDraft.make())),

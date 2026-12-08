@@ -5,7 +5,9 @@ import { AsyncResult } from "effect/reactivity"
 import { CommentsEvents } from "../../../../Comments.core.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { answerCanvas, CanvasState, canvasState, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
+import { canvasMenuEntries, canvasMenuPick, canvasMenuTitle } from "../../../../canvas/CanvasMenu.ts"
 import { canRedo, canUndo } from "../../../../canvas/History.ts"
+import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../native/ContextMenu.ts"
 import { boundsOf, create, indexScene, remove, selectionBounds, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
 import { designTools } from "../../../../canvas/tools.ts"
 import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.core.ts"
@@ -75,6 +77,8 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	Reviewed: { id: Schema.String, keep: Schema.Boolean, base: Schema.Array(Shape) },
 	PressedKeepAll: {},
 	PressedDiscardAll: { base: Schema.Array(Shape) },
+	/** the long-press menu opened or closed */
+	ChangedMenu: { menu: ContextMenuState },
 })
 type CanvasMessage = typeof CanvasMessage.Type
 
@@ -92,6 +96,7 @@ const CanvasModel = Schema.Struct({
 	outcomes: Schema.Array(Outcome),
 	prompt: Schema.String,
 	run: Schema.NullOr(AgentRun),
+	menu: ContextMenuState,
 })
 type CanvasModel = typeof CanvasModel.Type
 
@@ -149,7 +154,7 @@ export const CanvasScreen = Native.component({
 	reads: { theme: themeSource },
 	queries: { file: { query: GetFile, args: ({ props }) => ({ id: props.file }) } },
 }).make({
-	init: ($) => ({ canvas: null, reveal: $.props.node, asks: 0, selected: $.props.node, tool: "select", sheet: "none", outcomes: [], prompt: "", run: null }),
+	init: ($) => ({ canvas: null, reveal: $.props.node, asks: 0, selected: $.props.node, tool: "select", sheet: "none", outcomes: [], prompt: "", run: null, menu: contextMenuClosed }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadFile.make()),
 		Answered: ($, { event, base }) => {
@@ -160,6 +165,8 @@ export const CanvasScreen = Native.component({
 				selected: after.selection.length === 1 ? after.selection[0]! : null,
 				tool: event._tag === "RequestedTool" ? event.tool : $.model.tool,
 				asks: (n) => n + 1,
+				// a pick in the menu arrives as what its shortcut asks for, and closes it
+				menu: contextMenuClosed,
 			})
 			return after.shapes === before.shapes ? step : step.run(save($.props, after.shapes))
 		},
@@ -176,6 +183,7 @@ export const CanvasScreen = Native.component({
 		Selected: ($, { id }) => $.evolve({ selected: id, canvas: (c) => (c === null ? c : { ...c, selection: id === null ? [] : [id] }) }),
 		Picked: ($, { id }) => $.evolve({ selected: id, canvas: (c) => (c === null ? c : { ...c, selection: [id] }), reveal: `${id}:${$.model.asks}`, asks: (n) => n + 1, sheet: "none" }),
 		Opened: ($, { sheet }) => $.evolve({ sheet }),
+		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
 		ClosedSheet: ($) => $.evolve({ sheet: "none" }),
 		SavedPage: ($) => $.model,
 		ChangedThread: ($, { request, thread }) =>
@@ -286,6 +294,8 @@ export const CanvasScreen = Native.component({
 				}
 				case "RequestedReview":
 					return CanvasMessage.Reviewed({ id: event.id, keep: event.keep, base: page.shapes })
+				case "RequestedMenu":
+					return CanvasMessage.ChangedMenu({ menu: { open: true, target: event.target, submenu: null } })
 				case "RequestedMoveCamera":
 				case "MovedPointer":
 				case "LeftPointer":
@@ -427,11 +437,28 @@ export const CanvasScreen = Native.component({
 					]),
 			)
 
+		const chosen = state.selection.flatMap((id) => { const x = index.byId.get(id); return x === undefined ? [] : [x] })
+		const menu = ContextMenu(h, {
+			key: "canvas-menu",
+			state: model.menu,
+			title: canvasMenuTitle(chosen, page.name),
+			onStateChange: (menu) => CanvasMessage.ChangedMenu({ menu }),
+			entries: canvasMenuEntries({ selection: chosen, empty: layers.length === 0 }),
+			onSelect: (event) => {
+				const pick = event._tag === "RequestedPick" ? canvasMenuPick(event.value) : undefined
+				if (pick?._tag === "Command") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedCommand({ command: pick.command }), base: page.shapes })
+				if (pick?._tag === "SelectAll") return CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedSelect({ ids: layers.filter((x) => (x.parent ?? null) === null).map((x) => x.id) }), base: page.shapes })
+				return CanvasMessage.ChangedMenu({ menu: contextMenuClosed })
+			},
+			view: () => h.view,
+		})
+
 		return h.view.style(s.screen).children(
 			canvas,
 			agentBar,
 			selection,
 			toolbar,
+			menu,
 			Sheet(h, {
 				key: "agent",
 				open: model.sheet === "agent",
