@@ -19,7 +19,7 @@ const picks = (layer: Layer.Layer<PickFiles>, ...all: ReadonlyArray<Args>): Prom
 	Effect.runPromise(Effect.gen(function* () {
 		const go = yield* PickFiles
 		return yield* Effect.forEach(all, (args) => Effect.result(go(args)))
-	}).pipe(Effect.provide(layer)) as Effect.Effect<ReadonlyArray<Picked>>)
+	}).pipe(Effect.provide(layer)) as unknown as Effect.Effect<ReadonlyArray<Picked>>)
 
 const pick = async (layer: Layer.Layer<PickFiles>, args: Args) => (await picks(layer, args))[0]!
 
