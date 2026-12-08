@@ -13,6 +13,7 @@ import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { paragraph } from "../../src/Blocks.ts"
 import { documentsIn } from "../../src/templates/issue-tracker/domain/Documents.ts"
+import { customerSummary, demandFor, requestProblem, requestsOn } from "../../src/templates/issue-tracker/domain/Customers.ts"
 import { daysToDone, insightsOf } from "../../src/templates/issue-tracker/domain/Insights.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
 import { sessionAt, STEP_MS } from "../../src/templates/issue-tracker/domain/Agent.ts"
@@ -535,4 +536,26 @@ describe("issue tracker: insights", () => {
 	it("links to insights per team", () => {
 		expect(IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: { team: "plat" } }))).toBe("/insights?team=plat")
 	})
+})
+
+describe("issue tracker: customers and requests", () => {
+	it("ties customers' requests to issues, and logs and removes one", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const data = yield* issues.customers
+			expect(requestsOn("PLT-42", data).map((r) => r.customer.id)).toEqual(["halden", "orbit"])
+			expect(demandFor("PLT-42", data)).toEqual({ customers: 2, revenue: 310_000 })
+			// a customer asking twice counts once
+			expect(demandFor("WEB-11", data).customers).toBe(2)
+			const refused = yield* Effect.flip(issues.addRequest({ issue: "WEB-40", customer: "nook", body: "  " }))
+			expect(refused.reason).toBe("Write what they asked for.")
+			yield* issues.addRequest({ issue: "WEB-40", customer: "nook", body: "Please fix" })
+			const after = yield* issues.customers
+			const added = requestsOn("WEB-40", after)
+			expect(added).toHaveLength(1)
+			expect(customerSummary("nook", after, yield* issues.list).requests).toHaveLength(2)
+			yield* issues.removeRequest(added[0]!.request.id)
+			expect(requestsOn("WEB-40", yield* issues.customers)).toHaveLength(0)
+			expect(requestProblem(null, "x")).toBe("Pick the customer who asked.")
+		})))
 })
