@@ -15,6 +15,8 @@ export { ScheduleFormEvents, ScheduleFormLogic, ScheduleFormMessage, ScheduleFor
 
 const { t } = labels(scheduledTasksLabels)
 
+type ScheduleFormMessage = typeof ScheduleFormMessage.Type
+
 // Schedule Form on a phone: what to do, how often and when, as the browser's (../ScheduledTasks.core.ts).
 // It says the schedule back as a sentence while you choose, and hands over a `ScheduleDraft` on submit.
 //
@@ -78,7 +80,7 @@ export const ScheduleForm = Native.component(ScheduleFormLogic).make({
 			),
 			model.repeat === "once" && DatePicker(h, {
 				key: "date",
-				props: { label: t(h, "scheduledTasks.date"), clearable: false, value: /^\d{4}-\d{2}-\d{2}$/u.test(model.date) ? model.date as IsoDate : null, ...(props.today === undefined ? {} : { today: props.today as IsoDate }), ...(shown.date === undefined ? {} : { error: shown.date }) },
+				props: { label: t(h, "scheduledTasks.date"), clearable: false, value: /^\d{4}-\d{2}-\d{2}$/u.test(model.date) ? model.date as IsoDate : null, today: (props.today ?? model.date) as IsoDate, ...(shown.date === undefined ? {} : { error: shown.date }) },
 				onEmit: { RequestedChange: ({ value }) => ScheduleFormMessage.UpdatedDate({ value: value ?? "" }) },
 			}),
 			h.view.style(s.field).children(

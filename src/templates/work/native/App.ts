@@ -26,7 +26,8 @@ import { AnswerAsk, CreateSchedule, DeleteSchedule, GrantApps, MarkTaskRead, Pau
 // holds Tasks and Scheduled, and the drawer your tasks by what they need from you.
 
 /** what the screens need, together */
-type Screens = WatchOverview | WatchTask | StartTask | SendFollowUp | AnswerAsk | GrantApps | StopTask | MarkTaskRead | PauseSchedule | DeleteSchedule | RunSchedule | Router.Services
+// the screens toast from inside the Toaster this app draws around them
+type Screens = WatchOverview | WatchTask | StartTask | SendFollowUp | AnswerAsk | GrantApps | StopTask | MarkTaskRead | PauseSchedule | DeleteSchedule | RunSchedule | CreateSchedule | Router.Services | Component.Shared<"ToastProvider">
 
 const WorkMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(WorkRoute) },
