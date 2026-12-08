@@ -69,6 +69,7 @@ import {
 	recentKey,
 	Trigger,
 	triggerRange,
+	blockColorLabels,
 } from "./Editor.core.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
@@ -663,16 +664,7 @@ const CopyBlockLink = /* @__PURE__ */ Command.make("Editor.CopyBlockLink", { arg
 	Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(Effect.ignore, Effect.as(Component.noop)),
 )
 
-const colorLabels: Readonly<Record<BlockColor, string>> = {
-	gray: "Gray",
-	red: "Red",
-	orange: "Orange",
-	yellow: "Yellow",
-	green: "Green",
-	blue: "Blue",
-	indigo: "Indigo",
-	purple: "Purple",
-}
+const colorLabels = blockColorLabels
 
 /** The blocks the block menu acts on: the chosen blocks when the handle's block is one of them. */
 const menuTargets = (model: EditorModel) =>

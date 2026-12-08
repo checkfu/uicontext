@@ -244,6 +244,33 @@ describe("moving blocks on native", () => {
 			}),
 		))
 
+	it("colors a block and comments on it from its actions, as the web's block menu does", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: rows, actions: [{ id: "comment", label: "Comment" }] })
+				const open = (id: string) =>
+					Effect.gen(function* () {
+						yield* play.fire(Locator.testId(`text-${id}`), "longPress", press)
+						yield* play.fire(Locator.testId(`text-${id}`), "pressOut", press)
+						yield* Effect.sleep("200 millis")
+					})
+				yield* open("b")
+				yield* play.fire(Locator.testId("block-action-color"), "press", press)
+				yield* play.fire(Locator.testId("color-blue"), "press", press)
+				expect(latest(play).find((b) => b.id === "b")?.color).toBe("blue")
+				// back to no color
+				yield* open("b")
+				yield* play.fire(Locator.testId("block-action-color"), "press", press)
+				yield* play.fire(Locator.testId("color-default"), "press", press)
+				expect(latest(play).find((b) => b.id === "b")?.color).toBeUndefined()
+				// Comment asks the app about the whole block
+				yield* open("b")
+				yield* play.fire(Locator.testId("block-action-app-comment"), "press", press)
+				const asked = play.root.emitted.flatMap((e) => (e._tag === "RequestedAction" ? [[e.action, e.text]] : []))
+				expect(asked).toEqual([["comment", "Two"]])
+			}),
+		))
+
 	it("moves a block to another page from its actions", () =>
 		run(
 			Effect.gen(function* () {

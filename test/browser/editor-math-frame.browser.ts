@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { page } from "vitest/browser"
 import { Block } from "../../src/Blocks.ts"
 import { Editor } from "../../src/Editor.ts"
+import { only } from "../../src/Emit.ts"
 import { BlocksView } from "../../src/EditorBlocks.ts"
 import { find, mount } from "./harness.ts"
 
@@ -29,18 +30,8 @@ const Host = Html.component({ name: "MathHost", model: Schema.Struct({}), messag
 				Editor(h, {
 					key: "doc",
 					props: { id: "doc", label: "Page", blocks },
-					onEmit: {
-						RequestedChange: () => undefined,
-						RequestedPickCommand: () => undefined,
-						RequestedQueryMention: () => undefined,
-						RequestedAction: () => undefined,
-						RequestedOpenLink: () => undefined,
-						RequestedOpenMention: () => undefined,
-						RequestedOpenComment: () => undefined,
-						RequestedMoveBlocks: () => undefined,
-						Blurred: () => undefined,
-						RequestedUpload: () => undefined,
-					},
+					// the page answers nothing: this test only looks
+					onEmit: only({}),
 				}),
 			),
 			h.section.attrs({ id: "read" }).children(BlocksView(h, { blocks, label: "Read-only page" })),
