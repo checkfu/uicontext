@@ -426,12 +426,15 @@ export const CanvasScreen = Native.component({
 			groups: tools,
 			onToolChange: (tool) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedTool({ tool }), base: page.shapes }),
 			end: h.view.style({ flexDirection: "row", gap: t.space.xxs }).children(
-				Button(h, { label: "Undo", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, UNDO, 18), disabled: !canUndo(state.history), onPress: CanvasMessage.PressedUndo() }),
-				Button(h, { label: "Redo", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, REDO, 18), disabled: !canRedo(state.history), onPress: CanvasMessage.PressedRedo() }),
 				Button(h, { label: "Ask the agent", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 18), disabled: model.run?.status === "working", onPress: CanvasMessage.Opened({ sheet: "agent" }) }),
 				Button(h, { label: "Layers", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "layers" }) }),
 				Button(h, { label: "Tokens", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "tokens" }) }),
 				Button(h, { label: `Comments${threads.length > 0 ? ` ${threads.length}` : ""}`, emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "comments" }) }),
+			),
+			// undo and redo stay in reach, and their edge shows where the tools scroll under
+			pinned: h.view.style({ flexDirection: "row" }).children(
+				Button(h, { label: "Undo", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, UNDO, 18), disabled: !canUndo(state.history), onPress: CanvasMessage.PressedUndo() }),
+				Button(h, { label: "Redo", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, REDO, 18), disabled: !canRedo(state.history), onPress: CanvasMessage.PressedRedo() }),
 			),
 		})
 		const selection = selected === undefined

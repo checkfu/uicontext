@@ -103,6 +103,8 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly navigate?: ((href: string) => M) | undefined
 	/** on a pushed screen: what the back button sends (the Router's Back), and the screen it goes back to */
 	readonly back?: { readonly onPress: M; readonly label?: string | undefined } | undefined
+	/** the screens end in a bar of their own, such as a canvas's tools: the strip under it takes the bar's color */
+	readonly bottomBar?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string | undefined
 }
@@ -314,6 +316,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 				}),
 		header,
 		status: options.status,
+		bottomBar: options.bottomBar,
 		tabs: options.tabBar === undefined || options.tabBar.length === 0 ? undefined : tabBar(options.tabBar),
 		navigation:
 			nav === undefined

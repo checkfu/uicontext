@@ -77,6 +77,7 @@ const DesignShell = Native.component({
 				PagesSheet(h, { key: "pages", props: { file: FILE, current, now: model.now } }),
 			),
 			drawer: { open: model.drawer, onOpenChange: (open) => DesignMessage.ChangedDrawer({ open }) },
+			bottomBar: true,
 			...(model.stack.length > 1 ? { back: { onPress: DesignMessage.PressedBack() } } : {}),
 			main: Stack(h, {
 				transition: screenTransition(h),
