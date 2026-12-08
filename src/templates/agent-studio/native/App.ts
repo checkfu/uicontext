@@ -102,7 +102,7 @@ const StudioShell = Native.component({
 		const title = titleOf(top)
 		// a first screen draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<StudioRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" ? "grouped" : undefined) : undefined
 		return Toaster(h, {
 			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {

@@ -650,6 +650,12 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 
 /** Pieces only a phone has, installed as `<name>-native`: a name the catalog doesn't use. */
 export const nativeOnly: Readonly<Record<string, { readonly title: string; readonly description: string; readonly views: readonly string[]; readonly page?: string }>> = {
+	// the browser's settings are cards on a page; a phone's are inset groups on a gray ground
+	"grouped-list": {
+		title: "Grouped List",
+		description: "A settings or profile screen's rows in rounded groups, each a value, a screen to open or an action.",
+		views: ["src/native/GroupedList.ts"],
+	},
 	"tab-bar": {
 		title: "Tab Bar",
 		description: "An app's main places along the bottom of a phone screen, each an icon over a name, with counts.",

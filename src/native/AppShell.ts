@@ -56,6 +56,8 @@ export interface AppShellOptions<M, Main = never, Head = never, Tabs = never, St
 	} | undefined
 	/** the screens end in a bar of their own, such as a canvas's tools: the strip under it takes the bar's color */
 	readonly bottomBar?: boolean | undefined
+	/** `grouped` while the page is inset groups on a gray ground: the top inset takes that ground */
+	readonly ground?: "grouped" | undefined
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string | undefined
 }
@@ -67,6 +69,7 @@ const styles = themed((t) => ({
 	bare: { backgroundColor: t.color.app },
 	// behind the top inset: the bar's color, whatever the root's
 	backdrop: { position: "absolute", top: 0, start: 0, end: 0, height: "50%", backgroundColor: t.color.panel },
+	groundGrouped: { backgroundColor: t.color.grouped },
 	row: { flex: 1, minHeight: 0, flexDirection: "row" },
 	column: { flex: 1, minWidth: 0, minHeight: 0 },
 	main: { flex: 1, minHeight: 0, backgroundColor: t.color.app },
@@ -114,7 +117,7 @@ export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = ne
 		.style({ ...s.root, ...(barBelow ? {} : s.bare) })
 		.prop("testID", options.testID)
 		.children(
-			!barBelow && h.view.key("backdrop").style(s.backdrop).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants"),
+			(!barBelow || options.ground === "grouped") && h.view.key("backdrop").style({ ...s.backdrop, ...(options.ground === "grouped" ? s.groundGrouped : {}) }).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants"),
 			h.view.key("frame").style(s.row).children(
 				beside !== undefined &&
 					h.view.key("sidebar").style(spread && hinge !== null ? { ...s.sidebar, width: hinge.start, marginEnd: hinge.width } : s.sidebar).prop("role", "navigation").children(

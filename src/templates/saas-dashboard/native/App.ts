@@ -119,7 +119,7 @@ const DashboardShell = Native.component({
 		const link = (route: DashboardRoute) => DashboardRoute.print(route)
 		// a place at the bottom of the stack draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<DashboardRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
 		const first = model.stack.length === 1 ? model.stack[0] : undefined
 		const places: FrameSection = { items: [
 			{ id: "overview", label: "Overview", href: link(DashboardRoute.Overview()), icon: "chart" },

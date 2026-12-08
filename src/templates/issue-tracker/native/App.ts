@@ -234,7 +234,7 @@ const TrackerShell = Native.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		// a place at the bottom of the stack draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<IssueTrackerRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, workspace)) : undefined
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, workspace), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,

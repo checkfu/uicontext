@@ -25,6 +25,7 @@ import { type TreeNode, TreeViewEvents } from "../../src/TreeView.core.ts"
 import { DescriptionList, type DescriptionListOptions } from "../../src/native/DescriptionList.ts"
 import { SettingList } from "../../src/native/SettingList.ts"
 import { SwipeList } from "../../src/native/SwipeList.ts"
+import { GroupedList, GroupedRow, GroupedSection } from "../../src/native/GroupedList.ts"
 import { SettingsBody, SettingsSaveBar, type SettingsSaveBarOptions, SettingsSection } from "../../src/native/Settings.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import { type SettingItem, SettingListEvents } from "../../src/SettingList.core.ts"
@@ -63,6 +64,23 @@ const draws = {
 			title: "Notifications",
 			lead: "Choose what reaches you.",
 			children: SettingsSection(h, { title: "Email", description: "Sent to ada@example.com", children: h.text.children("Rows") }),
+		}),
+	grouped: (h: Native.H<Message>) =>
+		GroupedList(h, {
+			label: "You",
+			children: [
+				GroupedSection(h, {
+					key: "account",
+					title: "Account",
+					note: "Only you see this.",
+					rows: [
+						GroupedRow(h, { key: "status", label: "Status", value: "In a meeting" }),
+						false,
+						GroupedRow(h, { key: "notifications", label: "Notifications", value: "On", onPress: Message.Saved() }),
+						GroupedRow(h, { key: "out", label: "Sign out", tone: "danger", role: "button", onPress: Message.Discarded() }),
+					],
+				}),
+			],
 		}),
 	dirty: (h: Native.H<Message>) => SettingsSaveBar(h, { state: "dirty", changes: 3, onSave: Message.Saved(), onDiscard: Message.Discarded() }),
 	failed: (h: Native.H<Message>) => SettingsSaveBar(h, { state: "failed", error: "The name is taken.", onSave: Message.Saved(), onDiscard: Message.Discarded() }),
@@ -109,6 +127,18 @@ describe("native lists and records", () => {
 		s.expect(role("heading", { name: "Notifications" })).toExist()
 		s.expect(role("heading", { name: "Email" })).toExist()
 		s.expect(Locator.text("Sent to ada@example.com")).toExist()
+	})
+
+	it("GroupedList: a group's rows read as one, a hairline between each two; a link opens, an action acts", () => {
+		const s = start("grouped")
+		s.expect(role("heading", { name: "Account" })).toExist()
+		s.expect(Locator.text("Only you see this.")).toExist()
+		s.fire(role("link", { name: "Notifications, On" }), "press", press)
+		s.fire(role("button", { name: "Sign out" }), "press", press)
+		expect(heard(s)).toBe("saved, discarded")
+		// three rows, the false left out: two hairlines, drawn and not read
+		const rules = Locator.make("hairlines", (root) => Locator.elements(root).filter((n) => n.props?.importantForAccessibility === "no-hide-descendants" && styleOf(n).height === light.stroke.hairline))
+		expect(s.all(rules)).toHaveLength(2)
 	})
 
 	it("SettingsSaveBar: says how many changed and offers Discard and Save; a refusal is an alert; clean shows nothing", () => {

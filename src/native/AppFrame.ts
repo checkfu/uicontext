@@ -157,6 +157,8 @@ const styles = themed((t) => ({
 	// under it; a pushed screen's sits small in the bar's middle, clear of its buttons
 	barIos: { minHeight: BAR, paddingHorizontal: t.space.xs },
 	barOpen: { borderBottomWidth: 0 },
+	// over inset groups the bar takes their gray ground
+	barGrouped: { backgroundColor: t.color.grouped },
 	barLine: { position: "absolute", start: 0, end: 0, bottom: 0, height: t.stroke.hairline, backgroundColor: t.color.line },
 	inlineBox: { position: "absolute", top: 0, bottom: 0, start: INLINE_CLEAR, end: INLINE_CLEAR, justifyContent: "center" },
 	inline: {
@@ -302,6 +304,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 	const large = ios && back === undefined && options.title !== undefined && options.largeTitle !== false
 	const title = options.title
 	const page = options.page
+	const grouped = large && page?.ground === "grouped"
 	// the small title in the bar's middle: a pushed screen's, or a first screen's once its large
 	// title has scrolled under the bar; the large one is then the heading
 	const inlineTitle = (text: string, followed?: Page) =>
@@ -324,7 +327,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 						options.actions !== undefined && h.view.style(s.actions).children(options.actions),
 					)
 				: h.view.children(
-						h.view.style({ ...s.bar, ...s.barIos, ...(large ? s.barOpen : {}) }).children(
+						h.view.style({ ...s.bar, ...s.barIos, ...(large ? s.barOpen : {}), ...(grouped ? s.barGrouped : {}) }).children(
 							inline,
 							lead,
 							options.actions !== undefined && h.view.style(s.actions).children(options.actions),
@@ -387,6 +390,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 		header,
 		status: options.status,
 		bottomBar: options.bottomBar,
+		...(grouped ? { ground: "grouped" as const } : {}),
 		tabs: options.tabBar === undefined || options.tabBar.length === 0 ? undefined : tabBar(options.tabBar),
 		navigation:
 			nav === undefined

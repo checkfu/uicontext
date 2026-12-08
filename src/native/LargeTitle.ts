@@ -16,10 +16,13 @@ import { themed, themeOf } from "./Theme.ts"
 export interface Page {
 	readonly title: string
 	readonly scroll: string
+	/** `grouped` for a screen of inset groups (GroupedList.ts): the bar and title take its gray ground */
+	readonly ground?: "grouped" | undefined
 }
 
 /** The page of a stack entry: unique while the entry is in the stack. */
-export const pageOf = (entry: { readonly id: number }, title: string): Page => ({ title, scroll: `page:${entry.id}` })
+export const pageOf = (entry: { readonly id: number }, title: string, ground?: "grouped"): Page =>
+	ground === undefined ? { title, scroll: `page:${entry.id}` } : { title, scroll: `page:${entry.id}`, ground }
 
 /** How far the list scrolls before the bar's title shows: the large title's height. */
 export const LARGE_TITLE = 49
@@ -39,6 +42,7 @@ const styles = themed((t) => ({
 		// the bar's color, so the two read as one surface until the list scrolls under
 		backgroundColor: t.color.panel,
 	},
+	grouped: { backgroundColor: t.color.grouped },
 } as const))
 
 /** Whether the screen draws the large title itself: on iOS, for a page. */
@@ -47,7 +51,7 @@ export const drawsLargeTitle = (h: object, page: Page | undefined): page is Page
 /** The large title, first in what the screen scrolls; nothing off iOS or without a page. */
 export const LargeTitle = <M>(h: Native.H<M>, page: Page | undefined) =>
 	drawsLargeTitle(h, page)
-		? h.text.key("large-title").style(styles(themeOf(h)).title).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", TEXT_MAX).children(page.title)
+		? h.text.key("large-title").style({ ...styles(themeOf(h)).title, ...(page.ground === "grouped" ? styles(themeOf(h)).grouped : {}) }).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", TEXT_MAX).children(page.title)
 		: null
 
 /** Names the screen's scroll for the bar to follow; leaves it alone without a page. */
@@ -64,7 +68,7 @@ export const fadeInPast = <B extends Native.ViewElement<any, any, any, any, any>
 	self.pipe(Animation.style({ opacity: Animation.interpolate(Animation.scroll(page.scroll, "y"), [LARGE_TITLE - 16, LARGE_TITLE], [0, 1], "clamp") }))
 
 /** A page as a screen's prop: `props: Schema.Struct({ ..., page: Schema.optional(PageProp) })`. */
-export const PageProp = Schema.Struct({ title: Schema.String, scroll: Schema.String })
+export const PageProp = Schema.Struct({ title: Schema.String, scroll: Schema.String, ground: Schema.optional(Schema.Literal("grouped")) })
 
 /** The page among a screen's props, or nothing: `props: { id, ...withPage(page) }`. */
 export const withPage = (page: Page | undefined): { readonly page?: Page } => (page === undefined ? {} : { page })

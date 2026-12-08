@@ -202,7 +202,7 @@ const TeamChatShell = Native.component({
 		]
 		// the conversation lists and You draw their large titles and scroll them away
 		const pageFor = (entry: RouterStack.Entry<TeamChatRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && (entry.route._tag === "Home" || entry.route._tag === "Dms" || entry.route._tag === "You") ? pageOf(entry, titleOf(entry.route)) : undefined
+			entry.id === model.stack[0]?.id && (entry.route._tag === "Home" || entry.route._tag === "Dms" || entry.route._tag === "You") ? pageOf(entry, titleOf(entry.route), entry.route._tag === "You" ? "grouped" : undefined) : undefined
 		const screen = screenFor(model.now, pageFor)
 		const panes = stackPanes(h, {
 			entries: model.stack,

@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, pendingOf, refused } from "../../../../domain/Outcome.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { GroupedList, GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type Bot, checkIns, SettingChange } from "../../domain/Bot.ts"
@@ -25,12 +26,12 @@ const SettingsMessage = UiSchema.TaggedEnum({
 })
 
 const styles = themed((t) => ({
-	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { padding: t.space.xl, gap: t.space.xl, paddingBottom: t.space.xxl },
-	setting: { gap: t.space.xs },
-	label: { ...t.type.body, fontWeight: t.weight.medium, color: t.color.fg },
-	hint: { ...t.type.meta, color: t.color.muted },
-	refusal: { ...t.type.meta, color: t.color.danger },
+	screen: { flex: 1, backgroundColor: t.color.grouped },
+	// a control that isn't a row, on the ground between the groups, its words on their margin
+	setting: { gap: t.space.sm },
+	label: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl },
+	hint: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl },
+	refusal: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.xl },
 } as const))
 
 export const SettingsScreen = Native.component({
@@ -62,25 +63,30 @@ export const SettingsScreen = Native.component({
 		const busy = pendingOf(model.outcome)
 		const alerts = alertsState(bot, null)
 		const set = (change: SettingChange) => SettingsMessage.RequestedChange({ change })
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
-			h.view.style(s.setting).children(
-				Switch(h, { key: "pin", checked: bot.pinned === true, disabled: busy === "Pin", label: "Pin to the top", onToggle: (on) => set({ _tag: "Pin", on }), testID: "setting-pin" }),
-				h.text.style(s.hint).children(`${bot.name} stays above the others in your bots.`),
-			),
-			h.view.style(s.setting).children(
-				Switch(h, { key: "alerts", checked: alerts === "on", disabled: busy === "Alerts", label: "Alerts", onToggle: (on) => set({ _tag: "Alerts", on }), testID: "setting-alerts" }),
-				h.text.style(s.hint).children(alertsHint(bot, alerts).replace("this device", "your phone")),
-			),
-			h.view.style(s.setting).children(
-				h.text.style(s.label).children("Check in"),
-				SegmentedControl(h, {
-					key: "checkin", label: "Check in", value: bot.checkIn ?? "off", fullWidth: true,
-					options: checkIns.map((c) => ({ value: c.value, label: c.label })),
-					onChange: (value) => set({ _tag: "CheckIn", rhythm: checkIns.find((c) => c.value === value)?.value ?? "off" }),
+		return GroupedList(h, {
+			label: `${bot.name} settings`,
+			children: [
+				GroupedSection(h, {
+					key: "pin",
+					note: `${bot.name} stays above the others in your bots.`,
+					rows: [GroupedRow(h, { label: "Pin to the top", end: Switch(h, { key: "pin", checked: bot.pinned === true, disabled: busy === "Pin", ariaLabel: "Pin to the top", onToggle: (on) => set({ _tag: "Pin", on }), testID: "setting-pin" }) })],
 				}),
-				h.text.style(s.hint).prop("accessibilityLiveRegion", "polite").children(checkInHint(bot)),
-			),
-			model.outcome?._tag === "Refused" && h.text.style(s.refusal).prop("role", "alert").children(model.outcome.reason),
-		)
+				GroupedSection(h, {
+					key: "alerts",
+					note: alertsHint(bot, alerts).replace("this device", "your phone"),
+					rows: [GroupedRow(h, { label: "Alerts", end: Switch(h, { key: "alerts", checked: alerts === "on", disabled: busy === "Alerts", ariaLabel: "Alerts", onToggle: (on) => set({ _tag: "Alerts", on }), testID: "setting-alerts" }) })],
+				}),
+				h.view.key("checkin").style(s.setting).children(
+					h.text.style(s.label).prop("role", "heading").children("Check in"),
+					SegmentedControl(h, {
+						key: "checkin", label: "Check in", value: bot.checkIn ?? "off", fullWidth: true,
+						options: checkIns.map((c) => ({ value: c.value, label: c.label })),
+						onChange: (value) => set({ _tag: "CheckIn", rhythm: checkIns.find((c) => c.value === value)?.value ?? "off" }),
+					}),
+					h.text.style(s.hint).prop("accessibilityLiveRegion", "polite").children(checkInHint(bot)),
+				),
+				model.outcome?._tag === "Refused" && h.text.key("refusal").style(s.refusal).prop("role", "alert").children(model.outcome.reason),
+			],
+		})
 	},
 })

@@ -197,7 +197,7 @@ const DocShell = Native.component({
 		const home = homeOf(pages)
 		// the lists draw their large titles and scroll them away
 		const pageFor = (entry: RouterStack.Entry<DocWorkspaceRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home)) : undefined
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home), entry.route._tag === "Notifications" ? "grouped" : undefined) : undefined
 		// a page reads best at full width; one opened from the inbox sits beside it
 		const panes = stackPanes(h, {
 			entries: model.stack,

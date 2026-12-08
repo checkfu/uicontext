@@ -158,7 +158,7 @@ const EmailShell = Native.component({
 		// a place at the bottom of the stack draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<MailRoute>): Page | undefined => {
 			const title = titleOf(entry.route)
-			return entry.id === model.stack[0]?.id && scrollsTitle(entry.route) && title !== undefined ? pageOf(entry, title) : undefined
+			return entry.id === model.stack[0]?.id && scrollsTitle(entry.route) && title !== undefined ? pageOf(entry, title, entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
 		}
 		const panes = stackPanes(h, {
 			entries: model.stack,
