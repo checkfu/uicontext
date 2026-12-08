@@ -74,7 +74,8 @@ export const Appearance = Native.component(AppearanceLogic).make({
 		const props = h.props
 		const theme = themeOf(h)
 		const s = styles(theme)
-		const { workspace, personal } = props
+		const workspace = props.workspace
+		const personal = props.personal
 		const pending = pendingOf(props.outcome)
 		const refusal = refusalOf(props.outcome)
 		const editable = workspaceEditable(props)
@@ -86,7 +87,7 @@ export const Appearance = Native.component(AppearanceLogic).make({
 					h.text.style(s.note).children(props.readOnly ?? tr(h, "appearance.workspaceNote")),
 				),
 				h.view.style({ ...s.card, ...(pending === "workspace" ? s.busy : {}) }).prop("role", "radiogroup").prop("accessibilityLabel", tr(h, "appearance.theme")).children(
-					...themesOf(props).map((t, i) => {
+					...themesOf(props.themes).map((t, i) => {
 						const checked = workspace.theme === t.value
 						// a locked row has no press, rather than a disabled Pressable, which would drop `checked` from its state
 						return Pressable(h, { ...(editable ? { onPress: AppearanceMessage.PickedTheme({ theme: t.value }) } : {}), props: { pressedStyle: s.pressed } })

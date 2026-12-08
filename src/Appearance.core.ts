@@ -46,9 +46,9 @@ export const AppearanceEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedPersonal: { personal: PersonalAppearance },
 })
 
-/** The themes to list, with their names and words. */
-export const themesOf = (props: AppearanceProps) =>
-	props.themes === undefined ? appearanceThemes : appearanceThemes.filter((t) => props.themes!.includes(t.value))
+/** The themes to list, with their names and words: those offered, or all of them. */
+export const themesOf = (offered: AppearanceProps["themes"]) =>
+	offered === undefined ? appearanceThemes : appearanceThemes.filter((t) => offered.includes(t.value))
 
 export const personalSchemeChoices = [
 	{ value: "workspace", label: "Workspace" },
@@ -93,7 +93,7 @@ export const AppearanceLogic = /* @__PURE__ */ AppearanceDefinition.logic({
 				? $.emit(AppearanceEvents.RequestedPersonal({ personal: next }))
 				: $.model
 		return AppearanceMessage.match(message, {
-			PickedTheme: ({ theme }) => (isTheme(theme) && themesOf($.props).some((t) => t.value === theme) ? ask({ ...workspace, theme }) : $.model),
+			PickedTheme: ({ theme }) => (isTheme(theme) && themesOf($.props.themes).some((t) => t.value === theme) ? ask({ ...workspace, theme }) : $.model),
 			PickedScheme: ({ scheme }) => (isScheme(scheme) ? ask({ ...workspace, scheme }) : $.model),
 			PickedDensity: ({ density }) => (isDensity(density) ? ask({ ...workspace, density }) : $.model),
 			PickedOwnScheme: ({ scheme }) => (isOwnScheme(scheme) && personal !== undefined ? own({ ...personal, scheme }) : $.model),

@@ -1,4 +1,4 @@
-import { Command } from "effect/ui"
+import { Command, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { RadioGroup as KitRadioGroup } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
@@ -31,7 +31,18 @@ import * as themes from "./themes.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 export { AppearanceEvents, AppearanceProps } from "./Appearance.core.ts"
-export * from "./domain/Appearance.ts"
+export {
+	type AppearanceDensity,
+	type AppearanceScheme,
+	type AppearanceTheme,
+	appearanceThemes,
+	defaultAppearance,
+	defaultPersonal,
+	PersonalAppearance,
+	type ResolvedAppearance,
+	resolveAppearance,
+	WorkspaceAppearance,
+} from "./domain/Appearance.ts"
 
 // Appearance: the workspace's theme, light or dark and density, which everyone sees, and this
 // person's own light or dark and density here, which win on their screen. Each theme is a card drawn
@@ -170,7 +181,7 @@ const Preview = <M>(h: Html.H<M>, theme: AppearanceTheme, scheme: ResolvedAppear
 	)
 }
 
-const Row = <M, C>(h: Html.H<M>, label: string, control: C) =>
+const Row = <M>(h: Html.H<M>, label: string, control: View.Input<M, unknown>) =>
 	h.div.attrs(sx(styles.row)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.label) }).children(label), h.div.attrs(sx(styles.control)).children(control))
 
 /** The appearance setting: the workspace's look, and this person's own picks. */
@@ -190,11 +201,11 @@ export const Appearance = /* @__PURE__ */ Html.component(AppearanceLogic).make({
 				),
 				KitRadioGroup(h, {
 					key: "theme",
-					props: { value: workspace.theme, items: themesOf(props).map((t) => ({ value: t.value, disabled: false })), disabled: false, readOnly: !editable },
+					props: { value: workspace.theme, items: themesOf(props.themes).map((t) => ({ value: t.value, disabled: false })), disabled: false, readOnly: !editable },
 					onEmit: { Picked: ({ value }) => AppearanceMessage.PickedTheme({ theme: value }) },
 					view: (group) =>
 						group.root(h.div).attrs({ "aria-label": t(h, "appearance.theme"), ...sx(styles.cards, pending === "workspace" && styles.busy) }).children(
-							...themesOf(props).map((t) =>
+							...themesOf(props.themes).map((t) =>
 								group.radio({ element: h.button, value: t.value }).attrs(sx(styles.card, workspace.theme === t.value && styles.picked, locked && styles.locked)).children(
 									Preview(h, t.value, workspace.scheme),
 									h.span.attrs(sx(styles.words)).children(h.span.attrs(sx(styles.name)).children(t.label), h.span.attrs(sx(styles.about)).children(t.description)),

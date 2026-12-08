@@ -702,6 +702,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"shortcut-editor": ["key-hints", "people only need to see the shortcuts, not change them"],
 	"inherited-settings": ["settings", "the settings apply at one level only"],
 	members: ["sharing", "you set one item's access"],
+	appearance: ["setting-list", "you need switches and short choices, not a workspace's look"],
 	connections: ["secrets", "you store a key, not a connection"],
 	secrets: ["connections", "the service connects with a sign-in"],
 	"audit-log": ["activity-feed", "the log is one record's history"],
