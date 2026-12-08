@@ -24,3 +24,6 @@ export type FlowStepKind = typeof FlowStepKind.Type
  * handler, a path that runs in place of the steps after it when it fails. The run ends there, handled.
  */
 export const handlesErrors = (kind: FlowStepKind) => kind === "action" || kind === "search" || kind === "code" || kind === "ai"
+
+/** The sequence a step lives in: the main column, or a path by its id. */
+export const ROOT = "root"

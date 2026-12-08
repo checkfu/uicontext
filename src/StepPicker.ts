@@ -6,7 +6,8 @@ import * as Agent from "./agent/Agent.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
-import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
+import { AgentAvatar } from "./AgentEditor.ts"
+import { StepPickerApp, StepPickerEvent, StepPickerEventKind } from "./domain/StepCatalog.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -24,35 +25,7 @@ type LabelKey = keyof typeof english
 // The search box keeps focus: the arrow keys move through the results, Enter opens an app or picks
 // an event, Escape clears the search, goes back to all apps, then asks to close.
 
-export const StepPickerEventKind = /* @__PURE__ */ Schema.Literals(["trigger", "action", "search"])
-export type StepPickerEventKind = typeof StepPickerEventKind.Type
-
-export const StepPickerEvent = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	/** what it does, as a person says it: "New form response", "Send message" */
-	label: Schema.String,
-	kind: StepPickerEventKind,
-	/** a line under it: "Starts when someone submits the form." */
-	description: Schema.optional(Schema.String),
-	/** why it can't be used here: "Your plan doesn't include premium apps" */
-	disabled: Schema.optional(Schema.String),
-})
-export type StepPickerEvent = typeof StepPickerEvent.Type
-
-export const StepPickerApp = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
-	/** where it's listed: "Communication", "Sales and CRM" */
-	category: Schema.String,
-	description: Schema.optional(Schema.String),
-	picture: Schema.optional(AgentPicture),
-	/** a step the product provides (filter, paths, delay), listed first as a built-in tool */
-	builtIn: Schema.optional(Schema.Boolean),
-	/** why the whole app can't be used: "Blocked by your admin" */
-	disabled: Schema.optional(Schema.String),
-	events: Schema.Array(StepPickerEvent),
-})
-export type StepPickerApp = typeof StepPickerApp.Type
+export { StepPickerApp, StepPickerEvent, StepPickerEventKind } from "./domain/StepCatalog.ts"
 
 export const StepPickerProps = /* @__PURE__ */ Schema.Struct({
 	/** every app and built-in tool the workspace offers */

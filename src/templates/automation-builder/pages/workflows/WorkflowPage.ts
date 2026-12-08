@@ -11,7 +11,7 @@ import { ConfirmDialog, Dialog } from "../../../../Dialog.ts"
 import { accepted, Outcome } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
 import { type FlowPath, type FlowStep, FlowDiagram, handlesErrors, ROOT } from "../../../../FlowDiagram.ts"
-import { type MapperData, type MapperField, StepPanel, type StepPanelProps } from "../../../../StepPanel.ts"
+import { StepPanel, type StepPanelProps } from "../../../../StepPanel.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -25,10 +25,11 @@ import { color, corner, font, space, stroke, weight } from "../../../../tokens.s
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
-import { accountChoices, appOf, type Connection, eventOf, kindOf, operators, apps } from "../../domain/Apps.ts"
+import { dataFor, markStale, pickStep, setupOf, stripNumber, withTest } from "../../stepSetup.ts"
+import { appOf, type Connection, operators } from "../../domain/Apps.ts"
 import {
 	allPaths, assistant, AssistantTag, builder, ConnectionsTag, copySteps, describeConditions, earlierSteps, editPath, editSequence, editStep,
-	emptyConditions, emptyStep, ERROR_OUTPUT, triggerAddressOf, errorSample, findPath, findStep, flatten, handlerLabel, handlerOf, numbering, outputOf, type Path, pathProblem, placeOf, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
+	emptyConditions, emptyStep, triggerAddressOf, findPath, findStep, flatten, handlerLabel, numbering, type Path, pathProblem, placeOf, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
 	StepTest, titleOf, type Version, type Workflow, WorkflowsTag,
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
@@ -41,19 +42,8 @@ import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
-import { NewTriggerAddress, SetWorkflowOn } from "../../writes.ts"
+import { ConnectApp, NewTriggerAddress, PublishWorkflow, SaveSteps, SetWorkflowOn, TestStep } from "../../writes.ts"
 import { TriggerAddress } from "../../../../TriggerAddress.ts"
-
-/** The catalog as the step picker reads it. */
-const pickerApps: ReadonlyArray<StepPickerApp> = apps.map((a) => ({
-	id: a.id,
-	name: a.name,
-	category: a.category,
-	description: a.description,
-	...(a.builtIn === undefined ? {} : { builtIn: true }),
-	...(a.disabled === undefined ? {} : { disabled: a.disabled }),
-	events: a.events.map((e) => ({ id: e.id, label: e.label, kind: e.kind, description: e.description })),
-}))
 
 // `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
 // "+" adds a step there and opens the catalog to choose what it does. The selected step's setup
@@ -122,26 +112,6 @@ export const WorkflowPageMessage = UiSchema.TaggedEnum({
 })
 type WorkflowPageMessage = typeof WorkflowPageMessage.Type
 
-export class SaveSteps extends Command.Service<SaveSteps>()("automation-builder/SaveSteps", {
-	args: { id: Schema.String, steps: Schema.Array(Step) },
-	success: WorkflowPageMessage,
-	mode: "queue",
-	invalidates: () => [WorkflowsTag],
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, steps }) =>
-		workflows.saveSteps(id, steps).pipe(Effect.orDie, Effect.as(WorkflowPageMessage.SucceededSaveSteps()))))
-}
-
-export class TestStep extends Command.Service<TestStep>()("automation-builder/TestStep", {
-	args: { id: Schema.String, step: Schema.String, steps: Schema.Array(Step), at: Schema.String },
-	success: WorkflowPageMessage,
-	mode: "queue",
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, step, steps, at }) =>
-		workflows.saveSteps(id, steps).pipe(Effect.andThen(workflows.testStep(id, step, at)), Effect.orDie,
-			Effect.map((result) => WorkflowPageMessage.SucceededTestStep({ step, result })))))
-}
-
 export class TestWorkflow extends Command.Service<TestWorkflow>()("automation-builder/TestWorkflow", {
 	args: { id: Schema.String, steps: Schema.Array(Step), at: Schema.String },
 	success: WorkflowPageMessage,
@@ -150,30 +120,6 @@ export class TestWorkflow extends Command.Service<TestWorkflow>()("automation-bu
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, steps, at }) =>
 		workflows.saveSteps(id, steps).pipe(Effect.andThen(workflows.test(id, at)), Effect.orDie,
 			Effect.map((run) => WorkflowPageMessage.SucceededTestWorkflow({ run: run.id })))))
-}
-
-export class ConnectAccount extends Command.Service<ConnectAccount>()("automation-builder/ConnectAccount", {
-	args: { step: Schema.String, app: Schema.String, account: Schema.NullOr(Schema.String) },
-	success: WorkflowPageMessage,
-	invalidates: () => [ConnectionsTag, WorkflowsTag],
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ step, app, account }) =>
-		Effect.map(workflows.connect(app, account), (made) => WorkflowPageMessage.SucceededConnectAccount({ step, account: made.id }))))
-}
-
-export class PublishWorkflow extends Command.Service<PublishWorkflow>()("automation-builder/PublishWorkflow", {
-	args: { id: Schema.String, steps: Schema.Array(Step), note: Schema.String, at: Schema.String },
-	success: WorkflowPageMessage,
-	invalidates: () => [WorkflowsTag],
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, steps, note, at }) =>
-		workflows.saveSteps(id, steps).pipe(
-			Effect.andThen(workflows.publish(id, note, at)),
-			Effect.match({
-				onSuccess: (w) => WorkflowPageMessage.SucceededPublish({ version: w.live ?? 0 }),
-				onFailure: (error) => WorkflowPageMessage.FailedPublish({ problems: error._tag === "NotReadyToPublish" ? error.problems : [] }),
-			}),
-		)))
 }
 
 export class RestoreVersion extends Command.Service<RestoreVersion>()("automation-builder/RestoreVersion", {
@@ -336,7 +282,6 @@ const WorkflowPageAgent = Agent.contract({
 
 const pathApp: StepPickerApp = { id: "path", name: "Path", category: "Built-in tools", builtIn: true, picture: { emoji: "⑂" }, events: [{ id: "rule", label: "Path rules", kind: "action" }] }
 const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-const stripNumber = (title: string) => title.replace(/^[\w.]+\.\s+/u, "")
 
 /** A filter says its rule: "Only continue if Email exists". */
 const canvasTitle = (s: Step, all: ReadonlyArray<Step>) => {
@@ -372,92 +317,6 @@ const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers:
 	})
 
 /** The data a step can map: each earlier step's outputs, with samples. */
-const dataFor = (steps: ReadonlyArray<Step>, id: string, numbers: ReadonlyMap<string, string>): ReadonlyArray<MapperData> =>
-	(earlierSteps(steps, id) ?? []).flatMap((s) => {
-		const event = eventOf(s.app, s.event)
-		const app = appOf(s.app)
-		// inside its error handler, the step that failed gives its error, not its outputs
-		if (flatten(handlerOf(s)?.steps ?? []).some((x) => x.id === id)) {
-			return [{ step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`, app: app?.name, fields: [{ path: ERROR_OUTPUT, label: "Error", type: "text" as const, sample: s.test?.error ?? errorSample }] }]
-		}
-		if (event === undefined || event.outputs.length === 0) return []
-		const output = outputOf(s)
-		return [{
-			step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`, app: app?.name,
-						fields: event.outputs.map((o) => ({ path: o.path, label: o.label, type: o.type, sample: output[o.path] ?? o.sample })),
-		}]
-	})
-
-/** The step setup's props for one step. */
-const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, connections: ReadonlyArray<Connection>, model: WorkflowPageModel, workflowId: string): StepPanelProps => {
-	const app = appOf(step.app)
-	const event = eventOf(step.app, step.event)
-	const accounts = connections.filter((c) => c.app === step.app)
-	const account = accounts.find((c) => c.id === step.account)
-	const fields: ReadonlyArray<MapperField> = (event?.fields ?? []).map((f) => {
-		const fromAccount = f.fromAccount === true
-		const options = fromAccount ? (account === undefined ? [] : (accountChoices[`${step.app}.${f.id}`] ?? [])) : (f.options ?? [])
-		return {
-			id: f.id, label: f.label, kind: f.kind, value: step.fields[f.id] ?? (f.kind === "boolean" ? "false" : f.kind === "conditions" ? emptyConditions : ""),
-			...(f.required === true ? { required: true } : {}),
-			...(f.type === undefined ? {} : { type: f.type }),
-			...(f.placeholder === undefined ? {} : { placeholder: f.placeholder }),
-			...(f.mappable === true ? { mappable: true } : {}),
-			...(f.kind === "select" ? { options } : {}),
-			...(f.kind === "conditions" ? { operators } : {}),
-			...(fromAccount && account === undefined ? { hint: "Choose an account to see its choices." } : f.hint === undefined ? {} : { hint: f.hint }),
-		}
-	})
-	const testing = model.testing.includes(step.id)
-	const isTrigger = event?.kind === "trigger"
-	return {
-		id: step.id,
-		agentId: `step:${workflowId}:${step.id}`,
-		title: `${numbers.get(step.id) ?? ""}. ${titleOf(step)}`,
-		app: { value: step.app === "" ? null : step.app, options: [] },
-		event: { value: step.event === "" ? null : step.event, options: [] },
-		catalog: { apps: pickerApps, for: step.kind === "trigger" ? "trigger" : "action", recent: model.recent },
-		...(app?.auth === true && event !== undefined ? {
-			account: {
-				label: `${app.name} account`,
-				value: account?.id ?? null,
-				placeholder: accounts.length === 0 ? `No ${app.name} account yet. Connect one to use this step.` : "Choose an account…",
-				options: accounts.map((c) => ({ value: c.id, label: c.label, ...(c.status === "expired" ? { note: "Sign-in expired" } : {}) })),
-				connectLabel: model.connecting === step.id ? "Connecting…" : accounts.length === 0 ? `Connect ${app.name}` : `Connect another ${app.name} account`,
-				...(account?.status === "expired" ? { reconnect: `This ${app.name} account can’t be used: ${account.reason ?? "its sign-in expired."}` } : {}),
-			},
-		} : {}),
-		fields,
-		data: dataFor(steps, step.id, numbers),
-		...(event === undefined ? {} : {
-			test: {
-				...(testing ? { status: "running" as const } : step.test === null ? {} : { status: step.test.status }),
-				note: event.testNote ?? (isTrigger ? "Finds recent records to use as sample data for later steps." : "Runs with the sample data shown in the fields."),
-				...(step.test?.stale === true ? { stale: true } : {}),
-				...(step.test?.error === undefined ? {} : { error: step.test.error }),
-				// a trigger finds records to choose from; until its first test there are none to show
-				...(isTrigger && event.samples !== undefined
-					? { samples: { value: step.sample, options: step.test === null ? [] : event.samples.map((r) => ({ id: r.id, label: r.label, detail: r.detail })) } }
-					: {}),
-				// the chosen record, as data later steps map from
-				...(isTrigger && step.test?.status === "succeeded" && event.outputs.length > 0
-					? { fields: event.outputs.map((o) => ({ label: o.label, value: outputOf(step)[o.path] ?? o.sample })) }
-					: {}),
-				...(!isTrigger && step.test?.status === "succeeded"
-					? {
-							fields: event.outputs.map((o) => ({ label: o.label, value: step.test?.output[o.path] ?? o.sample })),
-							output: JSON.stringify(step.test.output, null, 2),
-						}
-					: {}),
-			},
-		}),
-		can: ["test", "connect", "rename", "change"],
-		// a step just added opens on the catalog, ready to type
-		...(step.app === "" ? { autoFocus: true } : {}),
-		outcome: model.connecting === step.id ? { _tag: "Pending", request: "connect" } : null,
-	}
-}
-
 /** The setup of a path: its name and its rules. */
 const pathSetupOf = (path: Path, owner: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, workflowId: string): StepPanelProps => {
 	const last = owner.paths.at(-1)?.id === path.id
@@ -476,8 +335,6 @@ const pathSetupOf = (path: Path, owner: Step, steps: ReadonlyArray<Step>, number
 		can: ["rename"],
 	}
 }
-
-const markStale = (s: Step): Step => (s.test === null ? s : { ...s, test: { ...s.test, stale: true } })
 
 export const WorkflowPageNoDeps = Html.component({
 	name: "WorkflowPage",
@@ -512,7 +369,7 @@ export const WorkflowPageNoDeps = Html.component({
 		const m = $.model
 		/** Change the steps here, and save them. */
 		const edit = (next: ReadonlyArray<Step>, extra: Partial<WorkflowPageModel> = {}) =>
-			$.evolve({ ...extra, draft: next, saving: (n) => n + 1 }).run(SaveSteps.make({ id, steps: next }))
+			$.evolve({ ...extra, draft: next, saving: (n) => n + 1 }).run(SaveSteps.make({ id, steps: next }).pipe(Command.map(() => WorkflowPageMessage.SucceededSaveSteps())))
 		const fresh = (prefix: string, n: number) => `${prefix}-${n}`
 		switch (message._tag) {
 			case "Selected":
@@ -581,38 +438,18 @@ export const WorkflowPageNoDeps = Html.component({
 					: flatten(step.paths.flatMap((p) => p.steps)).some((x) => x.id === m.selected) ? { selected: null, detail: false } : {})
 			}
 			case "PickedStep": {
-				const app = appOf(message.app)
-				const event = eventOf(message.app, message.event)
-				if (app === undefined || event === undefined) return m
-				const kind = kindOf(message.app, message.event)
-				const account = app.auth ? (connections.find((c) => c.app === app.id && c.status === "connected")?.id ?? null) : null
-				const n = m.nextId
-				// Paths end their sequence: the steps that followed move into the first path, so nothing
-				// hangs below the branches with no way to tell which path reaches it
-				const place = placeOf(steps, message.id)
-				const splitting = kind === "paths" && (findStep(steps, message.id)?.paths.length ?? 0) < 2 && place !== undefined
-				const after = splitting ? (findPath(steps, place.path)?.steps ?? (place.path === ROOT ? steps : [])).slice(place.index + 1) : []
-				const trimmed = after.length === 0 ? steps : editSequence(steps, place!.path, (seq) => seq.slice(0, place!.index + 1))
-				return edit(editStep(trimmed, message.id, (s) => ({
-					...s, kind, app: app.id, event: event.id, account, title: null, test: null, sample: null,
-					fields: Object.fromEntries(event.fields.flatMap((f) => (f.kind === "boolean" ? [[f.id, "false"]] : f.kind === "conditions" ? [[f.id, emptyConditions]] : []))),
-					paths: kind === "paths"
-						? (s.paths.length >= 2 ? s.paths : [
-							{ id: fresh("path", n), label: "Path A", conditions: emptyConditions, steps: after },
-							{ id: fresh("path", n + 1), label: "Everything else", conditions: emptyConditions, steps: [] },
-						])
-						: kind === "loop"
-							? (s.paths.length === 1 ? s.paths : [{ id: fresh("path", n), label: "For each item", conditions: emptyConditions, steps: s.paths.flatMap((p) => p.steps) }])
-							// a new app or event keeps the step's error handler
-							: handlesErrors(kind) && handlesErrors(s.kind) ? s.paths : [],
-				})), { nextId: n + 2, recent: [app.id, ...m.recent.filter((r) => r !== app.id)].slice(0, 4) })
+				const picked = pickStep(steps, message, connections, (k) => fresh("path", m.nextId + k))
+				return picked === null ? m : edit(picked, { nextId: m.nextId + 2, recent: [message.app, ...m.recent.filter((r) => r !== message.app)].slice(0, 4) })
 			}
 			case "PickedAccount":
 				return edit(editStep(steps, message.id, (s) => markStale({ ...s, account: message.account })))
 			case "RequestedConnectAccount": {
 				const step = findStep(steps, message.id)
 				return step === undefined || m.connecting !== null ? m
-					: $.evolve({ connecting: step.id }).run(ConnectAccount.make({ step: step.id, app: step.app, account: message.account }).pipe(Command.afterRefetch("3 seconds")))
+					: $.evolve({ connecting: step.id }).run(ConnectApp.make({ app: step.app, account: message.account }).pipe(
+						Command.map((made) => WorkflowPageMessage.SucceededConnectAccount({ step: step.id, account: made.id })),
+						Command.afterRefetch("3 seconds"),
+					))
 			}
 			case "SucceededConnectAccount":
 				return edit(editStep(steps, message.step, (s) => ({ ...s, account: message.account })), { connecting: null })
@@ -633,7 +470,7 @@ export const WorkflowPageNoDeps = Html.component({
 			case "TestedStep": {
 				const step = findStep(steps, message.id)
 				return step === undefined || m.testing.includes(step.id) ? m
-					: $.evolve({ testing: (t) => [...t, step.id] }).run(TestStep.make({ id, step: step.id, steps, at: $.props.now }))
+					: $.evolve({ testing: (t) => [...t, step.id] }).run(TestStep.make({ id, step: step.id, steps, at: $.props.now }).pipe(Command.map((result) => WorkflowPageMessage.SucceededTestStep({ step: step.id, result }))))
 			}
 			case "ContinuedStep": {
 				// the next step or path in the order the editor lists them; after the last, publishing
@@ -649,19 +486,8 @@ export const WorkflowPageNoDeps = Html.component({
 				}
 				return workflow === undefined ? m : $.evolve({ publish: { state: "open", note: "", problems: publishProblemsOf(steps, connections) } })
 			}
-			case "SucceededTestStep": {
-				const event = (() => {
-					const s = findStep(steps, message.step)
-					return s === undefined ? undefined : eventOf(s.app, s.event)
-				})()
-				return $.evolve({
-					testing: (t) => t.filter((x) => x !== message.step),
-					draft: editStep(steps, message.step, (s) => ({
-						...s, test: message.result,
-						sample: event?.samples === undefined ? s.sample : event.samples.some((r) => r.id === s.sample) ? s.sample : (event.samples[0]?.id ?? null),
-					})),
-				})
-			}
+			case "SucceededTestStep":
+				return $.evolve({ testing: (t) => t.filter((x) => x !== message.step), draft: withTest(steps, message.step, message.result) })
 			case "ClickedTestWorkflow":
 				return m.testingWorkflow || workflow === undefined ? m
 					: $.evolve({ testingWorkflow: true }).run(TestWorkflow.make({ id, steps, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))
@@ -673,7 +499,13 @@ export const WorkflowPageNoDeps = Html.component({
 				return $.evolve({ publish: (p) => ({ ...p, note: message.note }) })
 			case "SubmittedPublish":
 				return m.publish.state !== "open" || m.publish.problems.length > 0 ? m
-					: $.evolve({ publish: (p) => ({ ...p, state: "sending" }) }).run(PublishWorkflow.make({ id, steps, note: m.publish.note, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))
+					: $.evolve({ publish: (p) => ({ ...p, state: "sending" }) }).run(PublishWorkflow.make({ id, steps, note: m.publish.note, at: $.props.now }).pipe(
+						Command.match({
+							onSuccess: (w) => WorkflowPageMessage.SucceededPublish({ version: w.live ?? 0 }),
+							onFailure: (error) => WorkflowPageMessage.FailedPublish({ problems: error.problems }),
+						}),
+						Command.afterRefetch("3 seconds"),
+					))
 			case "SucceededPublish":
 				return $.evolve({ publish: { state: "closed", note: "", problems: [] }, notice: `Published version ${message.version}.` })
 			case "FailedPublish":
@@ -979,6 +811,6 @@ export const WorkflowPageNoDeps = Html.component({
 
 export const WorkflowPage = WorkflowPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(GetWorkflow.layer, GetAssistant.layer, ListConnections.layer, ListVersions.layer, SaveSteps.layer, TestStep.layer, TestWorkflow.layer,
-		ConnectAccount.layer, PublishWorkflow.layer, SetWorkflowOn.layer, NewTriggerAddress.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
+		ConnectApp.layer, PublishWorkflow.layer, SetWorkflowOn.layer, NewTriggerAddress.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))

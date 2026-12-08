@@ -1,0 +1,167 @@
+import type { MapperData, StepPanelProps } from "../../StepPanel.core.ts"
+import type { StepPickerApp } from "../../domain/StepCatalog.ts"
+import { accountChoices, appOf, apps, type Connection, eventOf, kindOf, operators } from "./domain/Apps.ts"
+import { handlesErrors, ROOT } from "../../domain/Flow.ts"
+import {
+	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, placeOf, type Step, type StepTest, titleOf,
+} from "./domain/Workflow.ts"
+
+// One step's setup as the kit's Step Panel reads it, for the browser's editor and the phone's step
+// screen alike: its app and event, account, fields with the data earlier steps give, and its test.
+
+/** The catalog as the step picker reads it. */
+export const pickerApps: ReadonlyArray<StepPickerApp> = apps.map((a) => ({
+	id: a.id,
+	name: a.name,
+	category: a.category,
+	description: a.description,
+	...(a.builtIn === undefined ? {} : { builtIn: true }),
+	...(a.disabled === undefined ? {} : { disabled: a.disabled }),
+	events: a.events.map((e) => ({ id: e.id, label: e.label, kind: e.kind, description: e.description })),
+}))
+
+/** What the setup shows of the work in flight: steps testing, the step connecting, apps used lately. */
+export interface SetupState {
+	readonly testing: ReadonlyArray<string>
+	readonly connecting: string | null
+	readonly recent: ReadonlyArray<string>
+}
+
+/** The data earlier steps give a step, with samples from their tests. */
+export const dataFor = (steps: ReadonlyArray<Step>, id: string, numbers: ReadonlyMap<string, string>): ReadonlyArray<MapperData> =>
+	(earlierSteps(steps, id) ?? []).flatMap((s) => {
+		const event = eventOf(s.app, s.event)
+		const app = appOf(s.app)
+		// inside its error handler, the step that failed gives its error, not its outputs
+		if (flatten(handlerOf(s)?.steps ?? []).some((x) => x.id === id)) {
+			return [{ step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`, app: app?.name, fields: [{ path: ERROR_OUTPUT, label: "Error", type: "text" as const, sample: s.test?.error ?? errorSample }] }]
+		}
+		if (event === undefined || event.outputs.length === 0) return []
+		const output = outputOf(s)
+		return [{
+			step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`, app: app?.name,
+						fields: event.outputs.map((o) => ({ path: o.path, label: o.label, type: o.type, sample: output[o.path] ?? o.sample })),
+		}]
+	})
+
+/** The step setup's props for one step. */
+export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, connections: ReadonlyArray<Connection>, state: SetupState, workflowId: string): StepPanelProps => {
+	const app = appOf(step.app)
+	const event = eventOf(step.app, step.event)
+	const accounts = connections.filter((c) => c.app === step.app)
+	const account = accounts.find((c) => c.id === step.account)
+	const fields: ReadonlyArray<MapperField> = (event?.fields ?? []).map((f) => {
+		const fromAccount = f.fromAccount === true
+		const options = fromAccount ? (account === undefined ? [] : (accountChoices[`${step.app}.${f.id}`] ?? [])) : (f.options ?? [])
+		return {
+			id: f.id, label: f.label, kind: f.kind, value: step.fields[f.id] ?? (f.kind === "boolean" ? "false" : f.kind === "conditions" ? emptyConditions : ""),
+			...(f.required === true ? { required: true } : {}),
+			...(f.type === undefined ? {} : { type: f.type }),
+			...(f.placeholder === undefined ? {} : { placeholder: f.placeholder }),
+			...(f.mappable === true ? { mappable: true } : {}),
+			...(f.kind === "select" ? { options } : {}),
+			...(f.kind === "conditions" ? { operators } : {}),
+			...(fromAccount && account === undefined ? { hint: "Choose an account to see its choices." } : f.hint === undefined ? {} : { hint: f.hint }),
+		}
+	})
+	const testing = state.testing.includes(step.id)
+	const isTrigger = event?.kind === "trigger"
+	return {
+		id: step.id,
+		agentId: `step:${workflowId}:${step.id}`,
+		title: `${numbers.get(step.id) ?? ""}. ${titleOf(step)}`,
+		app: { value: step.app === "" ? null : step.app, options: [] },
+		event: { value: step.event === "" ? null : step.event, options: [] },
+		catalog: { apps: pickerApps, for: step.kind === "trigger" ? "trigger" : "action", recent: state.recent },
+		...(app?.auth === true && event !== undefined ? {
+			account: {
+				label: `${app.name} account`,
+				value: account?.id ?? null,
+				placeholder: accounts.length === 0 ? `No ${app.name} account yet. Connect one to use this step.` : "Choose an account…",
+				options: accounts.map((c) => ({ value: c.id, label: c.label, ...(c.status === "expired" ? { note: "Sign-in expired" } : {}) })),
+				connectLabel: state.connecting === step.id ? "Connecting…" : accounts.length === 0 ? `Connect ${app.name}` : `Connect another ${app.name} account`,
+				...(account?.status === "expired" ? { reconnect: `This ${app.name} account can’t be used: ${account.reason ?? "its sign-in expired."}` } : {}),
+			},
+		} : {}),
+		fields,
+		data: dataFor(steps, step.id, numbers),
+		...(event === undefined ? {} : {
+			test: {
+				...(testing ? { status: "running" as const } : step.test === null ? {} : { status: step.test.status }),
+				note: event.testNote ?? (isTrigger ? "Finds recent records to use as sample data for later steps." : "Runs with the sample data shown in the fields."),
+				...(step.test?.stale === true ? { stale: true } : {}),
+				...(step.test?.error === undefined ? {} : { error: step.test.error }),
+				// a trigger finds records to choose from; until its first test there are none to show
+				...(isTrigger && event.samples !== undefined
+					? { samples: { value: step.sample, options: step.test === null ? [] : event.samples.map((r) => ({ id: r.id, label: r.label, detail: r.detail })) } }
+					: {}),
+				// the chosen record, as data later steps map from
+				...(isTrigger && step.test?.status === "succeeded" && event.outputs.length > 0
+					? { fields: event.outputs.map((o) => ({ label: o.label, value: outputOf(step)[o.path] ?? o.sample })) }
+					: {}),
+				...(!isTrigger && step.test?.status === "succeeded"
+					? {
+							fields: event.outputs.map((o) => ({ label: o.label, value: step.test?.output[o.path] ?? o.sample })),
+							output: JSON.stringify(step.test.output, null, 2),
+						}
+					: {}),
+			},
+		}),
+		can: ["test", "connect", "rename", "change"],
+		// a step just added opens on the catalog, ready to type
+		...(step.app === "" ? { autoFocus: true } : {}),
+		outcome: state.connecting === step.id ? { _tag: "Pending", request: "connect" } : null,
+	}
+}
+
+/** A step whose setup changed since its test. */
+export const markStale = (s: Step): Step => (s.test === null ? s : { ...s, test: { ...s.test, stale: true } })
+
+/** A step's title without its number: "Create contact" from "2. Create contact". */
+export const stripNumber = (title: string) => title.replace(/^[\w.]+\.\s+/u, "")
+
+/**
+ * The steps with `id` doing an app's event: its fields reset, the first connected account chosen,
+ * and paths or a loop made for a step that branches. `fresh(0)` and `fresh(1)` name new paths.
+ */
+export const pickStep = (
+	steps: ReadonlyArray<Step>,
+	pick: { readonly id: string; readonly app: string; readonly event: string },
+	connections: ReadonlyArray<Connection>,
+	fresh: (n: number) => string,
+): ReadonlyArray<Step> | null => {
+	const app = appOf(pick.app)
+	const event = eventOf(pick.app, pick.event)
+	if (app === undefined || event === undefined) return null
+	const kind = kindOf(pick.app, pick.event)
+	const account = app.auth ? (connections.find((c) => c.app === app.id && c.status === "connected")?.id ?? null) : null
+	// Paths end their sequence: the steps that followed move into the first path, so nothing
+	// hangs below the branches with no way to tell which path reaches it
+	const place = placeOf(steps, pick.id)
+	const splitting = kind === "paths" && (findStep(steps, pick.id)?.paths.length ?? 0) < 2 && place !== undefined
+	const after = splitting ? (findPath(steps, place.path)?.steps ?? (place.path === ROOT ? steps : [])).slice(place.index + 1) : []
+	const trimmed = after.length === 0 ? steps : editSequence(steps, place!.path, (seq) => seq.slice(0, place!.index + 1))
+	return editStep(trimmed, pick.id, (s) => ({
+		...s, kind, app: app.id, event: event.id, account, title: null, test: null, sample: null,
+		fields: Object.fromEntries(event.fields.flatMap((f) => (f.kind === "boolean" ? [[f.id, "false"]] : f.kind === "conditions" ? [[f.id, emptyConditions]] : []))),
+		paths: kind === "paths"
+			? (s.paths.length >= 2 ? s.paths : [
+				{ id: fresh(0), label: "Path A", conditions: emptyConditions, steps: after },
+				{ id: fresh(1), label: "Everything else", conditions: emptyConditions, steps: [] },
+			])
+			: kind === "loop"
+				? (s.paths.length === 1 ? s.paths : [{ id: fresh(0), label: "For each item", conditions: emptyConditions, steps: s.paths.flatMap((p) => p.steps) }])
+				// a new app or event keeps the step's error handler
+				: handlesErrors(kind) && handlesErrors(s.kind) ? s.paths : [],
+	}))
+}
+
+/** The steps with a test's result on `step`, and a trigger's sample kept or set to its first record. */
+export const withTest = (steps: ReadonlyArray<Step>, step: string, result: StepTest): ReadonlyArray<Step> => {
+	const found = findStep(steps, step)
+	const event = found === undefined ? undefined : eventOf(found.app, found.event)
+	return editStep(steps, step, (s) => ({
+		...s, test: result,
+		sample: event?.samples === undefined ? s.sample : event.samples.some((r) => r.id === s.sample) ? s.sample : (event.samples[0]?.id ?? null),
+	}))
+}

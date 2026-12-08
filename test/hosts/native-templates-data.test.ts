@@ -474,7 +474,7 @@ describe("automation builder on a phone", () => {
 				yield* play.expect(Locator.testId("template-route-leads")).toBeAbsent()
 				yield* play.fire(Locator.testId("use-dunning"), "press", press)
 				yield* play.expect(role("heading", { name: "Follow up on failed payments" })).toExist()
-				yield* play.expect(Locator.text("Publish it in the browser to turn it on.")).toExist()
+				yield* play.expect(Locator.testId("publish")).toExist()
 			}),
 			{ routes: WorkflowRoute },
 		))
@@ -492,13 +492,20 @@ describe("automation builder on a phone", () => {
 			{ routes: WorkflowRoute },
 		))
 
-	it("a draft can't be turned on from the phone and says where to publish it", () =>
+	it("a draft lists the steps that aren't ready when published, and a step is set up and tested from the phone", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
 				yield* play.fire(Locator.testId("workflow-row-lead-intake"), "press", press)
-				yield* play.expect(Locator.text("Publish it in the browser to turn it on.")).toExist()
 				yield* play.expect(role("switch", { name: "On" })).toBeAbsent()
+				yield* play.fire(Locator.testId("publish"), "press", press)
+				yield* play.expect(Locator.testId("publish-problems")).toExist()
+				yield* play.fire(Locator.testId("step-has-email"), "press", press)
+				yield* play.expect(Locator.testId("step-panel-has-email")).toExist()
+				yield* play.expect(Locator.text("Passes when Email exists.")).toExist()
+				yield* play.fire(Locator.testId("step-continue"), "press", press)
+				yield* play.fire(Locator.testId("step-test"), "press", press)
+				yield* play.expect(Locator.testId("step-continue")).toExist()
 			}),
 			{ routes: WorkflowRoute },
 		))

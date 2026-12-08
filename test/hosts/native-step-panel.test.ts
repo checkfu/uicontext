@@ -1,0 +1,74 @@
+import { Locator, Play } from "effect/ui/testing"
+import { Effect } from "effect"
+import { describe, expect, it } from "vitest"
+import { StepPanelEvents, type StepPanelProps } from "../../src/StepPanel.core.ts"
+import { StepPanel } from "../../src/native/StepPanel.ts"
+import { role, run } from "./native.ts"
+
+// One step's setup on a phone: the browser's props and events (../../src/StepPanel.core.ts), by touch.
+
+const press = { x: 0, y: 0 }
+
+const props: StepPanelProps = {
+	id: "contact", title: "2. Create contact", can: ["test", "connect", "change"],
+	app: { value: "crm", options: [{ value: "crm", label: "Pipeline CRM" }] },
+	event: { value: "contact", options: [{ value: "contact", label: "Create contact" }] },
+	account: { value: "sales", options: [{ value: "sales", label: "sales@example.com" }] },
+	fields: [
+		{ id: "email", label: "Email", kind: "text", value: "Hi {{form.email}}", required: true },
+		{ id: "notify", label: "Tell the owner", kind: "boolean", value: "false" },
+	],
+	data: [{ step: "form", label: "1. New form response", fields: [{ path: "email", label: "Email", sample: "dana@example.com" }, { path: "plan", label: "Plan" }] }],
+	test: { note: "Testing creates a real contact." },
+}
+
+describe("step panel on native", () => {
+	it("opens on Configure once setup is done, and edits text around a pill", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StepPanel, props)
+				yield* play.expect(Locator.testId("step-field-email-0")).toExist()
+				yield* play.fire(Locator.testId("step-field-email-0"), "input", { value: "Hello " })
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "email", value: "Hello {{form.email}}" }))
+				yield* play.fire(role("button", { name: "Remove Email" }), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "email", value: "Hi " }))
+			}),
+		))
+
+	it("inserts data from an earlier step and flips a switch", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StepPanel, props)
+				yield* play.fire(Locator.testId("step-insert-email"), "press", press)
+				yield* play.fire(Locator.testId("step-data-form-plan"), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "email", value: "Hi {{form.email}}{{form.plan}}" }))
+				yield* play.fire(Locator.testId("step-switch-notify"), "change", { checked: true })
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "notify", value: "true" }))
+			}),
+		))
+
+	it("tests the step, then continues to the next one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StepPanel, props)
+				yield* play.fire(Locator.testId("step-continue"), "press", press)
+				yield* play.fire(Locator.testId("step-test"), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedTest({ id: "contact" }))
+				const tested = yield* Play.make(StepPanel, { ...props, test: { status: "succeeded", fields: [{ label: "Contact ID", value: "c_8124" }] } })
+				yield* tested.fire(Locator.testId("step-continue"), "press", press)
+				yield* tested.expect(Locator.text("c_8124")).toExist()
+				yield* tested.fire(Locator.testId("step-continue"), "press", press)
+				expect(tested.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedContinue({ id: "contact" }))
+			}),
+		))
+
+	it("asks to sign in again when the account's sign-in expired", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StepPanel, { ...props, account: { ...props.account!, reconnect: "This account's sign-in expired." } })
+				yield* play.expect(Locator.text("This account's sign-in expired.")).toExist()
+				yield* play.fire(Locator.testId("step-reconnect"), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedConnect({ id: "contact", account: "sales" }))
+			}),
+		))
+})

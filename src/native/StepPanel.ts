@@ -1,0 +1,355 @@
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { only } from "../Emit.ts"
+import { labels } from "../locale/labels.ts"
+import { stepPanelLabels } from "../locale/en/stepPanel.ts"
+import { localeSource } from "../locale/key.ts"
+import {
+	configureProblems, joinSegments, type MapperChoice, type MapperField, ruleWords, segmentsOf, setupDone, type Stage, stagesOf, StepPanelEvents, StepPanelProps,
+	tokenInfo, tokenOf,
+} from "../StepPanel.core.ts"
+import { Button } from "./Button.ts"
+import { Callout } from "./Callout.ts"
+import { Chip } from "./Chip.ts"
+import { Combobox } from "./Picker.ts"
+import { SegmentedControl } from "./SegmentedControl.ts"
+import { Sheet } from "./Sheet.ts"
+import { StatusBadge } from "./StatusBadge.ts"
+import { Switch } from "./Switch.ts"
+import { themed, themeOf, themeSource } from "./Theme.ts"
+
+export { StepPanelEvents, StepPanelProps } from "../StepPanel.core.ts"
+
+const { t } = labels(stepPanelLabels)
+
+// One step's setup on a phone: the browser's StepPanel (../StepPanel.core.ts) as three stages under a
+// segmented control. Setup picks the app, its event and the account; Configure fills the fields, a
+// text field taking pills of earlier steps' data from a sheet; Test runs the step and shows what it
+// returned. Every change is an event the app answers by sending new props, as in the browser. A
+// conditions field reads as a sentence here; its rules are edited in the browser.
+//
+//   StepPanel(h, { key: step.id, props: setupOf(step), onEmit: only({ RequestedField: ({ field, value }) => Msg.Updated({ field, value }) }) })
+
+const StepPanelMessage = UiSchema.TaggedEnum({
+	PickedStage: { stage: Schema.String },
+	PickedApp: { value: Schema.String },
+	PickedEvent: { value: Schema.String },
+	PickedAccount: { value: Schema.String },
+	PressedConnect: {},
+	PressedReconnect: {},
+	UpdatedText: { field: Schema.String, segment: Schema.Number, text: Schema.String },
+	PressedInsert: { field: Schema.String },
+	ClosedData: {},
+	PickedData: { token: Schema.String },
+	PressedRemovePill: { field: Schema.String, index: Schema.Number },
+	PickedChoice: { field: Schema.String, value: Schema.String },
+	ToggledField: { field: Schema.String, on: Schema.Boolean },
+	PressedRefresh: { field: Schema.String },
+	PickedSample: { value: Schema.String },
+	PressedTest: {},
+	PressedContinue: {},
+})
+
+const noGlyph = { _tag: "Text", text: "" } as const
+const STAGES: ReadonlyArray<string> = ["setup", "configure", "test"]
+
+const styles = themed((t) => ({
+	panel: { gap: t.space.lg },
+	title: { ...t.type.title, color: t.color.fg },
+	section: { gap: t.space.sm },
+	label: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted },
+	hint: { ...t.type.meta, color: t.color.muted },
+	control: { minHeight: t.density.control, justifyContent: "center", borderWidth: t.stroke.control, borderColor: t.color.controlLine, borderRadius: t.corner.control, backgroundColor: t.color.panel },
+	composer: {
+		flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.xs, minHeight: t.density.control, paddingHorizontal: t.space.md, paddingVertical: t.space.xs,
+		borderWidth: t.stroke.control, borderColor: t.color.controlLine, borderRadius: t.corner.control, backgroundColor: t.color.panel,
+	},
+	composerLong: { minHeight: t.density.control * 2, alignItems: "flex-start" },
+	run: { ...t.type.body, color: t.color.fg, minWidth: 24, paddingVertical: t.space.xs },
+	runLast: { flexGrow: 1, minWidth: 80 },
+	disabled: { opacity: 0.5 },
+	row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
+	result: { gap: t.space.xs, padding: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
+	resultRow: { flexDirection: "row", justifyContent: "space-between", gap: t.space.md },
+	resultLabel: { ...t.type.meta, color: t.color.muted },
+	resultValue: { ...t.type.meta, color: t.color.fg, flexShrink: 1, textAlign: "right" },
+	dataStep: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, paddingTop: t.space.md },
+} as const))
+
+const busyOf = (p: StepPanelProps) => pendingOf(p.outcome) !== null
+const editableOf = (p: StepPanelProps) => p.readOnly === undefined && !busyOf(p)
+const configureDone = (p: StepPanelProps) => {
+	const { missing, broken } = configureProblems(p)
+	return setupDone(p) && missing.length === 0 && broken.length === 0
+}
+const testDone = (p: StepPanelProps) => p.test?.status === "succeeded" && p.test.stale !== true
+const doneOf = (p: StepPanelProps, stage: Stage) => (stage === "setup" ? setupDone(p) : stage === "configure" ? configureDone(p) : testDone(p))
+const openOf = (p: StepPanelProps, stage: Stage) => {
+	const stages = stagesOf(p)
+	return stages.slice(0, stages.indexOf(stage)).every((s) => doneOf(p, s))
+}
+/** The stage on show: the one opened while it's open, else Setup until it's done, then Configure. */
+const stageOf = (p: StepPanelProps, opened: string | null): Stage => {
+	const stage = stagesOf(p).find((s) => s === opened)
+	if (stage !== undefined && openOf(p, stage)) return stage
+	return setupDone(p) ? "configure" : "setup"
+}
+const fieldOf = (p: StepPanelProps, id: string) => p.fields?.find((f) => f.id === id)
+const optionsOf = (choice: MapperChoice | undefined) =>
+	(choice?.options ?? []).filter((o) => o.disabled === undefined).map((o) => ({ value: o.value, label: o.note === undefined ? o.label : `${o.label} · ${o.note}`, glyph: noGlyph }))
+
+/** One step's setup on a phone: app, account, fields with data from earlier steps, and its test. */
+export const StepPanel = /* @__PURE__ */ Native.component({
+	name: "StepPanel",
+	props: StepPanelProps,
+	model: Schema.Struct({ stage: Schema.NullOr(Schema.String), picking: Schema.NullOr(Schema.String), app: Schema.NullOr(Schema.String) }),
+	message: StepPanelMessage,
+	events: StepPanelEvents,
+	reads: { locale: localeSource, theme: themeSource },
+}).make({
+	init: () => ({ stage: null, picking: null, app: null }),
+	update: {
+		PickedStage: ($, { stage }) => (STAGES.includes(stage) && openOf($.props, stage as Stage) ? $.evolve({ stage }) : $.model),
+		PickedApp: ($, { value }) => {
+			if (!editableOf($.props)) return $.model
+			// from a catalog the app waits for its event; otherwise the app asks at once
+			return $.props.catalog !== undefined ? $.evolve({ app: value }) : $.emit(StepPanelEvents.RequestedApp({ id: $.props.id, app: value }))
+		},
+		PickedEvent: ($, { value }) => {
+			if (!editableOf($.props)) return $.model
+			const app = $.model.app ?? $.props.app.value
+			return $.props.catalog !== undefined && app !== null
+				? $.evolve({ app: null }).emit(StepPanelEvents.RequestedAppEvent({ id: $.props.id, app, event: value }))
+				: $.emit(StepPanelEvents.RequestedEvent({ id: $.props.id, event: value }))
+		},
+		PickedAccount: ($, { value }) => (editableOf($.props) ? $.emit(StepPanelEvents.RequestedAccount({ id: $.props.id, account: value })) : $.model),
+		PressedConnect: ($) => (editableOf($.props) && $.props.can.includes("connect") ? $.emit(StepPanelEvents.RequestedConnect({ id: $.props.id })) : $.model),
+		PressedReconnect: ($) => {
+			const account = $.props.account?.value
+			return editableOf($.props) && $.props.can.includes("connect") && account != null ? $.emit(StepPanelEvents.RequestedConnect({ id: $.props.id, account })) : $.model
+		},
+		UpdatedText: ($, { field, segment, text }) => {
+			const f = fieldOf($.props, field)
+			if (f === undefined || !editableOf($.props)) return $.model
+			const { texts, pills } = segmentsOf(f.value)
+			return $.emit(StepPanelEvents.RequestedField({ id: $.props.id, field, value: joinSegments(texts.map((x, i) => (i === segment ? text : x)), pills) }))
+		},
+		PressedInsert: ($, { field }) => ($.props.data === undefined || !editableOf($.props) ? $.model : $.evolve({ picking: field })),
+		ClosedData: ($) => $.evolve({ picking: null }),
+		PickedData: ($, { token }) => {
+			const f = $.model.picking === null ? undefined : fieldOf($.props, $.model.picking)
+			return f === undefined ? $.evolve({ picking: null })
+				: $.evolve({ picking: null }).emit(StepPanelEvents.RequestedField({ id: $.props.id, field: f.id, value: `${f.value}${token}` }))
+		},
+		PressedRemovePill: ($, { field, index }) => {
+			const f = fieldOf($.props, field)
+			if (f === undefined || !editableOf($.props)) return $.model
+			const { texts, pills } = segmentsOf(f.value)
+			// the texts either side of the pill join up
+			const joined = [...texts.slice(0, index), (texts[index] ?? "") + (texts[index + 1] ?? ""), ...texts.slice(index + 2)]
+			return $.emit(StepPanelEvents.RequestedField({ id: $.props.id, field, value: joinSegments(joined, pills.filter((_, i) => i !== index)) }))
+		},
+		PickedChoice: ($, { field, value }) => (editableOf($.props) ? $.emit(StepPanelEvents.RequestedField({ id: $.props.id, field, value })) : $.model),
+		ToggledField: ($, { field, on }) => (editableOf($.props) ? $.emit(StepPanelEvents.RequestedField({ id: $.props.id, field, value: String(on) })) : $.model),
+		PressedRefresh: ($, { field }) => $.emit(StepPanelEvents.RequestedOptions({ id: $.props.id, field })),
+		PickedSample: ($, { value }) => (editableOf($.props) ? $.emit(StepPanelEvents.RequestedSample({ id: $.props.id, sample: value })) : $.model),
+		PressedTest: ($) => (editableOf($.props) && $.props.can.includes("test") && configureDone($.props) ? $.evolve({ stage: "test" }).emit(StepPanelEvents.RequestedTest({ id: $.props.id })) : $.model),
+		PressedContinue: ($) => {
+			const stages = stagesOf($.props)
+			const stage = stageOf($.props, $.model.stage)
+			const next = stages[stages.indexOf(stage) + 1]
+			if (!doneOf($.props, stage)) return $.model
+			return next === undefined ? $.emit(StepPanelEvents.RequestedContinue({ id: $.props.id })) : $.evolve({ stage: next })
+		},
+	},
+	view: (h, model) => {
+		const props = h.props
+		const theme = themeOf(h)
+		const s = styles(theme)
+		const stage = stageOf(props, model.stage)
+		const editable = editableOf(props)
+		const pending = pendingOf(props.outcome)
+		const refusal = refusalOf(props.outcome)
+		const stages = stagesOf(props)
+		const stageWord = (x: Stage) => t(h, x === "setup" ? "stepPanel.setup" : x === "configure" ? "stepPanel.configure" : "stepPanel.test")
+
+		const catalogApps = (props.catalog?.apps ?? []).filter((a) => a.events.some((e) => (props.catalog?.for === "trigger" ? e.kind === "trigger" : e.kind !== "trigger")))
+		const appValue = model.app ?? props.app.value
+		const catalogApp = catalogApps.find((a) => a.id === appValue)
+		const appPicker = props.catalog !== undefined
+			? Combobox(h, {
+				key: "app",
+				props: { name: t(h, "stepPanel.app"), options: catalogApps.filter((a) => a.disabled === undefined).map((a) => ({ value: a.id, label: a.name, glyph: noGlyph })), selected: appValue, empty: { value: "", label: t(h, "stepPanel.choose"), glyph: noGlyph }, disabled: !editable || !props.can.includes("change") },
+				onEmit: only({ RequestedChange: ({ value }) => StepPanelMessage.PickedApp({ value }) }),
+			})
+			: Combobox(h, {
+				key: "app",
+				props: { name: props.app.label ?? t(h, "stepPanel.app"), options: optionsOf(props.app), selected: props.app.value, empty: { value: "", label: props.app.placeholder ?? t(h, "stepPanel.choose"), glyph: noGlyph }, disabled: !editable || !props.can.includes("change") },
+				onEmit: only({ RequestedChange: ({ value }) => StepPanelMessage.PickedApp({ value }) }),
+			})
+		const eventOptions = props.catalog !== undefined
+			? (catalogApp?.events ?? []).filter((e) => e.disabled === undefined && (props.catalog?.for === "trigger" ? e.kind === "trigger" : e.kind !== "trigger")).map((e) => ({ value: e.id, label: e.label, glyph: noGlyph }))
+			: optionsOf(props.event)
+		const eventSelected = model.app !== null ? null : (props.event?.value ?? null)
+		const showEvent = props.catalog !== undefined ? catalogApp !== undefined : props.event !== undefined
+		const account = props.account
+
+		const setup = h.view.style(s.panel).children(
+			h.view.style(s.section).children(h.text.style(s.label).children(t(h, "stepPanel.app")), h.view.style(s.control).children(appPicker)),
+			showEvent && h.view.style(s.section).children(
+				h.text.style(s.label).children(props.event?.label ?? t(h, "stepPanel.event")),
+				h.view.style(s.control).children(Combobox(h, {
+					key: `event-${appValue ?? ""}`,
+					props: { name: props.event?.label ?? t(h, "stepPanel.event"), options: eventOptions, selected: eventSelected, empty: { value: "", label: props.event?.placeholder ?? t(h, "stepPanel.choose"), glyph: noGlyph }, disabled: !editable || !props.can.includes("change") },
+					onEmit: only({ RequestedChange: ({ value }) => StepPanelMessage.PickedEvent({ value }) }),
+				})),
+			),
+			account !== undefined && model.app === null && h.view.style(s.section).children(
+				h.text.style(s.label).children(account.label ?? t(h, "stepPanel.account")),
+				account.options.length > 0 && h.view.style(s.control).children(Combobox(h, {
+					key: "account",
+					props: { name: account.label ?? t(h, "stepPanel.account"), options: optionsOf(account), selected: account.value, empty: { value: "", label: account.placeholder ?? t(h, "stepPanel.choose"), glyph: noGlyph }, disabled: !editable },
+					onEmit: only({ RequestedChange: ({ value }) => StepPanelMessage.PickedAccount({ value }) }),
+				})),
+				account.options.length === 0 && h.text.style(s.hint).children(account.placeholder ?? t(h, "stepPanel.noAccountsYetConnect")),
+				account.reconnect !== undefined && Callout(h, { tone: "warning" }, account.reconnect),
+				props.can.includes("connect") && h.view.style(s.row).children(
+					account.reconnect !== undefined
+						? Button(h, { label: pending === "connect" ? t(h, "stepPanel.reconnecting") : t(h, "stepPanel.reconnect"), size: "sm", tone: "accent", busy: pending === "connect", disabled: !editable, onPress: StepPanelMessage.PressedReconnect(), testID: "step-reconnect" })
+						: Button(h, { label: pending === "connect" ? t(h, "stepPanel.connecting") : (account.connectLabel ?? t(h, "stepPanel.connectAnAccount")), size: "sm", emphasis: account.options.length === 0 ? "solid" : "soft", busy: pending === "connect", disabled: !editable, onPress: StepPanelMessage.PressedConnect(), testID: "step-connect" }),
+				),
+			),
+		)
+
+		// one bordered field: text runs typed in place, the pills of data between them
+		const textEditor = (f: MapperField) => {
+			const { texts, pills } = segmentsOf(f.value)
+			return h.view.style({ ...s.composer, ...(f.kind === "long" ? s.composerLong : {}), ...(editable ? {} : s.disabled) }).children(
+				...texts.flatMap((text, i) => [
+					// a text run shows when it has text, or it's the last place to type
+					(text !== "" || i === texts.length - 1) && h.input.key(`t${i}`)
+						.style({ ...s.run, ...(i === texts.length - 1 ? s.runLast : {}) })
+						.value(text)
+						.placeholder(i === 0 && pills.length === 0 ? f.placeholder : undefined)
+						.prop("placeholderTextColor", theme.color.faint)
+						.prop("selectionColor", theme.color.accent)
+						.prop("editable", editable)
+						.prop("multiline", f.kind === "long")
+						.prop("autoCapitalize", "none")
+						.prop("accessibilityLabel", pills.length === 0 ? f.label : t(h, "stepPanel.labelTextNOf", { label: f.label, n: i + 1, length: texts.length }))
+						.prop("testID", `step-field-${f.id}-${i}`)
+						.on("input", ({ value }) => StepPanelMessage.UpdatedText({ field: f.id, segment: i, text: value })),
+					i < pills.length && Chip(h, {
+						label: tokenInfo(props, pills[i]!)?.field.label ?? t(h, "stepPanel.missingData2"),
+						...(editable ? { onRemove: StepPanelMessage.PressedRemovePill({ field: f.id, index: i }) } : {}),
+					}).key(`p${i}`),
+				]),
+			)
+		}
+		const fieldView = (f: MapperField) => {
+			const { broken } = configureProblems(props)
+			const missingData = broken.some((b) => b.id === f.id)
+			return h.view.key(f.id).style(s.section).children(
+				h.text.style(s.label).children(`${f.label}${f.required === true ? t(h, "stepPanel.required") : ""}`),
+				f.kind === "text" || f.kind === "long"
+					? [
+						textEditor(f),
+						props.data !== undefined && props.data.length > 0 && editable && h.view.style(s.row).children(
+							Button(h, { label: t(h, "stepPanel.insertData"), size: "sm", emphasis: "ghost", onPress: StepPanelMessage.PressedInsert({ field: f.id }), testID: `step-insert-${f.id}` }),
+						),
+					]
+					: f.kind === "select"
+						? [
+							h.view.style(s.control).children(Combobox(h, {
+								key: `select-${f.id}`,
+								props: { name: f.label, options: (f.options ?? []).filter((o) => o.disabled === undefined).map((o) => ({ value: o.value, label: o.label, glyph: noGlyph })), selected: f.value === "" ? null : f.value, empty: { value: "", label: f.placeholder ?? t(h, "stepPanel.chooseLabel", { label: f.label.toLocaleLowerCase() }), glyph: noGlyph }, disabled: !editable || f.optionsStatus === "loading" },
+								onEmit: only({ RequestedChange: ({ value }) => StepPanelMessage.PickedChoice({ field: f.id, value }) }),
+							})),
+							f.optionsStatus === "loading" && h.text.style(s.hint).children(t(h, "stepPanel.loadingChoices")),
+							f.optionsStatus === "error" && h.view.style(s.row).children(
+								h.text.style(s.hint).children(t(h, "stepPanel.couldnTLoadThe")),
+								Button(h, { label: t(h, "stepPanel.loadAgain"), size: "sm", emphasis: "ghost", onPress: StepPanelMessage.PressedRefresh({ field: f.id }) }),
+							),
+						]
+						: f.kind === "boolean"
+							? Switch(h, { label: f.label, checked: f.value === "true", disabled: !editable, onToggle: (on) => StepPanelMessage.ToggledField({ field: f.id, on }), testID: `step-switch-${f.id}` })
+							: [
+								h.text.style(s.hint).children(ruleWords(props, f) === undefined ? t(h, "stepPanel.everyRuleMustHold") : t(h, "stepPanel.passesWhenWords", { words: ruleWords(props, f)! })),
+								h.text.style(s.hint).children(t(h, "stepPanel.rulesInBrowser")),
+							],
+				f.hint !== undefined && h.text.style(s.hint).children(f.hint),
+				missingData && h.text.style({ ...s.hint, color: theme.color.danger }).children(t(h, "stepPanel.thisDataIsNo")),
+				f.error !== undefined && h.text.style({ ...s.hint, color: theme.color.danger }).children(f.error),
+			)
+		}
+		const configure = h.view.style(s.panel).children(
+			(props.fields ?? []).length === 0 ? h.text.style(s.hint).children(t(h, "stepPanel.thisStepHasNothing")) : null,
+			...(props.fields ?? []).map(fieldView),
+		)
+
+		const test = props.test
+		const testing = test?.status === "running"
+		const testView = test === undefined ? null : h.view.style(s.panel).children(
+			test.note !== undefined && h.text.style(s.hint).children(test.note),
+			h.view.style(s.row).children(
+				props.can.includes("test") && Button(h, {
+					label: testing ? t(h, "stepPanel.testing") : test.status === undefined ? t(h, "stepPanel.testStep") : t(h, "stepPanel.testAgain"),
+					size: "sm", tone: "accent", busy: testing, disabled: !editable || !configureDone(props), onPress: StepPanelMessage.PressedTest(), testID: "step-test",
+				}),
+				test.stale === true && StatusBadge(h, { tone: "warning", label: t(h, "stepPanel.changedSinceTest") }),
+			),
+			test.error !== undefined && Callout(h, { tone: "danger" }, test.error),
+			test.samples !== undefined && test.samples.options.length > 0 && h.view.style(s.section).children(
+				h.text.style(s.label).children(t(h, "stepPanel.chooseTheRecordLater")),
+				h.view.style(s.control).children(Combobox(h, {
+					key: "sample",
+					props: { name: t(h, "stepPanel.sample").trim(), options: test.samples.options.map((o) => ({ value: o.id, label: o.detail === undefined ? o.label : `${o.label} · ${o.detail}`, glyph: noGlyph })), selected: test.samples.value, empty: { value: "", label: t(h, "stepPanel.noSampleYet"), glyph: noGlyph }, disabled: !editable },
+					onEmit: only({ RequestedChange: ({ value }) => StepPanelMessage.PickedSample({ value }) }),
+				})),
+			),
+			test.fields !== undefined && test.fields.length > 0 && h.view.style(s.section).children(
+				h.text.style(s.hint).children(test.samples === undefined ? t(h, "stepPanel.whatTheTestReturned") : t(h, "stepPanel.theChosenRecordLater")),
+				h.view.style(s.result).prop("testID", "step-result").children(...test.fields.map((r, i) =>
+					h.view.key(String(i)).style(s.resultRow).children(h.text.style(s.resultLabel).children(r.label), h.text.style(s.resultValue).prop("numberOfLines", 3).children(r.value)))),
+			),
+		)
+
+		const picking = model.picking === null ? undefined : fieldOf(props, model.picking)
+		return h.view.style(s.panel).prop("testID", `step-panel-${props.id}`).children(
+			h.text.style(s.title).prop("role", "heading").children(props.title),
+			props.readOnly !== undefined && Callout(h, { tone: "neutral" }, props.readOnly.text),
+			refusal !== null && Callout(h, { tone: "danger" }, refusal),
+			SegmentedControl(h, {
+				key: "stages",
+				label: t(h, "stepPanel.setupStages"),
+				value: stage,
+				fullWidth: true,
+				size: "sm",
+				options: stages.map((x) => ({ value: x, label: doneOf(props, x) ? `${stageWord(x)} ✓` : stageWord(x), disabled: !openOf(props, x) })),
+				onChange: (value) => StepPanelMessage.PickedStage({ stage: value }),
+			}),
+			stage === "setup" ? setup : stage === "configure" ? configure : testView,
+			editable && doneOf(props, stage) && Button(h, { label: t(h, "stepPanel.continue"), tone: "accent", onPress: StepPanelMessage.PressedContinue(), testID: "step-continue" }),
+			Sheet(h, {
+				key: "data",
+				open: picking !== undefined,
+				title: picking === undefined ? t(h, "stepPanel.insertData") : t(h, "stepPanel.insertDataIntoLabel", { label: picking.label }),
+				onOpenChange: (open) => (open ? undefined : StepPanelMessage.ClosedData()),
+				children: h.view.children(
+					(props.data ?? []).length === 0 ? h.text.style(s.hint).children(t(h, "stepPanel.noEarlierStepHas")) : null,
+					...(props.data ?? []).flatMap((d) => [
+						h.text.key(`s-${d.step}`).style(s.dataStep).children(d.label),
+						...d.fields.map((f) => Button(h, {
+							label: f.sample === undefined ? f.label : `${f.label} · ${f.sample}`,
+							size: "sm", emphasis: "ghost",
+							onPress: StepPanelMessage.PickedData({ token: tokenOf(d.step, f.path) }),
+							testID: `step-data-${d.step}-${f.path}`,
+						})),
+					]),
+				),
+			}),
+		)
+	},
+})

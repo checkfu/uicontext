@@ -14,7 +14,7 @@ import { Tone } from "./variants.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Can } from "./domain/Permission.ts"
 import { RunStatus } from "./domain/Run.ts"
-import { FlowStepKind, handlesErrors } from "./domain/Flow.ts"
+import { FlowStepKind, handlesErrors, ROOT } from "./domain/Flow.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { Tip } from "./Tip.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -55,7 +55,7 @@ export type FlowStepStatus = typeof FlowStepStatus.Type
 export const FlowStepAction = /* @__PURE__ */ Schema.Literals(["move", "remove", "duplicate", "disable", "handle"])
 export type FlowStepAction = typeof FlowStepAction.Type
 
-export { FlowStepKind, handlesErrors } from "./domain/Flow.ts"
+export { FlowStepKind, handlesErrors, ROOT } from "./domain/Flow.ts"
 
 export interface FlowStep {
 	readonly id: string
@@ -118,8 +118,6 @@ export const FlowPath: Schema.Codec<FlowPath> = /* @__PURE__ */ Schema.Struct({
 	steps: Schema.Array(Schema.suspend((): Schema.Codec<FlowStep> => FlowStep)),
 })
 
-/** The sequence a step lives in: the main column, or a path by its id. */
-export const ROOT = "root"
 
 export const FlowDiagramProps = /* @__PURE__ */ Schema.Struct({
 	/** the workflow's id, which names it to agents */

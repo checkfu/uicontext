@@ -2,32 +2,34 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Badge } from "../../../../native/Badge.ts"
+import { Callout } from "../../../../native/Callout.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
-import { handlerLabel, handlerOf, numbering, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
+import { findStep, handlerLabel, handlerOf, numbering, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
-import { runRoute, WorkflowRoute } from "../../routes.ts"
+import { runRoute, stepRoute, WorkflowRoute } from "../../routes.ts"
 import { TestWorkflow } from "../commands.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { ListHeld } from "../../queries/ListHeld.ts"
 import { HeldRuns } from "../../../../native/HeldRuns.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
-import { DiscardHeld, NewTriggerAddress, RunHeld, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { DiscardHeld, NewTriggerAddress, PublishWorkflow, RunHeld, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
 import { TriggerAddress } from "../../../../native/TriggerAddress.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../domain/RunPolicy.ts"
 import { RunPolicy } from "../../../../native/RunPolicy.ts"
 
 // One workflow on a phone: whether it's on, a test run, its latest runs, and its steps in the order
-// a run meets them, each with its app and anything it still needs. The steps are read here; setting
-// one up is done in the browser's editor.
+// a run meets them, each with its app and anything it still needs. A step opens its setup
+// (StepScreen); Publish makes the draft live, or lists the steps that aren't ready.
 
 const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -47,6 +49,10 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	FailedHeld: {},
 	RequestedNewAddress: {},
 	FailedPolicy: {},
+	PressedStep: { step: Schema.String },
+	PressedPublish: {},
+	Published: { version: Schema.Number },
+	Refused: { problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })) },
 })
 
 const styles = themed((t) => ({
@@ -75,7 +81,7 @@ const lines = (steps: ReadonlyArray<Step>, depth = 0): ReadonlyArray<Line> =>
 export const WorkflowScreen = Native.component({
 	name: "WorkflowScreen",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
-	model: Schema.Struct({ busy: Schema.Boolean }),
+	model: Schema.Struct({ busy: Schema.Boolean, problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })) }),
 	message: WorkflowMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -85,13 +91,13 @@ export const WorkflowScreen = Native.component({
 		connections: { query: ListConnections, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ busy: false }),
+	init: () => ({ busy: false, problems: [] }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		Toggled: ($, { on }) =>
 			$.run(SetWorkflowOn.make({ id: $.props.id, on }).pipe(Command.match({
 				onSuccess: () => WorkflowMessage.SettledToggle({ on }),
-				onFailure: (e) => WorkflowMessage.FailedToggle({ reason: e._tag === "NeverPublished" ? "Publish it in the browser first." : "This workflow no longer exists." }),
+				onFailure: (e) => WorkflowMessage.FailedToggle({ reason: e._tag === "NeverPublished" ? "Publish it first." : "This workflow no longer exists." }),
 			}))),
 		SettledToggle: ($, { on }) => $.send(ToastProvider, showToast({ id: `on:${$.props.id}:${on}`, title: on ? "Workflow on" : "Workflow off", variant: "success" })),
 		FailedToggle: ($, { reason }) => $.send(ToastProvider, showToast({ id: `on-failed:${$.props.id}`, title: "Couldn't change it", description: reason, variant: "danger" })),
@@ -113,6 +119,17 @@ export const WorkflowScreen = Native.component({
 		FailedHeld: ($) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `held-failed:${$.props.id}`, title: "Couldn't change the held runs", variant: "danger" })),
 		RequestedNewAddress: ($) =>
 			$.run(NewTriggerAddress.make({ id: $.props.id }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledPolicy(), onFailure: () => WorkflowMessage.FailedPolicy() }))),
+		PressedStep: ($, { step }) => $.run(Router.push(WorkflowRoute, stepRoute($.props.id, step)).pipe(Command.asNoop)),
+		PressedPublish: ($) => {
+			const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
+			return workflow === undefined || $.model.busy ? $.model
+				: $.evolve({ busy: true, problems: [] }).run(PublishWorkflow.make({ id: $.props.id, steps: workflow.steps, note: "", at: $.props.now }).pipe(Command.match({
+					onSuccess: (w) => WorkflowMessage.Published({ version: w.live ?? 0 }),
+					onFailure: (e) => WorkflowMessage.Refused({ problems: e.problems }),
+				})))
+		},
+		Published: ($, { version }) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `published:${$.props.id}:${version}`, title: `Published version ${version}`, variant: "success" })),
+		Refused: ($, { problems }) => $.evolve({ busy: false, problems }),
 		FailedPolicy: ($) => $.send(ToastProvider, showToast({ id: `policy-failed:${$.props.id}`, title: "Couldn't keep the policy", variant: "danger" })),
 	},
 	view: (h, model) => {
@@ -139,8 +156,9 @@ export const WorkflowScreen = Native.component({
 			const app = appOf(step.app)
 			const problem = problemOf(step, workflow.steps, connections)
 			const meta = [app?.name, step.disabled ? "Off" : undefined].filter((x) => x !== undefined).join(" · ")
-			return h.view.key(step.id).style({ ...s.step, ...(step.disabled ? s.off : {}) })
-				.prop("accessible", true)
+			return Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: step.id }), props: { pressedStyle: s.rowPressed } }).key(step.id).style({ ...s.step, ...(step.disabled ? s.off : {}) })
+				.prop("role", "button")
+				.prop("accessibilityHint", "Opens its setup")
 				.prop("accessibilityLabel", [`Step ${numbers.get(step.id) ?? ""}`, titleOf(step), meta, problem].filter((x) => x !== undefined && x !== "").join(". "))
 				.prop("testID", `step-${step.id}`)
 				.children(
@@ -158,8 +176,19 @@ export const WorkflowScreen = Native.component({
 				workflow.description === "" ? null : h.text.style(s.description).children(workflow.description),
 				published
 					? Switch(h, { label: "On", description: workflow.status === "on" ? "Runs each time its trigger fires." : "Its trigger is ignored while off.", checked: workflow.status === "on", onToggle: (on) => WorkflowMessage.Toggled({ on }), testID: "workflow-on" })
-					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style(s.note).children("Publish it in the browser to turn it on.")),
-				h.view.style(s.actions).children(Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" })),
+					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style({ ...s.note, flexShrink: 1 }).children("Set up and test each step, then publish it to turn it on.")),
+				h.view.style(s.actions).children(
+					Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" }),
+					(!published || workflow.changed) && Button(h, { label: published ? `Publish version ${(workflow.live ?? 0) + 1}` : "Publish", tone: "accent", disabled: model.busy, onPress: WorkflowMessage.PressedPublish(), testID: "publish" }),
+				),
+				model.problems.length > 0 && h.view.prop("testID", "publish-problems").children(Callout(h, { tone: "warning", title: `${model.problems.length} ${model.problems.length === 1 ? "step isn’t" : "steps aren’t"} ready` },
+					h.view.children(...model.problems.map((p) => {
+						const step = findStep(workflow.steps, p.step)
+						const line = step === undefined ? p.text : `${numbers.get(p.step) ?? ""}. ${titleOf(step)} · ${p.text}`
+						return step === undefined ? h.text.key(p.step).style(s.note).children(line)
+							: Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: p.step }), props: { pressedStyle: s.rowPressed } }).key(p.step).prop("role", "button").prop("accessibilityLabel", line)
+								.children(h.text.style({ ...s.note, color: theme.color.accent }).children(line))
+					})))),
 			),
 			held.length > 0 && h.view.style(s.policy).children(HeldRuns(h, {
 				key: "held",

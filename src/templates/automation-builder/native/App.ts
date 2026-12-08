@@ -25,20 +25,21 @@ import { RunList } from "./screens/RunList.ts"
 import { RunScreen } from "./screens/RunScreen.ts"
 import { WorkflowList } from "./screens/WorkflowList.ts"
 import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
-import { ConnectApp, DecideApproval, UseTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
+import { ConnectApp, DecideApproval, PublishWorkflow, SaveSteps, TestStep, UseTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
 import { ListHeld } from "../queries/ListHeld.ts"
 import { ListApprovals } from "../queries/ListApprovals.ts"
 import { ListTemplates } from "../queries/ListTemplates.ts"
 import { ApprovalList } from "./screens/ApprovalList.ts"
 import { ConnectionList } from "./screens/ConnectionList.ts"
 import { TemplateList } from "./screens/TemplateList.ts"
+import { StepScreen } from "./screens/StepScreen.ts"
 
 // The workflow builder on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The workflows are the bottom screen; a workflow pushes over them, then its runs and
 // a run's steps. The tab bar holds Workflows and Run history, and the drawer the folders. On a phone
 // you watch workflows: turn one on or off, run a test, replay a failed run, answer approvals and
-// manage connections. Building and setting up
-// steps stays in the browser's editor. On a tablet the places sit in a sidebar, and held sideways a
+// manage connections, set up and test a step, start from a template and publish. Drawing the flow,
+// adding steps and paths, stays in the browser's editor. On a tablet the places sit in a sidebar, and held sideways a
 // workflow or a run opens beside its list.
 
 const BuilderMessage = UiSchema.TaggedEnum({
@@ -66,7 +67,9 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string) => {
 	const list = (folder: string | null) => WorkflowList(s, { key: "list", props: { folder, now } })
 	return WorkflowRoute.match(route, {
 		Workflows: ({ search }) => list(search.folder ?? null),
-		Workflow: ({ params }) => WorkflowScreen(s, { key: `workflow:${params.id}`, props: { id: params.id, now } }),
+		Workflow: ({ params, search }) => search.step === undefined
+			? WorkflowScreen(s, { key: `workflow:${params.id}`, props: { id: params.id, now } })
+			: StepScreen(s, { key: `step:${params.id}:${search.step}`, props: { id: params.id, step: search.step, now } }),
 		Runs: ({ params }) => RunList(s, { key: `runs:${params.id}`, props: { workflow: params.id, failed: false, now } }),
 		Run: ({ params }) => RunScreen(s, { key: `run:${params.run}`, props: { id: params.id, run: params.run, now } }),
 		History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", now } }),
@@ -147,7 +150,7 @@ const BuilderShell = Native.component({
 			switch (route._tag) {
 				case "Workflows": return folders.find((f) => f.id === route.search.folder)?.name ?? "Workflows"
 				case "History": return route.search.status === "failed" ? "Failed runs" : "Run history"
-				case "Workflow": return workflows.find((w) => w.id === route.params.id)?.title ?? "Workflow"
+				case "Workflow": return route.search.step !== undefined ? "Step setup" : (workflows.find((w) => w.id === route.params.id)?.title ?? "Workflow")
 				case "Runs": return "Runs"
 				case "Run": return "Run"
 				case "Approvals": return "Approvals"
@@ -190,7 +193,7 @@ const BuilderNoDeps = Native.component({
 const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
-	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, TestWorkflow.layer, ReplayRun.layer,
+	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, SaveSteps.layer, TestStep.layer, PublishWorkflow.layer, TestWorkflow.layer, ReplayRun.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

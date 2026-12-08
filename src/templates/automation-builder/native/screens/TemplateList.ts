@@ -40,6 +40,8 @@ const styles = themed((t) => ({
 	title: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
 	description: { ...t.type.body, color: t.color.muted },
 	meta: { ...t.type.meta, color: t.color.faint },
+	control: { minHeight: t.density.control, justifyContent: "center", borderWidth: t.stroke.control, borderColor: t.color.controlLine, borderRadius: t.corner.control, backgroundColor: t.color.panel },
+	use: { alignSelf: "flex-start", marginTop: t.space.xs },
 } as const))
 
 export const TemplateList = Native.component({
@@ -81,14 +83,14 @@ export const TemplateList = Native.component({
 			h.text.style(s.title).prop("role", "heading").children(t.title),
 			h.text.style(s.description).children(t.description),
 			h.text.style(s.meta).children(`${t.apps.join(" · ")} · ${t.steps} steps`),
-			Button(h, {
+			h.view.style(s.use).children(Button(h, {
 				label: "Use template",
-				size: "sm", tone: "accent",
+				size: "sm", emphasis: "soft",
 				busy: model.using === t.id, busyLabel: "Making…",
 				disabled: model.using !== null && model.using !== t.id,
 				testID: `use-${t.id}`,
 				onPress: TemplateListMessage.PressedUse({ id: t.id }),
-			}),
+			})),
 		)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "templates").children(
 			h.view.style(s.body).children(
@@ -99,11 +101,11 @@ export const TemplateList = Native.component({
 				categories.length > 1 && h.view.style(s.chips).prop("role", "radiogroup").prop("accessibilityLabel", "Category").children(
 					...[ALL, ...categories].map((c) => Chip(h, { label: c === ALL ? "All" : c, selected: model.category === c, onPress: TemplateListMessage.PickedCategory({ category: c }) }).key(c === ALL ? "all" : c)),
 				),
-				folders.length > 1 && Combobox(h, {
+				folders.length > 1 && h.view.style(s.control).children(Combobox(h, {
 					key: "folder",
 					props: { name: "Add to folder", options: folders.map((f) => ({ value: f.id, label: `Add to ${f.name}`, glyph: noGlyph })), selected: folder ?? "", empty: { value: "", label: "Choose a folder", glyph: noGlyph } },
 					onEmit: only({ RequestedChange: ({ value }) => TemplateListMessage.PickedFolder({ folder: value }) }),
-				}),
+				})),
 				shown.length === 0
 					? EmptyState(h, { title: "No templates match", hint: "Try an app’s name, such as Help Desk.", actions: Button(h, { label: "Clear search", size: "sm", onPress: TemplateListMessage.UpdatedQuery({ query: "" }) }) })
 					: h.view.style({ gap: theme.space.md }).children(...shown.map(card)),

@@ -18,6 +18,7 @@ import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { agentEditorLabels } from "./locale/en/agentEditor.ts"
+import { AgentOption, AgentPicture } from "./domain/AgentOption.ts"
 
 const { t, tParts } = labels(agentEditorLabels)
 
@@ -29,16 +30,11 @@ const { t, tParts } = labels(agentEditorLabels)
 // back through props as an `outcome` whose request is the action ("save", "access"): pending while
 // in flight, refused with the reason.
 
+export { AgentOption, AgentPicture } from "./domain/AgentOption.ts"
+
 // ---------------------------------------------------------------------------
 // Avatar
 // ---------------------------------------------------------------------------
-
-/** An agent's picture: an image, an emoji, or (when neither is given) its initials on a hue fixed by its id. */
-export const AgentPicture = /* @__PURE__ */ Schema.Struct({
-	src: Schema.optional(Schema.String),
-	emoji: Schema.optional(Schema.String),
-})
-export type AgentPicture = typeof AgentPicture.Type
 
 const avatarStyles = stylex.create({
 	base: {
@@ -352,18 +348,6 @@ export const AgentCard = /* @__PURE__ */ Html.component({
 // ---------------------------------------------------------------------------
 // AgentEditor
 // ---------------------------------------------------------------------------
-
-export const AgentOption = /* @__PURE__ */ Schema.Struct({
-	value: Schema.String,
-	label: Schema.String,
-	/** shown beside it: "3x tasks", "Fast" */
-	note: Schema.optional(Schema.String),
-	/** a line under a radio: what choosing it does */
-	description: Schema.optional(Schema.String),
-	/** why it can't be chosen: "Restricted by your admin" */
-	disabled: Schema.optional(Schema.String),
-})
-export type AgentOption = typeof AgentOption.Type
 
 /** A choice the product offers as radios: who can use it, what it does when it can't answer, a mode. */
 export const AgentChoice = /* @__PURE__ */ Schema.Struct({

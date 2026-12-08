@@ -30515,6 +30515,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -33905,6 +33910,11 @@
           "target": "~/src/ui/uicontext/components/ShowText.ts"
         },
         {
+          "path": "src/StepPanel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/StepPanel.core.ts"
+        },
+        {
           "path": "src/StepPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/StepPanel.ts"
@@ -33930,6 +33940,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
+        },
+        {
           "path": "src/domain/Conditions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
@@ -33953,6 +33968,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/StepCatalog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -34056,9 +34076,19 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/StepCatalog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -38674,6 +38704,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
+        },
+        {
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
@@ -38872,6 +38907,11 @@
           "path": "src/domain/Sla.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Sla.ts"
+        },
+        {
+          "path": "src/domain/StepCatalog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
         },
         {
           "path": "src/domain/Terminal.ts",
@@ -40299,6 +40339,11 @@
           "target": "~/src/ui/uicontext/components/StatusTimeline.ts"
         },
         {
+          "path": "src/StepPanel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/StepPanel.core.ts"
+        },
+        {
           "path": "src/StepPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/StepPanel.ts"
@@ -41054,6 +41099,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
+        },
+        {
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
@@ -41252,6 +41302,11 @@
           "path": "src/domain/Sla.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Sla.ts"
+        },
+        {
+          "path": "src/domain/StepCatalog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
         },
         {
           "path": "src/domain/Terminal.ts",
@@ -49771,6 +49826,294 @@
           "path": "src/native/TriggerAddress.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TriggerAddress.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "step-panel-core",
+      "type": "registry:item",
+      "title": "Step Panel core",
+      "description": "The step panel's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/StepPanel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/StepPanel.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
+        },
+        {
+          "path": "src/domain/Conditions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/StepCatalog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "step-panel-native",
+      "type": "registry:item",
+      "title": "Step Panel for Effect UI Native",
+      "description": "The step panel for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Picker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Picker.core.ts"
+        },
+        {
+          "path": "src/StepPanel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/StepPanel.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
+        },
+        {
+          "path": "src/domain/Conditions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/StepCatalog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/picker.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/stepPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stepPanel.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Picker.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
+        },
+        {
+          "path": "src/native/StepPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StepPanel.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -64768,6 +65111,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/StepPanel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/StepPanel.core.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -64786,6 +65134,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
         },
         {
           "path": "src/domain/Approval.ts",
@@ -64828,6 +65181,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -64851,6 +65209,11 @@
           "path": "src/domain/RunPolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
+        },
+        {
+          "path": "src/domain/StepCatalog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -65031,6 +65394,11 @@
           "path": "src/templates/automation-builder/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/services/seed.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/stepSetup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/stepSetup.ts"
         },
         {
           "path": "src/templates/automation-builder/templateCards.ts",
@@ -72334,6 +72702,11 @@
           "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
         },
         {
+          "path": "src/StepPanel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/StepPanel.core.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -72352,6 +72725,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/AgentOption.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
         },
         {
           "path": "src/domain/Approval.ts",
@@ -72394,6 +72772,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -72422,6 +72805,11 @@
           "path": "src/domain/RunPolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
+        },
+        {
+          "path": "src/domain/StepCatalog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -72522,6 +72910,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/stepPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stepPanel.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -72679,6 +73072,11 @@
           "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
         },
         {
+          "path": "src/native/StepPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StepPanel.ts"
+        },
+        {
           "path": "src/native/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Switch.ts"
@@ -72772,6 +73170,11 @@
           "path": "src/templates/automation-builder/native/screens/RunScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/RunScreen.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/native/screens/StepScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/StepScreen.ts"
         },
         {
           "path": "src/templates/automation-builder/native/screens/TemplateList.ts",
@@ -72877,6 +73280,11 @@
           "path": "src/templates/automation-builder/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/services/seed.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/stepSetup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/stepSetup.ts"
         },
         {
           "path": "src/templates/automation-builder/templateCards.ts",

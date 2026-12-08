@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ApprovalGone, ApprovalRequest, ApprovalsTag, ConnectionsTag, NeverPublished, RunsTag, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
+import { ApprovalGone, ApprovalRequest, ApprovalsTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
 import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
@@ -105,4 +105,36 @@ export class UseTemplate extends Command.Service<UseTemplate>()("automation-buil
 }) {
 	// the templates come from the same service, so a missing one is a bug
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ template, folder }) => Effect.orDie(workflows.useTemplate(template, folder))))
+}
+
+/** Saves a workflow's steps as the person edits them, in order. */
+export class SaveSteps extends Command.Service<SaveSteps>()("automation-builder/SaveSteps", {
+	args: { id: Schema.String, steps: Schema.Array(Step) },
+	success: Schema.Void,
+	mode: "queue",
+	invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, steps }) => workflows.saveSteps(id, steps).pipe(Effect.orDie, Effect.asVoid)))
+}
+
+/** Saves the steps, then tests one with the sample data. */
+export class TestStep extends Command.Service<TestStep>()("automation-builder/TestStep", {
+	args: { id: Schema.String, step: Schema.String, steps: Schema.Array(Step), at: Schema.String },
+	success: StepTest,
+	mode: "queue",
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, step, steps, at }) =>
+		workflows.saveSteps(id, steps).pipe(Effect.andThen(workflows.testStep(id, step, at)), Effect.orDie)))
+}
+
+/** Saves the steps and publishes them as the live version; refused with the steps not ready. */
+export class PublishWorkflow extends Command.Service<PublishWorkflow>()("automation-builder/PublishWorkflow", {
+	args: { id: Schema.String, steps: Schema.Array(Step), note: Schema.String, at: Schema.String },
+	success: Workflow,
+	error: NotReadyToPublish,
+	invalidates: () => [WorkflowsTag],
+}) {
+	// the workflow comes from the same service, so a missing one is a bug
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, steps, note, at }) =>
+		workflows.saveSteps(id, steps).pipe(Effect.andThen(workflows.publish(id, note, at)), Effect.catchTag("WorkflowNotFound", Effect.die))))
 }

@@ -260,6 +260,18 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		views: { native: ["src/native/TriggerAddress.ts"] },
 		props: "TriggerAddressProps",
 	},
+	"step-panel": {
+		title: "Step Panel",
+		core: "src/StepPanel.core.ts",
+		views: { native: ["src/native/StepPanel.ts"] },
+		props: "StepPanelProps",
+		skips: {
+			native: {
+				agentId: "agents work in the browser's view, which registers it",
+				autoFocus: "a phone opens the keyboard only when the person taps a field",
+			},
+		},
+	},
 	connections: {
 		title: "Connections",
 		core: "src/Connect.core.ts",

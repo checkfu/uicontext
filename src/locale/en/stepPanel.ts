@@ -86,5 +86,9 @@ export const stepPanelLabels = {
 	"stepPanel.typeText": "Text",
 	"stepPanel.typeYesNo": "Yes/no",
 	"stepPanel.useCustomValue": "Use custom value",
+	"stepPanel.app": "App",
+	"stepPanel.continue": "Continue",
+	"stepPanel.event": "Event",
+	"stepPanel.rulesInBrowser": "Edit these rules in the browser.",
 	"stepPanel.whatTheTestReturned": "What the test returned. Later steps can insert each of these.",
 } as const
