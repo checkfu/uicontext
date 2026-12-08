@@ -111,4 +111,43 @@ describe("canvas on native", () => {
 				expect(play.root.emitted.some((e) => e._tag === "RequestedChange")).toBe(false)
 			}),
 		))
+
+	it("pans with two fingers from on a shape, leaving the shape where it was", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, at, camera } = yield* start({ ...props, selection: ["a"] })
+				const p = at(50, 50)
+				const two = (dx: number) => ({ ...touch(p.x, p.y, dx, 0), numberActiveTouches: 2 })
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "pan", touch(p.x, p.y, 4, 0))
+				yield* play.fire(canvas, "pan", two(4))
+				yield* play.fire(canvas, "pan", two(64))
+				yield* play.fire(canvas, "panEnd", two(64))
+				const moved = play.root.emitted.filter((e) => e._tag === "RequestedMoveCamera").at(-1)
+				expect(moved?._tag === "RequestedMoveCamera" ? moved.camera.x : 0).toBeCloseTo(camera.x - 60 / camera.zoom)
+				expect(play.root.emitted.some((e) => e._tag === "RequestedChange")).toBe(false)
+			}),
+		))
+
+	it("zooms about the fingers when they pinch apart", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, camera } = yield* start(props)
+				const finger = (id: number, x: number, y: number) => ({ pointerId: id, pointerType: "touch", pageX: x, pageY: y })
+				yield* play.fire(canvas, "pointerDown", finger(1, 150, 300))
+				yield* play.fire(canvas, "pointerDown", finger(2, 250, 300))
+				yield* play.fire(canvas, "pointerMove", finger(2, 350, 300))
+				const moved = play.root.emitted.filter((e) => e._tag === "RequestedMoveCamera").at(-1)
+				const next = (moved?._tag === "RequestedMoveCamera" ? moved.camera : camera) as Camera
+				expect(next.zoom).toBeCloseTo(camera.zoom * 2)
+				// the world point under the fingers' first middle is under their new middle
+				const before = { x: camera.x + 200 / camera.zoom, y: camera.y + 300 / camera.zoom }
+				expect(toScreen(next, before).x).toBeCloseTo(250)
+				// one finger left on its own doesn't pinch
+				const count = play.root.emitted.length
+				yield* play.fire(canvas, "pointerUp", finger(2, 350, 300))
+				yield* play.fire(canvas, "pointerMove", finger(1, 100, 300))
+				expect(play.root.emitted.length).toBe(count)
+			}),
+		))
 })

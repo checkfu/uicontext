@@ -28,15 +28,24 @@ const { t } = labels(viewportLabels)
 // The canvas on a phone or a tablet: the browser's rules (../../canvas/Viewport.core.ts) with a
 // finger's input and native drawing. A press finds what it lands on with the scene's own hit-testing
 // (../../canvas/Hit.ts), so a tap selects, a drag moves, a handle resizes or turns, and each tool
-// draws exactly as in the browser. A drag that starts on empty canvas pans, as a phone expects; the
-// zoom buttons step the zoom. Shapes draw in world units on one layer that the camera moves and
+// draws exactly as in the browser. A drag that starts on empty canvas pans, as a phone expects, and
+// so does a drag with two fingers anywhere, dropping what one finger started. Pinching zooms about
+// the fingers when the app turns on W3C pointer events, which tell the fingers apart
+// (`RCTSetDispatchW3CPointerEvents` on iOS, `ReactFeatureFlags.dispatchPointerEvents` on Android);
+// the zoom buttons step the zoom everywhere. Shapes draw in world units on one layer that the camera moves and
 // scales; handles, guides and cursors draw over it at screen size.
 
 const NativeMessage = UiSchema.TaggedEnum({
 	MeasuredOrigin: { x: Schema.Number, y: Schema.Number },
 	/** the finger in press `n` stayed down and still long enough to open the menu */
 	HeldPointer: { n: Schema.Number },
+	/** the touch moved with this many fingers down */
+	MovedFingers: { x: Schema.Number, y: Schema.Number, target: Schema.NullOr(Schema.String), fingers: Schema.Number },
+	/** a finger's own pointer went down, moved or lifted, in screen points: two make a pinch */
+	MovedTouchPointer: { id: Schema.Number, x: Schema.Number, y: Schema.Number, down: Schema.Boolean },
 })
+
+type Finger = { readonly id: number; readonly x: number; readonly y: number }
 
 /** How long a finger stays down, and how far it may wander, to open the menu. */
 const HOLD_MS = 450
@@ -412,9 +421,13 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		/** the press that may become a long press, and how many presses there have been */
 		held: Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number, target: Schema.NullOr(Schema.String), n: Schema.Number })),
 		presses: Schema.Number,
+		/** fingers down at the last move */
+		fingers: Schema.Number,
+		/** each finger's pointer while it's down, in screen points */
+		touches: Schema.Array(Schema.Struct({ id: Schema.Number, x: Schema.Number, y: Schema.Number })),
 	}),
 }).make({
-	init: () => ({ origin: { x: 0, y: 0 }, held: null, presses: 0 }),
+	init: () => ({ origin: { x: 0, y: 0 }, held: null, presses: 0, fingers: 0, touches: [] }),
 	subscriptions: ($) => {
 		const held = $.model.held
 		return [held !== null && Subscription.make("CanvasViewport.hold", String(held.n), () => Stream.fromEffect(Effect.as(Effect.sleep(`${HOLD_MS} millis`), NativeMessage.HeldPointer({ n: held.n }))))]
@@ -426,7 +439,45 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			const held = $.model.held
 			return held === null || Math.hypot(x - held.x, y - held.y) <= HOLD_SLOP ? $.model : $.evolve({ held: null })
 		},
-		ReleasedPointer: ($) => ($.model.held === null ? $.model : $.evolve({ held: null })),
+		ReleasedPointer: ($) => ($.model.held === null && $.model.fingers === 0 ? $.model : $.evolve({ held: null, fingers: 0 })),
+		MovedFingers: ($, { x, y, target, fingers }) => {
+			const m = $.model
+			const at = { x: x - m.origin.x, y: y - m.origin.y }
+			// a pinch moves the camera itself
+			if (m.touches.length >= 2) return m.fingers === fingers ? m : $.evolve({ fingers })
+			const one = CanvasViewportMessage.MovedPointer({ ...at, target, pressed: true, shift: false, alt: false, mod: false })
+			if (fingers < 2 && m.fingers < 2) {
+				const moved = reduce($.props, m, one)
+				const held = m.held === null || Math.hypot(x - m.held.x, y - m.held.y) <= HOLD_SLOP ? m.held : null
+				return $.set({ ...m, ...moved.model, held, fingers }).emit(...moved.events)
+			}
+			// two fingers pan: what one finger was doing stops, and the camera follows from here. A finger
+			// joining or lifting moves the point the touch reports, so the pan starts again from it
+			if (fingers !== m.fingers) {
+				const stopped = reduce($.props, m, CanvasViewportMessage.CancelledPointer()).model
+				const panning = reduce($.props, stopped, CanvasViewportMessage.PressedPointer({ ...at, button: 1, clicks: 1, target: null, handle: null, label: false, shift: false, alt: false, mod: false }))
+				return $.set({ ...m, ...panning.model, held: null, fingers })
+			}
+			const moved = reduce($.props, m, one)
+			return $.set({ ...m, ...moved.model, fingers }).emit(...moved.events)
+		},
+		MovedTouchPointer: ($, { id, x, y, down }) => {
+			const m = $.model
+			const was = m.touches.find((f) => f.id === id)
+			if (!down) return was === undefined ? m : $.evolve({ touches: m.touches.filter((f) => f.id !== id) })
+			const touches: ReadonlyArray<Finger> = was === undefined ? [...m.touches, { id, x, y }] : m.touches.map((f) => (f.id === id ? { id, x, y } : f))
+			if (was === undefined || touches.length < 2) return $.evolve({ touches })
+			// the first two fingers: how far apart they are now against before, and where their middle went
+			const [a0, b0] = [m.touches[0]!, m.touches[1]!]
+			const [a1, b1] = [touches[0]!, touches[1]!]
+			const before = Math.hypot(a0.x - b0.x, a0.y - b0.y)
+			const after = Math.hypot(a1.x - b1.x, a1.y - b1.y)
+			if (before < 1 || after < 1) return $.evolve({ touches })
+			const mid0 = { x: (a0.x + b0.x) / 2 - m.origin.x, y: (a0.y + b0.y) / 2 - m.origin.y }
+			const mid1 = { x: (a1.x + b1.x) / 2 - m.origin.x, y: (a1.y + b1.y) / 2 - m.origin.y }
+			const pinched = reduce($.props, m, CanvasViewportMessage.PinchedViewport({ ...mid0, scale: after / before, dx: mid1.x - mid0.x, dy: mid1.y - mid0.y }))
+			return $.set({ ...m, ...pinched.model, held: null, touches }).emit(...pinched.events)
+		},
 		CancelledPointer: ($) => ($.model.held === null ? $.model : $.evolve({ held: null })),
 		HeldPointer: ($, { n }) => {
 			const held = $.model.held
@@ -558,12 +609,16 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 
 		const canvas = Pan(h, {
 			onStart: (g) => pressed(g.x0, g.y0),
-			onMove: (g) => CanvasViewportMessage.MovedPointer({ ...local(g.moveX, g.moveY), target: targetAt(g.moveX, g.moveY), pressed: true, shift: false, alt: false, mod: false }),
+			onMove: (g) => NativeMessage.MovedFingers({ x: g.moveX, y: g.moveY, target: targetAt(g.moveX, g.moveY), fingers: g.numberActiveTouches }),
 			onEnd: (g) => CanvasViewportMessage.ReleasedPointer({ ...local(g.moveX, g.moveY), target: targetAt(g.moveX, g.moveY), shift: false, alt: false, mod: false }),
 			onCancel: CanvasViewportMessage.CancelledPointer(),
 			props: { threshold: 0 },
 		})
 			.ref(Root)
+			.on("pointerDown", (p) => (p.pointerType === "touch" ? NativeMessage.MovedTouchPointer({ id: p.pointerId, x: p.pageX, y: p.pageY, down: true }) : undefined))
+			.on("pointerMove", (p) => (p.pointerType === "touch" && model.touches.some((f) => f.id === p.pointerId) ? NativeMessage.MovedTouchPointer({ id: p.pointerId, x: p.pageX, y: p.pageY, down: true }) : undefined))
+			.on("pointerUp", (p) => NativeMessage.MovedTouchPointer({ id: p.pointerId, x: p.pageX, y: p.pageY, down: false }))
+			.on("pointerCancel", (p) => NativeMessage.MovedTouchPointer({ id: p.pointerId, x: p.pageX, y: p.pageY, down: false }))
 			.style(s.fill)
 			.on("layout", ({ layout }) => CanvasViewportMessage.MeasuredViewport({ w: layout.width, h: layout.height }))
 			.prop("accessibilityLabel", props.label)
