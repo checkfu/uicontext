@@ -547,7 +547,7 @@ export const InitiativeScreen = Native.component({
 			? $.evolve({ sheet: null, body: "" }).send(ToastProvider, showToast({ id: `initiative-update:${$.props.id}`, title: "Update posted", variant: "success", timeout: 2500 }))
 			: $.model),
 		Refused: ($, { reason }) => ($.model.sheet === "post" ? $.evolve({ error: reason })
-			: $.send(ToastProvider, showToast({ id: `initiative:${$.props.id}`, title: reason, variant: "error" }))),
+			: $.send(ToastProvider, showToast({ id: `initiative:${$.props.id}`, title: reason, variant: "danger" }))),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
