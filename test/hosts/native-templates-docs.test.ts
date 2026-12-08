@@ -374,6 +374,21 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("shares a workspace read-only from a phone, then turns the link off", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/w/audit-export")
+				yield* play.fire(Locator.testId("share"), "press", press)
+				yield* play.fire(role("button", { name: "Make a link" }), "press", press)
+				yield* play.expect(role("button", { name: "Turn off link" })).toExist()
+				yield* play.fire(role("button", { name: "Turn off link" }), "press", press)
+				yield* play.fire(role("button", { name: "Turn off link" }), "press", press)
+				yield* play.expect(role("button", { name: "Make a link" })).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("opens a workspace whose turns each called tools", () =>
 		run(
 			Effect.gen(function* () {

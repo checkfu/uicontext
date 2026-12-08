@@ -26,6 +26,7 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("SendReview", {}),
 	Schema.TaggedStruct("Restore", { checkpoint: Schema.String }),
 	Schema.TaggedStruct("Fork", { checkpoint: Schema.String }),
+	Schema.TaggedStruct("Share", { on: Schema.Boolean }),
 ])
 export type PhoneAction = typeof PhoneAction.Type
 
@@ -62,6 +63,7 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	case "DeleteComment": return Effect.asVoid(ws.deleteComment({ id, comment: action.comment }))
 	case "SendReview": return Effect.asVoid(ws.sendReview(id))
 	case "Restore": return ws.restoreCheckpoint === undefined ? missing : Effect.asVoid(ws.restoreCheckpoint({ id, checkpoint: action.checkpoint }))
+	case "Share": return ws.shareWorkspace === undefined ? missing : Effect.asVoid(ws.shareWorkspace({ id, on: action.on }))
 	}
 }
 

@@ -24,7 +24,10 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { changedFiles, chatRunning, harnesses, harnessOf, fileStats, modelName, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
-import { Pane, StudioRoute, workspaceRoute } from "../../routes.ts"
+import { Pane, sharedHref, StudioRoute, workspaceRoute } from "../../routes.ts"
+import { GetCapabilities } from "../../queries/GetCapabilities.ts"
+import { PublicLink } from "../../../../native/PublicLink.ts"
+import { webUrl } from "../../../shared/native/WebOnly.ts"
 import { ActOnWorkspace, MarkSeen, PhoneAction } from "../commands.ts"
 import { statusTone, statusWords } from "../words.ts"
 
@@ -39,6 +42,7 @@ type PhonePane = typeof PhonePane.Type
 const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PickedPane: { pane: PhonePane },
 	Acted: { action: PhoneAction },
+	ToggledShare: {},
 	Succeeded: { what: Schema.String, opened: Schema.NullOr(Schema.String) },
 	Failed: { reason: Schema.String },
 	PressedRetry: {},
@@ -56,6 +60,7 @@ const doneWords = (action: PhoneAction): string | null => {
 		case "SendReview": return "Review sent to the agent"
 		case "FixChecks": return "Asked the agent to fix the checks"
 		case "UpdateBranch": return "Updating the branch"
+		case "Share": return action.on ? null : "Link turned off"
 		default: return null
 	}
 }
@@ -86,13 +91,14 @@ const styles = themed((t) => ({
 export const WorkspaceScreen = Native.component({
 	name: "WorkspaceScreen",
 	props: Schema.Struct({ id: Schema.String, pane: Schema.optional(Pane), now: Schema.String }),
-	model: Schema.Struct({ busy: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ busy: Schema.NullOr(Schema.String), sharing: Schema.optional(Schema.Boolean) }),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
-	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) } },
+	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) } },
 }).make({
 	init: ($) => $.set({ busy: null }).run(MarkSeen.make({ id: $.props.id })),
 	update: {
+		ToggledShare: ($) => $.evolve({ sharing: $.model.sharing !== true }),
 		PickedPane: ($, { pane }) => $.run(Router.replace(StudioRoute, workspaceRoute($.props.id, pane === "chat" ? undefined : pane)).pipe(Command.asNoop)),
 		Acted: ($, { action }) => {
 			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "AddComment" && action._tag !== "DeleteComment") return $.model
@@ -123,6 +129,7 @@ export const WorkspaceScreen = Native.component({
 			)
 		}
 		const w: Workspace = result.value
+		const canShare = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.share
 		const pane = phonePane(h.props.pane)
 		const act = (action: PhoneAction) => WorkspaceScreenMessage.Acted({ action })
 		const status = statusOf(w)
@@ -288,8 +295,21 @@ export const WorkspaceScreen = Native.component({
 				h.view.style(s.meta).children(
 					StatusBadge(h, { tone: statusTone(status), label: statusWords[status] }),
 					h.text.style(s.branch).prop("numberOfLines", 1).children(harnesses.length > 1 ? `${w.branch} · ${harnessOf(w)?.name ?? ""}` : w.branch),
+					canShare && Button(h, { label: w.share != null ? "Shared" : "Share", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledShare(), testID: "share" }),
 					Button(h, { label: w.archived ? "Restore" : "Archive", size: "sm", emphasis: "ghost", onPress: act({ _tag: "Archive", archived: !w.archived }) }),
 				),
+				canShare && model.sharing === true && PublicLink(h, {
+					key: `share:${w.id}`,
+					props: {
+						id: w.id,
+						title: "Share read-only",
+						url: w.share == null ? null : webUrl("agent-studio", sharedHref(w.share)),
+						scope: "Anyone with the link can read the chats and see the change. Tool output, the terminal and drafts stay private.",
+						can: ["share"],
+						pending: model.busy === "Share" ? (w.share == null ? "make" : "stop") : null,
+					},
+					onEmit: only({ RequestedLink: () => act({ _tag: "Share", on: true }), RequestedStop: () => act({ _tag: "Share", on: false }) }),
+				}),
 				SegmentedControl(h, {
 					value: pane,
 					label: "Workspace",
