@@ -53,6 +53,7 @@ const Draft = Schema.Struct({ title: Schema.NullOr(Schema.String), blocks: Schem
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 760, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, boxSizing: "border-box", display: "grid", gap: space.lg },
 	icon: { fontSize: 32, lineHeight: 1 },
+	heading: { margin: 0 },
 	title: {
 		inlineSize: "100%", margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg,
 		fontFamily: "inherit", fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.015em", lineHeight: 1.25,
@@ -156,12 +157,12 @@ export const DocumentPageNoDeps = Html.component({
 			const blocks = model.draft.blocks ?? doc.blocks
 			const comment = (request: string, change: DocumentCommentChange) => DocumentPageMessage.RequestedComment({ request, change })
 			return h.article.attrs(sx(styles.body)).onMount(SaveOnLeaveDocument({ id: doc.id, title, icon: doc.icon, blocks, unsaved: model.unsaved && !doc.trashed })).children(
-				doc.trashed && h.div.attrs({ role: "status", ...sx(styles.banner) }).children(
+				doc.trashed && h.div.attrs(sx(styles.banner)).children(
 					h.span.attrs(sx(styles.spacer)).children("This document is in the trash. Restore it to edit."),
 					Button(h, { size: "sm" }).attr("type", "button").on("click", DocumentPageMessage.ClickedTrash({ trashed: false })).children("Restore"),
 				),
 				doc.icon !== "" && h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(doc.icon),
-				h.h1.attrs({ style: "margin: 0" }).children(h.input.attrs({ "aria-label": "Title", maxlength: "200", ...sx(styles.title) })
+				h.h1.attrs(sx(styles.heading)).children(h.input.attrs({ "aria-label": "Title", maxlength: "200", ...sx(styles.title) })
 					.attr("readonly", doc.trashed ? "" : undefined)
 					.value(title)
 					.on("input", ({ value }) => DocumentPageMessage.EditedTitle({ title: value }))
