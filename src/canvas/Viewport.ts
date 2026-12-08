@@ -415,6 +415,41 @@ const styles = stylex.create({
 		color: "#fff",
 	},
 	pinInitials: { "::before": { content: "attr(data-initials)" } },
+	review: {
+		position: "absolute",
+		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+		left: 0,
+		top: 0,
+		display: "flex",
+		gap: space.xxs,
+		padding: space.xxs,
+		translate: "-100% 6px",
+		borderRadius: corner.control,
+		backgroundColor: color.overlay,
+		boxShadow: elevation.menu,
+		pointerEvents: "auto",
+	},
+	reviewButton: {
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: `calc(${corner.control} - 2px)`,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: weight.medium,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		scale: { default: 1, ":active": 0.96 },
+		transitionProperty: "scale",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	reviewKeep: {
+		backgroundColor: { default: canvasColor.agent, "@media (hover: hover) and (pointer: fine)": { default: canvasColor.agent, ":hover": canvasColor.agent } },
+		color: "#fff",
+	},
 	// fixed shape: a comment pin on the canvas keeps its teardrop in every theme
 	pin: {
 		position: "absolute",
@@ -1011,6 +1046,8 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 		const frameLabels = top.filter((s) => (s.kind === "frame" || s.kind === "component") && s.hidden !== true && intersects(boundsOf(live, s), view))
 		const peers = props.peers ?? []
 		const generating = new Set(props.generating ?? [])
+		// what an agent proposed, waiting for Keep or Discard
+		const proposals = canEdit(props) ? (props.proposals ?? []).flatMap((id) => { const s = live.byId.get(id); return s === undefined ? [] : [s] }) : []
 		const pins = (props.pins ?? [])
 		const wires = mode === "prototype" ? props.wires ?? [] : []
 		const editingShape = model.editing === null ? undefined : index.byId.get(model.editing)
@@ -1098,6 +1135,8 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 					if (s === undefined) return null
 					return h.polygon.key(id).attrs({ points: polygon(cornersOnScreen(camera, box(s.x, s.y, s.w, s.h), s.rotation ?? 0)), fill: "none", stroke: peer.color, "stroke-width": "1.5" })
 				}))),
+				proposals.length > 0 && h.g.key("proposals").attrs(sx(overlayTone.agent)).children(proposals.map((s) =>
+					h.polygon.key(s.id).attrs({ points: polygon(cornersOnScreen(camera, box(s.x, s.y, s.w, s.h), 0)), fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-dasharray": "6 4" }))),
 				generating.size > 0 && h.g.key("generating").attrs(sx(overlayTone.agent)).children([...generating].map((id) => {
 					const s = live.byId.get(id)
 					return s === undefined ? null : h.polygon.key(id).attrs({ points: polygon(cornersOnScreen(camera, box(s.x, s.y, s.w, s.h), 0)), fill: "none", stroke: "currentColor", "stroke-width": "2", ...sx(styles.generating) })
@@ -1210,7 +1249,14 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 			),
 			// pins and the text editor take the pointer themselves
 			h.div.key("pins").attrs(sx(styles.layer)).children(
-				pins.map((pin) => {
+				...proposals.map((s) => {
+					const at = toScreen(camera, { x: s.x + s.w, y: s.y + s.h })
+					return h.div.key(`review-${s.id}`).attrs({ role: "group", "data-canvas-ui": "", "aria-label": t(h, "viewport.reviewName", { name: s.name }), ...sx(styles.review, dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px)`)) }).children(
+						h.button.key("discard").attrs({ type: "button", ...sx(styles.reviewButton) }).on("click", CanvasViewportMessage.ReviewedProposal({ id: s.id, keep: false })).children(t(h, "viewport.discard")),
+						h.button.key("keep").attrs({ type: "button", ...sx(styles.reviewButton, styles.reviewKeep) }).on("click", CanvasViewportMessage.ReviewedProposal({ id: s.id, keep: true })).children(t(h, "viewport.keep")),
+					)
+				}),
+				...pins.map((pin) => {
 					const at = toScreen(camera, pin)
 					const initials = pin.author.split(/\s+/u).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase()
 					const count = countLabel(h, pin.count, "comment")

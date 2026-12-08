@@ -66,6 +66,9 @@ const PAPER = "#FAFAF9"
 // room around a path for its stroke and a sketch's wobble
 const PAD = 12
 
+/** Keep and Discard, side by side, under a proposed frame's end */
+const REVIEW_WIDTH = 148
+
 const styles = themed((t) => ({
 	root: { flex: 1, overflow: "hidden", backgroundColor: t.color.sidebar },
 	fill: { position: "absolute", top: 0, bottom: 0, start: 0, end: 0 },
@@ -78,6 +81,13 @@ const styles = themed((t) => ({
 	zoomPressed: { backgroundColor: t.color.hover },
 	zoomText: { ...t.type.meta, minWidth: 44, textAlign: "center", color: t.color.fg, fontVariant: ["tabular-nums"] },
 	cursorName: { ...t.type.meta, marginStart: 12, marginTop: -2, paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, color: "#ffffff", overflow: "hidden" },
+	review: {
+		position: "absolute", width: REVIEW_WIDTH, flexDirection: "row", gap: t.space.xxs, padding: t.space.xxs,
+		borderRadius: t.corner.control, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line, ...t.shadow.raised,
+	},
+	reviewButton: { flex: 1, minHeight: 32, alignItems: "center", justifyContent: "center", borderRadius: t.corner.tag },
+	reviewPressed: { opacity: 0.7 },
+	reviewText: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.medium },
 	pin: { position: "absolute", width: 28, height: 28, marginStart: -14, marginTop: -28, alignItems: "center", justifyContent: "center" },
 	pinDot: { width: 24, height: 24, borderRadius: 12, borderBottomStartRadius: 2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: t.color.panel },
 	pinText: { ...t.type.meta, color: "#ffffff", fontWeight: t.weight.semibold },
@@ -253,11 +263,17 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 const outlineOf = (points: ReadonlyArray<Point>) => `${polyline(points)}Z`
 
 /** What draws over the shapes at screen size: outlines, the selection's handles, a marquee, guides, a new shape. */
+/** Layers an agent proposed that still wait for Keep or Discard. */
+const proposedShapes = (props: CanvasViewportProps, live: SceneIndex) =>
+	canEdit(props) ? (props.proposals ?? []).flatMap((id) => { const s = live.byId.get(id); return s === undefined ? [] : [s] }) : []
+
 const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasViewportModel, index: SceneIndex, live: SceneIndex) => {
 	const camera = model.camera
 	const accent = theme.color.info
 	const g = model.gesture
 	const paths: Array<Native.Element<CanvasViewportMessage | typeof NativeMessage.Type, never, {}, "svgPath">> = []
+	for (const s of proposedShapes(props, live))
+		paths.push(Path(h, { key: `proposal-${s.id}`, d: outlineOf(cornersOnScreen(camera, { x: s.x, y: s.y, w: s.w, h: s.h }, 0)), stroke: theme.color.agent, strokeWidth: 1.5, dash: [6, 4] }))
 	const selection = topmost(live, props.selection).filter((id) => live.byId.has(id))
 	for (const id of selection) {
 		const s = live.byId.get(id)!
@@ -404,6 +420,18 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 					h.text.style(s.pinText).children(String(pin.count)),
 				))
 		})
+		const reviews = proposedShapes(props, live).map((shape) => {
+			const at = toScreen(camera, { x: shape.x + shape.w, y: shape.y + shape.h })
+			const button = (keep: boolean) => Pressable(h, { onPress: CanvasViewportMessage.ReviewedProposal({ id: shape.id, keep }), props: { pressedStyle: s.reviewPressed, hitSlop: 4 } })
+				.key(keep ? "keep" : "discard")
+				.style({ ...s.reviewButton, ...(keep ? { backgroundColor: theme.color.agent } : {}) })
+				.prop("role", "button")
+				.children(h.text.style({ ...s.reviewText, ...(keep ? { color: theme.color.panel } : {}) }).children(t(h, keep ? "viewport.keep" : "viewport.discard")))
+			return h.view.key(`review-${shape.id}`).style({ ...s.review, left: at.x - REVIEW_WIDTH, top: at.y + 6 })
+				.prop("accessibilityLabel", t(h, "viewport.reviewName", { name: shape.name }))
+				.prop("testID", `review-${shape.id}`)
+				.children(button(false), button(true))
+		})
 		const editing = model.editing === null ? undefined : live.byId.get(model.editing)
 		const draft = editing === undefined
 			? null
@@ -442,6 +470,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 				h.view.key("world").style(cameraTransform(camera)).prop("pointerEvents", "none").prop("testID", "canvas-world").children(...shapes),
 				h.view.key("overlay").style(s.fill).prop("pointerEvents", "none").children(overlay(h, theme, props, model, index, live), ...names, ...cursors),
 				...pins,
+				...reviews,
 			)
 
 		const zoomButton = (label: string, message: CanvasViewportMessage, icon: "minus" | "plus") =>

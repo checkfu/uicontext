@@ -119,6 +119,8 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	reveal: Schema.optional(Schema.NullOr(Schema.String)),
 	/** top-level frames an agent is drawing: outlined in the agent's color, titled "Generating" */
 	generating: Schema.optional(Schema.Array(Schema.String)),
+	/** top-level layers an agent proposed that wait for review: each outlined, with Keep and Discard on it */
+	proposals: Schema.optional(Schema.Array(Schema.String)),
 	/** report `MovedPointer` for presence */
 	reportPointer: Schema.optional(Schema.Boolean),
 	/** prefix for the ids of new shapes */
@@ -223,6 +225,8 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedZoomIn: {},
 	PickedZoom: { value: Schema.String },
 	ClickedPin: { id: Schema.String },
+	/** Keep or Discard on a proposed layer */
+	ReviewedProposal: { id: Schema.String, keep: Schema.Boolean },
 	PressedMinimap: { x: Schema.Number, y: Schema.Number },
 	/** for agents: select shapes by id */
 	PickedShapes: { ids: Schema.Array(Schema.String) },
@@ -262,6 +266,8 @@ export const CanvasViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedMoveCamera: { camera: Camera },
 	/** the ruler guides after one was added, moved or deleted */
 	RequestedGuides: { guides: Schema.Array(RulerGuide) },
+	/** keep or discard one layer an agent proposed */
+	RequestedReview: { id: Schema.String, keep: Schema.Boolean },
 })
 export type CanvasViewportEvents = typeof CanvasViewportEvents.Type
 type ViewportEvent = CanvasViewportEvents
@@ -960,6 +966,8 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		}
 		case "ClickedPin":
 			return { model: m, events: [CanvasViewportEvents.RequestedOpenPin({ id: message.id })] }
+		case "ReviewedProposal":
+			return (props.proposals ?? []).includes(message.id) && edit ? { model: m, events: [CanvasViewportEvents.RequestedReview({ id: message.id, keep: message.keep })] } : none
 		case "PressedMinimap": {
 			const all = union((index.children.get(null) ?? []).map((s) => boundsOf(index, s)))
 			if (all === null) return none

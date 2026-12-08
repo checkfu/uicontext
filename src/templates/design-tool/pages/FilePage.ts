@@ -84,6 +84,8 @@ const AgentRun = Schema.Struct({
 	ended: Schema.NullOr(Schema.Number),
 	/** kept or discarded: it leaves the prompt bar */
 	settled: Schema.Boolean,
+	/** frames already kept or discarded one by one, on the canvas */
+	reviewed: Schema.optional(Schema.Array(Schema.String)),
 })
 type AgentRun = typeof AgentRun.Type
 
@@ -829,6 +831,16 @@ export const FilePageNoDeps = Html.component({
 						return $.set({ ...m, draftPin: { x: e.x, y: e.y, shape: e.shape }, activeThread: null, right: "comments" })
 					case "RequestedOpenPin":
 						return $.set({ ...m, activeThread: e.id, draftPin: null, right: "comments" })
+					case "RequestedReview": {
+						if (run === undefined || viewOnly) return $.set(m)
+						const reviewed = [...(run.reviewed ?? []), e.id]
+						const name = run.frames.find((f) => f.id === e.id)?.name ?? "frame"
+						// once every frame has an answer, the run leaves the prompt bar
+						const runs = updateRun(run.id, (x) => ({ ...x, reviewed, settled: x.frames.every((f) => reviewed.includes(f.id)), log: [...x.log, `${e.keep ? "Kept" : "Discarded"} ${name}`] }))
+						return e.keep
+							? $.set({ ...m, runs })
+							: save({ ...m, runs, canvas: changeCanvas(m.canvas, [remove([e.id])], { selection: m.canvas.selection.filter((id) => id !== e.id) }), edit: m.edit + 1 })
+					}
 					case "RequestedLink":
 						return save({ ...m, wires: [...m.wires.filter((w) => w.from !== e.from), interaction(`w-${m.nonce.slice(0, 6)}-${m.edit}`, e.from, e.to, m.wires.find((w) => w.from === e.from))], edit: m.edit + 1 })
 					case "RequestedCopy":
@@ -1026,7 +1038,8 @@ export const FilePageNoDeps = Html.component({
 			case "ClickedDiscardAgent": {
 				if (run === undefined) return $.set(m)
 				const index = indexScene(m.canvas.shapes)
-				const ids = run.frames.map((f) => f.id).filter((id) => index.byId.has(id))
+				// frames already kept one by one stay
+				const ids = run.frames.map((f) => f.id).filter((id) => index.byId.has(id) && !(run.reviewed ?? []).includes(id))
 				const runs = updateRun(run.id, (x) => ({ ...x, settled: true, log: [...x.log, "Discarded"] }))
 				return ids.length === 0 || viewOnly
 					? $.set({ ...m, runs })
@@ -1311,6 +1324,8 @@ export const FilePageNoDeps = Html.component({
 		const run = m.runs[m.runs.length - 1]
 		const working = run?.status === "working" && run.page === m.page ? run : undefined
 		const generating = working === undefined ? [] : working.frames.map((f) => f.id).slice(Math.max(0, working.frames.findIndex((f) => f.id === working.building)))
+		// a finished run's frames wait on the canvas for Keep or Discard, each on its own
+		const proposals = run === undefined || run.status === "working" || run.settled || run.page !== m.page ? [] : run.frames.map((f) => f.id).filter((id) => !(run.reviewed ?? []).includes(id))
 		const agentPeer = working?.cursor === null || working === undefined ? [] : [{ id: AGENT.id, name: AGENT.name, color: AGENT.color, cursor: working.cursor }]
 		const devFrames = m.pages.flatMap((pg) => (pg.id === m.page ? m.canvas.shapes : pg.shapes).filter((s) => (s.parent ?? null) === null && m.dev[s.id] !== undefined).map((s) => ({ page: pg, shape: s, status: m.dev[s.id]! })))
 
@@ -1569,6 +1584,7 @@ export const FilePageNoDeps = Html.component({
 							can: canEdit ? ["edit", "comment"] : ["comment"],
 							peers: [...peers, ...agentPeer],
 							generating,
+							proposals,
 							pins: pageThreads.filter((t) => t.resolved !== true).map((t) => ({ id: t.id, x: t.x, y: t.y, author: t.comments[0]?.actor.name ?? "", color: file.collaborators.find((c) => c.id === t.comments[0]?.actor.id)?.color ?? file.me.color, count: t.comments.length, preview: t.comments[0]?.body ?? "" })),
 							activePin: m.activeThread,
 							wires: m.wires,
@@ -1739,7 +1755,8 @@ const runStatus = (run: AgentRun, tick: number, locale: string) => {
 		if (building !== undefined) return `Drawing ${building.name} · ${formatNumber(run.layers, locale)} ${run.layers === 1 ? "layer" : "layers"}`
 		return run.frames.length > 0 ? `Placing ${run.frames.length} frames` : run.log[run.log.length - 1] ?? "Thinking"
 	}
-	const frames = run.frames.length === 1 ? "1 frame" : `${formatNumber(run.frames.length, locale)} frames`
+	const left = run.frames.length - (run.reviewed ?? []).length
+	const frames = left < run.frames.length ? `${formatNumber(left, locale)} to review` : run.frames.length === 1 ? "1 frame" : `${formatNumber(run.frames.length, locale)} frames`
 	return run.status === "stopped" ? `Stopped after ${workedFor(run, tick, locale)} · ${frames}` : `Worked for ${workedFor(run, tick, locale)} · ${frames}`
 }
 
