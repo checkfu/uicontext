@@ -14,7 +14,7 @@ const host = (slug: string) =>
 	Html.component({ name: "Host", model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
 		update: ($) => $.model,
-		view: (h) => PhoneStage(h, slug, "ltr"),
+		view: (h) => PhoneStage(h, slug),
 	})
 
 let dispose = async () => {}

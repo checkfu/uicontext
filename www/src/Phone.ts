@@ -1,7 +1,6 @@
 import { Component, Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema, Stream } from "effect"
-import type { PreviewDirection } from "./Themes.ts"
 import { sx } from "../../src/Sx.ts"
 import * as stylex from "@stylexjs/stylex"
 import { whenAppearance } from "./appearance.ts"
@@ -142,14 +141,14 @@ const Message = UiSchema.TaggedEnum({ PickedSize: { size: Size } })
 /** The stage with the phone on it; a template's also has a tablet. */
 const PhoneOnStage = Html.component({
 	name: "PhoneStage",
-	props: Schema.Struct({ slug: Schema.String, direction: Schema.Literals(["ltr", "rtl"]), template: Schema.Boolean }),
+	props: Schema.Struct({ slug: Schema.String, template: Schema.Boolean }),
 	model: Schema.Struct({ size: Size }),
 	message: Message,
 }).make({
 	init: () => ({ size: "phone" as const }),
 	update: { PickedSize: ($, { size }) => $.evolve({ size }) },
 	view: (h, { size }) => {
-		const { slug, direction, template } = h.props
+		const { slug, template } = h.props
 		const src = template ? `/phone/templates/${slug}.html` : `/phone/${slug}.html`
 		const pick = (option: Size, label: string) =>
 			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === size}`, ...sx(lineTabs.tab) }).on("click", Message.PickedSize({ size: option })).children(label)
@@ -157,7 +156,7 @@ const PhoneOnStage = Html.component({
 			h.div.attrs(sx(phoneScreen.column)).children(
 				template ? h.div.attrs({ role: "group", "aria-label": "Device", ...sx(lineTabs.row, phoneScreen.sizes) }).children(pick("phone", "Phone"), pick("tablet", "Tablet")) : null,
 				h.div.key(`phone:${slug}`).attrs(sx(phoneScreen.box)).onMount(ShowPhone({ src, slug, template, size })).children(
-					h.div.attrs({ dir: direction, role: "img", "aria-label": "The native view, drawn on a phone", ...sx(stage.phoneFrame, size === "tablet" && phoneScreen.tablet) }).children(
+					h.div.attrs({ role: "img", "aria-label": "The native view, drawn on a phone", ...sx(stage.phoneFrame, size === "tablet" && phoneScreen.tablet) }).children(
 						h.div.attrs(sx(whenAppearance.light, phoneScreen.half)),
 						h.div.attrs(sx(whenAppearance.dark, phoneScreen.half)),
 						h.div.attrs(sx(phoneScreen.live)),
@@ -169,5 +168,5 @@ const PhoneOnStage = Html.component({
 })
 
 /** The stage with `slug`'s native view on it: a piece's demo screen, or a template's app. */
-export const PhoneStage = <M>(h: Html.H<M>, slug: string, direction: PreviewDirection, template = false) =>
-	PhoneOnStage(h, { key: `phone:${template ? "template" : "piece"}:${slug}`, props: { slug, direction, template } })
+export const PhoneStage = <M>(h: Html.H<M>, slug: string, template = false) =>
+	PhoneOnStage(h, { key: `phone:${template ? "template" : "piece"}:${slug}`, props: { slug, template } })

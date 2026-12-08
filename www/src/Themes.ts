@@ -1,8 +1,6 @@
-import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import * as stylex from "@stylexjs/stylex"
-import { ReadingDirectionProvider } from "../../src/Direction.ts"
 import { sx } from "../../src/Sx.ts"
 import type { Style } from "../../src/Sx.ts"
 import { color, family, motion } from "../../src/tokens.stylex.ts"
@@ -24,10 +22,6 @@ export const previewThemes: Readonly<Record<PreviewTheme, ReadonlyArray<Style>>>
 	glass: themeStyles.glass,
 	sunburst: themeStyles.sunburst,
 }
-
-/** The reading direction a preview is shown in. */
-export const PreviewDirection = Schema.Literals(["ltr", "rtl"])
-export type PreviewDirection = typeof PreviewDirection.Type
 
 const HOVER = "@media (hover: hover) and (pointer: fine)"
 const COARSE = "@media (pointer: coarse)"
@@ -68,19 +62,6 @@ const toggle = stylex.create({
 	data: { whiteSpace: "nowrap", letterSpacing: 0, fontSize: "0.75rem" },
 })
 
-/** LTR and RTL buttons. */
-export const DirectionToggle = <M>(h: Html.H<M>, current: PreviewDirection, choose: (direction: PreviewDirection) => M, hidden?: boolean) =>
-	h.div.attrs({ role: "group", "aria-label": "Direction", "data-copy-skip": "", hidden: hidden === true ? "" : undefined, ...sx(toggle.group) }).children(
-		PreviewDirection.literals.map((option) =>
-			h.button.key(option).attrs({
-				type: "button",
-				"aria-pressed": `${option === current}`,
-				title: option === "ltr" ? "Left to right" : "Right to left",
-				...sx(toggle.button),
-			}).on("click", choose(option)).children(option.toUpperCase()),
-		),
-	)
-
 const dataLabels = { sample: "Sample", worst: "Worst case", empty: "Empty", "no-repos": "No repository" } as const
 
 /**
@@ -98,9 +79,3 @@ export const DataToggle = <M, D extends keyof typeof dataLabels>(
 		),
 	)
 
-/**
- * A preview's content in a reading direction: the provider, so components that handle the arrow
- * keys follow it, and `dir` on the element the caller passes, so the layout does.
- */
-export const Directed = <M>(h: Html.H<M>, direction: PreviewDirection, content: () => View.Content<M>) =>
-	ReadingDirectionProvider(h, { props: { direction }, view: () => content() })

@@ -7,7 +7,6 @@ import { BlockSource } from "./BlockSource.ts"
 import { BlockDetailHeader, BlockMode, BlockTabs, PreviewBack, FullBlockPreview } from "./BlockTabs.ts"
 import { componentHref, componentOf } from "./components.ts"
 import { insetFree, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
-import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
 import { catalog, detail, standalone } from "./blockStyles.ts"
 import { withClass } from "./prose.ts"
 import { sx } from "../../src/Sx.ts"
@@ -85,24 +84,23 @@ const BlockDemo = <M>(h: Html.H<M>, slug: BlockSlug): View.Content<M> => {
 	})
 }
 
-const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, PickedFile: { file: Schema.String }, PickedDirection: { direction: PreviewDirection } })
+const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, PickedFile: { file: Schema.String } })
 const slugFile = (source: string) => source.slice(source.lastIndexOf("/") + 1)
 
 export const Blocks = Html.component({
 	name: "Blocks",
 	props: Schema.Struct({ slug: BlockSlug }),
 	/** the source file shown, or null for the block's own */
-	model: Schema.Struct({ mode: BlockMode, file: Schema.NullOr(Schema.String), direction: PreviewDirection }),
+	model: Schema.Struct({ mode: BlockMode, file: Schema.NullOr(Schema.String) }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ mode: "Preview", file: null, direction: "ltr" }),
+	init: () => ({ mode: "Preview", file: null }),
 	update: {
 		ChangedMode: ($, { mode }) => $.evolve({ mode }),
 		PickedFile: ($, { file }) => $.evolve({ file }),
-		PickedDirection: ($, { direction }) => $.evolve({ direction }),
 	},
-	view: (h, { mode, file, direction }) => {
+	view: (h, { mode, file }) => {
 		const { slug } = h.props
 		const { title, description, source, files: extra, uses } = blocks[slug]
 		const files: ReadonlyArray<string> = [source, ...extra]
@@ -113,10 +111,9 @@ export const Blocks = Html.component({
 				mode,
 				select: (mode) => Message.ChangedMode({ mode }),
 				actions: h.div.attrs(sx(detail.actions)).children(
-					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
 					FullBlockPreview(h, slug),
 				),
-				preview: h.div.attrs({ ...withClass(sx(insetFree, detail.demo), "block-demo"), "data-block-demo": "", dir: direction }).children(Directed(h, direction, () => BlockDemo(h, slug))),
+				preview: h.div.attrs({ ...withClass(sx(insetFree, detail.demo), "block-demo"), "data-block-demo": "" }).children(BlockDemo(h, slug)),
 				source: () => h.div.attrs(sx(detail.codePane)).children(
 					files.length > 1 && h.div.attrs({ role: "group", "aria-label": "Source files", ...sx(detail.buttons, detail.files) }).children(
 						files.map((option) => h.button.key(option)

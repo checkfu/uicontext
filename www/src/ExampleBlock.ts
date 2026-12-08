@@ -9,7 +9,7 @@ import { fileSource } from "./ExampleSource.ts"
 import { insetFreeClass } from "./PreviewAttrs.ts"
 import { TrackIndicator } from "./Motion.ts"
 import { hasPhone, PhoneStage } from "./Phone.ts"
-import { DataToggle, Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
+import { DataToggle } from "./Themes.ts"
 import { sx } from "../../src/Sx.ts"
 import { codeTab, example as frame, stage, waitAttrs } from "./stage.ts"
 import { stageMarker } from "./site.stylex.ts"
@@ -28,7 +28,6 @@ const Message = UiSchema.TaggedEnum({
 	ClickedData: { data: Data },
 	ClickedTab: { tab: Tab },
 	ClickedFile: { file: Schema.String },
-	ClickedDirection: { direction: PreviewDirection },
 })
 
 export const ExampleBlock = Html.component({
@@ -37,21 +36,20 @@ export const ExampleBlock = Html.component({
 		slug: Schema.String,
 		/** the example's file name without `.ts`: "demo", "sizes" */
 		name: Schema.String,
-		/** the direction control: on the page's top preview only */
+		/** the page's top preview: it also has the Native tab */
 		tools: Schema.optional(Schema.Boolean),
 	}),
-	model: Schema.Struct({ tab: Tab, file: Schema.String, direction: PreviewDirection, data: Data }),
+	model: Schema.Struct({ tab: Tab, file: Schema.String, data: Data }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ tab: "preview", file: "", direction: "ltr", data: "sample" }),
+	init: () => ({ tab: "preview", file: "", data: "sample" }),
 	update: {
 		ClickedData: ($, { data }) => $.evolve({ data, file: "" }),
 		ClickedTab: ($, { tab }) => $.evolve({ tab }),
 		ClickedFile: ($, { file }) => $.evolve({ file }),
-		ClickedDirection: ($, { direction }) => $.evolve({ direction }),
 	},
-	view: (h, { tab, file, direction, data }): View.Content<typeof Message.Type> => {
+	view: (h, { tab, file, data }): View.Content<typeof Message.Type> => {
 		const { slug, name, tools = false } = h.props
 		const item = examplesOf(slug)
 		const listed = [item?.demo, ...(item?.examples ?? [])].find((e) => e?.name === name)
@@ -92,7 +90,6 @@ export const ExampleBlock = Html.component({
 				),
 				h.div.attrs(sx(frame.tools)).children(
 					worst === undefined ? null : DataToggle(h, { current: data, options: Data.literals, choose: (data) => Message.ClickedData({ data }), hidden: tab === "phone" }),
-					tools && DirectionToggle(h, direction, (direction) => Message.ClickedDirection({ direction }), tab === "code"),
 				),
 			),
 			h.div.attrs({ id: panelId("preview"), role: "tabpanel", "aria-labelledby": tabId("preview"), "data-example-panel": "", hidden: tab === "preview" ? undefined : "", ...sx(frame.panel) }).children(
@@ -103,8 +100,7 @@ export const ExampleBlock = Html.component({
 					"data-copy-skip": "",
 					"data-example": slug,
 					"data-stage": example.stage ?? "center",
-					dir: direction,
-				}).children(Directed(h, direction, () =>
+				}).children(
 					h.div.attrs(sx(stage.inner, example.stage === "fill" && stage.innerFill)).children(
 						example.still === undefined
 							? Preview(h, { key: example.file, fallback })
@@ -116,10 +112,10 @@ export const ExampleBlock = Html.component({
 								),
 							),
 					),
-				)),
+				),
 			),
 			tab !== "phone" ? null : h.div.attrs({ id: panelId("phone"), role: "tabpanel", "aria-labelledby": tabId("phone"), "data-example-panel": "", ...sx(frame.panel) }).children(
-				PhoneStage(h, slug, direction),
+				PhoneStage(h, slug),
 			),
 			h.div.attrs({ id: panelId("code"), role: "tabpanel", "aria-labelledby": tabId("code"), "data-example-panel": "", hidden: tab === "code" ? undefined : "", ...sx(frame.panel, frame.codePanel) }).children(
 				example.files.length === 1 ? null : h.div.attrs(sx(codeTab.head)).children(

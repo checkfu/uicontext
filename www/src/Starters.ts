@@ -18,7 +18,7 @@ import { waitAttrs } from "./stage.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { appName } from "./landing/apps.ts"
 import { templateRouteAt, templateRoots } from "./templateRoots.ts"
-import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes } from "./Themes.ts"
+import { DataToggle, PreviewTheme, previewThemes } from "./Themes.ts"
 
 /** The design language a template starts in: its own, or the default. */
 export const templateTheme = (slug: string): PreviewTheme => templateThemes[slug] ?? "default"
@@ -51,7 +51,7 @@ const viewportAttrs = (theme: PreviewTheme, ...styles: ReadonlyArray<Style>) =>
 	withClass(sx(...previewThemes[theme], insetFree, t.viewport, ...styles), "starter-viewport")
 
 const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, SelectedFile: { file: Schema.String },
-	Resized: { compact: Schema.Boolean }, Reset: {}, PickedDirection: { direction: PreviewDirection }, PickedData: { data: PreviewData } })
+	Resized: { compact: Schema.Boolean }, PickedData: { data: PreviewData } })
 
 /** A template's files and the shared ones it installs: its root files first, then its folders, then the shared folder. */
 const treeOf = (dir: string) => {
@@ -102,27 +102,25 @@ const FileTree = <M>(h: Html.H<M>, options: { readonly dir: string; readonly fil
 export const StarterDetail = Html.component({
 	name: "StarterDetail",
 	props: Schema.Struct({ slug: StarterSlug }),
-	model: Schema.Struct({ mode: BlockMode, file: Schema.String, compact: Schema.Boolean, reset: Schema.Number, direction: PreviewDirection, data: PreviewData }),
+	model: Schema.Struct({ mode: BlockMode, file: Schema.String, compact: Schema.Boolean, data: PreviewData }),
 	message: Message,
 	restore: false,
 }).make({
-	init: ({ props }) => ({ mode: "Preview", file: "App.ts", compact: false, reset: 0, direction: "ltr", data: "sample" }),
+	init: ({ props }) => ({ mode: "Preview", file: "App.ts", compact: false, data: "sample" }),
 	update: {
 		ChangedMode: ($, { mode }) => $.evolve({ mode }),
 		SelectedFile: ($, { file }) => $.evolve({ file, mode: "Code" }),
 		Resized: ($, { compact }) => $.evolve({ compact }),
-		Reset: ($) => $.evolve({ reset: (reset) => reset + 1 }),
-		PickedDirection: ($, { direction }) => $.evolve({ direction }),
 		PickedData: ($, { data }) => $.evolve({ data }),
 	},
-	view: (h, { mode, file, compact, reset, direction, data }) => {
+	view: (h, { mode, file, compact, data }) => {
 		const { slug } = h.props
 		const theme = templateTheme(slug)
 		const { title, description, dir, entry, screens, backend, remove, preview } = starterOf(slug)
 		const fixtures = preview?.fixtures ?? []
 		const fixture = data === "sample" || !fixtures.includes(data) ? undefined : data
-		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean, phoneToo = false) =>
-			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : `${pressed}`, ...sx(detail.button, detail.device, !phoneToo && detail.desktopOnly, pressed === true && detail.pressed) })
+		const tool = (name: string, icon: "desktop" | "mobile", message: typeof Message.Type, pressed: boolean) =>
+			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": `${pressed}`, ...sx(detail.button, detail.device, detail.desktopOnly, pressed && detail.pressed) })
 				.on("click", message).children(Icon(h, icon, 16))
 		// its phone screens are their own item, `<slug>-native`, so the tree shows what this one installs
 		const all = treeOf(dir)
@@ -147,17 +145,15 @@ export const StarterDetail = Html.component({
 				select: (mode) => Message.ChangedMode({ mode }),
 				actions: h.div.attrs(sx(detail.actions)).children(
 					mode === "Preview" && fixtures.length > 0 && DataToggle(h, { current: fixture ?? "sample", options: ["sample", ...fixtures], choose: (data) => Message.PickedData({ data }) }),
-					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
 					mode === "Preview" && h.div.attrs({ role: "group", "aria-label": "Preview controls", ...sx(detail.buttons) }).children(
 						tool("Desktop preview", "desktop", Message.Resized({ compact: false }), !compact),
 						tool("Phone preview", "mobile", Message.Resized({ compact: true }), compact),
-						tool("Reset preview", "refresh", Message.Reset(), undefined, true),
 					),
 					FullBlockPreview(h, slug, fixture),
 				),
 				preview: h.div.attrs({ "data-width": compact ? "phone" : "full", ...sx(t.preview) })
-					.children(h.div.attrs({ ...viewportAttrs(theme, compact && t.phone), dir: direction, "data-theme": theme }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${fixture ?? "sample"}:${reset}`, fixture)))),
-				native: hasTemplatePhone(slug) ? () => PhoneStage(h, slug, direction, true) : undefined,
+					.children(h.div.attrs({ ...viewportAttrs(theme, compact && t.phone), "data-theme": theme }).children(Demo(h, slug, `${slug}:${fixture ?? "sample"}`, fixture))),
+				native: hasTemplatePhone(slug) ? () => PhoneStage(h, slug, true) : undefined,
 				source: () => h.div.attrs(sx(detail.codePane, t.codeLayout)).children(
 					FileTree(h, { dir, files, current: file, select: open }),
 					h.div.attrs(sx(t.file)).children(BlockSource(h, { key: file, props: { path: sourceOf(dir, file), tree: true } })),

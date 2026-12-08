@@ -11,7 +11,7 @@ const drawing = `<!--phone--><div class="when-light"><p>Light screen</p></div><d
 const Host = Html.component({ name: "Host", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => PhoneStage(h, "button", "ltr"),
+	view: (h) => PhoneStage(h, "button"),
 })
 
 let dispose = async () => {}

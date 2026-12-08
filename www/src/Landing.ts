@@ -609,7 +609,7 @@ export const Landing = Html.component({
 						h.div.attrs({ hidden: onNative, ...sx(stage.scale) }).children(
 							h.children.heroes(heroId(app.slug)),
 						),
-						onNative && PhoneStage(h, app.slug, "ltr", `/phone/templates/${app.slug}.html`),
+						onNative && PhoneStage(h, app.slug, true),
 					),
 				),
 				h.p.attrs(sx(stage.hint)).children(
