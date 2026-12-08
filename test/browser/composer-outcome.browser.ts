@@ -53,6 +53,7 @@ const Host = Html.component({
 				onEmit: {
 					RequestedSend: ({ text, queued, request }) => Message.Sent({ text, queued, request }),
 					RequestedAttach: () => undefined,
+					RequestedRetryUpload: () => undefined,
 					RequestedStop: () => undefined,
 					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
 					RequestedDraft: () => undefined,

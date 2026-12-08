@@ -62,6 +62,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				agentId: "agents reach the browser's composer; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				attachments: "@effect/ui-native has no file or image picker, so files attach in the browser",
 				dropAnywhere: "a phone has no drag and drop of files",
+				uploads: "files attach in the browser only, so a phone has none to upload",
 				editLast: "a phone has no Up key",
 				hints: "a phone has no keys to hint",
 				send: "Return starts a new line on a phone; the Send button sends",

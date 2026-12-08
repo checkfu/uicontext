@@ -278,6 +278,7 @@ export const App = OpenTui.component({
 										RequestedStop: () => AppMessage.RequestedStopComposer(),
 										// the terminal composer has no files, scheduling or shortcuts menu
 										RequestedAttach: () => undefined,
+										RequestedRetryUpload: () => undefined,
 										RequestedEditLast: () => undefined,
 										RequestedDraft: () => undefined,
 										RequestedSchedule: () => undefined,

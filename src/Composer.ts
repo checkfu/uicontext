@@ -311,7 +311,7 @@ const styles = stylex.create({
 	fileText: { display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.3 },
 	fileName: { fontSize: font.xs, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	fileMeta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
-	fileFailed: { borderColor: `color-mix(in srgb, ${color.danger} 45%, ${color.line})` },
+	fileFailed: { borderColor: tint.dangerEdge },
 	failedMeta: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.xs, color: color.danger },
 	failedReason: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	retry: {

@@ -37,6 +37,7 @@ const Host = Html.component({
 				onEmit: {
 					RequestedSend: ({ text }) => Message.Sent({ text }),
 					RequestedAttach: () => undefined,
+					RequestedRetryUpload: () => undefined,
 					RequestedStop: () => undefined,
 					RequestedEditLast: () => undefined,
 					RequestedDraft: () => undefined,
