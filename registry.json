@@ -65561,7 +65561,6 @@
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/status",
         "checkfu/uicontext/step-panel",
-        "checkfu/uicontext/step-picker",
         "checkfu/uicontext/streaming-text",
         "checkfu/uicontext/suggestions",
         "checkfu/uicontext/switch",

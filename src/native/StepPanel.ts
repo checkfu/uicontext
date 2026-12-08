@@ -14,6 +14,7 @@ import {
 import { Button } from "./Button.ts"
 import { Callout } from "./Callout.ts"
 import { Chip } from "./Chip.ts"
+import { Icon } from "./Icon.ts"
 import { Combobox } from "./Picker.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { Sheet } from "./Sheet.ts"
@@ -307,7 +308,7 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 						? Button(h, { label: t(h, "stepPanel.chooseData"), size: "sm", emphasis: "soft", disabled: !editable, onPress: StepPanelMessage.PressedRuleData({ field: f.id, index }), testID: `step-rule-data-${f.id}-${index}` })
 						: Chip(h, { label: data, ...(editable ? { onPress: StepPanelMessage.PressedRuleData({ field: f.id, index }) } : {}), testID: `step-rule-data-${f.id}-${index}` }),
 					editable && !alone && h.view.style(s.ruleEnd).children(Button(h, {
-						label: t(h, "stepPanel.removeName", { name }), size: "sm", emphasis: "ghost", tone: "danger",
+						label: t(h, "stepPanel.removeName", { name }), size: "sm", emphasis: "ghost", iconOnly: true, icon: Icon(h, "trash", { size: 16, color: theme.color.muted }),
 						onPress: StepPanelMessage.PressedRemoveRule({ field: f.id, index }), testID: `step-rule-remove-${f.id}-${index}`,
 					})),
 				),
