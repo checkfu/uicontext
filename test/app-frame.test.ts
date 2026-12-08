@@ -93,7 +93,7 @@ describe("AppFrame's account row", () => {
 
 	it("is a button that opens the account menu when it has items or Sign out", async () => {
 		const html = await ssr(WithMenu, {})
-		expect(html).toMatch(/<button[^>]*aria-label="Ada Park, account menu"/u)
+		expect(html).toMatch(/<button[^>]*aria-label="Ada Park, Owner, account menu"/u)
 		expect(html).toContain("Owner")
 	})
 
