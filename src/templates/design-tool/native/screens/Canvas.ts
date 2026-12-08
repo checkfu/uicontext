@@ -3,6 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { TokenModeKey, TokenModeMessage, tokenModeSource } from "../tokenMode.ts"
 import { CommentsEvents } from "../../../../Comments.core.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, clipboardWith, copyShapes, pasteCanvas, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
@@ -101,10 +102,7 @@ const CanvasMessage = UiSchema.TaggedEnum({
 })
 type CanvasMessage = typeof CanvasMessage.Type
 
-/** Light or Dark, kept by the app so it holds from page to page */
-export const CanvasEvents = UiSchema.TaggedEnum({ RequestedMode: { mode: TokenMode } })
-
-const CanvasProps = Schema.Struct({ file: Schema.String, page: Schema.String, node: Schema.NullOr(Schema.String), now: Schema.String, mode: TokenMode })
+const CanvasProps = Schema.Struct({ file: Schema.String, page: Schema.String, node: Schema.NullOr(Schema.String), now: Schema.String })
 
 const CanvasModel = Schema.Struct({
 	/** the page as edited here; null until the first edit, when the loaded page is the truth */
@@ -190,8 +188,7 @@ export const CanvasScreen = Native.component({
 	props: CanvasProps,
 	model: CanvasModel,
 	message: CanvasMessage,
-	events: CanvasEvents,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, tokenMode: tokenModeSource },
 	queries: { file: { query: GetFile, args: ({ props }) => ({ id: props.file }) } },
 }).make({
 	init: ($) => ({ canvas: null, reveal: $.props.node, asks: 0, selected: $.props.node, tool: "select", sheet: "none", outcomes: [], prompt: "", run: null, menu: contextMenuClosed, clipboard: { shapes: [], pastes: 0 }, review: null }),
@@ -240,12 +237,12 @@ export const CanvasScreen = Native.component({
 		Picked: ($, { id }) => $.evolve({ selected: id, canvas: (c) => (c === null ? c : { ...c, selection: [id] }), reveal: `${id}:${$.model.asks}`, asks: (n) => n + 1, sheet: "none" }),
 		Opened: ($, { sheet }) => $.evolve({ sheet }),
 		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
-		PickedMode: ($, { mode }) => $.emit(CanvasEvents.RequestedMode({ mode })),
+		PickedMode: ($, { mode }) => $.send(TokenModeKey, TokenModeMessage.PickedMode({ mode })),
 		PressedExport: ($, { ids }) => {
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
 			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
 			if (file === undefined || page === undefined) return $.model
-			const shapes = resolveTokens(stateOf($.model, page.shapes).shapes, file.colors, $.props.mode, file)
+			const shapes = resolveTokens(stateOf($.model, page.shapes).shapes, file.colors, $.reads.tokenMode.mode, file)
 			const out = sceneToSvg(shapes, { sketch: false, look: "design", background: null, padding: 0 }, ids)
 			const name = ids.length === 1 ? (shapes.find((x) => x.id === ids[0])?.name ?? page.name) : page.name
 			return out === null ? $.model : $.run(Share.make({ url: svgFileUrl(out.svg), subject: `${name}.svg` }).pipe(Command.asNoop))
@@ -411,7 +408,7 @@ export const CanvasScreen = Native.component({
 			key: `canvas:${page.id}`,
 			props: {
 				label: page.name,
-				shapes: resolveTokens(layers, file.colors, h.props.mode, file),
+				shapes: resolveTokens(layers, file.colors, h.reads.tokenMode.mode, file),
 				selection: state.selection,
 				tool: model.tool,
 				pins: threads.map((th) => ({ id: th.id, x: th.x, y: th.y, author: th.comments[0]?.actor.name ?? "", count: th.comments.length, preview: th.comments[0]?.body ?? "" })),
@@ -470,7 +467,7 @@ export const CanvasScreen = Native.component({
 				h.view.key("tokens").children(TokenBindings(h, {
 					shapes: [selected],
 					tokens,
-					mode: h.props.mode,
+					mode: h.reads.tokenMode.mode,
 					onBind: (field, token) => edit([bindChanges(layers, [selected.id], field, token, tokens)]),
 					onFill: (name) => {
 						const token = tokens.colors.find((c) => c.name === name)
@@ -572,7 +569,7 @@ export const CanvasScreen = Native.component({
 			view: () => h.view,
 		})
 
-		return h.view.style(s.screen).children(
+		return h.view.style(s.screen).prop("testID", `canvas-${page.id}`).children(
 			canvas,
 			agentBar,
 			selection,
@@ -611,7 +608,7 @@ export const CanvasScreen = Native.component({
 				title: "Tokens",
 				description: "Colors, numbers and text styles",
 				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
-				children: h.scroll.children(TokenList(h, { tokens, mode: h.props.mode, onMode: (mode) => CanvasMessage.PickedMode({ mode }) })),
+				children: h.scroll.children(TokenList(h, { tokens, mode: h.reads.tokenMode.mode, onMode: (mode) => CanvasMessage.PickedMode({ mode }) })),
 			}),
 			Sheet(h, {
 				key: "inspect",

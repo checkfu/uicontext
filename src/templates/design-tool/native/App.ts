@@ -9,7 +9,6 @@ import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
-import { TokenMode } from "../domain/Design.ts"
 import { GetFile } from "../queries/GetFile.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { DesignLive } from "../services/Design.ts"
@@ -18,6 +17,7 @@ import { SaveFollowers, SavePage, SavePageList, SaveSharing, SaveThread, SaveTok
 import { AskAgent, CanvasScreen } from "./screens/Canvas.ts"
 import { PagesSheet } from "./screens/Pages.ts"
 import { ShareSheet } from "./screens/ShareSheet.ts"
+import { TokenModeProvider } from "./tokenMode.ts"
 
 // The design file on a phone or a tablet: pan and zoom a page, select, move, resize and turn
 // layers, draw boxes, ellipses, text and ink, read a layer's properties, browse the layers, and read
@@ -33,10 +33,9 @@ const DesignMessage = UiSchema.TaggedEnum({
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
-	PickedMode: { mode: TokenMode },
 })
 
-const DesignModel = Schema.Struct({ stack: RouterStack.Stack(DesignRoute), now: Schema.String, drawer: Schema.Boolean, mode: TokenMode })
+const DesignModel = Schema.Struct({ stack: RouterStack.Stack(DesignRoute), now: Schema.String, drawer: Schema.Boolean })
 
 
 const pageOf = (route: DesignRoute, first: string): string => (route._tag === "Page" ? route.params.page : first)
@@ -49,14 +48,13 @@ const DesignShell = Native.component({
 	reads: { theme: themeSource, locale: localeSource },
 	queries: { file: { query: GetFile, args: () => ({ id: FILE }) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, mode: "light" }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(DesignRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		Opened: ($, { href }) => Option.match(DesignRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.replace(DesignRoute, route).pipe(Command.asNoop)) }),
-		PickedMode: ($, { mode }) => $.evolve({ mode }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(DesignRoute, model.stack, (navigation) => DesignMessage.Navigated({ navigation })),
@@ -86,7 +84,7 @@ const DesignShell = Native.component({
 				screen: (s, { route }) => {
 					const page = pageOf(route, first)
 					const node = route._tag === "Page" ? (route.search.node ?? null) : null
-					return CanvasScreen(s, { key: `page:${page}:${node ?? ""}`, props: { file: FILE, page, node, now: model.now, mode: model.mode }, onEmit: { RequestedMode: ({ mode }) => DesignMessage.PickedMode({ mode }) } })
+					return CanvasScreen(s, { key: `page:${page}:${node ?? ""}`, props: { file: FILE, page, node, now: model.now } })
 				},
 			}),
 		})
@@ -101,7 +99,7 @@ const DesignNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => DesignShell(h, { props: { stack: h.props.stack } }) }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => TokenModeProvider(h, { view: () => DesignShell(h, { props: { stack: h.props.stack } }) }) }) }),
 })
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
