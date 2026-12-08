@@ -79,7 +79,7 @@ export class MarkSeen extends Command.Service<MarkSeen>()("agent-studio/native/M
 
 /** Starts a workspace: a worktree on a new branch, its setup, then the agent on the task. */
 export class StartWorkspace extends Command.Service<StartWorkspace>()("agent-studio/native/StartWorkspace", {
-	args: { repo: Schema.String, base: Schema.String, task: Schema.String, model: Model, effort: Effort, mode: Mode, harness: Schema.optional(Schema.String) },
+	args: { repo: Schema.String, base: Schema.String, task: Schema.String, model: Model, effort: Effort, mode: Mode, harness: Schema.optional(Schema.String), branch: Schema.optional(Schema.String) },
 	success: Schema.String,
 	error: WorkspaceRefused,
 }) {

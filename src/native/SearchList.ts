@@ -91,6 +91,7 @@ export const SearchList = Native.component(SearchListLogic).make({
 					.prop("autoCorrect", false)
 					.prop("returnKeyType", "search")
 					.prop("accessibilityLabel", props.label)
+					.prop("testID", "search-list-field")
 					.on("input", ({ value }) => SearchListMessage.Typed({ query: value })),
 			),
 			shown.length === 0 && h.text.style(s.empty).children(props.empty ?? t(h, "search.noResultsForQuery", { query: typed })),

@@ -626,9 +626,11 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (harness !== undefined && !harnesses.some((x) => x.id === harness)) return yield* refuse("This runner can’t start that agent.")
 				const at = yield* now
 				const all = yield* SubscriptionRef.get(ref)
+				// one workspace per branch: a second would fight the first over its worktree
+				if (input.branch !== undefined && all.some((w) => w.repo === repo.id && w.branch === input.branch && !w.archived)) return yield* refuse(`A workspace already works on ${input.branch}.`)
 				const id = `ws-${counter.workspace++}`
 				const workspace: Workspace = {
-					id, repo: repo.id, title: titleFor(task), branch: branchFor(task, all.map((w) => w.branch)), base: input.base, createdAt: at, updatedAt: at,
+					id, repo: repo.id, title: titleFor(task), branch: input.branch ?? branchFor(task, all.map((w) => w.branch)), base: input.base, createdAt: at, updatedAt: at,
 					model: input.model, effort: input.effort, ...(harness === undefined ? {} : { harness }), setup: ((yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === repo.id)?.setup ?? repo.setup).map((command) => ({ command, state: "queued" })),
 					turns: [{ id: nextId("turn"), prompt: task, mode: input.mode, items: [], state: "running", startedAt: at, endedAt: null, model: input.model, tokens: 0, cost: 0 }],
 					gate: null, files: [], comments: [], terminal: [], preview: null, pullRequest: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false,

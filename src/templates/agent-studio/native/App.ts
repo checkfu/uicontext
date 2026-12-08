@@ -16,6 +16,7 @@ import { me, statusOf } from "../domain/Workspace.ts"
 import { GetBudget } from "../queries/GetBudget.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListModels } from "../queries/ListModels.ts"
+import { ListBranches } from "../queries/ListBranches.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
 import { ListWorkspaces } from "../queries/ListWorkspaces.ts"
 import { StudioRoute, workspaceRoute } from "../routes.ts"
@@ -143,7 +144,7 @@ const StudioNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
-	ListWorkspaces.layer, ListRepos.layer, ListModels.layer, GetWorkspace.layer, GetBudget.layer,
+	ListWorkspaces.layer, ListRepos.layer, ListModels.layer, ListBranches.layer, GetWorkspace.layer, GetBudget.layer,
 	ActOnWorkspace.layer, MarkSeen.layer, StartWorkspace.layer, GetSettings.layer, SetConnection.layer, RevokeGrant.layer, GetCapabilities.layer,
 )
 
