@@ -31,6 +31,7 @@ export const AvatarPerson = /* @__PURE__ */ Schema.Struct({
 export type AvatarPerson = typeof AvatarPerson.Type
 
 export const presenceWords: Record<AvatarPresence, string> = { active: "online", away: "away", dnd: "do not disturb", offline: "offline" }
+export const inCallWords = "in a call"
 
 // the list stays light with a thousand members: the first ones, then a count of the rest
 export const LISTED = 50

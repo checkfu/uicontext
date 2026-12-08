@@ -12,7 +12,7 @@ import { anchorName } from "./Anchor.ts"
 import { avatarVars } from "./avatar.stylex.ts"
 import { countLabel, labels } from "./Locale.ts"
 import { avatarLabels } from "./locale/en/avatar.ts"
-import { AvatarGroupLogic, AvatarGroupMessage, type AvatarPerson, type AvatarPresence, type AvatarSize, groupFold, LISTED, moreText, presenceWords } from "./AvatarGroup.core.ts"
+import { AvatarGroupLogic, AvatarGroupMessage, type AvatarPerson, type AvatarPresence, type AvatarSize, groupFold, inCallWords, LISTED, moreText, presenceWords } from "./AvatarGroup.core.ts"
 
 const { t } = labels(avatarLabels)
 
@@ -111,7 +111,7 @@ export const avatarHue = (id: string): number => {
 
 /** What a screen reader hears for an avatar: "Ada Lovelace, away". */
 export const avatarLabel = (person: Pick<AvatarPerson, "name" | "presence" | "inCall">): string =>
-	[person.name, person.inCall === true ? "in a call" : null, person.presence === undefined ? null : presenceWords[person.presence]].filter((w) => w !== null).join(", ")
+	[person.name, person.inCall === true ? inCallWords : null, person.presence === undefined ? null : presenceWords[person.presence]].filter((w) => w !== null).join(", ")
 
 export interface AvatarOptions extends AvatarPerson {
 	/** Names this avatar among others in the same view; needed for more than one with a picture. */
@@ -269,7 +269,7 @@ export const AvatarGroup = /* @__PURE__ */ Html.component(AvatarGroupLogic).make
 									h.li.key(person.id).attrs(sx(groupStyles.row)).children(
 										Avatar(h, { ...person, key: `list-${person.id}`, size: "sm", decorative: true }),
 										h.span.attrs({ dir: "auto", ...sx(groupStyles.name) }).children(person.name),
-										person.inCall === true ? h.span.attrs(sx(groupStyles.status)).children("in a call") : person.presence === undefined ? null : h.span.attrs(sx(groupStyles.status)).children(presenceWords[person.presence]),
+										person.inCall === true ? h.span.attrs(sx(groupStyles.status)).children(inCallWords) : person.presence === undefined ? null : h.span.attrs(sx(groupStyles.status)).children(presenceWords[person.presence]),
 									)),
 								people.length > LISTED ? h.li.attrs(sx(groupStyles.rest)).children(t(h, "avatar.andFormatnumberMore", { formatNumber: formatNumber(people.length - LISTED) })) : null,
 							),

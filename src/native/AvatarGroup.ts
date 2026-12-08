@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { AvatarGroupLogic, AvatarGroupMessage, type AvatarPerson, LISTED, moreText, groupFold, presenceWords } from "../AvatarGroup.core.ts"
+import { AvatarGroupLogic, AvatarGroupMessage, type AvatarPerson, LISTED, moreText, groupFold, inCallWords, presenceWords } from "../AvatarGroup.core.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { countLabel, labels } from "../locale/labels.ts"
 import { avatarLabels } from "../locale/en/avatar.ts"
@@ -71,7 +71,7 @@ export const AvatarGroup = Native.component(AvatarGroupLogic).make({
 							h.view.key(person.id).style(s.listRow).children(
 								Avatar(h, { ...person, key: `list-${person.id}`, size: "md", decorative: true }),
 								h.text.style(s.name).prop("numberOfLines", 1).children(person.name),
-								(person.inCall === true || person.presence !== undefined) && h.text.style(s.status).children(person.inCall === true ? "in a call" : presenceWords[person.presence!]),
+								(person.inCall === true || person.presence !== undefined) && h.text.style(s.status).children(person.inCall === true ? inCallWords : presenceWords[person.presence!]),
 							)),
 						people.length > LISTED && h.text.style(s.rest).children(t(h, "avatar.andFormatnumberMore", { formatNumber: formatNumber(people.length - LISTED) })),
 					),
