@@ -19,14 +19,16 @@ await mkdir(out, { recursive: true })
 
 const { app, templates } = await makeNativeApp(work)
 
-// one entry holds every template and opens the one its link names: the link that started the app,
-// or else the first one it's sent, since the simulator asks before a link starts an app, so iOS
-// launches the app and then sends the link
+// one entry holds every template and opens the one it's asked for. iOS asks through the app's
+// defaults (`captureTemplate`), since the simulator puts up a prompt before any link opens an app;
+// Android through the link that starts it (`uicapture://crm`)
 await writeFile(join(app, "index.js"), await pickerEntry(app, templates, [
+	`Native.Device.useSync((d) => d.module("SettingsManager")?.getConstants?.()?.settings?.captureTemplate).pipe(`,
+	`Effect.flatMap((asked) => typeof asked === "string" ? Effect.succeed(asked) :`,
 	`Linking.initialURL.pipe(Effect.orElseSucceed(() => Option.none()),`,
 	`Effect.flatMap((url) => Option.isSome(url) ? Effect.succeed(url.value) : Stream.runHead(Linking.urls).pipe(Effect.map(Option.getOrElse(() => "")))),`,
-	`Effect.map((url) => url.replace(/^[a-z]+:\\/\\//u, "").split(/[/?#]/u)[0]))`,
-].join(" "), [`import * as Linking from "@effect/ui-native/kit/Linking"`, `import { Option, Stream } from "effect"`]))
+	`Effect.map((url) => url.replace(/^[a-z]+:\\/\\//u, "").split(/[/?#]/u)[0]))))`,
+].join(" "), [`import * as Linking from "@effect/ui-native/kit/Linking"`, `import * as Native from "@effect/ui-native/Native"`, `import { Option, Stream } from "effect"`]))
 
 const config = JSON.parse(await readFile(join(app, "app.json"), "utf8")) as { expo: Record<string, unknown> }
 config.expo = { ...config.expo, name: "Captures", slug: "captures", scheme, ios: { ...(config.expo["ios"] as object), bundleIdentifier: bundleId }, android: { ...(config.expo["android"] as object), package: bundleId } }
