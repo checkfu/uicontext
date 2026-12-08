@@ -233,6 +233,12 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		views: { native: ["src/native/InlineDatabase.ts"] },
 		props: "InlineDatabaseProps",
 	},
+	"run-policy": {
+		title: "Run Policy",
+		core: "src/RunPolicy.core.ts",
+		views: { native: ["src/native/RunPolicy.ts"] },
+		props: "RunPolicyProps",
+	},
 	"record-chart": {
 		title: "Record Chart",
 		core: "src/RecordChart.core.ts",

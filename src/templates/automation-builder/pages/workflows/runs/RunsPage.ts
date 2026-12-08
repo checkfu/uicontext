@@ -24,6 +24,10 @@ import { ReloadWorkflows } from "../../../queries/Reload.ts"
 import { runRoute, SIDEBAR, stepRoute, workflowHref, WorkflowRoute } from "../../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../../services/Workflows.ts"
 import { Callout } from "../../../../../Callout.ts"
+import { RunPolicy as RunPolicyValue } from "../../../../../domain/RunPolicy.ts"
+import { Popover, PopoverTrigger } from "../../../../../Popover.ts"
+import { RunPolicy } from "../../../../../RunPolicy.ts"
+import { SetRunPolicy, SetWorkflowOn } from "../../../writes.ts"
 import { only } from "../../../../../Emit.ts"
 import { localeSource } from "../../../../../Locale.ts"
 
@@ -41,6 +45,10 @@ export const RunsPageMessage = UiSchema.TaggedEnum({
 	RequestedDeleteRuns: { ids: Schema.Array(Schema.String) },
 	ClickedTestWorkflow: {},
 	ToggledAlerts: { on: Schema.Boolean },
+	ToggledPolicy: { open: Schema.Boolean },
+	ChangedPolicy: { policy: RunPolicyValue },
+	ClickedTurnOn: {},
+	SucceededSetPolicy: {},
 	SucceededReplayRuns: { run: Schema.NullOr(Schema.String) },
 	SucceededDeleteRuns: {},
 	SucceededReconnect: {},
@@ -103,6 +111,10 @@ export class DeleteRuns extends Command.Service<DeleteRuns>()("automation-builde
 
 const stacked = "@container (max-width: 880px)"
 const styles = stylex.create({
+	policy: { borderWidth: 0, backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", paddingInline: space.sm,
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	policyPanel: { inlineSize: 300, padding: space.md },
+	paused: { marginInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(18rem, 26rem)", [stacked]: "minmax(0, 1fr)" },
 		flexGrow: 1, minHeight: 0, overflowY: { default: "hidden", [stacked]: "auto" }, overscrollBehavior: "contain" },
 	list: { display: "grid", alignContent: "start", minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: { default: space.xl, "@container (max-width: 639px)": space.lg } },
@@ -116,7 +128,7 @@ const styles = stylex.create({
 
 const RunsPageProps = Schema.Struct({ id: Schema.String, run: Schema.NullOr(Schema.String), now: Schema.String })
 type RunsPageProps = typeof RunsPageProps.Type
-const RunsPageModel = Schema.Struct({ busy: Schema.Boolean, reconnected: Schema.Boolean })
+const RunsPageModel = Schema.Struct({ busy: Schema.Boolean, reconnected: Schema.Boolean, policy: Schema.Boolean })
 
 const RunsPageAgent = Agent.contract({
 	component: "RunsPage",
@@ -134,6 +146,8 @@ const RunsPageAgent = Agent.contract({
 		RequestedFix: { description: "Open the fix for a failed step: reconnect its account, or open it in the editor" },
 		ClickedTestWorkflow: { description: "Run the workflow as a test" },
 		ToggledAlerts: { description: "Email the builder when a run fails, or stop" },
+		ChangedPolicy: { description: "Keep a new run policy: retries (0 to 3), pauseAfter (failed runs in a row, or null), budget per run (or null)" },
+		ClickedTurnOn: { description: "Turn the workflow back on after its run policy turned it off" },
 	},
 })
 
@@ -153,9 +167,9 @@ export const RunsPageNoDeps = Html.component({
 			return run === undefined ? undefined : { id: props.id, run }
 		} },
 	},
-	restore: () => ({ busy: false, reconnected: false }),
+	restore: () => ({ busy: false, reconnected: false, policy: false }),
 }).make({
-	init: () => ({ busy: false, reconnected: false }),
+	init: () => ({ busy: false, reconnected: false, policy: false }),
 	subscriptions: ($) => [RunsPageAgent($)],
 	update: {
 		OpenedRun: ($, { id }) => $.run(open($.props.id, id)),
@@ -175,13 +189,23 @@ export const RunsPageNoDeps = Html.component({
 		SucceededReconnect: ($) => $.evolve({ reconnected: true }),
 		ToggledAlerts: ($, { on }) => $.run(SetAlerts.make({ id: $.props.id, on }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededSetAlerts: ($) => $.model,
+		ToggledPolicy: ($, { open }) => $.evolve({ policy: open }),
+		ChangedPolicy: ($, { policy }) => $.run(SetRunPolicy.make({ id: $.props.id, policy }).pipe(
+			Command.match({ onSuccess: () => RunsPageMessage.SucceededSetPolicy(), onFailure: () => RunsPageMessage.ClickedRetry() }),
+			Command.afterRefetch("3 seconds"),
+		)),
+		SucceededSetPolicy: ($) => $.model,
+		ClickedTurnOn: ($) => $.run(SetWorkflowOn.make({ id: $.props.id, on: true }).pipe(
+			Command.match({ onSuccess: () => RunsPageMessage.SucceededSetPolicy(), onFailure: () => RunsPageMessage.ClickedRetry() }),
+			Command.afterRefetch("3 seconds"),
+		)),
 		RequestedDeleteRuns: ($, { ids }) => $.run(DeleteRuns.make({ id: $.props.id, runs: ids }).pipe(Command.afterRefetch("3 seconds"))),
 		ClickedTestWorkflow: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(RunWorkflowTest.make({ id: $.props.id, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))),
 		SucceededReplayRuns: ($, { run }) => (run === null ? $.evolve({ busy: false }) : $.evolve({ busy: false }).run(open($.props.id, run))),
 		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
 		SucceededDeleteRuns: ($) => ($.props.run !== null ? $.run(Router.push(WorkflowRoute, WorkflowRoute.Runs({ params: { id: $.props.id } })).pipe(Command.asNoop)) : $.model),
 	},
-	view: (h, { busy, reconnected }) => {
+	view: (h, { busy, reconnected, policy }) => {
 		const home = WorkflowRoute.print(WorkflowRoute.Workflows())
 		const workflow = h.queries.workflow
 		const runs = AsyncResult.getOrElse(h.queries.runs, () => [])
@@ -196,6 +220,7 @@ export const RunsPageNoDeps = Html.component({
 		const title = AsyncResult.isSuccess(workflow) ? workflow.value.title : "Workflow"
 		const selectedId = h.props.run ?? runs[0]?.id ?? ""
 		const retry = RunsPageMessage.ClickedRetry()
+		const policyId = h.id("run-policy")
 		const history = (status: "loading" | "ready") => RunHistory(h, { props: { label: "Runs", agentId: `runs:${h.props.id}`, runs, selected: selectedId, selectable: true, status, timeZone }, onEmit: only({
 			RequestedOpen: ({ id }) => RunsPageMessage.OpenedRun({ id }),
 			RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
@@ -218,8 +243,22 @@ export const RunsPageNoDeps = Html.component({
 					WorkflowHeader(h, {
 						id: h.props.id, title, description: found.description, status: found.status, tab: "runs", runs: runs.length,
 						live: found.live, changed: found.changed,
-						aside: [Switch(h, { checked: found.alerts, size: "sm", label: "Email me when a run fails", onToggle: (on) => RunsPageMessage.ToggledAlerts({ on }) })],
+						aside: [
+							Switch(h, { checked: found.alerts, size: "sm", label: "Email me when a run fails", onToggle: (on) => RunsPageMessage.ToggledAlerts({ on }) }),
+							PopoverTrigger(h, { target: policyId, style: styles.policy }).attrs({ "aria-haspopup": "dialog", "aria-expanded": `${policy}` }).children("When runs fail"),
+							Popover(h, {
+								id: policyId, open: policy, placement: "bottom-end", label: "When runs fail",
+								onOpenChange: (open) => RunsPageMessage.ToggledPolicy({ open }),
+								children: h.div.attrs(sx(styles.policyPanel)).children(RunPolicy(h, {
+									props: { label: `${title}’s runs`, policy: found.policy },
+									onEmit: only({ RequestedPolicy: ({ policy: next }) => RunsPageMessage.ChangedPolicy({ policy: next }) }),
+								})),
+							}),
+						],
 					}),
+					found.paused !== null &&
+						Callout(h, { tone: "warning", style: styles.paused }, h.span.children(found.paused, " ",
+							Button(h, { size: "sm" }).on("click", RunsPageMessage.ClickedTurnOn()).children("Turn on"))),
 					h.div.attrs({ ...sx(liveRegion.quiet), role: "status" }).children(reconnected ? Callout(h, { tone: "success" }, "Reconnected. Replay the run to try the step again.") : null),
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list)).children(QueryView(h, h.queries.runs, {
@@ -253,6 +292,6 @@ export const RunsPageNoDeps = Html.component({
 })
 
 export const RunsPage = RunsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetWorkflow.layer, ListRuns.layer, GetRun.layer, ReplayRuns.layer, ReplayFromStep.layer, Reconnect.layer, SetAlerts.layer, RunWorkflowTest.layer, DeleteRuns.layer)
+	Layer.mergeAll(GetWorkflow.layer, ListRuns.layer, GetRun.layer, ReplayRuns.layer, ReplayFromStep.layer, Reconnect.layer, SetAlerts.layer, SetRunPolicy.layer, SetWorkflowOn.layer, RunWorkflowTest.layer, DeleteRuns.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))

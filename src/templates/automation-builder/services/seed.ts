@@ -1,3 +1,4 @@
+import { defaultPolicy } from "../../../domain/RunPolicy.ts"
 import type { ProposedChange } from "../../../domain/Proposal.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
 import type { Connection } from "../domain/Apps.ts"
@@ -146,7 +147,7 @@ const supportSummary: ReadonlyArray<Step> = [
 		fields: { channel: "#customer-success", message: "Good morning. {{open.count}} tickets are open; the oldest has waited {{open.oldest}}.", notify: "false" } }),
 ]
 
-const base = { alerts: true, changed: false } as const
+const base = { alerts: true, changed: false, policy: defaultPolicy, paused: null } as const
 export const seedWorkflows: ReadonlyArray<Workflow> = [
 	{ ...base, id: "lead-intake", title: "New lead intake", description: "Route website inquiries: big companies to sales, everyone else gets a reply.", status: "draft", live: null, changed: true, folder: "sales", owner: "Tariq Hassan", steps: leadIntake },
 	{ ...base, id: "pipeline-digest", title: "Weekly pipeline digest", description: "Post the week’s top contact owner to #sales every Monday.", status: "on", live: 3, folder: "sales", owner: "Jonah Okafor", steps: digest },

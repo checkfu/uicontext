@@ -1,3 +1,4 @@
+import { defaultPolicy, failuresInARow, policyProblem, type RunPolicy, shouldPause } from "../../../domain/RunPolicy.ts"
 import { Context, Effect, Layer, Ref } from "effect"
 import type { ProposedChange } from "../../../domain/Proposal.ts"
 import type { RunStep, RunSummary } from "../../../domain/Run.ts"
@@ -61,7 +62,7 @@ export class Workflows extends Context.Service<Workflows, {
 	/** signs out of an account; steps that used it need another */
 	readonly disconnect: (account: string) => Effect.Effect<void>
 	/** renames it, describes it, or turns failure alerts on or off */
-	readonly update: (id: string, change: { readonly title?: string; readonly description?: string; readonly alerts?: boolean }) => Effect.Effect<Workflow, WorkflowNotFound>
+	readonly update: (id: string, change: { readonly title?: string; readonly description?: string; readonly alerts?: boolean; readonly policy?: RunPolicy }) => Effect.Effect<Workflow, WorkflowNotFound>
 	readonly saveSteps: (id: string, steps: ReadonlyArray<Step>) => Effect.Effect<Workflow, WorkflowNotFound>
 	/** runs one step with the samples of the steps before it; a trigger finds its sample records */
 	readonly testStep: (id: string, step: string, at: string) => Effect.Effect<StepTest, WorkflowNotFound>
@@ -229,6 +230,13 @@ export class Workflows extends Context.Service<Workflows, {
 			}
 			yield* Ref.update(runs, (r) => ({ ...r, [workflow.id]: [run, ...(r[workflow.id] ?? [])] }))
 			yield* Ref.update(runSteps, (r) => ({ ...r, [id]: out }))
+			// the policy turns a live workflow off after too many failed runs in a row; tests don't count
+			if (!options.test && options.seeded !== true && workflow.status === "on") {
+				const statuses = ((yield* Ref.get(runs))[workflow.id] ?? []).filter((r) => r.test !== true).map((r) => r.status)
+				if (shouldPause(workflow.policy, statuses)) {
+					yield* setWorkflow(workflow.id, (w) => ({ ...w, status: "off", paused: `Turned off after ${failuresInARow(statuses)} failed runs in a row. Fix the step, then turn it on.` }))
+				}
+			}
 			return run
 		})
 
@@ -262,7 +270,7 @@ export class Workflows extends Context.Service<Workflows, {
 			}
 		}
 		const blankWorkflow = (n: number, title: string, folder: string, steps: ReadonlyArray<Step>): Workflow => ({
-			id: `workflow-${n}`, title: title.trim() || "Untitled workflow", description: "", status: "draft", live: null, changed: true, alerts: true,
+			id: `workflow-${n}`, title: title.trim() || "Untitled workflow", description: "", status: "draft", live: null, changed: true, alerts: true, policy: defaultPolicy, paused: null,
 			folder, owner: builder.name, steps,
 		})
 		const add = (workflow: Workflow) => Effect.gen(function* () {
@@ -343,6 +351,7 @@ export class Workflows extends Context.Service<Workflows, {
 					...(change.title === undefined ? {} : { title: change.title.trim() || w.title }),
 					...(change.description === undefined ? {} : { description: change.description.trim() }),
 					...(change.alerts === undefined ? {} : { alerts: change.alerts }),
+					...(change.policy === undefined || policyProblem(change.policy) !== undefined ? {} : { policy: change.policy }),
 				}))
 				return yield* find(id)
 			})),
@@ -381,7 +390,7 @@ export class Workflows extends Context.Service<Workflows, {
 			setOn: (id, on) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)
 				if (workflow.live === null) return yield* Effect.fail(new NeverPublished())
-				yield* setWorkflow(id, (w) => ({ ...w, status: on ? "on" : "off" }))
+				yield* setWorkflow(id, (w) => ({ ...w, status: on ? "on" : "off", paused: null }))
 				return yield* find(id)
 			})),
 			versions: (id) => read(Effect.gen(function* () {

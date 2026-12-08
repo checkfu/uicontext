@@ -1240,6 +1240,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/rules.ts"
         },
         {
+          "path": "src/locale/en/runPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
+        },
+        {
           "path": "src/locale/en/runSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/runSummary.ts"
@@ -2498,6 +2503,11 @@
           "path": "src/locale/en/rules.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/rules.ts"
+        },
+        {
+          "path": "src/locale/en/runPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
         },
         {
           "path": "src/locale/en/runSummary.ts",
@@ -3765,6 +3775,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/rules.ts"
         },
         {
+          "path": "src/locale/en/runPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
+        },
+        {
           "path": "src/locale/en/runSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/runSummary.ts"
@@ -5028,6 +5043,11 @@
           "path": "src/locale/en/rules.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/rules.ts"
+        },
+        {
+          "path": "src/locale/en/runPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
         },
         {
           "path": "src/locale/en/runSummary.ts",
@@ -6298,6 +6318,11 @@
           "path": "src/locale/en/rules.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/rules.ts"
+        },
+        {
+          "path": "src/locale/en/runPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
         },
         {
           "path": "src/locale/en/runSummary.ts",
@@ -33848,6 +33873,108 @@
       ]
     },
     {
+      "name": "run-policy",
+      "type": "registry:item",
+      "title": "Run Policy",
+      "description": "What an automation does on its own when runs fail: retry, turn itself off, stop over a budget.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/alert",
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/RunPolicy.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
+        },
+        {
+          "path": "src/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunPolicy.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/runPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "routines",
       "type": "registry:item",
       "title": "Routines",
@@ -38026,6 +38153,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
+        },
+        {
           "path": "src/domain/Saas.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
@@ -39216,6 +39348,16 @@
           "target": "~/src/ui/uicontext/components/Rules.ts"
         },
         {
+          "path": "src/RunPolicy.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
+        },
+        {
+          "path": "src/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunPolicy.ts"
+        },
+        {
           "path": "src/RunSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RunSummary.ts"
@@ -40296,6 +40438,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
+        },
+        {
           "path": "src/domain/Saas.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
@@ -41264,6 +41411,11 @@
           "path": "src/locale/en/rules.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/rules.ts"
+        },
+        {
+          "path": "src/locale/en/runPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
         },
         {
           "path": "src/locale/en/runSummary.ts",
@@ -48152,6 +48304,174 @@
           "path": "src/native/InlineDatabase.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/InlineDatabase.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "run-policy-core",
+      "type": "registry:item",
+      "title": "Run Policy core",
+      "description": "The run policy's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/RunPolicy.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
+        },
+        {
+          "path": "src/domain/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "run-policy-native",
+      "type": "registry:item",
+      "title": "Run Policy for Effect UI Native",
+      "description": "The run policy for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/RunPolicy.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/runPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RunPolicy.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
         },
         {
           "path": "src/native/TextField.ts",
@@ -62398,9 +62718,11 @@
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/locale",
+        "checkfu/uicontext/popover",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",
         "checkfu/uicontext/run-history",
+        "checkfu/uicontext/run-policy",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
@@ -62504,6 +62826,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -69496,6 +69823,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/RunPolicy.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -69561,6 +69893,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -69591,9 +69928,24 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
           "path": "src/locale/en/pageHeader.ts",
@@ -69604,6 +69956,11 @@
           "path": "src/locale/en/queryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
+        },
+        {
+          "path": "src/locale/en/runPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -69651,6 +70008,16 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
@@ -69681,6 +70048,11 @@
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
+          "path": "src/native/RunPolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RunPolicy.ts"
+        },
+        {
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
@@ -69709,6 +70081,11 @@
           "path": "src/native/TabBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
           "path": "src/native/Theme.ts",

@@ -5,6 +5,7 @@ import type { Actor } from "../../../domain/Actor.ts"
 import { FlowStepKind, handlesErrors } from "../../../domain/Flow.ts"
 import { conditionsHold, conditionsOf, type MapperConditions, ruleGroups, ruleHolds } from "../../../domain/Conditions.ts"
 import { RunStep, RunSummary } from "../../../domain/Run.ts"
+import { RunPolicy } from "../../../domain/RunPolicy.ts"
 import { ConversationMessage } from "../../../Conversation.core.ts"
 import { appOf, type Connection, eventOf, operatorLabel } from "./Apps.ts"
 
@@ -100,6 +101,10 @@ export const Workflow = /* @__PURE__ */ Schema.Struct({
 	changed: Schema.Boolean,
 	/** email the builder when a run fails */
 	alerts: Schema.Boolean,
+	/** what it does on its own when runs fail: retry, turn off, stop over a budget */
+	policy: RunPolicy,
+	/** why the policy turned it off, until someone turns it on again */
+	paused: Schema.NullOr(Schema.String),
 	/** the folder it's filed in */
 	folder: Schema.String,
 	/** who built it and hears about it */

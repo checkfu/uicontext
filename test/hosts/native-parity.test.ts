@@ -101,6 +101,8 @@ describe("native parity", () => {
 				blockTypes: /\bfieldMenuItems\(props\b/u,
 				// a record chart's settings, made safe for its properties, are the core's
 				config: /\bconfigOf\(props\)/u,
+				// a run policy's turning-off choices, with their defaults
+				pauseChoices: /\bpauseChoicesOf\(props\)/u,
 				channels: /\btypeahead\(model, props\)/u,
 				emoji: /\btypeahead\(model, props\)/u,
 				// Stop shows while the agent runs

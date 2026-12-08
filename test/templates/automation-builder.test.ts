@@ -204,6 +204,23 @@ describe("workflow builder: runs across workflows", () => {
 			expect((yield* workflows.updateSettings({ autoreplay: false })).autoreplay).toBe(false)
 		})))
 
+	it("turns a live workflow off after the failures in a row its policy allows, and on again clears why", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			expect((yield* workflows.get("event-signups")).status).toBe("on")
+			yield* workflows.update("event-signups", { policy: { retries: 0, pauseAfter: 3, budget: null, unit: "tasks" } })
+			// a policy the rules refuse isn't kept
+			yield* workflows.update("event-signups", { policy: { retries: 9, pauseAfter: 3, budget: null, unit: "tasks" } })
+			expect((yield* workflows.get("event-signups")).policy.retries).toBe(0)
+			const [failed] = (yield* workflows.runs("event-signups")).filter((r) => r.status === "failed")
+			for (let i = 0; i < 3; i++) yield* workflows.replay("event-signups", [failed!.id], "failed", at)
+			const paused = yield* workflows.get("event-signups")
+			expect(paused.status).toBe("off")
+			expect(paused.paused).toMatch(/^Turned off after \d+ failed runs in a row/u)
+			const on = yield* workflows.setOn("event-signups", true)
+			expect(on).toMatchObject({ status: "on", paused: null })
+		})))
+
 	it("keeps failing on a renamed sheet until the step chooses it again, then a replay works", () =>
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows

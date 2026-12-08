@@ -1,0 +1,17 @@
+export const runPolicyLabels = {
+	"runPolicy.retryAFailedRun": "Retry a failed run",
+	"runPolicy.dontRetry": "Don’t retry",
+	"runPolicy.once": "Once",
+	"runPolicy.twice": "Twice",
+	"runPolicy.nTimes": "{n} times",
+	"runPolicy.afterWaits": "After {waits}.",
+	"runPolicy.minutes": "{n} min",
+	"runPolicy.thenMinutes": "{first}, then {next}",
+	"runPolicy.turnOffAfter": "Turn off after",
+	"runPolicy.never": "Never",
+	"runPolicy.failuresInARow": "{n} failed runs in a row",
+	"runPolicy.stopOverBudget": "Stop a run that goes over a budget",
+	"runPolicy.budgetIn": "Budget in {unit}",
+	"runPolicy.perRun": "{unit} a run",
+	"runPolicy.turnOn": "Turn on",
+} as const

@@ -396,6 +396,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"step-panel": ["Step Panel", "Set up one workflow step in three stages: Setup, Configure and Test. Later steps map fields from its test output.", "src/StepPanel.ts"],
 		"step-picker": ["Step Picker", "Choose what a workflow step does from a searchable catalog of apps and events.", "src/StepPicker.ts"],
 		"run-history": ["Run History", "Every run of an automation, its status, and each step's result.", "src/Runs.ts"],
+		"run-policy": ["Run Policy", "What an automation does on its own when runs fail: retry, turn itself off, stop over a budget.", "src/RunPolicy.ts"],
 		routines: [
 			"Routines",
 			"Schedules and triggers that start an agent or an automation: one routine's detail, and recurring tasks written as plain sentences with their last and next run.",

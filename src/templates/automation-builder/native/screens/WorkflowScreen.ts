@@ -17,7 +17,9 @@ import { runRoute, WorkflowRoute } from "../../routes.ts"
 import { TestWorkflow } from "../commands.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
-import { SetWorkflowOn } from "../../writes.ts"
+import { SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { RunPolicy as RunPolicyValue } from "../../../../domain/RunPolicy.ts"
+import { RunPolicy } from "../../../../native/RunPolicy.ts"
 
 // One workflow on a phone: whether it's on, a test run, its latest runs, and its steps in the order
 // a run meets them, each with its app and anything it still needs. The steps are read here; setting
@@ -33,6 +35,9 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	FailedTest: {},
 	PressedRuns: {},
 	PressedRun: { run: Schema.String },
+	ChangedPolicy: { policy: RunPolicyValue },
+	SettledPolicy: {},
+	FailedPolicy: {},
 })
 
 const styles = themed((t) => ({
@@ -44,6 +49,7 @@ const styles = themed((t) => ({
 	path: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, paddingVertical: t.space.sm, paddingEnd: t.space.xl },
 	handler: { color: t.color.danger },
 	off: { opacity: 0.5 },
+	policy: { paddingHorizontal: t.space.xl, paddingBottom: t.space.md },
 } as const))
 
 /** Every step and path, depth first, with how deep it sits. */
@@ -88,6 +94,10 @@ export const WorkflowScreen = Native.component({
 		FailedTest: ($) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `test-failed:${$.props.id}`, title: "Couldn't run the test", variant: "danger" })),
 		PressedRuns: ($) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Runs({ params: { id: $.props.id } })).pipe(Command.asNoop)),
 		PressedRun: ($, { run }) => $.run(Router.push(WorkflowRoute, runRoute($.props.id, run)).pipe(Command.asNoop)),
+		ChangedPolicy: ($, { policy }) =>
+			$.run(SetRunPolicy.make({ id: $.props.id, policy }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledPolicy(), onFailure: () => WorkflowMessage.FailedPolicy() }))),
+		SettledPolicy: ($) => $.model,
+		FailedPolicy: ($) => $.send(ToastProvider, showToast({ id: `policy-failed:${$.props.id}`, title: "Couldn't keep the policy", variant: "danger" })),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -132,6 +142,12 @@ export const WorkflowScreen = Native.component({
 					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style(s.note).children("Publish it in the browser to turn it on.")),
 				h.view.style(s.actions).children(Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" })),
 			),
+			h.text.style(s.section).prop("role", "heading").children("When runs fail"),
+			h.view.style(s.policy).children(RunPolicy(h, {
+				key: "policy",
+				props: { label: `${workflow.title}’s runs`, policy: workflow.policy, paused: workflow.paused },
+				onEmit: { RequestedPolicy: ({ policy }) => WorkflowMessage.ChangedPolicy({ policy }), RequestedTurnOn: () => WorkflowMessage.Toggled({ on: true }) },
+			})),
 			h.text.style(s.section).prop("role", "heading").children("Latest runs"),
 			runs.length === 0
 				? h.text.style({ ...s.note, paddingHorizontal: 20 }).children("No runs yet.")

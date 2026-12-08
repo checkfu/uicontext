@@ -97,6 +97,7 @@ import { EmptyState } from "../../src/native/EmptyState.ts"
 import { Gallery } from "../../src/native/Gallery.ts"
 import { InlineDatabase } from "../../src/native/InlineDatabase.ts"
 import { RecordChart } from "../../src/native/RecordChart.ts"
+import { RunPolicy } from "../../src/native/RunPolicy.ts"
 import { GlyphView } from "../../src/native/Glyph.ts"
 import { Icon } from "../../src/native/Icon.ts"
 import { Inbox } from "../../src/native/Inbox.ts"
@@ -792,6 +793,9 @@ export const demos: Readonly<Record<string, Demo>> = {
 					)),
 			),
 		},
+	})),
+	"run-policy": padded((h) => RunPolicy(h, {
+		props: { label: "Lead intake's runs", policy: { retries: 2, pauseAfter: 5, budget: 200, unit: "tasks" }, paused: "Turned off after 5 failed runs in a row. Fix the step, then turn it on." },
 	})),
 	"record-chart": padded((h) => RecordChart(h, {
 		props: { label: "Points by status", properties: fields, items: issues, config: { kind: "bar", groupBy: "status", stackBy: "labels", aggregate: "sum", field: "points" } },
