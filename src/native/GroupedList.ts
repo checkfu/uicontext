@@ -92,7 +92,7 @@ export const GroupedSection = <M, R = never>(h: Native.H<M>, options: GroupedSec
 	const section = h.view.style(s.section).children(
 		options.title !== undefined && h.text.style(s.heading).prop("role", "heading").children(options.title),
 		h.view.style(s.group).prop("accessibilityLabel", options.title).children(
-			rows.flatMap((row, i) => (i === 0 ? [row] : [h.view.key(`rule-${i}`).style({ ...s.rule, marginStart: inset }).prop("importantForAccessibility", "no-hide-descendants"), row])),
+			...rows.flatMap((row, i): ReadonlyArray<Native.NoTextInput<M, R>> => (i === 0 ? [row] : [h.view.key(`rule-${i}`).style({ ...s.rule, marginStart: inset }).prop("importantForAccessibility", "no-hide-descendants"), row])),
 		),
 		options.note !== undefined && h.text.style(s.note).children(options.note),
 	)

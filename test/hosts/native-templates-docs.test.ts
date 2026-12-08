@@ -93,7 +93,7 @@ describe("work on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(WorkNative, RouterStack.props(WorkRoute))
 				yield* play.fire(role("button", { name: "Work" }), "press", press)
-				yield* play.fire(role("radio", { name: "Ask" }), "press", press)
+				yield* play.fire(role("radio", { name: /^Ask, /u }), "press", press)
 				yield* play.expect(role("button", { name: "Ask" })).toExist()
 				yield* play.fire(role("button", { name: /^\/research-prospect,/u }), "press", press)
 				yield* play.fire(Locator.testId("composer-send"), "press", press)
