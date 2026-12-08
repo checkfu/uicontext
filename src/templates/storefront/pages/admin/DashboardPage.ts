@@ -17,6 +17,7 @@ import { linkButton } from "../../components/Bits.ts"
 import { ProductArt } from "../../components/ProductArt.ts"
 import { count, moneyExact } from "../../domain/Shop.ts"
 import type { Dashboard } from "../../domain/Store.ts"
+import { changeOf, type Figure, isPeriod, periods, salesPeriod } from "../../domain/Sales.ts"
 import { GetDashboard } from "../../queries/GetDashboard.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { href, ordersHref, productEditorHref, SIDEBAR, StoreRoute } from "../../routes.ts"
@@ -48,8 +49,6 @@ const styles = stylex.create({
 const usd: ChartFormat = { style: "currency", currency: "USD", digits: 0 }
 const noChart = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 
-/** The change from `before` to `now`, as a fraction; undefined when there's nothing to compare. */
-const change = (now: number, before: number) => (before === 0 ? undefined : (now - before) / before)
 
 export const DashboardPageNoDeps = Html.component({
 	name: "DashboardPage",
@@ -61,7 +60,7 @@ export const DashboardPageNoDeps = Html.component({
 }).make({
 	init: () => ({ days: "14" as const }),
 	update: {
-		PickedRange: ($, { days }) => (days === "7" || days === "14" || days === "30" ? $.evolve({ days }) : $.model),
+		PickedRange: ($, { days }) => (isPeriod(days) ? $.evolve({ days }) : $.model),
 		ClickedRetry: ($) => $.run(ReloadStore.make()),
 	},
 	view: (h, model) => {
@@ -69,27 +68,17 @@ export const DashboardPageNoDeps = Html.component({
 		const data: Dashboard | undefined = AsyncResult.isSuccess(result) ? result.value : undefined
 		const loading = data === undefined
 		const n = Number(model.days)
-		const shown = data?.days.slice(-n) ?? []
-		const before = data === undefined || n * 2 > data.days.length ? [] : data.days.slice(-n * 2, -n)
-		const sum = (rows: Dashboard["days"], key: "sales" | "orders" | "sessions") => rows.reduce((t, d) => t + d[key], 0)
+		const { shown, sales, orders, conversion, average } = salesPeriod(data, n)
 		const period = `vs the ${n} days before`
-		const stat = (label: string, now: number | null, prior: number | null, format?: ChartFormat, trend?: ReadonlyArray<number | null>, kind: "percent" | "absolute" = "percent") => {
-			const c = now === null || prior === null || before.length === 0 ? undefined : kind === "absolute" ? now - prior : change(now, prior)
-			return Stat(h, { label, value: now, loading, locale: localeOf(h, undefined) ?? "en-US", ...(format === undefined ? {} : { format }), ...(c === undefined ? {} : { change: { value: c, period, as: kind } }), ...(trend === undefined ? {} : { trend }) })
+		const stat = (label: string, f: Figure, format?: ChartFormat, kind: "percent" | "absolute" = "percent") => {
+			const c = changeOf(f, kind)
+			return Stat(h, { label, value: f.now, loading, locale: localeOf(h, undefined) ?? "en-US", ...(format === undefined ? {} : { format }), ...(c === undefined ? {} : { change: { value: c, period, as: kind } }), trend: f.trend })
 		}
-		const sales = sum(shown, "sales") / 100
-		const orders = sum(shown, "orders")
-		const sessions = sum(shown, "sessions")
-		const priorSales = sum(before, "sales") / 100
-		const priorOrders = sum(before, "orders")
-		const priorSessions = sum(before, "sessions")
-		const conversion = sessions === 0 ? null : orders / sessions
-		const priorConversion = priorSessions === 0 ? null : priorOrders / priorSessions
 		const status = loading ? "loading" as const : "ready" as const
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Home" }],
-				actions: SegmentedControl(h, { label: "Period", size: "sm", value: model.days, options: [{ value: "7", label: "7 days" }, { value: "14", label: "14 days" }, { value: "30", label: "30 days" }], onChange: (days) => DashboardPageMessage.PickedRange({ days }) }),
+				actions: SegmentedControl(h, { label: "Period", size: "sm", value: model.days, options: periods, onChange: (days) => DashboardPageMessage.PickedRange({ days }) }),
 			}),
 			h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(result) ? h.div.attrs(sx(admin.body)).children(QueryView(h, result, {
 				label: "Loading the dashboard",
@@ -103,10 +92,10 @@ export const DashboardPageNoDeps = Html.component({
 					h.a.attrs({ href: ordersHref("unfulfilled"), ...linkButton({ size: "sm" }) }).children("Fulfill orders"),
 				),
 				h.div.attrs({ role: "group", "aria-label": "Key numbers", "aria-busy": loading ? "true" : undefined, ...sx(styles.stats) }).children(
-					stat("Total sales", data === undefined ? null : sales, before.length === 0 ? null : priorSales, usd, shown.map((d) => d.sales / 100)),
-					stat("Orders", data === undefined ? null : orders, before.length === 0 ? null : priorOrders, undefined, shown.map((d) => d.orders)),
-					stat("Conversion rate", conversion, priorConversion, { style: "percent", digits: 2 }, shown.map((d) => (d.sessions === 0 ? null : d.orders / d.sessions)), "absolute"),
-					stat("Average order", orders === 0 ? null : sales / orders, priorOrders === 0 ? null : priorSales / priorOrders, { style: "currency", currency: "USD" }, shown.map((d) => (d.orders === 0 ? null : d.sales / 100 / d.orders))),
+					stat("Total sales", sales, usd),
+					stat("Orders", orders),
+					stat("Conversion rate", conversion, { style: "percent", digits: 2 }, "absolute"),
+					stat("Average order", average, { style: "currency", currency: "USD" }),
 				),
 				h.div.attrs(sx(styles.charts)).children(
 					h.section.attrs({ "aria-labelledby": "sales-chart", ...sx(admin.card) }).children(

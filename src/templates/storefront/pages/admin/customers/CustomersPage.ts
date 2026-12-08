@@ -16,6 +16,7 @@ import { day, fulfillmentStatus, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
 import { count, countryName, moneyExact } from "../../../domain/Shop.ts"
 import type { Customer, Order } from "../../../domain/Store.ts"
+import { customerSorts, matchesCustomer, sortCustomers } from "../../../domain/Customers.ts"
 import { ListCustomers } from "../../../queries/ListCustomers.ts"
 import { ListOrders } from "../../../queries/ListOrders.ts"
 import { ReloadStore } from "../../../queries/ReloadStore.ts"
@@ -36,7 +37,6 @@ export const CustomersPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-const sorts = [["spent", "Most spent"], ["orders", "Most orders"], ["recent", "Ordered recently"], ["name", "Name"]] as const
 
 const styles = stylex.create({
 	tools: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center", justifyContent: "space-between" },
@@ -59,11 +59,6 @@ const styles = stylex.create({
 	subtitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 })
 
-const sorted = (customers: ReadonlyArray<Customer>, sort: string) => [...customers].sort((a, b) =>
-	sort === "orders" ? b.orders - a.orders || b.spent - a.spent
-	: sort === "recent" ? (b.lastOrder ?? "").localeCompare(a.lastOrder ?? "")
-	: sort === "name" ? a.name.localeCompare(b.name)
-	: b.spent - a.spent)
 
 export const CustomersPageNoDeps = Html.component({
 	name: "CustomersPage",
@@ -84,8 +79,7 @@ export const CustomersPageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const all = AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>)
-		const words = model.q.toLowerCase().split(/\s+/u).filter(Boolean)
-		const rows = sorted(all.filter((c) => words.every((w) => `${c.name} ${c.email} ${c.city}`.toLowerCase().includes(w))), model.sort)
+		const rows = sortCustomers(all.filter((c) => matchesCustomer(c, model.q)), model.sort)
 		const open = all.find((c) => c.id === model.open)
 		const theirs = open === undefined ? [] : AsyncResult.getOrElse(h.queries.orders, () => [] as ReadonlyArray<Order>).filter((o) => o.customer === open.id)
 		const loading = !AsyncResult.isSuccess(h.queries.customers)
@@ -95,7 +89,7 @@ export const CustomersPageNoDeps = Html.component({
 				h.div.attrs(sx(styles.tools)).children(
 					Input(h, { style: admin.search }).attrs({ type: "search", "aria-label": "Search customers", placeholder: "Name, email or city", autocomplete: "off" }).value(model.q).on("input", ({ value }) => CustomersPageMessage.UpdatedSearch({ q: value })),
 					Select(h, { style: styles.sort }).attrs({ "aria-label": "Sort customers" }).value(model.sort).on("change", ({ value }) => CustomersPageMessage.PickedSort({ sort: value }))
-						.children(sorts.map(([value, label]) => h.option.key(value).attrs({ value }).children(label))),
+						.children(customerSorts.map(([value, label]) => h.option.key(value).attrs({ value }).children(label))),
 				),
 				QueryView(h, h.queries.customers, {
 					label: "Loading customers",

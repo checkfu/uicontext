@@ -324,3 +324,6 @@ export const variantLabel = (v: { readonly size: string | null; readonly color: 
 
 /** "1 item", "3 items". */
 export const count = (n: number, one: string, other = `${one}s`, locale = "en-US") => `${formatNumber(n, locale)} ${pluralOf(n, locale) === "one" ? one : other}`
+
+/** "Nov 30, 2026". */
+export const day = (iso: string, locale = "en-US") => formatTime(new Date(iso), { locale }, { month: "short", day: "numeric", year: "numeric" })

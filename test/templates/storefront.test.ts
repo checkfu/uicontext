@@ -4,7 +4,7 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { applyFilters, filtersOf } from "../../src/templates/storefront/domain/Filters.ts"
 import { inCollection } from "../../src/templates/storefront/pages/collections/CollectionPage.ts"
 import { rebuildVariants } from "../../src/templates/storefront/pages/admin/products/ProductEditorPage.ts"
-import { draftProblems } from "../../src/templates/storefront/pages/admin/discounts/DiscountsPage.ts"
+import { draftProblems } from "../../src/templates/storefront/domain/Discounts.ts"
 import { sampleClock } from "../../src/templates/shared/clock.ts"
 import {
 	addressProblems, bySize, deliveryOptions, emptyAddress, localDay, normalizePostal, offered, parseMoney, refundAmount, salesByDay, totalsOf, variantFor, withEdits,

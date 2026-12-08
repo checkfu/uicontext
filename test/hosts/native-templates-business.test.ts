@@ -678,6 +678,53 @@ describe("storefront on native", () => {
 		)
 	})
 
+	/** a customer with an order, as the sample service starts */
+	const buyer = Effect.gen(function* () {
+		const store = yield* Store
+		const all = yield* store.orders
+		const customer = [...(yield* store.customers)].sort((a, b) => b.spent - a.spent).find((c) => all.some((o) => o.customer === c.id))!
+		return { customer, order: all.find((o) => o.customer === customer.id)! }
+	}).pipe(Effect.provide(Store.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+	it("runs the store from a phone: the dashboard, a customer's order, and a new discount code", async () => {
+		const { customer, order } = await buyer
+		await run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
+				const router = yield* Router.Router
+				yield* router.navigate("/admin")
+				yield* play.expect(Locator.text("Total sales")).toExist()
+				yield* play.expect(Locator.text("Best sellers, 30 days")).toExist()
+				yield* play.fire(Locator.testId("dashboard-fulfill"), "press", press)
+				yield* play.expect(Locator.testId("orders-search")).toExist()
+
+				yield* router.navigate("/admin/customers")
+				yield* play.fire(Locator.testId("customers-search"), "input", { value: "zzzz" })
+				yield* play.expect(Locator.text("No customers match “zzzz”")).toExist()
+				yield* play.fire(Locator.testId("customers-search"), "input", { value: customer.email })
+				yield* play.fire(Locator.testId(`customer-${customer.id}`), "press", press)
+				yield* play.expect(Locator.text("Customer since")).toExist()
+				yield* play.fire(Locator.testId(`customer-order-${order.id}`), "press", press)
+				yield* play.expect(role("heading", { name: order.number })).toExist()
+
+				yield* router.navigate("/admin/discounts")
+				yield* play.fire(Locator.testId("discount-create"), "press", press)
+				yield* play.fire(Locator.testId("sheet-confirm"), "press", press)
+				yield* play.expect(Locator.text("Use 3 to 24 letters, numbers, dashes or underscores.")).toExist()
+				yield* play.fire(Locator.testId("discount-suggest"), "press", press)
+				yield* play.fire(Locator.testId("discount-value"), "input", { value: "15" })
+				yield* play.fire(Locator.testId("sheet-confirm"), "press", press)
+				yield* play.expect(Locator.text("COZY10 created")).toExist()
+				yield* play.fire(role("switch", { name: "COZY10 on" }), "change", { checked: false })
+				yield* play.expect(Locator.text("Code switched off")).toExist()
+				yield* play.fire(Locator.testId("discount-delete-COZY10"), "press", press)
+				yield* play.fire(Locator.testId("sheet-confirm"), "press", press)
+				yield* play.expect(Locator.text("COZY10 deleted")).toExist()
+			}),
+			{ routes: StoreRoute },
+		)
+	})
+
 	/** the shop's first product, as the sample service starts: in stock first, then the most reviewed */
 	const first = Effect.gen(function* () {
 		const store = yield* Store
@@ -807,10 +854,10 @@ describe("storefront on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
-				yield* play.expect(role("heading", { name: "Dashboard" })).toExist()
+				yield* play.expect(role("heading", { name: "Products" })).toExist()
 				yield* play.expect(Locator.text("This page is on the web only.")).toExist()
-				yield* play.expect(role("link", { name: "Open Dashboard on the web" })).toExist()
+				yield* play.expect(role("link", { name: "Open Products on the web" })).toExist()
 			}),
-			{ routes: StoreRoute, url: "/admin" },
+			{ routes: StoreRoute, url: "/admin/products" },
 		))
 })

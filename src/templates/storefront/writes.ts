@@ -1,6 +1,7 @@
 import { Command } from "effect/ui"
-import { Schema } from "effect"
-import { AccountTag, Address, CartEdit, CartTag, CatalogTag, Cart, Order, OrdersTag, PlaceOrder, ReturnReason, ReturnRequest, SavedAddress, StoreRefused } from "./domain/Store.ts"
+import { Effect, Schema } from "effect"
+import { AccountTag, Address, Cart, CartEdit, CartTag, CatalogTag, DiscountsTag, Order, OrdersTag, PlaceOrder, ReturnReason, ReturnRequest, SavedAddress, StoreNotFound, StoreRefused } from "./domain/Store.ts"
+import { DiscountChange } from "./domain/Discounts.ts"
 import { OrderChange } from "./domain/Orders.ts"
 import { Store } from "./services/Store.ts"
 
@@ -82,4 +83,19 @@ export class ChangeOrder extends Command.Service<ChangeOrder>()("store/ChangeOrd
 		: change._tag === "Refund" ? store.refund(id, change.request)
 		: change._tag === "Cancel" ? store.cancel(id, change.restock)
 		: store.addNote(id, change.text)))
+}
+
+/** A discount code made, switched on or off, or deleted; answers with what happened. */
+export class ChangeDiscount extends Command.Service<ChangeDiscount>()("store/ChangeDiscount", {
+	args: { change: DiscountChange },
+	success: Schema.String,
+	error: Schema.Union([StoreRefused, StoreNotFound]),
+	mode: "queue",
+	invalidates: () => [DiscountsTag, CartTag],
+}) {
+	static readonly layer = this.toLayer(Store.useSync((store) => ({ change }) =>
+		change._tag === "Create"
+			? Effect.map(store.createDiscount({ code: change.code, kind: change.kind, value: change.value, minSubtotal: change.minSubtotal, endsAt: change.endsAt, usageLimit: change.usageLimit }), (d) => `${d.code} created`)
+			: change._tag === "Active" ? Effect.as(store.setDiscountActive(change.id, change.active), change.active ? "Code switched on" : "Code switched off")
+			: Effect.as(store.deleteDiscount(change.id), `${change.code} deleted`)))
 }

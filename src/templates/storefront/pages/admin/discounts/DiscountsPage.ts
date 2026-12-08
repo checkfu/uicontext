@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
@@ -17,13 +17,15 @@ import { Switch } from "../../../../../Switch.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
 import { color, font, space, weight, family } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
-import { day, Pill, type Tone } from "../../../components/Account.ts"
+import { day, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
-import { discountLabel, money, parseMoney, localDay } from "../../../domain/Shop.ts"
-import { CartTag, type Discount, DiscountsTag, type StoreNotFound, type StoreRefused } from "../../../domain/Store.ts"
+import { discountLabel, money, localDay } from "../../../domain/Shop.ts"
+import type { Discount } from "../../../domain/Store.ts"
 import { ListDiscounts } from "../../../queries/ListDiscounts.ts"
+import { createOf, type DiscountChange, DiscountDraft, draftProblems, emptyDraft, generatedCode, standing } from "../../../domain/Discounts.ts"
+import { ChangeDiscount } from "../../../writes.ts"
 import { ReloadStore } from "../../../queries/ReloadStore.ts"
-import { Store, StoreLive } from "../../../services/Store.ts"
+import { StoreLive } from "../../../services/Store.ts"
 import { timeZone } from "../../../../shared/clock.ts"
 import { formatNumber } from "../../../../../domain/Format.ts"
 import { RowMenu } from "../../../../shared/RowMenu.ts"
@@ -50,56 +52,14 @@ export const DiscountsPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-const Change = Schema.Union([
-	Schema.TaggedStruct("Create", { code: Schema.String, kind: Schema.Literals(["percent", "fixed", "shipping"]), value: Schema.Number, minSubtotal: Schema.Number, endsAt: Schema.NullOr(Schema.String), usageLimit: Schema.NullOr(Schema.Number) }),
-	Schema.TaggedStruct("Active", { id: Schema.String, active: Schema.Boolean }),
-	Schema.TaggedStruct("Delete", { id: Schema.String, code: Schema.String }),
-])
-
-export class ChangeDiscount extends Command.Service<ChangeDiscount>()("store/ChangeDiscount", {
-	args: { change: Change },
-	success: DiscountsPageMessage,
-	mode: "queue",
-	invalidates: () => [DiscountsTag, CartTag],
-}) {
-	static readonly layer = this.toLayer(Store.useSync((store) => ({ change }) => {
-		const run: Effect.Effect<string, StoreRefused | StoreNotFound> = change._tag === "Create"
-			? Effect.map(store.createDiscount({ code: change.code, kind: change.kind, value: change.value, minSubtotal: change.minSubtotal, endsAt: change.endsAt, usageLimit: change.usageLimit }), (d) => `${d.code} created`)
-			: change._tag === "Active" ? Effect.as(store.setDiscountActive(change.id, change.active), change.active ? "Code switched on" : "Code switched off")
-			: Effect.as(store.deleteDiscount(change.id), `${change.code} deleted`)
-		return run.pipe(Effect.match({ onSuccess: (message) => DiscountsPageMessage.SucceededDiscount({ message }), onFailure: (e) => DiscountsPageMessage.FailedDiscount({ reason: e._tag === "StoreRefused" ? e.reason : "That code no longer exists." }) }))
-	}))
-}
-
-const Draft = Schema.Struct({ code: Schema.String, kind: Schema.String, value: Schema.String, min: Schema.String, limit: Schema.String, ends: Schema.String, tried: Schema.Boolean })
-type Draft = typeof Draft.Type
-
-const DiscountsModel = Schema.Struct({ draft: Schema.NullOr(Draft), busy: Schema.Boolean, error: Schema.NullOr(Schema.String), deleting: Schema.NullOr(Schema.String), generated: Schema.Number })
+const DiscountsModel = Schema.Struct({ draft: Schema.NullOr(DiscountDraft), busy: Schema.Boolean, error: Schema.NullOr(Schema.String), deleting: Schema.NullOr(Schema.String), generated: Schema.Number })
 type DiscountsModel = typeof DiscountsModel.Type
 
-/** What's wrong with the draft, by field. */
-export const draftProblems = (d: Draft) => {
-	const p: Partial<Record<"code" | "value" | "min" | "limit", string>> = {}
-	if (!/^[A-Za-z0-9_-]{3,24}$/u.test(d.code.trim())) p.code = "Use 3 to 24 letters, numbers, dashes or underscores."
-	if (d.kind === "percent") {
-		const n = Number(d.value)
-		if (d.value.trim() === "" || !Number.isFinite(n) || n <= 0 || n > 100) p.value = "Enter a percentage from 1 to 100."
-	}
-	if (d.kind === "fixed" && (parseMoney(d.value) ?? 0) <= 0) p.value = "Enter an amount like 20 or 12.50."
-	if (d.min.trim() !== "" && parseMoney(d.min) === null) p.min = "Enter an amount, or leave it empty."
-	if (d.limit.trim() !== "" && !/^\d+$/u.test(d.limit.trim())) p.limit = "Enter a whole number, or leave it empty."
-	return p
-}
-
-/** Where a code stands today, in words a merchant uses. */
-export const standing = (d: Discount, today: string): { readonly label: string; readonly tone: Tone } =>
-	!d.active ? { label: "Off", tone: "neutral" }
-	: d.startsAt.slice(0, 10) > today ? { label: "Scheduled", tone: "info" }
-	: d.endsAt !== null && d.endsAt.slice(0, 10) < today ? { label: "Expired", tone: "neutral" }
-	: d.usageLimit !== null && d.used >= d.usageLimit ? { label: "Used up", tone: "warning" }
-	: { label: "Active", tone: "success" }
-
-const words = ["COZY", "FERN", "THANKS", "HELLO", "WINTER", "CRAFT", "SLOW"]
+/** Runs a change, and answers with the message that says how it went. */
+const change = (c: DiscountChange) => ChangeDiscount.make({ change: c }).pipe(Command.match({
+	onSuccess: (message) => DiscountsPageMessage.SucceededDiscount({ message }),
+	onFailure: (e) => DiscountsPageMessage.FailedDiscount({ reason: e._tag === "StoreRefused" ? e.reason : "That code no longer exists." }),
+}), Command.afterRefetch("3 seconds"))
 
 const DiscountsAgent = Agent.contract({
 	component: "DiscountsPage",
@@ -140,29 +100,24 @@ export const DiscountsPageNoDeps = Html.component({
 	init: () => ({ draft: null, busy: false, error: null, deleting: null, generated: 0 }),
 	subscriptions: ($) => [DiscountsAgent($)],
 	update: {
-		ClickedCreate: ($) => $.evolve({ draft: { code: "", kind: "percent", value: "", min: "", limit: "", ends: "", tried: false }, error: null }),
+		ClickedCreate: ($) => $.evolve({ draft: emptyDraft, error: null }),
 		RequestedCloseCreate: ($) => ($.model.busy ? $.model : $.evolve({ draft: null, error: null })),
 		UpdatedField: ($, { field, value }) => $.evolve({ draft: (d) => (d === null ? d : { ...d, [field]: field === "code" ? value.toUpperCase() : value }), error: null }),
 		PickedKind: ($, { kind }) => $.evolve({ draft: (d) => (d === null ? d : { ...d, kind, value: kind === "shipping" ? "" : d.value }) }),
 		// a code from a word and a number, not random: the same press gives the same code in a test
-		ClickedGenerate: ($) => $.evolve({ draft: (d) => (d === null ? d : { ...d, code: `${words[$.model.generated % words.length]}${10 + (($.model.generated * 7) % 40)}` }), generated: (n) => n + 1 }),
+		ClickedGenerate: ($) => $.evolve({ draft: (d) => (d === null ? d : { ...d, code: generatedCode($.model.generated) }), generated: (n) => n + 1 }),
 		SubmittedDiscount: ($) => {
 			const d = $.model.draft
 			if (d === null || $.model.busy) return $.model
 			if (Object.keys(draftProblems(d)).length > 0) return $.evolve({ draft: { ...d, tried: true } })
-			const kind = d.kind === "fixed" ? "fixed" : d.kind === "shipping" ? "shipping" : "percent"
-			const value = kind === "percent" ? Number(d.value) : kind === "fixed" ? parseMoney(d.value) ?? 0 : 0
-			return $.evolve({ busy: true, error: null }).run(ChangeDiscount.make({ change: {
-				_tag: "Create", code: d.code.trim(), kind, value, minSubtotal: parseMoney(d.min) ?? 0,
-				endsAt: /^\d{4}-\d{2}-\d{2}$/u.test(d.ends) ? d.ends : null, usageLimit: d.limit.trim() === "" ? null : Number(d.limit),
-			} }).pipe(Command.afterRefetch("3 seconds")))
+			return $.evolve({ busy: true, error: null }).run(change(createOf(d)))
 		},
-		ToggledActive: ($, { id, active }) => $.run(ChangeDiscount.make({ change: { _tag: "Active", id, active } }).pipe(Command.afterRefetch("3 seconds"))),
+		ToggledActive: ($, { id, active }) => $.run(change({ _tag: "Active", id, active })),
 		ClickedDelete: ($, { id }) => $.evolve({ deleting: id }),
 		RequestedCloseDelete: ($) => $.evolve({ deleting: null }),
 		ClickedConfirmDelete: ($) => {
 			const d = AsyncResult.getOrElse($.queries.discounts, () => []).find((x) => x.id === $.model.deleting)
-			return d === undefined ? $.evolve({ deleting: null }) : $.evolve({ deleting: null }).run(ChangeDiscount.make({ change: { _tag: "Delete", id: d.id, code: d.code } }).pipe(Command.afterRefetch("3 seconds")))
+			return d === undefined ? $.evolve({ deleting: null }) : $.evolve({ deleting: null }).run(change({ _tag: "Delete", id: d.id, code: d.code }))
 		},
 		SucceededDiscount: ($, { message }) => $.evolve({ busy: false, draft: null }).send(ToastProvider, showToast({ id: `discount:${message}`, title: message, variant: "success" })),
 		FailedDiscount: ($, { reason }) => ($.model.draft !== null ? $.evolve({ busy: false, error: reason }) : $.send(ToastProvider, showToast({ id: "discount-failed", title: "Couldn’t change the code", description: reason, variant: "danger" }))),

@@ -58,7 +58,6 @@ export const AccountFrame = <M, const C extends ReadonlyArray<View.Input<M, unkn
 	)
 }
 
-/** "Nov 30, 2026". */
-export const day = (iso: string, locale = "en-US") => formatTime(new Date(iso), { locale }, { month: "short", day: "numeric", year: "numeric" })
+export { day } from "../domain/Shop.ts"
 /** "Nov 30, 3:45 PM". */
 export const moment = (iso: string, locale = "en-US") => formatTime(new Date(iso), { locale }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
