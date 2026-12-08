@@ -168,7 +168,11 @@ export const Gesture = /* @__PURE__ */ Schema.Union([
 		slot: Schema.NullOr(FlowSlot),
 	}),
 	Schema.TaggedStruct("Resizing", { ids: Schema.Array(Schema.String), handle: HandleName, start: P, from: B, to: B, guides: Schema.Array(GuideS), gaps: Schema.Array(GapS), hints: Schema.Array(HintS) }),
-	Schema.TaggedStruct("Rotating", { id: Schema.String, origin: P, startAngle: Schema.Number, from: Schema.Number, angle: Schema.Number }),
+	/**
+	 * turning the selection about `origin`: one layer from its own `from` angle to `angle`; several
+	 * together by `angle - from` (from 0), about the middle of `bounds`, their box when it began
+	 */
+	Schema.TaggedStruct("Rotating", { ids: Schema.Array(Schema.String), origin: P, startAngle: Schema.Number, from: Schema.Number, angle: Schema.Number, bounds: B }),
 	Schema.TaggedStruct("Marquee", { start: P, current: P, base: Schema.Array(Schema.String), scope: Schema.NullOr(Schema.String) }),
 	Schema.TaggedStruct("Creating", { kind: Schema.String, start: P, current: P, from: Schema.NullOr(Schema.String), to: Schema.NullOr(Schema.String) }),
 	Schema.TaggedStruct("Drawing", { points: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])) }),
@@ -639,11 +643,15 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				if (!edit) return out(pre)
 				const ids = topmost(index, props.selection).filter((id) => !isLocked(index, index.byId.get(id)!))
 				if (ids.length === 0) return out(pre)
-				if (message.handle === "rotate" && ids.length === 1) {
-					const s = index.byId.get(ids[0]!)!
-					const origin = center(box(s.x, s.y, s.w, s.h))
+				if (message.handle === "rotate") {
+					const turnable = ids.filter((id) => !isConnector(index.byId.get(id)!))
+					if (turnable.length === 0) return out(pre)
+					const single = turnable.length === 1 ? index.byId.get(turnable[0]!)! : null
+					const bounds = single !== null ? box(single.x, single.y, single.w, single.h) : selectionBounds(index, turnable)!
+					const origin = center(bounds)
 					const startAngle = (Math.atan2(p.y - origin.y, p.x - origin.x) * 180) / Math.PI
-					return out({ ...pre, gesture: { _tag: "Rotating", id: s.id, origin, startAngle, from: s.rotation ?? 0, angle: s.rotation ?? 0 } })
+					const from = single?.rotation ?? 0
+					return out({ ...pre, gesture: { _tag: "Rotating", ids: turnable, origin, startAngle, from, angle: from, bounds } })
 				}
 				const decoded = Schema.decodeUnknownOption(HandleName)(message.handle)
 				if (decoded._tag === "None") return out(pre)
@@ -892,7 +900,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					return { model: { ...done, dropped: hold(props, index, g) }, events: [change([resizeChanges(props.shapes, g.ids, g.from, { ...g.to, w: Math.max(1, g.to.w), h: Math.max(1, g.to.h) })])] }
 				}
 				case "Rotating":
-					return { model: done, events: g.angle === g.from ? [] : [change([patch([{ id: g.id, patch: { rotation: g.angle } }])])] }
+					return g.angle === g.from ? { model: done, events: [] } : { model: { ...done, dropped: hold(props, index, g) }, events: [change(rotateChanges(props.shapes, g))] }
 				case "Marquee": {
 					const area = boxFromPoints(g.start, g.current)
 					if (area.w * m.camera.zoom < DRAG_PX && area.h * m.camera.zoom < DRAG_PX) return { model: { ...done, scope: g.scope === m.scope ? m.scope : m.scope }, events: [] }
@@ -1179,6 +1187,26 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 
 // --- preview and agent ----------------------------------------------------------------------------
 
+/** An angle in degrees, between -180 and 180. */
+const wrapAngle = (a: number) => round(((a % 360) + 540) % 360 - 180, 1)
+
+/**
+ * What a turn does: one layer takes the new angle in place; several turn together about the middle
+ * of their box, each moving round it (by whole pixels) and turning as much.
+ */
+export const rotateChanges = (shapes: ReadonlyArray<Shape>, g: Extract<Gesture, { _tag: "Rotating" }>): ReadonlyArray<CanvasChange> => {
+	if (g.ids.length === 1) return [patch([{ id: g.ids[0]!, patch: { rotation: g.angle } }])]
+	const index = indexScene(shapes)
+	const by = g.angle - g.from
+	return g.ids.flatMap((id) => {
+		const s = index.byId.get(id)
+		if (s === undefined) return []
+		const c = center(box(s.x, s.y, s.w, s.h))
+		const to = rotatePoint(c, g.origin, by)
+		return [moveChanges(shapes, [id], Math.round(to.x - c.x), Math.round(to.y - c.y)), patch([{ id, patch: { rotation: wrapAngle((s.rotation ?? 0) + by) } }])]
+	})
+}
+
 /** What a drop leaves on screen until the app answers: the preview of the gesture, and the shapes it started from. */
 const hold = (props: CanvasViewportProps, index: SceneIndex, g: Gesture): CanvasViewportModel["dropped"] => {
 	const shapes = [...previewOf(props, index, g).values()]
@@ -1204,7 +1232,7 @@ export const previewOf = (props: CanvasViewportProps, index: SceneIndex, g: Gest
 	}
 	if (g._tag === "Moving" && g.started && !g.duplicate) apply([moveChanges(props.shapes, g.ids, g.dx, g.dy)])
 	if (g._tag === "Resizing") apply([resizeChanges(props.shapes, g.ids, g.from, { ...g.to, w: Math.max(1, g.to.w), h: Math.max(1, g.to.h) })])
-	if (g._tag === "Rotating") apply([patch([{ id: g.id, patch: { rotation: g.angle } }])])
+	if (g._tag === "Rotating") apply(rotateChanges(props.shapes, g))
 	if (g._tag === "Spacing") {
 		// the frame lays its children out again as the value changes
 		const frame = index.byId.get(g.id)

@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import { commit, type Edit, emptyHistory, redo, SceneHistory, undo } from "./History.ts"
-import { type CanvasChange, CanvasCommand, create, descendantsOf, indexScene, runCommand, Shape, topmost } from "./Scene.ts"
+import { box, union } from "./Geometry.ts"
+import { ancestorsOf, type CanvasChange, CanvasCommand, create, descendantsOf, indexScene, isContainer, runCommand, Shape, topmost } from "./Scene.ts"
 
 // The state an app keeps for one canvas, and how it answers the viewport's requests. It's the
 // smallest correct owner: apps with a server send the changes there first and commit when they're
@@ -47,31 +48,44 @@ export const copyShapes = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<stri
 }
 
 /**
- * Pastes the clipboard as new shapes and selects them: into the parent they came from when it's
- * still there, offset 16 units per paste while the originals are in place (a cut pastes where it was).
+ * Pastes the clipboard as new shapes and selects them. They land where they were copied from, on top
+ * of the originals, in the parent they came from when it's still there. With one frame or group
+ * selected (not one being pasted) they go into it instead: where they sat in their old frame, or in
+ * its middle when that's outside it.
  */
 export const pasteCanvas = (state: CanvasState, clipboard: CanvasClipboard, prefix: string): { readonly canvas: CanvasState; readonly clipboard: CanvasClipboard } => {
 	if (clipboard.shapes.length === 0) return { canvas: state, clipboard }
 	const index = indexScene(state.shapes)
 	const copied = new Set(clipboard.shapes.map((s) => s.id))
-	const originals = clipboard.shapes.some((s) => index.byId.has(s.id))
-	const offset = 16 * (clipboard.pastes + (originals ? 1 : 0))
+	const rootShapes = clipboard.shapes.filter((s) => !copied.has(s.parent ?? ""))
+	const picked = state.selection.length === 1 ? index.byId.get(state.selection[0]!) : undefined
+	const into = picked !== undefined && isContainer(picked) && picked.kind !== "instance" && !copied.has(picked.id) && !ancestorsOf(index, picked.id).some((a) => copied.has(a.id)) ? picked : undefined
+	let dx = 0, dy = 0
+	if (into !== undefined && rootShapes.some((s) => (s.parent ?? null) !== into.id)) {
+		const b = union(rootShapes.map((s) => box(s.x, s.y, s.w, s.h)))!
+		const old = index.byId.get(rootShapes[0]!.parent ?? "")
+		const kept = old === undefined ? null : { x: b.x + into.x - old.x, y: b.y + into.y - old.y }
+		const inside = kept !== null && kept.x >= into.x && kept.y >= into.y && kept.x + b.w <= into.x + into.w && kept.y + b.h <= into.y + into.h
+		const at = inside ? kept : { x: Math.round(into.x + (into.w - b.w) / 2), y: Math.round(into.y + (into.h - b.h) / 2) }
+		dx = at.x - b.x
+		dy = at.y - b.y
+	}
 	const ids = new Map(clipboard.shapes.map((s, n) => [s.id, `${prefix}-${state.made + n}`]))
-	const end = (e: Shape["from"]) => e === undefined ? undefined : { ...e, x: e.x + offset, y: e.y + offset, ...(e.shape !== undefined && { shape: ids.get(e.shape) ?? e.shape }) }
+	const end = (e: Shape["from"]) => e === undefined ? undefined : { ...e, x: e.x + dx, y: e.y + dy, ...(e.shape !== undefined && { shape: ids.get(e.shape) ?? e.shape }) }
 	const shapes = clipboard.shapes.map((s): Shape => {
 		const parent = s.parent ?? null
 		const from = end(s.from), to = end(s.to)
 		return {
 			...s,
 			id: ids.get(s.id)!,
-			parent: parent !== null && copied.has(parent) ? ids.get(parent)! : parent !== null && index.byId.has(parent) ? parent : null,
-			x: s.x + offset,
-			y: s.y + offset,
+			parent: parent !== null && copied.has(parent) ? ids.get(parent)! : into !== undefined ? into.id : parent !== null && index.byId.has(parent) ? parent : null,
+			x: s.x + dx,
+			y: s.y + dy,
 			...(from !== undefined && { from }),
 			...(to !== undefined && { to }),
 		}
 	})
-	const roots = clipboard.shapes.filter((s) => !copied.has(s.parent ?? "")).map((s) => ids.get(s.id)!)
+	const roots = rootShapes.map((s) => ids.get(s.id)!)
 	return {
 		canvas: { ...changeCanvas(state, [create(shapes)], { selection: roots }), made: state.made + shapes.length },
 		clipboard: { ...clipboard, pastes: clipboard.pastes + 1 },
@@ -80,7 +94,7 @@ export const pasteCanvas = (state: CanvasState, clipboard: CanvasClipboard, pref
 
 /**
  * What a paste of `shapes` from the system clipboard pastes: the canvas's own clipboard when it holds
- * the same layers, so repeated pastes keep stepping, else those layers.
+ * the same layers, else those layers.
  */
 export const clipboardWith = (clipboard: CanvasClipboard, shapes: ReadonlyArray<Shape> | undefined): CanvasClipboard =>
 	shapes === undefined || (shapes.length === clipboard.shapes.length && shapes.every((s, i) => s.id === clipboard.shapes[i]!.id)) ? clipboard : { shapes, pastes: 0 }
