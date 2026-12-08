@@ -5,8 +5,9 @@ import { argb, css, lines, pictureTint, type Props, sans, textBlock } from "./cs
 // renderer the native host talks to, so the real host, the kit's touch handling and every view run
 // as they do on a phone. Views become boxes with React Native's flexbox defaults (./css.ts), text
 // fields real inputs, scroll views scrolling boxes; touches, scrolls, typing and sizes go back to
-// the host as the platform's events. What it can't be is the platform: its own controls, fonts,
-// and the native animation driver (values jump where a phone would ease them).
+// the host as the platform's events. The platform's own controls (switch, spinner, scroll edges,
+// ripple, Back) are drawn as iOS or Android draws them, from the props the host sends each; the
+// native animation driver isn't here, so values it would ease jump.
 
 /** A committed view, as the host hands it over: persistent, so a change is a new one with the same tag. */
 interface Shadow {
@@ -17,7 +18,15 @@ interface Shadow {
 	readonly handle: NativeNode
 }
 
-type Kind = "view" | "scroll" | "text" | "span" | "raw" | "input" | "switch" | "modal" | "image" | "svg" | "path"
+type Kind = "view" | "scroll" | "text" | "span" | "raw" | "input" | "switch" | "spinner" | "modal" | "image" | "svg" | "path"
+
+/** The platform the surface draws, and the screen's edges a safe area keeps clear of, in points. */
+export interface Platform {
+	readonly os: "ios" | "android"
+	readonly insets: { readonly top: number; readonly bottom: number }
+	/** Android's Back, when no modal takes it */
+	readonly back: () => void
+}
 
 interface Entry {
 	readonly tag: number
@@ -32,6 +41,8 @@ interface Entry {
 	on?: boolean
 	/** a text field's count of edits, which the host needs back with its text */
 	edits?: number
+	/** a safe area's padding, from where it sits against the screen's insets */
+	pad?: string
 }
 
 const svgNs = "http://www.w3.org/2000/svg"
@@ -55,6 +66,9 @@ const kindOf = (viewName: string): Kind => {
 		case "RCTSwitch":
 		case "AndroidSwitch":
 			return "switch"
+		case "ActivityIndicatorView":
+		case "AndroidProgressBar":
+			return "spinner"
 		case "RCTModalHostView":
 			return "modal"
 		case "RCTImageView":
@@ -71,7 +85,7 @@ const kindOf = (viewName: string): Kind => {
 // the views this surface draws besides the core ones, for the kit's checks of what the app registered
 // a pull-to-refresh is a spinner at the top of its scroll view while it refreshes; a mouse pulls by
 // dragging the list down from its top
-const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGPath", "PullToRefreshView"])
+const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGPath", "PullToRefreshView", "AndroidSwipeRefreshLayout"])
 
 // ---- accessibility: the native props a screen reader reads, as ARIA ---------------------------------
 
@@ -107,12 +121,27 @@ const describe = (el: Element, p: Props, pressable: boolean) => {
 	setAttr(el, "tabindex", pressable && !hidden && state["disabled"] !== true ? "0" : undefined)
 }
 
-// a pull-to-refresh's spinner, in the list's own flow above its rows while it refreshes
+// The platforms' spinners: iOS's eight spokes stepping round, Android's arc that grows and shrinks
+// as it turns. Their motion is in the sheet below.
+const spokes = `<svg viewBox="0 0 20 20" width="100%" height="100%" data-spin="ios">${
+	Array.from({ length: 8 }, (_, i) => `<rect x="9" y="1.5" width="2" height="5" rx="1" fill="currentColor" opacity="${(1 - i / 9).toFixed(2)}" transform="rotate(${-i * 45} 10 10)"/>`).join("")
+}</svg>`
+const arc = `<svg viewBox="0 0 48 48" width="100%" height="100%" data-spin="android"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`
+/** The spinner's color when the app gives none: iOS's gray, Android's accent. */
+const spinnerTint = (os: Platform["os"]) => (os === "ios" ? "#999" : "var(--native-accent,#009688)")
+
+const spin = (el: HTMLElement, os: Platform["os"]) => {
+	if (el.firstElementChild?.getAttribute("data-spin") !== os) el.innerHTML = os === "ios" ? spokes : arc
+}
+
+// iOS's pull-to-refresh spinner, in the list's own flow above its rows while it refreshes
 const refreshing = (el: HTMLElement, on: boolean, tint: unknown) => {
 	setAttr(el, "data-refresh", on ? "" : undefined)
 	setAttr(el, "role", on ? "progressbar" : undefined)
 	setAttr(el, "aria-label", on ? "Refreshing" : undefined)
-	el.style.cssText = on ? `display:flex;align-items:center;justify-content:center;height:48px;flex-shrink:0;color:${tint === undefined ? "GrayText" : argb(tint)}` : "display:none"
+	el.style.cssText = on ? `display:flex;align-items:center;justify-content:center;height:48px;flex-shrink:0;color:${tint === undefined ? spinnerTint("ios") : argb(tint)}` : "display:none"
+	if (on) spin(el, "ios")
+	else el.replaceChildren()
 }
 
 const handles = (handle: NativeNode, ...events: ReadonlyArray<string>) => events.some((event) => handle.events?.handlers[event] !== undefined)
@@ -144,11 +173,39 @@ const sheet = `
 [data-native-surface] [data-scroll] { scrollbar-width: none; overscroll-behavior: contain; isolation: isolate; }
 [data-native-surface] [data-scroll]::-webkit-scrollbar { display: none; }
 [data-native-surface] [data-paging] > * > * { scroll-snap-align: start; }
-[data-native-surface] [data-refresh]::after { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: native-spin .8s linear infinite; }
+[data-native-surface] [data-refresh] > svg { width: 20px; height: 20px; }
+[data-native-surface] [data-spin=ios] { animation: native-spin .8s steps(8) infinite; }
+[data-native-surface] [data-spin=android] { animation: native-spin 1.4s linear infinite; }
+[data-native-surface] [data-spin=android] circle { stroke-dasharray: 1 150; animation: native-arc 1.4s ease-in-out infinite; }
+[data-native-surface] [data-stopped] > svg, [data-native-surface] [data-stopped] circle { animation-play-state: paused; }
 @keyframes native-spin { to { transform: rotate(1turn); } }
+@keyframes native-arc { 0% { stroke-dasharray: 1 150; stroke-dashoffset: 0; } 50% { stroke-dasharray: 90 150; stroke-dashoffset: -35; } 100% { stroke-dasharray: 90 150; stroke-dashoffset: -124; } }
 @keyframes native-slide { from { transform: translateY(100%); } }
+/* a mouse or trackpad gets the edge drawn below (bounce or stretch); a finger gets the browser's own */
+@media (pointer: fine) { [data-native-surface] [data-scroll] { overscroll-behavior: none; } }
+/* iOS's switch thumb widens under the finger; Android's grows a halo */
+[data-native-surface] [data-switch=ios]:active:not([aria-disabled]) > * { width: 33px !important; }
+[data-native-surface] [data-switch=ios][aria-checked=true]:active:not([aria-disabled]) > * { transform: translateX(14px) !important; }
+[data-native-surface] [data-switch=android]:active:not([aria-disabled]) > [data-thumb] { box-shadow: 0 0 0 10px rgba(127,127,127,.2), 0 1px 3px rgba(0,0,0,.4) !important; }
+/* Android's pull-to-refresh: a disc that follows the finger down over the list, its arc turning */
+[data-native-surface] [data-swipe-refresh]::before, [data-native-surface] [data-swipe-refresh]::after { content: ""; position: absolute; z-index: 5; inset-inline-start: 50%; border-radius: 50%; pointer-events: none; transform: translateY(var(--pull, -48px)) rotate(var(--turn, 0deg)); }
+[data-native-surface] [data-swipe-refresh]::before { top: 0; width: 40px; height: 40px; margin-inline-start: -20px; background: var(--disc, var(--native-disc, #fff)); box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 1px 1px rgba(0,0,0,.14); }
+[data-native-surface] [data-swipe-refresh]::after { top: 10px; width: 20px; height: 20px; margin-inline-start: -10px; box-sizing: border-box; border: 2.5px solid var(--ring, var(--native-accent, #009688)); border-inline-end-color: transparent; }
+[data-native-surface] [data-swipe-refresh]:not([data-refreshing], [data-pulling])::before, [data-native-surface] [data-swipe-refresh]:not([data-refreshing], [data-pulling])::after { opacity: 0; }
+[data-native-surface] [data-swipe-refresh][data-refreshing] { --pull: 16px; }
+[data-native-surface] [data-swipe-refresh][data-refreshing]::after { animation: native-ring 1s linear infinite; }
+@keyframes native-ring { from { transform: translateY(var(--pull)) rotate(0turn); } to { transform: translateY(var(--pull)) rotate(1turn); } }
+/* Android's ripple, from the touch outward, over the view that asked for one */
+[data-native-ripple] { position: absolute; pointer-events: none; overflow: hidden; }
+[data-native-ripple][data-borderless] { overflow: visible; }
+[data-native-ripple] > span { position: absolute; border-radius: 50%; transform: scale(0); animation: native-ripple .3s cubic-bezier(.2,0,0,1) forwards; }
+[data-native-ripple][data-up] { opacity: 0; transition: opacity .15s linear .1s; }
+@keyframes native-ripple { to { transform: scale(1); } }
 @keyframes native-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { [data-native-surface] [data-modal] { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+	[data-native-surface] [data-modal] { animation: none !important; }
+	[data-native-ripple] > span { animation: none; transform: none; }
+}
 `
 
 let styled = false
@@ -171,7 +228,8 @@ export interface Surface {
  * Makes `root` a surface for one native app. `root` should be positioned and clip its content: a
  * modal covers it, as one covers the screen.
  */
-export const makeSurface = (root: HTMLElement): Surface => {
+export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
+	const { os, insets } = platform
 	style()
 	root.setAttribute("data-native-surface", "")
 	// takes the keyboard when a press lands on a view that doesn't, so Escape reaches the surface
@@ -183,6 +241,7 @@ export const makeSurface = (root: HTMLElement): Surface => {
 	const entries = new Map<number, Entry>()
 	const byNode = new WeakMap<Node, Entry>()
 	const laidOut = new Set<Entry>()
+	const safeAreas = new Set<Entry>()
 	let send: (handle: NativeNode, type: string, payload: unknown) => void = () => {}
 	const emit = (e: Entry, type: string, payload: object) => send(e.handle, type, { target: e.tag, ...payload })
 
@@ -200,7 +259,10 @@ export const makeSurface = (root: HTMLElement): Surface => {
 				: document.createElement(kind === "span" ? "span" : "div")
 		const e: Entry = { tag: s.tag, kind, node, handle: s.handle, viewName: s.viewName, shadow: undefined }
 		if (kind === "input") listenInput(e, node as HTMLInputElement)
-		if (kind === "switch") listenSwitch(e, node as HTMLElement)
+		if (kind === "switch") {
+			listenSwitch(e, node as HTMLElement)
+			;(node as HTMLElement).setAttribute("data-switch", os)
+		}
 		if (kind === "scroll") (node as HTMLElement).setAttribute("data-scroll", "")
 		if (kind === "modal") (node as HTMLElement).setAttribute("data-modal", "")
 		entries.set(s.tag, e)
@@ -239,8 +301,19 @@ export const makeSurface = (root: HTMLElement): Surface => {
 			case "switch":
 				paintSwitch(e, el, p)
 				break
+			case "spinner": {
+				// stopped, Android's hides; iOS's too unless told to stay
+				const stopped = p["animating"] === false
+				const shown = !stopped || (os === "ios" && p["hidesWhenStopped"] === false)
+				el.style.cssText = `${css(p, true, true)};color:${p["color"] === undefined ? spinnerTint(os) : argb(p["color"])}${shown ? "" : ";visibility:hidden"}${hidden}`
+				setAttr(el, "data-stopped", stopped ? "" : undefined)
+				spin(el, os)
+				break
+			}
 			case "modal": {
-				const animation = p["animationType"] === "slide" ? ";animation:native-slide .3s cubic-bezier(.2,.8,.2,1)" : p["animationType"] === "fade" ? ";animation:native-fade .2s ease-out" : ""
+				// a sheet rises on each platform's own curve
+				const slide = os === "ios" ? ".4s cubic-bezier(.32,.72,0,1)" : ".3s cubic-bezier(.05,.7,.1,1)"
+				const animation = p["animationType"] === "slide" ? `;animation:native-slide ${slide}` : p["animationType"] === "fade" ? ";animation:native-fade .2s ease-out" : ""
 				const backdrop = p["transparent"] === true ? "" : ";background:var(--native-canvas)"
 				el.style.cssText = `position:fixed;inset:0;z-index:10;display:${p["visible"] === false ? "none" : "flex"};flex-direction:column${backdrop}${animation}`
 				break
@@ -278,7 +351,17 @@ export const makeSurface = (root: HTMLElement): Surface => {
 					return
 				}
 				const sticky = e.viewName === "EffectUIStickyHeader" ? ";position:sticky;top:0" : ""
-				el.style.cssText = `${css(p, true, true)}${sticky}${pointerEventsOf(p)}${hidden}`
+				// a safe area's own padding is the screen's insets where it meets them, as on a device
+				const pad = e.viewName === "RCTSafeAreaView" ? `;${e.pad ?? "padding:0"}` : ""
+				el.style.cssText = `${css(p, true, true)}${sticky}${pad}${pointerEventsOf(p)}${hidden}`
+				if (e.viewName === "RCTSafeAreaView") safeAreas.add(e)
+				if (e.viewName === "AndroidSwipeRefreshLayout") {
+					setAttr(el, "data-swipe-refresh", "")
+					setAttr(el, "data-refreshing", p["refreshing"] === true ? "" : undefined)
+					const colors = p["colors"]
+					if (Array.isArray(colors) && colors.length > 0) el.style.setProperty("--ring", argb(colors[0]))
+					if (p["progressBackgroundColor"] !== undefined) el.style.setProperty("--disc", argb(p["progressBackgroundColor"]))
+				}
 			}
 		}
 		if (pressable) el.style.cursor = "pointer"
@@ -333,8 +416,8 @@ export const makeSurface = (root: HTMLElement): Surface => {
 		if (e.shadow === s) return e
 		const was = e.shadow
 		if (was?.props !== s.props) paint(e, s.props)
-		// a switch draws its own thumb, and a text field holds no views
-		if (was?.children !== s.children && e.kind !== "switch" && e.kind !== "input") place(e.node, s.children.map((child) => sync(child).node))
+		// a switch and a spinner draw their own insides, and a text field holds no views
+		if (was?.children !== s.children && e.kind !== "switch" && e.kind !== "input" && e.kind !== "spinner" && e.viewName !== "PullToRefreshView") place(e.node, s.children.map((child) => sync(child).node))
 		e.shadow = s
 		return e
 	}
@@ -356,15 +439,34 @@ export const makeSurface = (root: HTMLElement): Surface => {
 			entries.delete(e.tag)
 			laidOut.delete(e)
 			panned.delete(e)
+			safeAreas.delete(e)
 		}
 		for (let child = node.firstChild; child !== null; child = child.nextSibling) forget(child)
 	}
 
 	// ---- sizes: `layout` events for the views that listen ------------------------------------------
 
+	// each safe area's padding: the screen's insets, as far as it reaches into them
+	const inset = () => {
+		if (safeAreas.size === 0) return
+		const { by, rect: at } = scale()
+		for (const e of safeAreas) {
+			const el = e.node as HTMLElement
+			if (!el.isConnected) continue
+			const rect = el.getBoundingClientRect()
+			const top = Math.max(0, insets.top - (rect.top - at.top) / by)
+			const bottom = Math.max(0, insets.bottom - (at.bottom - rect.bottom) / by)
+			const pad = `padding:${Math.round(top)}px 0 ${Math.round(bottom)}px`
+			if (pad === e.pad) continue
+			e.pad = pad
+			el.style.padding = `${Math.round(top)}px 0 ${Math.round(bottom)}px`
+		}
+	}
+
 	let measuring = false
 	const measure = () => {
 		measuring = false
+		inset()
 		for (const e of laidOut) {
 			const el = e.node as HTMLElement
 			if (!el.isConnected) continue
@@ -408,6 +510,7 @@ export const makeSurface = (root: HTMLElement): Surface => {
 			place(root, (set as Array<Shadow>).map((s) => sync(s).node))
 			for (const node of removed) if (!root.contains(node)) forget(node)
 			removed = []
+			inset()
 			touchActions()
 			remeasure()
 		},
@@ -483,7 +586,7 @@ export const makeSurface = (root: HTMLElement): Surface => {
 
 	const paintInput = (e: Entry, el: HTMLInputElement, p: Props) => {
 		const caret = p["cursorColor"] ?? p["selectionColor"]
-		el.style.cssText = `font:inherit;font-family:${sans};border:0 solid;padding:0;margin:0;outline:none;resize:none;appearance:none;background:transparent;color:inherit;${css(p, true, true)}${caret === undefined ? "" : `;caret-color:${caret}`};--placeholder:${p["placeholderTextColor"] ?? "GrayText"}`
+		el.style.cssText = `font:inherit;font-family:${sans};border:0 solid;padding:0;margin:0;outline:none;resize:none;appearance:none;background:transparent;color:inherit;${css(p, true, true)};caret-color:${caret === undefined ? (os === "ios" ? "#007aff" : "var(--native-accent,#009688)") : argb(caret)};--placeholder:${p["placeholderTextColor"] === undefined ? "GrayText" : argb(p["placeholderTextColor"])}`
 		if (el.tagName === "INPUT") el.type = p["secureTextEntry"] === true ? "password" : "text"
 		setAttr(el, "placeholder", typeof p["placeholder"] === "string" ? p["placeholder"] : undefined)
 		setAttr(el, "inputmode", inputModes[String(p["keyboardType"])])
@@ -564,31 +667,48 @@ export const makeSurface = (root: HTMLElement): Surface => {
 
 	// ---- switches ----------------------------------------------------------------------------------
 
+	// iOS sends `value` and `disabled`, Android `on` and `enabled`
+	const isOn = (p: Props) => p["value"] === true || p["on"] === true
+	const isOff = (p: Props) => p["disabled"] === true || p["enabled"] === false
+
 	const drawSwitch = (e: Entry, el: HTMLElement, p: Props) => {
-		const on = e.on ?? p["value"] === true
-		const track = on ? (p["onTintColor"] ?? p["trackColorForTrue"] ?? "#34c759") : (p["tintColor"] ?? p["trackColorForFalse"] ?? "rgba(120,120,128,.16)")
-		el.style.cssText = `width:51px;height:31px;border-radius:16px;flex-shrink:0;position:relative;cursor:pointer;transition:background-color .2s;background:${track}${p["disabled"] === true ? ";opacity:.5;cursor:default" : ""}`
+		const on = e.on ?? isOn(p)
+		const off = isOff(p)
 		const thumb = (el.firstElementChild ?? el.appendChild(document.createElement("div"))) as HTMLElement
-		thumb.style.cssText = `position:absolute;top:2px;inset-inline-start:2px;width:27px;height:27px;border-radius:14px;background:${p["thumbTintColor"] ?? "#fff"};box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .2s cubic-bezier(.2,.8,.2,1);transform:translateX(${on ? 20 : 0}px)`
+		const color = (c: unknown) => (c === undefined ? undefined : argb(c))
+		if (os === "ios") {
+			const track = on ? (color(p["onTintColor"]) ?? "var(--native-switch-on,#34c759)") : (color(p["tintColor"]) ?? "var(--native-switch-off,rgba(120,120,128,.16))")
+			el.style.cssText = `width:51px;height:31px;border-radius:16px;flex-shrink:0;position:relative;cursor:pointer;transition:background-color .2s;background:${track}${off ? ";opacity:.5;cursor:default" : ""}`
+			thumb.style.cssText = `position:absolute;top:2px;inset-inline-start:2px;width:27px;height:27px;border-radius:14px;background:${color(p["thumbTintColor"]) ?? "#fff"};box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.2,.8,.2,1),width .2s cubic-bezier(.2,.8,.2,1);transform:translateX(${on ? 20 : 0}px)`
+		} else {
+			// a thin track under a round thumb that overhangs it, both in the accent when on
+			const track = on ? (color(p["trackColorForTrue"]) ?? "color-mix(in srgb,var(--native-accent,#009688) 50%,transparent)") : (color(p["trackColorForFalse"]) ?? "var(--native-switch-off,rgba(0,0,0,.38))")
+			const knob = color(p["thumbTintColor"]) ?? (on ? "var(--native-accent,#009688)" : "var(--native-thumb,#fafafa)")
+			el.style.cssText = `width:48px;height:28px;flex-shrink:0;position:relative;cursor:pointer${off ? ";opacity:.38;cursor:default" : ""}`
+			const bar = (el.lastElementChild !== thumb ? el.lastElementChild : el.appendChild(document.createElement("div"))) as HTMLElement
+			bar.style.cssText = `position:absolute;top:7px;inset-inline-start:7px;width:34px;height:14px;border-radius:7px;background:${track};transition:background-color .15s`
+			thumb.setAttribute("data-thumb", "")
+			thumb.style.cssText = `position:absolute;z-index:1;top:4px;inset-inline-start:4px;width:20px;height:20px;border-radius:10px;background:${knob};box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .15s cubic-bezier(.4,0,.2,1),background-color .15s,box-shadow .15s;transform:translateX(${on ? 20 : 0}px)`
+		}
 		el.setAttribute("role", "switch")
 		el.setAttribute("aria-checked", `${on}`)
 		setAttr(el, "aria-label", typeof p["accessibilityLabel"] === "string" ? p["accessibilityLabel"] : undefined)
-		setAttr(el, "aria-disabled", p["disabled"] === true ? "true" : undefined)
+		setAttr(el, "aria-disabled", off ? "true" : undefined)
 		setAttr(el, "data-testid", typeof p["testID"] === "string" ? p["testID"] : undefined)
-		el.tabIndex = p["disabled"] === true ? -1 : 0
+		el.tabIndex = off ? -1 : 0
 	}
 
 	const paintSwitch = (e: Entry, el: HTMLElement, p: Props) => {
-		e.on = p["value"] === true
+		e.on = isOn(p)
 		drawSwitch(e, el, p)
 	}
 
 	const listenSwitch = (e: Entry, el: HTMLElement) => {
 		const flip = () => {
 			const p = e.shadow?.props ?? {}
-			if (p["disabled"] === true) return
+			if (isOff(p)) return
 			// shown at once, as the platform's control moves under the finger; the host sets it back if the app says no
-			e.on = !(e.on ?? p["value"] === true)
+			e.on = !(e.on ?? isOn(p))
 			drawSwitch(e, el, p)
 			emit(e, "topChange", { value: e.on })
 		}
@@ -616,9 +736,12 @@ export const makeSurface = (root: HTMLElement): Surface => {
 	// whether a view that pans holds the touch, which a scroll view then leaves alone
 	let responder = false
 	// a scroll view a mouse drags, as a finger would; a touch screen's own scrolling needs no help
-	let drag: { readonly e: Entry; readonly el: HTMLElement; readonly across: boolean; x: number; y: number; t: number; v: number } | undefined
+	// `over`: how far past its edge the content is pulled, positive past the start
+	let drag: { readonly e: Entry; readonly el: HTMLElement; readonly across: boolean; x: number; y: number; t: number; v: number; over: number } | undefined
 
-	// a list dragged down from its top: how far, and the refresh control it fires past the threshold
+	// A list dragged down from its top: how far, and the refresh control it fires past the threshold.
+	// iOS's control sits in the list, which follows the finger; Android's wraps the list, and its disc
+	// comes down over it.
 	let pull: { readonly el: HTMLElement; readonly control: Entry; readonly y: number; by: number } | undefined
 	const PULL = 64
 	const pullFor = (from: HTMLElement, dx: number, dy: number) => {
@@ -626,11 +749,54 @@ export const makeSurface = (root: HTMLElement): Surface => {
 		for (let el: HTMLElement | null = from; el !== null && el !== root; el = el.parentElement) {
 			if (!el.hasAttribute("data-scroll") || el.style.overflowX === "auto") continue
 			if (el.scrollTop > 0) return undefined
-			const control = [...el.children].map((kid) => byNode.get(kid)).find((kid) => kid?.viewName === "PullToRefreshView")
+			const wrap = el.parentElement === null ? undefined : byNode.get(el.parentElement)
+			const control = wrap?.viewName === "AndroidSwipeRefreshLayout" ? wrap : [...el.children].map((kid) => byNode.get(kid)).find((kid) => kid?.viewName === "PullToRefreshView")
 			return control === undefined || !handles(control.handle, "refresh") ? undefined : { el, control }
 		}
 		return undefined
 	}
+	const pullTo = (p: NonNullable<typeof pull>) => {
+		const node = p.control.node as HTMLElement
+		if (p.control.viewName === "AndroidSwipeRefreshLayout") {
+			setAttr(node, "data-pulling", p.by > 0 ? "" : undefined)
+			node.style.setProperty("--pull", `${Math.min(p.by / 2, PULL + 16) - 48}px`)
+			node.style.setProperty("--turn", `${p.by * 1.5}deg`)
+		} else p.el.style.transform = p.by > 0 ? `translateY(${Math.min(p.by / 2, PULL)}px)` : ""
+	}
+
+	// ---- scroll edges: iOS bounces, Android stretches ---------------------------------------------
+
+	const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches
+	/** Draws the content `over` points past its edge: moved with resistance, or stretched from that edge. */
+	const edge = (el: HTMLElement, across: boolean, over: number) => {
+		const content = el.firstElementChild as HTMLElement | null
+		if (content === null || still()) return
+		content.style.transition = ""
+		if (over === 0) {
+			content.style.transform = ""
+			return
+		}
+		const size = (across ? el.clientWidth : el.clientHeight) || 1
+		if (os === "ios") {
+			const by = Math.sign(over) * (1 - 1 / ((Math.abs(over) * 0.55) / size + 1)) * size
+			content.style.transform = across ? `translateX(${by}px)` : `translateY(${by}px)`
+		} else {
+			const by = 1 + Math.min(Math.abs(over) / size, 1) * 0.15
+			content.style.transformOrigin = across ? (over > 0 ? "0 50%" : "100% 50%") : over > 0 ? "50% 0" : "50% 100%"
+			content.style.transform = across ? `scaleX(${by})` : `scaleY(${by})`
+		}
+	}
+	/** Lets go of an edge: the content springs back. */
+	const settle = (el: HTMLElement) => {
+		const content = el.firstElementChild as HTMLElement | null
+		if (content === null || content.style.transform === "") return
+		content.style.transition = `transform ${os === "ios" ? ".5s cubic-bezier(.2,.9,.3,1)" : ".35s cubic-bezier(.2,0,0,1)"}`
+		content.style.transform = ""
+		content.addEventListener("transitionend", () => (content.style.transition = ""), { once: true })
+	}
+	// an iOS list bounces even when its rows fit, as `alwaysBounceVertical` does
+	const scrolls = (el: HTMLElement, across: boolean) =>
+		across ? el.scrollWidth > el.clientWidth : el.scrollHeight > el.clientHeight || os === "ios"
 
 	const scrollerFor = (from: HTMLElement, dx: number, dy: number) => {
 		const across = Math.abs(dx) > Math.abs(dy)
@@ -638,7 +804,7 @@ export const makeSurface = (root: HTMLElement): Surface => {
 		for (let el: HTMLElement | null = from; el !== null && el !== root; el = el.parentElement) {
 			if (!el.hasAttribute("data-scroll")) continue
 			const sideways = el.style.overflowX === "auto"
-			if (sideways === across && (across ? el.scrollWidth > el.clientWidth : el.scrollHeight > el.clientHeight)) return { el, across }
+			if (sideways === across && scrolls(el, across)) return { el, across }
 		}
 		return undefined
 	}
@@ -653,6 +819,7 @@ export const makeSurface = (root: HTMLElement): Surface => {
 		if (e === undefined) return
 		down = { e, id: event.pointerId, x: event.clientX, y: event.clientY, mouse: event.pointerType !== "touch" }
 		responder = false
+		if (os === "android") ripple(e, event)
 		// a press that drags off its view still ends here, as a finger lifted anywhere does
 		if (event.pointerType !== "touch") root.setPointerCapture(event.pointerId)
 		const touch = touchOf(event)
@@ -668,16 +835,16 @@ export const makeSurface = (root: HTMLElement): Surface => {
 			if (found !== undefined) pull = { ...found, y: event.clientY, by: 0 }
 		}
 		if (pull !== undefined) {
-			// the list follows the finger at half its speed, as a rubber band does
+			// at half the finger's speed, as a rubber band does
 			pull.by = Math.max(0, (event.clientY - pull.y) / scale().by)
-			pull.el.style.transform = `translateY(${Math.min(pull.by / 2, PULL)}px)`
+			pullTo(pull)
 			return
 		}
 		if (drag === undefined && !responder) {
 			const found = scrollerFor(down.e.node as HTMLElement, event.clientX - down.x, event.clientY - down.y)
 			const e = found === undefined ? undefined : byNode.get(found.el)
 			if (found === undefined || e === undefined) return
-			drag = { e, el: found.el, across: found.across, x: event.clientX, y: event.clientY, t: event.timeStamp, v: 0 }
+			drag = { e, el: found.el, across: found.across, x: event.clientX, y: event.clientY, t: event.timeStamp, v: 0, over: 0 }
 			dragging.add(e)
 			emit(e, "topScrollBeginDrag", scrollOf(found.el))
 		}
@@ -689,8 +856,21 @@ export const makeSurface = (root: HTMLElement): Surface => {
 		drag.x = event.clientX
 		drag.y = event.clientY
 		drag.t = event.timeStamp
-		if (drag.across) drag.el.scrollLeft -= moved
-		else drag.el.scrollTop -= moved
+		// past an edge the move goes to the edge first, then back to scrolling
+		let rest = moved
+		if (drag.over !== 0) {
+			const next = drag.over + rest
+			rest = Math.sign(next) === Math.sign(drag.over) ? 0 : next
+			drag.over = rest === 0 ? next : 0
+		}
+		if (rest !== 0) {
+			const el = drag.el
+			const before = drag.across ? el.scrollLeft : el.scrollTop
+			if (drag.across) el.scrollLeft -= rest
+			else el.scrollTop -= rest
+			drag.over += rest - (before - (drag.across ? el.scrollLeft : el.scrollTop))
+		}
+		edge(drag.el, drag.across, drag.over)
 	}
 	const onUp = (event: PointerEvent) => {
 		if (down === undefined || event.pointerId !== down.id) return
@@ -698,21 +878,28 @@ export const makeSurface = (root: HTMLElement): Surface => {
 		down = undefined
 		const touch = touchOf(event)
 		emit(e, event.type === "pointercancel" ? "topTouchCancel" : "topTouchEnd", { touches: [], changedTouches: [touch] })
+		lift()
 		if (pull !== undefined) {
-			const { el, control, by } = pull
+			const { control, by } = pull
+			pullTo({ ...pull, by: 0 })
 			pull = undefined
-			el.style.transform = ""
 			if (by / 2 >= PULL && event.type !== "pointercancel") {
 				// as on a device, the control spins at once; the app's `refreshing: false` stops it
-				refreshing(control.node as HTMLElement, true, undefined)
+				if (control.viewName === "AndroidSwipeRefreshLayout") setAttr(control.node as HTMLElement, "data-refreshing", "")
+				else refreshing(control.node as HTMLElement, true, undefined)
 				emit(control, "topRefresh", {})
 			}
 			return
 		}
 		if (drag === undefined) return
-		const { e: scroller, el, across, v } = drag
+		const { e: scroller, el, across, v, over } = drag
 		drag = undefined
 		emit(scroller, "topScrollEndDrag", scrollOf(el))
+		if (over !== 0) {
+			settle(el)
+			dragging.delete(scroller)
+			return
+		}
 		// a flick coasts on, as the platform's scroll views do
 		const coast = -v * 220
 		if (Math.abs(coast) > 4) el.scrollBy({ [across ? "left" : "top"]: coast, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
@@ -734,11 +921,90 @@ export const makeSurface = (root: HTMLElement): Surface => {
 		} else if (event.key === "Escape") {
 			const open = [...root.querySelectorAll<HTMLElement>("[data-modal]")].filter((el) => el.style.display !== "none").at(-1)
 			const e = open === undefined ? undefined : byNode.get(open)
-			if (e === undefined) return
+			// with no modal open, Android's Back goes to the app
+			if (e === undefined && os !== "android") return
 			event.preventDefault()
 			event.stopPropagation()
-			emit(e, "topRequestClose", {})
+			if (e === undefined) platform.back()
+			else emit(e, "topRequestClose", {})
 		}
+	}
+
+	// ---- Android's ripple, for a view that asks for one -------------------------------------------
+
+	// over the surface, so the commits that redraw a pressed view leave it be
+	const ripples = document.createElement("div")
+	ripples.style.cssText = "position:absolute;inset:0;z-index:15;pointer-events:none"
+	root.after(ripples)
+	let pressed: HTMLElement | undefined
+	const ripple = (from: Entry, event: PointerEvent) => {
+		let e: Entry | undefined
+		for (let n: Node | null = from.node; n !== null && n !== root; n = n.parentNode) {
+			const found = byNode.get(n)
+			if (found?.shadow?.props["nativeForegroundAndroid"] != null || found?.shadow?.props["nativeBackgroundAndroid"] != null) {
+				e = found
+				break
+			}
+		}
+		if (e === undefined) return
+		const p = e.shadow!.props
+		const r = (p["nativeForegroundAndroid"] ?? p["nativeBackgroundAndroid"]) as { readonly color?: unknown; readonly borderless?: boolean; readonly rippleRadius?: number }
+		const el = e.node as HTMLElement
+		const { by, rect: at } = scale()
+		const rect = el.getBoundingClientRect()
+		const [w, h, x, y] = [rect.width / by, rect.height / by, (event.clientX - rect.left) / by, (event.clientY - rect.top) / by]
+		const radius = r.rippleRadius ?? Math.hypot(Math.max(x, w - x), Math.max(y, h - y))
+		const box = document.createElement("div")
+		box.setAttribute("data-native-ripple", "")
+		setAttr(box, "data-borderless", r.borderless === true ? "" : undefined)
+		box.style.cssText = `left:${(rect.left - at.left) / by}px;top:${(rect.top - at.top) / by}px;width:${w}px;height:${h}px;border-radius:${getComputedStyle(el).borderRadius}`
+		const dot = document.createElement("span")
+		dot.style.cssText = `left:${x - radius}px;top:${y - radius}px;width:${radius * 2}px;height:${radius * 2}px;background:${r.color == null ? "rgba(127,127,127,.2)" : argb(r.color)}`
+		box.append(dot)
+		ripples.append(box)
+		pressed = box
+	}
+	const lift = () => {
+		const box = pressed
+		pressed = undefined
+		if (box === undefined) return
+		box.setAttribute("data-up", "")
+		setTimeout(() => box.remove(), 300)
+	}
+
+	// ---- a wheel or trackpad past a list's edge ----------------------------------------------------
+
+	let wheel: { readonly el: HTMLElement; readonly across: boolean; over: number; timer: ReturnType<typeof setTimeout> | undefined } | undefined
+	const letGo = () => {
+		if (wheel === undefined) return
+		clearTimeout(wheel.timer)
+		settle(wheel.el)
+		wheel = undefined
+	}
+	const onWheel = (event: WheelEvent) => {
+		if (event.ctrlKey || drag !== undefined) return
+		const across = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+		const delta = (across ? event.deltaX : event.deltaY) * (event.deltaMode === 1 ? 16 : 1)
+		if (delta === 0) return
+		let el: HTMLElement | undefined
+		for (let n = event.target as HTMLElement | null; n !== null && n !== root; n = n.parentElement) {
+			if (n.hasAttribute("data-scroll") && (n.style.overflowX === "auto") === across && scrolls(n, across)) {
+				el = n
+				break
+			}
+		}
+		if (el === undefined) return
+		const at = across ? Math.abs(el.scrollLeft) : el.scrollTop
+		const end = across ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight
+		const past = (delta < 0 && at <= 0) || (delta > 0 && at >= end - 1)
+		if (wheel !== undefined && (wheel.el !== el || !past)) letGo()
+		if (!past) return
+		wheel ??= { el, across, over: 0, timer: undefined }
+		const size = across ? el.clientWidth : el.clientHeight
+		wheel.over = Math.max(-size, Math.min(size, wheel.over - delta / 2))
+		edge(el, across, wheel.over)
+		clearTimeout(wheel.timer)
+		wheel.timer = setTimeout(letGo, 120)
 	}
 
 	// ---- scrolling ---------------------------------------------------------------------------------
@@ -774,6 +1040,7 @@ export const makeSurface = (root: HTMLElement): Surface => {
 	root.addEventListener("pointerup", onUp)
 	root.addEventListener("pointercancel", onUp)
 	root.addEventListener("keydown", onKey)
+	root.addEventListener("wheel", onWheel, { passive: true })
 	root.addEventListener("scroll", onScroll, true)
 	root.addEventListener("scrollend", onScrollEnd, true)
 
@@ -786,7 +1053,10 @@ export const makeSurface = (root: HTMLElement): Surface => {
 			root.removeEventListener("pointerup", onUp)
 			root.removeEventListener("pointercancel", onUp)
 			root.removeEventListener("keydown", onKey)
+			root.removeEventListener("wheel", onWheel)
 			root.removeEventListener("scroll", onScroll, true)
+			letGo()
+			ripples.remove()
 			root.removeEventListener("scrollend", onScrollEnd, true)
 			entries.clear()
 		},

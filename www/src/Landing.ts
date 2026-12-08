@@ -706,7 +706,7 @@ export const Landing = Html.component({
 						),
 						hasNative && h.div.attrs(sx(stage.native, !onNative && stage.nativeAway)).children(
 							SmallPhone(h, app.slug, true),
-							h.p.attrs(sx(stage.caption)).children("Native on iOS and Android"),
+							h.p.attrs(sx(stage.caption)).children("Real native code, running live"),
 						),
 					),
 				),

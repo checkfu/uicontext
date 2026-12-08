@@ -57,7 +57,8 @@ const gradient = (g: { readonly direction?: { readonly type: string; readonly va
 	return `linear-gradient(${d}${stops.join(", ")})`
 }
 
-export const sans = "-apple-system,BlinkMacSystemFont,system-ui,sans-serif"
+/** The system font of the platform the frame shows (Phone.ts sets `--native-sans`), else Apple's. */
+export const sans = "var(--native-sans,-apple-system,BlinkMacSystemFont,system-ui,sans-serif)"
 
 /** What a view is before its style: React Native's flexbox defaults. */
 export const flexDefaults = "display:flex;flex-direction:column;position:relative;box-sizing:border-box;min-width:0;min-height:0;flex-shrink:0;align-items:stretch"

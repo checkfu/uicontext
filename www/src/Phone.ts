@@ -1,11 +1,12 @@
-import { Component, Mount, UiSchema, type View } from "effect/ui"
+import { Command, Component, Mount, UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Effect, Schema, Stream } from "effect"
+import { Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "../../src/Sx.ts"
 import * as stylex from "@stylexjs/stylex"
 import { whenAppearance } from "./appearance.ts"
 import { lineTabs } from "./controls.ts"
 import { stage } from "./stage.ts"
+import { frameOs, SystemBars } from "./phoneChrome.ts"
 import { color, weight } from "../../src/tokens.stylex.ts"
 
 const phoneScreen = stylex.create({
@@ -14,14 +15,25 @@ const phoneScreen = stylex.create({
 	live: { position: "absolute", inset: 0 },
 	// the frame at its size in points, scaled down to fit when the stage is narrower
 	box: { position: "relative", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "center", width: "100%" },
-	tablet: { width: "768px", maxWidth: "none", height: "1024px", borderRadius: "28px", transformOrigin: "top left" },
-	sizes: { display: "flex", justifyContent: "center", marginBottom: "1rem", borderBottomWidth: 0 },
+	tablet: { width: "768px", maxWidth: "none", height: "1024px", transformOrigin: "top left" },
+	controls: { display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: "1rem", marginBottom: "1rem" },
+	controlsBare: { marginBottom: "0.75rem" },
+	sizes: { borderBottomWidth: 0 },
+	// between Phone | Tablet and iOS | Android
+	divider: { width: 1, height: "1rem", backgroundColor: color.line },
 	column: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "center", width: "100%", minWidth: 0, color: color.fg },
 	bare: { width: "100%", minWidth: 0 },
-	sizesBare: { marginBottom: "0.75rem" },
 	room: (scale: number) => ({ width: `${360 * scale}px`, height: `${640 * scale}px`, marginBlock: `${8 * scale}px` }),
 	scaled: (scale: number) => ({ scale: String(scale) }),
 	origin: { width: "360px", transformOrigin: { default: "0 0", ":dir(rtl)": "100% 0" } },
+})
+
+const HOVER = "@media (hover: hover) and (pointer: fine)"
+const ANDROID = ":is([data-os=android] *)"
+// the platform shown, from the first paint, before the page runs and sets aria-pressed
+const osTab = stylex.create({
+	ios: { color: { default: color.fg, [ANDROID]: color.muted, [HOVER]: { default: color.fg, [ANDROID]: color.muted, ":hover": color.fg } } },
+	android: { color: { default: color.muted, [ANDROID]: color.fg, [HOVER]: { default: color.muted, [ANDROID]: color.fg, ":hover": color.fg } } },
 })
 
 const mark = stylex.create({
@@ -62,16 +74,34 @@ export const hasTemplatePhone = (slug: string) => templatePhones.has(slug)
 
 const Size = Schema.Literals(["phone", "tablet"])
 type Size = typeof Size.Type
+const Os = Schema.Literals(["ios", "android"])
+type Os = typeof Os.Type
 
 const sizes: Readonly<Record<Size, { readonly width: number; readonly height: number }>> = { phone: { width: 360, height: 640 }, tablet: { width: 768, height: 1024 } }
-// the status bar's height, which the screen keeps clear
-const statusBar = 47
+// the status bar's height, which the screen keeps clear, and the home indicator's or gesture bar's,
+// which a safe area keeps clear; phoneChrome.ts draws the same
+const insets: Readonly<Record<Os, Readonly<Record<Size, { readonly top: number; readonly bottom: number }>>>> = {
+	ios: { phone: { top: 47, bottom: 34 }, tablet: { top: 24, bottom: 20 } },
+	android: { phone: { top: 32, bottom: 24 }, tablet: { top: 24, bottom: 24 } },
+}
 
 const schemeNow = () => (document.documentElement.dataset["appearance"] === "dark" ? "dark" : "light")
 
+/** The reader's platform for every phone on the site: on <html data-os>, which index.html sets first. */
+export const osKey = "uicontext-phone-os"
+const osNow = (): Os => (document.documentElement.dataset["os"] === "android" ? "android" : "ios")
+
+const PickOs = Command.make("Phone/PickOs", { args: { os: Os } }, ({ os }) =>
+	Effect.sync(() => {
+		document.documentElement.dataset["os"] = os
+		try { localStorage.setItem(osKey, os) } catch { /* the choice still holds in this tab */ }
+	}),
+)
+
 /**
- * Fills the phone with its drawing, then runs the app live over it. The live app follows the page's
- * appearance and the frame's size; the drawing stays under it, as the fallback.
+ * Fills the phone with its drawing, then runs the app live over it as the site's platform. The live
+ * app follows the page's appearance, the platform and the frame's size; the drawing stays under it,
+ * as the fallback. A new platform starts the app again, as a different phone would.
  */
 const ShowPhone = Mount.make(
 	"Phone.Show",
@@ -102,31 +132,40 @@ const ShowPhone = Mount.make(
 			}
 			if (light === undefined || dark === undefined || screen === undefined) return
 			const live = yield* Effect.promise(() => import("./phone/live.ts").catch(() => undefined))
-			let size = first.size
-			const options = { scheme: schemeNow(), ...sizes[size], top: statusBar } as const
-			const app = yield* Effect.acquireRelease(
-				Effect.promise(() =>
-					live === undefined || (!first.template && !live.hasDemo(first.slug))
-						? Promise.resolve(undefined)
-						: first.template
-						? live.startTemplate(first.slug, screen, options).catch(() => undefined)
-						: Promise.resolve(live.startPiece(first.slug, screen, options))),
-				(app) => Effect.sync(() => app?.dispose()),
-			)
-			if (app === undefined) {
+			if (live === undefined || (!first.template && !live.hasDemo(first.slug))) {
 				if (!drawn) {
 					screen.style.cssText += ";display:grid;place-content:center"
 					screen.textContent = "Couldn’t load the phone. Reload to retry."
 				}
 				return
 			}
-			box.setAttribute("data-live", "")
+			let size = first.size
+			let os = osNow()
+			let app: Awaited<ReturnType<typeof live.startTemplate>>
+			// the newest start wins over a slower one still loading
+			let run = 0
+			const start = async () => {
+				const mine = ++run
+				app?.dispose()
+				app = undefined
+				const options = { scheme: schemeNow(), os, ...sizes[size], ...insets[os][size] } as const
+				const next = first.template ? await live.startTemplate(first.slug, screen, options).catch(() => undefined) : live.startPiece(first.slug, screen, options)
+				if (mine !== run) return next?.dispose()
+				app = next
+				if (app === undefined) {
+					if (!drawn) {
+						screen.style.cssText += ";display:grid;place-content:center"
+						screen.textContent = "Couldn’t load the phone. Reload to retry."
+					}
+					return
+				}
+				box.setAttribute("data-live", "")
+				light.style.visibility = dark.style.visibility = "hidden"
+				fit()
+			}
 			frame.setAttribute("role", "group")
-			frame.setAttribute("aria-label", "The native view, running in the page")
-			light.style.visibility = dark.style.visibility = "hidden"
-			// the page's appearance, and the frame's size in points as it fits the stage
-			const appearance = new MutationObserver(() => app.setScheme(schemeNow()))
-			appearance.observe(document.documentElement, { attributes: true, attributeFilter: ["data-appearance"] })
+			frame.setAttribute("aria-label", "The native app, running in the page")
+			// the frame's size in points as it fits the stage
 			const fit = () => {
 				const room = (box.parentElement?.clientWidth ?? 0) - 24
 				const { width, height } = sizes[size]
@@ -135,15 +174,26 @@ const ShowPhone = Mount.make(
 				box.style.width = size === "tablet" ? `${width * scale}px` : ""
 				box.style.height = size === "tablet" ? `${height * scale}px` : ""
 				box.style.justifyItems = size === "tablet" ? "start" : ""
-				app.resize(frame.offsetWidth || width, frame.offsetHeight || height)
+				app?.resize(frame.offsetWidth || width, frame.offsetHeight || height, insets[os][size])
 			}
+			// the page's appearance and platform
+			const page = new MutationObserver(() => {
+				if (osNow() !== os) {
+					os = osNow()
+					void start()
+				} else app?.setScheme(schemeNow())
+			})
+			page.observe(document.documentElement, { attributes: true, attributeFilter: ["data-appearance", "data-os"] })
 			const resized = new ResizeObserver(fit)
 			resized.observe(box.parentElement ?? box)
 			yield* Effect.addFinalizer(() =>
 				Effect.sync(() => {
-					appearance.disconnect()
+					run++
+					page.disconnect()
 					resized.disconnect()
+					app?.dispose()
 				}))
+			yield* Effect.promise(start)
 			yield* Stream.runForEach(changes, (next) =>
 				Effect.sync(() => {
 					size = next.size
@@ -152,9 +202,34 @@ const ShowPhone = Mount.make(
 		}).pipe(Effect.scoped, Effect.as(Component.noop)),
 )
 
-const Message = UiSchema.TaggedEnum({ PickedSize: { size: Size } })
+/** Reports the site's platform now and each time it changes, on this page or another tab's. */
+const WatchOs = Mount.makeStream("Phone.WatchOs", {}, () =>
+	Stream.callback<Os>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const report = () => Queue.offerUnsafe(queue, osNow())
+				report()
+				const watch = new MutationObserver(report)
+				watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-os"] })
+				// another tab's choice, so its phones and these agree
+				const stored = (event: StorageEvent) => {
+					if (event.key !== osKey || (event.newValue !== "ios" && event.newValue !== "android")) return
+					document.documentElement.dataset["os"] = event.newValue
+				}
+				addEventListener("storage", stored)
+				return () => {
+					watch.disconnect()
+					removeEventListener("storage", stored)
+				}
+			}),
+			(stop) => Effect.sync(stop),
+		),
+	).pipe(Stream.map((os) => Message.ChangedOs({ os }))),
+)
 
-/** The stage with the phone on it; a template's also has a tablet. */
+const Message = UiSchema.TaggedEnum({ PickedSize: { size: Size }, PickedOs: { os: Os }, ChangedOs: { os: Os } })
+
+/** The stage with the phone on it, as iOS or Android; a template's also has a tablet. */
 const PhoneOnStage = Html.component({
 	name: "PhoneStage",
 	props: Schema.Struct({
@@ -167,21 +242,29 @@ const PhoneOnStage = Html.component({
 		/** Phone and Tablet, for a template */
 		devices: Schema.Boolean,
 	}),
-	model: Schema.Struct({ size: Size }),
+	model: Schema.Struct({ size: Size, os: Os }),
 	message: Message,
 }).make({
-	init: () => ({ size: "phone" as const }),
-	update: { PickedSize: ($, { size }) => $.evolve({ size }) },
-	view: (h, { size }) => {
+	init: () => ({ size: "phone" as const, os: "ios" as const }),
+	update: {
+		PickedSize: ($, { size }) => $.evolve({ size }),
+		// every phone on the site follows, through <html data-os>
+		PickedOs: ($, { os }) => $.evolve({ os }).run(PickOs.make({ os }).pipe(Command.asNoop)),
+		ChangedOs: ($, { os }) => $.evolve({ os }),
+	},
+	view: (h, { size, os }) => {
 		const { slug, template, bare, scale, devices } = h.props
 		const src = template ? `/phone/templates/${slug}.html` : `/phone/${slug}.html`
 		const pick = (option: Size, label: string) =>
 			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === size}`, ...sx(lineTabs.tab) }).on("click", Message.PickedSize({ size: option })).children(label)
+		const platform = (option: Os, label: string) =>
+			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === os}`, ...sx(lineTabs.tab, osTab[option]) }).on("click", Message.PickedOs({ os: option })).children(label)
 		const box = h.div.key(`phone:${slug}`).attrs(sx(phoneScreen.box)).onMount(ShowPhone({ src, slug, template, size })).children(
-			h.div.attrs({ role: "img", "aria-label": "The native view, drawn on a phone", ...sx(stage.phoneFrame, size === "tablet" && phoneScreen.tablet) }).children(
+			h.div.attrs({ role: "img", "aria-label": "The native app on a phone", ...sx(stage.phoneFrame, frameOs.root, size === "tablet" && phoneScreen.tablet) }).children(
 				h.div.attrs(sx(whenAppearance.light, phoneScreen.half)),
 				h.div.attrs(sx(whenAppearance.dark, phoneScreen.half)),
 				h.div.attrs(sx(phoneScreen.live)),
+				SystemBars(h),
 			),
 		)
 		// a phone drawn smaller keeps the room it takes up; a tablet scales itself to its room
@@ -190,7 +273,11 @@ const PhoneOnStage = Html.component({
 			.children(h.div.attrs(sx(phoneScreen.origin, phoneScreen.scaled(scale))).children(box))
 		return h.div.attrs({ "data-copy-skip": "", "data-device": size, ...sx(!bare && stage.root, !bare && stage.top, !bare && stage.phone, bare && phoneScreen.bare) }).children(
 			h.div.attrs(sx(phoneScreen.column)).children(
-				template && devices ? h.div.attrs({ role: "group", "aria-label": "Device", ...sx(lineTabs.row, phoneScreen.sizes, bare && phoneScreen.sizesBare) }).children(pick("phone", "Phone"), pick("tablet", "Tablet")) : null,
+				h.div.attrs(sx(phoneScreen.controls, bare && phoneScreen.controlsBare)).children(
+					template && devices ? h.div.attrs({ role: "group", "aria-label": "Device", ...sx(lineTabs.row, phoneScreen.sizes) }).children(pick("phone", "Phone"), pick("tablet", "Tablet")) : null,
+					template && devices ? h.span.attrs({ "aria-hidden": "true", ...sx(phoneScreen.divider) }) : null,
+					h.div.attrs({ role: "group", "aria-label": "Platform", ...sx(lineTabs.row, phoneScreen.sizes) }).onMount(WatchOs({})).children(platform("ios", "iOS"), platform("android", "Android")),
+				),
 				scaled,
 			),
 		)
@@ -254,7 +341,7 @@ export const WithNative = <M>(h: Html.H<M>, web: View.Content<M>, slug: string, 
 			h.div.attrs(sx(pair.web)).children(web),
 			h.div.attrs({ "data-copy-skip": "", ...sx(pair.native, template ? pair.templateNative : pair.pieceNative) }).children(
 				PhoneStage(h, slug, template, true, template ? pairs.template.scale : pairs.piece.scale, template),
-				h.p.attrs(sx(pair.caption)).children("Native on iOS and Android"),
+				h.p.attrs(sx(pair.caption)).children("Real native code, running live"),
 			),
 		),
 	)
