@@ -3005,7 +3005,6 @@ export const de: Translation = {
 	"stepPanel.app": "App",
 	"stepPanel.continue": "Weiter",
 	"stepPanel.event": "Ereignis",
-	"stepPanel.rulesInBrowser": "Bearbeite diese Regeln im Browser.",
 	"stepPanel.whatTheTestReturned": "Das Ergebnis des Tests. Spätere Schritte können jedes davon einfügen.",
 	"stepPicker.action": "Aktion",
 	"stepPicker.actions": "Aktionen",

@@ -3294,7 +3294,6 @@ export const ar: Translation = {
 	"stepPanel.app": "التطبيق",
 	"stepPanel.continue": "متابعة",
 	"stepPanel.event": "الحدث",
-	"stepPanel.rulesInBrowser": "عدّل هذه القواعد في المتصفح.",
 	"stepPanel.whatTheTestReturned": "ما أرجعه الاختبار. يمكن للخطوات اللاحقة إدراج أي من هذه القيم.",
 	"stepPicker.action": "إجراء",
 	"stepPicker.actions": "إجراءات",

@@ -1,13 +1,14 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { conditionsFromGroups, conditionsOf, encodeConditions, type MapperRule, type RuleGroups, ruleGroups } from "../domain/Conditions.ts"
 import { pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { only } from "../Emit.ts"
 import { labels } from "../locale/labels.ts"
 import { stepPanelLabels } from "../locale/en/stepPanel.ts"
 import { localeSource } from "../locale/key.ts"
 import {
-	configureProblems, joinSegments, type MapperChoice, type MapperField, ruleWords, segmentsOf, setupDone, type Stage, stagesOf, StepPanelEvents, StepPanelProps,
+	configureProblems, joinSegments, type MapperChoice, type MapperField, ruleEdits, ruleWords, segmentsOf, setupDone, type Stage, stagesOf, StepPanelEvents, StepPanelProps,
 	tokenInfo, tokenOf,
 } from "../StepPanel.core.ts"
 import { Button } from "./Button.ts"
@@ -28,7 +29,8 @@ const { t } = labels(stepPanelLabels)
 // segmented control. Setup picks the app, its event and the account; Configure fills the fields, a
 // text field taking pills of earlier steps' data from a sheet; Test runs the step and shows what it
 // returned. Every change is an event the app answers by sending new props, as in the browser. A
-// conditions field reads as a sentence here; its rules are edited in the browser.
+// conditions field is its rules in "and" groups joined by "or", each data from a sheet, a comparison
+// and a value, said back in a sentence; the edits are the core's, as in the browser.
 //
 //   StepPanel(h, { key: step.id, props: setupOf(step), onEmit: only({ RequestedField: ({ field, value }) => Msg.Updated({ field, value }) }) })
 
@@ -45,6 +47,12 @@ const StepPanelMessage = UiSchema.TaggedEnum({
 	PickedData: { token: Schema.String },
 	PressedRemovePill: { field: Schema.String, index: Schema.Number },
 	PickedChoice: { field: Schema.String, value: Schema.String },
+	PressedRuleData: { field: Schema.String, index: Schema.Number },
+	PickedOperator: { field: Schema.String, index: Schema.Number, op: Schema.String },
+	UpdatedRule: { field: Schema.String, index: Schema.Number, side: Schema.Literals(["left", "right"]), text: Schema.String },
+	PressedAddRule: { field: Schema.String, group: Schema.Number },
+	PressedAddGroup: { field: Schema.String },
+	PressedRemoveRule: { field: Schema.String, index: Schema.Number },
 	ToggledField: { field: Schema.String, on: Schema.Boolean },
 	PressedRefresh: { field: Schema.String },
 	PickedSample: { value: Schema.String },
@@ -70,6 +78,12 @@ const styles = themed((t) => ({
 	run: { ...t.type.body, color: t.color.fg, minWidth: 24, paddingVertical: t.space.xs },
 	runLast: { flexGrow: 1, minWidth: 80 },
 	disabled: { opacity: 0.5 },
+	rules: { gap: t.space.sm },
+	group: { gap: t.space.sm, padding: t.space.md, borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.control, backgroundColor: t.color.raised },
+	rule: { gap: t.space.sm },
+	ruleEnd: { marginStart: "auto" },
+	ruleValue: { ...t.type.body, color: t.color.fg, paddingHorizontal: t.space.md },
+	joiner: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, textTransform: "uppercase" },
 	row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
 	result: { gap: t.space.xs, padding: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	resultRow: { flexDirection: "row", justifyContent: "space-between", gap: t.space.md },
@@ -100,16 +114,26 @@ const fieldOf = (p: StepPanelProps, id: string) => p.fields?.find((f) => f.id ==
 const optionsOf = (choice: MapperChoice | undefined) =>
 	(choice?.options ?? []).filter((o) => o.disabled === undefined).map((o) => ({ value: o.value, label: o.note === undefined ? o.label : `${o.label} · ${o.note}`, glyph: noGlyph }))
 
+/** A conditions field's value with its rule groups changed. */
+const rulesWith = (f: MapperField, change: (groups: RuleGroups, f: MapperField) => RuleGroups) =>
+	encodeConditions(conditionsFromGroups(change(ruleGroups(conditionsOf(f.value)), f)))
+/** A conditions field's changed value, when the field takes rules and the step can change. */
+const rulesFor = (p: StepPanelProps, field: string, change: (groups: RuleGroups, f: MapperField) => RuleGroups) => {
+	const f = fieldOf(p, field)
+	return f === undefined || f.kind !== "conditions" || !editableOf(p) ? undefined : rulesWith(f, change)
+}
+
 /** One step's setup on a phone: app, account, fields with data from earlier steps, and its test. */
 export const StepPanel = /* @__PURE__ */ Native.component({
 	name: "StepPanel",
 	props: StepPanelProps,
-	model: Schema.Struct({ stage: Schema.NullOr(Schema.String), picking: Schema.NullOr(Schema.String), app: Schema.NullOr(Schema.String) }),
+	// `rule`: the rule whose data the sheet picks, when it picks for one
+	model: Schema.Struct({ stage: Schema.NullOr(Schema.String), picking: Schema.NullOr(Schema.String), rule: Schema.NullOr(Schema.Number), app: Schema.NullOr(Schema.String) }),
 	message: StepPanelMessage,
 	events: StepPanelEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
-	init: () => ({ stage: null, picking: null, app: null }),
+	init: () => ({ stage: null, picking: null, rule: null, app: null }),
 	update: {
 		PickedStage: ($, { stage }) => (STAGES.includes(stage) && openOf($.props, stage as Stage) ? $.evolve({ stage }) : $.model),
 		PickedApp: ($, { value }) => {
@@ -136,12 +160,36 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 			const { texts, pills } = segmentsOf(f.value)
 			return $.emit(StepPanelEvents.RequestedField({ id: $.props.id, field, value: joinSegments(texts.map((x, i) => (i === segment ? text : x)), pills) }))
 		},
-		PressedInsert: ($, { field }) => ($.props.data === undefined || !editableOf($.props) ? $.model : $.evolve({ picking: field })),
-		ClosedData: ($) => $.evolve({ picking: null }),
+		PressedInsert: ($, { field }) => ($.props.data === undefined || !editableOf($.props) ? $.model : $.evolve({ picking: field, rule: null })),
+		ClosedData: ($) => $.evolve({ picking: null, rule: null }),
 		PickedData: ($, { token }) => {
 			const f = $.model.picking === null ? undefined : fieldOf($.props, $.model.picking)
-			return f === undefined ? $.evolve({ picking: null })
-				: $.evolve({ picking: null }).emit(StepPanelEvents.RequestedField({ id: $.props.id, field: f.id, value: `${f.value}${token}` }))
+			const rule = $.model.rule
+			if (f === undefined) return $.evolve({ picking: null, rule: null })
+			// for a rule, the data is what it checks; for text, it goes at the end
+			const value = rule === null ? `${f.value}${token}` : rulesWith(f, (groups) => ruleEdits.side(groups, rule, "left", token))
+			return $.evolve({ picking: null, rule: null }).emit(StepPanelEvents.RequestedField({ id: $.props.id, field: f.id, value }))
+		},
+		PressedRuleData: ($, { field, index }) => ($.props.data === undefined || !editableOf($.props) || fieldOf($.props, field)?.kind !== "conditions" ? $.model : $.evolve({ picking: field, rule: index })),
+		PickedOperator: ($, { field, index, op }) => {
+			const value = rulesFor($.props, field, (groups, f) => ruleEdits.operator(groups, index, op, f.operators ?? []))
+			return value === undefined ? $.model : $.emit(StepPanelEvents.RequestedField({ id: $.props.id, field, value }))
+		},
+		UpdatedRule: ($, { field, index, side, text }) => {
+			const value = rulesFor($.props, field, (groups) => ruleEdits.side(groups, index, side, text))
+			return value === undefined ? $.model : $.emit(StepPanelEvents.RequestedField({ id: $.props.id, field, value }))
+		},
+		PressedAddRule: ($, { field, group }) => {
+			const value = rulesFor($.props, field, (groups) => ruleEdits.add(groups, group))
+			return value === undefined ? $.model : $.emit(StepPanelEvents.RequestedField({ id: $.props.id, field, value }))
+		},
+		PressedAddGroup: ($, { field }) => {
+			const value = rulesFor($.props, field, ruleEdits.group)
+			return value === undefined ? $.model : $.emit(StepPanelEvents.RequestedField({ id: $.props.id, field, value }))
+		},
+		PressedRemoveRule: ($, { field, index }) => {
+			const value = rulesFor($.props, field, (groups) => ruleEdits.remove(groups, index))
+			return value === undefined ? $.model : $.emit(StepPanelEvents.RequestedField({ id: $.props.id, field, value }))
 		},
 		PressedRemovePill: ($, { field, index }) => {
 			const f = fieldOf($.props, field)
@@ -248,6 +296,56 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 				]),
 			)
 		}
+		// one rule: the data it checks (from the sheet), a comparison, and the value when it takes one
+		const ruleView = (f: MapperField, rule: MapperRule, index: number, alone: boolean) => {
+			const operator = (f.operators ?? []).find((o) => o.value === rule.op)
+			const data = rule.left === "" ? undefined : (tokenInfo(props, rule.left)?.field.label ?? rule.left)
+			const name = t(h, "stepPanel.ruleN", { n: index + 1 })
+			return h.view.key(`r${index}`).style(s.rule).prop("testID", `step-rule-${f.id}-${index}`).children(
+				h.view.style(s.row).children(
+					data === undefined
+						? Button(h, { label: t(h, "stepPanel.chooseData"), size: "sm", emphasis: "soft", disabled: !editable, onPress: StepPanelMessage.PressedRuleData({ field: f.id, index }), testID: `step-rule-data-${f.id}-${index}` })
+						: Chip(h, { label: data, ...(editable ? { onPress: StepPanelMessage.PressedRuleData({ field: f.id, index }) } : {}), testID: `step-rule-data-${f.id}-${index}` }),
+					editable && !alone && h.view.style(s.ruleEnd).children(Button(h, {
+						label: t(h, "stepPanel.removeName", { name }), size: "sm", emphasis: "ghost", tone: "danger",
+						onPress: StepPanelMessage.PressedRemoveRule({ field: f.id, index }), testID: `step-rule-remove-${f.id}-${index}`,
+					})),
+				),
+				h.view.style(s.control).children(Combobox(h, {
+					key: `op-${index}`,
+					props: { name: t(h, "stepPanel.comparisonName", { name }), options: (f.operators ?? []).map((o) => ({ value: o.value, label: o.label, glyph: noGlyph })), selected: rule.op === "" ? null : rule.op, empty: { value: "", label: t(h, "stepPanel.chooseAComparison"), glyph: noGlyph }, disabled: !editable },
+					onEmit: only({ RequestedChange: ({ value }) => StepPanelMessage.PickedOperator({ field: f.id, index, op: value }) }),
+				})),
+				operator?.unary !== true && h.input.key("right").style({ ...s.control, ...s.ruleValue })
+					.value(rule.right)
+					.placeholder(t(h, "stepPanel.typeAValue"))
+					.prop("placeholderTextColor", theme.color.faint)
+					.prop("editable", editable)
+					.prop("autoCapitalize", "none")
+					.prop("accessibilityLabel", `${name}, ${t(h, "stepPanel.typeAValue")}`)
+					.prop("testID", `step-rule-value-${f.id}-${index}`)
+					.on("input", ({ value }) => StepPanelMessage.UpdatedRule({ field: f.id, index, side: "right", text: value })),
+			)
+		}
+		// "and" groups joined by "or"; a rule's index counts across the groups, as the core's edits do
+		const rulesEditor = (f: MapperField) => {
+			const groups = ruleGroups(conditionsOf(f.value))
+			const count = groups.reduce((n, g) => n + g.length, 0)
+			let n = 0
+			return h.view.style(s.rules).children(
+				...groups.flatMap((group, g) => [
+					g > 0 && h.text.key(`or${g}`).style(s.joiner).children(t(h, "stepPanel.or")),
+					h.view.key(`g${g}`).style(s.group).prop("role", "group").prop("accessibilityLabel", t(h, "stepPanel.groupGEveryRule", { g: g + 1 })).children(
+						...group.flatMap((rule, r) => {
+							const index = n++
+							return [r > 0 && h.text.key(`and${index}`).style(s.joiner).children(t(h, "stepPanel.and")), ruleView(f, rule, index, count === 1)]
+						}),
+						editable && h.view.style(s.row).children(Button(h, { label: t(h, "stepPanel.addAnAndRule2"), size: "sm", emphasis: "ghost", onPress: StepPanelMessage.PressedAddRule({ field: f.id, group: g }), testID: `step-rule-add-${f.id}-${g}` })),
+					),
+				]),
+				editable && h.view.style(s.row).children(Button(h, { label: t(h, "stepPanel.addOrGroup"), size: "sm", emphasis: "ghost", onPress: StepPanelMessage.PressedAddGroup({ field: f.id }), testID: `step-rule-group-${f.id}` })),
+			)
+		}
 		const fieldView = (f: MapperField) => {
 			const { broken } = configureProblems(props)
 			const missingData = broken.some((b) => b.id === f.id)
@@ -277,7 +375,7 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 							? Switch(h, { label: f.label, checked: f.value === "true", disabled: !editable, onToggle: (on) => StepPanelMessage.ToggledField({ field: f.id, on }), testID: `step-switch-${f.id}` })
 							: [
 								h.text.style(s.hint).children(ruleWords(props, f) === undefined ? t(h, "stepPanel.everyRuleMustHold") : t(h, "stepPanel.passesWhenWords", { words: ruleWords(props, f)! })),
-								h.text.style(s.hint).children(t(h, "stepPanel.rulesInBrowser")),
+								rulesEditor(f),
 							],
 				f.hint !== undefined && h.text.style(s.hint).children(f.hint),
 				missingData && h.text.style({ ...s.hint, color: theme.color.danger }).children(t(h, "stepPanel.thisDataIsNo")),
@@ -335,7 +433,7 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 			Sheet(h, {
 				key: "data",
 				open: picking !== undefined,
-				title: picking === undefined ? t(h, "stepPanel.insertData") : t(h, "stepPanel.insertDataIntoLabel", { label: picking.label }),
+				title: picking === undefined ? t(h, "stepPanel.insertData") : model.rule !== null ? t(h, "stepPanel.chooseData") : t(h, "stepPanel.insertDataIntoLabel", { label: picking.label }),
 				onOpenChange: (open) => (open ? undefined : StepPanelMessage.ClosedData()),
 				children: h.view.children(
 					(props.data ?? []).length === 0 ? h.text.style(s.hint).children(t(h, "stepPanel.noEarlierStepHas")) : null,

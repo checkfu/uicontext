@@ -549,6 +549,22 @@ describe("automation builder on a phone", () => {
 			{ routes: WorkflowRoute },
 		))
 
+	it("opens a path from the steps and sets its rules from the phone", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.fire(Locator.testId("workflow-row-lead-intake"), "press", press)
+				yield* play.fire(Locator.testId("path-big"), "press", press)
+				yield* play.expect(Locator.testId("step-panel-big")).toExist()
+				yield* play.expect(Locator.text("Passes when Company size is more than 200.")).toExist()
+				yield* play.fire(Locator.testId("step-rule-value-conditions-0"), "input", { value: "500" })
+				yield* play.expect(Locator.text("Passes when Company size is more than 500.")).toExist()
+				yield* play.fire(Locator.testId("step-rule-group-conditions"), "press", press)
+				yield* play.expect(Locator.testId("step-rule-value-conditions-1")).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
 	it("finds a failed run in the history and replays it", () =>
 		run(
 			Effect.gen(function* () {

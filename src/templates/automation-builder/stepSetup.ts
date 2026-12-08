@@ -3,7 +3,7 @@ import type { StepPickerApp } from "../../domain/StepCatalog.ts"
 import { accountChoices, appOf, apps, type Connection, eventOf, kindOf, operators } from "./domain/Apps.ts"
 import { handlesErrors, ROOT } from "../../domain/Flow.ts"
 import {
-	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, placeOf, type Step, type StepTest, titleOf,
+	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, type Path, placeOf, type Step, type StepTest, titleOf,
 } from "./domain/Workflow.ts"
 
 // One step's setup as the kit's Step Panel reads it, for the browser's editor and the phone's step
@@ -164,4 +164,24 @@ export const withTest = (steps: ReadonlyArray<Step>, step: string, result: StepT
 		...s, test: result,
 		sample: event?.samples === undefined ? s.sample : event.samples.some((r) => r.id === s.sample) ? s.sample : (event.samples[0]?.id ?? null),
 	}))
+}
+
+const pathApp: StepPickerApp = { id: "path", name: "Path", category: "Built-in tools", builtIn: true, picture: { emoji: "⑂" }, events: [{ id: "rule", label: "Path rules", kind: "action" }] }
+/** The setup of a path: its name and its rules. */
+export const pathSetupOf = (path: Path, owner: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, workflowId: string): StepPanelProps => {
+	const last = owner.paths.at(-1)?.id === path.id
+	return {
+		id: path.id,
+		agentId: `path:${workflowId}:${path.id}`,
+		title: path.label,
+		app: { value: "path", options: [] },
+		event: { value: "rule", options: [] },
+		catalog: { apps: [pathApp], for: "action" },
+		fields: [{
+			id: "conditions", label: "Run this path if", kind: "conditions", value: path.conditions, operators,
+			...(last ? { hint: "The last path is the fallback: with no rules, it runs when no other path matches." } : { required: true }),
+		}],
+		data: dataFor(steps, path.id, numbers),
+		can: ["rename"],
+	}
 }

@@ -151,7 +151,14 @@ export const WorkflowScreen = Native.component({
 		const published = workflow.live !== null
 		const indent = (depth: number) => ({ paddingStart: depth * 16 })
 		const drawn = lines(workflow.steps).map((line) => {
-			if (line.kind === "path") return h.text.key(line.id).style({ ...s.path, ...(line.handler ? s.handler : {}), paddingStart: 52 + line.depth * 16 }).prop("role", "heading").children(`${numbers.get(line.id) ?? ""} ${line.label}`)
+			if (line.kind === "path") {
+				const label = h.text.style({ ...s.path, ...(line.handler ? s.handler : {}), paddingStart: 52 + line.depth * 16 }).children(`${numbers.get(line.id) ?? ""} ${line.label}`)
+				// a split's path opens its name and rules; an error path has none to set
+				return line.handler ? label.key(line.id).prop("role", "heading")
+					: Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: line.id }), props: { pressedStyle: s.rowPressed } }).key(line.id)
+						.prop("role", "button").prop("accessibilityHint", "Opens its rules").prop("accessibilityLabel", `Path ${numbers.get(line.id) ?? ""}, ${line.label}`).prop("testID", `path-${line.id}`)
+						.children(label)
+			}
 			const step = line.step
 			const app = appOf(step.app)
 			const problem = problemOf(step, workflow.steps, connections)

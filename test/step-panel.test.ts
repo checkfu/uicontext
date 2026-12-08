@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 import {
 	conditionOperators, conditionsHold, conditionsOf, encodeConditions, ruleGroups, ruleHolds, StepConfigurator, StepPanel, StepPanelEvents, type StepPanelProps,
 } from "../src/StepPanel.ts"
+import { ruleEdits } from "../src/StepPanel.core.ts"
 import { agentPage, run } from "./kitHarness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
@@ -303,5 +304,18 @@ describe("StepPanel's rules", () => {
 		expect(ruleHolds("gt", "1,240", "1000")).toBe(true)
 		expect(ruleHolds("gt", "", "0")).toBe(false)
 		expect(conditionsHold(conditionsOf(""), () => false)).toBe(true)
+	})
+
+	it("edits rule groups the same way on every host", () => {
+		const a = { left: "{{form.plan}}", op: "is", right: "Pro" }
+		const b = { left: "{{form.size}}", op: "gt", right: "200" }
+		const blank = { left: "", op: "", right: "" }
+		expect(ruleEdits.match([[a, b]], "any")).toEqual([[a], [b]])
+		expect(ruleEdits.match([[a], [b]], "all")).toEqual([[a, b]])
+		expect(ruleEdits.operator([[a], [b]], 1, "exists", conditionOperators)).toEqual([[a], [{ ...b, op: "exists", right: "" }]])
+		expect(ruleEdits.side([[a], [b]], 1, "right", "50")).toEqual([[a], [{ ...b, right: "50" }]])
+		expect(ruleEdits.add([[a], [b]], 0)).toEqual([[a, blank], [b]])
+		expect(ruleEdits.group([[a]])).toEqual([[a], [blank]])
+		expect(ruleEdits.remove([[a, b]], 0)).toEqual([[b]])
 	})
 })

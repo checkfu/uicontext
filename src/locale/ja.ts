@@ -3005,7 +3005,6 @@ export const ja: Translation = {
 	"stepPanel.app": "アプリ",
 	"stepPanel.continue": "続ける",
 	"stepPanel.event": "イベント",
-	"stepPanel.rulesInBrowser": "このルールはブラウザで編集してください。",
 	"stepPanel.whatTheTestReturned": "テストで返された内容です。後続のステップでそれぞれの値を挿入できます。",
 	"stepPicker.action": "アクション",
 	"stepPicker.actions": "アクション",

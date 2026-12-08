@@ -1,7 +1,7 @@
 import { Locator, Play } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
-import { StepPanelEvents, type StepPanelProps } from "../../src/StepPanel.core.ts"
+import { conditionsFromGroups, encodeConditions, StepPanelEvents, type StepPanelProps } from "../../src/StepPanel.core.ts"
 import { StepPanel } from "../../src/native/StepPanel.ts"
 import { role, run } from "./native.ts"
 
@@ -69,6 +69,28 @@ describe("step panel on native", () => {
 				yield* play.expect(Locator.text("This account's sign-in expired.")).toExist()
 				yield* play.fire(Locator.testId("step-reconnect"), "press", press)
 				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedConnect({ id: "contact", account: "sales" }))
+			}),
+		))
+
+	it("edits a path's rules: the data, the value, another rule and an \"or\" group", () =>
+		run(
+			Effect.gen(function* () {
+				const plan = { left: "{{form.plan}}", op: "is", right: "Pro" }
+				const value = (groups: Parameters<typeof conditionsFromGroups>[0]) => encodeConditions(conditionsFromGroups(groups))
+				const play = yield* Play.make(StepPanel, {
+					...props, account: undefined, test: undefined,
+					fields: [{ id: "conditions", label: "Run this path if", kind: "conditions", value: value([[plan]]), operators: [{ value: "is", label: "is" }, { value: "exists", label: "exists", unary: true }] }],
+				})
+				yield* play.expect(Locator.text("Passes when Plan is “Pro”")).toExist()
+				yield* play.fire(Locator.testId("step-rule-value-conditions-0"), "input", { value: "Team" })
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "conditions", value: value([[{ ...plan, right: "Team" }]]) }))
+				yield* play.fire(Locator.testId("step-rule-data-conditions-0"), "press", press)
+				yield* play.fire(Locator.testId("step-data-form-email"), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "conditions", value: value([[{ ...plan, left: "{{form.email}}" }]]) }))
+				yield* play.fire(Locator.testId("step-rule-add-conditions-0"), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "conditions", value: value([[plan, { left: "", op: "", right: "" }]]) }))
+				yield* play.fire(Locator.testId("step-rule-group-conditions"), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "conditions", value: value([[plan], [{ left: "", op: "", right: "" }]]) }))
 			}),
 		))
 })

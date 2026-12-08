@@ -17,13 +17,13 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { StepPicker } from "./StepPicker.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { RunStatus } from "./domain/Run.ts"
-import { blankRule, conditionsFromGroups, conditionsHold, conditionsOf, decodeConditions, encodeConditions, MapperConditions, MapperDataType, MapperRule, ruleGroups, ruleHolds, type RuleGroups, written } from "./domain/Conditions.ts"
+import { conditionsFromGroups, conditionsHold, conditionsOf, decodeConditions, encodeConditions, MapperDataType, ruleGroups, ruleHolds, type RuleGroups, written } from "./domain/Conditions.ts"
 import { Callout } from "./Callout.ts"
 import { anchorName } from "./Anchor.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { stepPanelLabels } from "./locale/en/stepPanel.ts"
 import {
-	joinSegments, type MapperChoice, MapperField, segmentsOf, setupDone, type Stage, stagesOf, StepPanelCapability, StepPanelEvents, StepPanelProps, TOKEN, tokenOf,
+	flatRules, joinSegments, mapRules, type MapperChoice, MapperField, ruleEdits, segmentsOf, setupDone, type Stage, stagesOf, StepPanelCapability, StepPanelEvents, StepPanelProps, TOKEN, tokenOf,
 } from "./StepPanel.core.ts"
 
 const english = stepPanelLabels
@@ -49,13 +49,6 @@ export {
 	MapperField, MapperOperator, MapperRule, MapperTest, ruleGroups, ruleHolds, segmentsOf, StepPanelCapability, StepPanelEvents, StepPanelProps,
 } from "./StepPanel.core.ts"
 
-/** Every rule, in the order the groups list them: the index editors and messages use. */
-const flatRules = (conditions: MapperConditions) => ruleGroups(conditions).flat()
-/** The groups with each rule changed, given its index in that order. */
-const mapRules = (groups: RuleGroups, change: (rule: MapperRule, index: number) => MapperRule): RuleGroups => {
-	let n = 0
-	return groups.map((g) => g.map((rule) => change(rule, n++)))
-}
 
 const StepPanelModel = /* @__PURE__ */ Schema.Struct({
 	/** text the person typed, by editor id, until it's committed and the value comes back */
@@ -1054,28 +1047,15 @@ export const StepPanel = /* @__PURE__ */ Html.component({
 					: $.evolve({ custom })
 			}
 			case "PickedMatch":
-				// all: the rules become one group; any: each rule its own group
-				return setRules(message.field, (groups) => (message.match === "all" ? [groups.flat()] : groups.flat().map((rule) => [rule])))
+				return setRules(message.field, (groups) => ruleEdits.match(groups, message.match))
 			case "PickedOperator":
-				return setRules(message.field, (groups) =>
-					mapRules(groups, (r, i) => {
-						if (i !== message.index) return r
-						const unary = fieldOf(p, message.field)?.operators?.find((o) => o.value === message.op)?.unary === true
-						return { ...r, op: message.op, right: unary ? "" : r.right }
-					}),
-				)
+				return setRules(message.field, (groups) => ruleEdits.operator(groups, message.index, message.op, fieldOf(p, message.field)?.operators ?? []))
 			case "ClickedAddRule":
-				return setRules(message.field, (groups) => {
-					const at = Math.min(message.group ?? groups.length - 1, groups.length - 1)
-					return groups.map((g, i) => (i === at ? [...g, blankRule] : g))
-				})
+				return setRules(message.field, (groups) => ruleEdits.add(groups, message.group))
 			case "ClickedAddGroup":
-				return setRules(message.field, (groups) => [...groups, [blankRule]])
+				return setRules(message.field, ruleEdits.group)
 			case "ClickedRemoveRule":
-				return setRules(message.field, (groups) => {
-					let n = 0
-					return groups.map((g) => g.filter(() => n++ !== message.index))
-				})
+				return setRules(message.field, (groups) => ruleEdits.remove(groups, message.index))
 			case "PickedSample":
 				return editable(p) && p.test?.samples?.options.some((o) => o.id === message.sample) === true
 					? $.emit(StepPanelEvents.RequestedSample({ id: p.id, sample: message.sample }))

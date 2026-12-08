@@ -89,6 +89,5 @@ export const stepPanelLabels = {
 	"stepPanel.app": "App",
 	"stepPanel.continue": "Continue",
 	"stepPanel.event": "Event",
-	"stepPanel.rulesInBrowser": "Edit these rules in the browser.",
 	"stepPanel.whatTheTestReturned": "What the test returned. Later steps can insert each of these.",
 } as const

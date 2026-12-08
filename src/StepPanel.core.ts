@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AgentOption, AgentPicture } from "./domain/AgentOption.ts"
-import { conditionsOf, MapperDataType, MapperOperator, ruleGroups, written } from "./domain/Conditions.ts"
+import { blankRule, conditionsOf, type MapperConditions, MapperDataType, MapperOperator, type MapperRule, type RuleGroups, ruleGroups, written } from "./domain/Conditions.ts"
 import { Notice } from "./domain/Notice.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { RunStatus } from "./domain/Run.ts"
@@ -224,6 +224,34 @@ export const ruleWords = (p: StepPanelProps, field: MapperField): string | undef
 			return `${sideWords(p, r.left, false)} ${op?.label ?? r.op}${op?.unary === true ? "" : ` ${sideWords(p, r.right, true)}`}`
 		}).join(" and "),
 	).join(", or ")
+}
+
+/** Every rule, in the order the groups list them: the index editors and messages use. */
+export const flatRules = (conditions: MapperConditions) => ruleGroups(conditions).flat()
+/** The groups with each rule changed, given its index in that order. */
+export const mapRules = (groups: RuleGroups, change: (rule: MapperRule, index: number) => MapperRule): RuleGroups => {
+	let n = 0
+	return groups.map((g) => g.map((rule) => change(rule, n++)))
+}
+/** What a conditions field's editor does to its "and" groups joined by "or", on any host. */
+export const ruleEdits = {
+	/** all: the rules become one group; any: each rule its own group */
+	match: (groups: RuleGroups, match: "all" | "any"): RuleGroups => (match === "all" ? [groups.flat()] : groups.flat().map((rule) => [rule])),
+	/** a rule's comparison; one that needs no value clears it */
+	operator: (groups: RuleGroups, index: number, op: string, operators: ReadonlyArray<MapperOperator>): RuleGroups =>
+		mapRules(groups, (r, i) => (i !== index ? r : { ...r, op, right: operators.find((o) => o.value === op)?.unary === true ? "" : r.right })),
+	side: (groups: RuleGroups, index: number, side: "left" | "right", value: string): RuleGroups => mapRules(groups, (r, i) => (i === index ? { ...r, [side]: value } : r)),
+	/** a blank rule at the end of a group, the last when none is named */
+	add: (groups: RuleGroups, group?: number): RuleGroups => {
+		const at = Math.min(group ?? groups.length - 1, groups.length - 1)
+		return groups.map((g, i) => (i === at ? [...g, blankRule] : g))
+	},
+	/** another group, met when the others aren't */
+	group: (groups: RuleGroups): RuleGroups => [...groups, [blankRule]],
+	remove: (groups: RuleGroups, index: number): RuleGroups => {
+		let n = 0
+		return groups.map((g) => g.filter(() => n++ !== index))
+	},
 }
 
 /** Whether a field has what it needs: text, a choice, or a written rule. */

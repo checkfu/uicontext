@@ -17,7 +17,6 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { formatDateTime } from "../../../../domain/Time.ts"
 import { StatusBadge } from "../../../../StatusBadge.ts"
-import type { StepPickerApp } from "../../../../StepPicker.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
@@ -25,8 +24,8 @@ import { color, corner, font, space, stroke, weight } from "../../../../tokens.s
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
-import { dataFor, markStale, pickStep, setupOf, stripNumber, withTest } from "../../stepSetup.ts"
-import { appOf, type Connection, operators } from "../../domain/Apps.ts"
+import { markStale, pathSetupOf, pickStep, setupOf, stripNumber, withTest } from "../../stepSetup.ts"
+import { appOf, type Connection } from "../../domain/Apps.ts"
 import {
 	allPaths, assistant, AssistantTag, builder, ConnectionsTag, copySteps, describeConditions, earlierSteps, editPath, editSequence, editStep,
 	emptyConditions, emptyStep, triggerAddressOf, findPath, findStep, flatten, handlerLabel, numbering, type Path, pathProblem, placeOf, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
@@ -280,7 +279,6 @@ const WorkflowPageAgent = Agent.contract({
 	},
 })
 
-const pathApp: StepPickerApp = { id: "path", name: "Path", category: "Built-in tools", builtIn: true, picture: { emoji: "⑂" }, events: [{ id: "rule", label: "Path rules", kind: "action" }] }
 const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 /** A filter says its rule: "Only continue if Email exists". */
@@ -315,26 +313,6 @@ const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers:
 			}),
 		}
 	})
-
-/** The data a step can map: each earlier step's outputs, with samples. */
-/** The setup of a path: its name and its rules. */
-const pathSetupOf = (path: Path, owner: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, workflowId: string): StepPanelProps => {
-	const last = owner.paths.at(-1)?.id === path.id
-	return {
-		id: path.id,
-		agentId: `path:${workflowId}:${path.id}`,
-		title: path.label,
-		app: { value: "path", options: [] },
-		event: { value: "rule", options: [] },
-		catalog: { apps: [pathApp], for: "action" },
-		fields: [{
-			id: "conditions", label: "Run this path if", kind: "conditions", value: path.conditions, operators,
-			...(last ? { hint: "The last path is the fallback: with no rules, it runs when no other path matches." } : { required: true }),
-		}],
-		data: dataFor(steps, path.id, numbers),
-		can: ["rename"],
-	}
-}
 
 export const WorkflowPageNoDeps = Html.component({
 	name: "WorkflowPage",
