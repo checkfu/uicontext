@@ -16,6 +16,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TagInput } from "../../../../native/TagInput.ts"
 import { TabRow } from "../../../../native/Tabs.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -66,7 +67,7 @@ const styles = themed((t) => ({
 	content: { paddingBottom: t.space.xxl },
 	grow: { flexGrow: 1 },
 	tabs: { paddingHorizontal: t.space.xl, paddingBottom: t.space.sm },
-	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	rowSelected: { backgroundColor: t.color.selected },
 	check: { width: 18, height: 18, marginTop: 1, borderRadius: 9, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
@@ -173,7 +174,7 @@ export const Queue = Native.component({
 		const selecting = model.selected.length > 0
 		const about = queueViews.find((v) => v.id === view)!
 
-		const row = (ticket: Ticket) => {
+		const row = (ticket: Ticket, last: boolean) => {
 			const owner = team.find((a) => a.id === ticket.assignee)
 			const requester = customers.find((c) => c.id === ticket.requester)?.name ?? ticket.requester
 			const sla = ticket.sla
@@ -203,6 +204,8 @@ export const Queue = Native.component({
 						sla !== null && h.text.style({ ...s.sla, color: state === "breached" ? theme.color.danger : state === "risk" ? theme.color.warning : theme.color.muted }).children(slaText(sla, now)),
 						owner !== undefined && Avatar(h, { id: owner.id, name: owner.name, size: "xs", decorative: true }),
 					),
+					// from the number's edge: the status glyph or check hangs in the margin
+					!last && RowSeparator(h, { inset: theme.space.xl + (selecting ? 18 : 16) + theme.space.md }),
 				)
 		}
 
@@ -280,13 +283,13 @@ export const Queue = Native.component({
 					? EmptyState(h, { title: about.empty, hint: about.hint })
 					: EmptyState(h, { title: "No tickets match", hint: `Nothing in ${about.label} matches “${model.query.trim()}”.` }))
 				return h.scroll.style(s.list).contentContainerStyle({ ...s.content, ...(empty === false ? {} : s.grow) }).prop("accessibilityLabel", about.label).pipe(pageScroll(h, page))
-					.children(refresh, header, empty, ...shown.map(row))
+					.children(refresh, header, empty, ...shown.map((t, i) => row(t, i === shown.length - 1)))
 			}
 			return VirtualList(h, {
 				props: { keys: shown.map((t) => t.id), itemSize: ROW },
 				view: (v) =>
 					v.list(h.scroll.style(s.list).prop("accessibilityLabel", about.label).pipe(pageScroll(h, page)))
-						.children(refresh, header, ...v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
+						.children(refresh, header, ...v.items.map((index) => v.item({ element: row(shown[index]!, index === shown.length - 1), index }))),
 			})
 		}
 

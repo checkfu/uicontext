@@ -15,6 +15,7 @@ import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { DocumentCommentChange, DocumentHome, documentsIn, titleProblem } from "../../domain/Documents.ts"
@@ -41,8 +42,7 @@ const styles = themed((t) => ({
 	headRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	list: { borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	first: { borderTopWidth: 0 },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
 	pressed: { backgroundColor: t.color.hover },
 	icon: { width: 22, textAlign: "center", ...t.type.body },
 	rowText: { flex: 1, minWidth: 0, gap: 2 },
@@ -125,7 +125,7 @@ const DocumentListNoDeps = Native.component({
 				? model.title === null && h.text.style(s.empty).children("No documents yet.")
 				: h.view.style(s.list).children(...live.map((d, i) =>
 					Pressable(h, { onPress: ListMessage.PressedDocument({ id: d.id }), props: { ...pressFeedback(s.pressed) } })
-						.key(d.id).style(i === 0 ? { ...s.row, ...s.first } : s.row).prop("role", "link")
+						.key(d.id).style(s.row).prop("role", "link")
 						.prop("accessibilityLabel", `${d.title}. Edited by ${personName(d.updatedBy)} ${since(d.updatedAt, h.props.now)}`)
 						.prop("testID", `document-row-${d.id}`)
 						.children(
@@ -134,6 +134,7 @@ const DocumentListNoDeps = Native.component({
 								h.text.style(s.name).prop("numberOfLines", 1).children(d.title),
 								h.text.style(s.meta).prop("numberOfLines", 1).children(`${personName(d.updatedBy)} · ${since(d.updatedAt, h.props.now)}`),
 							),
+							i < live.length - 1 && RowSeparator(h, { inset: themeOf(h).space.lg + 22 + themeOf(h).space.md }),
 						))),
 			trashed.length > 0 && Button(h, { label: model.trash ? "Hide the trash" : `In the trash (${trashed.length})`, size: "sm", emphasis: "ghost", onPress: ListMessage.PressedShowTrash(), testID: "document-trash" }),
 			model.trash && trashed.map((d) => h.view.key(d.id).style(s.trashRow).children(

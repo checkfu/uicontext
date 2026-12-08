@@ -121,7 +121,7 @@ export const OverviewScreen = Native.component({
 				], "chart"),
 				Card(h, "Sources", (data.sources).map((src, i) => Row(h, {
 					key: src.source,
-					first: i === 0,
+					last: i === data.sources.length - 1,
 					title: src.source,
 					meta: `${percent(src.conversion, 2, locale)} convert`,
 					value: number(src.visitors, locale),
@@ -131,7 +131,7 @@ export const OverviewScreen = Native.component({
 				})), "sources"),
 				Card(h, "Top pages", data.pages.map((p, i) => Row(h, {
 					key: p.path,
-					first: i === 0,
+					last: i === data.pages.length - 1,
 					title: p.path,
 					meta: `${compact(p.views, locale)} views · ${percent(p.bounce, 0, locale)} bounce`,
 					value: compact(p.visitors, locale),

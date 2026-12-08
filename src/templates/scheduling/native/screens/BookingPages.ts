@@ -10,6 +10,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -53,7 +54,7 @@ const styles = themed((t) => ({
 	content: { paddingVertical: t.space.lg, gap: t.space.lg },
 	top: { paddingHorizontal: t.space.xl, alignItems: "flex-start" },
 	list: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.lg, paddingStart: t.space.xl, paddingEnd: t.space.md, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.lg, paddingStart: t.space.xl, paddingEnd: t.space.md, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
 	open: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: t.space.md, alignSelf: "stretch" },
 	pressed: { opacity: 0.6 },
 	dot: { width: 10, height: 10, borderRadius: 5 },
@@ -146,7 +147,7 @@ export const BookingPages = Native.component({
 				editor,
 			)
 		}
-		const row = (type: EventTypeRecord) =>
+		const row = (type: EventTypeRecord, i: number) =>
 			h.view.key(type.id).style(s.row).children(
 				Pressable(h, { onPress: BookingPagesMessage.PressedType({ host: type.host, slug: type.slug }), props: { ...pressFeedback(s.pressed) } })
 					.style(type.active ? s.open : { ...s.open, ...s.off })
@@ -163,6 +164,8 @@ export const BookingPages = Native.component({
 					),
 				Switch(h, { key: `active-${type.id}`, checked: type.active, ariaLabel: `Taking bookings: ${type.title}`, onToggle: (checked) => BookingPagesMessage.ToggledActive({ type: type.id, checked }), testID: `type-${type.slug}-active` }),
 				Button(h, { label: "Edit", size: "sm", emphasis: "ghost", onPress: BookingPagesMessage.PressedEdit({ type: type.id }), testID: `type-${type.slug}-edit` }),
+				// from the title's edge, the dot in the margin; the last closes the group edge to edge
+				RowSeparator(h, i === types.length - 1 ? { inset: 0 } : { inset: theme.space.xl + 10 + theme.space.md }),
 			)
 		return h.view.style(s.screen).children(
 			// the large title sits right under the bar, with no padding over it

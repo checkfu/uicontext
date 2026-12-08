@@ -1,5 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
+import { RowSeparator } from "../../../native/Separator.ts"
 import { type Theme, themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 
 // What the analytics screens share on a phone: cards and a pressable row.
@@ -15,7 +16,6 @@ export const styles = themed((t) => ({
 	statValue: { ...t.type.pageTitle, fontSize: t.font.xl, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	change: { ...t.type.meta, fontVariant: ["tabular-nums"] },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingVertical: t.space.sm },
-	rowLine: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	rowPressed: { opacity: 0.6 },
 	rowText: { flex: 1, minWidth: 0, gap: 2 },
 	rowTitle: { ...t.type.body, color: t.color.fg },
@@ -38,14 +38,17 @@ export interface RowOptions<M> {
 	readonly onPress?: M
 	/** read out in place of the row's words */
 	readonly label?: string
-	readonly first?: boolean
+	/** the last in its card draws no hairline under it */
+	readonly last?: boolean
+	/** where its hairline starts: past the lead, under the title */
+	readonly inset?: number
 	readonly testID?: string
 }
 
 /** A row in a card: a title over a meta line, and a value; a button with `onPress`. */
 export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 	const s = styles(themeOf(h))
-	const style = o.first === true ? s.row : { ...s.row, ...s.rowLine }
+	const style = s.row
 	const children = [
 		o.lead ?? null,
 		h.view.style(s.rowText).children(
@@ -54,6 +57,7 @@ export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 		),
 		o.value === undefined ? null : h.text.style(s.rowValue).children(o.value),
 		o.trail ?? null,
+		o.last === true ? null : RowSeparator(h, { inset: o.inset ?? 0 }),
 	]
 	const label = o.label ?? [o.title, o.meta, o.value].filter((x) => x !== undefined).join(", ")
 	if (o.onPress === undefined) return h.view.key(o.key).style(style).prop("accessible", true).prop("accessibilityLabel", label).prop("testID", o.testID).children(...children)

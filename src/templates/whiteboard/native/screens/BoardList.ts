@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { ListBoards } from "../../queries/ListBoards.ts"
@@ -20,7 +21,7 @@ const BoardListMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedBoard: {
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { paddingVertical: t.space.md },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row + 16, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row + 16, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	tile: { width: 40, height: 40, borderRadius: t.corner.control, alignItems: "center", justifyContent: "center", backgroundColor: t.color.raised },
 	text: { flex: 1, minWidth: 0, gap: 2 },
@@ -51,7 +52,7 @@ export const BoardList = Native.component({
 		// the large title sits right under the bar
 		return h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).pipe(pageScroll(h, page)).children(
 			LargeTitle(h, page),
-			...result.value.map((board) =>
+			...result.value.map((board, i) =>
 				Pressable(h, { onPress: BoardListMessage.PressedBoard({ id: board.id }), props: { ...pressFeedback(s.rowPressed) } })
 					.key(board.id)
 					.style(s.row)
@@ -65,6 +66,7 @@ export const BoardList = Native.component({
 							h.text.style(s.meta).prop("numberOfLines", 1).children(`${board.team} · ${board.shapes} ${board.shapes === 1 ? "shape" : "shapes"}`),
 						),
 						Icon(h, "forward", { size: 16, color: theme.color.faint }),
+						i < result.value.length - 1 && RowSeparator(h, { inset: theme.space.xl + 40 + theme.space.md }),
 					)),
 		)
 	},

@@ -15,6 +15,7 @@ import { only } from "../../../../Emit.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { applyFilters, boundsOf, filterCount, sorts } from "../../domain/Filters.ts"
@@ -57,7 +58,7 @@ const styles = themed((t) => ({
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
 	blurb: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.sm },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.lg, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.lg, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
@@ -139,7 +140,7 @@ export const Shop = Native.component({
 		const sizes = [...new Set(base.flatMap((p) => p.sizes))].filter((x) => x !== "One size").sort(bySize)
 		const colors = [...new Set(base.flatMap((p) => p.colors))].sort()
 
-		const row = (product: Product) => {
+		const row = (product: Product, last: boolean) => {
 			const price = priceRange(product)
 			const stocked = inStock(product)
 			const first = product.colors[0] ?? null
@@ -157,6 +158,7 @@ export const Shop = Native.component({
 						Price(h, theme, price),
 						h.text.style(stocked ? s.meta : s.soldOut).children(stocked ? (product.reviews === 0 ? "No reviews yet" : `${product.rating.toFixed(1)} ★ · ${count(product.reviews, "review")}`) : "Sold out"),
 					),
+					!last && RowSeparator(h, { inset: theme.space.xl + 56 + theme.space.lg }),
 				)
 		}
 
@@ -237,7 +239,7 @@ export const Shop = Native.component({
 			? scroll.children(header, none, blurb, shown.length > 0 && h.view.key("grid").style(s.grid).children(...shown.map(card)))
 			: VirtualList(h, {
 				props: { keys: shown.map((p) => p.id), itemSize: ROW },
-				view: (v) => v.list(scroll).children(header, none, blurb, ...v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
+				view: (v) => v.list(scroll).children(header, none, blurb, ...v.items.map((index) => v.item({ element: row(shown[index]!, index === shown.length - 1), index }))),
 			})
 
 		return h.view.style(s.screen).children(

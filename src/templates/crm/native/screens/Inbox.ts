@@ -11,6 +11,7 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
@@ -51,7 +52,7 @@ const styles = themed((t) => ({
 	content: { paddingBottom: t.space.xxl },
 	grow: { flexGrow: 1 },
 	empty: { flex: 1 },
-	row: { flexDirection: "row", gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.line },
+	row: { flexDirection: "row", gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	top: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
@@ -99,7 +100,8 @@ export const InboxScreen = Native.component({
 		PressedEmail: ($, { id }) => $.run(Router.push(CrmRoute, CrmRoute.Email({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
-		const s = styles(themeOf(h))
+		const theme = themeOf(h)
+		const s = styles(theme)
 		const today = localDate(h.props.now)
 		const emails = AsyncResult.getOrElse(h.queries.emails, () => [])
 		const people = new Map(AsyncResult.getOrElse(h.queries.people, () => []).map((p) => [p.id, p]))
@@ -110,7 +112,7 @@ export const InboxScreen = Native.component({
 			.filter((e) => needle === "" || `${e.subject} ${e.body} ${contactOf(e)?.name ?? ""} ${contactOf(e)?.email ?? ""}`.toLowerCase().includes(needle))
 		const when = (iso: string) => (localDate(iso) === today ? clockTime(iso) : day(localDate(iso), today))
 
-		const row = (e: Touch) => {
+		const row = (e: Touch, last: boolean) => {
 			const contact = contactOf(e)
 			const from = fromLine(e, contact)
 			return Pressable(h, { onPress: InboxMessage.PressedEmail({ id: e.id }), props: { ...pressFeedback(s.rowPressed) } })
@@ -128,6 +130,7 @@ export const InboxScreen = Native.component({
 						h.text.style(s.subject).prop("numberOfLines", 1).children(e.subject),
 						h.text.style(s.preview).prop("numberOfLines", 1).children(e.body.replace(/\s+/gu, " ")),
 					),
+					!last && RowSeparator(h, { inset: theme.space.lg + 32 + theme.space.md }),
 				)
 		}
 
@@ -161,7 +164,7 @@ export const InboxScreen = Native.component({
 					PullToRefresh(h, { refreshing: model.refreshing, onRefresh: InboxMessage.Pulled() }),
 					header,
 					empty,
-					...list.items.map((index) => list.item({ element: h.view.key(shown[index]!.id), index }).children(row(shown[index]!))),
+					...list.items.map((index) => list.item({ element: h.view.key(shown[index]!.id), index }).children(row(shown[index]!, index === shown.length - 1))),
 				),
 		}))
 	},

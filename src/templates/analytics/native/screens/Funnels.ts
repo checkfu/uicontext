@@ -80,7 +80,7 @@ export const FunnelsScreen = Native.component({
 					h.text.style(s.hint).children("Each week's signups, and the share still active one and four weeks later."),
 					...cohorts.map((c, i) => Row(h, {
 						key: c.week,
-						first: i === 0,
+						last: i === cohorts.length - 1,
 						title: `Week of ${day(c.week, today, locale)}`,
 						meta: count(c.users, "signup", "signups", locale),
 						value: [c.retained[1], c.retained[4]].map((r) => (r === null || r === undefined ? "—" : percent(r, 0, locale))).join(" · "),

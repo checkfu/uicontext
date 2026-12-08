@@ -8,6 +8,7 @@ import { only } from "../../../../Emit.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -45,7 +46,7 @@ const RunMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	head: { padding: t.space.xl, gap: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	reason: { ...t.type.body, color: t.color.danger },
-	step: { padding: t.space.xl, gap: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	step: { padding: t.space.xl, gap: t.space.sm, backgroundColor: t.color.panel },
 	stepHead: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	label: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	code: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg, padding: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
@@ -129,7 +130,7 @@ export const RunScreen = Native.component({
 				}))
 		const block = (label: string, text: string | undefined) =>
 			text === undefined || text === "" ? null : h.view.style({ gap: 4 }).children(h.text.style(s.label).children(label), h.text.style(s.code).prop("selectable", true).children(text))
-		const step = (st: RunStep) =>
+		const step = (st: RunStep, last: boolean) =>
 			h.view.key(st.id).style(s.step).prop("testID", `run-step-${st.id}`).children(
 				h.view.style(s.stepHead).prop("accessible", true).prop("accessibilityLabel", `${st.title}: ${runWords[st.status]}`).children(
 					h.text.style({ ...s.title, flex: 1 }).children(st.title),
@@ -140,6 +141,7 @@ export const RunScreen = Native.component({
 				st.durationMs === undefined ? null : h.text.style(s.meta).children(formatDuration(st.durationMs)),
 				block("Given", st.input),
 				block("Returned", st.output),
+				!last && RowSeparator(h),
 			)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			h.view.style(s.head).children(
@@ -156,7 +158,7 @@ export const RunScreen = Native.component({
 				onEmit: { RequestedReplay: ({ values }) => RunMessage.ReplayedWith({ values }) },
 			})),
 			h.text.style(s.section).prop("role", "heading").children("Steps"),
-			steps.length === 0 ? h.text.style({ ...s.note, paddingHorizontal: 20 }).children("No steps ran.") : h.view.children(...steps.map(step)),
+			steps.length === 0 ? h.text.style({ ...s.note, paddingHorizontal: 20 }).children("No steps ran.") : h.view.children(...steps.map((st, i) => step(st, i === steps.length - 1))),
 		)
 	},
 })

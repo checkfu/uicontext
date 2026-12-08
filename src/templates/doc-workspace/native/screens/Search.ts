@@ -7,6 +7,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { noFilters, type SearchHit } from "../../domain/Brain.ts"
@@ -30,7 +31,7 @@ export const SearchEvents = UiSchema.TaggedEnum({
 })
 
 const styles = themed((t) => ({
-	hit: { flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	hit: { flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md },
 	pressed: { backgroundColor: t.color.hover },
 	icon: { fontSize: t.font.lg, width: 24, textAlign: "center" },
 	text: { flex: 1, minWidth: 0, gap: 2 },
@@ -60,10 +61,11 @@ export const Search = Native.component({
 		RequestedClose: ($) => $.emit(SearchEvents.Closed()),
 	},
 	view: (h, model) => {
-		const s = styles(themeOf(h))
+		const theme = themeOf(h)
+		const s = styles(theme)
 		const query = model.query.trim()
 		const hits = h.queries.hits
-		const hit = (r: SearchHit) =>
+		const hit = (r: SearchHit, last: boolean) =>
 			Pressable(h, { onPress: SearchMessage.PressedHit({ page: r.page, block: r.block }), props: { ...pressFeedback(s.pressed) } })
 				.key(`${r.page}-${r.block ?? ""}`)
 				.style(s.hit)
@@ -77,6 +79,7 @@ export const Search = Native.component({
 						r.path !== "" && h.text.style(s.path).prop("numberOfLines", 1).children(`${r.path} · ${since(r.editedAt, h.props.now)}`),
 						r.snippet !== "" && h.text.style(s.snippet).prop("numberOfLines", 2).children(r.snippet),
 					),
+					!last && RowSeparator(h, { inset: 24 + theme.space.md }),
 				)
 		const results = AsyncResult.getOrElse(hits, () => [])
 		return h.view.children(Sheet(h, {
@@ -96,7 +99,7 @@ export const Search = Native.component({
 						? Skeleton(h, { lines: 3 })
 						: results.length === 0
 							? EmptyState(h, { title: "Nothing found", hint: "Try other words, or ask AI.", density: "compact" })
-							: h.view.children(...results.slice(0, 30).map(hit)),
+							: h.view.children(...results.slice(0, 30).map((r, i, shown) => hit(r, i === shown.length - 1))),
 			],
 		}))
 	},

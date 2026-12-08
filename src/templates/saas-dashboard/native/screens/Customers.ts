@@ -9,6 +9,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { type Theme, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { money } from "../../components/format.ts"
@@ -35,7 +36,7 @@ const styles = themed((t) => ({
 	// under the large title, which brings its own space
 	headUnder: { paddingTop: 0 },
 	content: { paddingBottom: t.space.xxl },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	name: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
@@ -77,7 +78,7 @@ export const Customers = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const result = h.queries.customers
-		const row = (c: Customer) =>
+		const row = (c: Customer, last: boolean) =>
 			Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(c.id)
 				.style(s.row)
@@ -94,6 +95,7 @@ export const Customers = Native.component({
 						h.text.style(s.mrr).children(c.status === "trial" ? "Trial" : money(c.mrr)),
 						h.view.style(s.health).children(h.view.style({ ...s.dot, backgroundColor: healthColor(theme, c.health) }), h.text.style(s.meta).children(String(c.health))),
 					),
+					!last && RowSeparator(h, { inset: theme.space.xl + 24 + theme.space.md }),
 				)
 		const page = h.props.page
 		// the title, the search and the filter head the list and scroll away with it
@@ -124,7 +126,7 @@ export const Customers = Native.component({
 				view: (v) => v.list(h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").prop("accessibilityLabel", "Accounts").pipe(pageScroll(h, page))).children(
 					header,
 					none,
-					v.items.map((index) => v.item({ element: row(shown[index]!), index })),
+					v.items.map((index) => v.item({ element: row(shown[index]!, index === shown.length - 1), index })),
 				),
 			}),
 		)

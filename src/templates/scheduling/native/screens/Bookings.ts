@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
@@ -34,7 +35,7 @@ const styles = themed((t) => ({
 	list: { flex: 1 },
 	heading: { height: HEADING, justifyContent: "flex-end", paddingHorizontal: t.space.xl, paddingBottom: t.space.xs },
 	headingText: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
-	row: { height: ROW, justifyContent: "center", gap: t.space.xs, paddingHorizontal: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { height: ROW, justifyContent: "center", gap: t.space.xs, paddingHorizontal: t.space.xl, backgroundColor: t.color.panel },
 	past: { opacity: 0.7 },
 	top: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	text: { flex: 1, minWidth: 0, gap: 2 },
@@ -77,7 +78,7 @@ export const Bookings = Native.component({
 			...upcoming.map((booking) => ({ _tag: "Row" as const, booking, live: true })),
 			...(rest.length === 0 ? [] : [{ _tag: "Heading" as const, label: "Past and cancelled" }, ...rest.map((booking) => ({ _tag: "Row" as const, booking, live: false }))]),
 		]
-		const drawn = (entry: Entry) => {
+		const drawn = (entry: Entry, last: boolean) => {
 			if (entry._tag === "Heading") return h.view.style(s.heading).prop("accessible", true).prop("role", "heading").prop("accessibilityLabel", entry.label).children(h.text.style(s.headingText).children(entry.label))
 			const b = entry.booking
 			const type = types.find((t) => t.id === b.type)?.title ?? "Booking"
@@ -95,6 +96,7 @@ export const Bookings = Native.component({
 					Button(h, { label: "Reschedule", size: "sm", emphasis: "ghost", onPress: BookingsMessage.PressedReschedule({ id: b.id }), testID: `reschedule-${b.id}` }),
 					Button(h, { label: "Cancel", size: "sm", emphasis: "ghost", onPress: BookingsMessage.PressedCancel({ id: b.id }), testID: `cancel-${b.id}` }),
 				),
+				!last && RowSeparator(h),
 			)
 		}
 		return h.view.style(s.screen).children(
@@ -109,7 +111,7 @@ export const Bookings = Native.component({
 				view: (list) =>
 					list
 						.list(h.scroll.style(s.list).prop("accessibilityLabel", "Bookings").pipe(pageScroll(h, page)))
-						.children(LargeTitle(h, page), list.items.map((index) => list.item({ element: drawn(entries[index]!), index }))),
+						.children(LargeTitle(h, page), list.items.map((index) => list.item({ element: drawn(entries[index]!, entries[index + 1]?._tag !== "Row"), index }))),
 			}),
 		)
 	},

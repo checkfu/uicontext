@@ -10,6 +10,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
@@ -25,7 +26,7 @@ import { Row, styles as shared } from "../parts.ts"
 const styles = themed((t) => ({
 	card: { gap: t.space.md, padding: t.space.lg, marginHorizontal: t.space.lg, marginTop: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	paused: { borderColor: t.color.danger },
-	entry: { gap: 2, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	entry: { gap: 2, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 } as const))
 
 const TriggerListMessage = UiSchema.TaggedEnum({
@@ -121,10 +122,11 @@ export const AuditList = Native.component({
 			h.view.style(s.padded).children(h.text.style(s.note).children("Who changed what in the workspace. It never shows the data runs carry.")),
 			result.value.length === 0
 				? EmptyState(h, { title: "Nothing recorded yet" })
-				: h.view.children(...result.value.slice(0, 100).map((e) => h.view.key(e.id).style(s.entry).prop("accessible", true).children(
+				: h.view.children(...result.value.slice(0, 100).map((e, i, shown) => h.view.key(e.id).style(s.entry).prop("accessible", true).children(
 					h.text.style(s.title).children([e.action, e.target?.label].filter((x) => x !== undefined).join(" · ")),
 					h.text.style(s.meta).children([e.actor.name, auditTime(e.at), e.place].filter((x) => x !== undefined).join(" · ")),
 					e.detail !== undefined && h.text.style(s.meta).prop("numberOfLines", 2).children(e.detail),
+					i < shown.length - 1 && RowSeparator(h),
 				))),
 		)
 	},

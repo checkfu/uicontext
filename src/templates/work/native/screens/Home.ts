@@ -9,6 +9,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { ModePicker } from "../../../../native/ModePicker.ts"
 import { CommandCards, PluginMenu } from "../../../../native/PluginMenu.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
@@ -60,7 +61,7 @@ const styles = themed((t) => ({
 	commands: { gap: t.space.sm, paddingBottom: t.space.sm },
 	commandsLabel: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl },
 	group: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.xs },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	dot: { width: 8, height: 8, borderRadius: 4 },
 	text: { flex: 1, minWidth: 0, gap: 2 },
@@ -115,7 +116,7 @@ export const HomeScreen = Native.component({
 			{ id: "recent", label: "Recent", tasks: tasks.filter((t) => t.state === "done" || t.state === "stopped") },
 		].filter((g) => g.tasks.length > 0)
 
-		const row = (task: Task) =>
+		const row = (task: Task, last: boolean) =>
 			Pressable(h, { onPress: HomeMessage.PressedTask({ task: task.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(task.id)
 				.style(s.row)
@@ -128,6 +129,7 @@ export const HomeScreen = Native.component({
 						h.text.style({ ...s.name, ...(task.unread ? s.unread : {}) }).prop("numberOfLines", 2).children(task.title),
 						h.text.style({ ...s.meta, ...(task.state === "waiting" ? s.waiting : {}) }).children(`${stateWords[task.state]} · ${since(task.at, h.props.now)}`),
 					),
+					!last && RowSeparator(h, { inset: theme.space.xl + 8 + theme.space.md }),
 				)
 
 		const list = !AsyncResult.isSuccess(result)
@@ -136,7 +138,7 @@ export const HomeScreen = Native.component({
 				? EmptyState(h, { title: "No tasks yet", hint: "Describe an outcome above and it starts." })
 				: h.view.children(groups.flatMap((g) => [
 					h.text.key(`g-${g.id}`).style(s.group).prop("role", "heading").children(g.label),
-					...g.tasks.map(row),
+					...g.tasks.map((t, i) => row(t, i === g.tasks.length - 1)),
 				]))
 
 		const page = h.props.page

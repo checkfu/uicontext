@@ -10,6 +10,7 @@ import { GlyphView } from "../../../../native/Glyph.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -58,7 +59,7 @@ const styles = themed((t) => ({
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
 	count: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.sm },
-	card: { gap: t.space.sm, padding: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	card: { gap: t.space.sm, padding: t.space.xl, backgroundColor: t.color.panel },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	pressed: { opacity: 0.7 },
 	key: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
@@ -145,7 +146,7 @@ export const TriageScreen = Native.component({
 		const queue = queueOf(issues, model.handled, states)
 		if (queue.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "Triage is clear", hint: "New issues from outside the team land here." }))
 
-		const card = (issue: Item) => {
+		const card = (issue: Item, last: boolean) => {
 			const team = teamIn(workspace, String(issue.values["team"] ?? ""))
 			const glyph = statusGlyph(states, issue.values["status"])
 			return h.view.key(issue.id).style(s.card).prop("testID", `triage-${issue.id}`).children(
@@ -171,6 +172,7 @@ export const TriageScreen = Native.component({
 					Button(h, { label: "Duplicate", size: "sm", emphasis: "outline", onPress: TriageMessage.PressedDuplicate({ id: issue.id }) }),
 					Button(h, { label: "Decline", size: "sm", emphasis: "ghost", tone: "danger", onPress: TriageMessage.Decided({ id: issue.id, decision: { _tag: "Decline" } }) }),
 				),
+				!last && RowSeparator(h),
 			)
 		}
 
@@ -179,7 +181,7 @@ export const TriageScreen = Native.component({
 			h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
 				LargeTitle(h, page),
 				h.text.style(s.count).prop("role", "status").children(queue.length === 1 ? "1 issue to triage" : `${queue.length} issues to triage`),
-				...queue.map(card),
+				...queue.map((issue, i) => card(issue, i === queue.length - 1)),
 			),
 			model.merge !== null && merging !== undefined && h.view.children(Sheet(h, {
 				open: true,

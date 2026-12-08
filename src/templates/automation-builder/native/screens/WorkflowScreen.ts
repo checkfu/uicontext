@@ -8,6 +8,7 @@ import { Badge } from "../../../../native/Badge.ts"
 import { Callout } from "../../../../native/Callout.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Switch } from "../../../../native/Switch.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { alpha, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -105,7 +106,7 @@ const styles = themed((t) => ({
 	sheetActions: { gap: t.space.xs, alignItems: "flex-start" },
 	versionsRow: { marginTop: t.space.lg },
 	versions: { gap: t.space.sm },
-	version: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	version: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm },
 	versionText: { flex: 1, minWidth: 0, gap: 2 },
 	number: { ...t.type.meta, width: 36, color: t.color.muted, fontVariant: ["tabular-nums"], textAlign: "right" },
 	stepText: { flex: 1, minWidth: 0, gap: 2 },
@@ -491,7 +492,7 @@ export const WorkflowScreen = Native.component({
 										return h.view.key("draft").style(s.version).children(h.view.style(s.versionText).children(
 											h.text.style(s.title).children("Draft"),
 											h.text.style(s.meta).children(live === undefined ? "Not published yet" : changeLines(pending)),
-										))
+										), RowSeparator(h, { inset: 0 }))
 									})(),
 									...versions.map((v, i) => h.view.key(String(v.number)).style(s.version).prop("testID", `version-${v.number}`).children(
 									h.view.style(s.versionText).children(
@@ -501,6 +502,7 @@ export const WorkflowScreen = Native.component({
 										i + 1 < versions.length && h.text.style(s.meta).children(changeLines(changesBetween(versions[i + 1]!.steps, v.steps))),
 									),
 									Button(h, { label: "Edit from here", size: "sm", emphasis: "soft", onPress: WorkflowMessage.PressedRestore({ version: v.number }), testID: `restore-${v.number}` }),
+									i < versions.length - 1 && RowSeparator(h, { inset: 0 }),
 								))),
 						})),
 					],

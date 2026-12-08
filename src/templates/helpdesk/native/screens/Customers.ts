@@ -7,6 +7,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -24,7 +25,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	name: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
@@ -35,7 +36,7 @@ const styles = themed((t) => ({
 	facts: { gap: t.space.xs },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	section: { gap: t.space.sm },
-	ticket: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	ticket: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm },
 } as const))
 
 const CustomersMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedCustomer: { id: Schema.String } })
@@ -54,12 +55,13 @@ export const Customers = Native.component({
 		PressedCustomer: ($, { id }) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h) => {
-		const s = styles(themeOf(h))
+		const theme = themeOf(h)
+		const s = styles(theme)
 		const page = h.props.page
 		if (!AsyncResult.isSuccess(h.queries.customers)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.customers, { label: "Loading customers", fill: true, retry: CustomersMessage.PressedRetry(), ready: () => null }))
 		const people = [...AsyncResult.getOrElse(h.queries.customers, () => [])].sort((a, b) => a.name.localeCompare(b.name))
 		if (people.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No customers yet", hint: "People show here once they write in." }))
-		const row = (c: Customer) =>
+		const row = (c: Customer, last: boolean) =>
 			Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(c.id)
 				.style(s.row)
@@ -72,11 +74,12 @@ export const Customers = Native.component({
 						h.text.style(s.name).prop("numberOfLines", 1).children(c.name),
 						h.text.style(s.meta).prop("numberOfLines", 1).children(c.email),
 					),
+					!last && RowSeparator(h, { inset: theme.space.xl + 24 + theme.space.md }),
 				)
-		if (people.length <= 50) return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Customers").pipe(pageScroll(h, page)).children(LargeTitle(h, page), ...people.map(row))
+		if (people.length <= 50) return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Customers").pipe(pageScroll(h, page)).children(LargeTitle(h, page), ...people.map((c, i) => row(c, i === people.length - 1)))
 		return VirtualList(h, {
 			props: { keys: people.map((c) => c.id), itemSize: ROW },
-			view: (v) => v.list(h.scroll.style(s.screen).prop("accessibilityLabel", "Customers").pipe(pageScroll(h, page))).children(LargeTitle(h, page), ...v.items.map((index) => v.item({ element: row(people[index]!), index }))),
+			view: (v) => v.list(h.scroll.style(s.screen).prop("accessibilityLabel", "Customers").pipe(pageScroll(h, page))).children(LargeTitle(h, page), ...v.items.map((index) => v.item({ element: row(people[index]!, index === people.length - 1), index }))),
 		})
 	},
 })
@@ -97,7 +100,8 @@ export const CustomerScreen = Native.component({
 		PressedTicket: ($, { id }) => $.run(Router.push(HelpdeskRoute, ticketRoute(id)).pipe(Command.asNoop)),
 	},
 	view: (h) => {
-		const s = styles(themeOf(h))
+		const theme = themeOf(h)
+		const s = styles(theme)
 		const result = h.queries.detail
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).children(
@@ -105,7 +109,7 @@ export const CustomerScreen = Native.component({
 			)
 		}
 		const { customer, org, tickets } = result.value
-		const ticket = (t: Ticket) => {
+		const ticket = (t: Ticket, last: boolean) => {
 			const st = statuses.find((x) => x.value === t.status)!
 			return Pressable(h, { onPress: CustomerMessage.PressedTicket({ id: t.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(t.id)
@@ -116,6 +120,7 @@ export const CustomerScreen = Native.component({
 					GlyphView(h, { _tag: "Ring", color: st.color, progress: st.progress, label: st.label, ...(st.value === "solved" ? { mark: "check" as const } : {}) }, 16),
 					h.text.style(s.meta).children(`#${t.id}`),
 					h.text.style({ ...s.name, flex: 1 }).prop("numberOfLines", 1).children(t.subject),
+					!last && RowSeparator(h, { inset: 16 + theme.space.md }),
 				)
 		}
 		return h.scroll.style(s.screen).contentContainerStyle(s.page).children(
@@ -133,7 +138,7 @@ export const CustomerScreen = Native.component({
 			),
 			h.view.style(s.section).children(
 				h.text.style(s.heading).prop("role", "heading").children(tickets.length === 0 ? "No tickets" : "Tickets"),
-				...tickets.map(ticket),
+				...tickets.map((t, i) => ticket(t, i === tickets.length - 1)),
 			),
 		)
 	},

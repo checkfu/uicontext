@@ -12,6 +12,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Stepper } from "../../../../native/Stepper.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { carriers, changeSummary, fulfillmentFlow, fulfillmentStatus, nextStep, type OrderChange, paymentStatus, refundable } from "../../domain/Orders.ts"
@@ -79,7 +80,7 @@ const styles = themed((t) => ({
 	strong: { fontWeight: t.weight.semibold, color: t.color.fg },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	mono: { ...t.type.code, color: t.color.fg },
-	event: { gap: t.space.xxs, paddingVertical: t.space.xs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	event: { gap: t.space.xxs, paddingVertical: t.space.xs },
 	sheet: { gap: t.space.lg },
 	field: { gap: t.space.xs },
 	fieldLabel: { ...t.type.control, color: t.color.fg },
@@ -220,9 +221,10 @@ export const AdminOrderScreen = Native.component({
 				card("Timeline", null,
 					TextField(h, { key: "note", label: "Note", value: model.note, placeholder: "Leave a note for the team…", multiline: true, onChange: (text) => AdminOrderMessage.TypedNote({ text }), testID: "order-note" }),
 					h.view.style(s.actions).children(Button(h, { label: "Post note", size: "sm", disabled: model.note.trim() === "", onPress: AdminOrderMessage.PressedPostNote() })),
-					...order.events.map((e) => h.view.key(e.id).style(s.event).children(
+					...order.events.map((e, i) => h.view.key(e.id).style(s.event).children(
 						h.text.style(s.body).children(e.text),
 						h.text.style(s.meta).children([at(e.at), e.by].filter(Boolean).join(" · ")),
+						i < order.events.length - 1 && RowSeparator(h, { inset: 0 }),
 					)),
 				),
 				order.fulfillment === "unfulfilled" && Button(h, { label: "Cancel order", tone: "danger", emphasis: "ghost", onPress: AdminOrderMessage.PressedCancelOrder(), testID: "order-cancel" }),

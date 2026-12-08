@@ -9,6 +9,7 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { alpha, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
@@ -43,7 +44,7 @@ const styles = themed((t) => ({
 	// under the large title, which brings its own space
 	headUnder: { paddingTop: 0 },
 	content: { paddingBottom: t.space.xxl },
-	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: t.density.control, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: t.density.control, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	unread: { backgroundColor: alpha(t.color.accent, 0.05) },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: 2 },
@@ -87,7 +88,7 @@ export const Notifications = Native.component({
 		const all = AsyncResult.getOrElse(result, () => [] as ReadonlyArray<Notice>)
 		const unread = all.filter((n) => !n.read).length
 		const shown = all.filter((n) => model.filter === "all" || (model.filter === "unread" ? !n.read : n.mention === true))
-		const row = (n: Notice) =>
+		const row = (n: Notice, last: boolean) =>
 			Pressable(h, { onPress: NotificationsMessage.PressedNotice({ id: n.id, href: n.href }), onLongPress: NotificationsMessage.ToggledRead({ id: n.id, read: !n.read }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(n.id)
 				.style({ ...s.row, ...(n.read ? {} : s.unread) })
@@ -104,6 +105,8 @@ export const Notifications = Native.component({
 						n.excerpt === undefined ? null : h.text.style(s.excerpt).prop("numberOfLines", 2).children(n.excerpt),
 						h.text.style(s.time).children(since(n.at, h.props.now)),
 					),
+					// from the words' edge: the dot and the face hang in the margin
+					!last && RowSeparator(h, { inset: theme.space.xl + 8 + theme.space.md + 24 + theme.space.md }),
 				)
 		const page = h.props.page
 		// the title and the filter head the list and scroll away with it
@@ -133,7 +136,7 @@ export const Notifications = Native.component({
 				view: (v) => v.list(h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).prop("accessibilityLabel", "Notifications").pipe(pageScroll(h, page))).children(
 					header,
 					none,
-					v.items.map((index) => v.item({ element: row(rows[index]!), index })),
+					v.items.map((index) => v.item({ element: row(rows[index]!, index === rows.length - 1), index })),
 				),
 			}),
 		)

@@ -64,7 +64,8 @@ export const EventsScreen = Native.component({
 					const change = h.reads.report.compare && e.previous > 0 ? (e.count - e.previous) / e.previous : null
 					return Row(h, {
 						key: e.name,
-						first: i === 0,
+						last: i === shown.length - 1,
+						inset: 48 + themeOf(h).space.md,
 						title: e.name,
 						meta: `${compact(e.users, locale)} people${change === null ? "" : ` · ${signedPercent(change, locale)}`}`,
 						value: compact(e.count, locale),
@@ -159,7 +160,7 @@ export const EventScreen = Native.component({
 				], "breakdown"),
 				Card(h, "Latest", recent.length === 0
 					? [h.text.style(s.hint).children("None in this period.")]
-					: recent.map((o, i) => Row(h, { key: o.id, first: i === 0, title: o.userName, meta: `${dateTime(o.at, locale)}${o.detail === "" ? "" : ` · ${o.detail}`}` })), "recent"),
+					: recent.map((o, i) => Row(h, { key: o.id, last: i === recent.length - 1, title: o.userName, meta: `${dateTime(o.at, locale)}${o.detail === "" ? "" : ` · ${o.detail}`}` })), "recent"),
 			),
 		)
 	},

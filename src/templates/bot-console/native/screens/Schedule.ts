@@ -7,6 +7,7 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Switch } from "../../../../native/Switch.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -31,7 +32,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { paddingBottom: t.space.xxl },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.sm },
-	row: { gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	top: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg, flex: 1 },
 	line: { ...t.type.body, color: t.color.muted },
@@ -88,7 +89,7 @@ export const ScheduleScreen = Native.component({
 				return mine.length === 0 ? [] : [
 					h.text.key(`h-${bot.id}`).style(s.heading).prop("role", "heading").children(bot.paused ? `${bot.name} · Paused` : bot.name),
 					bot.locked !== undefined && h.text.key(`locked-${bot.id}`).style(s.locked).children(bot.locked),
-					...mine.map((r) => {
+					...mine.map((r, i) => {
 						const next = bot.paused ? undefined : nextRunOf(r, h.props.now)
 						const busy = model.busy.includes(r.id)
 						return h.view.key(r.id).style(s.row).prop("testID", `routine-${r.id}`).children(
@@ -101,6 +102,7 @@ export const ScheduleScreen = Native.component({
 								h.text.style(s.next).children(next === undefined ? "Not scheduled" : `Next ${relativeTime(next, h.props.now, format)}`),
 								Button(h, { label: "Run now", size: "sm", emphasis: "outline", disabled: busy || bot.paused, onPress: ScheduleMessage.PressedRunNow({ routine: r.id, name: r.name }) }),
 							),
+							i < mine.length - 1 && RowSeparator(h),
 						)
 					}),
 				]

@@ -10,6 +10,7 @@ import { Callout } from "../../../../native/Callout.ts"
 import { FilePicker } from "../../../../native/FilePicker.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Menu } from "../../../../native/Menu.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { parseCsv } from "../../components/csv.ts"
 import { count } from "../../components/format.ts"
@@ -53,7 +54,6 @@ const styles = themed((t) => ({
 	error: { ...t.type.meta, color: t.color.danger },
 	list: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row + 12, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
-	divided: { borderTopWidth: t.stroke.hairline, borderTopColor: t.color.line },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	sample: { ...t.type.meta, color: t.color.muted },
@@ -136,7 +136,7 @@ export const ImportScreen = Native.component({
 						const label = name.trim() === "" ? `Column ${i + 1}` : name
 						const first = file?.rows.slice(1).find((r) => (r[i] ?? "").trim() !== "")?.[i] ?? "—"
 						const target = model.mapping[i] ?? "skip"
-						return h.view.key(String(i)).style({ ...s.row, ...(i > 0 ? s.divided : {}) }).children(
+						return h.view.key(String(i)).style(s.row).children(
 							h.view.style(s.text).children(
 								h.text.style(s.name).prop("numberOfLines", 1).children(label),
 								h.text.style(s.sample).prop("numberOfLines", 1).children(first),
@@ -152,6 +152,7 @@ export const ImportScreen = Native.component({
 								},
 								onEmit: only({ RequestedPickRadio: ({ value }) => ImportMessage.PickedTarget({ column: i, target: value }) }),
 							}),
+							i < header.length - 1 && RowSeparator(h, { inset: themeOf(h).space.md }),
 						)
 					})),
 					error,
@@ -166,7 +167,7 @@ export const ImportScreen = Native.component({
 					),
 					bad.length > 0 && Callout(h, {}, "Fix the marked rows in the file and import it again. The rest can come in now."),
 					h.view.key("rows").style(s.list).children(shown.map((c, i) =>
-						h.view.key(String(c.line)).style({ ...s.row, ...(i > 0 ? s.divided : {}) }).children(
+						h.view.key(String(c.line)).style(s.row).children(
 							h.view.style(s.text).children(
 								h.text.style(s.name).prop("numberOfLines", 1).children(c.row.name || `Row ${c.line}`),
 								h.text.style(s.sample).prop("numberOfLines", 1).children([c.row.email, c.row.company].filter((v) => v !== "").join(" · ") || "—"),
@@ -176,6 +177,7 @@ export const ImportScreen = Native.component({
 							c.problem !== null ? Badge(h, { label: "Can’t import", tone: "danger" })
 								: c.skip !== null ? Badge(h, { label: "Skipped" })
 								: Badge(h, { label: "Ready", tone: "success" }),
+							i < shown.length - 1 && RowSeparator(h, { inset: themeOf(h).space.md }),
 						))),
 					checked.length > SHOWN && h.text.key("more").style(s.meta).children(`And ${count(checked.length - SHOWN, "more row")}.`),
 					error,

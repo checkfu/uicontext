@@ -9,6 +9,7 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -44,8 +45,7 @@ const styles = themed((t) => ({
 	card: { padding: t.space.lg, gap: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	cardTitle: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
 	cardHint: { ...t.type.meta, color: t.color.muted },
-	person: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderTopColor: t.color.line },
-	first: { borderTopWidth: 0 },
+	person: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm },
 	personText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	personName: { ...t.type.body, color: t.color.fg },
 	personMeta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
@@ -180,7 +180,7 @@ export const ReportsScreen = Native.component({
 			h.view.key("by-owner").style(s.card).children(
 				h.text.style(s.cardTitle).prop("role", "heading").children("By teammate"),
 				...people.map(({ t, sum, pipe }, i) =>
-					h.view.key(t.id).style({ ...s.person, ...(i === 0 ? s.first : {}) }).prop("accessible", true)
+					h.view.key(t.id).style(s.person).prop("accessible", true)
 						.prop("accessibilityLabel", `${t.name}: won ${money(sum.wonAmount)}, ${count(sum.won.length, "deal")}, ${money(pipe)} open`)
 						.children(
 							Avatar(h, { id: t.id, name: t.name, size: "md", decorative: true }),
@@ -189,6 +189,7 @@ export const ReportsScreen = Native.component({
 								h.text.style(s.personMeta).children(`${count(sum.won.length, "deal")} won · ${sum.winRate === null ? "no win rate" : `${percentOf(sum.winRate)} win rate`} · ${moneyShort(pipe)} open`),
 							),
 							h.text.style(s.personWon).children(moneyShort(sum.wonAmount)),
+							i < people.length - 1 && RowSeparator(h, { inset: 32 + themeOf(h).space.md }),
 						)),
 			),
 		))

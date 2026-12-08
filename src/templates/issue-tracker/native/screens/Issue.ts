@@ -12,6 +12,7 @@ import { agent } from "../../domain/Agent.ts"
 import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { Prose } from "../../../../native/Prose.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
@@ -86,7 +87,7 @@ const styles = themed((t) => ({
 	empty: { ...t.type.body, color: t.color.faint },
 	entry: { ...t.type.body, color: t.color.muted },
 	who: { color: t.color.fg, fontWeight: t.weight.medium },
-	pull: { gap: t.space.xs, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line, alignItems: "flex-start" },
+	pull: { gap: t.space.xs, paddingVertical: t.space.sm, alignItems: "flex-start" },
 	pullTitle: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	pressed: { opacity: 0.6 },
 	summary: { gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, alignItems: "flex-start" },
@@ -231,7 +232,7 @@ export const IssueScreen = Native.component({
 							onDecide: (id, accept, value) => IssueMessage.DecidedSuggestion({ id, accept, value }),
 						}),
 						pullRequests.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Pull requests"),
-						...pullRequests.map((pr) => h.view.key(pr.id).style(s.pull).children(
+						...pullRequests.map((pr, i) => h.view.key(pr.id).style(s.pull).children(
 							Pressable(h, { onPress: IssueMessage.PressedLink({ url: pr.href }), props: { ...pressFeedback(s.pressed) } })
 								.prop("role", "link").prop("accessibilityLabel", `${pr.title}, ${pullRequestLine(pr)}`).prop("testID", `pr-${pr.id}`)
 								.children(
@@ -240,6 +241,7 @@ export const IssueScreen = Native.component({
 								),
 							pr.state === "open" && mergeProblem(pr) === null && Button(h, { label: "Squash and merge", size: "sm", tone: "success", emphasis: "solid", busy: model.merging === pr.id, onPress: IssueMessage.PressedMerge({ pr: pr.id }), testID: `merge-${pr.id}` }),
 							pr.state === "open" && mergeProblem(pr) !== null && h.text.style(s.empty).children(mergeProblem(pr)),
+							i < pullRequests.length - 1 && RowSeparator(h, { inset: 0 }),
 						)),
 						model.mergeError !== null && h.text.style(s.error).prop("role", "alert").children(model.mergeError),
 						h.text.style(s.heading).prop("role", "heading").children("Links"),

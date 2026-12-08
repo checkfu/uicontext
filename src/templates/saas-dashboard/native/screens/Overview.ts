@@ -12,6 +12,7 @@ import { Button } from "../../../../native/Button.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { Sparkline } from "../../../../native/Sparkline.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
@@ -73,7 +74,7 @@ const styles = themed((t) => ({
 	cardTitle: { ...t.type.control, fontWeight: t.weight.semibold, color: t.color.fg },
 	failed: { gap: t.space.sm, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.danger, backgroundColor: t.color.panel },
 	hint: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.sm },
 	rowPressed: { opacity: 0.6 },
 	rowName: { ...t.type.body, flex: 1, color: t.color.fg },
 	rowValue: { ...t.type.body, color: t.color.muted, fontVariant: ["tabular-nums"] },
@@ -208,7 +209,7 @@ export const Overview = Native.component({
 						),
 					h.view.style(s.card).children(
 						h.text.style(s.cardTitle).prop("role", "heading").children("Largest accounts"),
-						...largest.map((c) =>
+						...largest.map((c, i) =>
 							Pressable(h, { onPress: OverviewMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
 								.key(c.id)
 								.style(s.row)
@@ -219,6 +220,7 @@ export const Overview = Native.component({
 									Avatar(h, { id: c.id, name: c.name, size: "xs", decorative: true }),
 									h.text.style(s.rowName).prop("numberOfLines", 1).children(c.name),
 									h.text.style(s.rowValue).children(c.status === "trial" ? "Trial" : money(c.mrr)),
+									i < largest.length - 1 && RowSeparator(h, { inset: 20 + themeOf(h).space.md }),
 								)),
 					),
 				),

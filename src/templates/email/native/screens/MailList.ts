@@ -13,6 +13,7 @@ import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -116,7 +117,7 @@ const styles = themed((t) => ({
 	list: { flex: 1 },
 	content: { paddingBottom: 96 },
 	group: { ...t.type.meta, color: t.color.muted, height: GROUP, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, backgroundColor: t.color.app },
-	row: { flexDirection: "row", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	rowSelected: { backgroundColor: t.color.selected },
 	check: { width: 16, height: 16, marginTop: 3, borderRadius: 8, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
@@ -133,7 +134,7 @@ const styles = themed((t) => ({
 	subject: { ...t.type.body, color: t.color.fg },
 	snippet: { ...t.type.body, color: t.color.muted },
 	compose: { position: "absolute", end: t.space.xl, bottom: t.space.xl },
-	scheduled: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	scheduled: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 } as const))
 
 export const MailList = Native.component({
@@ -220,7 +221,7 @@ export const MailList = Native.component({
 		const unread = (important: boolean) => all.filter((t) => t.unread && t.inbox && !t.trash && !t.spam && isImportant(t) === important).length
 
 		const selecting = model.selected.length > 0
-		const row = (t: ThreadSummary) => {
+		const row = (t: ThreadSummary, last: boolean) => {
 			const on = model.selected.includes(t.id)
 			return Pressable(h, { onPress: MailListMessage.PressedRow({ id: t.id }), onLongPress: MailListMessage.LongPressedRow({ id: t.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.style(on ? { ...s.row, ...s.rowSelected } : s.row)
@@ -244,6 +245,8 @@ export const MailList = Native.component({
 						h.text.style({ ...s.subject, ...(t.unread ? s.strong : {}) }).prop("numberOfLines", 1).children(t.subject),
 						h.text.style(s.snippet).prop("numberOfLines", 2).children(t.snippet),
 					),
+					// from the sender's edge: the dot or check hangs in the margin
+					!last && RowSeparator(h, { inset: theme.space.xl + (selecting ? 16 : 8) + theme.space.md }),
 				)
 		}
 
@@ -276,7 +279,7 @@ export const MailList = Native.component({
 			? h.view.style(s.screen).children(header, QueryView(h, h.queries.outbox, { label: "Loading scheduled mail", fill: true, retry: MailListMessage.PressedRetry(), ready: () => null }))
 			: outbox.length === 0
 				? h.view.style(s.screen).children(header, EmptyState(h, { title: "Nothing scheduled", hint: "Choose Send later when you write a message." }))
-				: h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(header, ...outbox.map((o) => {
+				: h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(header, ...outbox.map((o, i) => {
 						const to = `To ${o.draft.to.map(displayName).join(", ")}`
 						const goes = `${o.draft.subject || "(no subject)"} · goes ${laterTime(o.at, now).replace(/^(Today|Tomorrow)/u, (w) => w.toLowerCase())}`
 						return h.view.key(o.id).style(s.scheduled).prop("testID", `scheduled-${o.id}`).children(
@@ -285,6 +288,7 @@ export const MailList = Native.component({
 								h.text.style(s.snippet).prop("numberOfLines", 2).children(goes),
 							),
 							Button(h, { label: "Cancel send", size: "sm", onPress: MailListMessage.PressedCancelSend({ id: o.id }), testID: `cancel-send-${o.id}` }),
+							i < outbox.length - 1 && RowSeparator(h),
 						)
 					}))
 		const body = box === "scheduled" && !searching ? scheduled() : !AsyncResult.isSuccess(threads)
@@ -310,7 +314,7 @@ export const MailList = Native.component({
 								const entry = entries[index]!
 								return "group" in entry
 									? list.item({ element: h.view.key(entry.key), index }).children(h.text.style(s.group).prop("role", "heading").children(entry.group))
-									: list.item({ element: h.view.key(entry.key), index }).children(row(entry.thread))
+									: list.item({ element: h.view.key(entry.key), index }).children(row(entry.thread, index === entries.length - 1 || "group" in entries[index + 1]!))
 							}),
 						),
 				})

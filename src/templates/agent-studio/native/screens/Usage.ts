@@ -6,6 +6,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Meter } from "../../../../native/Meter.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { chatsOf, me, modelName, ownerOf, usageOf } from "../../domain/Workspace.ts"
@@ -32,7 +33,7 @@ const styles = themed((t) => ({
 	section: { gap: t.space.xs },
 	limit: { paddingBottom: t.space.sm },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingBottom: t.space.xs },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row },
 	name: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
 	figure: { ...t.type.body, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	strong: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"], minWidth: 64, textAlign: "right" },
@@ -79,7 +80,7 @@ export const Usage = Native.component({
 			const sum = byPerson.get(ownerOf(w, me.name)) ?? { tokens: 0, cost: 0 }
 			byPerson.set(ownerOf(w, me.name), { tokens: sum.tokens + u.tokens, cost: sum.cost + u.cost })
 		}
-		const line = (id: string, name: string, sub: string | null, u: { readonly tokens: number; readonly cost: number }) =>
+		const line = (id: string, name: string, sub: string | null, u: { readonly tokens: number; readonly cost: number }, last: boolean) =>
 			h.view.key(id).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${name}, ${cost(u.cost)}, ${tokens(u.tokens)} tokens`).children(
 				h.view.style({ flex: 1, minWidth: 0 }).children(
 					h.text.style(s.name).prop("numberOfLines", 1).children(name),
@@ -87,6 +88,7 @@ export const Usage = Native.component({
 				),
 				h.text.style(s.figure).children(tokens(u.tokens)),
 				h.text.style(s.strong).children(cost(u.cost)),
+				!last && RowSeparator(h, { inset: 0 }),
 			)
 
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
@@ -114,15 +116,15 @@ export const Usage = Native.component({
 				}),
 				h.view.style(s.section).children(
 					h.text.style(s.heading).prop("role", "heading").children("By model"),
-					...sorted([...byModel].map(([id, u]) => ({ id, ...u }))).map((u) => line(`m-${u.id}`, modelName(u.id), null, u)),
+					...sorted([...byModel].map(([id, u]) => ({ id, ...u }))).map((u, i, all) => line(`m-${u.id}`, modelName(u.id), null, u, i === all.length - 1)),
 				),
 				byPerson.size > 1 && h.view.style(s.section).children(
 					h.text.style(s.heading).prop("role", "heading").children("By person"),
-					...sorted([...byPerson].map(([name, u]) => ({ name, ...u }))).filter((u) => u.tokens > 0 || u.cost > 0).map((u) => line(`p-${u.name}`, u.name, null, u)),
+					...sorted([...byPerson].map(([name, u]) => ({ name, ...u }))).filter((u) => u.tokens > 0 || u.cost > 0).map((u, i, all) => line(`p-${u.name}`, u.name, null, u, i === all.length - 1)),
 				),
 				h.view.style(s.section).children(
 					h.text.style(s.heading).prop("role", "heading").children("By workspace"),
-					...sorted(workspaces.map((w) => ({ w, ...usageOf(w) }))).filter((u) => u.tokens > 0).slice(0, 12).map((u) => line(`w-${u.w.id}`, u.w.title, repoName(u.w.repo), u)),
+					...sorted(workspaces.map((w) => ({ w, ...usageOf(w) }))).filter((u) => u.tokens > 0).slice(0, 12).map((u, i, all) => line(`w-${u.w.id}`, u.w.title, repoName(u.w.repo), u, i === all.length - 1)),
 				),
 			),
 		)

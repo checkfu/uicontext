@@ -9,6 +9,7 @@ import { DatePicker } from "../../../../native/DatePicker.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TimePicker } from "../../../../native/TimePicker.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Availability, type HoursRange, hoursOn } from "../../../../schedule/Availability.ts"
@@ -49,14 +50,14 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { paddingVertical: t.space.lg, gap: t.space.lg },
 	group: { backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, minHeight: t.density.control + t.space.sm, paddingHorizontal: t.space.xl, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, minHeight: t.density.control + t.space.sm, paddingHorizontal: t.space.xl },
 	label: { ...t.type.body, color: t.color.fg },
 	value: { ...t.type.body, flexShrink: 1, textAlign: "right", color: t.color.muted, fontVariant: ["tabular-nums"] },
 	note: { ...t.type.meta, paddingHorizontal: t.space.xl, color: t.color.muted },
 	heading: { ...t.type.section, paddingHorizontal: t.space.xl, paddingTop: t.space.md, color: t.color.fg },
 	loading: { padding: t.space.xl, gap: t.space.lg },
 	notice: { paddingHorizontal: t.space.xl },
-	day: { paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, gap: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	day: { paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, gap: t.space.sm },
 	range: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	time: { flex: 1, minWidth: 0 },
 	to: { ...t.type.meta, color: t.color.muted },
@@ -135,10 +136,13 @@ export const AvailabilityScreen = Native.component({
 		if (hours === undefined) {
 			return h.view.style(s.screen).children(LargeTitle(h, page), h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
 		}
-		const row = (key: string, label: string, value: string) =>
+		// rows set off from the text's edge; the last closes the group edge to edge
+		const foot = (last: boolean) => RowSeparator(h, last ? { inset: 0 } : {})
+		const row = (key: string, label: string, value: string, last = false) =>
 			h.view.key(key).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${label}: ${value}`).children(
 				h.text.style(s.label).children(label),
 				h.text.style(s.value).children(value),
+				foot(last),
 			)
 		// the large title sits right under the bar, with no padding over it
 		return h.scroll.style(s.screen).contentContainerStyle(drawsLargeTitle(h, page) ? { ...s.content, paddingTop: 0 } : s.content).pipe(pageScroll(h, page)).children(
@@ -159,11 +163,12 @@ export const AvailabilityScreen = Native.component({
 						)),
 					problem !== null && h.text.style(s.problem).prop("role", "alert").children(problem),
 					ranges.length > 0 && h.view.style(s.add).children(Button(h, { label: "Add hours", size: "sm", emphasis: "ghost", onPress: AvailabilityMessage.PressedAddHours({ day: i }), testID: `add-hours-${i}` })),
+					foot(i === weekdays.length - 1),
 				)
 			})),
 			h.text.style(s.heading).prop("role", "heading").children("Date overrides"),
 			h.text.style(s.note).children("Other hours on one date, or a day off."),
-			hours.overrides.length > 0 && h.view.style(s.group).children(hours.overrides.map((o) => {
+			hours.overrides.length > 0 && h.view.style(s.group).children(hours.overrides.map((o, n) => {
 				const label = formatDate(o.date, "en-US", { weekday: "short", month: "short", day: "numeric" })
 				const first = o.ranges[0]
 				const problem = model.problem?.day === o.date ? model.problem.reason : null
@@ -178,6 +183,7 @@ export const AvailabilityScreen = Native.component({
 						h.view.style(s.time).children(TimePicker(h, { key: `o-end-${o.date}`, props: { label: `${label} until`, hideLabel: true, required: true, value: timeOfMinutes(first.end % 1440), step: 15 }, onEmit: { RequestedChange: ({ value }) => AvailabilityMessage.PickedOverrideTime({ date: o.date, edge: "end", value }) } })),
 					),
 					problem !== null && h.text.style(s.problem).prop("role", "alert").children(problem),
+					foot(n === hours.overrides.length - 1),
 				)
 			})),
 			h.view.style(s.notice).children(DatePicker(h, {
@@ -189,7 +195,7 @@ export const AvailabilityScreen = Native.component({
 				row("before", "Gap before", minutes(hours.bufferBefore)),
 				row("after", "Gap after", minutes(hours.bufferAfter)),
 				row("notice", "Soonest booking", minutes(hours.minimumNotice)),
-				row("horizon", "Furthest ahead", hours.horizonDays === undefined ? "No limit" : `${hours.horizonDays} days`),
+				row("horizon", "Furthest ahead", hours.horizonDays === undefined ? "No limit" : `${hours.horizonDays} days`, true),
 			),
 		)
 	},

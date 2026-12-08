@@ -8,6 +8,7 @@ import { Menu } from "../../../../native/Menu.ts"
 import { SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf } from "../../../../native/Theme.ts"
 import { labelOptions } from "../../domain/Issue.ts"
 import { activeTeams, emptyWorkspace } from "../../domain/Workspace.ts"
@@ -21,8 +22,7 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 // shared with the browser.
 
 const styles = themed((t) => ({
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, paddingVertical: t.space.xs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	first: { borderTopWidth: 0 },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, paddingVertical: t.space.xs },
 	name: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
 	what: { flex: 1, minWidth: 0, gap: 2 },
 	meta: { ...t.type.meta, color: t.color.muted },
@@ -39,7 +39,8 @@ const fieldNames = { team: "Team", status: "Status", assignee: "Assignee", estim
 
 export const SlaRules = Native.component(SlaLogic).make({
 	view: (h, model) => {
-		const s = styles(themeOf(h))
+		const theme = themeOf(h)
+		const s = styles(theme)
 		const rules = slaRulesOf(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).slaRules, model.team)
 		return h.view.prop("testID", "sla-rules").children(
 			model.problem !== null && h.text.key("problem").style(s.problem).prop("role", "alert").children(model.problem),
@@ -51,7 +52,7 @@ export const SlaRules = Native.component(SlaLogic).make({
 					h.view.key("team").style(s.team).children(
 						SegmentedControl(h, { key: "sla-team", label: "Team", value: model.team, fullWidth: true, options: activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) => ({ value: t.id, label: t.name })), onChange: (team) => SlaMessage.PickedTeam({ team }) }),
 					),
-					...slaRows(rules).map((row) =>
+					...slaRows(rules).map((row, i, all) =>
 					h.view.key(row.priority).style(s.row).prop("testID", `sla-${row.priority}`).children(
 						h.text.style(s.name).prop("numberOfLines", 1).children(row.label),
 						Menu(h, {
@@ -59,6 +60,7 @@ export const SlaRules = Native.component(SlaLogic).make({
 							props: { label: row.length, entries: row.entries, emphasis: "ghost", size: "sm" },
 							onEmit: only({ RequestedPickRadio: ({ group, value }) => SlaMessage.PickedLength({ priority: group, value }) }),
 						}),
+						i < all.length - 1 && RowSeparator(h, { inset: theme.space.md }),
 					)),
 				),
 			}),
@@ -68,7 +70,8 @@ export const SlaRules = Native.component(SlaLogic).make({
 
 export const IssueTemplates = Native.component(TemplatesLogic).make({
 	view: (h, model) => {
-		const s = styles(themeOf(h))
+		const theme = themeOf(h)
+		const s = styles(theme)
 		const { templates, states, teams: liveTeams } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const choices = fieldChoices(states)
 		const d = model.editing
@@ -82,7 +85,7 @@ export const IssueTemplates = Native.component(TemplatesLogic).make({
 				children: templates.length === 0
 					? h.text.style(s.empty).children("No templates yet.")
 					: h.view.children(templates.map((t, i) =>
-						h.view.key(t.id).style({ ...s.row, ...(i === 0 ? s.first : {}) }).prop("testID", `template-${t.id}`).children(
+						h.view.key(t.id).style(s.row).prop("testID", `template-${t.id}`).children(
 							h.view.style(s.what).children(
 								h.text.style(s.name).prop("numberOfLines", 1).children(t.name),
 								h.text.style(s.meta).prop("numberOfLines", 1).children(templateSummary(t, states, liveTeams)),
@@ -92,6 +95,7 @@ export const IssueTemplates = Native.component(TemplatesLogic).make({
 								props: { label: `${t.name} options`, entries: templateMenu, iconOnly: true, emphasis: "ghost", size: "sm" },
 								onEmit: only({ RequestedPick: ({ value }) => TemplatesMessage.PickedAction({ id: t.id, action: value }) }),
 							}),
+							i < templates.length - 1 && RowSeparator(h, { inset: theme.space.md }),
 						))),
 			}),
 			Sheet(h, {

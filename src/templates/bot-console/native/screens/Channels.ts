@@ -8,6 +8,7 @@ import { Callout } from "../../../../native/Callout.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { Switch } from "../../../../native/Switch.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type Bot, ChannelChange, workspace } from "../../domain/Bot.ts"
 import { channelRowsOf, channelsSummary, inWorkspace } from "../../channels.ts"
@@ -32,7 +33,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { padding: t.space.xl, gap: t.space.lg, paddingBottom: t.space.xxl },
 	hint: { ...t.type.meta, color: t.color.muted },
-	row: { gap: t.space.sm, paddingVertical: t.space.md, borderTopWidth: t.stroke.hairline, borderTopColor: t.color.line },
+	row: { gap: t.space.sm, paddingVertical: t.space.md },
 	answers: { paddingStart: t.space.lg },
 	refusal: { ...t.type.meta, color: t.color.danger },
 } as const))
@@ -81,7 +82,7 @@ export const ChannelsScreen = Native.component({
 				!inWorkspace(bot)
 					? !locked && Button(h, { label: `Add to ${workspace.name}`, tone: "primary", busy: busy === "Connect", busyLabel: "Adding…", disabled: busy !== null, onPress: ask({ _tag: "Connect" }) })
 					: [
-						...rows.map((row) => h.view.key(row.name).style(s.row).children(
+						...rows.map((row, i) => h.view.key(row.name).style(s.row).children(
 							Switch(h, {
 								key: `join-${row.name}`, checked: row.joined, label: `#${row.name}`, testID: `channel-${row.name}`,
 								description: row.private === true && !row.joined ? `Private. Invite ${bot.name} from inside the channel.` : `${row.topic} · ${row.members} members`,
@@ -92,6 +93,7 @@ export const ChannelsScreen = Native.component({
 								key: `all-${row.name}`, checked: row.answersAll, label: "Answer every message", disabled: busy !== null || locked,
 								onToggle: (on) => ask({ _tag: "AnswerAll", channel: row.name, on }),
 							})),
+							i < rows.length - 1 && RowSeparator(h, { inset: 0 }),
 						)),
 						!locked && h.view.key("disconnect").children(
 							Button(h, { label: `Remove from ${workspace.name}`, size: "sm", emphasis: "ghost", busy: busy === "Disconnect", busyLabel: "Removing…", disabled: busy !== null, onPress: ChannelsMessage.PressedDisconnect() }),

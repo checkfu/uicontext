@@ -11,6 +11,7 @@ import { Combobox } from "../../../../native/Picker.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { customerSummary, demandFor, emptyCustomers, requestProblem, requestsOn, tierLabel } from "../../domain/Customers.ts"
@@ -39,8 +40,7 @@ const styles = themed((t) => ({
 	headRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	list: { borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
-	row: { gap: 2, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	first: { borderTopWidth: 0 },
+	row: { gap: 2, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
 	pressed: { backgroundColor: t.color.hover },
 	line: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium, flexShrink: 1 },
@@ -125,7 +125,7 @@ const CustomerRequestsNoDeps = Native.component({
 			rows.length === 0
 				? draft === null && h.text.style(s.empty).children("No customer has asked for this yet.")
 				: h.view.style(s.list).children(...rows.map(({ request, customer }, i) =>
-					h.view.key(request.id).style(i === 0 ? { ...s.row, ...s.first } : s.row).children(
+					h.view.key(request.id).style(s.row).children(
 						h.view.style(s.line).children(
 							Pressable(h, { onPress: RequestsMessage.PressedCustomer({ id: customer.id }) }).prop("role", "link").prop("testID", `request-customer-${request.id}`)
 								.children(h.text.style(s.name).children(customer.name)),
@@ -133,6 +133,7 @@ const CustomerRequestsNoDeps = Native.component({
 						),
 						h.text.style(s.body).children(request.body),
 						h.view.style(s.actions).children(Button(h, { label: "Remove", size: "sm", emphasis: "ghost", onPress: RequestsMessage.PressedRemove({ id: request.id }), testID: `remove-${request.id}` })),
+						i < rows.length - 1 && RowSeparator(h, { inset: themeOf(h).space.lg }),
 					))),
 		)
 	},
@@ -178,11 +179,12 @@ const CustomersScreenNoDeps = Native.component({
 			ready: () => h.scroll.style(s.scroll).pipe(pageScroll(h, page)).children(LargeTitle(h, page), h.view.style(s.content).children(h.view.style(s.list).children(...customers.map((c, i) => {
 				const summary = customerSummary(c.id, data, issues, states)
 				return Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.pressed) } })
-					.key(c.id).style(i === 0 ? { ...s.row, ...s.first } : s.row).prop("role", "link").prop("testID", `customer-row-${c.id}`)
+					.key(c.id).style(s.row).prop("role", "link").prop("testID", `customer-row-${c.id}`)
 					.prop("accessibilityLabel", `${c.name}, ${tierLabel[c.tier]}, ${usd(c.revenue)} a year, ${requestsWord(summary.requests.length)}, ${summary.open} open`)
 					.children(
 						h.view.style(s.line).children(h.text.style(s.name).prop("numberOfLines", 1).children(c.name), h.text.style(s.number).children(usd(c.revenue))),
 						h.text.style(s.meta).prop("numberOfLines", 1).children(`${tierLabel[c.tier]} · ${personName(c.owner)} · ${requestsWord(summary.requests.length)}, ${summary.open} open`),
+						i < customers.length - 1 && RowSeparator(h, { inset: themeOf(h).space.lg }),
 					)
 			})))),
 		}))
@@ -232,11 +234,12 @@ const CustomerScreenNoDeps = Native.component({
 						: h.view.style(s.list).children(...summary.requests.map((r, i) => {
 							const issue = issues.find((x) => x.id === r.issue)
 							return Pressable(h, { onPress: CustomersMessage.PressedIssue({ id: r.issue }), props: { ...pressFeedback(s.pressed) } })
-								.key(r.id).style(i === 0 ? { ...s.row, ...s.first } : s.row).prop("role", "link").prop("testID", `customer-request-${r.id}`)
+								.key(r.id).style(s.row).prop("role", "link").prop("testID", `customer-request-${r.id}`)
 								.children(
 									h.text.style(s.name).prop("numberOfLines", 1).children(`${r.issue} ${issue?.title ?? ""}`),
 									h.text.style(s.body).children(r.body),
 									h.text.style(s.meta).children(`Logged by ${personName(r.author)} ${since(r.at, h.props.now)}`),
+									i < summary.requests.length - 1 && RowSeparator(h, { inset: themeOf(h).space.lg }),
 								)
 						})),
 				)
