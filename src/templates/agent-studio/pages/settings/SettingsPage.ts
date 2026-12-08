@@ -15,7 +15,9 @@ import { EmptyState } from "../../../../States.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { localeSource } from "../../../../Locale.ts"
-import { dollarsOf, EnvVar, promptNameProblem, RepoSettings, SavedPrompt, type StudioSettings } from "../../domain/Settings.ts"
+import { ShownOnce } from "../../../../Secret.ts"
+import { formatTime } from "../../../../domain/Time.ts"
+import { type AccessGrant, dollarsOf, EnvVar, grantProblem, promptNameProblem, RepoSettings, SavedPrompt, type StudioSettings } from "../../domain/Settings.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
@@ -56,8 +58,14 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	RequestedConnection: { id: Schema.String, connected: Schema.Boolean },
 	ClickedRetry: {},
 	RequestedStopShare: { id: Schema.String },
-	Saved: { what: Schema.Literals(["repo", "prompts", "connection", "share"]) },
-	Refused: { what: Schema.Literals(["repo", "prompts", "connection", "share"]), reason: Schema.String },
+	EditedGrant: { field: Schema.Literals(["name", "scope", "repo", "days"]), value: Schema.String },
+	ClickedIssueGrant: {},
+	Issued: { token: Schema.Redacted(Schema.String) },
+	ClosedToken: {},
+	ClickedRevokeGrant: { id: Schema.NullOr(Schema.String) },
+	ConfirmedRevokeGrant: { id: Schema.String },
+	Saved: { what: Schema.Literals(["repo", "prompts", "connection", "share", "access"]) },
+	Refused: { what: Schema.Literals(["repo", "prompts", "connection", "share", "access"]), reason: Schema.String },
 })
 type SettingsPageMessage = typeof SettingsPageMessage.Type
 
@@ -69,13 +77,19 @@ const SettingsPageModel = Schema.Struct({
 	/** the prompts as edited, before Save */
 	prompts: Schema.NullOr(Schema.Array(SavedPrompt)),
 	/** the save on its way, and the connection being changed */
-	saving: Schema.NullOr(Schema.Literals(["repo", "prompts"])),
+	saving: Schema.NullOr(Schema.Literals(["repo", "prompts", "access"])),
 	connecting: Schema.NullOr(Schema.String),
-	notice: Schema.NullOr(Schema.Struct({ what: Schema.Literals(["repo", "prompts", "connection", "share"]), tone: Schema.Literals(["saved", "error"]), text: Schema.String })),
+	/** the new grant's form */
+	grant: Schema.Struct({ name: Schema.String, scope: Schema.Literals(["read", "drive"]), repo: Schema.String, days: Schema.String }),
+	/** a new grant's token, shown until Done; never kept anywhere else */
+	token: Schema.NullOr(Schema.Redacted(Schema.String)),
+	/** the grant whose Revoke asks to confirm */
+	revoking: Schema.NullOr(Schema.String),
+	notice: Schema.NullOr(Schema.Struct({ what: Schema.Literals(["repo", "prompts", "connection", "share", "access"]), tone: Schema.Literals(["saved", "error"]), text: Schema.String })),
 })
 type SettingsPageModel = typeof SettingsPageModel.Type
 
-const what = Schema.Literals(["repo", "prompts", "connection", "share"])
+const what = Schema.Literals(["repo", "prompts", "connection", "share", "access"])
 type What = typeof what.Type
 
 /** Writes a setting, then reads the settings again; answers Saved or Refused for `what`. */
@@ -87,15 +101,25 @@ class SaveSetting extends Command.Service<SaveSetting>()("agent-studio/SaveSetti
 		connection: Schema.optional(Schema.Struct({ id: Schema.String, connected: Schema.Boolean })),
 		/** the workspace whose shared link stops */
 		stopShare: Schema.optional(Schema.String),
+		/** a new grant for an outside AI tool, or the grant to revoke */
+		issue: Schema.optional(Schema.Struct({ name: Schema.String, scope: Schema.Literals(["read", "drive"]), repo: Schema.String, days: Schema.Number })),
+		revoke: Schema.optional(Schema.String),
 	},
 	success: SettingsPageMessage,
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => (input) => {
 		const missing = Effect.fail(new WorkspaceRefused({ reason: "This runner can’t save that." }))
+		if (input.issue !== undefined) {
+			return (ws.issueGrant?.(input.issue) ?? missing).pipe(
+				Effect.tap(() => GetSettings.invalidate()),
+				Effect.match({ onSuccess: ({ token }) => SettingsPageMessage.Issued({ token }), onFailure: (e) => SettingsPageMessage.Refused({ what: "access", reason: e.reason }) }),
+			)
+		}
 		const write: Effect.Effect<unknown, WorkspaceRefused | WorkspaceNotFound> = input.repo !== undefined ? (ws.saveRepoSettings?.(input.repo) ?? missing)
 			: input.prompts !== undefined ? (ws.savePrompts?.(input.prompts) ?? missing)
 				: input.connection !== undefined ? (ws.setConnection?.(input.connection) ?? missing)
 					: input.stopShare !== undefined ? (ws.shareWorkspace?.({ id: input.stopShare, on: false }) ?? missing)
+						: input.revoke !== undefined ? (ws.revokeGrant?.(input.revoke) ?? missing)
 						: missing
 		return write.pipe(
 			Effect.tap(() => GetSettings.invalidate()),
@@ -127,6 +151,11 @@ const styles = stylex.create({
 	status: { marginInlineEnd: "auto", fontSize: font.sm, color: color.muted },
 	error: { color: color.danger },
 	connections: { display: "grid", gap: space.md },
+	trio: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", "@container (max-width: 639px)": "minmax(0, 1fr)" }, gap: space.lg },
+	grants: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
+	grant: { display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	grantName: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflowWrap: "anywhere" },
+	grantOff: { color: color.muted },
 })
 
 const SettingsAgent = Agent.contract({
@@ -150,6 +179,10 @@ const SettingsAgent = Agent.contract({
 		ClickedSavePrompts: { description: "Save the prompts", consequential: true, reversible: true },
 		RequestedConnection: { description: "Connect or disconnect an app agents can use", consequential: true, reversible: true },
 		RequestedStopShare: { description: "Turn off a workspace's shared link; a new link gets a new address", consequential: true, reversible: false },
+		EditedGrant: { description: "Fill in a new grant: name (what the tool is), scope (read or drive), repo (an id or *), days (7, 30, 90 or 365)" },
+		ClickedIssueGrant: { description: "Create a token for an outside AI tool; a person copies it", consequential: true, reversible: true },
+		ClickedRevokeGrant: { description: "Ask to revoke a grant, or cancel the ask with null" },
+		ConfirmedRevokeGrant: { description: "Revoke a grant: its token stops working for good", consequential: true, reversible: false },
 	},
 })
 
@@ -168,6 +201,15 @@ const parsedRepo = (draft: RepoDraft): RepoSettings | string => {
 	return { repo: draft.repo, setup: draft.setup.split("\n").map((l) => l.trim()).filter((l) => l !== ""), run: draft.run.trim(), env: draft.env, budget, turnCap }
 }
 
+const freshGrant = { name: "", scope: "read" as const, repo: "*", days: "30" }
+
+const grantLine = (g: AccessGrant, repoName: (id: string) => string) => [
+	g.scope === "drive" ? "Read and drive" : "Read",
+	g.repo === "*" ? "every repository" : repoName(g.repo),
+	g.status === "revoked" ? "revoked" : g.status === "expired" ? `expired ${formatTime(g.expiresAt, {}, { month: "short", day: "numeric" })}` : `until ${formatTime(g.expiresAt, {}, { month: "short", day: "numeric" })}`,
+	g.lastUsedAt === undefined ? "never used" : `last used ${formatTime(g.lastUsedAt, {}, { month: "short", day: "numeric" })}`,
+].join(" · ")
+
 const promptProblems = (prompts: ReadonlyArray<SavedPrompt>) => prompts.map((p, i) => promptNameProblem(p.name, prompts.slice(0, i).map((x) => x.name)) ?? (p.body.trim() === "" ? "Write the prompt." : null))
 
 export const SettingsPageNoDeps = Html.component({
@@ -181,9 +223,9 @@ export const SettingsPageNoDeps = Html.component({
 		capabilities: { query: GetCapabilities, args: () => ({}) },
 		workspaces: { query: ListWorkspaces, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, saving: null, connecting: null, notice: null }),
+	restore: (model) => ({ ...model, saving: null, connecting: null, notice: null, token: null, revoking: null }),
 }).make({
-	init: () => ({ repo: null, draft: null, prompts: null, saving: null, connecting: null, notice: null }),
+	init: () => ({ repo: null, draft: null, prompts: null, saving: null, connecting: null, notice: null, grant: freshGrant, token: null, revoking: null }),
 	subscriptions: ($) => [SettingsAgent($)],
 	update: (($, message) => {
 		const settings = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value : null
@@ -224,8 +266,21 @@ export const SettingsPageNoDeps = Html.component({
 				: $.evolve({ connecting: id, notice: null }).run(SaveSetting.make({ what: "connection", connection: { id, connected } }))),
 			RequestedStopShare: ({ id }) => ($.model.connecting !== null ? $.model
 				: $.evolve({ connecting: id, notice: null }).run(SaveSetting.make({ what: "share", stopShare: id }))),
+			EditedGrant: ({ field, value }) => $.evolve({ grant: (g) => ({ ...g, [field]: field === "scope" ? (value === "drive" ? "drive" : "read") : value }), notice: null }),
+			ClickedIssueGrant: () => {
+				if ($.model.saving !== null) return $.model
+				const g = $.model.grant
+				const input = { name: g.name.trim(), scope: g.scope, repo: g.repo, days: Number(g.days) }
+				const problem = grantProblem(input)
+				return problem !== null ? fail("access", problem) : $.evolve({ saving: "access", notice: null }).run(SaveSetting.make({ what: "access", issue: input }))
+			},
+			Issued: ({ token }) => $.evolve({ saving: null, token, grant: freshGrant }),
+			ClosedToken: () => $.evolve({ token: null }),
+			ClickedRevokeGrant: ({ id }) => $.evolve({ revoking: id }),
+			ConfirmedRevokeGrant: ({ id }) => ($.model.connecting !== null ? $.model
+				: $.evolve({ connecting: id, revoking: null, notice: null }).run(SaveSetting.make({ what: "access", revoke: id }))),
 			ClickedRetry: () => $.run(ReloadSettings.make({})),
-			Saved: ({ what: w }) => w === "connection" || w === "share" ? $.evolve({ connecting: null })
+			Saved: ({ what: w }) => w === "connection" || w === "share" || w === "access" ? $.evolve({ connecting: null })
 				: $.evolve({ saving: null, ...(w === "repo" ? { draft: null } : { prompts: null }), notice: { what: w, tone: "saved" as const, text: w === "repo" ? "Saved. New worktrees start with these." : "Saved. Type / in any message to use them." } }),
 			Refused: ({ what: w, reason }) => $.evolve({ saving: null, connecting: null, notice: { what: w, tone: "error" as const, text: reason } }),
 		})
@@ -244,10 +299,13 @@ export const SettingsPageNoDeps = Html.component({
 			)
 		}
 		const sharing = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.share
+		const access = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.access
 		const shared: ReadonlyArray<Workspace> = AsyncResult.getOrElse(h.queries.workspaces, () => []).filter((w) => w.share != null)
 		const ready = (settings: StudioSettings) => {
 			const { repo, draft, prompts } = savedOf(model, settings)
 			const problems = promptProblems(prompts)
+			const repoName = (id: string) => repoNames.find((n) => n.id === id)?.name ?? id
+			const grants = settings.grants ?? []
 			return h.div.attrs(sx(styles.body)).children(
 				h.h1.attrs(sx(styles.title)).children("Settings"),
 				h.section.attrs({ "aria-labelledby": "settings-repos", ...sx(styles.section) }).children(
@@ -324,6 +382,49 @@ export const SettingsPageNoDeps = Html.component({
 						}),
 					}))),
 					h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.status, styles.error) }).children(noticeFor("connection")?.tone === "error" ? noticeFor("connection")!.text : null),
+				),
+				access && h.section.attrs({ "aria-labelledby": "settings-access", ...sx(styles.section) }).children(
+					h.div.attrs(sx(styles.sectionHead)).children(
+						h.h2.attrs({ id: "settings-access", ...sx(styles.heading) }).children("Agent access"),
+						h.p.attrs(sx(styles.note)).children("Let an outside AI tool use the studio with a token. Read lists and reads workspaces; drive also starts them, sends messages and opens pull requests. Merging, approvals and settings stay with people."),
+					),
+					model.token !== null && ShownOnce(h, {
+						key: "grant-token",
+						props: { label: "Token", value: model.token, description: "Paste it into the tool’s settings as its bearer token.", doneLabel: "Done", agentId: "agent-studio-grant-token" },
+						onEmit: only({ RequestedDone: () => SettingsPageMessage.ClosedToken() }),
+					}),
+					h.form.attrs({ "aria-label": "New grant", ...sx(styles.card) }).on("submit", SettingsPageMessage.ClickedIssueGrant(), { preventDefault: true }).children(
+						FormField(h, { id: "grant-name", label: "Tool" }, (attrs) => Input(h).attrs({ ...attrs, placeholder: "Editor on my laptop", maxlength: "80" }).value(model.grant.name)
+							.on("input", ({ value }) => SettingsPageMessage.EditedGrant({ field: "name", value }))),
+						h.div.attrs(sx(styles.trio)).children(
+							FormField(h, { id: "grant-scope", label: "Access" }, (attrs) => Select(h).attrs(attrs)
+								.on("change", ({ value }) => SettingsPageMessage.EditedGrant({ field: "scope", value }))
+								.children(...[["read", "Read"], ["drive", "Read and drive"]].map(([v, l]) => h.option.key(v!).attrs({ value: v!, selected: model.grant.scope === v ? "" : undefined }).children(l!)))),
+							FormField(h, { id: "grant-repo", label: "Repository" }, (attrs) => Select(h).attrs(attrs)
+								.on("change", ({ value }) => SettingsPageMessage.EditedGrant({ field: "repo", value }))
+								.children(...[["*", "Every repository"], ...settings.repos.map((r) => [r.repo, repoName(r.repo)])].map(([v, l]) => h.option.key(v!).attrs({ value: v!, selected: model.grant.repo === v ? "" : undefined }).children(l!)))),
+							FormField(h, { id: "grant-days", label: "Expires" }, (attrs) => Select(h).attrs(attrs)
+								.on("change", ({ value }) => SettingsPageMessage.EditedGrant({ field: "days", value }))
+								.children(...[["7", "In 7 days"], ["30", "In 30 days"], ["90", "In 90 days"], ["365", "In a year"]].map(([v, l]) => h.option.key(v!).attrs({ value: v!, selected: model.grant.days === v ? "" : undefined }).children(l!)))),
+						),
+						h.div.attrs(sx(styles.footer)).children(
+							h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status, noticeFor("access")?.tone === "error" && styles.error) }).children(noticeFor("access")?.text ?? null),
+							Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-disabled": model.saving === "access" ? "true" : undefined }).children(model.saving === "access" ? "Creating…" : "Create token"),
+						),
+					),
+					grants.length > 0 && h.ul.attrs({ "aria-label": "Grants", ...sx(styles.grants) }).children(grants.map((g) => h.li.key(g.id).attrs(sx(styles.grant)).children(
+						h.div.attrs(sx(styles.grow)).children(
+							h.p.attrs(sx(styles.grantName, g.status !== "active" && styles.grantOff)).children(g.name),
+							h.p.attrs(sx(styles.note)).children(grantLine(g, repoName)),
+						),
+						g.status === "active" && (model.revoking === g.id
+							? h.div.attrs({ role: "group", "aria-label": `Revoke ${g.name}?`, ...sx(styles.footer) }).children(
+								Button(h, { size: "sm", tone: "danger" }).on("click", SettingsPageMessage.ConfirmedRevokeGrant({ id: g.id })).children("Revoke"),
+								Button(h, { size: "sm", emphasis: "ghost" }).on("click", SettingsPageMessage.ClickedRevokeGrant({ id: null })).children("Keep"),
+							)
+							: Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Revoke ${g.name}`, "aria-disabled": model.connecting === g.id ? "true" : undefined })
+								.on("click", SettingsPageMessage.ClickedRevokeGrant({ id: g.id })).children(model.connecting === g.id ? "Revoking…" : "Revoke")),
+					))),
 				),
 				sharing && h.section.attrs({ "aria-labelledby": "settings-shared", ...sx(styles.section) }).children(
 					h.div.attrs(sx(styles.sectionHead)).children(

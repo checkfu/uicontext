@@ -415,6 +415,20 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("revokes an outside tool's grant from a phone, after asking", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/settings")
+				yield* play.fire(Locator.testId("revoke-grant-laptop"), "press", press)
+				yield* play.expect(Locator.text("Revoke Editor on my laptop?")).toExist()
+				yield* play.fire(role("button", { name: "Revoke grant" }), "press", press)
+				yield* play.expect(Locator.testId("revoke-grant-laptop")).toBeAbsent()
+				yield* play.expect(Locator.text("Read and drive · fieldwork/web · revoked")).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("opens a workspace whose turns each called tools", () =>
 		run(
 			Effect.gen(function* () {

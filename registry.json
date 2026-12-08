@@ -67567,6 +67567,7 @@
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/resizable-panels",
         "checkfu/uicontext/search-list",
+        "checkfu/uicontext/secrets",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/switch",
@@ -76938,6 +76939,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
           "path": "src/locale/en/diffReview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/diffReview.ts"
@@ -77076,6 +77082,11 @@
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
         },
         {
           "path": "src/native/DiffReview.ts",

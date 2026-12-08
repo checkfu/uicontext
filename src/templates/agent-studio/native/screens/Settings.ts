@@ -1,3 +1,5 @@
+import { ConfirmDialog } from "../../../../native/Dialog.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
@@ -14,12 +16,14 @@ import { Workspaces } from "../../services/Workspaces.ts"
 import { cost } from "../words.ts"
 
 // The studio's settings on a phone: each repository's setup and spend limits and the saved prompts
-// to read, and the apps to connect or disconnect. Setup, environment and prompts are edited on a
-// computer, where there's room to type them.
+// to read, the apps to connect or disconnect, and the outside AI tools let in, to revoke. Setup,
+// environment, prompts and new tokens are made on a computer, where the tools that use them run.
 
 const SettingsMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PressedConnection: { id: Schema.String, connected: Schema.Boolean },
+	PressedRevoke: { id: Schema.NullOr(Schema.String) },
+	ConfirmedRevoke: { id: Schema.String },
 	Settled: {},
 	Failed: { reason: Schema.String },
 })
@@ -33,6 +37,17 @@ export class SetConnection extends Command.Service<SetConnection>()("agent-studi
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => (input) =>
 		ws.setConnection === undefined ? Effect.fail(new WorkspaceRefused({ reason: "This runner can’t do that." }))
 			: ws.setConnection(input).pipe(Effect.andThen(GetSettings.invalidate()), Effect.asVoid)))
+}
+
+/** Revokes a grant for an outside AI tool, then reads the settings again. */
+export class RevokeGrant extends Command.Service<RevokeGrant>()("agent-studio/native/RevokeGrant", {
+	args: { id: Schema.String },
+	success: Schema.Void,
+	error: WorkspaceRefused,
+}) {
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id }) =>
+		ws.revokeGrant === undefined ? Effect.fail(new WorkspaceRefused({ reason: "This runner can’t do that." }))
+			: ws.revokeGrant(id).pipe(Effect.andThen(GetSettings.invalidate()), Effect.asVoid)))
 }
 
 const ReloadSettings = Command.make("agent-studio/native/ReloadSettings", { args: {} }, () => Effect.as(GetSettings.invalidate(), SettingsMessage.Settled()))
@@ -57,7 +72,7 @@ const limit = (dollars: number | null, none: string) => (dollars === null ? none
 export const Settings = Native.component({
 	name: "Settings",
 	props: Schema.Struct({}),
-	model: Schema.Struct({ busy: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ busy: Schema.NullOr(Schema.String), revoking: Schema.optional(Schema.NullOr(Schema.String)) }),
 	message: SettingsMessage,
 	reads: { theme: themeSource },
 	queries: { settings: { query: GetSettings, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) } },
@@ -69,6 +84,11 @@ export const Settings = Native.component({
 			onSuccess: () => SettingsMessage.Settled(),
 			onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
 		})))),
+		PressedRevoke: ($, { id }) => $.evolve({ revoking: id }),
+		ConfirmedRevoke: ($, { id }) => ($.model.busy !== null ? $.model : $.evolve({ busy: id, revoking: null }).run(RevokeGrant.make({ id }).pipe(Command.match({
+			onSuccess: () => SettingsMessage.Settled(),
+			onFailure: (e) => SettingsMessage.Failed({ reason: e.reason }),
+		})))),
 		Settled: ($) => $.evolve({ busy: null }),
 		Failed: ($, { reason }) => $.evolve({ busy: null }).send(ToastProvider, showToast({ id: "settings-failed", title: "That didn't work", description: reason, variant: "danger" })),
 	},
@@ -77,6 +97,9 @@ export const Settings = Native.component({
 		if (!AsyncResult.isSuccess(h.queries.settings)) return h.view.style(s.screen).children(QueryView(h, h.queries.settings, { label: "Loading settings", fill: true, retry: SettingsMessage.PressedRetry(), ready: () => null }))
 		const settings = h.queries.settings.value
 		const names = AsyncResult.getOrElse(h.queries.repos, () => [])
+		const grants = settings.grants ?? []
+		const revoking = grants.find((g) => g.id === model.revoking)
+		const day = (iso: string) => formatTime(iso, {}, { month: "short", day: "numeric" })
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			h.view.style(s.section).children(
 				h.text.style(s.heading).prop("role", "heading").children("Repositories"),
@@ -118,6 +141,35 @@ export const Settings = Native.component({
 					}),
 				)),
 			),
+			settings.grants !== undefined && h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children("Agent access"),
+				grants.length === 0
+					? h.text.style(s.hint).children("No outside tool can use the studio.")
+					: grants.map((g) => h.view.key(g.id).style({ ...s.card, ...s.row }).children(
+						h.view.style(s.grow).children(
+							h.text.style(s.name).children(g.name),
+							h.text.style(s.line).children([
+								g.scope === "drive" ? "Read and drive" : "Read",
+								g.repo === "*" ? "every repository" : names.find((n) => n.id === g.repo)?.name ?? g.repo,
+								g.status === "active" ? `until ${day(g.expiresAt)}` : g.status,
+							].join(" · ")),
+						),
+						g.status === "active" && Button(h, {
+							label: "Revoke", size: "sm", emphasis: "outline", busy: model.busy === g.id, disabled: model.busy !== null && model.busy !== g.id,
+							onPress: SettingsMessage.PressedRevoke({ id: g.id }), testID: `revoke-${g.id}`,
+						}),
+					)),
+				h.text.style(s.hint).children("Make a token on a computer, where the tool that uses it runs."),
+			),
+			ConfirmDialog(h, {
+				key: "revoke-grant",
+				open: revoking !== undefined,
+				title: revoking === undefined ? "" : `Revoke ${revoking.name}?`,
+				description: "Its token stops working for good. A new grant gets a new token.",
+				confirmLabel: "Revoke grant",
+				onCancel: SettingsMessage.PressedRevoke({ id: null }),
+				onConfirm: SettingsMessage.ConfirmedRevoke({ id: revoking?.id ?? "" }),
+			}),
 		)
 	},
 })

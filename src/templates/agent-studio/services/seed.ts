@@ -36,6 +36,10 @@ export const sampleSettings = (list: ReadonlyArray<Repo>): StudioSettings => ({
 		{ id: "errors", name: "Error monitoring", kind: "app", description: "Read the errors and stack traces behind a bug", status: "available" },
 		{ id: "docs", name: "Docs server", kind: "server", description: "Look up the team’s internal docs while working", status: "failed", account: "docs.fieldwork.internal" },
 	],
+	grants: [
+		{ id: "grant-laptop", name: "Editor on my laptop", scope: "drive", repo: "fieldwork/web", expiresAt: "2026-12-28T12:00:00.000Z", status: "active", lastUsedAt: "2026-11-30T08:10:00.000Z" },
+		{ id: "grant-notes", name: "Release notes script", scope: "read", repo: "*", expiresAt: "2026-11-15T12:00:00.000Z", status: "expired", lastUsedAt: "2026-11-14T18:00:00.000Z" },
+	],
 })
 
 // ---------------------------------------------------------------------------

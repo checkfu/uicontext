@@ -2,7 +2,7 @@ import { Schema } from "effect"
 
 // The studio's settings: how each repository's worktrees start (setup, the command that runs the
 // app, its environment) and what its agents may spend; the prompts saved as slash commands; and the
-// apps and tool servers agents can use.
+// apps and tool servers agents can use; and the grants that let an outside AI tool use the studio.
 
 /** A name and value the worktree runs with; a secret's value stays hidden. The shape EnvEditor edits. */
 export const EnvVar = /* @__PURE__ */ Schema.Struct({ key: Schema.String, value: Schema.String, secret: Schema.optional(Schema.Boolean) })
@@ -43,12 +43,38 @@ export const Connection = /* @__PURE__ */ Schema.Struct({
 })
 export type Connection = typeof Connection.Type
 
+/**
+ * Lets an outside AI tool (an editor's agent, a script) use the studio with a token. Read lists and
+ * reads workspaces; drive also starts them, sends messages and opens pull requests. Merging,
+ * approvals and settings stay with people. The token is shown once, when the grant is made.
+ */
+export const AccessGrant = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** what the person called the tool: "Editor on my laptop" */
+	name: Schema.String,
+	scope: Schema.Literals(["read", "drive"]),
+	/** the repository it reaches, or "*" for every one */
+	repo: Schema.String,
+	expiresAt: Schema.String,
+	status: Schema.Literals(["active", "revoked", "expired"]),
+	lastUsedAt: Schema.optional(Schema.String),
+})
+export type AccessGrant = typeof AccessGrant.Type
+
 export const StudioSettings = /* @__PURE__ */ Schema.Struct({
 	repos: Schema.Array(RepoSettings),
 	prompts: Schema.Array(SavedPrompt),
 	connections: Schema.Array(Connection),
+	/** grants for outside AI tools, newest first; absent when the runner offers none */
+	grants: Schema.optional(Schema.Array(AccessGrant)),
 })
 export type StudioSettings = typeof StudioSettings.Type
+
+/** What a new grant may not be: unnamed, or lasting less than a day or more than a year. */
+export const grantProblem = (input: { readonly name: string; readonly days: number }): string | null =>
+	input.name.trim() === "" ? "Name the tool, so you know which grant to revoke."
+		: !Number.isInteger(input.days) || input.days < 1 || input.days > 365 ? "Pick between 1 and 365 days."
+			: null
 
 /** A prompt's name is what's typed after the slash: lowercase letters, digits and dashes. */
 export const promptNameProblem = (name: string, others: ReadonlyArray<string>): string | null =>

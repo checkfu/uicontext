@@ -1,4 +1,4 @@
-import { Effect, Fiber, Layer, Schema, Stream } from "effect"
+import { Effect, Fiber, Layer, Redacted, Schema, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { checksSummary } from "../../src/Checks.ts"
 import { changeCount } from "../../src/DiffStat.ts"
@@ -13,7 +13,7 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
-import { dollarsOf, expandPrompt, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
+import { dollarsOf, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
 
 // The agent studio's sample runner: what a backend must do for the template to work. With no
@@ -554,5 +554,22 @@ describe("agent studio: usage by person", () => {
 			const list = yield* Stream.runHead(ws.list)
 			const owners = new Set(list._tag === "Some" ? list.value.map((w) => ownerOf(w, "You")) : [])
 			expect([...owners].sort()).toEqual(["Mei Tan", "Sam Ortiz", "You"])
+		})))
+})
+
+describe("agent studio: agent access", () => {
+	it("makes a grant whose token shows once, refuses a bad one, and revokes it for good", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			expect(grantProblem({ name: " ", days: 30 })).toBe("Name the tool, so you know which grant to revoke.")
+			expect(grantProblem({ name: "CLI", days: 400 })).toBe("Pick between 1 and 365 days.")
+			expect(reasonOf(yield* Effect.flip(ws.issueGrant!({ name: "CLI", scope: "read", repo: "nope/repo", days: 30 })))).toBe("Pick a repository this studio has.")
+			const { settings, token } = yield* ws.issueGrant!({ name: " CLI on the build box ", scope: "drive", repo: "fieldwork/api", days: 7 })
+			const made = settings.grants![0]!
+			expect(made).toMatchObject({ name: "CLI on the build box", scope: "drive", repo: "fieldwork/api", status: "active" })
+			expect(Redacted.value(token)).toContain(made.id)
+			expect(JSON.stringify(settings)).not.toContain(Redacted.value(token))
+			expect((yield* ws.revokeGrant!(made.id)).grants!.find((g) => g.id === made.id)?.status).toBe("revoked")
+			expect(reasonOf(yield* Effect.flip(ws.revokeGrant!(made.id)))).toBe("That grant no longer works.")
 		})))
 })

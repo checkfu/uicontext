@@ -1,4 +1,4 @@
-import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
+import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import { checksSummary } from "../../../domain/Checks.ts"
 import { changeCount, type DiffSide } from "../../../domain/Diff.ts"
 import type { Checkpoint } from "../../../domain/Checkpoint.ts"
@@ -12,7 +12,7 @@ import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChec
 import { worstRepos, worstWorkspaces } from "./worst.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
-import { promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
+import { grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
@@ -149,6 +149,10 @@ export interface WorkspacesShape {
 	readonly savePrompts?: (prompts: ReadonlyArray<SavedPrompt>) => Effect.Effect<StudioSettings, WorkspaceRefused>
 	/** connects an app or tool server, or disconnects it */
 	readonly setConnection?: (input: { readonly id: string; readonly connected: boolean }) => Effect.Effect<StudioSettings, WorkspaceRefused>
+	/** makes a grant for an outside AI tool; the token comes back this once and is never shown again */
+	readonly issueGrant?: (input: { readonly name: string; readonly scope: "read" | "drive"; readonly repo: string; readonly days: number }) => Effect.Effect<{ readonly settings: StudioSettings; readonly token: Redacted.Redacted<string> }, WorkspaceRefused>
+	/** ends a grant for good: its token stops working */
+	readonly revokeGrant?: (id: string) => Effect.Effect<StudioSettings, WorkspaceRefused>
 	/** shares the workspace by a read-only link, or turns the link off; a new link is a new token */
 	readonly shareWorkspace?: (input: { readonly id: string; readonly on: boolean }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** what a shared link shows: the chats and the change, no tool output; not found once the link is off */
@@ -555,6 +559,24 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 					if (p.body.trim() === "") return yield* refuse(`/${p.name} needs a prompt.`)
 				}
 				return yield* SubscriptionRef.updateAndGet(settingsRef, (s) => ({ ...s, prompts }))
+			})),
+			issueGrant: (input) => roundTrip(Effect.gen(function* () {
+				const problem = grantProblem(input)
+				if (problem !== null) return yield* refuse(problem)
+				if (input.repo !== "*" && !repos.some((r) => r.id === input.repo)) return yield* refuse("Pick a repository this studio has.")
+				const at = yield* sampleClock
+				const id = `grant-${counter.item++}`
+				const grant = { id, name: input.name.trim(), scope: input.scope, repo: input.repo, expiresAt: new Date(at + input.days * 86_400_000).toISOString(), status: "active" as const }
+				const settings = yield* SubscriptionRef.updateAndGet(settingsRef, (s) => ({ ...s, grants: [grant, ...(s.grants ?? [])] }))
+				// a sample token: a real runner stores only its hash
+				return { settings, token: Redacted.make(`studio_${id}_${at.toString(36)}`) }
+			})),
+			revokeGrant: (id) => roundTrip(Effect.gen(function* () {
+				const s = yield* SubscriptionRef.get(settingsRef)
+				const grant = s.grants?.find((g) => g.id === id)
+				if (grant === undefined) return yield* refuse("That grant is gone.")
+				if (grant.status !== "active") return yield* refuse("That grant no longer works.")
+				return yield* SubscriptionRef.updateAndGet(settingsRef, (x) => ({ ...x, grants: (x.grants ?? []).map((g) => (g.id === id ? { ...g, status: "revoked" as const } : g)) }))
 			})),
 			setConnection: ({ id, connected }) => roundTrip(Effect.gen(function* () {
 				const s = yield* SubscriptionRef.get(settingsRef)
