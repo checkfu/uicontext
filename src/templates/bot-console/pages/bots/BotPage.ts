@@ -225,6 +225,8 @@ const BotPageProps = Schema.Struct({
 	/** the report open over the conversation */
 	report: Schema.optional(Schema.String),
 	sidebarId: Schema.String,
+	/** why deleting or leaving it was just refused, said where a change's refusal shows */
+	removeRefused: Schema.optional(Schema.String),
 })
 type BotPageProps = typeof BotPageProps.Type
 
@@ -313,9 +315,9 @@ export const BotPageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, send: null, control: null, answers: {}, routine: null, change: null, sheetOpen: false, confirmingDelete: false }),
 }).make({
-	init: () => ({
+	init: ($) => ({
 		wide: true, panelOpen: true, sheetOpen: false, screenOpen: false, about: null, confirmingDelete: false,
-		send: null, control: null, answers: {}, routine: null, change: null, seq: 0,
+		send: null, control: null, answers: {}, routine: null, change: $.props.removeRefused === undefined ? null : refused("delete", $.props.removeRefused), seq: 0,
 	}),
 	subscriptions: ($) => [
 		PageAgent($),

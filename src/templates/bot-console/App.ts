@@ -51,11 +51,17 @@ export const BotsAppMessage = UiSchema.TaggedEnum({
 	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections", "usage", "pages"]) },
 	ClickedRetry: {},
 	RequestedRemove: { bot: Schema.String, leave: Schema.Boolean },
-	FailedRemove: { bot: Schema.String },
+	FailedRemove: { bot: Schema.String, reason: Schema.String },
 })
 
 const BotsAppProps = Schema.Struct({ route: Schema.optional(BotsRoute) })
-const BotsAppModel = Schema.Struct({ route: BotsRoute, now: Schema.String, query: Schema.String })
+const BotsAppModel = Schema.Struct({
+	route: BotsRoute,
+	now: Schema.String,
+	query: Schema.String,
+	/** why the last delete or leave was refused, shown on that bot's profile */
+	removeRefused: Schema.optional(Schema.NullOr(Schema.Struct({ bot: Schema.String, reason: Schema.String }))),
+})
 type BotsAppModel = typeof BotsAppModel.Type
 
 const SIDEBAR = "bots-sidebar"
@@ -130,13 +136,13 @@ export const BotsAppNoDeps = Html.component({
 		RequestedOpenPage: ($, { page }) => $.run(push(pages[page])),
 		ClickedRetry: ($) => $.run(ReloadBots.make()),
 		// away from its page first, so the page never shows the bot gone; refused, it comes back
-		RequestedRemove: ($, { bot, leave }) => $.run(push(BotsRoute.Directory()), RemoveBot.make({ bot, leave }).pipe(Command.match({
+		RequestedRemove: ($, { bot, leave }) => $.evolve({ removeRefused: null }).run(push(BotsRoute.Directory()), RemoveBot.make({ bot, leave }).pipe(Command.match({
 			onSuccess: () => Component.noop,
-			onFailure: () => BotsAppMessage.FailedRemove({ bot }),
+			onFailure: ({ reason }) => BotsAppMessage.FailedRemove({ bot, reason }),
 		}))),
-		FailedRemove: ($, { bot }) => $.run(push(BotsRoute.Bot({ params: { bot } }))),
+		FailedRemove: ($, { bot, reason }) => $.evolve({ removeRefused: { bot, reason } }).run(push(BotsRoute.Bot({ params: { bot } }))),
 	},
-	view: (h, { route, now, query }) => {
+	view: (h, { route, now, query, removeRefused }) => {
 		const list = <A>(result: AsyncResult.AsyncResult<ReadonlyArray<A>, unknown>) => AsyncResult.getOrElse(result, (): ReadonlyArray<A> => [])
 		const loaded = AsyncResult.all({ bots: h.queries.bots, groups: h.queries.groups, routines: h.queries.routines, reports: h.queries.reports, waiting: h.queries.waiting })
 		const ready = AsyncResult.isSuccess(loaded)
@@ -169,7 +175,10 @@ export const BotsAppNoDeps = Html.component({
 					? empty("This bot doesn't exist", "It may have been deleted, or the link is mistyped.")
 					: BotPage(h, {
 						key: bot.id,
-						props: { bot, bots, routines, reports, now, panel: panelOf(route), sidebarId: SIDEBAR, ...(route._tag === "Report" ? { report: route.params.report } : {}) },
+						props: {
+							bot, bots, routines, reports, now, panel: panelOf(route), sidebarId: SIDEBAR, ...(route._tag === "Report" ? { report: route.params.report } : {}),
+							...(removeRefused?.bot === bot.id ? { removeRefused: removeRefused.reason } : {}),
+						},
 						onEmit: only({ Removing: ({ bot, leave }) => BotsAppMessage.RequestedRemove({ bot, leave }) }),
 					})
 			}
