@@ -29,7 +29,6 @@ const styles = stylex.create({
 	name: { flex: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	input: { flex: 1, minWidth: 0 },
-	empty: { margin: 0, padding: space.lg, fontSize: font.sm, color: color.muted },
 	problem: { margin: 0, fontSize: font.sm, color: color.danger },
 })
 

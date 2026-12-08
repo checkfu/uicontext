@@ -102,7 +102,6 @@ export const SettingsPageNoDeps = Html.component({
 			retry: SettingsPageMessage.ClickedRetry(),
 			ready: (w) => {
 				switch (value) {
-					case "workflow": return null
 					case "members": {
 						const others = w.members.filter((m) => m.id !== me.id).map((m) => m.id)
 						return SettingsBody(h, { title: "Members", headingLevel: 1, lead: `${w.members.length} people. Guests see only the teams they’re added to.`, children: Members(h, {

@@ -1,6 +1,6 @@
 import type { Item } from "../../../domain/Record.ts"
 import { issueValues } from "./IssueValues.ts"
-import { addDays, cycleState, isClosed, isDone, personName, points, shortDate, statusCategory, type Workspace } from "./Workspace.ts"
+import { addDays, type Cycle, cycleState, isClosed, isDone, personName, points, shortDate, statusCategory, type Workspace } from "./Workspace.ts"
 
 // A team's numbers, as the insights page and screen show them: what it closed week by week, how
 // long work takes from started to done, what's open on each person, and the current cycle's burn-up.
