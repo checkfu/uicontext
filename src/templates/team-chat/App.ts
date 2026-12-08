@@ -1,7 +1,7 @@
-import { Command, Component, Router, UiSchema } from "effect/ui"
+import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Layer, Option, Schema } from "effect"
+import { Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Avatar, type Glyph } from "../../Glyph.ts"
@@ -30,6 +30,7 @@ import { ChannelsPage } from "./pages/channels/ChannelsPage.ts"
 import { NewMessagePage } from "./pages/new-message/NewMessagePage.ts"
 import { SearchPage } from "./pages/search/SearchPage.ts"
 import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
+import { chatEvents, Refetch } from "./queries/ChatEvents.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { ReloadChat } from "./queries/ReloadChat.ts"
 import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
@@ -53,6 +54,7 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: TeamChatRoute },
 	FollowedLink: { href: Schema.String },
 	Ticked: { now: Schema.String },
+	HeardPost: {},
 	RequestedOpenSidebar: { href: Schema.String },
 	RequestedToggleSectionSidebar: { section: Schema.String, collapsed: Schema.Boolean },
 	RequestedUnreadsOnlySidebar: { on: Schema.Boolean },
@@ -248,11 +250,14 @@ export const TeamChatNoDeps = Html.component({
 	subscriptions: ($) => [
 		Router.subscription(TeamChatRoute, $.model.route, (route) => TeamChatMessage.ChangedRoute({ route })),
 		clock((now) => TeamChatMessage.Ticked({ now })),
+		// someone else wrote: refetch what it changed
+		Subscription.make("team-chat-posts", chatEvents.pipe(Stream.filter((event) => event._tag === "Posted"), Stream.map(() => TeamChatMessage.HeardPost()))),
 		TeamChatAgent($),
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route, last: conversationOf(route) ?? $.model.last }),
 		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		HeardPost: ($) => $.run(Refetch.make()),
 		// the clock also sends what was scheduled for now
 		Ticked: ($, { now }) => {
 			const waiting = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.scheduled ?? 0
@@ -513,7 +518,7 @@ export const TeamChatNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const TeamChatApp = TeamChatNoDeps.pipe(
-	Component.provide(Layer.mergeAll(GetWorkspace.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, DeliverDue.layer).pipe(Layer.provideMerge(ChatLive))),
+	Component.provide(Layer.mergeAll(GetWorkspace.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, DeliverDue.layer, Refetch.layer).pipe(Layer.provideMerge(ChatLive))),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default). */

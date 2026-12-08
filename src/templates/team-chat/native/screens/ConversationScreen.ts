@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
-import { Command, Router, UiSchema } from "effect/ui"
+import { Command, Router, Subscription, UiSchema } from "effect/ui"
 import { Duration, Effect, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ChannelMessage, toggleReaction } from "../../../../Channel.core.ts"
@@ -17,6 +17,7 @@ import { Channel } from "../../../../native/Channel.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
 import { GetThread } from "../../queries/GetThread.ts"
@@ -62,6 +63,7 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Posted: { id: Schema.String },
 	FailedPost: { id: Schema.String, reason: Schema.String },
 	Answered: {},
+	ChangedTyping: { actor: Actor, on: Schema.Boolean },
 })
 type ConversationScreenMessage = typeof ConversationScreenMessage.Type
 
@@ -203,7 +205,7 @@ export const ConversationScreen = Native.component({
 		focus: Schema.optional(Schema.String),
 		now: Schema.String,
 	}),
-	model: Schema.Struct({ posts: Schema.Array(Post), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String), forwarding: Schema.NullOr(Forwarding), joining: Schema.Boolean, joinError: Schema.NullOr(Schema.String),
+	model: Schema.Struct({ posts: Schema.Array(Post), typing: Schema.Array(Actor), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String), forwarding: Schema.NullOr(Forwarding), joining: Schema.Boolean, joinError: Schema.NullOr(Schema.String),
 		details: Schema.NullOr(Schema.Struct({ adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })) }),
 	message: ConversationScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
@@ -214,7 +216,7 @@ export const ConversationScreen = Native.component({
 		me: { query: GetMe, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ posts: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null }),
+	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null }),
 	update: {
 		Sent: ($, { text, broadcast }) => {
 			const body = text.trim()
@@ -257,6 +259,7 @@ export const ConversationScreen = Native.component({
 		Pinned: ($, { id, on }) => $.run(ChangeMessage.make({ change: { _tag: "Pin", message: id, on } })),
 		MarkedUnread: ($, { id }) => $.run(ChangeMessage.make({ change: { _tag: "MarkUnread", conversation: $.props.id, message: id } })),
 		SettledReaction: ($, { key }) => $.evolve({ toggles: (all) => all.filter((t) => t.key !== key) }),
+		ChangedTyping: ($, { actor, on }) => $.evolve({ typing: (all) => [...all.filter((a) => a.id !== actor.id), ...(on ? [actor] : [])] }),
 		Posted: ($, { id }) => $.evolve({ posts: (all) => all.filter((p) => p.message.id !== id) }),
 		FailedPost: ($, { id, reason }) => $.evolve({ posts: (all) => all.map((p) => (p.message.id === id ? { ...p, failed: reason } : p)) }),
 		Answered: ($) => $.model,
@@ -298,6 +301,13 @@ export const ConversationScreen = Native.component({
 		PressedThread: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Thread({ params: { id: $.props.id, thread: id } })).pipe(Command.asNoop)),
 		PressedRetry: ($) => $.run(ReloadChat.make()),
 	},
+	// who's typing here, as others start and stop
+	subscriptions: ({ props }) => [
+		Subscription.make("team-chat-typing", props.id, () => chatEvents.pipe(
+			Stream.filter((event) => event._tag === "Typing" && event.conversation === props.id),
+			Stream.map((event) => ConversationScreenMessage.ChangedTyping({ actor: event.actor, on: event._tag === "Typing" && event.on })),
+		)),
+	],
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const thread = h.props.thread
@@ -335,6 +345,7 @@ export const ConversationScreen = Native.component({
 					...(me === undefined ? {} : { me: me.id }),
 					...(thread === null && lastRead !== null ? { lastRead } : {}),
 					...(thread === null && readers.length > 0 ? { readers } : {}),
+					...(thread === null && model.typing.length > 0 ? { typing: model.typing } : {}),
 					...(thread === null ? {} : { thread: true }),
 					...(h.props.focus === undefined ? {} : { focus: h.props.focus }),
 				},

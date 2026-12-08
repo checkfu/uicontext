@@ -29,6 +29,7 @@ import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { agentsIn, Conversation, conversationLabel, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { ListItem, ListStatus, ListView } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
+import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetThread } from "../../queries/GetThread.ts"
@@ -48,7 +49,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 // their place. Sending shows the message at once, faded until the server has it, or with Retry if it
 // didn't get there. Up in an empty composer edits the reader's last message; each conversation keeps
 // its own draft. Threads open beside the conversation, or as their own screen on a phone, with
-// "Also send to #channel". In a DM the other person answers (the sample's stand-in), typing first.
+// "Also send to #channel". Others typing and writing show as it happens.
 //
 // A channel's tabs: Messages, Canvas (a doc that lives with it), List (a light tracker), Files and
 // Pins. Send's arrow schedules the message for later, or at a custom time; what waits shows over the
@@ -107,6 +108,7 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	SettledWrite: { id: Schema.String },
 	FailedEditMessage: { message: Schema.String, reason: Schema.String },
 	StartedTyping: { actor: Actor },
+	StoppedTyping: { actor: Actor },
 	CompletedAwaitAnswer: {},
 	RequestedScheduleComposer: { preset: Schema.String, text: Schema.String },
 	PickedShortcutComposer: { id: Schema.String },
@@ -337,17 +339,6 @@ const CopyLink = Command.make("team-chat/CopyLink", { args: { path: Schema.Strin
 		Effect.orElseSucceed(() => ConversationPageMessage.CompletedCopyLink({ ok: false })),
 	))
 
-/** The other person in a DM types for a moment, then answers. */
-export class AwaitAnswer extends Command.Service<AwaitAnswer>()("team-chat/AwaitAnswer", {
-	args: { conversation: Schema.String, to: Schema.String, id: Schema.String, at: Schema.String, who: Schema.Struct({ id: Schema.String, name: Schema.String }) },
-	success: ConversationPageMessage, stream: true, mode: "switch", invalidates: () => [MessagesTag],
-}) {
-	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ who, ...answer }) =>
-		Stream.fromEffect(Effect.as(Effect.sleep(Duration.millis(700)), ConversationPageMessage.StartedTyping({ actor: { id: who.id, name: who.name, kind: "person" as const } }))).pipe(
-			Stream.concat(Stream.fromEffect(Effect.andThen(Effect.sleep(Duration.millis(1800)), Effect.as(chat.answer(answer), ConversationPageMessage.CompletedAwaitAnswer())))),
-		)))
-}
-
 // --- the page ----------------------------------------------------------------------------------------
 
 const Pending = Schema.Struct({
@@ -491,7 +482,6 @@ const unreadLineOf = (detail: ConversationDetail, me: string) => {
 
 const routeTo = (route: TeamChatRoute) => Router.push(TeamChatRoute, route).pipe(Command.asNoop)
 const isDm = (c: Conversation | undefined) => c !== undefined && (c.kind === "dm" || c.kind === "group")
-const replierFor = (id: string) => ({ "dm-ben": { id: "ben", name: "Ben Okafor" }, "dm-mira": { id: "mira", name: "Mira Patel" }, "group-review": { id: "dana", name: "Dana Ruiz" } } as Record<string, { id: string; name: string } | undefined>)[id]
 
 type ToolsStep = Step & { readonly queries: Queries & { readonly tools: AsyncResult.AsyncResult<Tools, unknown> } }
 
@@ -519,7 +509,6 @@ const post = ($: Step, text: string, options: { readonly parent: string | null; 
 		id, actor: { id: $.props.me.id, name: $.props.me.name, kind: "person" }, at: $.props.now, body,
 		...(files.length === 0 ? {} : { attachments: files }),
 	}
-	const who = options.parent === null && isDm(detail.conversation) ? replierFor(detail.conversation.id) : undefined
 	// an agent answers where it was asked: mentioned anywhere, or written to in its own conversation
 	const own = detail.conversation.kind === "app" ? $.props.people.filter((p) => p.kind === "agent" && detail.conversation.members.includes(p.id)) : []
 	const asked = [...new Map([...agentsIn(body, $.props.people), ...own].map((p) => [p.id, p] as const)).values()]
@@ -535,14 +524,13 @@ const post = ($: Step, text: string, options: { readonly parent: string | null; 
 	return {
 		model: {
 			...$.model,
-			sent: $.model.sent + 2,
+			sent: $.model.sent + 1,
 			error: null,
 			posts: [...$.model.posts, { conversation: detail.conversation.id, parent: options.parent, broadcast: options.broadcast, message, failed: null }],
 		},
 		commands: [
 			// the stored list has the message by the time the pending copy goes, so it never blinks out
 			PostMessage.make({ conversation: detail.conversation.id, id, body, at: $.props.now, ...(options.parent === null ? {} : { parent: options.parent, broadcast: options.broadcast }), ...(files.length === 0 ? {} : { files }) }).pipe(Command.afterRefetch("3 seconds")),
-			...(who === undefined ? [] : [AwaitAnswer.make({ conversation: detail.conversation.id, to: body, id: `${detail.conversation.id}-${detail.next}-${$.model.sent + 1}`, at: $.props.now, who })]),
 			...asks,
 		],
 	}
@@ -578,6 +566,11 @@ export const ConversationPageNoDeps = Html.component({
 		return [
 			newest !== undefined && Subscription.make("team-chat-loaded", newest, () => Stream.make(ConversationPageMessage.LoadedConversation())),
 			PageAgent($),
+			// who's typing here, as others start and stop
+			Subscription.make("team-chat-typing", $.props.id, () => chatEvents.pipe(
+				Stream.filter((event) => event._tag === "Typing" && event.conversation === $.props.id),
+				Stream.map((event) => (event._tag === "Typing" && event.on ? ConversationPageMessage.StartedTyping({ actor: event.actor }) : ConversationPageMessage.StoppedTyping({ actor: event.actor }))),
+			)),
 			// Escape marks the conversation read: the "New" line goes
 			$.props.thread === null && $.model.unreadFrom !== undefined && $.model.unreadFrom !== null &&
 				HtmlSubscription.onDocument("keydown", ({ key, defaultPrevented, modal, composing, editable }) =>
@@ -731,6 +724,7 @@ export const ConversationPageNoDeps = Html.component({
 		RequestedNotifyHeader: ($, { level }) => $.evolve({ notify: level }).run(SetNotify.make({ conversation: $.props.id, level })),
 		RequestedMuteHeader: ($, { muted }) => $.evolve({ muted }).run(SetMuted.make({ conversation: $.props.id, muted })),
 		StartedTyping: ($, { actor }) => $.evolve({ typing: (all) => [...all.filter((a) => a.id !== actor.id), actor] }),
+		StoppedTyping: ($, { actor }) => $.evolve({ typing: (all) => all.filter((a) => a.id !== actor.id) }),
 		CompletedAwaitAnswer: ($) => $.evolve({ typing: [] }),
 		RequestedScheduleComposer: ($, { preset, text }) => {
 			if (text.trim() === "") return $.model
@@ -1187,7 +1181,7 @@ const SparkIcon = <M>(h: Html.H<M>) => Svg(h, "M12 3v4M12 17v4M3 12h4M17 12h4M6 
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer,
-		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SaveDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer, AwaitAnswer.layer,
+		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SaveDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive)),
 ))

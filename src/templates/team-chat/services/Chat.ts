@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from "effect"
+import { Context, Duration, Effect, Layer, PubSub, Stream } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import type { ActivityItem } from "../../../ActivityInbox.core.ts"
 import { type ChannelMessage, type NotifyLevel, type SidebarRow, type SidebarSection, type UserStatus, toggleReaction } from "../../../Channel.core.ts"
@@ -7,7 +7,7 @@ import { parseSearchQuery, type SearchResult } from "../../../Search.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import type { Block } from "../../../Blocks.ts"
 import {
-	type Activity, type CallState, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
+	type Activity, type CallState, type ChatEvent, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
 	type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
 	type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
@@ -68,6 +68,11 @@ export class Chat extends Context.Service<Chat, {
 	readonly activity: Effect.Effect<Activity, Unreachable>
 	readonly markActivityRead: (ids: ReadonlyArray<string>) => Effect.Effect<void>
 	readonly search: (query: string) => Effect.Effect<SearchResults, Unreachable>
+	/**
+	 * What other people do while the reader looks: their new messages, and who's typing. A backend's
+	 * socket goes here; in the sample, the other person in a DM writes back.
+	 */
+	readonly events: Stream.Stream<ChatEvent>
 	/** the reader joins a public channel: it goes in their sidebar */
 	readonly join: (conversation: string) => Effect.Effect<void, ChatRefused>
 	/** the reader leaves a channel: it leaves their sidebar; #general can't be left */
@@ -82,8 +87,6 @@ export class Chat extends Context.Service<Chat, {
 	readonly leaveCall: Effect.Effect<void>
 	/** a button on an app's card: retry a deploy, vote in a poll */
 	readonly act: (action: { readonly message: string; readonly action: string; readonly at: string }) => Effect.Effect<void>
-	/** the other person in a DM answers the reader, as the sample's stand-in for a real person */
-	readonly answer: (answer: { readonly conversation: string; readonly to: string; readonly id: string; readonly at: string }) => Effect.Effect<boolean>
 	/** messages waiting to send, soonest first */
 	readonly scheduled: Effect.Effect<ReadonlyArray<ScheduledMessage>, Unreachable>
 	readonly schedule: (message: ScheduledMessage) => Effect.Effect<void, ChatRefused>
@@ -123,7 +126,8 @@ export class Chat extends Context.Service<Chat, {
 	static readonly sample = Layer.effect(Chat, Effect.gen(function*() {
 		const fixture = yield* Effect.service(ChatFixture)
 		const keeps = yield* Effect.service(ChatKeeps)
-		return fixture === "worst" || wantsWorstCase() ? make(worstState(), false) : make(seedState(), keeps)
+		const hub = yield* PubSub.unbounded<ChatEvent>()
+		return fixture === "worst" || wantsWorstCase() ? make(worstState(), false, hub) : make(seedState(), keeps, hub)
 	}))
 }
 
@@ -298,7 +302,8 @@ const knownAnswer = (question: string) => {
 	return seed.knowledge.find((k) => k.keys.some((key) => q.includes(key)))?.answer
 }
 
-const make = (initial: State, persist: boolean) => {
+const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) => {
+	const tell = (event: ChatEvent) => Effect.asVoid(PubSub.publish(hub, event))
 	let state = persist ? load(initial) : initial
 	const me = seed.me
 	const update = (f: (s: State) => State) => Effect.sync(() => {
@@ -435,6 +440,17 @@ const make = (initial: State, persist: boolean) => {
 	}))
 	const append = (conversation: string, message: ChannelMessage) => update((s) => ({ ...s, messages: { ...s.messages, [conversation]: [...(s.messages[conversation] ?? []), message] } }))
 	const actorOf = (p: Person): Actor => ({ id: p.id, name: p.name, kind: p.kind })
+	/** the other person in a DM types for a moment, then writes back */
+	const answer = (conversation: string, to: string, id: string, at: string) => Effect.gen(function* () {
+		const text = seed.replyFor(conversation, to)
+		const who = seed.replierOf[conversation]
+		if (text === undefined || who === undefined) return
+		yield* tell({ _tag: "Typing", conversation, actor: actorOf(who), on: true })
+		yield* Effect.sleep(Duration.millis(1800))
+		yield* append(conversation, { id, actor: actorOf(who), at, body: text })
+		yield* tell({ _tag: "Typing", conversation, actor: actorOf(who), on: false })
+		yield* tell({ _tag: "Posted", conversation, message: id, parent: null, actor: actorOf(who) })
+	})
 	/** a message as a forward quotes it, with a link back; null when it's gone */
 	const forwardOf = (id: string): NonNullable<ChannelMessage["forwarded"]> | null => {
 		const found = findMessage(id)
@@ -569,6 +585,7 @@ const make = (initial: State, persist: boolean) => {
 	})
 
 	return Chat.of({
+		events: Stream.fromPubSub(hub),
 		workspace: read(Effect.sync((): Workspace => {
 			const byId = new Map(state.conversations.map((c) => [c.id, c]))
 			const sections: ReadonlyArray<SidebarSection> = state.sections.map((s) => ({
@@ -645,6 +662,8 @@ const make = (initial: State, persist: boolean) => {
 					posted: s.posted + 1,
 				}
 			})
+			// in a DM the other person writes back, typing first: the sample's stand-in for real people
+			if (post.parent === undefined) yield* Effect.forkDetach(answer(post.conversation, post.body, `${post.id}-re`, post.at))
 		})),
 		edit: ({ id, body }) => roundTrip(Effect.gen(function* () {
 			const found = findMessage(id)
@@ -845,13 +864,6 @@ const make = (initial: State, persist: boolean) => {
 					},
 				})
 			}
-		})),
-		answer: ({ conversation, to, id, at }) => roundTrip(Effect.gen(function* () {
-			const text = seed.replyFor(conversation, to)
-			const who = seed.replierOf[conversation]
-			if (text === undefined || who === undefined) return false
-			yield* append(conversation, { id, actor: actorOf(who), at, body: text })
-			return true
 		})),
 		scheduled: read(Effect.sync(() => state.scheduled.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at)))),
 		schedule: (message) => roundTrip(Effect.gen(function* () {

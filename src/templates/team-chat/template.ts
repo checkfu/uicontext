@@ -20,5 +20,5 @@ export const template = {
 		{ path: "/you", title: "You", description: "Your status, availability and paused notifications." },
 	],
 	backend: { file: "services/Chat.ts", service: "Chat", sample: "services/seed.ts" },
-	remove: ["services/seed.ts, and Chat.sample in services/Chat.ts", "replyFor in services/seed.ts and the AwaitAnswer command, which stand in for real people"],
+	remove: ["services/seed.ts, and Chat.sample in services/Chat.ts", "replyFor in services/seed.ts and answer in services/Chat.ts, which stand in for real people"],
 } as const satisfies TemplateManifest

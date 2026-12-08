@@ -151,6 +151,15 @@ describe("team chat template", () => {
 		await until(() => row.querySelector('button[aria-label^="👍 1"]') !== null, "the reaction shows")
 	})
 
+	it("shows the other person typing in a DM, then their answer", async () => {
+		const root = start({ route: conversation("dm-ben") })
+		const field = await find<HTMLTextAreaElement>(root, 'textarea[aria-label^="Message"]')
+		await userEvent.click(field)
+		await userEvent.keyboard("Quick call?{Enter}")
+		await until(() => text(root).includes("Ben Okafor is typing"), "Ben types")
+		await until(() => text(root).includes("Great, starting one now.") && !text(root).includes("is typing"), "his answer lands, and the typing goes")
+	})
+
 	it("replies in a thread and sends the reply to the channel too", async () => {
 		const root = start({ route: TeamChatRoute.Thread({ params: { id: "eng-platform", thread: "eng-platform-2" } }) })
 		await until(() => text(root).includes("Split done, build #1284 is green"), "the thread loads")

@@ -36,6 +36,18 @@ export const Conversation = /* @__PURE__ */ Schema.Struct({
 })
 export type Conversation = typeof Conversation.Type
 
+/**
+ * What other people do while the reader looks. A backend pushes these (a socket, server-sent events)
+ * and leaves out the reader's own writes, which their commands refetch already.
+ */
+export const ChatEvent = /* @__PURE__ */ Schema.Union([
+	/** a new message, in the conversation or in a thread (`parent`) */
+	Schema.TaggedStruct("Posted", { conversation: Schema.String, message: Schema.String, parent: Schema.NullOr(Schema.String), actor: Actor }),
+	/** someone started or stopped typing */
+	Schema.TaggedStruct("Typing", { conversation: Schema.String, actor: Actor, on: Schema.Boolean }),
+])
+export type ChatEvent = typeof ChatEvent.Type
+
 /** A channel's name as typed, made into one: lowercase, words joined by hyphens: "Launch Q4" → "launch-q4". */
 export const channelNameOf = (text: string) =>
 	text.trim().replace(/^#/u, "").toLowerCase().replace(/[\s_]+/gu, "-").replace(/[^\p{L}\p{N}-]/gu, "").replace(/-{2,}/gu, "-").replace(/^-|-$/gu, "")

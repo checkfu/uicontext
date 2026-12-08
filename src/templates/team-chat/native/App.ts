@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
-import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
-import { Layer, Option, Schema } from "effect"
+import { Command, Component, Router, RouterStack, Subscription, UiSchema } from "effect/ui"
+import { Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
@@ -16,6 +16,7 @@ import { GetSaved } from "../queries/GetSaved.ts"
 import { GetScheduled } from "../queries/GetScheduled.ts"
 import { GetThread } from "../queries/GetThread.ts"
 import { GetUnreads } from "../queries/GetUnreads.ts"
+import { chatEvents, Refetch } from "../queries/ChatEvents.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { SearchChat } from "../queries/SearchChat.ts"
 import { activityHref, dmsHref, homeHref, TeamChatRoute, youHref } from "../routes.ts"
@@ -44,6 +45,7 @@ export const TeamChatNativeMessage = UiSchema.TaggedEnum({
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
+	HeardPost: {},
 	Ticked: { now: Schema.String },
 })
 
@@ -134,10 +136,13 @@ const TeamChatNativeNoDeps = Native.component({
 							: $.run(Router.replace(TeamChatRoute, route).pipe(Command.asNoop)),
 			}),
 		Ticked: ($, { now }) => $.evolve({ now: () => now }),
+		HeardPost: ($) => $.run(Refetch.make()),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(TeamChatRoute, model.stack, (navigation) => TeamChatNativeMessage.Navigated({ navigation })),
 		clock((now) => TeamChatNativeMessage.Ticked({ now })),
+		// someone else wrote: refetch what it changed
+		Subscription.make("team-chat-posts", chatEvents.pipe(Stream.filter((event) => event._tag === "Posted"), Stream.map(() => TeamChatNativeMessage.HeardPost()))),
 	],
 	view: (h, model) => {
 		const workspace = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : undefined
@@ -201,7 +206,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
 			splitPush(isRecord),
-			GetWorkspace.layer, GetConversation.layer, GetThread.layer, GetMe.layer, GetActivity.layer,
+			Refetch.layer, GetWorkspace.layer, GetConversation.layer, GetThread.layer, GetMe.layer, GetActivity.layer,
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,

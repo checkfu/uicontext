@@ -1,4 +1,5 @@
-import { Effect, Layer } from "effect"
+import { Effect, Fiber, Layer, Stream } from "effect"
+import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
 import { parseSearchQuery } from "../../src/Search.ts"
 import { channelNameOf } from "../../src/templates/team-chat/domain/Chat.ts"
@@ -192,6 +193,22 @@ describe("team chat: the sample workspace", () => {
 			yield* chat.markAllRead
 			expect((yield* chat.unreads)).toHaveLength(0)
 		})))
+
+	it("tells the reader as someone in a DM types, then writes back", () =>
+		Effect.gen(function* () {
+			const chat = yield* Chat
+			const heard = yield* Effect.forkChild(Stream.runCollect(Stream.take(chat.events, 3)))
+			yield* Effect.yieldNow
+			yield* chat.post({ conversation: "dm-ben", id: "p1", body: "Quick call?", at })
+			yield* Effect.yieldNow
+			expect((yield* chat.conversation("dm-ben", 60)).messages.at(-1)?.id).toBe("p1")
+			yield* TestClock.adjust("2 seconds")
+			const events = yield* Fiber.join(heard)
+			expect(events.map((e) => (e._tag === "Typing" ? `${e.actor.name} ${e.on ? "typing" : "stopped"}` : `${e.actor.name} posted ${e.message}`))).toEqual([
+				"Ben Okafor typing", "Ben Okafor stopped", "Ben Okafor posted p1-re",
+			])
+			expect((yield* chat.conversation("dm-ben", 60)).messages.at(-1)).toMatchObject({ id: "p1-re", body: "Great, starting one now." })
+		}).pipe(Effect.provide(Chat.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())), Effect.runPromise))
 
 	it("answers a question at the top of search, with the messages it read", () =>
 		run(Effect.gen(function* () {
