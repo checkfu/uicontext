@@ -2,7 +2,7 @@ import * as NativeRouter from "@effect/ui-native/NativeRouter"
 import { TestDevice } from "@effect/ui-native/testing"
 import { type Route, Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
-import { Effect, Layer } from "effect"
+import { Effect, Layer, type Scope } from "effect"
 import { describe, it } from "vitest"
 import { AgentStudioNative } from "../../src/templates/agent-studio/native/App.ts"
 import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
@@ -26,6 +26,8 @@ const field = Locator.testId("composer-field")
 // a view holding the composer, padded clear of the keyboard
 const raised = Locator.make(`padded ${covered} at its foot`, (root) => Locator.elements(root).filter((n) => styleOf(n).paddingBottom === covered))
 
+type Env = Scope.Scope | TestHost.TestHost | Router.Services | TestDevice.TestDevice
+
 const keyboardOver = <A>(App: A, routes: Route.AnyUnion, path: string) =>
 	Effect.gen(function* () {
 		yield* (yield* Router.Router).navigate(path, { replace: true })
@@ -40,6 +42,8 @@ const keyboardOver = <A>(App: A, routes: Route.AnyUnion, path: string) =>
 		device.hideKeyboard()
 		yield* play.expect(field.pipe(Locator.inside(raised))).toBeAbsent()
 	}).pipe(
+		// an app's screens may need something the types can't see, so it reads as needing `unknown`
+		(effect) => effect as Effect.Effect<void, unknown, Env>,
 		Effect.scoped,
 		Effect.provide(
 			Layer.mergeAll(NativeRouter.layer({ routes }), Layer.succeed(SampleLatency, 0)).pipe(
