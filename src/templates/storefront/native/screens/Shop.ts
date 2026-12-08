@@ -16,7 +16,8 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { applyFilters, filterCount, sorts } from "../../domain/Filters.ts"
+import { applyFilters, boundsOf, filterCount, sorts } from "../../domain/Filters.ts"
+import { Slider } from "../../../../native/Slider.ts"
 import { bySize, count, inCollection, inStock, money, priceRange } from "../../domain/Shop.ts"
 import type { Product } from "../../domain/Store.ts"
 import { ListCatalog } from "../../queries/ListCatalog.ts"
@@ -40,6 +41,7 @@ const ShopMessage = UiSchema.TaggedEnum({
 	ToggledSize: { size: Schema.String },
 	PickedColors: { colors: Schema.Array(Schema.String) },
 	ToggledStock: { stock: Schema.Boolean },
+	MovedPrice: { range: Schema.Tuple([Schema.Number, Schema.Number]) },
 	PressedClear: {},
 })
 
@@ -81,8 +83,11 @@ const ShopModel = Schema.Struct({
 	colors: Schema.Array(Schema.String),
 	stock: Schema.Boolean,
 	filtering: Schema.Boolean,
+	/** whole dollars; null for no bound */
+	min: Schema.NullOr(Schema.Number),
+	max: Schema.NullOr(Schema.Number),
 })
-const cleared = { q: "", sizes: [], colors: [], stock: false }
+const cleared = { q: "", sizes: [], colors: [], stock: false, min: null, max: null }
 
 export const collectionRoute = (id: string): StoreRoute =>
 	id === "all" ? StoreRoute.Home() : StoreRoute.Collection({ params: { id }, search: { sort: "featured", page: 1 } })
@@ -98,7 +103,7 @@ export const Shop = Native.component({
 		collections: { query: ListCollections, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ q: "", sort: "featured" as const, sizes: [], colors: [], stock: false, filtering: false }),
+	init: () => ({ q: "", sort: "featured" as const, sizes: [], colors: [], stock: false, filtering: false, min: null, max: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadStore.make()),
 		// the chips swap the list in place, so Back leaves the shop rather than walking its collections;
@@ -110,6 +115,12 @@ export const Shop = Native.component({
 		ToggledSize: ($, { size }) => $.evolve({ sizes: (on) => (on.includes(size) ? on.filter((x) => x !== size) : [...on, size]) }),
 		PickedColors: ($, { colors }) => $.evolve({ colors }),
 		ToggledStock: ($, { stock }) => $.evolve({ stock }),
+		// a thumb at its end is no bound, so new products past it still show
+		MovedPrice: ($, { range }) => {
+			const base = inCollection(AsyncResult.getOrElse($.queries.catalog, () => []), AsyncResult.getOrElse($.queries.collections, () => []).find((c) => c.id === $.props.collection), $.props.collection, $.props.now)
+			const [lo, hi] = boundsOf(base)
+			return $.evolve({ min: range[0] <= lo ? null : range[0], max: range[1] >= hi ? null : range[1] })
+		},
 		PressedClear: ($) => $.evolve(cleared),
 		PressedProduct: ($, { handle }) => $.run(Router.push(StoreRoute, StoreRoute.Product({ params: { handle }, search: {} })).pipe(Command.asNoop)),
 	},
@@ -120,7 +131,8 @@ export const Shop = Native.component({
 		const collection = collections.find((c) => c.id === h.props.collection)
 		const loading = !AsyncResult.isSuccess(h.queries.catalog)
 		const base = inCollection(AsyncResult.getOrElse(h.queries.catalog, () => []), collection, h.props.collection, h.props.now)
-		const filters = { sizes: model.sizes, colors: model.colors, min: null, max: null, stock: model.stock, q: model.q }
+		const filters = { sizes: model.sizes, colors: model.colors, min: model.min, max: model.max, stock: model.stock, q: model.q }
+		const [lo, hi] = boundsOf(base)
 		const products = applyFilters(base, filters, model.sort)
 		const on = filterCount(filters)
 		const sizes = [...new Set(base.flatMap((p) => p.sizes))].filter((x) => x !== "One size").sort(bySize)
@@ -227,6 +239,10 @@ export const Shop = Native.component({
 				title: "Filters",
 				onOpenChange: (open) => ShopMessage.OpenedFilters({ open }),
 				children: h.view.style(s.form).children(
+					hi > lo && Slider(h, {
+						key: "price", label: "Price", value: [model.min ?? lo, model.max ?? hi] as const, min: lo, max: hi, step: 1,
+						format: (n) => `$${n}`, onMove: (range) => ShopMessage.MovedPrice({ range: [range[0], range[1]] }), testID: "filter-price",
+					}),
 					Switch(h, { key: "stock", label: "In stock only", checked: model.stock, onToggle: (stock) => ShopMessage.ToggledStock({ stock }), testID: "filter-stock" }),
 					sizes.length > 0 && h.view.style(s.group).prop("role", "group").prop("accessibilityLabel", "Size").children(
 						h.text.style(s.legend).children("Size"),

@@ -1079,8 +1079,10 @@ describe("storefront on native", () => {
 				expect(rows[0]?.props?.["testID"]).toBe(`product-row-${cheapest.handle}`)
 				yield* play.fire(Locator.testId("shop-filters"), "press", press)
 				yield* play.fire(Locator.testId("filter-stock"), "change", { checked: true })
+				// the top of the price comes down a dollar: a second filter
+				yield* play.fire(Locator.testId("filter-price-1"), "accessibilityAction", { actionName: "decrement" })
 				yield* play.fire(Locator.testId("filters-show"), "press", press)
-				yield* play.expect(role("button", { name: "Filters (1)" })).toExist()
+				yield* play.expect(role("button", { name: "Filters (2)" })).toExist()
 				const sold = catalog.find((p) => !inStock(p))
 				if (sold !== undefined) yield* play.expect(Locator.testId(`product-row-${sold.handle}`)).toBeAbsent()
 			}),

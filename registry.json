@@ -79732,6 +79732,11 @@
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
         },
         {
+          "path": "src/native/Slider.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Slider.ts"
+        },
+        {
           "path": "src/native/Sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
