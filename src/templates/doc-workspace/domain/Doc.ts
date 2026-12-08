@@ -138,6 +138,8 @@ export const Collection = /* @__PURE__ */ Schema.Struct({
 	 * fields are that database's, and a new or changed record lands there.
 	 */
 	source: Schema.optional(Schema.Struct({ id: Schema.String, title: Schema.String })),
+	/** a table of its own, as an imported CSV brings: the title column's name and the other fields */
+	table: Schema.optional(Schema.Struct({ title: Schema.String, fields: Schema.Array(Property) })),
 })
 export type Collection = typeof Collection.Type
 
@@ -539,13 +541,32 @@ export const databaseSchemas: Readonly<Record<string, DatabaseSchema>> = {
 	},
 }
 /** The schema a collection uses; tasks when it names none. */
-export const schemaOf = (collection: Pick<Collection, "schema">): DatabaseSchema => databaseSchemas[collection.schema ?? "tasks"] ?? tasks
+/** A table of its own fields: a view of all its rows, a board by its first choice field. */
+const tableSchema = (table: NonNullable<Collection["table"]>): DatabaseSchema => {
+	const choice = table.fields.find((f) => f.kind === "select")
+	return {
+		fields: table.fields,
+		view: { order: table.fields.map((f) => f.key), widths: {} },
+		groupBy: choice?.key ?? "",
+		card: table.fields.slice(0, 2).map((f) => f.key),
+		views: () => [
+			{ id: "all", label: "All rows", view: defaultView("table") },
+			...(choice === undefined ? [] : [{ id: "board", label: "Board", view: defaultView("board", { groupBy: choice.key }) }]),
+		],
+		title: table.title,
+		create: "New row",
+		blank: {},
+	}
+}
+
+export const schemaOf = (collection: Pick<Collection, "schema" | "table">): DatabaseSchema =>
+	collection.table !== undefined ? tableSchema(collection.table) : databaseSchemas[collection.schema ?? "tasks"] ?? tasks
 
 /**
  * A collection's fields as its views take them: a relation with no choices of its own links the
  * database's records to each other, so its choices are those records, by title.
  */
-export const fieldsOf = (collection: Pick<Collection, "schema" | "title" | "items">): ReadonlyArray<Property> =>
+export const fieldsOf = (collection: Pick<Collection, "schema" | "table" | "title" | "items">): ReadonlyArray<Property> =>
 	schemaOf(collection).fields.map((f) =>
 		f.kind === "relation" && f.options === undefined
 			? { ...f, options: collection.items.map((i) => ({ value: i.id, label: i.title || "Untitled" })) }
@@ -557,7 +578,7 @@ export const fieldsOf = (collection: Pick<Collection, "schema" | "title" | "item
  * itself, or too deep, is refused, as is a blocker that would close a loop; a new end moves what
  * the record blocks by the same days.
  */
-export const editedRecords = (collection: Pick<Collection, "schema" | "items">, item: string, key: string, value: Value): ReadonlyArray<Item> => {
+export const editedRecords = (collection: Pick<Collection, "schema" | "table" | "items">, item: string, key: string, value: Value): ReadonlyArray<Item> => {
 	const schema = schemaOf(collection)
 	const items = collection.items
 	const before = items.find((i) => i.id === item)
@@ -582,11 +603,11 @@ export const editedRecords = (collection: Pick<Collection, "schema" | "items">, 
 }
 
 /** A collection's views: its own once changed, else its schema's for the person reading. */
-export const viewsOf = (collection: Pick<Collection, "schema" | "views">): ReadonlyArray<SavedView> =>
+export const viewsOf = (collection: Pick<Collection, "schema" | "table" | "views">): ReadonlyArray<SavedView> =>
 	collection.views ?? schemaOf(collection).views(me.id)
 
 /** The view a collection shows: the one it names, else its first. */
-export const shownView = (collection: Pick<Collection, "schema" | "views" | "view">): SavedView => {
+export const shownView = (collection: Pick<Collection, "schema" | "table" | "views" | "view">): SavedView => {
 	const views = viewsOf(collection)
 	return views.find((v) => v.id === collection.view) ?? views[0]!
 }
@@ -613,7 +634,7 @@ export const timelineRange = (records: ReadonlyArray<Item>, view: View, now: str
 }
 
 /** A collection's form view: the one named, else its first form; undefined when it has none. */
-export const formViewOf = (collection: Pick<Collection, "schema" | "views">, id?: string | null): SavedView | undefined => {
+export const formViewOf = (collection: Pick<Collection, "schema" | "table" | "views">, id?: string | null): SavedView | undefined => {
 	const forms = viewsOf(collection).filter((v) => v.view.layout === "form")
 	return forms.find((v) => v.id === id) ?? forms[0]
 }

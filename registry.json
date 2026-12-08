@@ -13851,9 +13851,29 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Csv.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Csv.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -39181,6 +39201,11 @@
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
         },
         {
+          "path": "src/domain/Csv.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Csv.ts"
+        },
+        {
           "path": "src/domain/Database.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Database.ts"
@@ -41654,6 +41679,11 @@
           "path": "src/domain/Conditions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
+        },
+        {
+          "path": "src/domain/Csv.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Csv.ts"
         },
         {
           "path": "src/domain/Database.ts",
@@ -67091,6 +67121,7 @@
         "checkfu/uicontext/data-grid",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
+        "checkfu/uicontext/dropzone",
         "checkfu/uicontext/editor",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/fact-grid",
@@ -67191,6 +67222,11 @@
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/Csv.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Csv.ts"
         },
         {
           "path": "src/domain/Database.ts",
@@ -67386,6 +67422,11 @@
           "path": "src/templates/doc-workspace/pages/forms/FormPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/forms/FormPage.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/pages/import/ImportPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/import/ImportPage.ts"
         },
         {
           "path": "src/templates/doc-workspace/pages/inbox/InboxPage.ts",
@@ -75160,6 +75201,11 @@
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/Csv.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Csv.ts"
         },
         {
           "path": "src/domain/Database.ts",

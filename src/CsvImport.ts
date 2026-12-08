@@ -2,6 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
+import { type ParsedCsv, parseCsv } from "./domain/Csv.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
@@ -41,60 +42,7 @@ export const ImportField = /* @__PURE__ */ Schema.Struct({
 })
 export type ImportField = typeof ImportField.Type
 
-export interface ParsedCsv {
-	readonly headers: ReadonlyArray<string>
-	readonly rows: ReadonlyArray<ReadonlyArray<string>>
-}
-
-/** The separator a file uses: whichever of , ; tab | appears most in its first line, outside quotes. */
-export const detectDelimiter = (text: string): string => {
-	const firstLine: Array<string> = []
-	let quoted = false
-	for (const char of text) {
-		if (char === "\"") quoted = !quoted
-		else if (!quoted && (char === "\n" || char === "\r")) break
-		else if (!quoted) firstLine.push(char)
-	}
-	const counts = [",", ";", "\t", "|"].map((d) => [d, firstLine.filter((c) => c === d).length] as const)
-	const best = counts.reduce((a, b) => (b[1] > a[1] ? b : a))
-	return best[1] === 0 ? "," : best[0]
-}
-
-/** A CSV's header and rows: quotes, doubled quotes, line breaks inside quotes and a leading BOM all handled. */
-export const parseCsv = (input: string, delimiter = detectDelimiter(input)): ParsedCsv => {
-	const text = input.startsWith("﻿") ? input.slice(1) : input
-	const records: Array<Array<string>> = []
-	let record: Array<string> = []
-	let cell = ""
-	let quoted = false
-	for (let i = 0; i < text.length; i++) {
-		const char = text[i]!
-		if (quoted) {
-			if (char === "\"" && text[i + 1] === "\"") {
-				cell += "\""
-				i++
-			} else if (char === "\"") quoted = false
-			else cell += char
-		} else if (char === "\"" && cell === "") quoted = true
-		else if (char === delimiter) {
-			record.push(cell)
-			cell = ""
-		} else if (char === "\n" || char === "\r") {
-			if (char === "\r" && text[i + 1] === "\n") i++
-			record.push(cell)
-			records.push(record)
-			record = []
-			cell = ""
-		} else cell += char
-	}
-	if (cell !== "" || record.length > 0) {
-		record.push(cell)
-		records.push(record)
-	}
-	const filled = records.filter((r) => r.some((c) => c.trim() !== ""))
-	const [head = [], ...rows] = filled
-	return { headers: head.map((h, i) => h.trim() === "" ? `Column ${i + 1}` : h.trim()), rows }
-}
+export { detectDelimiter, type ParsedCsv, parseCsv } from "./domain/Csv.ts"
 
 const normal = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "")
 
