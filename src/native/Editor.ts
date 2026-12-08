@@ -28,6 +28,12 @@ import {
 	updateBlock,
 	mentionText,
 	withChildren,
+	BlockColor,
+	blocksIn,
+	colorBlocks,
+	contentLength,
+	textIn,
+	toMarkdown,
 } from "../Blocks.ts"
 import { applyFormat, type ComposerFormat } from "../Composer.core.ts"
 import {
@@ -50,6 +56,7 @@ import {
 	Trigger,
 	triggerRange,
 	typeInField,
+	blockColorLabels,
 } from "../Editor.core.ts"
 import { localeSource } from "../locale/key.ts"
 import { labels } from "../locale/labels.ts"
@@ -83,15 +90,15 @@ const SheetState = /* @__PURE__ */ Schema.Struct({
 	/**
 	 * `slash`: "/" typed in a field; `insert`: a block under this one; `turn`: this one, as another
 	 * kind; `actions`: what can be done to this block, after a long press that didn't carry it;
-	 * `moveTo`: the pages it can go to
+	 * `moveTo`: the pages it can go to; `color`: the colors it can take
 	 */
-	mode: Schema.Literals(["slash", "insert", "turn", "actions", "moveTo"]),
+	mode: Schema.Literals(["slash", "insert", "turn", "actions", "moveTo", "color"]),
 	block: Schema.String,
 	query: Schema.String,
 })
 
 /** What a long press on a block offers. */
-const BlockAction = /* @__PURE__ */ Schema.Literals(["turn", "duplicate", "moveUp", "moveDown", "moveTo", "delete"])
+const BlockAction = /* @__PURE__ */ Schema.Literals(["turn", "color", "duplicate", "moveUp", "moveDown", "moveTo", "delete"])
 type BlockAction = typeof BlockAction.Type
 
 const EditorModel = /* @__PURE__ */ Schema.Struct({
@@ -145,6 +152,10 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a moment after that, with no carry: the block's actions open */
 	SettledRelease: { block: Schema.String },
 	PickedBlockAction: { action: BlockAction },
+	/** a color from "Color", or "default" for none */
+	PickedColor: { color: Schema.String },
+	/** one of the app's actions (Comment), on the whole block */
+	PickedAppAction: { action: Schema.String },
 	/** a page from "Move to": the block goes there */
 	PickedMoveTarget: { to: Schema.String },
 	PressedMove: { block: Schema.String, delta: Schema.Literals([1, -1]) },
@@ -244,6 +255,7 @@ const styles = themed((t) => ({
 	item: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row + t.space.sm, borderRadius: t.corner.control },
 	tile: { width: 36, height: 36, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app, alignItems: "center", justifyContent: "center" },
 	tileText: { ...t.type.control, color: t.color.fg },
+	swatch: { width: 14, height: 14, borderRadius: 7 },
 	itemText: { flex: 1, minWidth: 0, gap: 2 },
 	itemLabel: { ...t.type.body, color: t.color.fg },
 	itemDescription: { ...t.type.meta, color: t.color.muted },
@@ -444,6 +456,8 @@ export const Editor = Native.component({
 				switch (action) {
 					case "turn":
 						return $.evolve({ sheet: { ...sheet, mode: "turn" } })
+					case "color":
+						return $.evolve({ sheet: { ...sheet, mode: "color" } })
 					case "moveTo":
 						return $.evolve({ sheet: { ...sheet, mode: "moveTo" } })
 					case "duplicate": {
@@ -462,6 +476,20 @@ export const Editor = Native.component({
 						return change(next, focusedId === sheet.block ? (focus !== undefined && isTextBlock(focus) ? focus.id : null) : focusedId, { sheet: null })
 					}
 				}
+			},
+			PickedColor: ({ color }) => {
+				const sheet = model.sheet
+				if (sheet === null || find(sheet.block) === undefined) return $.model
+				return change(colorBlocks(blocks, [sheet.block], Schema.is(BlockColor)(color) ? color : undefined), focusedId, { sheet: null })
+			},
+			PickedAppAction: ({ action }) => {
+				const sheet = model.sheet
+				const block = sheet === null ? undefined : find(sheet.block)
+				if (block === undefined || !(props.actions ?? []).some((a) => a.id === action)) return $.model
+				const range = { anchor: { block: block.id, offset: 0 }, focus: { block: block.id, offset: contentLength(block.content) } }
+				return $.evolve({ sheet: null }).emit(
+					EditorEvents.RequestedAction({ id: props.id, action, range, text: textIn(blocks, range), markdown: toMarkdown(blocksIn(blocks, range)) }),
+				)
 			},
 			// the view works out where it lands, from the rows it has drawn
 			Dropped: ({ before }) => {
@@ -691,7 +719,10 @@ export const Editor = Native.component({
 			)
 
 		const sheet = model.sheet
-		const acting = sheet?.mode === "actions" || sheet?.mode === "moveTo"
+		const acting = sheet?.mode === "actions" || sheet?.mode === "moveTo" || sheet?.mode === "color"
+		const sheetBlock = sheet === null ? undefined : blocks.find((b) => b.id === sheet.block)
+		/** The app's actions (Comment) a text block offers from its actions. */
+		const appActions = sheetBlock !== undefined && isTextBlock(sheetBlock) ? (props.actions ?? []) : []
 		const items = sheet === null || acting ? [] : fieldMenuItems(props, { kind: "slash", block: sheet.block, from: 0, query: sheet.query }, model.recent, h)
 		const groups = [...new Set(items.map((i) => i.group))]
 		/** What a long press offers for a block: only the moves it can make, and turning text into another kind. */
@@ -700,6 +731,7 @@ export const Editor = Native.component({
 			if (block === undefined) return []
 			return [
 				...(isTextBlock(block) ? [["turn", "Aa", t(h, "editor.turnInto"), false] as const] : []),
+				["color", "◐", t(h, "editor.color"), false] as const,
 				["duplicate", "⧉", t(h, "editor.duplicate"), false] as const,
 				...(moveBlocks(blocks, [block.id], -1) === blocks ? [] : [["moveUp", "↑", t(h, "editor.moveUp"), false] as const]),
 				...(moveBlocks(blocks, [block.id], 1) === blocks ? [] : [["moveDown", "↓", t(h, "editor.moveDown"), false] as const]),
@@ -752,9 +784,28 @@ export const Editor = Native.component({
 					Sheet(h, {
 						key: "menu",
 						open: sheet !== null,
-						title: sheet?.mode === "turn" ? t(h, "editor.turnInto") : sheet?.mode === "moveTo" ? t(h, "editor.moveTo") : acting ? t(h, "editor.blockActions") : t(h, "editor.insert"),
+						title: sheet?.mode === "turn" ? t(h, "editor.turnInto") : sheet?.mode === "moveTo" ? t(h, "editor.moveTo") : sheet?.mode === "color" ? t(h, "editor.color") : acting ? t(h, "editor.blockActions") : t(h, "editor.insert"),
 						onOpenChange: (open) => (open ? undefined : EditorMessage.ClosedSheet()),
-						children: sheet?.mode === "moveTo" ? h.view.children(
+						children: sheet?.mode === "color" ? h.view.children(
+							...(["default", ...BlockColor.literals] as const).map((tone) => {
+								const on = (sheetBlock?.color ?? "default") === tone
+								const label = tone === "default" ? t(h, "editor.default") : blockColorLabels[tone]
+								return Pressable(h, { onPress: EditorMessage.PickedColor({ color: tone }), props: { ...pressFeedback(s.pressed) } })
+									.key(tone)
+									.style(s.item)
+									.prop("role", "button")
+									.prop("accessibilityLabel", label)
+									.prop("accessibilityState", a11yState({ selected: on }))
+									.prop("testID", `color-${tone}`)
+									.children(
+										h.view.style(s.tile).prop("importantForAccessibility", "no").children(
+											h.view.style({ ...s.swatch, backgroundColor: tone === "default" ? theme.color.fg : toneOf(tone) }),
+										),
+										h.text.style({ ...s.itemLabel, flex: 1 }).children(label),
+										on && Icon(h, "check", { size: 16, color: theme.color.accent }),
+									)
+							}),
+						) : sheet?.mode === "moveTo" ? h.view.children(
 							...(props.moveTargets ?? []).map((page) =>
 								Pressable(h, { onPress: EditorMessage.PickedMoveTarget({ to: page.id }), props: { ...pressFeedback(s.pressed) } })
 									.key(page.id)
@@ -773,6 +824,15 @@ export const Editor = Native.component({
 									.prop("accessibilityLabel", label)
 									.prop("testID", `block-action-${action}`)
 									.children(tile(glyphText), h.text.style(danger ? s.danger : s.itemLabel).children(label)),
+							),
+							...appActions.map((a) =>
+								Pressable(h, { onPress: EditorMessage.PickedAppAction({ action: a.id }), props: { ...pressFeedback(s.pressed) } })
+									.key(`action:${a.id}`)
+									.style(s.item)
+									.prop("role", "button")
+									.prop("accessibilityLabel", a.label)
+									.prop("testID", `block-action-app-${a.id}`)
+									.children(tile(a.id === "comment" ? "💬" : "✦"), h.text.style(s.itemLabel).children(a.label)),
 							),
 						) : h.view.children(
 							h.input

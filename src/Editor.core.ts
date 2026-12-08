@@ -226,6 +226,18 @@ export type BlockItem = {
 }
 
 /** The key a block item is known by in the menu and in `recent`. */
+/** What each block color is called, in the block menu and the Native block actions. */
+export const blockColorLabels: Readonly<Record<NonNullable<Block["color"]>, string>> = {
+	gray: "Gray",
+	red: "Red",
+	orange: "Orange",
+	yellow: "Yellow",
+	green: "Green",
+	blue: "Blue",
+	indigo: "Indigo",
+	purple: "Purple",
+}
+
 export const itemKey = (item: BlockItem) => (item.columns === undefined ? `t:${item.type}` : `t:columns-${item.columns}`)
 
 /** The block types, as the `/` menu offers them. */
