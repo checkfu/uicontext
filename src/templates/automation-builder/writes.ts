@@ -4,6 +4,7 @@ import { ApprovalGone, ApprovalRequest, ApprovalsTag, ConnectionsTag, NeverPubli
 import { RunSummary } from "../../domain/Run.ts"
 import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
+import { GetWorkflow } from "./queries/GetWorkflow.ts"
 import { RunPolicy } from "../../domain/RunPolicy.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -107,11 +108,12 @@ export class UseTemplate extends Command.Service<UseTemplate>()("automation-buil
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ template, folder }) => Effect.orDie(workflows.useTemplate(template, folder))))
 }
 
-/** Saves a workflow's steps as the person edits them, in order. */
+/** Saves a workflow's steps as the person edits them, in order; the workflow shows them at once. */
 export class SaveSteps extends Command.Service<SaveSteps>()("automation-builder/SaveSteps", {
 	args: { id: Schema.String, steps: Schema.Array(Step) },
 	success: Schema.Void,
 	mode: "queue",
+	optimistic: ({ id, steps }) => [GetWorkflow.patch({ id }, (w) => ({ ...w, steps }))],
 	invalidates: () => [WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, steps }) => workflows.saveSteps(id, steps).pipe(Effect.orDie, Effect.asVoid)))

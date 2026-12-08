@@ -25,10 +25,11 @@ import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
 import { markStale, pathSetupOf, pickStep, setupOf, stripNumber, withTest } from "../../stepSetup.ts"
+import { addPath, addStep, duplicateStep, moveStep, removeStep, setDisabled } from "../../flowEdits.ts"
 import { appOf, type Connection } from "../../domain/Apps.ts"
 import {
-	allPaths, assistant, AssistantTag, builder, ConnectionsTag, copySteps, describeConditions, earlierSteps, editPath, editSequence, editStep,
-	emptyConditions, emptyStep, triggerAddressOf, findPath, findStep, flatten, handlerLabel, numbering, type Path, pathProblem, placeOf, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
+	allPaths, assistant, AssistantTag, builder, ConnectionsTag, describeConditions, earlierSteps, editPath, editStep,
+	emptyConditions, emptyStep, triggerAddressOf, findPath, findStep, flatten, handlerLabel, numbering, type Path, pathProblem, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
 	StepTest, titleOf, type Version, type Workflow, WorkflowsTag,
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
@@ -279,8 +280,6 @@ const WorkflowPageAgent = Agent.contract({
 	},
 })
 
-const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-
 /** A filter says its rule: "Only continue if Email exists". */
 const canvasTitle = (s: Step, all: ReadonlyArray<Step>) => {
 	if (s.kind !== "filter" || s.title !== null) return titleOf(s)
@@ -357,47 +356,28 @@ export const WorkflowPageNoDeps = Html.component({
 			case "ClickedBackToSteps":
 				return $.evolve({ detail: false })
 			case "Added": {
-				const step = emptyStep(fresh("step", m.nextId), message.path === ROOT && message.index === 0 ? "trigger" : "action")
-				return edit(editSequence(steps, message.path, (seq) => [...seq.slice(0, message.index), step, ...seq.slice(message.index)]), {
-					selected: step.id, detail: true, nextId: m.nextId + 1, assistant: { ...m.assistant, open: false },
-				})
+				const added = addStep(steps, message.path, message.index, fresh("step", m.nextId))
+				return edit(added.steps, { selected: added.step.id, detail: true, nextId: m.nextId + 1, assistant: { ...m.assistant, open: false } })
 			}
 			case "AddedPath": {
-				const owner = findStep(steps, message.step)
-				if (owner === undefined) return m
-				const path: Path = { id: fresh("path", m.nextId), label: `Path ${letters[owner.paths.length] ?? owner.paths.length + 1}`, conditions: emptyConditions, steps: [] }
-				// a new path goes before the fallback, which stays last
-				const paths = owner.paths.length >= 2 ? [...owner.paths.slice(0, -1), path, owner.paths.at(-1)!] : [...owner.paths, path]
-				return edit(editStep(steps, owner.id, (s) => ({ ...s, paths })), { selected: path.id, detail: true, nextId: m.nextId + 1 })
+				const added = addPath(steps, message.step, fresh("path", m.nextId))
+				return added === undefined ? m : edit(added.steps, { selected: added.path.id, detail: true, nextId: m.nextId + 1 })
 			}
 			case "Moved":
-				return edit(editSequence(steps, message.path, (seq) => {
-					const next = [...seq]
-					next.splice(message.to, 0, ...next.splice(message.from, 1))
-					return next[0]?.kind !== "trigger" && message.path === ROOT && seq[0]?.kind === "trigger" ? seq : next
-				}))
+				return edit(moveStep(steps, message.path, message.from, message.to))
 			case "Removed": {
-				const place = placeOf(steps, message.step)
-				if (place === undefined || findStep(steps, message.step)?.kind === "trigger") return m
-				const removed = findStep(steps, message.step)
-				const gone = new Set([message.step, ...(removed === undefined ? [] : allPaths([removed]).map((p) => p.id))])
-				return edit(editSequence(steps, place.path, (seq) => seq.filter((s) => s.id !== message.step)), {
-					selected: m.selected !== null && gone.has(m.selected) ? null : m.selected,
-					detail: m.selected !== null && gone.has(m.selected) ? false : m.detail,
-				})
+				const removed = removeStep(steps, message.step)
+				if (removed === undefined) return m
+				const gone = m.selected !== null && removed.gone.has(m.selected)
+				return edit(removed.steps, { selected: gone ? null : m.selected, detail: gone ? false : m.detail })
 			}
 			case "Duplicated": {
-				const place = placeOf(steps, message.step)
-				const original = findStep(steps, message.step)
-				if (place === undefined || original === undefined || original.kind === "trigger") return m
 				let n = m.nextId
-				const [copy] = copySteps([original], (old) => `${old}-copy-${n++}`)
-				return edit(editSequence(steps, place.path, (seq) => [...seq.slice(0, place.index + 1), { ...copy!, title: `${titleOf(original)} (copy)` }, ...seq.slice(place.index + 1)]), {
-					nextId: n, selected: copy!.id, detail: true,
-				})
+				const copied = duplicateStep(steps, message.step, (old) => `${old}-copy-${n++}`)
+				return copied === undefined ? m : edit(copied.steps, { nextId: n, selected: copied.copy.id, detail: true })
 			}
 			case "Disabled":
-				return edit(editStep(steps, message.step, (s) => ({ ...s, disabled: message.disabled })))
+				return edit(setDisabled(steps, message.step, message.disabled))
 			case "RequestedNewAddress":
 				return $.run(NewTriggerAddress.make({ id }).pipe(
 					Command.match({

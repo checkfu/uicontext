@@ -11,7 +11,12 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
-import { findStep, handlerLabel, handlerOf, numbering, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
+import { findPath, findStep, flatten, handlerLabel, handlerOf, numbering, placeOf, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
+import { ROOT } from "../../../../domain/Flow.ts"
+import { addPath, addStep, duplicateStep, freshId, moveStep, removeStep, setDisabled } from "../../flowEdits.ts"
+import { editPath } from "../../domain/Workflow.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { Icon } from "../../../../native/Icon.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
@@ -22,14 +27,16 @@ import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { ListHeld } from "../../queries/ListHeld.ts"
 import { HeldRuns } from "../../../../native/HeldRuns.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
-import { DiscardHeld, NewTriggerAddress, PublishWorkflow, RunHeld, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { DiscardHeld, NewTriggerAddress, PublishWorkflow, RunHeld, SaveSteps, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
 import { TriggerAddress } from "../../../../native/TriggerAddress.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../domain/RunPolicy.ts"
 import { RunPolicy } from "../../../../native/RunPolicy.ts"
 
 // One workflow on a phone: whether it's on, a test run, its latest runs, and its steps in the order
 // a run meets them, each with its app and anything it still needs. A step opens its setup
-// (StepScreen); Publish makes the draft live, or lists the steps that aren't ready.
+// (StepScreen), and its ⋯ moves, copies, turns off or deletes it; each sequence ends in Add a step,
+// and a split in Add a path (../../flowEdits.ts, as in the browser). Publish makes the draft live,
+// or lists the steps that aren't ready.
 
 const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -50,6 +57,16 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	RequestedNewAddress: {},
 	FailedPolicy: {},
 	PressedStep: { step: Schema.String },
+	PressedAddStep: { path: Schema.String, index: Schema.Number },
+	PressedAddPath: { step: Schema.String },
+	PressedActions: { target: Schema.String },
+	ClosedActions: {},
+	PressedMove: { by: Schema.Literals([-1, 1]) },
+	PressedDuplicate: {},
+	PressedTurnOff: { off: Schema.Boolean },
+	PressedDelete: {},
+	ConfirmedDelete: {},
+	Saved: {},
 	PressedPublish: {},
 	Published: { version: Schema.Number },
 	Refused: { problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })) },
@@ -58,7 +75,12 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	head: { padding: t.space.xl, gap: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	description: { ...t.type.body, color: t.color.muted },
-	step: { flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md, paddingEnd: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	line: { flexDirection: "row", alignItems: "center", paddingEnd: t.space.md },
+	lineBody: { flex: 1, minWidth: 0 },
+	stepLine: { backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	step: { flex: 1, minWidth: 0, flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md },
+	add: { paddingVertical: t.space.xs },
+	sheetActions: { gap: t.space.xs, alignItems: "flex-start" },
 	number: { ...t.type.meta, width: 36, color: t.color.muted, fontVariant: ["tabular-nums"], textAlign: "right" },
 	stepText: { flex: 1, minWidth: 0, gap: 2 },
 	path: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, paddingVertical: t.space.sm, paddingEnd: t.space.xl },
@@ -67,21 +89,43 @@ const styles = themed((t) => ({
 	policy: { paddingHorizontal: t.space.xl, paddingBottom: t.space.md },
 } as const))
 
-/** Every step and path, depth first, with how deep it sits. */
-type Line = { readonly kind: "step"; readonly step: Step; readonly depth: number } | { readonly kind: "path"; readonly id: string; readonly label: string; readonly depth: number; readonly handler: boolean }
-const lines = (steps: ReadonlyArray<Step>, depth = 0): ReadonlyArray<Line> =>
-	steps.flatMap((step): ReadonlyArray<Line> => [
+/** Every step and path, depth first, with how deep it sits; each sequence ends in a place to add a step, and a split in one to add a path. */
+type Line =
+	| { readonly kind: "step"; readonly step: Step; readonly depth: number }
+	| { readonly kind: "path"; readonly id: string; readonly label: string; readonly depth: number; readonly handler: boolean }
+	| { readonly kind: "add"; readonly path: string; readonly index: number; readonly depth: number }
+	| { readonly kind: "addPath"; readonly step: string; readonly depth: number }
+const lines = (steps: ReadonlyArray<Step>, depth = 0, path: string = ROOT): ReadonlyArray<Line> => [
+	...steps.flatMap((step): ReadonlyArray<Line> => [
 		{ kind: "step", step, depth },
 		...step.paths.flatMap((p): ReadonlyArray<Line> => [
 			...(step.kind === "loop" ? [] : [{ kind: "path" as const, id: p.id, label: handlerOf(step) === p ? handlerLabel : p.label, depth: depth + 1, handler: handlerOf(step) === p }]),
-			...lines(p.steps, depth + 1),
+			...lines(p.steps, depth + 1, p.id),
 		]),
-	])
+		...(step.kind === "paths" ? [{ kind: "addPath" as const, step: step.id, depth: depth + 1 }] : []),
+	]),
+	{ kind: "add", path, index: steps.length, depth },
+]
+
+const stepsOf = (result: AsyncResult.AsyncResult<{ readonly steps: ReadonlyArray<Step> }, unknown>) => (AsyncResult.isSuccess(result) ? result.value.steps : undefined)
+const save = (id: string, steps: ReadonlyArray<Step>) => SaveSteps.make({ id, steps }).pipe(Command.map(() => WorkflowMessage.Saved()))
+/** What a step's ⋯ sheet can do with it: move within its sequence, copy, turn off, delete. */
+const actionsFor = (steps: ReadonlyArray<Step>, id: string) => {
+	const step = findStep(steps, id)
+	const place = placeOf(steps, id)
+	if (step === undefined || place === undefined) return undefined
+	const trigger = step.kind === "trigger"
+	const length = place.path === ROOT ? steps.length : (findPath(steps, place.path)?.steps.length ?? 0)
+	const first = place.path === ROOT && steps[0]?.kind === "trigger" ? 1 : 0
+	const under = flatten(step.paths.flatMap((p) => p.steps)).length
+	return { step, trigger, up: !trigger && place.index > first, down: !trigger && place.index < length - 1, under }
+}
 
 export const WorkflowScreen = Native.component({
 	name: "WorkflowScreen",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
-	model: Schema.Struct({ busy: Schema.Boolean, problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })) }),
+	// `actions`: the step or path whose ⋯ sheet is open; `confirming`: it asks before deleting
+	model: Schema.Struct({ busy: Schema.Boolean, problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })), actions: Schema.NullOr(Schema.String), confirming: Schema.Boolean }),
 	message: WorkflowMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -91,7 +135,7 @@ export const WorkflowScreen = Native.component({
 		connections: { query: ListConnections, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ busy: false, problems: [] }),
+	init: () => ({ busy: false, problems: [], actions: null, confirming: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		Toggled: ($, { on }) =>
@@ -120,6 +164,44 @@ export const WorkflowScreen = Native.component({
 		RequestedNewAddress: ($) =>
 			$.run(NewTriggerAddress.make({ id: $.props.id }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledPolicy(), onFailure: () => WorkflowMessage.FailedPolicy() }))),
 		PressedStep: ($, { step }) => $.run(Router.push(WorkflowRoute, stepRoute($.props.id, step)).pipe(Command.asNoop)),
+		PressedAddStep: ($, { path, index }) => {
+			const steps = stepsOf($.queries.workflow)
+			if (steps === undefined) return $.model
+			const added = addStep(steps, path, index, freshId(steps, "step"))
+			return $.run(save($.props.id, added.steps)).run(Router.push(WorkflowRoute, stepRoute($.props.id, added.step.id)).pipe(Command.asNoop))
+		},
+		PressedAddPath: ($, { step }) => {
+			const steps = stepsOf($.queries.workflow)
+			const added = steps === undefined ? undefined : addPath(steps, step, freshId(steps, "path"))
+			return added === undefined ? $.model : $.run(save($.props.id, added.steps)).run(Router.push(WorkflowRoute, stepRoute($.props.id, added.path.id)).pipe(Command.asNoop))
+		},
+		PressedActions: ($, { target }) => $.evolve({ actions: target, confirming: false }),
+		ClosedActions: ($) => $.evolve({ actions: null, confirming: false }),
+		PressedMove: ($, { by }) => {
+			const steps = stepsOf($.queries.workflow)
+			const place = steps === undefined || $.model.actions === null ? undefined : placeOf(steps, $.model.actions)
+			return steps === undefined || place === undefined ? $.model : $.run(save($.props.id, moveStep(steps, place.path, place.index, place.index + by)))
+		},
+		PressedDuplicate: ($) => {
+			const steps = stepsOf($.queries.workflow)
+			if (steps === undefined || $.model.actions === null) return $.model
+			let n = 1
+			const copied = duplicateStep(steps, $.model.actions, (old) => freshId(steps, `${old}-copy`, n++))
+			return copied === undefined ? $.model : $.evolve({ actions: null }).run(save($.props.id, copied.steps))
+		},
+		PressedTurnOff: ($, { off }) => {
+			const steps = stepsOf($.queries.workflow)
+			return steps === undefined || $.model.actions === null ? $.model : $.evolve({ actions: null }).run(save($.props.id, setDisabled(steps, $.model.actions, off)))
+		},
+		PressedDelete: ($) => $.evolve({ confirming: true }),
+		ConfirmedDelete: ($) => {
+			const steps = stepsOf($.queries.workflow)
+			const target = $.model.actions
+			if (steps === undefined || target === null) return $.model
+			const next = findPath(steps, target) !== undefined ? editPath(steps, target, () => null) : removeStep(steps, target)?.steps
+			return next === undefined ? $.model : $.evolve({ actions: null, confirming: false }).run(save($.props.id, next))
+		},
+		Saved: ($) => $.model,
 		PressedPublish: ($) => {
 			const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
 			return workflow === undefined || $.model.busy ? $.model
@@ -150,32 +232,76 @@ export const WorkflowScreen = Native.component({
 		const address = triggerAddressOf(workflow, trigger)
 		const published = workflow.live !== null
 		const indent = (depth: number) => ({ paddingStart: depth * 16 })
+		const more = (target: string, name: string) => Button(h, {
+			label: `More for ${name}`, iconOnly: true, emphasis: "ghost", size: "sm",
+			icon: Icon(h, "more", { size: 18, color: theme.color.muted }), onPress: WorkflowMessage.PressedActions({ target }), testID: `more-${target}`,
+		})
 		const drawn = lines(workflow.steps).map((line) => {
+			if (line.kind === "add" || line.kind === "addPath") {
+				const key = line.kind === "add" ? `add-${line.path}` : `add-path-${line.step}`
+				return h.view.key(key).style({ ...s.add, paddingStart: 44 + line.depth * 16 }).children(Button(h, {
+					label: line.kind === "add" ? "Add a step" : "Add a path", size: "sm", emphasis: "ghost",
+					icon: Icon(h, "plus", { size: 16, color: theme.color.accent }),
+					onPress: line.kind === "add" ? WorkflowMessage.PressedAddStep({ path: line.path, index: line.index }) : WorkflowMessage.PressedAddPath({ step: line.step }),
+					testID: key,
+				}))
+			}
 			if (line.kind === "path") {
 				const label = h.text.style({ ...s.path, ...(line.handler ? s.handler : {}), paddingStart: 52 + line.depth * 16 }).children(`${numbers.get(line.id) ?? ""} ${line.label}`)
 				// a split's path opens its name and rules; an error path has none to set
 				return line.handler ? label.key(line.id).prop("role", "heading")
-					: Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: line.id }), props: { pressedStyle: s.rowPressed } }).key(line.id)
-						.prop("role", "button").prop("accessibilityHint", "Opens its rules").prop("accessibilityLabel", `Path ${numbers.get(line.id) ?? ""}, ${line.label}`).prop("testID", `path-${line.id}`)
-						.children(label)
+					: h.view.key(line.id).style(s.line).children(
+						Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: line.id }), props: { pressedStyle: s.rowPressed } }).style(s.lineBody)
+							.prop("role", "button").prop("accessibilityHint", "Opens its rules").prop("accessibilityLabel", `Path ${numbers.get(line.id) ?? ""}, ${line.label}`).prop("testID", `path-${line.id}`)
+							.children(label),
+						more(line.id, `path ${line.label}`),
+					)
 			}
 			const step = line.step
 			const app = appOf(step.app)
 			const problem = problemOf(step, workflow.steps, connections)
 			const meta = [app?.name, step.disabled ? "Off" : undefined].filter((x) => x !== undefined).join(" · ")
-			return Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: step.id }), props: { pressedStyle: s.rowPressed } }).key(step.id).style({ ...s.step, ...(step.disabled ? s.off : {}) })
-				.prop("role", "button")
-				.prop("accessibilityHint", "Opens its setup")
-				.prop("accessibilityLabel", [`Step ${numbers.get(step.id) ?? ""}`, titleOf(step), meta, problem].filter((x) => x !== undefined && x !== "").join(". "))
-				.prop("testID", `step-${step.id}`)
-				.children(
-					h.text.style({ ...s.number, ...indent(line.depth), width: 36 + line.depth * 16 }).children(numbers.get(step.id) ?? ""),
-					h.view.style(s.stepText).children(
-						h.text.style(s.title).children(titleOf(step)),
-						meta === "" ? null : h.text.style(s.meta).children(meta),
-						problem === undefined ? null : h.text.style(s.danger).children(problem),
+			return h.view.key(step.id).style({ ...s.line, ...s.stepLine }).children(
+				Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: step.id }), props: { pressedStyle: s.rowPressed } }).style({ ...s.step, ...(step.disabled ? s.off : {}) })
+					.prop("role", "button")
+					.prop("accessibilityHint", "Opens its setup")
+					.prop("accessibilityLabel", [`Step ${numbers.get(step.id) ?? ""}`, titleOf(step), meta, problem].filter((x) => x !== undefined && x !== "").join(". "))
+					.prop("testID", `step-${step.id}`)
+					.children(
+						h.text.style({ ...s.number, ...indent(line.depth), width: 36 + line.depth * 16 }).children(numbers.get(step.id) ?? ""),
+						h.view.style(s.stepText).children(
+							h.text.style(s.title).children(titleOf(step)),
+							meta === "" ? null : h.text.style(s.meta).children(meta),
+							problem === undefined ? null : h.text.style(s.danger).children(problem),
+						),
 					),
-				)
+				more(step.id, titleOf(step)),
+			)
+		})
+		const target = model.actions
+		const acting = target === null ? undefined : actionsFor(workflow.steps, target)
+		const actingPath = target === null ? undefined : findPath(workflow.steps, target)
+		const targetName = acting !== undefined ? titleOf(acting.step) : (actingPath?.label ?? "")
+		const sheet = Sheet(h, {
+			key: "actions",
+			open: acting !== undefined || actingPath !== undefined,
+			title: model.confirming ? `Delete ${targetName}?` : targetName,
+			onOpenChange: (open) => (open ? undefined : WorkflowMessage.ClosedActions()),
+			children: model.confirming
+				? [h.text.style(s.note).children(
+					actingPath !== undefined ? `Its rules go, and the ${actingPath.steps.length === 1 ? "step" : `${actingPath.steps.length} steps`} on it.`
+						: acting !== undefined && acting.under > 0 ? `The ${acting.under === 1 ? "step" : `${acting.under} steps`} on its paths go too.` : "Runs no longer take this step.",
+				)]
+				: [h.view.style(s.sheetActions).children(
+					acting?.up === true && Button(h, { label: "Move up", emphasis: "ghost", onPress: WorkflowMessage.PressedMove({ by: -1 }), testID: "action-up" }),
+					acting?.down === true && Button(h, { label: "Move down", emphasis: "ghost", onPress: WorkflowMessage.PressedMove({ by: 1 }), testID: "action-down" }),
+					acting !== undefined && !acting.trigger && Button(h, { label: "Duplicate", emphasis: "ghost", onPress: WorkflowMessage.PressedDuplicate(), testID: "action-duplicate" }),
+					acting !== undefined && !acting.trigger && Button(h, { label: acting.step.disabled ? "Turn on" : "Turn off", emphasis: "ghost", onPress: WorkflowMessage.PressedTurnOff({ off: !acting.step.disabled }), testID: "action-off" }),
+					acting?.trigger === true && h.text.style(s.note).children("The trigger starts each run, so it stays first. Change what it listens for in its setup."),
+				)],
+			footer: model.confirming
+				? [Button(h, { label: "Delete", tone: "danger", onPress: WorkflowMessage.ConfirmedDelete(), testID: "action-confirm-delete" })]
+				: acting?.trigger === true ? [] : [Button(h, { label: actingPath !== undefined ? "Delete path" : "Delete step", tone: "danger", emphasis: "soft", onPress: WorkflowMessage.PressedDelete(), testID: "action-delete" })],
 		})
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			h.view.style(s.head).children(
@@ -220,6 +346,7 @@ export const WorkflowScreen = Native.component({
 			runs.length > 3 ? Row(h, { title: `All runs (${runs.length})`, onPress: WorkflowMessage.PressedRuns(), testID: "all-runs" }) : null,
 			h.text.style(s.section).prop("role", "heading").children("Steps"),
 			h.view.children(...drawn),
+			sheet,
 		)
 	},
 })

@@ -565,6 +565,41 @@ describe("automation builder on a phone", () => {
 			{ routes: WorkflowRoute },
 		))
 
+	it("adds a step and a path, copies, turns off, moves and deletes steps from the phone", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.fire(Locator.testId("workflow-row-lead-intake"), "press", press)
+				yield* play.fire(Locator.testId("more-has-email"), "press", press)
+				yield* play.fire(Locator.testId("action-duplicate"), "press", press)
+				yield* play.expect(Locator.testId("step-has-email-copy-1")).toExist()
+				yield* play.fire(Locator.testId("more-has-email-copy-1"), "press", press)
+				yield* play.fire(Locator.testId("action-off"), "press", press)
+				yield* play.expect(role("button", { name: /^Step 3\. .*\. Filter · Off/u })).toExist()
+				yield* play.fire(Locator.testId("more-has-email-copy-1"), "press", press)
+				yield* play.fire(Locator.testId("action-up"), "press", press)
+				yield* play.expect(role("button", { name: /^Step 2\. .*\. Filter · Off/u })).toExist()
+				yield* play.fire(Locator.testId("more-notify"), "press", press)
+				yield* play.fire(Locator.testId("action-delete"), "press", press)
+				yield* play.fire(Locator.testId("action-confirm-delete"), "press", press)
+				yield* play.expect(Locator.testId("step-notify")).toBeAbsent()
+				yield* play.fire(Locator.testId("add-path-size"), "press", press)
+				yield* play.expect(Locator.testId("step-panel-path-1")).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
+	it("adds a step at the end and opens its setup", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.fire(Locator.testId("workflow-row-lead-intake"), "press", press)
+				yield* play.fire(Locator.testId("add-root"), "press", press)
+				yield* play.expect(Locator.testId("step-panel-step-1")).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
 	it("finds a failed run in the history and replays it", () =>
 		run(
 			Effect.gen(function* () {
