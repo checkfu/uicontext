@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { CommandMenu } from "../../../CommandMenu.ts"
 import { CommandItem } from "../../../CommandMenu.core.ts"
 import { only } from "../../../Emit.ts"
-import { openIssueId } from "../commands.ts"
+import { openIssueId, searchId } from "../commands.ts"
 import { hitCommand, withHits } from "../domain/Search.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
 import { IssuesLive } from "../services/Issues.ts"
@@ -43,7 +43,11 @@ const TrackerCommandsNoDeps = Html.component({
 	view: (h, model) => {
 		const hits = AsyncResult.getOrElse(h.queries.hits, () => [])
 		const query = model.query.trim()
-		const found = query.length < 2 ? [] : hits.map((hit) => hitCommand(hit, openIssueId(hit.issue), query))
+		// past the first few hits, the search page has them all
+		const found = query.length < 2 ? [] : [
+			...hits.slice(0, 8).map((hit) => hitCommand(hit, openIssueId(hit.issue), query)),
+			...(hits.length > 8 ? [{ id: searchId(query), label: "See all results", group: "Search results", keywords: [query] }] : []),
+		]
 		return CommandMenu(h, {
 			key: "commands",
 			props: {

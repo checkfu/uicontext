@@ -350,6 +350,24 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("searches issues from the bar, opens a hit, and goes back to the search", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId("search-issues"), "press", press)
+				yield* play.fire(Locator.tag("input").pipe(Locator.inside(Locator.testId("search"))), "input", { value: "retry team:plt" })
+				yield* Effect.sleep("400 millis")
+				yield* play.expect(Locator.testId("result-PLT-44")).toExist()
+				yield* play.expect(Locator.testId("result-MOB-42")).toBeAbsent()
+				yield* play.fire(Locator.testId("result-PLT-44"), "press", press)
+				yield* play.expect(role("heading", { name: "PLT-44" })).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(Locator.testId("result-PLT-44")).toExist()
+				yield* play.expect(role("heading", { name: "PLT-44" })).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("opens an issue from the list, moves it to In Progress, and goes back", () =>
 		run(
 			Effect.gen(function* () {

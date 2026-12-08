@@ -30,12 +30,13 @@ import { InitiativePage } from "./pages/initiatives/InitiativePage.ts"
 import { InitiativesPage } from "./pages/initiatives/InitiativesPage.ts"
 import { ProjectPage } from "./pages/projects/ProjectPage.ts"
 import { ProjectsPage } from "./pages/projects/ProjectsPage.ts"
+import { SearchPage } from "./pages/search/SearchPage.ts"
 import { TriagePage } from "./pages/triage/TriagePage.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { ListIssues } from "./queries/ListIssues.ts"
 import { ListNotifications } from "./queries/ListNotifications.ts"
 import { ListViews } from "./queries/ListViews.ts"
-import { type IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewHref } from "./routes.ts"
+import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
 import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
@@ -277,6 +278,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Cycles": case "Cycle": return "cycles"
 				case "Projects": case "Project": return "projects"
 				case "Initiatives": case "Initiative": return "initiatives"
+				case "Search": return "search"
 				default: return undefined
 			}
 		})()
@@ -310,6 +312,7 @@ export const IssueTrackerNoDeps = Html.component({
 			Project: (r) => ProjectPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			Initiatives: () => InitiativesPage(h, { key: "initiatives", props: { now }, onEmit: onCreate }),
 			Initiative: (r) => InitiativePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
+			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
 			NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 				headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 				actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],
@@ -317,6 +320,7 @@ export const IssueTrackerNoDeps = Html.component({
 		})
 		// the sidebar's links: in the app frame's sidebar, or as tabs over the page in a host's frame
 		const top: FrameSection = { items: [
+			{ id: "search", label: "Search", href: IssueTrackerRoute.print(searchRoute("")), icon: "search" },
 			{ id: "inbox", label: "Inbox", href: IssueTrackerRoute.print(IssueTrackerRoute.Inbox()), icon: "inbox", count: loaded && unread > 0 ? unread : undefined },
 			{ id: "mine", label: "My issues", href: IssueTrackerRoute.print(IssueTrackerRoute.MyIssues()), icon: "person" },
 			{ id: "triage", label: "Triage", href: IssueTrackerRoute.print(IssueTrackerRoute.Triage()), icon: "funnel", count: loaded && triage > 0 ? triage : undefined },

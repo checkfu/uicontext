@@ -20,16 +20,18 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
-import { IssueTrackerRoute, MINE } from "../routes.ts"
+import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { ChangeAgentWork, ChangeComment, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
+import { SearchIssues } from "../queries/SearchIssues.ts"
 import { GetAgentWork } from "../queries/GetAgentWork.ts"
 import { InboxScreen } from "./screens/Inbox.ts"
 import { IssueScreen } from "./screens/Issue.ts"
 import { IssueList } from "./screens/IssueList.ts"
 import { NewIssue } from "./screens/NewIssue.ts"
 import { CycleScreen, CyclesScreen, InitiativeScreen, InitiativesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
+import { SearchScreen } from "./screens/Search.ts"
 import { TriageScreen } from "./screens/Triage.ts"
 
 // The issue tracker on a phone: a stack of screens over the same routes, queries and service as the
@@ -45,6 +47,7 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	PressedBack: {},
 	Opened: { href: Schema.String },
 	PressedNewIssue: {},
+	PressedSearch: {},
 	ClosedNewIssue: {},
 	CreatedIssue: { id: Schema.String },
 	/** the toast's Open, on a new issue */
@@ -81,6 +84,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Cycles": case "Cycle": return "cycles"
 		case "Projects": case "Project": return "projects"
 		case "Initiatives": case "Initiative": return "initiatives"
+		case "Search": return "search"
 		default: return undefined
 	}
 }
@@ -95,6 +99,7 @@ const titleOf = (route: IssueTrackerRoute): string => {
 		case "Cycles": case "Cycle": return "Cycles"
 		case "Projects": case "Project": return "Projects"
 		case "Initiatives": case "Initiative": return "Initiatives"
+		case "Search": return "Search"
 		case "NotFound": return ""
 		default: return "Issues"
 	}
@@ -118,6 +123,7 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string) =>
 		Project: ({ params }) => ProjectScreen(s, { key: `project:${params.id}`, props: { id: params.id, now } }),
 		Initiatives: () => InitiativesScreen(s, { key: "initiatives", props: { now } }),
 		Initiative: ({ params }) => InitiativeScreen(s, { key: `initiative:${params.id}`, props: { id: params.id, now } }),
+		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 		NotFound: () => NotFound(s, { key: "missing" }),
 	})
 
@@ -166,6 +172,8 @@ const TrackerShell = Native.component({
 			const values = top._tag === "Team" || top._tag === "TeamView" ? { team: top.params.team } : {}
 			return $.evolve({ creating: { values, n: $.model.opened }, opened: (n) => n + 1, drawer: false })
 		},
+		// search pushes, so Back returns to the screen it was opened from
+		PressedSearch: ($) => (topOf($.model.stack)._tag === "Search" ? $.model : $.evolve({ drawer: false }).run(push(searchRoute("")))),
 		ClosedNewIssue: ($) => $.evolve({ creating: null }),
 		CreatedIssue: ($) => $.evolve({ creating: null }),
 		PressedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
@@ -215,7 +223,10 @@ const TrackerShell = Native.component({
 					navigate: (href) => TrackerMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },
 					...(panes.list.length > 1 ? { back: { onPress: TrackerMessage.PressedBack() } } : {}),
-					actions: Button(h, { label: "New issue", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: TrackerMessage.PressedNewIssue(), testID: "new-issue" }),
+					actions: h.view.style({ flexDirection: "row" }).children(
+						Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: TrackerMessage.PressedSearch(), testID: "search-issues" }),
+						Button(h, { label: "New issue", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: TrackerMessage.PressedNewIssue(), testID: "new-issue" }),
+					),
 					main: panes.main,
 					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
 				}),
@@ -244,7 +255,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
-	GetAgentWork.layer, ChangeAgentWork.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
+	GetAgentWork.layer, ChangeAgentWork.layer, SearchIssues.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

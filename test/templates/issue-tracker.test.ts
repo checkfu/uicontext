@@ -1,4 +1,4 @@
-import { hitCommand, withHits } from "../../src/templates/issue-tracker/domain/Search.ts"
+import { hitCommand, searchResults, searchWords, withHits } from "../../src/templates/issue-tracker/domain/Search.ts"
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import { defaultView } from "../../src/domain/Record.ts"
@@ -405,4 +405,23 @@ describe("issue tracker: search", () => {
 		expect(withHits(page, [hit]).map((c) => c.id)).toEqual(["open-1", "a"])
 		expect(hit).toMatchObject({ group: "Search results", hint: "WEB-1 · in a comment", keywords: ["parser", "WEB-1"] })
 	})
+
+	it("the search page narrows hits by status, team and assignee, and lists by scopes alone", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const all = yield* issues.list
+			expect(searchWords("retry-after is:todo")).toBe("retry-after")
+			expect(searchWords("is:todo x")).toBeUndefined()
+			const hits = yield* issues.search("the")
+			const plat = searchResults("the team:plt", hits, all)
+			expect(plat.length).toBeGreaterThan(0)
+			expect(plat.every((r) => issueValues(all.find((i) => i.id === r.id)!).team === "plat")).toBe(true)
+			const mine = searchResults("assignee:me is:todo", [], all)
+			expect(mine.length).toBeGreaterThan(0)
+			expect(mine.map((r) => r.id).sort()).toEqual(all.filter((i) => i.values["assignee"] === "kwame" && issueValues(i).status === "todo").map((i) => i.id).sort())
+			expect(mine[0]).toMatchObject({ href: `/issues/${mine[0]!.id}`, glyph: { _tag: "Ring" } })
+			const [comment] = searchResults("parser", [{ issue: all[0]!.id, title: all[0]!.title, where: "comment", snippet: "…the parser…" }], all)
+			expect(comment).toMatchObject({ snippet: "…the parser…", meta: "In a comment" })
+			expect(searchResults("x", hits, all)).toEqual([])
+		})))
 })

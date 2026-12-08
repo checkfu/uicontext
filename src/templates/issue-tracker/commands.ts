@@ -3,7 +3,7 @@ import { type Item, type Property, type SavedView, Value } from "../../domain/Re
 import type { CommandItem } from "../../CommandMenu.ts"
 import { issueShortcuts, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"
 import { cycleName, cycleState, teams, type Workspace } from "./domain/Workspace.ts"
-import { IssueTrackerRoute, MINE } from "./routes.ts"
+import { IssueTrackerRoute, MINE, searchRoute } from "./routes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
 
 // The command menu's commands, shared by every page: Mod+K jumps anywhere and starts a new issue,
@@ -28,6 +28,9 @@ const go = (route: IssueTrackerRoute) => idOf({ _tag: "go", route })
 /** The command that opens an issue: a search hit for it takes its place. */
 export const openIssueId = (issue: string) => go(IssueTrackerRoute.Issue({ params: { id: issue } }))
 
+/** The command that opens the search page on `query`. */
+export const searchId = (query: string) => go(searchRoute(query))
+
 /** What a command id asks for, or undefined for a page of choices. */
 export const commandOf = (id: string): TrackerCommand | undefined => Option.getOrUndefined(Schema.decodeUnknownOption(CommandId)(id))
 
@@ -36,6 +39,7 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 	const current = workspace?.cycles.find((c) => cycleState(c, now) === "current")
 	return [
 		{ id: idOf({ _tag: "create" }), label: "New issue", group: "Issues", keywords: ["create", "add"], shortcut: ["C"] },
+		{ id: searchId(""), label: "Search issues", group: "Go to", keywords: ["find", "search"] },
 		{ id: go(IssueTrackerRoute.Inbox()), label: "Go to Inbox", group: "Go to", shortcut: ["G", "I"] },
 		{ id: go(IssueTrackerRoute.MyIssues()), label: "Go to My issues", group: "Go to", shortcut: ["G", "M"] },
 		{ id: go(IssueTrackerRoute.Triage()), label: "Go to Triage", group: "Go to", shortcut: ["G", "T"] },

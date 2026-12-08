@@ -22,6 +22,8 @@ export const IssueTrackerRoute = Route.union({
 	Project: Route.make("/projects/:id", { params: { id: Schema.String } }),
 	Initiatives: Route.make("/initiatives"),
 	Initiative: Route.make("/initiatives/:id", { params: { id: Schema.String } }),
+	/** issues whose words match `q`, narrowed by is:, team: and assignee: */
+	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),
 	NotFound: Route.make("/*"),
 })
 export type IssueTrackerRoute = typeof IssueTrackerRoute.Type
@@ -48,6 +50,7 @@ export const viewRoute = (scope: IssueScope, view: string, first: string | undef
 
 export const viewHref = (view: string, first: string | undefined, scope: IssueScope = { _tag: "All" }) => IssueTrackerRoute.print(viewRoute(scope, view, first))
 export const issueHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id } }))
+export const searchRoute = (q: string) => IssueTrackerRoute.Search({ search: q.trim() === "" ? {} : { q } })
 
 /** The sidebar's id: on a phone it is a drawer, opened from the button that leads each page's header */
 export const SIDEBAR = "issue-tracker-sidebar"

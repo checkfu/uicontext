@@ -340,7 +340,7 @@ export class Issues extends Context.Service<Issues, {
 						if (snippet !== undefined && snippet !== null) hits.push({ issue: issue.id, title: issue.title, where, snippet })
 					}
 				}
-				return hits.slice(0, 8)
+				return hits.slice(0, 50)
 			})),
 			summarize: (issue) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(issue)
