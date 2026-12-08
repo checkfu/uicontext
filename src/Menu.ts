@@ -379,9 +379,11 @@ export const Menu = /* @__PURE__ */ Html.component(MenuLogic).make({
 				items: searching ? searchItems(props.entries) : itemsOf(props.entries),
 				...(props.search === undefined ? {} : { query: model.query, autoHighlight: true }),
 				disabled: props.disabled === true,
-				side: "bottom",
+				side: props.side ?? "bottom",
 				align: props.align ?? "start",
 				sideOffset: 4,
+				// beside the button it stays beside it: it slides along to fit, never over the button's row
+				...(props.side === "inline-start" ? { collisionAvoidance: { side: "none", align: "shift", fallbackAxisSide: "none" } as const } : {}),
 			},
 			onEmit: {
 				...events,

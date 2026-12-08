@@ -71,6 +71,8 @@ export const MenuProps = /* @__PURE__ */ Schema.Struct({
 	size: Schema.optional(Schema.Literals(["xs", "sm", "md"])),
 	/** which edge of the button the menu lines up with */
 	align: Schema.optional(Schema.Literals(["start", "end"])),
+	/** where the menu opens: below the button (the default), or beside it toward the start, its top level with the button's and slid up to stay on screen */
+	side: Schema.optional(Schema.Literals(["bottom", "inline-start"])),
 	/** the button can't open the menu */
 	disabled: Schema.optional(Schema.Boolean),
 	/** the sheet's heading where the menu opens as one, on a phone; the label by default */

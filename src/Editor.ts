@@ -141,6 +141,8 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.Number,
 	/** the block the gutter is beside */
 	hovered: Schema.NullOr(Schema.String),
+	/** the page has room left of the gutter: the block menu opens there, else below the handle */
+	menuBeside: Schema.Boolean,
 	/** whole blocks chosen with Escape, Shift+click or the handle */
 	chosen: Schema.Array(Schema.String),
 	/** `/` menu keys picked in this editor, newest first */
@@ -165,6 +167,7 @@ export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedLink: { href: Schema.String },
 	ClickedMention: { mention: MentionRef },
 	HoveredBlock: { block: Schema.String },
+	PlacedGutter: { roomBeside: Schema.Boolean },
 	PickedBlocks: { blocks: Schema.Array(Schema.String) },
 	ClickedComment: { comment: Schema.String },
 	AddedImage: { block: Schema.String, file: ImageFile },
@@ -821,6 +824,8 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 			return EditorMessage.ClickedMention({ mention: report.mention })
 		case "Hovered":
 			return EditorMessage.HoveredBlock({ block: report.block })
+		case "PlacedGutter":
+			return EditorMessage.PlacedGutter({ roomBeside: report.roomBeside })
 		case "SelectedBlocks":
 			return EditorMessage.PickedBlocks({ blocks: report.blocks })
 		case "OpenedComment":
@@ -901,6 +906,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 		select: null,
 		nonce: 0,
 		hovered: null,
+		menuBeside: true,
 		chosen: [],
 		recent: [],
 		seed: "",
@@ -1043,6 +1049,8 @@ export const Editor = /* @__PURE__ */ Html.component({
 			}
 			case "HoveredBlock":
 				return $.model.hovered === message.block ? $.model : $.evolve({ hovered: message.block })
+			case "PlacedGutter":
+				return $.evolve({ menuBeside: message.roomBeside })
 			case "PickedBlocks":
 				return $.evolve({ chosen: message.blocks })
 			case "ClickedComment":
@@ -1398,6 +1406,8 @@ export const Editor = /* @__PURE__ */ Html.component({
 											icon: "grip",
 											emphasis: "ghost",
 											size: "xs",
+											// left of the handle, top level with it; below it, lined up with its end, where there's no room
+											...(model.menuBeside ? { side: "inline-start" as const } : { align: "end" as const }),
 										},
 										onEmit: only({
 											RequestedPick: ({ value }) => EditorMessage.PickedBlockAction({ value }),

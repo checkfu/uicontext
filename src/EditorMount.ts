@@ -160,6 +160,8 @@ export type EditorReport =
 	| { readonly _tag: "OpenedMention"; readonly mention: MentionRef }
 	/** the block the gutter is beside now */
 	| { readonly _tag: "Hovered"; readonly block: string }
+	/** whether the page leaves room left of the gutter for the block menu; without it, the menu opens below */
+	| { readonly _tag: "PlacedGutter"; readonly roomBeside: boolean }
 	/** whole blocks chosen with Escape, Shift+click or the handle; empty when back to text */
 	| { readonly _tag: "SelectedBlocks"; readonly blocks: ReadonlyArray<string> }
 	| { readonly _tag: "OpenedComment"; readonly comment: string }
@@ -180,6 +182,8 @@ export type ImageFile = typeof ImageFile.Type
 export const BLOCKS_MIME = "application/x-editor-blocks+json"
 /** The space between the gutter's handle and the block it's beside, in pixels. */
 const GUTTER_GAP = 8
+/** How much room the block menu needs left of the gutter to open there, in pixels. */
+const BLOCK_MENU_ROOM = 240
 
 const styles = stylex.create({
 	// one rectangle of a held range, drawn behind the text while focus is in an aside
@@ -961,6 +965,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 		return 0
 	}
+	let roomBeside = true
 	const placeGutter = () => {
 		const g = gutter()
 		if (g === null) return
@@ -978,6 +983,13 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const outside = box.left - g.offsetWidth - GUTTER_GAP
 		const inside = outside < clipLeft(wrap)
 		g.toggleAttribute("data-inside", inside)
+		// the block menu opens left of the handle where the page has room for it, so it covers neither
+		// the block's line nor the page above; on a narrow page, below
+		const room = !inside && outside >= BLOCK_MENU_ROOM
+		if (room !== roomBeside) {
+			roomBeside = room
+			report({ _tag: "PlacedGutter", roomBeside: room })
+		}
 		g.style.setProperty("left", `${Math.round((inside ? box.right - g.offsetWidth : outside) - origin.left)}px`)
 	}
 

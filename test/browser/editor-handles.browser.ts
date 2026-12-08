@@ -255,6 +255,37 @@ describe("the gutter's handles", () => {
 		await until(() => beside() === "b", "the handles are beside Bravo again")
 	})
 
+	it("open the block menu left of the handle, level with it, over neither the block's line nor the page above", async () => {
+		const Wide = Html.component({ name: "WideHost", model: Schema.Struct({ blocks: Schema.Array(Block) }), message: HostMessage }).make({
+			init: () => ({ blocks: start }),
+			update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
+			view: (h, model) =>
+				// a page with a wide margin, its title close above the first block
+				h.div.attrs({ style: "padding: 300px 40px 40px 320px; max-width: 1100px" }).children(
+					Editor(h, { key: "doc", props: { id: "doc", label: "Page", blocks: model.blocks }, onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }) }),
+				),
+		})
+		const mounted = mount(Wide, {}, { width: 1100, height: 700 })
+		dispose = mounted.dispose
+		await find(mounted.root, `[data-block="b"] [data-text]`)
+		await commands.pointTo(`[data-block="h"] [data-text]`, 4)
+		await until(gutterShown, "the gutter shows beside the heading")
+		await commands.pointTo("[data-block-handle] button", 4, 0, 0, true)
+		await until(menuOpen, "the block menu opens")
+		const popup = () => document.querySelector<HTMLElement>("[data-block-handle] [data-menu-popup], [data-block-handle] [role='menu']")!
+		await until(() => popup() !== null && popup().getBoundingClientRect().width > 0, "the menu shows")
+		await new Promise((r) => setTimeout(r, 250))
+		const menu = popup().getBoundingClientRect()
+		const handle = document.querySelector("[data-block-handle] button")!.getBoundingClientRect()
+		const line = mounted.root.querySelector(`[data-block="h"]`)!.getBoundingClientRect()
+		// left of the handle, so the heading's line stays in view
+		expect(menu.right).toBeLessThanOrEqual(handle.left)
+		expect(menu.left).toBeGreaterThanOrEqual(0)
+		// its top level with the handle's, not up over what's above the block
+		expect(Math.abs(menu.top - handle.top)).toBeLessThan(8)
+		expect(menu.right).toBeLessThan(line.left)
+	})
+
 	it("give the keys back to the editor when Escape closes the block menu", async () => {
 		const mounted = mount(Host, {}, { width: 1000 })
 		dispose = mounted.dispose
