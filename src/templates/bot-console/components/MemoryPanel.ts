@@ -109,7 +109,7 @@ export const MemoryPanelNoDeps = Html.component({
 				id: bot.id, label: "Memory", agentId: `bot-console-memory:${bot.id}`,
 				entries, status,
 				can: ["correct", "forget", "approve", "reset", "import"], timeZone, locale: localeOf(h, undefined) ?? "en-US",
-				empty: { title: "Nothing yet", hint: `Tell ${bot.name} something to remember, like “I only take meetings after 10.” Or import notes another assistant exported.` },
+				empty: { title: "Nothing yet", hint: `Tell ${bot.name} something to remember, like “I only take meetings after 10,” or import notes from another assistant.` },
 				resetText: `Everything ${bot.name} remembers. It starts from nothing in its next conversation.`,
 				pending: model.pending, refusal: model.refusal, outcome: model.outcome,
 			},
