@@ -35094,19 +35094,9 @@
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
         },
         {
-          "path": "src/canvas/Color.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
-        },
-        {
           "path": "src/canvas/Editor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
-        },
-        {
-          "path": "src/canvas/Export.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
@@ -35124,11 +35114,6 @@
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
         },
         {
-          "path": "src/canvas/Paint.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
-        },
-        {
           "path": "src/canvas/Properties.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Properties.ts"
@@ -35142,11 +35127,6 @@
           "path": "src/canvas/Scene.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
-        },
-        {
-          "path": "src/canvas/Sketch.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
           "path": "src/canvas/Snap.ts",
@@ -68522,10 +68502,13 @@
         "checkfu/uicontext/composer",
         "checkfu/uicontext/computer",
         "checkfu/uicontext/connections",
+        "checkfu/uicontext/conversation",
         "checkfu/uicontext/conversation-viewport",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/dialog",
+        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
@@ -68556,6 +68539,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Channel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Channel.core.ts"
+        },
+        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -68566,6 +68554,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/EnterNew.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EnterNew.ts"
@@ -68574,6 +68567,11 @@
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
+          "path": "src/MessageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/MessageCards.ts"
         },
         {
           "path": "src/Notifications.ts",
@@ -68619,6 +68617,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Comment.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Comment.ts"
         },
         {
           "path": "src/domain/Computer.ts",
@@ -68694,6 +68697,21 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/locale/en/messageCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -68789,6 +68807,11 @@
           "path": "src/templates/bot-console/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/main.ts"
+        },
+        {
+          "path": "src/templates/bot-console/memoryImport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/memoryImport.ts"
         },
         {
           "path": "src/templates/bot-console/pages/bots/BotPage.ts",
@@ -69042,9 +69065,34 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Export.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
+        },
+        {
           "path": "src/canvas/ExportFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/ExportFile.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
           "path": "src/canvas/canvas.stylex.ts",
@@ -69252,6 +69300,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
         },
         {
+          "path": "src/canvas/Export.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
+        },
+        {
           "path": "src/canvas/ExportFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/ExportFile.ts"
@@ -69260,6 +69313,11 @@
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
           "path": "src/canvas/Sketch.ts",
@@ -78456,6 +78514,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -78574,6 +78637,11 @@
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -78794,6 +78862,11 @@
           "path": "src/templates/bot-console/domain/screen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/domain/screen.ts"
+        },
+        {
+          "path": "src/templates/bot-console/memoryImport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/memoryImport.ts"
         },
         {
           "path": "src/templates/bot-console/native/App.ts",
