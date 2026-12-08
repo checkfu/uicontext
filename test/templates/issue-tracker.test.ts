@@ -8,7 +8,7 @@ import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/compon
 import { issueFieldsFor, slaOf } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { slaDue, slaStage } from "../../src/domain/Sla.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { burnUp, cycleState, cycleTotals, healthCounts, initiativeHealth, initiativeOf, initiativeProgress, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { addDays, burnUp, capacityUse, changeCycle, cycleName, cycleState, cycleTotals, healthCounts, initiativeHealth, initiativeOf, initiativeProgress, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
@@ -423,5 +423,32 @@ describe("issue tracker: search", () => {
 			const [comment] = searchResults("parser", [{ issue: all[0]!.id, title: all[0]!.title, where: "comment", snippet: "…the parser…" }], all)
 			expect(comment).toMatchObject({ snippet: "…the parser…", meta: "In a comment" })
 			expect(searchResults("x", hits, all)).toEqual([])
+		})))
+})
+
+describe("issue tracker: changing a cycle", () => {
+	it("renames, moves an upcoming cycle's dates, starts and ends cycles by the rules", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const now = new Date(yield* sampleClock).toISOString()
+			const today = now.slice(0, 10)
+			const { cycles } = yield* issues.workspace
+			const current = cycles.find((c) => cycleState(c, now) === "current")!
+			const upcoming = cycles.find((c) => cycleState(c, now) === "upcoming")!
+			const edit = (c: typeof current, over: Partial<{ name: string; start: string; end: string; capacity: number }>) =>
+				({ _tag: "Edit" as const, name: c.name ?? "", start: c.start, end: c.end, capacity: c.capacity, ...over })
+			expect(changeCycle(cycles, current.id, edit(current, { start: addDays(current.start, 1) }), now)).toEqual({ problem: "A running cycle keeps its start date." })
+			expect(changeCycle(cycles, upcoming.id, edit(upcoming, { start: current.end }), now)).toMatchObject({ problem: expect.stringMatching(/overlap|after today/u) })
+			expect(changeCycle(cycles, upcoming.id, edit(upcoming, { end: addDays(upcoming.start, -1) }), now)).toEqual({ problem: "The end comes after the start." })
+			expect(changeCycle(cycles, upcoming.id, edit(upcoming, { capacity: 2.5 }), now)).toEqual({ problem: "Capacity is a whole number of points." })
+			expect(changeCycle(cycles, upcoming.id, { _tag: "StartNow" }, now)).toMatchObject({ problem: `${cycleName(current)} is still running. End it first.` })
+			expect(changeCycle(cycles, upcoming.id, { _tag: "EndToday" }, now)).toEqual({ problem: "This cycle hasn't started." })
+
+			const renamed = yield* issues.changeCycle(upcoming.id, edit(upcoming, { name: " Holiday freeze ", capacity: 120 }))
+			expect(cycleName(renamed)).toBe("Holiday freeze")
+			expect(renamed.capacity).toBe(120)
+			const ended = yield* issues.changeCycle(current.id, { _tag: "EndToday" })
+			expect(ended.end).toBe(today)
+			expect(capacityUse(10, 12)).toEqual({ over: true, text: "12 of 10 points, 2 over" })
 		})))
 })

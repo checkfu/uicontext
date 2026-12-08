@@ -368,6 +368,21 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("renames an upcoming cycle and changes its capacity, then can't start it while another runs", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/cycles/c25")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId("edit-cycle"), "press", press)
+				yield* play.fire(Locator.testId("cycle-name"), "input", { value: "Holiday freeze" })
+				yield* play.fire(Locator.testId("save-cycle"), "press", press)
+				yield* play.expect(role("heading", { name: "Holiday freeze" })).toExist()
+				yield* play.fire(Locator.testId("start-cycle"), "press", press)
+				yield* play.expect(Locator.text("Cycle 24 is still running. End it first.")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("opens an issue from the list, moves it to In Progress, and goes back", () =>
 		run(
 			Effect.gen(function* () {

@@ -33,7 +33,7 @@ import {
 	type TriageDecision,
 	type ViewDraft,
 } from "../domain/Issue.ts"
-import { cycleName, type NewUpdate, type ProjectUpdate, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { changeCycle, type Cycle, type CycleChange, cycleName, type NewUpdate, type ProjectUpdate, teamOf, type Workspace } from "../domain/Workspace.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import {
 	seedActivity,
@@ -96,6 +96,8 @@ export class Issues extends Context.Service<Issues, {
 	/** the cycles and projects */
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
+	/** renames a cycle, moves its dates or capacity, or starts or ends it today, by `changeCycle`'s rules */
+	readonly changeCycle: (id: string, change: CycleChange) => Effect.Effect<Cycle, IssueRefused>
 	/** the signed-in person's notifications, newest first */
 	readonly notifications: Effect.Effect<ReadonlyArray<Notification>, Unreachable>
 	readonly markRead: (ids: ReadonlyArray<string>, read: boolean) => Effect.Effect<void>
@@ -425,6 +427,13 @@ export class Issues extends Context.Service<Issues, {
 				const update: ProjectUpdate = { id: yield* freshId("update"), health, body: body.trim(), author: meActor.id, at: yield* now }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, updates: [...p.updates, update] } : p)) }))
 				return update
+			})),
+			changeCycle: (id, change) => roundTrip(Effect.gen(function* () {
+				const { cycles } = yield* Ref.get(workspace)
+				const result = changeCycle(cycles, id, change, yield* now)
+				if ("problem" in result) return yield* new IssueRefused({ reason: result.problem })
+				yield* Ref.update(workspace, (w) => ({ ...w, cycles: w.cycles.map((c) => (c.id === id ? result.cycle : c)) }))
+				return result.cycle
 			})),
 			notifications: read(Effect.map(Ref.get(inbox), (all) => [...all].sort((a, b) => b.at.localeCompare(a.at)))),
 			markRead: (ids, read) => roundTrip(Ref.update(inbox, (all) => all.map((n) => (ids.includes(n.id) ? { ...n, read } : n)))),

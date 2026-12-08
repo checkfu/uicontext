@@ -71423,6 +71423,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/DatePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
+        },
+        {
           "path": "src/Delegation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Delegation.core.ts"
@@ -71476,6 +71481,11 @@
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -71623,6 +71633,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/datePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
+        },
+        {
           "path": "src/locale/en/delegation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/delegation.ts"
@@ -71646,6 +71661,16 @@
           "path": "src/locale/en/inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inbox.ts"
+        },
+        {
+          "path": "src/locale/en/meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
+        },
+        {
+          "path": "src/locale/en/numberInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/numberInput.ts"
         },
         {
           "path": "src/locale/en/pageHeader.ts",
@@ -71676,6 +71701,11 @@
           "path": "src/locale/en/search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/search.ts"
+        },
+        {
+          "path": "src/locale/en/segmentField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -71748,6 +71778,11 @@
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
         },
         {
+          "path": "src/native/DatePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DatePicker.ts"
+        },
+        {
           "path": "src/native/Delegation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Delegation.ts"
@@ -71791,6 +71826,16 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Meter.ts"
+        },
+        {
+          "path": "src/native/NumberInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/NumberInput.ts"
         },
         {
           "path": "src/native/Progress.ts",

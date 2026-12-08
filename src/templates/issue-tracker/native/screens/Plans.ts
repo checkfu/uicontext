@@ -1,34 +1,44 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
+import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { Item } from "../../../../domain/Record.ts"
 import { groupItems } from "../../../../domain/RecordQuery.ts"
+import { addDays } from "../../../../dates/DateMath.ts"
+import { Button } from "../../../../native/Button.ts"
+import { DatePicker } from "../../../../native/DatePicker.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Meter } from "../../../../native/Meter.ts"
+import { NumberInput } from "../../../../native/NumberInput.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { TextField } from "../../../../native/TextField.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Progress } from "../../../../native/Progress.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
-import { type Cycle, cycleDates, cycleName, cycleState, cycleTotals, cycleWhen, healthColor, healthCounts, healthLabel, type Initiative, initiativeHealth, initiativeOf, initiativeProgress, initiativeStatusLabel, latestUpdate, personName, type Project, projectProgress, projectStatusLabel, shortDate, type Workspace } from "../../domain/Workspace.ts"
+import { capacityUse, changeCycle, type Cycle, type CycleChange, cycleDates, cycleName, cycleState, cycleTotals, cycleWhen, healthColor, healthCounts, healthLabel, type Initiative, initiativeHealth, initiativeOf, initiativeProgress, initiativeStatusLabel, latestUpdate, personName, type Project, projectProgress, projectStatusLabel, shortDate, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
+import { ChangeCycle } from "../../writes.ts"
 import { IssueRow } from "./rows.ts"
 
 // Cycles, projects and initiatives on a phone. Each list is a column of cards with what to know at a glance (a
 // cycle's dates, days left and how much is done; a project's status, health, lead and target), and a
 // card opens its page over the list: the summary up top, then its issues by status.
 
-const PlansMessage = UiSchema.TaggedEnum({
+const plansFields = {
 	PressedRetry: {},
 	PressedCycle: { id: Schema.String },
 	PressedProject: { id: Schema.String },
 	PressedInitiative: { id: Schema.String },
 	PressedIssue: { id: Schema.String },
-})
+} as const
+const PlansMessage = UiSchema.TaggedEnum(plansFields)
 
 const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const push = pushTo(IssueTrackerRoute)
@@ -51,6 +61,8 @@ const styles = themed((t) => ({
 	issues: { paddingBottom: t.space.xxl },
 	link: { alignSelf: "flex-start", paddingVertical: t.space.xs, borderRadius: t.corner.control },
 	linkText: { ...t.type.meta, color: t.color.accent, fontWeight: t.weight.semibold },
+	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingTop: t.space.xs },
+	problem: { ...t.type.body, color: t.color.danger },
 } as const))
 
 type S = ReturnType<typeof styles>
@@ -133,45 +145,126 @@ export const CyclesScreen = Native.component({
 	},
 })
 
+/** A cycle's page: what the edit sheet and Start now and End today send, beside the shared presses. */
+const CycleMessage = UiSchema.TaggedEnum({
+	...plansFields,
+	PressedEdit: {},
+	ClosedEdit: {},
+	ChangedName: { value: Schema.String },
+	PickedStart: { value: Schema.NullOr(Schema.String) },
+	PickedEnd: { value: Schema.NullOr(Schema.String) },
+	ChangedCapacity: { value: Schema.NullOr(Schema.Number) },
+	PressedSave: {},
+	PressedStartNow: {},
+	PressedEndToday: {},
+	SucceededChange: { said: Schema.String },
+	FailedChange: { reason: Schema.String },
+})
+
+const CycleDraft = Schema.Struct({ name: Schema.String, start: Schema.String, end: Schema.String, capacity: Schema.NullOr(Schema.Number), problem: Schema.NullOr(Schema.String), saving: Schema.Boolean })
+
+const changeCommand = (id: string, change: CycleChange, said: string) =>
+	ChangeCycle.make({ id, change }).pipe(Command.match({
+		onSuccess: () => CycleMessage.SucceededChange({ said }),
+		onFailure: ({ reason }) => CycleMessage.FailedChange({ reason }),
+	}))
+
 export const CycleScreen = Native.component({
 	name: "TrackerCycle",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
-	model: Schema.Struct({}),
-	message: PlansMessage,
+	model: Schema.Struct({ editing: Schema.NullOr(CycleDraft), changing: Schema.Boolean }),
+	message: CycleMessage,
 	reads: { theme: themeSource },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({}),
+	init: () => ({ editing: null, changing: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedInitiative: ($, { id }) => $.run(push(IssueTrackerRoute.Initiative({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
+		PressedEdit: ($) => {
+			const cycle = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).cycles.find((c) => c.id === $.props.id)
+			return cycle === undefined ? $.model : $.evolve({ editing: { name: cycle.name ?? "", start: cycle.start, end: cycle.end, capacity: cycle.capacity, problem: null, saving: false } })
+		},
+		ClosedEdit: ($) => $.evolve({ editing: null }),
+		ChangedName: ($, { value }) => $.evolve({ editing: (d) => (d === null ? null : { ...d, name: value, problem: null }) }),
+		PickedStart: ($, { value }) => $.evolve({ editing: (d) => (d === null || value === null ? d : { ...d, start: value, problem: null }) }),
+		PickedEnd: ($, { value }) => $.evolve({ editing: (d) => (d === null || value === null ? d : { ...d, end: value, problem: null }) }),
+		ChangedCapacity: ($, { value }) => $.evolve({ editing: (d) => (d === null ? null : { ...d, capacity: value, problem: null }) }),
+		PressedSave: ($) => {
+			const d = $.model.editing
+			if (d === null || d.saving) return $.model
+			const change = { _tag: "Edit" as const, name: d.name, start: d.start, end: d.end, capacity: d.capacity ?? Number.NaN }
+			// the service's rules, checked here first
+			const checked = changeCycle(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).cycles, $.props.id, change, $.props.now)
+			if ("problem" in checked) return $.evolve({ editing: { ...d, problem: checked.problem } })
+			return $.evolve({ editing: { ...d, saving: true } }).run(changeCommand($.props.id, change, "Saved the cycle"))
+		},
+		PressedStartNow: ($) => ($.model.changing ? $.model : $.evolve({ changing: true }).run(changeCommand($.props.id, { _tag: "StartNow" }, "The cycle started today"))),
+		PressedEndToday: ($) => ($.model.changing ? $.model : $.evolve({ changing: true }).run(changeCommand($.props.id, { _tag: "EndToday" }, "The cycle ends today"))),
+		SucceededChange: ($, { said }) => $.evolve({ editing: null, changing: false }).send(ToastProvider, showToast({ id: `cycle:${$.props.id}`, title: said, variant: "success" })),
+		FailedChange: ($, { reason }) => $.model.editing !== null
+			? $.evolve({ editing: (d) => (d === null ? null : { ...d, saving: false, problem: reason }), changing: false })
+			: $.evolve({ changing: false }).send(ToastProvider, showToast({ id: `cycle-failed:${$.props.id}`, title: "The cycle didn't change", description: reason, variant: "danger" })),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const { now, id } = h.props
 		const loaded = AsyncResult.all([h.queries.workspace, h.queries.issues])
-		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading plans", fill: true, retry: CycleMessage.PressedRetry(), ready: () => null }))
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const cycle = workspace.cycles.find((c) => c.id === id)
 		if (cycle === undefined) return EmptyState(h, { title: "This cycle isn't here", hint: "It may have been removed." })
 		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const totals = cycleTotals(cycle, all)
 		const mine = all.filter((i) => i.values["cycle"] === cycle.id)
-		const share = cycle.capacity === 0 ? 0 : totals.scope / cycle.capacity
-		return h.scroll.style(s.list).contentContainerStyle(s.issues).children(
-			h.view.style(s.head).children(
-				h.text.style(s.title).prop("role", "heading").children(cycleName(cycle)),
-				h.text.style(s.meta).children(`${cycleDates(cycle)} · ${cycleWhen(cycle, now)}`),
-				Progress(h, { label: "Points done", value: totals.scope === 0 ? 0 : (totals.completed / totals.scope) * 100, valueText: `${totals.completed} of ${totals.scope} points`, tone: "success" }),
-				h.text.style(s.meta).children(`${totals.started} points in progress · ${Math.round(share * 100)}% of capacity${share > 1 ? ", over" : ""}`),
+		const state = cycleState(cycle, now)
+		const capacity = capacityUse(cycle.capacity, totals.scope)
+		const d = model.editing
+		const today = now.slice(0, 10)
+		return h.view.style(s.screen).children(
+			h.scroll.style(s.list).contentContainerStyle(s.issues).children(
+				h.view.style(s.head).children(
+					h.text.style(s.title).prop("role", "heading").children(cycleName(cycle)),
+					h.text.style(s.meta).children(`${cycleDates(cycle)} · ${cycleWhen(cycle, now)}`),
+					Progress(h, { label: "Points done", value: totals.scope === 0 ? 0 : (totals.completed / totals.scope) * 100, valueText: `${totals.completed} of ${totals.scope} points`, tone: "success" }),
+					Meter(h, { key: "capacity", label: "Capacity", value: totals.scope, max: Math.max(cycle.capacity, 1), valueText: capacity.text, warn: 0.9, critical: 1, advice: "Move issues out, or raise the capacity." }),
+					h.text.style(s.meta).children(`${totals.started} points in progress`),
+					h.view.style(s.actions).children(
+						Button(h, { label: "Edit cycle", emphasis: "outline", size: "sm", onPress: CycleMessage.PressedEdit(), testID: "edit-cycle" }),
+						state === "upcoming" && Button(h, { label: "Start now", emphasis: "outline", size: "sm", busy: model.changing, onPress: CycleMessage.PressedStartNow(), testID: "start-cycle" }),
+						state === "current" && cycle.end > today && Button(h, { label: "End today", emphasis: "outline", size: "sm", busy: model.changing, onPress: CycleMessage.PressedEndToday(), testID: "end-cycle" }),
+					),
+				),
+				...issuesByStatus(h, s, mine, all, workspace, (issue) => CycleMessage.PressedIssue({ id: issue })),
 			),
-			...issuesByStatus(h, s, mine, all, workspace, (issue) => PlansMessage.PressedIssue({ id: issue })),
+			Sheet(h, {
+				key: "edit",
+				open: d !== null,
+				title: `Edit ${cycleName(cycle)}`,
+				onOpenChange: (open) => (open ? undefined : CycleMessage.ClosedEdit()),
+				children: d === null ? [] : [
+					TextField(h, { key: "name", label: "Name", optional: true, value: d.name, placeholder: `Cycle ${cycle.number}`, onChange: (value) => CycleMessage.ChangedName({ value }), testID: "cycle-name" }),
+					DatePicker(h, {
+						key: "start",
+						props: { label: "Start", value: d.start, today, clearable: false, ...(state === "upcoming" ? { min: addDays(today, 1) } : { description: "It has started.", disabled: true }) },
+						onEmit: { RequestedChange: ({ value }) => CycleMessage.PickedStart({ value }) },
+					}),
+					DatePicker(h, {
+						key: "end",
+						props: { label: "End", value: d.end, today, clearable: false, min: d.start, ...(state === "completed" ? { description: "It's over.", disabled: true } : {}) },
+						onEmit: { RequestedChange: ({ value }) => CycleMessage.PickedEnd({ value }) },
+					}),
+					NumberInput(h, { key: "capacity", label: "Capacity", description: "Points the team expects to finish.", value: d.capacity, min: 0, buttons: true, onChange: (value) => CycleMessage.ChangedCapacity({ value }), testID: "cycle-capacity" }),
+					d.problem !== null && h.text.key("problem").style(s.problem).prop("role", "alert").children(d.problem),
+				],
+				footer: [Button(h, { label: "Save", tone: "accent", busy: d?.saving === true, busyLabel: "Saving…", onPress: CycleMessage.PressedSave(), testID: "save-cycle" })],
+			}),
 		)
 	},
 })

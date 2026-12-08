@@ -34,6 +34,8 @@ export const personName = (id: string | null | undefined): string => people.find
 export const Cycle = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	number: Schema.Number,
+	/** what the team calls it, when not just its number: "Holiday freeze" */
+	name: Schema.optional(Schema.String),
 	/** ISO dates, both inclusive */
 	start: Schema.String,
 	end: Schema.String,
@@ -50,7 +52,59 @@ export const cycleState = (cycle: Cycle, now: string): CycleState => {
 	return today < cycle.start ? "upcoming" : today > cycle.end ? "completed" : "current"
 }
 
-export const cycleName = (cycle: Pick<Cycle, "number">) => `Cycle ${cycle.number}`
+export const cycleName = (cycle: Pick<Cycle, "number"> & { readonly name?: string | undefined }) =>
+	cycle.name === undefined || cycle.name.trim() === "" ? `Cycle ${cycle.number}` : cycle.name
+
+/** A change to a cycle: its name, dates and capacity from the edit form, or starting or ending it now. */
+export const CycleChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Edit", { name: Schema.String, start: Schema.String, end: Schema.String, capacity: Schema.Number }),
+	Schema.TaggedStruct("StartNow", {}),
+	Schema.TaggedStruct("EndToday", {}),
+])
+export type CycleChange = typeof CycleChange.Type
+
+/**
+ * The cycle after `change`, or why it can't be: a completed cycle's dates stay, a running one keeps
+ * its start, an upcoming one starts after today (or with Start now), and cycles never overlap.
+ */
+export const changeCycle = (cycles: ReadonlyArray<Cycle>, id: string, change: CycleChange, now: string): { readonly cycle: Cycle } | { readonly problem: string } => {
+	const cycle = cycles.find((c) => c.id === id)
+	if (cycle === undefined) return { problem: "That cycle no longer exists." }
+	const today = now.slice(0, 10)
+	const state = cycleState(cycle, now)
+	const others = cycles.filter((c) => c.id !== id)
+	const overlap = (start: string, end: string) => others.find((c) => start <= c.end && end >= c.start)
+	switch (change._tag) {
+		case "StartNow": {
+			if (state !== "upcoming") return { problem: state === "current" ? "This cycle has already started." : "This cycle is over." }
+			const running = others.find((c) => cycleState(c, now) === "current")
+			if (running !== undefined) return { problem: `${cycleName(running)} is still running. End it first.` }
+			return { cycle: { ...cycle, start: today, end: cycle.end < today ? today : cycle.end } }
+		}
+		case "EndToday":
+			return state === "current" ? { cycle: { ...cycle, end: today } } : { problem: state === "upcoming" ? "This cycle hasn't started." : "This cycle is over." }
+		case "Edit": {
+			const name = change.name.trim()
+			if (name.length > 40) return { problem: "Keep the name under 40 characters." }
+			if (!Number.isInteger(change.capacity) || change.capacity < 0) return { problem: "Capacity is a whole number of points." }
+			const datesChanged = change.start !== cycle.start || change.end !== cycle.end
+			if (datesChanged && state === "completed") return { problem: "A completed cycle's dates can't change." }
+			if (change.start !== cycle.start && state === "current") return { problem: "A running cycle keeps its start date." }
+			if (change.start !== cycle.start && change.start <= today) return { problem: "An upcoming cycle starts after today. Use Start now to begin it today." }
+			if (change.end < change.start) return { problem: "The end comes after the start." }
+			if (change.end < today && state === "current") return { problem: "A running cycle ends today or later." }
+			const clash = datesChanged ? overlap(change.start, change.end) : undefined
+			if (clash !== undefined) return { problem: `These dates overlap ${cycleName(clash)} (${cycleDates(clash)}).` }
+			return { cycle: { ...cycle, start: change.start, end: change.end, capacity: change.capacity, ...(name === "" ? {} : { name }) } }
+		}
+	}
+}
+
+/** How full a cycle is: scope against capacity. */
+export const capacityUse = (capacity: number, scope: number) => ({
+	over: scope > capacity,
+	text: capacity === 0 ? `${scope} points, no capacity set` : `${scope} of ${capacity} points${scope > capacity ? `, ${scope - capacity} over` : ""}`,
+})
 
 export const Health = /* @__PURE__ */ Schema.Literals(["onTrack", "atRisk", "offTrack"])
 export type Health = typeof Health.Type

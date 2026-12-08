@@ -12,7 +12,8 @@ import { Edit } from "../../../../Property.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
-import { sx } from "../../../../Sx.ts"
+import { FormField, Input } from "../../../../FormControls.ts"
+import { liveRegion, sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
@@ -21,7 +22,8 @@ import { CapacityMeter, cycleDates, cycleWhen, CycleProgress } from "../../compo
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
-import { cycleName, cycleState, cycleTotals, points, type Workspace } from "../../domain/Workspace.ts"
+import { changeCycle, type Cycle, type CycleChange, cycleName, cycleState, type CycleState, cycleTotals, points, type Workspace } from "../../domain/Workspace.ts"
+import { ChangeCycle } from "../../writes.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -48,6 +50,14 @@ export const CyclePageMessage = UiSchema.TaggedEnum({
 	FailedRolloverCycle: { reason: Schema.String },
 	RequestedCommand: { id: Schema.String },
 	ClickedRetry: {},
+	ClickedEdit: {},
+	ClosedEdit: {},
+	EditedCycle: { field: Schema.Literals(["name", "start", "end", "capacity"]), value: Schema.String },
+	SubmittedEdit: {},
+	ClickedStartNow: {},
+	ClickedEndToday: {},
+	SucceededChangeCycle: { said: Schema.String },
+	FailedChangeCycle: { reason: Schema.String },
 })
 type CyclePageMessage = typeof CyclePageMessage.Type
 
@@ -94,7 +104,18 @@ const styles = stylex.create({
 	rolloverText: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	loading: { padding: space.xl },
 	confirm: { margin: 0, fontSize: font.sm, lineHeight: 1.55 },
+	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
+	form: { display: "grid", gap: space.md },
+	pair: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: space.md },
+	problem: { margin: 0, color: color.danger, fontSize: font.sm },
 })
+
+/** Changes a cycle, and says `said` when it's done. */
+const changeCommand = (id: string, change: CycleChange, said: string) =>
+	ChangeCycle.make({ id, change }).pipe(Command.match({
+		onSuccess: () => CyclePageMessage.SucceededChangeCycle({ said }),
+		onFailure: ({ reason }) => CyclePageMessage.FailedChangeCycle({ reason }),
+	}))
 
 const IssueListColumns = [
 	{ key: "priority", at: "start", iconOnly: true },
@@ -104,7 +125,10 @@ const IssueListColumns = [
 	{ key: "assignee", iconOnly: true },
 ] as const
 
-const CyclePageModel = Schema.Struct({ outcomes: Schema.Array(Outcome), confirming: Schema.Boolean, moving: Schema.Boolean })
+/** The edit form while it's open: the fields as typed, and why the last save didn't go through. */
+const CycleDraft = Schema.Struct({ name: Schema.String, start: Schema.String, end: Schema.String, capacity: Schema.String, problem: Schema.NullOr(Schema.String), saving: Schema.Boolean })
+
+const CyclePageModel = Schema.Struct({ outcomes: Schema.Array(Outcome), confirming: Schema.Boolean, moving: Schema.Boolean, editing: Schema.NullOr(CycleDraft), changing: Schema.Boolean })
 
 const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const cycleView = defaultView("list", { groupBy: "status", sort: [{ key: "priority", direction: "asc" }], hidden: [...quietFields, "cycle", "due"] })
@@ -121,9 +145,9 @@ export const CyclePageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
-	restore: (model) => ({ ...model, outcomes: [], confirming: false, moving: false }),
+	restore: (model) => ({ ...model, outcomes: [], confirming: false, moving: false, editing: null, changing: false }),
 }).make({
-	init: () => ({ outcomes: [], confirming: false, moving: false }),
+	init: () => ({ outcomes: [], confirming: false, moving: false, editing: null, changing: false }),
 	update: {
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
@@ -146,6 +170,28 @@ export const CyclePageNoDeps = Html.component({
 		FailedRolloverCycle: ($, { reason }) =>
 			$.evolve({ moving: false }).send(ToastProvider, showToast({ id: `rollover-failed:${$.props.id}`, title: "Nothing moved", description: reason, variant: "danger" })),
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedEdit: ($) => {
+			const cycle = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).cycles.find((c) => c.id === $.props.id)
+			return cycle === undefined ? $.model : $.evolve({ editing: { name: cycle.name ?? "", start: cycle.start, end: cycle.end, capacity: String(cycle.capacity), problem: null, saving: false } })
+		},
+		ClosedEdit: ($) => $.evolve({ editing: null }),
+		EditedCycle: ($, { field, value }) => $.evolve({ editing: (d) => (d === null ? null : { ...d, [field]: value, problem: null }) }),
+		SubmittedEdit: ($) => {
+			const d = $.model.editing
+			if (d === null || d.saving) return $.model
+			const change = { _tag: "Edit" as const, name: d.name, start: d.start, end: d.end, capacity: d.capacity.trim() === "" ? Number.NaN : Number(d.capacity) }
+			// the service's rules, checked here first so a mistake shows as it's made
+			const checked = changeCycle(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).cycles, $.props.id, change, $.props.now)
+			if ("problem" in checked) return $.evolve({ editing: { ...d, problem: checked.problem } })
+			return $.evolve({ editing: { ...d, saving: true } }).run(changeCommand($.props.id, change, "Saved the cycle"))
+		},
+		ClickedStartNow: ($) => ($.model.changing ? $.model : $.evolve({ changing: true }).run(changeCommand($.props.id, { _tag: "StartNow" }, "The cycle started today"))),
+		ClickedEndToday: ($) => ($.model.changing ? $.model : $.evolve({ changing: true }).run(changeCommand($.props.id, { _tag: "EndToday" }, "The cycle ends today"))),
+		SucceededChangeCycle: ($, { said }) =>
+			$.evolve({ editing: null, changing: false }).send(ToastProvider, showToast({ id: `cycle:${$.props.id}`, title: said, variant: "success" })),
+		FailedChangeCycle: ($, { reason }) => $.model.editing !== null
+			? $.evolve({ editing: (d) => (d === null ? null : { ...d, saving: false, problem: reason }), changing: false })
+			: $.evolve({ changing: false }).send(ToastProvider, showToast({ id: `cycle-failed:${$.props.id}`, title: "The cycle didn’t change", description: reason, variant: "danger" })),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -192,6 +238,13 @@ export const CyclePageNoDeps = Html.component({
 						h.span.attrs(sx(styles.tag)).children(cycleDates(cycle, localeOf(h, undefined) ?? "en-US")),
 					),
 					h.h1.attrs(sx(styles.title)).children(cycleName(cycle)),
+					h.div.attrs(sx(styles.actions)).children(
+						Button(h, { size: "sm", emphasis: "outline" }).attr("type", "button").on("click", CyclePageMessage.ClickedEdit()).children("Edit cycle"),
+						state === "upcoming" && Button(h, { size: "sm", emphasis: "outline" }).attrs({ type: "button", "aria-busy": model.changing ? "true" : undefined })
+							.on("click", CyclePageMessage.ClickedStartNow()).children("Start now"),
+						state === "current" && cycle.end > now.slice(0, 10) && Button(h, { size: "sm", emphasis: "outline" }).attrs({ type: "button", "aria-busy": model.changing ? "true" : undefined })
+							.on("click", CyclePageMessage.ClickedEndToday()).children("End today"),
+					),
 					h.div.attrs(sx(styles.meta)).children(CapacityMeter(h, cycle, all), h.span.children(cycleWhen(cycle, now))),
 					CycleProgress(h, { cycle, issues: all, now }),
 					totals.unfinished.length > 0 && next !== undefined && state !== "upcoming" &&
@@ -217,7 +270,7 @@ export const CyclePageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }] }),
 			body(),
-			Dialog(h, { open: model.confirming, title: "Move unfinished issues?", size: "sm", onOpenChange: () => CyclePageMessage.ClosedRollover(), children: [
+			Dialog(h, { key: "rollover", open: model.confirming, title: "Move unfinished issues?", size: "sm", onOpenChange: () => CyclePageMessage.ClosedRollover(), children: [
 				DialogBody(h, [h.p.attrs(sx(styles.confirm)).children(
 					cycle === undefined || next === undefined || totals === undefined ? "" :
 						`${totals.unfinished.length === 1 ? "1 open issue" : `${totals.unfinished.length} open issues`} (${unfinishedPoints} points) move from ${cycleName(cycle)} to ${cycleName(next)}. Done and canceled issues stay.`,
@@ -227,6 +280,7 @@ export const CyclePageNoDeps = Html.component({
 				Button(h).attr("type", "button").on("click", CyclePageMessage.ClosedRollover()).children("Cancel"),
 				Button(h, { tone: "primary" }).attr("type", "button").attr("autofocus", "").on("click", CyclePageMessage.ConfirmedRollover()).children("Move issues"),
 				] }),
+			cycleEditor(h, model.editing, cycle, state),
 			TrackerCommands(h, {
 				commands: navigationCommands(all, AsyncResult.getOrElse(h.queries.views, () => []), workspace, now),
 				onCommand: (id) => CyclePageMessage.RequestedCommand({ id }),
@@ -235,6 +289,33 @@ export const CyclePageNoDeps = Html.component({
 	},
 })
 
+/** The edit form: a name, the dates the cycle's state allows moving, and its capacity. */
+const cycleEditor = (h: Html.H<CyclePageMessage>, draft: typeof CycleDraft.Type | null, cycle: Cycle | undefined, state: CycleState | undefined) =>
+	Dialog(h, {
+		key: "edit",
+		open: draft !== null && cycle !== undefined,
+		title: cycle === undefined ? "Edit cycle" : `Edit ${cycleName(cycle)}`,
+		size: "sm",
+		onOpenChange: () => CyclePageMessage.ClosedEdit(),
+		children: [DialogBody(h, [draft === null || cycle === undefined ? null : h.form.attrs({ id: "cycle-edit", novalidate: "", ...sx(styles.form) }).on("submit", CyclePageMessage.SubmittedEdit(), { preventDefault: true }).children(
+			FormField(h, { id: "cycle-name", label: "Name", optional: true, description: `Blank keeps “Cycle ${cycle.number}”.` }, (attrs) =>
+				Input(h).attrs({ ...attrs, maxlength: "40", placeholder: `Cycle ${cycle.number}`, autofocus: "" }).value(draft.name).on("input", ({ value }) => CyclePageMessage.EditedCycle({ field: "name", value }))),
+			h.div.attrs(sx(styles.pair)).children(
+				FormField(h, { id: "cycle-start", label: "Start", ...(state === "upcoming" ? {} : { description: "It has started." }) }, (attrs) =>
+					Input(h).attrs({ ...attrs, type: "date", disabled: state !== "upcoming" ? "" : undefined }).value(draft.start).on("input", ({ value }) => CyclePageMessage.EditedCycle({ field: "start", value }))),
+				FormField(h, { id: "cycle-end", label: "End", ...(state === "completed" ? { description: "It's over." } : {}) }, (attrs) =>
+					Input(h).attrs({ ...attrs, type: "date", disabled: state === "completed" ? "" : undefined, min: draft.start }).value(draft.end).on("input", ({ value }) => CyclePageMessage.EditedCycle({ field: "end", value }))),
+			),
+			FormField(h, { id: "cycle-capacity", label: "Capacity", description: "Points the team expects to finish." }, (attrs) =>
+				Input(h).attrs({ ...attrs, type: "number", min: "0", step: "1", inputmode: "numeric" }).value(draft.capacity).on("input", ({ value }) => CyclePageMessage.EditedCycle({ field: "capacity", value }))),
+			h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.problem) }).children(draft.problem),
+		)])],
+		footer: [
+			Button(h).attr("type", "button").on("click", CyclePageMessage.ClosedEdit()).children("Cancel"),
+			Button(h, { tone: "primary" }).attrs({ type: "submit", form: "cycle-edit", "aria-busy": draft?.saving === true ? "true" : undefined }).children(draft?.saving === true ? "Saving…" : "Save"),
+		],
+	})
+
 /** The cycle after `id`, by number. */
 const nextCycle = (workspace: Workspace, id: string) => {
 	const from = workspace.cycles.find((c) => c.id === id)
@@ -242,5 +323,5 @@ const nextCycle = (workspace: Workspace, id: string) => {
 }
 
 export const CyclePage = CyclePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditCycleIssue.layer, RolloverCycle.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditCycleIssue.layer, RolloverCycle.layer, ChangeCycle.layer).pipe(Layer.provide(IssuesLive)),
 ))

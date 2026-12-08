@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect"
 import { AgentWorkTag } from "./domain/Agent.ts"
 import { InboxTag } from "./domain/Inbox.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
+import { Cycle, CycleChange, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
 import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision } from "./domain/Issue.ts"
@@ -147,4 +148,14 @@ export class ChangeLinks extends Command.Service<ChangeLinks>()("issue-tracker/C
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue, change }) =>
 		change._tag === "Attach" ? issues.attachLink(issue, change) : issues.detachLink(issue, change.link)))
+}
+
+/** Renames a cycle, moves its dates or capacity, or starts or ends it today. */
+export class ChangeCycle extends Command.Service<ChangeCycle>()("issue-tracker/ChangeCycle", {
+	args: { id: Schema.String, change: CycleChange },
+	success: Cycle,
+	error: IssueRefused,
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, change }) => issues.changeCycle(id, change)))
 }

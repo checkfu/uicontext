@@ -5,7 +5,7 @@ import type { Item } from "../../../domain/Record.ts"
 import { GlyphView } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, weight } from "../../../tokens.stylex.ts"
-import { burnUp, type Cycle, cycleDates, cycleTotals, cycleWhen } from "../domain/Workspace.ts"
+import { burnUp, type Cycle, cycleDates, cycleName, cycleTotals, cycleWhen } from "../domain/Workspace.ts"
 import { localeOf } from "../../../Locale.ts"
 
 export { cycleDates, cycleWhen }
@@ -37,7 +37,7 @@ export const CapacityMeter = <M>(h: Html.H<M>, cycle: Cycle, issues: ReadonlyArr
 export const CycleProgress = <M>(h: Html.H<M>, options: { readonly cycle: Cycle; readonly issues: ReadonlyArray<Item>; readonly now: string; readonly height?: number }) =>
 	BurnChart(h, {
 		key: `burnup:${options.cycle.id}`,
-		label: `Cycle ${options.cycle.number}`,
+		label: cycleName(options.cycle),
 		start: options.cycle.start,
 		end: options.cycle.end,
 		days: burnUp(options.cycle, options.issues, options.now),
