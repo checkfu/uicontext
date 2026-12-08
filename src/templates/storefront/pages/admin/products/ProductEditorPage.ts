@@ -18,13 +18,15 @@ import { Dropzone } from "../../../../../upload/Dropzone.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { admin } from "../../../components/admin.ts"
 import { ProductImage } from "../../../components/ProductArt.ts"
-import { count, money, palette, parseMoney, sizeOrder } from "../../../domain/Shop.ts"
-import { CatalogTag, Kind, Media, type Product, ProductDraft, type Variant } from "../../../domain/Store.ts"
+import { count, money, palette, parseMoney } from "../../../domain/Shop.ts"
+import { Kind, Media, ProductDraft, type Variant } from "../../../domain/Store.ts"
 import { VariantEditor, VariantSet } from "../../../../../VariantEditor.ts"
 import { GetAdminProduct } from "../../../queries/GetAdminProduct.ts"
+import { basePrice, blankDraft, changedFields, draftOf, pricing, rebuildVariants, sortSizes, withColors, withCost, withSizes, withText, withVariant } from "../../../domain/Products.ts"
+import { SaveProduct } from "../../../writes.ts"
 import { isMissing, ReloadStore } from "../../../queries/ReloadStore.ts"
 import { href, productHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
-import { Store, StoreLive } from "../../../services/Store.ts"
+import { StoreLive } from "../../../services/Store.ts"
 import { only } from "../../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../../Locale.ts"
 
@@ -33,17 +35,6 @@ import { localeOf, localeSource } from "../../../../../Locale.ts"
 // (each with its price, SKU and stock), and how it reads in search results. The edits stay a draft
 // until Save; Discard goes back to what's saved.
 
-/** The variants for these sizes and colors: rows kept by their size and color, new ones at the price given. */
-export const rebuildVariants = (variants: ReadonlyArray<Variant>, sizes: ReadonlyArray<string>, colors: ReadonlyArray<string>, price: number): ReadonlyArray<Variant> => {
-	const rows: Array<Variant> = []
-	for (const c of colors.length === 0 ? [null] : colors) {
-		for (const s of sizes.length === 0 ? [null] : sizes) {
-			const kept = variants.find((v) => v.size === s && v.color === c)
-			rows.push(kept ?? { id: "", sku: "", size: s, color: c, price, compareAt: null, stock: 0, offered: true })
-		}
-	}
-	return rows
-}
 
 /** The draft's sizes, colors and variants as the variant editor shows them: colors first, prices in dollars. */
 const variantSetOf = (d: ProductDraft): VariantSet => ({
@@ -58,7 +49,7 @@ const variantSetOf = (d: ProductDraft): VariantSet => ({
 const withVariantSet = (d: ProductDraft, set: VariantSet, base: number): ProductDraft => {
 	const colors = set.options[0]?.values ?? []
 	const unsorted = set.options[1]?.values ?? []
-	const sizes = [...unsorted].sort((a, b) => (sizeOrder.includes(a) && sizeOrder.includes(b) ? sizeOrder.indexOf(a) - sizeOrder.indexOf(b) : 0))
+	const sizes = sortSizes(unsorted)
 	const rows = set.variants.map((row): Variant => {
 		const color = colors.length > 0 ? row.values[0] ?? null : null
 		const size = unsorted.length > 0 ? row.values[colors.length > 0 ? 1 : 0] ?? null : null
@@ -69,21 +60,9 @@ const withVariantSet = (d: ProductDraft, set: VariantSet, base: number): Product
 	return { ...d, sizes, colors, variants: rebuildVariants(rows, sizes, colors, base) }
 }
 
-export const draftOf = (p: Product): ProductDraft => ({
-	title: p.title, handle: p.handle, description: p.description, status: p.status, kind: p.kind, sizes: p.sizes, colors: p.colors,
-	variants: p.variants, media: p.media, cost: p.cost, tags: p.tags, seo: p.seo,
-})
 
-const blank: ProductDraft = {
-	title: "", handle: "", description: "", status: "draft", kind: "tee", sizes: [], colors: [],
-	variants: [{ id: "", sku: "", size: null, color: null, price: 0, compareAt: null, stock: 0, offered: true }], media: [], cost: null, tags: [], seo: { title: "", description: "" },
-}
 
-const slugify = (text: string) => text.toLowerCase().replaceAll("&", "and").replaceAll(/[^a-z0-9]+/gu, "-").replaceAll(/^-|-$/gu, "")
 
-/** How many fields differ from what's saved, for "3 unsaved changes". */
-const changes = (a: ProductDraft, b: ProductDraft) =>
-	(Object.keys(a) as Array<keyof ProductDraft>).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).length
 
 export const ProductEditorPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
@@ -109,14 +88,6 @@ export const ProductEditorPageMessage = UiSchema.TaggedEnum({
 	FailedSaveProduct: { reason: Schema.String },
 })
 
-export class SaveProduct extends Command.Service<SaveProduct>()("store/SaveProduct", {
-	args: { id: Schema.NullOr(Schema.String), draft: ProductDraft },
-	success: ProductEditorPageMessage,
-	invalidates: () => [CatalogTag],
-}) {
-	static readonly layer = this.toLayer(Store.useSync((store) => ({ id, draft }) =>
-		store.saveProduct(id, draft).pipe(Effect.match({ onSuccess: (p) => ProductEditorPageMessage.SucceededSaveProduct({ id: p.id }), onFailure: ({ reason }) => ProductEditorPageMessage.FailedSaveProduct({ reason }) }))))
-}
 
 /** Reads a picked image as a data URL; your backend would upload it and hand back its address. */
 const ReadImage = Command.make("store/ReadImage", { args: { file: Schema.instanceOf(File), id: Schema.String } }, ({ file, id }) =>
@@ -184,60 +155,39 @@ export const ProductEditorPageNoDeps = Html.component({
 	queries: { product: { query: GetAdminProduct, args: ({ props }) => (props.id === null ? undefined : { id: props.id }) } },
 	restore: (model) => ({ ...model, saving: false, uploads: 0 }),
 }).make({
-	init: ($) => ({ draft: $.props.id === null ? blank : null, basePrice: "", saving: false, error: null, uploads: 0, saved: false, discards: 0 }),
+	init: ($) => ({ draft: $.props.id === null ? blankDraft : null, basePrice: "", saving: false, error: null, uploads: 0, saved: false, discards: 0 }),
 	subscriptions: ($) => [EditorAgent($)],
 	update: ($, message) => {
-		const saved = $.props.id === null ? blank : AsyncResult.isSuccess($.queries.product) ? draftOf($.queries.product.value) : undefined
+		const saved = $.props.id === null ? blankDraft : AsyncResult.isSuccess($.queries.product) ? draftOf($.queries.product.value) : undefined
 		const current = $.model.draft ?? saved
 		if (current === undefined) return $.model
 		const edit = (f: (d: ProductDraft) => ProductDraft) => $.evolve({ draft: f(current), error: null, saved: false })
-		const base = parseMoney($.model.basePrice) ?? current.variants.find((v) => v.offered)?.price ?? 0
+		const base = basePrice(current, $.model.basePrice)
 		return ProductEditorPageMessage.match(message, {
-			UpdatedField: ({ field, value }) => edit((d) => {
-				switch (field) {
-					case "title": {
-						// a new product's handle follows its title until it's typed
-						const follows = $.props.id === null && d.handle === slugify(d.title)
-						return { ...d, title: value, ...(follows ? { handle: slugify(value) } : {}) }
-					}
-					case "handle": return { ...d, handle: value }
-					case "description": return { ...d, description: value }
-					case "seoTitle": return { ...d, seo: { ...d.seo, title: value } }
-					case "seoDescription": return { ...d, seo: { ...d.seo, description: value } }
-				}
-			}),
+			UpdatedField: ({ field, value }) => edit((d) => withText(d, field, value, $.props.id === null)),
 			PickedStatus: ({ status }) => (status === "active" || status === "draft" || status === "archived" ? edit((d) => ({ ...d, status })) : $.model),
 			PickedKind: ({ kind }) => (Schema.is(Kind)(kind) ? edit((d) => ({ ...d, kind })) : $.model),
 			UpdatedBasePrice: ({ text }) => $.evolve({ basePrice: text }),
-			UpdatedCost: ({ text }) => edit((d) => ({ ...d, cost: text.trim() === "" ? null : parseMoney(text) ?? d.cost })),
+			UpdatedCost: ({ text }) => edit((d) => withCost(d, text)),
 			ClickedApplyPrice: () => {
 				const price = parseMoney($.model.basePrice)
 				return price === null || price <= 0 ? $.evolve({ error: "Enter a price like 48 or 48.50 to apply it to every variant." }) : edit((d) => ({ ...d, variants: d.variants.map((v) => ({ ...v, price })) }))
 			},
-			UpdatedSizes: ({ tags }) => edit((d) => {
-				const sizes = [...tags].sort((a, b) => (sizeOrder.includes(a) && sizeOrder.includes(b) ? sizeOrder.indexOf(a) - sizeOrder.indexOf(b) : 0))
-				return { ...d, sizes, variants: rebuildVariants(d.variants, sizes, d.colors, base) }
-			}),
-			UpdatedColors: ({ tags }) => edit((d) => ({ ...d, colors: tags, variants: rebuildVariants(d.variants, d.sizes, tags, base) })),
+			UpdatedSizes: ({ tags }) => edit((d) => withSizes(d, tags, base)),
+			UpdatedColors: ({ tags }) => edit((d) => withColors(d, tags, base)),
 			UpdatedTags: ({ tags }) => edit((d) => ({ ...d, tags })),
-			UpdatedVariant: ({ index, field, value }) => edit((d) => ({
-				...d,
-				variants: d.variants.map((v, i) => {
-					if (i !== index) return v
-					if (field === "sku") return { ...v, sku: value }
-					if (field === "stock") return { ...v, stock: Math.max(0, Math.round(Number(value.replaceAll(/\D/gu, "")) || 0)) }
-					const cents = parseMoney(value)
-					return field === "price" ? { ...v, price: cents ?? v.price } : { ...v, compareAt: value.trim() === "" ? null : cents ?? v.compareAt }
-				}),
-			})),
+			UpdatedVariant: ({ index, field, value }) => edit((d) => withVariant(d, index, field, value)),
 			ChangedVariants: ({ value }) => edit((d) => withVariantSet(d, value, base)),
 			PickedFiles: ({ files }) => files.reduce((step, file, i) => step.run(ReadImage.make({ file, id: `m-${$.model.uploads + i}-${file.name}` })), $.evolve({ uploads: (n) => n + files.length })),
 			SucceededReadFile: ({ media }) => edit((d) => ({ ...d, media: [...d.media, media] })),
 			FailedReadFile: ({ name }) => $.evolve({ error: `${name} couldn’t be read. Try another file.` }),
 			ClickedRemoveMedia: ({ id }) => edit((d) => ({ ...d, media: d.media.filter((m) => m.id !== id) })),
 			ClickedCoverMedia: ({ id }) => edit((d) => ({ ...d, media: [...d.media.filter((m) => m.id === id), ...d.media.filter((m) => m.id !== id)] })),
-			SubmittedProduct: () => ($.model.saving || $.model.draft === null ? $.model : $.evolve({ saving: true, error: null }).run(SaveProduct.make({ id: $.props.id, draft: $.model.draft }).pipe(Command.afterRefetch("3 seconds")))),
-			ClickedDiscard: () => $.evolve({ draft: $.props.id === null ? blank : null, basePrice: "", error: null, discards: (n) => n + 1 }),
+			SubmittedProduct: () => ($.model.saving || $.model.draft === null ? $.model : $.evolve({ saving: true, error: null }).run(SaveProduct.make({ id: $.props.id, draft: $.model.draft }).pipe(Command.match({
+				onSuccess: (p) => ProductEditorPageMessage.SucceededSaveProduct({ id: p.id }),
+				onFailure: ({ reason }) => ProductEditorPageMessage.FailedSaveProduct({ reason }),
+			}), Command.afterRefetch("3 seconds")))),
+			ClickedDiscard: () => $.evolve({ draft: $.props.id === null ? blankDraft : null, basePrice: "", error: null, discards: (n) => n + 1 }),
 			SucceededSaveProduct: ({ id }) => {
 				const step = $.evolve({ saving: false, draft: null, saved: true }).send(ToastProvider, showToast({ id: `saved:${id}`, title: $.props.id === null ? "Product added" : "Product saved", variant: "success" }))
 				return $.props.id === null ? step.run(Router.replace(StoreRoute, StoreRoute.ProductEditor({ params: { id } })).pipe(Command.asNoop)) : step
@@ -249,12 +199,12 @@ export const ProductEditorPageNoDeps = Html.component({
 	view: (h, model) => {
 		const isNew = h.props.id === null
 		const result = h.queries.product
-		const saved = isNew ? blank : AsyncResult.isSuccess(result) ? draftOf(result.value) : undefined
+		const saved = isNew ? blankDraft : AsyncResult.isSuccess(result) ? draftOf(result.value) : undefined
 		const name = isNew ? "New product" : AsyncResult.isSuccess(result) ? result.value.title : "Product"
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Products", href: href(StoreRoute.Products()) }, { label: name }],
-				...(!isNew && AsyncResult.isSuccess(result) && result.value.status === "active" ? { actions: h.a.attrs({ href: productHref(result.value.handle), target: "_blank", rel: "noopener", ...sx(admin.muted) }).children("View in shop ↗") } : {}),
+				...(!isNew && AsyncResult.isSuccess(result) && result.value.status === "active" ? { actions: h.a.attrs({ href: productHref(result.value.handle), target: "_blankDraft", rel: "noopener", ...sx(admin.muted) }).children("View in shop ↗") } : {}),
 			}),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				saved !== undefined
@@ -278,12 +228,8 @@ export const ProductEditorPageNoDeps = Html.component({
 type H = Html.H<typeof ProductEditorPageMessage.Type>
 
 const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, isNew: boolean) => {
-	const offered = d.variants.filter((v) => v.offered)
-	const prices = offered.map((v) => v.price)
-	const low = prices.length === 0 ? 0 : Math.min(...prices)
-	const margin = d.cost === null || low === 0 ? null : (low - d.cost) / low
-	const stock = offered.reduce((n, v) => n + v.stock, 0)
-	const n = changes(d, saved)
+	const { offered, low, high, margin, stock } = pricing(d)
+	const n = changedFields(d, saved)
 	const dirty = isNew ? n > 0 || model.draft !== null : model.draft !== null && n > 0
 	const state = model.saving ? "saving" as const : model.error !== null && model.draft !== null ? "failed" as const : dirty ? "dirty" as const : model.saved ? "saved" as const : "clean" as const
 	const seoTitle = d.seo.title || d.title
@@ -318,7 +264,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 				] }),
 				FormSection(h, { title: "Pricing", children: [
 					FieldGrid(h, [
-						FormField(h, { id: "product-price", label: "Price for every variant", ...(offered.length > 1 && Math.max(...prices) !== low ? { description: `Now ${money(low, localeOf(h, undefined) ?? "en-US")} to ${money(Math.max(...prices), localeOf(h, undefined) ?? "en-US")}` } : {}) }, (attrs) =>
+						FormField(h, { id: "product-price", label: "Price for every variant", ...(offered.length > 1 && high !== low ? { description: `Now ${money(low, localeOf(h, undefined) ?? "en-US")} to ${money(high, localeOf(h, undefined) ?? "en-US")}` } : {}) }, (attrs) =>
 							InputGroup(h, { start: "$" }, Input(h).attrs({ ...attrs, inputmode: "decimal", placeholder: (low / 100).toFixed(2) }).value(model.basePrice).on("input", ({ value }) => ProductEditorPageMessage.UpdatedBasePrice({ text: value })))),
 						h.div.attrs(sx(styles.applyRow)).children(Button(h, {}).on("click", ProductEditorPageMessage.ClickedApplyPrice()).children("Apply to all variants")),
 						FormField(h, { id: "product-cost", label: "Cost per item", optional: true, description: "Only your team sees it." }, (attrs) =>

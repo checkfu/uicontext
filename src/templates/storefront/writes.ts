@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { AccountTag, Address, Cart, CartEdit, CartTag, CatalogTag, DiscountsTag, Order, OrdersTag, PlaceOrder, ReturnReason, ReturnRequest, SavedAddress, StoreNotFound, StoreRefused } from "./domain/Store.ts"
+import { AccountTag, Address, Cart, CartEdit, CartTag, CatalogTag, DiscountsTag, Order, OrdersTag, PlaceOrder, Product, ProductDraft, ProductStatus, ReturnReason, ReturnRequest, SavedAddress, StoreNotFound, StoreRefused } from "./domain/Store.ts"
 import { DiscountChange } from "./domain/Discounts.ts"
 import { OrderChange } from "./domain/Orders.ts"
 import { Store } from "./services/Store.ts"
@@ -98,4 +98,25 @@ export class ChangeDiscount extends Command.Service<ChangeDiscount>()("store/Cha
 			? Effect.map(store.createDiscount({ code: change.code, kind: change.kind, value: change.value, minSubtotal: change.minSubtotal, endsAt: change.endsAt, usageLimit: change.usageLimit }), (d) => `${d.code} created`)
 			: change._tag === "Active" ? Effect.as(store.setDiscountActive(change.id, change.active), change.active ? "Code switched on" : "Code switched off")
 			: Effect.as(store.deleteDiscount(change.id), `${change.code} deleted`)))
+}
+
+/** Sets one or more products active, draft or archived. */
+export class SetStatus extends Command.Service<SetStatus>()("store/SetStatus", {
+	args: { ids: Schema.Array(Schema.String), status: ProductStatus },
+	success: Schema.Void,
+	error: StoreNotFound,
+	mode: "queue",
+	invalidates: () => [CatalogTag],
+}) {
+	static readonly layer = this.toLayer(Store.useSync((store) => ({ ids, status }) => Effect.forEach(ids, (id) => store.setProductStatus(id, status), { discard: true })))
+}
+
+/** Saves the editor's draft: a new product when `id` is null. */
+export class SaveProduct extends Command.Service<SaveProduct>()("store/SaveProduct", {
+	args: { id: Schema.NullOr(Schema.String), draft: ProductDraft },
+	success: Product,
+	error: StoreRefused,
+	invalidates: () => [CatalogTag],
+}) {
+	static readonly layer = this.toLayer(Store.useSync((store) => ({ id, draft }) => store.saveProduct(id, draft)))
 }

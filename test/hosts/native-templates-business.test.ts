@@ -850,14 +850,41 @@ describe("storefront on native", () => {
 		)
 	})
 
-	it("says the merchant's pages are on the web, with a link", () =>
-		run(
+	it("finds a product, archives it with a long press, edits its price and stock, and adds a new one", async () => {
+		const product = await first
+		await run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
-				yield* play.expect(role("heading", { name: "Products" })).toExist()
-				yield* play.expect(Locator.text("This page is on the web only.")).toExist()
-				yield* play.expect(role("link", { name: "Open Products on the web" })).toExist()
+				yield* (yield* Router.Router).navigate("/admin/products")
+				yield* play.fire(Locator.testId("products-search"), "input", { value: "zzzz" })
+				yield* play.expect(Locator.text("No products match “zzzz”")).toExist()
+				yield* play.fire(Locator.testId("products-search"), "input", { value: product.title })
+				yield* play.fire(Locator.testId(`product-${product.id}`), "longPress", press)
+				yield* play.fire(Locator.testId("set-archived"), "press", press)
+				yield* play.expect(Locator.text(`${product.title}: Archived`)).toExist()
+
+				yield* play.fire(Locator.testId(`product-${product.id}`), "press", press)
+				yield* play.expect(Locator.testId("product-editor")).toExist()
+				yield* play.expect(Locator.text("No changes")).toExist()
+				yield* play.fire(Locator.testId("product-price"), "input", { value: "abc" })
+				yield* play.fire(Locator.testId("product-apply-price"), "press", press)
+				yield* play.expect(Locator.text("Enter a price like 48 or 48.50 to apply it to every variant.")).toExist()
+				yield* play.fire(Locator.testId("product-price"), "input", { value: "52" })
+				yield* play.fire(Locator.testId("product-apply-price"), "press", press)
+				yield* play.fire(Locator.testId("variant-stock-0"), "input", { value: "9" })
+				yield* play.expect(Locator.text("1 unsaved change")).toExist()
+				yield* play.fire(Locator.testId("product-save"), "press", press)
+				yield* play.expect(Locator.text("Product saved")).toExist()
+
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.fire(Locator.testId("products-new"), "press", press)
+				yield* play.fire(Locator.testId("product-title"), "input", { value: "Linen Apron" })
+				yield* play.expect(Locator.text("fernwood.example/products/linen-apron")).toExist()
+				yield* play.fire(Locator.testId("variant-price-0"), "input", { value: "36" })
+				yield* play.fire(Locator.testId("product-save"), "press", press)
+				yield* play.expect(Locator.text("Product added")).toExist()
 			}),
-			{ routes: StoreRoute, url: "/admin/products" },
-		))
+			{ routes: StoreRoute },
+		)
+	})
 })

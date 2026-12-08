@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../../domain/Outcome.ts"
@@ -15,11 +15,13 @@ import { space } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { admin } from "../../../components/admin.ts"
 import { count, offered, priceRange, stockOf } from "../../../domain/Shop.ts"
-import { CatalogTag, type Product, ProductStatus } from "../../../domain/Store.ts"
+import { type Product, ProductStatus } from "../../../domain/Store.ts"
 import { ListProducts } from "../../../queries/ListProducts.ts"
+import { inStatus, kindLabels, matchesProduct } from "../../../domain/Products.ts"
+import { SetStatus } from "../../../writes.ts"
 import { ReloadStore } from "../../../queries/ReloadStore.ts"
 import { productEditorHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
-import { Store, StoreLive } from "../../../services/Store.ts"
+import { StoreLive } from "../../../services/Store.ts"
 import { only } from "../../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../../Locale.ts"
 
@@ -39,27 +41,13 @@ export const ProductsPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-export class SetStatus extends Command.Service<SetStatus>()("store/SetStatus", {
-	args: { request: Schema.String, ids: Schema.Array(Schema.String), status: ProductStatus },
-	success: ProductsPageMessage,
-	mode: "queue",
-	invalidates: () => [CatalogTag],
-}) {
-	static readonly layer = this.toLayer(Store.useSync((store) => ({ request, ids, status }) =>
-		Effect.forEach(ids, (id) => store.setProductStatus(id, status), { discard: true }).pipe(Effect.match({
-			onSuccess: () => ProductsPageMessage.SucceededSetStatus({ request }),
-			onFailure: () => ProductsPageMessage.FailedSetStatus({ request, reason: "That product no longer exists." }),
-		}))))
-}
-
-const kinds: Record<Product["kind"], string> = { tee: "Tee", sweater: "Sweater", beanie: "Beanie", cap: "Cap", tote: "Tote", backpack: "Backpack", mug: "Mug", bottle: "Bottle", candle: "Candle", vase: "Vase" }
 
 const fields: ReadonlyArray<Property> = [
 	{ key: "status", label: "Status", kind: "select", options: [{ value: "active", label: "Active", tone: "green" }, { value: "draft", label: "Draft", tone: "yellow" }, { value: "archived", label: "Archived", tone: "gray" }] },
 	{ key: "inventory", label: "Inventory", kind: "number", format: { style: "integer" }, readOnly: "The sum of the variants’ stock; change it in the editor" },
 	{ key: "variants", label: "Variants", kind: "number", format: { style: "integer" }, readOnly: "Change sizes and colors in the editor" },
 	{ key: "price", label: "Price", kind: "number", format: { style: "currency", currency: "USD", decimals: 2 }, readOnly: "The lowest variant price; set prices in the editor" },
-	{ key: "kind", label: "Type", kind: "select", options: Object.entries(kinds).map(([value, label]) => ({ value, label, tone: "gray" as const })), readOnly: "Set in the editor" },
+	{ key: "kind", label: "Type", kind: "select", options: Object.entries(kindLabels).map(([value, label]) => ({ value, label, tone: "gray" as const })), readOnly: "Set in the editor" },
 	{ key: "rating", label: "Rating", kind: "number", format: { style: "number", decimals: 1 }, readOnly: "From reviews", emptyAs: "dash" },
 ]
 
@@ -75,6 +63,12 @@ const styles = stylex.create({
 	tools: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center", justifyContent: "space-between" },
 	grid: { blockSize: "min(70dvh, 720px)", minBlockSize: 320, display: "flex", flexDirection: "column" },
 })
+
+/** Sets the status, and says how it went under the request's id. */
+const setStatus = (request: string, ids: ReadonlyArray<string>, status: ProductStatus) => SetStatus.make({ ids, status }).pipe(Command.match({
+	onSuccess: () => ProductsPageMessage.SucceededSetStatus({ request }),
+	onFailure: () => ProductsPageMessage.FailedSetStatus({ request, reason: "That product no longer exists." }),
+}), Command.afterRefetch("3 seconds"))
 
 const ProductsModel = Schema.Struct({ status: Schema.String, q: Schema.String, view: Schema.NullOr(View), outcomes: Schema.Array(Outcome), edits: Schema.Number })
 
@@ -93,11 +87,11 @@ export const ProductsPageNoDeps = Html.component({
 		UpdatedSearch: ($, { q }) => $.evolve({ q }),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			key !== "status" || !Schema.is(ProductStatus)(value) ? $.model
-				: $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(SetStatus.make({ request, ids: [item], status: value }).pipe(Command.afterRefetch("3 seconds"))),
+				: $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(setStatus(request, [item], value)),
 		RequestedAction: ($, { action, items }) => {
 			if (!Schema.is(ProductStatus)(action) || items.length === 0) return $.model
 			const request = `bulk:${$.model.edits}`
-			return $.evolve({ edits: (n) => n + 1, outcomes: (o) => [...o.slice(-40), pending(request)] }).run(SetStatus.make({ request, ids: items, status: action }).pipe(Command.afterRefetch("3 seconds")))
+			return $.evolve({ edits: (n) => n + 1, outcomes: (o) => [...o.slice(-40), pending(request)] }).run(setStatus(request, items, action))
 		},
 		RequestedView: ($, { view }) => $.evolve({ view }),
 		RequestedOpen: ($, { item }) => $.run(Router.push(StoreRoute, StoreRoute.ProductEditor({ params: { id: item } })).pipe(Command.asNoop)),
@@ -108,9 +102,8 @@ export const ProductsPageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const all = AsyncResult.getOrElse(h.queries.products, () => [] as ReadonlyArray<Product>)
-		const words = model.q.toLowerCase().split(/\s+/u).filter(Boolean)
-		const shown = all.filter((p) => (model.status === "all" || p.status === model.status) && words.every((w) => `${p.title} ${p.kind} ${p.tags.join(" ")} ${p.variants.map((v) => v.sku).join(" ")}`.toLowerCase().includes(w)))
-		const n = (status: string) => all.filter((p) => status === "all" || p.status === status).length
+		const shown = all.filter((p) => inStatus(p, model.status) && matchesProduct(p, model.q))
+		const n = (status: string) => all.filter((p) => inStatus(p, status)).length
 		const table = () => h.div.attrs(sx(styles.grid)).children(DataGrid(h, {
 			key: "products",
 			props: {
