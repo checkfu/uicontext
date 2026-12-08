@@ -235,7 +235,9 @@ try {
 				await settle(page)
 				assert(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), "the page doesn't see a coarse pointer")
 				const roots = path.startsWith("/docs/") ? ["#preview [data-example-panel]:not([hidden])", "[data-doc-example] [data-example-panel]:not([hidden])"] : ["[data-standalone]"]
-				const small = [...await page.evaluate(measure, { roots, minimum }), ...await page.evaluate(spills, roots)]
+				// what runs over first: checking a tap's neighbours scrolls them into view, which moves the page
+				const spilled = await page.evaluate(spills, roots)
+				const small = [...await page.evaluate(measure, { roots, minimum }), ...spilled]
 				if (small.length > 0) found.set(path, small)
 			} catch (error) {
 				failures.push(`${path}: ${String(error).split("\n")[0]}`)

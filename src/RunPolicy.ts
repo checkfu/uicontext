@@ -26,7 +26,7 @@ const styles = stylex.create({
 	root: { display: "grid", gap: space.md, minWidth: 0, margin: 0, padding: 0, borderWidth: 0 },
 	row: { display: "grid", gap: space.xs, fontSize: font.sm, color: color.fg },
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
-	check: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.fg },
+	check: { display: "flex", alignItems: "center", gap: space.sm, minHeight: { default: null, "@media (pointer: coarse)": 44 }, fontSize: font.sm, color: color.fg },
 	budget: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
 	amount: { inlineSize: "8rem" },
 	paused: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
