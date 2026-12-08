@@ -774,7 +774,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 			.attrs(sx(styles.root))
 			.on("keydown", ({ key, editable, ctrl, meta, alt, shift }) =>
 				// Mod+Z takes back the last edit made here, Mod+Shift+Z puts it back; a text field keeps its own
-				!editable && (ctrl || meta) && !alt && key.toLowerCase() === "z"
+				props.undoKeys !== false && !editable && (ctrl || meta) && !alt && key.toLowerCase() === "z"
 					? DetailMessage.PressedUndo({ redo: shift })
 					: position !== undefined && !editable && !ctrl && !meta && !alt && !shift && (key === "j" || key === "k")
 						? DetailMessage.PressedKey({ key })

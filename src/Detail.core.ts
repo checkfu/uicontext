@@ -37,6 +37,8 @@ export const DetailProps = /* @__PURE__ */ Schema.Struct({
 	 * the Toaster's `action` and put back the value the app had. Mod+Z here undoes too, toast or not.
 	 */
 	undoToast: Schema.optional(Schema.Boolean),
+	/** false where the app keeps one undo history for every view, and Mod+Z is its key */
+	undoKeys: Schema.optional(Schema.Boolean),
 	/** what the trail above the title says: ["Engineering", "ENG-12"] */
 	trail: Schema.optional(Schema.Array(Schema.String)),
 	/** a line above the body, such as a duplicate notice, with an optional button */
