@@ -86,12 +86,13 @@ export const NotificationMatrix = Native.component(NotificationMatrixLogic).make
 								),
 								props.channels.map((ch) => {
 									const lock = e.locked?.[ch.id]
+									const why = lock ?? ch.unavailable
 									return h.view.key(ch.id).style(s.column).children(Checkbox(h, {
 										checked: cellOn(model.value, e, ch),
 										disabled: ch.unavailable !== undefined,
 										readOnly: lock !== undefined,
 										ariaLabel: t(h, "notificationMatrix.labelByName", { label: e.label, name: ch.name }),
-										...(lock ?? ch.unavailable) === undefined ? {} : { description: lock ?? ch.unavailable },
+										...(why === undefined ? {} : { description: why }),
 										onToggle: () => NotificationMatrixMessage.ToggledCell({ event: e.id, channel: ch.id }),
 										testID: `${base}-${e.id}-${ch.id}`,
 									}))
