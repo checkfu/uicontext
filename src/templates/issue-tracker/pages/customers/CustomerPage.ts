@@ -59,7 +59,7 @@ export const CustomerPageNoDeps = Html.component({
 		const customer = data.customers.find((c) => c.id === h.props.id)
 		const customersHref = IssueTrackerRoute.print(IssueTrackerRoute.Customers())
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers", href: customersHref }, { label: customer?.name ?? "Customer" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, heading: false, trail: [{ label: "Customers", href: customersHref }, { label: customer?.name ?? "Customer" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				QueryView(h, AsyncResult.all({ customers: h.queries.customers, issues: h.queries.issues }), {
 					label: "Loading the customer",
