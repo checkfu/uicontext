@@ -48,12 +48,27 @@ export const stepZoom = (zoom: number, direction: 1 | -1) => {
 	return [...ZOOM_STEPS].reverse().find((step) => step < zoom / 1.001) ?? MIN_ZOOM
 }
 
-/** The camera that shows `bounds` centred in a viewport, with `padding` screen pixels around it. */
-export const fitBounds = (bounds: Box, viewport: { readonly w: number; readonly h: number }, options: { readonly padding?: number; readonly maxZoom?: number } = {}): Camera => {
+/** Screen pixels along each side that something floats over: a toolbar, a prompt, rulers. */
+export interface Insets {
+	readonly top?: number | undefined
+	readonly right?: number | undefined
+	readonly bottom?: number | undefined
+	readonly left?: number | undefined
+}
+
+/**
+ * The camera that shows `bounds` centred in a viewport, with `padding` screen pixels around it, in
+ * the part of the viewport `insets` leave clear.
+ */
+export const fitBounds = (bounds: Box, viewport: { readonly w: number; readonly h: number }, options: { readonly padding?: number; readonly maxZoom?: number; readonly insets?: Insets | undefined } = {}): Camera => {
 	const padding = options.padding ?? 64
-	const w = Math.max(1, viewport.w - padding * 2), h = Math.max(1, viewport.h - padding * 2)
+	const { top = 0, right = 0, bottom = 0, left = 0 } = options.insets ?? {}
+	// insets that leave too little room are ignored: a short viewport fits as before
+	const clear = viewport.w - left - right > 2 * padding && viewport.h - top - bottom > 2 * padding
+	const area = clear ? { x: left, y: top, w: viewport.w - left - right, h: viewport.h - top - bottom } : { x: 0, y: 0, ...viewport }
+	const w = Math.max(1, area.w - padding * 2), h = Math.max(1, area.h - padding * 2)
 	const zoom = clampZoom(Math.min(options.maxZoom ?? 1, w / Math.max(1, bounds.w), h / Math.max(1, bounds.h)))
-	return { zoom, x: bounds.x + bounds.w / 2 - viewport.w / 2 / zoom, y: bounds.y + bounds.h / 2 - viewport.h / 2 / zoom }
+	return { zoom, x: bounds.x + bounds.w / 2 - (area.x + area.w / 2) / zoom, y: bounds.y + bounds.h / 2 - (area.y + area.h / 2) / zoom }
 }
 
 /**

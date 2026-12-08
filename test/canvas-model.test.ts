@@ -29,6 +29,10 @@ describe("camera", () => {
 		expect(stepZoom(0.8, -1)).toBe(0.75)
 		const fit = fitBounds({ x: 0, y: 0, w: 1000, h: 500 }, { w: 628, h: 400 }, { padding: 64 })
 		expect(fit.zoom).toBeCloseTo(0.5)
+		// a toolbar over the top and a prompt over the bottom: the box fits and centres in what's left
+		const clear = fitBounds({ x: 0, y: 0, w: 100, h: 400 }, { w: 800, h: 600 }, { padding: 20, maxZoom: 8, insets: { top: 60, bottom: 60 } })
+		const top = toScreen(clear, { x: 0, y: 0 }).y, bottom = toScreen(clear, { x: 0, y: 400 }).y
+		expect([top, bottom].map((v) => Math.round(v))).toEqual([80, 520])
 		expect(zoomLabel(16)).toBe("1,600%")
 		expect(gridSpacing(0.1)).toBeGreaterThanOrEqual(12)
 	})

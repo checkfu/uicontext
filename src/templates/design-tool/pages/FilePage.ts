@@ -1901,6 +1901,8 @@ export const FilePageNoDeps = Html.component({
 									wires: m.wires,
 									reveal: m.reveal,
 									rulers: !phone,
+									// the toolbar floats at the top (at the bottom on a phone), the prompt at the bottom
+									insets: phone ? { bottom: 64 } : { top: 60, bottom: canEdit ? 64 : 0 },
 									guides: page?.guides ?? [],
 									idPrefix: `${file.id}-${m.nonce.slice(0, 4)}`,
 									agentId: "design-canvas",
