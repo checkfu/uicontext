@@ -1,16 +1,15 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Menu, type MenuItem } from "effect/ui/kit"
+import { Menu } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Actor } from "./domain/Actor.ts"
-import { Avatar, Glyph, GlyphView } from "./Glyph.ts"
+import { Avatar, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { labels } from "./Locale.ts"
+import { AccountMenuLogic, AccountMenuMessage, type AccountMenuModel, type AccountMenuProps, entriesOf, markOf, SIGN_OUT, WORKSPACE, workspacesOf } from "./AccountMenu.core.ts"
 import { accountMenuLabels } from "./locale/en/accountMenu.ts"
 
 const { t } = labels(accountMenuLabels)
@@ -21,86 +20,7 @@ const { t } = labels(accountMenuLabels)
 // Sign out last. Items with an `href` are real links. The app owns every change: the menu asks
 // (`RequestedItem`, `RequestedWorkspace`, `RequestedSignOut`).
 
-export const AccountMenuItem = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	/** a real link; without one, choosing it reports RequestedItem */
-	href: Schema.optional(Schema.String),
-	glyph: Schema.optional(Glyph),
-	/** its shortcut, shown on the right: "G S" */
-	shortcut: Schema.optional(Schema.String),
-})
-export type AccountMenuItem = typeof AccountMenuItem.Type
-
-export const AccountWorkspace = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
-	href: Schema.optional(Schema.String),
-	/** a letter or emoji for its mark; the name's first letter when absent */
-	mark: Schema.optional(Schema.String),
-	/** a quiet line under the name, to tell similar workspaces apart: "Team plan · 14 members" */
-	detail: Schema.optional(Schema.String),
-})
-export type AccountWorkspace = typeof AccountWorkspace.Type
-
-export const AccountMenuProps = /* @__PURE__ */ Schema.Struct({
-	/** who is signed in: an Actor, with the email shown under their name */
-	person: Schema.Struct({ ...Actor.fields, email: Schema.optional(Schema.String) }),
-	/** the workspace shown on the button; without one, the button shows the person */
-	workspace: Schema.optional(AccountWorkspace),
-	/** others to switch to; listed with the current one when there are any */
-	workspaces: Schema.optional(Schema.Array(AccountWorkspace)),
-	/** more entries between the workspaces and Sign out, such as Settings or Help */
-	items: Schema.optional(Schema.Array(AccountMenuItem)),
-	/** false hides Sign out (a demo, a kiosk) */
-	signOut: Schema.optional(Schema.Boolean),
-	/** this menu's id for agents, unique on the page */
-	agentId: Schema.optional(Schema.String),
-})
-export type AccountMenuProps = typeof AccountMenuProps.Type
-
-const AccountMenuModel = /* @__PURE__ */ Schema.Struct({ open: Schema.Boolean })
-type AccountMenuModel = typeof AccountMenuModel.Type
-
-export const AccountMenuMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	RequestedOpenMenu: {},
-	RequestedCloseMenu: {},
-	PickedMenuEntry: { value: Schema.String },
-	ClickedItem: { id: Schema.String },
-	ClickedWorkspace: { id: Schema.String },
-	ClickedSignOut: {},
-})
-
-export const AccountMenuEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/** one of `items` was chosen: the app goes there */
-	RequestedItem: { id: Schema.String },
-	/** another workspace was chosen: the app switches to it */
-	RequestedWorkspace: { id: Schema.String },
-	/** Sign out was chosen: the app signs the person out */
-	RequestedSignOut: {},
-})
-
-const SIGN_OUT = ":sign-out"
-const WORKSPACE = "ws:"
-
-/** The current workspace first, then the others. */
-const workspacesOf = (props: AccountMenuProps) => {
-	const others = (props.workspaces ?? []).filter((w) => w.id !== props.workspace?.id)
-	return props.workspace === undefined ? others : [props.workspace, ...others]
-}
-
-/** The menu's entries in drawing order, for the arrow keys and typeahead: workspaces, items, then sign out. */
-const entriesOf = (from: object, props: AccountMenuProps): ReadonlyArray<MenuItem> => [
-	...((props.workspaces ?? []).length > 0
-		? workspacesOf(props).map((w) => ({
-				value: WORKSPACE + w.id,
-				label: w.name,
-				checked: w.id === props.workspace?.id,
-			}))
-		: []),
-	...(props.items ?? []).map((i) => ({ value: i.id, label: i.label })),
-	...(props.signOut === false ? [] : [{ value: SIGN_OUT, label: t(from, "accountMenu.signOut") }]),
-]
+export { AccountMenuEvents, AccountMenuItem, AccountMenuProps, AccountWorkspace } from "./AccountMenu.core.ts"
 
 const AccountMenuAgent = Agent.contract({
 	component: "AccountMenu",
@@ -169,6 +89,11 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	triggerOpen: { backgroundColor: color.hover },
+	// the person and a line about them, filling the sidebar's foot
+	footTrigger: { width: "100%", height: "auto", minHeight: `calc(${density.control} + 12px)`, paddingBlock: space.xs, fontSize: font.sm, fontWeight: weight.medium, letterSpacing: "normal" },
+	footText: { display: "grid", flexGrow: 1, minWidth: 0, lineHeight: 1.3 },
+	footName: { color: color.fg },
+	footMeta: { color: color.faint, fontSize: font.xs, fontWeight: weight.regular, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	name: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chevron: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontWeight: weight.regular, lineHeight: 1 },
 	mark: {
@@ -250,47 +175,13 @@ const styles = stylex.create({
 	shortcut: { color: color.faint, fontSize: font.xs, letterSpacing: "0.02em" },
 })
 
-export const AccountMenu = /* @__PURE__ */ Html.component({
-	name: "AccountMenu",
-	props: AccountMenuProps,
-	model: AccountMenuModel,
-	message: AccountMenuMessage,
-	events: AccountMenuEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ open: false }),
+export const AccountMenu = /* @__PURE__ */ Html.component(AccountMenuLogic).make({
 	subscriptions: ($) => [AccountMenuAgent($)],
-	update: {
-		RequestedOpenMenu: ($) => ($.model.open ? $.model : $.evolve({ open: true })),
-		RequestedCloseMenu: ($) => ($.model.open ? $.evolve({ open: false }) : $.model),
-		PickedMenuEntry: ($, { value }) => {
-			if (value === SIGN_OUT) return $.props.signOut === false ? $.model : $.evolve({ open: false }).emit(AccountMenuEvents.RequestedSignOut())
-			if (value.startsWith(WORKSPACE)) {
-				const id = value.slice(WORKSPACE.length)
-				return ($.props.workspaces ?? []).some((w) => w.id === id)
-					? $.evolve({ open: false }).emit(AccountMenuEvents.RequestedWorkspace({ id }))
-					: $.model
-			}
-			// a link navigates on its own; the app still hears which item it was
-			return ($.props.items ?? []).some((i) => i.id === value)
-				? $.evolve({ open: false }).emit(AccountMenuEvents.RequestedItem({ id: value }))
-				: $.model
-		},
-		ClickedItem: ($, { id }) =>
-			($.props.items ?? []).some((i) => i.id === id)
-				? $.evolve({ open: false }).emit(AccountMenuEvents.RequestedItem({ id }))
-				: $.model,
-		ClickedWorkspace: ($, { id }) =>
-			($.props.workspaces ?? []).some((w) => w.id === id)
-				? $.evolve({ open: false }).emit(AccountMenuEvents.RequestedWorkspace({ id }))
-				: $.model,
-		ClickedSignOut: ($) =>
-			$.props.signOut === false ? $.model : $.evolve({ open: false }).emit(AccountMenuEvents.RequestedSignOut()),
-	},
 	view: (h, model) => {
 		const props = h.props
-		const markOf = (w: AccountWorkspace) => w.mark ?? w.name.slice(0, 1).toUpperCase()
-		const workspaces = (props.workspaces ?? []).length > 0 ? workspacesOf(props) : []
+		const workspaces = workspacesOf(props)
+		// a person with a line under their name: the two-line row at the foot of a sidebar
+		const footRow = props.workspace === undefined && props.meta !== undefined
 		const items = props.items ?? []
 		return Menu(h, {
 			props: {
@@ -298,7 +189,7 @@ export const AccountMenu = /* @__PURE__ */ Html.component({
 				items: entriesOf(h, props),
 				// not modal: the rest of the page stays usable, and a press outside closes it
 				modal: false,
-				side: "bottom",
+				side: props.side ?? "bottom",
 				align: "start",
 				sideOffset: 4,
 			},
@@ -313,14 +204,20 @@ export const AccountMenu = /* @__PURE__ */ Html.component({
 						.trigger({ element: h.button })
 						.attrs({
 							"aria-label": t(h, "accountMenu.valueAccountMenu", { value: (props.workspace?.name ?? props.person.name) }),
-							...sx(styles.trigger, model.open && styles.triggerOpen),
+							...sx(styles.trigger, footRow && styles.footTrigger, model.open && styles.triggerOpen),
 						})
 						.children(
 							props.workspace === undefined
-								? Avatar(h, { id: props.person.id, name: props.person.name }, 20)
+								? Avatar(h, { id: props.person.id, name: props.person.name }, footRow ? 24 : 20)
 								: h.span.attrs({ "aria-hidden": "true", "data-mark": markOf(props.workspace), ...sx(styles.mark, styles.markGlyph) }),
-							h.span.attrs(sx(styles.name)).children(props.workspace?.name ?? props.person.name),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }).children("⌄"),
+							footRow
+								? h.span.attrs(sx(styles.footText)).children(
+									h.span.attrs(sx(styles.name, styles.footName)).children(props.person.name),
+									h.span.attrs(sx(styles.footMeta)).children(props.meta),
+								)
+								: h.span.attrs(sx(styles.name)).children(props.workspace?.name ?? props.person.name),
+							// a menu over the row points up, one under it points down
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }).children(footRow ? "⌃" : "⌄"),
 						),
 					menu
 						.positioner(h.div)

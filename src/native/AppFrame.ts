@@ -2,7 +2,7 @@ import { Link } from "@effect/ui-native/kit/Link"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { formatNumber } from "../domain/Format.ts"
-import type { FrameLink, FrameSection } from "../frame.ts"
+import type { FrameAccount, FrameLink, FrameSection } from "../frame.ts"
 import { labels } from "../locale/labels.ts"
 import { appFrameLabels } from "../locale/en/appFrame.ts"
 import { pageHeaderLabels } from "../locale/en/pageHeader.ts"
@@ -12,6 +12,7 @@ import { type LayoutValue, navigationBeside, WithLayout } from "./Layout.ts"
 import { TabBar } from "./TabBar.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
+import { AccountMenu } from "./AccountMenu.ts"
 
 const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 
@@ -69,8 +70,8 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly sections: ReadonlyArray<FrameSection>
 	/** the id of the link for the current route, in the drawer and the tab bar */
 	readonly current: string | undefined
-	/** who's signed in, at the foot of the drawer */
-	readonly account?: { readonly name: string; readonly meta: string } | undefined
+	/** who's signed in, at the foot of the drawer; with `items` or `signOut` the row opens the account menu */
+	readonly account?: FrameAccount<M> | undefined
 	/** a control above the drawer's links: a "New issue" button, a search */
 	readonly sidebarTop?: Native.NoTextInput<M, Top>
 	/** in place of the drawer's links: a list of records. false: no drawer and no button for it */
@@ -279,6 +280,18 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 	const footer =
 		account === undefined
 			? undefined
+			: account.items !== undefined || account.signOut !== undefined
+			? h.view.style(s.account).children(AccountMenu(h, {
+				key: "account",
+				props: {
+					person: { id: account.id ?? account.name, name: account.name, kind: "person", ...(account.email === undefined ? {} : { email: account.email }) },
+					meta: account.meta,
+					side: "top",
+					signOut: account.signOut !== undefined,
+					...(account.items === undefined ? {} : { items: account.items }),
+				},
+				onEmit: (event) => event._tag === "RequestedSignOut" ? account.signOut : event._tag === "RequestedItem" ? account.picked?.(event.id) : undefined,
+			}))
 			: h.view.style(s.account).children(
 					h.view.style(s.avatar).prop("importantForAccessibility", "no-hide-descendants").children(h.text.style(s.initials).children(initials(account.name))),
 					h.view.style(s.who).children(

@@ -8,9 +8,10 @@ import { formatNumber } from "./domain/Format.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { appFrameLabels } from "./locale/en/appFrame.ts"
 import { iconPaths, type IconName } from "./icons/paths.ts"
-import type { FrameLink, FrameSection } from "./frame.ts"
+import type { FrameAccount, FrameLink, FrameSection } from "./frame.ts"
 import { ColorDot } from "./ColorDot.ts"
 import { NavigationLinks } from "effect/ui/kit"
+import { AccountMenu } from "./AccountMenu.ts"
 
 const { t } = labels(appFrameLabels)
 
@@ -122,6 +123,8 @@ const side = stylex.create({
 	count: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.faint },
 	footer: { display: "flex", alignItems: "center", gap: space.md, marginTop: "auto", paddingInline: space.md, paddingBlock: space.sm,
 		color: color.muted, fontSize: font.sm },
+	// the account menu's row, as wide as the links above it
+	menuFooter: { marginTop: "auto" },
 	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.pill,
 		backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: weight.semibold },
 	who: { display: "grid", minWidth: 0, lineHeight: 1.3 },
@@ -137,7 +140,7 @@ export const FrameIcon = <M>(h: Html.H<M>, name: FrameIconName, size = 15) => h.
 	"stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
 }).children(h.path.attr("d", iconPaths[name]))
 
-export type { FrameLink, FrameSection }
+export type { FrameAccount, FrameLink, FrameSection }
 
 export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never> {
 	/** the brand at the top of the sidebar: its name, its mark and the link home */
@@ -149,7 +152,7 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	/** the id of the link for the current route */
 	readonly current: string | undefined
 	/** who's signed in, at the foot of the sidebar; leave it out when the rail shows them */
-	readonly account?: { readonly name: string; readonly meta: string } | undefined
+	readonly account?: FrameAccount<M> | undefined
 	/** a control above the links: a "New issue" button, a search */
 	readonly sidebarTop?: Top
 	/** in place of the brand at the top of the sidebar: a workspace switcher */
@@ -246,7 +249,19 @@ export const AppFrame = <
 							)
 						}),
 					),
-				account !== undefined && h.div.attrs(sx(side.footer)).children(
+				account !== undefined && (account.items !== undefined || account.signOut !== undefined) && h.div.attrs(sx(side.menuFooter)).children(AccountMenu(h, {
+					key: "account",
+					props: {
+						person: { id: account.id ?? account.name, name: account.name, kind: "person", ...(account.email === undefined ? {} : { email: account.email }) },
+						meta: account.meta,
+						side: "top",
+						signOut: account.signOut !== undefined,
+						...(account.items === undefined ? {} : { items: account.items }),
+						agentId: `${options.agentId}-account`,
+					},
+					onEmit: (event) => event._tag === "RequestedSignOut" ? account.signOut : event._tag === "RequestedItem" ? account.picked?.(event.id) : undefined,
+				})),
+				account !== undefined && account.items === undefined && account.signOut === undefined && h.div.attrs(sx(side.footer)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(side.avatar) }).children(initials(account.name)),
 					h.span.attrs(sx(side.who)).children(
 						h.span.attrs(sx(side.whoName)).children(account.name),

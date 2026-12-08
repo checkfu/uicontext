@@ -1,3 +1,4 @@
+import type { AccountMenuItem } from "./AccountMenu.core.ts"
 import type { IconName } from "./icons/paths.ts"
 
 // An app's places, as its frame lists them: the browser's sidebar and the phone's drawer and tab bar
@@ -20,4 +21,22 @@ export interface FrameSection {
 	readonly items: ReadonlyArray<FrameLink>
 	/** true: the group sits at the foot of the sidebar, above the account */
 	readonly end?: boolean | undefined
+}
+
+/**
+ * Who's signed in. With `items` or `signOut` the row opens the account menu: the items (Settings,
+ * Help), then Sign out.
+ */
+export interface FrameAccount<M> {
+	readonly name: string
+	readonly meta: string
+	/** a stable id, for the avatar's color; the name by default */
+	readonly id?: string | undefined
+	readonly email?: string | undefined
+	/** the menu's entries above Sign out; one with an `href` is a link */
+	readonly items?: ReadonlyArray<AccountMenuItem> | undefined
+	/** what Sign out sends; without it the menu has no Sign out */
+	readonly signOut?: M | undefined
+	/** what choosing an item sends, links included */
+	readonly picked?: ((id: string) => M | undefined) | undefined
 }

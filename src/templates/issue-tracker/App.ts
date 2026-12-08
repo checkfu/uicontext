@@ -424,7 +424,6 @@ export const IssueTrackerNoDeps = Html.component({
 		const look = AsyncResult.getOrElse(h.queries.settings, () => ({ appearance: defaultAppearance, personal: defaultPersonal, teams: teams.map((t) => ({ id: t.id, name: t.name, archived: false })) }))
 		// the settings name the teams and archive them; an archived team leaves the sidebar
 		const teamLinks: FrameSection = { label: "Teams", items: look.teams.filter((t) => t.archived !== true).map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: teamOf(t.id)?.color ?? "#94a3b8" })) }
-		const signOut: FrameSection = { end: true, items: [{ id: "sign-out", label: "Sign out", href: IssueTrackerRoute.print(IssueTrackerRoute.SignIn({ search: { out: "1" } })), icon: "forward" }] }
 		// toasts the root posts about the whole app, such as a new issue with a way to open it
 		// signing in stands alone, outside the workspace
 		if (route._tag === "SignIn" || route._tag === "Join") {
@@ -460,13 +459,18 @@ export const IssueTrackerNoDeps = Html.component({
 						app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
 						agentId: "issue-tracker-shell",
 						sidebarId: SIDEBAR,
-						account: h.props.account ?? { name: me.name, meta: me.meta },
+						// the account row opens a menu: your settings, then Sign out
+						account: {
+							...(h.props.account ?? { id: me.id, name: me.name, meta: me.meta }),
+							items: [{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()) }, { id: "appearance", label: "Appearance", href: IssueTrackerRoute.print(IssueTrackerRoute.SettingsTab({ params: { tab: "appearance" } })) }],
+							signOut: IssueTrackerMessage.FollowedLink({ href: IssueTrackerRoute.print(IssueTrackerRoute.SignIn({ search: { out: "1" } })) }),
+						},
 						current,
 						sidebarTop: Button(h, { emphasis: "outline", size: "sm", style: styles.compose })
 							.attrs({ "aria-keyshortcuts": "C" })
 							.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
 							.children(FrameIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
-						sections: [top, screens, viewLinks, ownLinks, teamLinks, signOut].filter((section) => section.items.length > 0),
+						sections: [top, screens, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
 						main: page,
 					}),
 				menuless.has(route._tag) && TrackerCommands(h, {

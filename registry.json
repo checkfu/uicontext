@@ -15668,6 +15668,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/account-menu",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/color-dot"
       ],
@@ -15676,6 +15677,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
         },
         {
           "path": "src/AppFrame.ts",
@@ -15708,9 +15714,19 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/frame.ts",
@@ -15721,6 +15737,11 @@
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -15746,6 +15767,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -16414,6 +16440,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/AccountMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AccountMenu.ts"
@@ -16469,6 +16500,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/locale/en/accountMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
@@ -16492,6 +16528,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tints.stylex.ts",
@@ -40159,6 +40200,11 @@
           "target": "~/src/ui/uicontext/components/Accordion.ts"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/AccountMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AccountMenu.ts"
@@ -45315,6 +45361,214 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "account-menu-core",
+      "type": "registry:item",
+      "title": "Account Menu core",
+      "description": "The account menu's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "account-menu-native",
+      "type": "registry:item",
+      "title": "Account Menu for Effect UI Native",
+      "description": "The account menu for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -58259,14 +58513,34 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/frame.ts",
@@ -58282,6 +58556,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -58319,6 +58598,11 @@
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
           "path": "src/native/AppFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
@@ -58327,6 +58611,16 @@
           "path": "src/native/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
           "path": "src/native/CountBadge.ts",
@@ -58347,6 +58641,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -58372,6 +58671,11 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -75398,6 +75702,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/DateRangePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
@@ -75411,6 +75720,11 @@
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/Picker.core.ts",
@@ -75523,6 +75837,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -75633,6 +75952,11 @@
           "target": "~/src/ui/uicontext/components/native/Accordion.ts"
         },
         {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
           "path": "src/native/AppFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
@@ -75721,6 +76045,11 @@
           "path": "src/native/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/Meter.ts",
@@ -75981,6 +76310,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -76056,6 +76390,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -76104,6 +76443,11 @@
           "path": "src/layout/stack.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -76189,6 +76533,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -76447,6 +76796,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
         },
         {
           "path": "src/Appearance.core.ts",
@@ -76784,6 +77138,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/agentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
@@ -76977,6 +77336,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -77602,6 +77966,11 @@
           "target": "~/src/ui/uicontext/components/AccessRequest.core.ts"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -77680,6 +78049,11 @@
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/NotificationMatrix.core.ts",
@@ -77912,6 +78286,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/accessRequest.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -78112,6 +78491,11 @@
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
           "path": "src/native/AppFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
@@ -78240,6 +78624,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/NotificationMatrix.ts",
@@ -78615,6 +79004,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Approval.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
@@ -78850,6 +79244,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -78978,6 +79377,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -79423,6 +79827,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -79643,6 +80052,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/agentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
@@ -79796,6 +80210,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -80131,6 +80550,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Board.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Board.core.ts"
@@ -80221,6 +80645,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -80299,6 +80728,11 @@
           "path": "src/layout/stack.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
           "path": "src/locale/en/agentPlan.ts",
@@ -80434,6 +80868,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -80819,6 +81258,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/DateRangePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
@@ -80832,6 +81276,11 @@
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/Toast.core.ts",
@@ -80889,6 +81338,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -80927,6 +81381,11 @@
           "path": "src/layout/stack.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -81039,6 +81498,11 @@
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
           "path": "src/native/AppFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
@@ -81132,6 +81596,11 @@
           "path": "src/native/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/Meter.ts",
@@ -81382,6 +81851,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -81417,9 +81891,19 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/OptionTone.ts",
@@ -81460,6 +81944,11 @@
           "path": "src/layout/stack.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -81522,6 +82011,11 @@
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
           "path": "src/native/AppFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
@@ -81530,6 +82024,11 @@
           "path": "src/native/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
           "path": "src/native/Button.ts",
@@ -81815,6 +82314,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Calendar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Calendar.core.ts"
@@ -81858,6 +82362,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -81923,6 +82432,11 @@
           "path": "src/layout/stack.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -82015,6 +82529,11 @@
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
           "path": "src/native/AppFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
@@ -82023,6 +82542,11 @@
           "path": "src/native/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
           "path": "src/native/Badge.ts",
@@ -82348,6 +82872,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/DatePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
@@ -82423,6 +82952,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -82476,6 +83010,11 @@
           "path": "src/layout/stack.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -82598,6 +83137,11 @@
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
           "path": "src/native/AppFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
@@ -82606,6 +83150,11 @@
           "path": "src/native/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
           "path": "src/native/Badge.ts",
@@ -83066,6 +83615,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
@@ -83276,6 +83830,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/agentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
@@ -83409,6 +83968,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -83799,6 +84363,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Approval.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
@@ -84034,6 +84603,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -84177,6 +84751,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -84582,6 +85161,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Approval.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
@@ -84737,6 +85321,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -84865,6 +85454,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -85155,6 +85749,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Approval.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
@@ -85250,6 +85849,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -85308,6 +85912,11 @@
           "path": "src/layout/stack.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -85378,6 +85987,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -85628,6 +86242,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/ActivityInbox.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ActivityInbox.core.ts"
@@ -85853,6 +86472,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/activityInbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/activityInbox.ts"
@@ -85996,6 +86620,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/ActivityInbox.ts",
@@ -86476,6 +87105,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Approval.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
@@ -86731,6 +87365,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -86854,6 +87493,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -87339,6 +87983,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -87584,6 +88233,11 @@
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -87687,6 +88341,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -87982,6 +88641,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -88127,6 +88791,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -88175,6 +88844,11 @@
           "path": "src/layout/stack.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -88245,6 +88919,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AccountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
