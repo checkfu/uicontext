@@ -7,6 +7,8 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import type { Item, Property } from "../../../../domain/Record.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Calendar } from "../../../../native/Calendar.ts"
+import { Menu } from "../../../../native/Menu.ts"
+import { TimeGrid } from "../../../../native/TimeGrid.ts"
 import { Dialog } from "../../../../native/Dialog.ts"
 import { DatePicker } from "../../../../native/DatePicker.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -28,20 +30,24 @@ import { dateOf, dayOf, spanOf } from "../time.ts"
 import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { MoveEvent, RemoveOccurrence, SaveOccurrence, ScheduleMeeting } from "../../writes.ts"
 
-// Your calendar on a phone: the month with a dot for each event, and the picked day's events under
-// it. Tap an event for its details, where you can edit or delete it; hold it, then tap a day to
-// move it there at the same time. New event, or a tap on an empty day's add, opens the editor. A
-// change to a repeating event asks which days it's for, and Undo puts any change back.
+// Your calendar on a phone: the month with a dot for each event and the picked day's events under
+// it, or a day or a week of hours, with a second time zone beside them if you pick one. Tap an
+// event for its details, where you can edit or delete it; in the month, hold it, then tap a day to
+// move it there at the same time. New event, a tap on an empty day's add or on an empty hour opens
+// the editor. A change to a repeating event asks which days it's for, and Undo puts any change back.
 
 const AgendaMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedMonth: { month: Schema.String },
+	PickedView: { view: Schema.String },
+	PickedDate: { date: IsoDate },
+	PickedSecondZone: { zone: Schema.String },
 	ToggledPerson: { person: Schema.String },
 	OpenedEvent: { item: Schema.NullOr(Schema.String) },
 	RequestedMove: { request: Schema.String, item: Schema.String, value: Schema.String },
 	SucceededMove: { request: Schema.String, key: Schema.String, title: Schema.String },
 	FailedMove: { request: Schema.String, reason: Schema.String },
-	/** a new event on this day, or the next free half hour today */
+	/** a new event on this day ("2026-12-09") or at this time ("2026-12-09T14:00"), or the next free half hour today */
 	RequestedNew: { day: Schema.NullOr(Schema.String) },
 	PressedEdit: {},
 	PressedDelete: {},
@@ -85,6 +91,8 @@ const styles = themed((t) => ({
 	bar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingStart: t.space.lg, paddingEnd: t.space.lg, paddingTop: t.space.sm },
 	people: { flex: 1, minWidth: 0 },
 	peopleRow: { flexDirection: "row", gap: t.space.xs },
+	views: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingStart: t.space.lg, paddingEnd: t.space.sm, paddingTop: t.space.sm },
+	viewSwitch: { flex: 1, minWidth: 0 },
 } as const))
 
 /** The next half hour from now, in the team's zone: "2026-12-03T10:30". */
@@ -128,6 +136,16 @@ const recordOf = (o: Occurrence): Item => ({
 
 const monthOf = (now: string) => wallTime(millis(now), timeZone).date.slice(0, 7)
 
+/** The day the hours show: the picked one, else today in the team's zone. */
+const dateShown = (model: { readonly date: IsoDate | null }, now: string): IsoDate => model.date ?? wallTime(millis(now), timeZone).date
+
+/** The month whose events are loaded: the month view's, or the one the hours are in. */
+const monthShown = (model: { readonly view: string; readonly month: string | null; readonly date: IsoDate | null }, now: string) =>
+	model.view === "month" ? (model.month ?? monthOf(now)) : dateShown(model, now).slice(0, 7)
+
+/** "London" for Europe/London. */
+const cityOf = (zone: string) => zone.split("/").at(-1)!.replaceAll("_", " ")
+
 /** The new times for an occurrence moved to `value` ("2026-12-09T09:30"): the same length, in the team's zone. */
 const movedTimes = (o: Occurrence, value: string) => {
 	const [date = "", time = "00:00"] = value.split("T")
@@ -139,7 +157,13 @@ export const Agenda = Native.component({
 	name: "SchedulingAgenda",
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({
+		/** the month view's month; the hours follow `date` */
 		month: Schema.NullOr(Schema.String),
+		view: Schema.Literals(["day", "week", "month"]),
+		/** a day the hours show; today until one is picked */
+		date: Schema.NullOr(IsoDate),
+		/** a second zone beside the hours */
+		secondZone: Schema.NullOr(Schema.String),
 		outcomes: Schema.Array(Outcome),
 		opened: Schema.NullOr(Schema.String),
 		editing: Schema.NullOr(Editing),
@@ -152,17 +176,23 @@ export const Agenda = Native.component({
 	reads: { theme: themeSource },
 	queries: { events: { query: ListEvents, args: () => ({}) }, people: { query: ListPeople, args: () => ({}) } },
 }).make({
-	init: () => ({ month: null, outcomes: [], opened: null, editing: null, asking: null, seq: 0, people: [me] }),
+	init: () => ({ month: null, view: "month", date: null, secondZone: null, outcomes: [], opened: null, editing: null, asking: null, seq: 0, people: [me] }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadScheduling.make()),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
+		// the hours open on the month's picked day, and the month on the hours' day
+		PickedView: ($, { view }) =>
+			view === "day" || view === "week" || view === "month"
+				? $.evolve({ view, opened: null, ...(view === "month" && $.model.date !== null ? { month: $.model.date.slice(0, 7) } : {}) })
+				: $.model,
+		PickedDate: ($, { date }) => $.evolve({ date }),
+		PickedSecondZone: ($, { zone }) => $.evolve({ secondZone: zone === "none" ? null : zone }),
 		// your own calendar always shows
 		ToggledPerson: ($, { person }) => (person === me ? $.model : $.evolve({ people: (list) => (list.includes(person) ? list.filter((p) => p !== person) : [...list, person]) })),
 		OpenedEvent: ($, { item }) => $.evolve({ opened: item }),
 		RequestedMove: ($, { request, item, value }) => {
 			const events = AsyncResult.getOrElse($.queries.events, () => [])
-			const month = $.model.month ?? monthOf($.props.now)
-			const o = occurrencesIn(events, month, $.model.people).find((x) => x.id === item)
+			const o = occurrencesIn(events, monthShown($.model, $.props.now), $.model.people).find((x) => x.id === item)
 			if (o === undefined) return $.evolve({ outcomes: (list) => [...list.slice(-40), refused(request, "This event is gone.")] })
 			const { start, end } = movedTimes(o, value)
 			return $.evolve({ outcomes: (list) => [...list.slice(-40), pending(request)] }).run(
@@ -177,14 +207,14 @@ export const Agenda = Native.component({
 				.send(ToastProvider, showToast({ id: `moved:${key}`, title: `Moved ${title}`, variant: "success" })),
 		FailedMove: ($, { request, reason }) => $.evolve({ outcomes: (list) => [...list.filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedNew: ($, { day }) => {
-			const start = day === null ? nextHalfHour($.props.now) : `${day.slice(0, 10)}T09:00`
+			const start = day === null ? nextHalfHour($.props.now) : day.length > 10 ? day.slice(0, 16) : `${day.slice(0, 10)}T09:00`
 			const base = blank(start, $.model.seq)
 			return $.evolve({ seq: (n) => n + 1, opened: null, editing: { draft: draftOf(base), base, occurrence: null, isNew: true, tried: false, error: null } })
 		},
 		// a repeat's editor shows this day's times; saving asks which days
 		PressedEdit: ($) => {
 			const events = AsyncResult.getOrElse($.queries.events, () => [])
-			const o = occurrencesIn(events, $.model.month ?? monthOf($.props.now), $.model.people).find((x) => x.id === $.model.opened)
+			const o = occurrencesIn(events, monthShown($.model, $.props.now), $.model.people).find((x) => x.id === $.model.opened)
 			const event = o === undefined ? undefined : eventOf(events, o.id)
 			if (o === undefined || event === undefined) return $.model
 			const repeats = o.repeats === true && o.date !== undefined
@@ -193,7 +223,7 @@ export const Agenda = Native.component({
 		},
 		PressedDelete: ($) => {
 			const events = AsyncResult.getOrElse($.queries.events, () => [])
-			const o = occurrencesIn(events, $.model.month ?? monthOf($.props.now), $.model.people).find((x) => x.id === $.model.opened)
+			const o = occurrencesIn(events, monthShown($.model, $.props.now), $.model.people).find((x) => x.id === $.model.opened)
 			if (o === undefined) return $.model
 			if (o.repeats === true && o.date !== undefined) return $.evolve({ opened: null, asking: { _tag: "Remove", occurrence: o.id, title: o.title, event: null } })
 			return $.evolve({ opened: null }).run(removeOf(o.id, "this", o.title))
@@ -266,7 +296,7 @@ export const Agenda = Native.component({
 		if (!AsyncResult.isSuccess(h.queries.events)) return h.view.style(s.screen).children(QueryView(h, h.queries.events, { label: "Loading your calendar", fill: true, retry: AgendaMessage.PressedRetry(), ready: () => null }))
 		const now = h.props.now
 		const month = model.month ?? monthOf(now)
-		const occurrences = occurrencesIn(AsyncResult.getOrElse(h.queries.events, () => []), month, model.people)
+		const occurrences = occurrencesIn(AsyncResult.getOrElse(h.queries.events, () => []), monthShown(model, now), model.people)
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id
 		const records = occurrences.map(recordOf)
@@ -279,6 +309,8 @@ export const Agenda = Native.component({
 		const editing = model.editing
 		const problems = editing === null || !editing.tried ? {} : draftProblems(editing.draft)
 		const today = wallTime(millis(now), timeZone).date
+		// the team's other zones, for the hours' second column
+		const zones = [...new Set(people.map((p) => p.timeZone))].filter((zone) => zone !== timeZone)
 		return h.view.style(s.screen).prop("testID", "calendar-screen").children(
 			h.view.style(s.bar).children(
 				h.scroll.horizontal(true).style(s.people).prop("showsHorizontalScrollIndicator", false).contentContainerStyle(s.peopleRow).prop("accessibilityLabel", "Calendars").children(
@@ -289,18 +321,59 @@ export const Agenda = Native.component({
 				),
 				Button(h, { label: "New event", size: "sm", icon: h.text.children("+"), onPress: AgendaMessage.RequestedNew({ day: null }), testID: "new-event" }),
 			),
-			h.scroll.style(s.screen).contentContainerStyle(s.content).children(
-			Calendar(h, {
-				key: "calendar",
-				props: { label: "Your calendar", records, fields: eventFields, chip: ["where"], month, today: wallTime(millis(now), timeZone).date, weekStart: 1, outcomes: model.outcomes },
-				onEmit: {
-					RequestedMonth: ({ month }) => AgendaMessage.PickedMonth({ month }),
-					RequestedEdit: ({ request, item, value }) => AgendaMessage.RequestedMove({ request, item, value: typeof value === "string" ? value : "" }),
-					RequestedOpen: ({ item }) => AgendaMessage.OpenedEvent({ item }),
-					RequestedCreate: ({ values }) => AgendaMessage.RequestedNew({ day: typeof values?.["start"] === "string" ? values["start"] : null }),
-				},
-			}),
+			h.view.style(s.views).children(
+				h.view.style(s.viewSwitch).children(SegmentedControl(h, {
+					key: "view",
+					label: "View",
+					value: model.view,
+					fullWidth: true,
+					options: [{ value: "day", label: "Day" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }],
+					onChange: (view) => AgendaMessage.PickedView({ view }),
+				})),
+				model.view !== "month" && Menu(h, {
+					key: "zone",
+					props: {
+						label: model.secondZone === null ? "Second time zone" : `Second time zone: ${cityOf(model.secondZone)}`,
+						title: "Second time zone",
+						iconOnly: true,
+						icon: "globe",
+						emphasis: "ghost",
+						entries: [{
+							_tag: "Radio", group: "zone", value: model.secondZone ?? "none",
+							options: [{ value: "none", label: "None" }, ...zones.map((zone) => ({ value: zone, label: cityOf(zone) }))],
+						}],
+					},
+					onEmit: { RequestedPickRadio: ({ value }) => AgendaMessage.PickedSecondZone({ zone: value }) },
+				}),
 			),
+			model.view === "month"
+				? h.scroll.key("month").style(s.screen).contentContainerStyle(s.content).children(
+					Calendar(h, {
+						key: "calendar",
+						props: { label: "Your calendar", records, fields: eventFields, chip: ["where"], month, today, weekStart: 1, outcomes: model.outcomes },
+						onEmit: {
+							RequestedMonth: ({ month }) => AgendaMessage.PickedMonth({ month }),
+							RequestedEdit: ({ request, item, value }) => AgendaMessage.RequestedMove({ request, item, value: typeof value === "string" ? value : "" }),
+							RequestedOpen: ({ item }) => AgendaMessage.OpenedEvent({ item }),
+							RequestedCreate: ({ values }) => AgendaMessage.RequestedNew({ day: typeof values?.["start"] === "string" ? values["start"] : null }),
+						},
+					}),
+				)
+				: h.view.key("hours").style(s.screen).children(TimeGrid(h, {
+					label: "Your calendar",
+					occurrences,
+					date: dateShown(model, now),
+					view: model.view,
+					timeZone,
+					...(model.secondZone === null ? {} : { secondZone: model.secondZone }),
+					now,
+					weekStart: 1,
+					selected: model.opened,
+					onOpen: (item) => AgendaMessage.OpenedEvent({ item }),
+					onCreate: (start) => AgendaMessage.RequestedNew({ day: (({ date, time }) => `${date}T${time.slice(0, 5)}`)(wallTime(millis(start), timeZone)) }),
+					onDate: (date) => AgendaMessage.PickedDate({ date }),
+					testID: "time-grid",
+				})),
 			h.view.children(Sheet(h, {
 				open: opened !== undefined,
 				title: opened?.title ?? "",

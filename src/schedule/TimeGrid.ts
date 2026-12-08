@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
-import { addDays, epochDay, firstDayOfWeek, IsoDate, startOfWeek, TimeZoneId, wallTime, weekdayOf, zoneName } from "../dates/DateMath.ts"
+import { addDays, epochDay, firstDayOfWeek, IsoDate, TimeZoneId, wallTime, weekdayOf, zoneName } from "../dates/DateMath.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { makeRequestNonce } from "../RequestNonce.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
@@ -13,12 +13,15 @@ import { sx, visuallyHidden } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
+import { daysOf, periodDays, periodTitle, TimeGridView } from "./Period.ts"
 import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } from "./Events.ts"
 import { allDayBars, clockMinutes, dayLength, dayStart, instantAt, isTimed, layoutDay, type PlacedSegment, segmentsOfDay } from "./Layout.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
 import { labels, localeOf, localeSource, timeZoneOf, withLocale, withNotes } from "../Locale.ts"
 import { timeGridLabels } from "../locale/en/timeGrid.ts"
+
+export { daysOf, periodDays, periodTitle, TimeGridView } from "./Period.ts"
 
 const { t } = labels(timeGridLabels)
 
@@ -39,9 +42,6 @@ const { t } = labels(timeGridLabels)
 //
 //   TimeGrid(h, { props: { label: "Calendar", occurrences, date, view: "week", timeZone, now },
 //     onEmit: { RequestedChange: (change) => Msg.RequestedChangeEvent(change), ... } })
-
-export const TimeGridView = /* @__PURE__ */ Schema.Literals(["day", "3day", "workweek", "week"])
-export type TimeGridView = typeof TimeGridView.Type
 
 export const TimeGridProps = /* @__PURE__ */ Schema.Struct({
 	/** what the grid shows: "Team calendar" */
@@ -156,18 +156,6 @@ export const TimeGridEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 })
 
 const DAY_MS = 86_400_000
-
-/** The days a view shows around `date`. */
-export const daysOf = (date: IsoDate, view: TimeGridView, weekStart: number, narrow = false): ReadonlyArray<IsoDate> => {
-	if (narrow || view === "day") return [date]
-	if (view === "3day") return [date, addDays(date, 1), addDays(date, 2)]
-	const first = startOfWeek(date, weekStart)
-	const week = Array.from({ length: 7 }, (_, i) => addDays(first, i))
-	return view === "week" ? week : week.filter((d) => weekdayOf(d) >= 1 && weekdayOf(d) <= 5)
-}
-
-/** How far Previous and Next move, in days. */
-export const periodDays = (view: TimeGridView, narrow = false) => (narrow || view === "day" ? 1 : view === "3day" ? 3 : 7)
 
 const viewsOf = (props: TimeGridProps): ReadonlyArray<TimeGridView> => {
 	const views = TimeGridView.literals.filter((v) => props.views === undefined || props.views.includes(v))
@@ -838,15 +826,6 @@ const chevron = <M>(h: Html.H<M>, d: string) =>
 		.children(h.path.attrs({ d }))
 
 /** The title for the period shown: "December 2026", "Dec 28, 2026 – Jan 3, 2027", "Monday, December 7". */
-export const periodTitle = (days: ReadonlyArray<IsoDate>, locale?: string) => {
-	const first = days[0]!
-	const last = days.at(-1)!
-	const f = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" })
-	if (days.length === 1) return f({ weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(epochDay(first) * DAY_MS)
-	if (first.slice(0, 7) === last.slice(0, 7)) return f({ month: "long", year: "numeric" }).format(epochDay(first) * DAY_MS)
-	return f({ month: "short", day: "numeric", year: "numeric" }).formatRange(epochDay(first) * DAY_MS, epochDay(last) * DAY_MS)
-}
-
 /** A week, a day or a few days of hours with their events, to drag, resize and make events on. */
 export const TimeGrid = /* @__PURE__ */ Html.component({
 	name: "TimeGrid",
