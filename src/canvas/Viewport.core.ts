@@ -18,7 +18,7 @@ import { stickyHeight } from "./Sketch.ts"
 import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
 import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
 import { dropGuide, guideAt, overRuler, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
-import { FlowSlot, flowChanges, flowSlot } from "./FlowDrop.ts"
+import { FlowSlot, flowChanges, flowSlot, flowStep } from "./FlowDrop.ts"
 import { gridSnapLines } from "./LayoutGrid.ts"
 import { type Gap, type Guide, type SnapLine, snapEdges, snapMove } from "./Snap.ts"
 
@@ -1029,6 +1029,9 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				// physical arrows: they nudge shapes in canvas coordinates, which run left to right in every direction
 				const dx = k === "ArrowLeft" ? -step : k === "ArrowRight" ? step : 0
 				const dy = k === "ArrowUp" ? -step : k === "ArrowDown" ? step : 0
+				// in an auto-layout frame, an arrow along its direction moves them a place in its order
+				const reorder = flowStep(index, ids, dx, dy)
+				if (reorder !== null) return { model: m, events: reorder.length === 0 ? [] : [change(reorder)] }
 				return { model: m, events: [change([moveChanges(props.shapes, ids, dx, dy)], "nudge")] }
 			}
 			const commands: Record<string, CanvasCommand> = {
@@ -1136,8 +1139,12 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			return { model: m, events: [select(message.ids.filter((id) => index.byId.has(id)))] }
 		case "PickedCommand":
 			return edit ? { model: m, events: [CanvasViewportEvents.RequestedCommand({ command: message.command })] } : none
-		case "NudgedSelection":
-			return edit && props.selection.length > 0 ? { model: m, events: [change([moveChanges(props.shapes, props.selection, message.dx, message.dy)])] } : none
+		case "NudgedSelection": {
+			if (!edit || props.selection.length === 0) return none
+			const reorder = flowStep(index, props.selection, message.dx, message.dy)
+			if (reorder !== null) return { model: m, events: reorder.length === 0 ? [] : [change(reorder)] }
+			return { model: m, events: [change([moveChanges(props.shapes, props.selection, message.dx, message.dy)])] }
+		}
 		case "AddedShape": {
 			const decoded = Schema.decodeUnknownOption(Shape.fields.kind)(message.kind)
 			if (!edit || decoded._tag === "None") return none

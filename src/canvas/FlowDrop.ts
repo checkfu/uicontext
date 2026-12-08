@@ -59,3 +59,23 @@ export const flowChanges = (index: SceneIndex, ids: ReadonlyArray<string>, slot:
 	const next = [...rest.slice(0, at), ...moving, ...rest.slice(at)]
 	return next.every((id, i) => id === order[i]) ? [] : [reparent(moving, slot.parent, slot.before)]
 }
+
+/**
+ * An arrow key on layers in an auto-layout frame: along the frame's direction it moves them one
+ * place in the order; across it, nothing. Null when they aren't in one auto-layout frame, so the
+ * arrow nudges them as usual.
+ */
+export const flowStep = (index: SceneIndex, ids: ReadonlyArray<string>, dx: number, dy: number): ReadonlyArray<CanvasChange> | null => {
+	const parents = new Set(ids.map((id) => index.byId.get(id)?.parent ?? null))
+	const parentId = parents.size === 1 ? [...parents][0] : null
+	const frame = parentId === null || parentId === undefined ? undefined : index.byId.get(parentId)
+	if (frame?.layout === undefined) return null
+	const along = frame.layout.direction === "row" ? dx : dy
+	if (along === 0) return []
+	const order = (index.children.get(frame.id) ?? []).map((s) => s.id)
+	const rest = order.filter((id) => !ids.includes(id))
+	const first = order.findIndex((id) => ids.includes(id))
+	// where the block starts among the others, one place on
+	const at = Math.max(0, Math.min(rest.length, first + Math.sign(along)))
+	return flowChanges(index, ids, { parent: frame.id, before: rest[at] ?? null, from: { x: 0, y: 0 }, to: { x: 0, y: 0 } })
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { applyChanges, indexScene, type Shape } from "../src/canvas/Scene.ts"
-import { flowChanges, flowSlot } from "../src/canvas/FlowDrop.ts"
+import { flowChanges, flowSlot, flowStep } from "../src/canvas/FlowDrop.ts"
 import { CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, idle, reduce } from "../src/canvas/Viewport.core.ts"
 
 // a column of three cards, 40 tall with 10 between, inside 10 of padding
@@ -36,5 +36,16 @@ describe("dragging inside an auto-layout frame", () => {
 		const c = reduce(props, b.model, CanvasViewportMessage.ReleasedPointer({ x: 50, y: 150, target: "list", ...keys }))
 		const changes = (c.events.find((e) => e._tag === "RequestedChange") as { changes: Parameters<typeof applyChanges>[1] }).changes
 		expect(order(applyChanges(shapes, changes))).toEqual(["b", "c", "a"])
+	})
+})
+
+describe("arrow keys inside an auto-layout frame", () => {
+	it("move layers a place in the order along its direction, and do nothing across it", () => {
+		expect(order(applyChanges(shapes, flowStep(index, ["a"], 0, 1)!))).toEqual(["b", "a", "c"])
+		expect(order(applyChanges(shapes, flowStep(index, ["c"], 0, -10)!))).toEqual(["a", "c", "b"])
+		expect(flowStep(index, ["a"], 0, -1)).toEqual([])
+		expect(flowStep(index, ["a"], 1, 0)).toEqual([])
+		// outside auto layout the arrow nudges
+		expect(flowStep(index, ["list"], 0, 1)).toBeNull()
 	})
 })
