@@ -2,12 +2,13 @@ import { Effect, Layer, Redacted, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
 import { scheduleSentence } from "../../src/ScheduledTasks.ts"
-import { draftFrom, type GroupSession, mentionedIn, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
+import { draftFrom, type GroupSession, sectionOf, mentionedIn, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
 import { addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
 import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
+import { alertsState, checkInHint } from "../../src/templates/bot-console/settings.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
@@ -159,6 +160,29 @@ describe("bots: sample service", () => {
 			expect(yield* bots.changeWebhook("briefing", "Remove")).toBeNull()
 			expect(yield* hookOf()).toBeUndefined()
 			expect((yield* Effect.flip(bots.changeWebhook("nope", "Create"))).reason).toBe("This routine is gone.")
+		})))
+
+	it("pins a bot, turns its alerts off, and sets when it checks in next", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const otto = () => Effect.map(first(bots.bots), (list) => list?.find((b) => b.id === "otto"))
+			const before = (yield* otto())!
+			expect(sectionOf(before, [])).toBe("On request")
+			expect(alertsState(before, "granted")).toBe("on")
+			expect(alertsState(before, "denied")).toBe("blocked")
+			expect(alertsState(before, "unsupported")).toBe("unsupported")
+			yield* bots.changeSettings("otto", { _tag: "Pin", on: true })
+			yield* bots.changeSettings("otto", { _tag: "Alerts", on: false })
+			yield* bots.changeSettings("otto", { _tag: "CheckIn", rhythm: "weekly" })
+			const after = (yield* otto())!
+			expect(sectionOf(after, [])).toBe("Pinned")
+			expect(alertsState(after, "denied")).toBe("off")
+			// a week out, where every 4 hours was due within the next few
+			expect(Date.parse(after.nextCheckIn!) - Date.parse(before.nextCheckIn!)).toBeGreaterThan(6 * 24 * 3_600_000)
+			expect(checkInHint(after)).toMatch(/^Next check-in /u)
+			yield* bots.changeSettings("otto", { _tag: "CheckIn", rhythm: "off" })
+			expect(checkInHint((yield* otto())!)).toBe("Otto writes only when it has something for you.")
+			expect((yield* Effect.flip(bots.changeSettings("nobody", { _tag: "Pin", on: true }))).reason).toBe("This bot is gone.")
 		})))
 
 	it("prints and reads the pages' addresses", () => {

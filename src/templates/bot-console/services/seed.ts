@@ -52,7 +52,7 @@ interface Seat {
 const seats: ReadonlyArray<Seat> = [
 	{
 		bot: {
-			id: "juno", name: "Juno", persona: { shape: "circle", color: "purple" }, role: "Chief of staff", primary: true,
+			id: "juno", name: "Juno", persona: { shape: "circle", color: "purple" }, role: "Chief of staff", primary: true, pinned: true, checkIn: "daily",
 			instructions: "You coordinate the other bots for Bea, who runs Northfield Coffee. Take any request, hand it to the bot whose job it is, and report back in one short message. Ask before anything that spends money or speaks for the company.",
 			tools: ["browse", "mail", "calendar", "docs", "sheets"], connections: ["mail", "calendar", "chat", "store"], where: ["Direct messages", "#leads"],
 		},
@@ -116,7 +116,7 @@ const seats: ReadonlyArray<Seat> = [
 	},
 	{
 		bot: {
-			id: "otto", name: "Otto", persona: { shape: "square", color: "blue" }, role: "Ops", primary: false,
+			id: "otto", name: "Otto", persona: { shape: "square", color: "blue" }, role: "Ops", primary: false, checkIn: "4h",
 			instructions: "Every evening, check green and roasted stock against the roast plan and open orders. Flag anything with under two weeks left, and draft reorders for Bea to approve. Watch for late shipments.",
 			tools: ["sheets", "order", "browse", "mail"], connections: ["inventory", "store", "mail"], where: ["Direct messages", "#roastery"],
 		},
@@ -515,6 +515,8 @@ export const seed = (now: number): State => {
 		const waiting = list.find(waitsOnPerson)
 		return {
 			...seat.bot, at: last?.at ?? at(60), unread: seat.unread === true, state: seat.state ?? "done", paused: false,
+			// the next check-in comes due within the rhythm, so the sample always shows one ahead
+			...(seat.bot.checkIn === "daily" ? { nextCheckIn: at(-60 * 14) } : seat.bot.checkIn === "4h" ? { nextCheckIn: at(-60 * 2) } : {}),
 			status: waiting?._tag === "Question" ? waiting.question : waiting !== undefined ? seat.job.status : latest?.summary.split(". ")[0]?.replace(/\.?$/u, ".") ?? seat.job.status,
 		}
 	})

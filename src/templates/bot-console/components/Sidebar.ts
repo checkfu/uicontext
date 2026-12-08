@@ -9,12 +9,13 @@ import { Spoken } from "../../../Spoken.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { type Bot, cadenceOf, cadences, type Group, me, type Routine, timeZone } from "../domain/Bot.ts"
+import { type Bot, type Group, me, type Routine, sectionOf, sections, timeZone } from "../domain/Bot.ts"
 import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, pagesHref, scheduleHref, searchHref, todayHref } from "../routes.ts"
 import { localeOf } from "../../../Locale.ts"
 
 // The sidebar: Today, All bots and Routines at the top, then your bots grouped by how often they work
-// on their own (Daily, Every week, On request), with paused ones last, then group conversations.
+// on their own (Daily, Every week, On request), with pinned ones first and paused ones last, then
+// group conversations.
 // Each bot shows its face, role, latest line and a dot for news. Connections and you at the bottom.
 
 const fine = "@media (hover: hover) and (pointer: fine)"
@@ -110,8 +111,8 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children((!options.loading && shown.length === 0 && groups.length === 0) ? query === "" ? "No bots yet. Make one from a sentence." : `Nothing matches “${options.query.trim()}”.` : null),
 			!(!options.loading && shown.length === 0 && groups.length === 0) && AgentList(h, {
 					label: "Your bots",
-					children: cadences.map((cadence) => {
-						const members = shown.filter((b) => cadenceOf(b, options.routines) === cadence)
+					children: sections.map((cadence) => {
+						const members = shown.filter((b) => sectionOf(b, options.routines) === cadence)
 						return members.length > 0 && AgentGroup(h, {
 							key: cadence, label: cadence,
 							children: members.map((b) => AgentRow(h, {

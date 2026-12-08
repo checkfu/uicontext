@@ -15,6 +15,8 @@ export const BotsRoute = Route.union({
 	Team: Route.make("/bots/:bot/team", { params: { bot: Schema.String } }),
 	/** the keys and website logins a bot uses without seeing them */
 	Secrets: Route.make("/bots/:bot/secrets", { params: { bot: Schema.String } }),
+	/** pin, alerts and check-ins; the browser shows them in the profile */
+	Settings: Route.make("/bots/:bot/settings", { params: { bot: Schema.String } }),
 	Group: Route.make("/groups/:group", { params: { group: Schema.String } }),
 	Schedule: Route.make("/routines"),
 	New: Route.make("/new"),
@@ -69,4 +71,4 @@ export const panelOf = (route: BotsRoute): Panel =>
 
 /** The bot a route is about, if any. */
 export const botOf = (route: BotsRoute) =>
-	route._tag === "Bot" || route._tag === "Report" || route._tag === "Routine" || route._tag === "Memory" || route._tag === "Skills" || route._tag === "Team" || route._tag === "Secrets" ? route.params.bot : undefined
+	route._tag === "Bot" || route._tag === "Report" || route._tag === "Routine" || route._tag === "Memory" || route._tag === "Skills" || route._tag === "Team" || route._tag === "Secrets" || route._tag === "Settings" ? route.params.bot : undefined
