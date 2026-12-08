@@ -50,6 +50,7 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	Succeeded: { what: Schema.String, opened: Schema.NullOr(Schema.String) },
 	Failed: { reason: Schema.String },
 	PressedRetry: {},
+	PressedBack: {},
 })
 
 const phonePane = (pane: Pane | undefined): PhonePane => (pane === "changes" || pane === "checks" || pane === "terminal" ? pane : pane === "history" ? "changes" : "chat")
@@ -123,13 +124,14 @@ export const WorkspaceScreen = Native.component({
 		Failed: ($, { reason }) =>
 			$.evolve({ busy: null }).send(ToastProvider, showToast({ id: `failed:${$.props.id}`, title: "That didn't work", description: reason, variant: "danger" })),
 		PressedRetry: ($) => $.run(ReloadStudio.make()),
+		PressedBack: ($) => $.run(Router.replace(StudioRoute, StudioRoute.Home()).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const result = h.queries.workspace
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).children(
-				QueryView(h, result, { label: "Loading the workspace", fill: true, retry: WorkspaceScreenMessage.PressedRetry(), copy: { WorkspaceNotFound: { sentence: "This workspace is gone.", nextStep: "It may have been archived elsewhere." } }, ready: () => null }),
+				QueryView(h, result, { label: "Loading the workspace", fill: true, retry: WorkspaceScreenMessage.PressedRetry(), copy: { WorkspaceNotFound: { sentence: "This workspace is gone.", nextStep: "It may have been archived elsewhere.", action: "Back to workspaces" } }, recover: { WorkspaceNotFound: WorkspaceScreenMessage.PressedBack() }, ready: () => null }),
 			)
 		}
 		const w: Workspace = result.value

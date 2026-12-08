@@ -39,6 +39,8 @@ export interface QueryViewOptions<A, E, M, R = never> {
 	readonly failure?: (error: Option.Option<E>) => Native.NoTextInput<M, R>
 	/** sent by the default failure's Try again button; without it there's no button */
 	readonly retry?: M
+	/** by rejection tag, what the button sends in place of `retry` when trying again can't help: `{ NotFound: Msg.PressedBack() }`; name it with `copy`'s `action` */
+	readonly recover?: Readonly<Record<string, M>>
 	/** the query is the whole screen: the default failure sits in the middle of it */
 	readonly fill?: boolean
 	/** the content; `refreshing` is true while a newer value is on its way */
@@ -61,6 +63,8 @@ export const QueryView = <M, A, E, R = never>(h: Native.H<M>, result: AsyncResul
 		const tag = rejectionTag(Option.getOrUndefined(error))
 		const found = tag !== undefined && options.copy !== undefined && Object.hasOwn(options.copy, tag) ? options.copy[tag] : undefined
 		const copy = typeof found === "string" ? { sentence: found } : found
+		// a failure trying again can't fix (the thing is gone) sends its own way out instead
+		const press = tag !== undefined && options.recover !== undefined && Object.hasOwn(options.recover, tag) ? options.recover[tag] : options.retry
 		return h.view
 			.style(options.fill === true ? styles(themeOf(h)).fill : {})
 			.prop("role", "alert")
@@ -69,7 +73,7 @@ export const QueryView = <M, A, E, R = never>(h: Native.H<M>, result: AsyncResul
 				EmptyState(h, {
 					title: copy?.sentence ?? t(h, "queryView.couldnTLoadThis"),
 					hint: copy?.nextStep ?? t(h, "queryView.checkYourConnectionThen"),
-					...(options.retry === undefined ? {} : { actions: Button(h, { label: copy?.action ?? t(h, "queryView.tryAgain"), size: "sm", onPress: options.retry, testID: "query-retry" }) }),
+					...(press === undefined ? {} : { actions: Button(h, { label: copy?.action ?? t(h, "queryView.tryAgain"), size: "sm", onPress: press, testID: "query-retry" }) }),
 				}),
 			)
 	}

@@ -39,6 +39,8 @@ export interface QueryViewOptions<A, E, M, R = never> {
 	readonly failure?: (error: Option.Option<E>) => View.Input<M, R>
 	/** sent by the default failure's Try again button; without it there's no button */
 	readonly retry?: M
+	/** by rejection tag, what the button sends in place of `retry` when trying again can't help: `{ NotFound: Msg.PressedBack() }`; name it with `copy`'s `action` */
+	readonly recover?: Readonly<Record<string, M>>
 	/** the query is the whole page or panel: the default failure sits in the middle of it */
 	readonly fill?: boolean
 	/** the content; `refreshing` is true while a newer value is on its way */
@@ -62,10 +64,12 @@ export const QueryView = <M, A, E, R = never>(h: Html.H<M>, result: AsyncResult.
 		const tag = rejectionTag(Option.getOrUndefined(error))
 		const found = tag !== undefined && options.copy !== undefined && Object.hasOwn(options.copy, tag) ? options.copy[tag] : undefined
 		const copy = typeof found === "string" ? { sentence: found } : found
+		// a failure trying again can't fix (the thing is gone) sends its own way out instead
+		const press = tag !== undefined && options.recover !== undefined && Object.hasOwn(options.recover, tag) ? options.recover[tag] : options.retry
 		return h.div.attrs({ role: "alert", ...sx(options.fill && styles.fill) }).children(EmptyState(h, {
 			title: copy?.sentence ?? t(h, "queryView.couldnTLoadThis"),
 			hint: copy?.nextStep ?? t(h, "queryView.checkYourConnectionThen"),
-			...(options.retry === undefined ? {} : { actions: [Button(h, { size: "sm" }).on("click", options.retry).children(copy?.action ?? t(h, "queryView.tryAgain"))] }),
+			...(press === undefined ? {} : { actions: [Button(h, { size: "sm" }).on("click", press).children(copy?.action ?? t(h, "queryView.tryAgain"))] }),
 		}))
 	}
 	return options.loading?.() ?? SkeletonList(h, { label: options.label, shape: "rows", count: 6 })
