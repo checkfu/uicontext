@@ -479,6 +479,17 @@ export const draftFrom = (sentence: string): BotDraft => {
 /** Its name in a URL: "Morning Brief" is "morning-brief". */
 export const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "bot"
 
+/** What "/" offers in a bot's composer: its skills that are on, by id ("/plan" runs Weekly plan). */
+export const skillCommands = (skills: ReadonlyArray<Skill>) =>
+	skills.filter((k) => k.enabled !== false && k.draft !== true && /^[^\s/]+$/u.test(k.id)).map((k) => ({ name: k.id, description: k.name }))
+
+/** The apps a bot works in, as "@" names them; the message carries the name and the bot picks the tool. */
+export const appMentions = (bot: Bot) =>
+	bot.connections.flatMap((id) => {
+		const c = connections.find((x) => x.id === id)
+		return c === undefined ? [] : [{ id: `app:${c.id}`, name: c.name, kind: "integration" as const }]
+	})
+
 /** The ids of the bots named "@Name" in the text, longest names first. */
 export const mentionedIn = (text: string, bots: ReadonlyArray<Bot>) =>
 	[...bots].sort((a, b) => b.name.length - a.name.length).filter((b) => new RegExp(`@${b.name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}\\b`, "iu").test(text)).map((b) => b.id)

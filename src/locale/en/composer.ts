@@ -1,6 +1,7 @@
 export const composerLabels = {
 	"composer.aa": "Aa",
 	"composer.agent": "Agent",
+	"composer.app": "App",
 	"composer.attachFiles": "Attach files",
 	"composer.attachedFiles": "Attached files",
 	"composer.bold": "Bold",

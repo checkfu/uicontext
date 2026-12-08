@@ -676,6 +676,7 @@ export const es: Translation = {
 	"comments.youCanReadComments": "Aquí puedes leer comentarios, pero no añadirlos.",
 	"composer.aa": "Aa",
 	"composer.agent": "Agente",
+	"composer.app": "App",
 	"composer.attachFiles": "Adjuntar archivos",
 	"composer.attachedFiles": "Archivos adjuntos",
 	"composer.bold": "Negrita",

@@ -643,7 +643,7 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 									.children(
 										Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 22),
 										h.span.attrs(sx(styles.optionName)).children(a.name),
-										h.span.attrs(sx(styles.optionKind)).children(a.kind === "person" ? "" : t(h, "composer.agent")),
+										h.span.attrs(sx(styles.optionKind)).children(a.kind === "person" ? "" : a.kind === "integration" ? t(h, "composer.app") : t(h, "composer.agent")),
 									),
 							),
 							...pathItems.map((path, i) =>

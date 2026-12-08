@@ -2,7 +2,7 @@ import { Effect, Layer, Redacted, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
 import { scheduleSentence } from "../../src/ScheduledTasks.ts"
-import { draftFrom, type GroupSession, sectionOf, mentionedIn, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
+import { appMentions, draftFrom, type GroupSession, sectionOf, mentionedIn, skillCommands, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
@@ -288,6 +288,15 @@ describe("bots: sample service", () => {
 			expect(totalOf(month.rows).sessions).toBeLessThan(sessionLimit + 10)
 			expect(unpricedNote(0)).toBeUndefined()
 			expect(unpricedNote(1)).toBe("1 request used a model with no known price, so the cost leaves it out.")
+		})))
+
+	it("offers a bot's skills on \"/\" and its apps on \"@\" in the composer", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			// Risk sweep is a draft, so it isn't offered
+			expect(skillCommands(yield* bots.skills("juno"))).toEqual([{ name: "handoff", description: "Hand off" }, { name: "plan", description: "Weekly plan" }])
+			const mae = ((yield* first(bots.bots)) ?? []).find((b) => b.id === "mae")!
+			expect(appMentions(mae).map((m) => m.name)).toEqual(["Help desk", "Mail", "Store", "Team chat"])
 		})))
 
 	it("prints and reads the pages' addresses", () => {

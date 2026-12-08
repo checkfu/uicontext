@@ -16,9 +16,10 @@ import { Icon } from "../../../../native/Icon.ts"
 import { PersonaAvatar } from "../../../../native/Persona.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { type Bot, type Entry, mentionedIn, questionProps, timeZone } from "../../domain/Bot.ts"
+import { appMentions, type Bot, type Entry, mentionedIn, questionProps, skillCommands, timeZone } from "../../domain/Bot.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
+import { ListSkills } from "../../queries/ListSkills.ts"
 import { BotsRoute } from "../../routes.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { AnswerAction, ChangeControl, MarkBotRead, MessageBot, StopReply } from "../commands.ts"
@@ -92,6 +93,7 @@ export const BotScreen = Native.component({
 	queries: {
 		session: { query: WatchSession, args: ({ props }) => ({ bot: props.bot }) },
 		bots: { query: WatchBots, args: () => ({}) },
+		skills: { query: ListSkills, args: ({ props }) => ({ bot: props.bot }) },
 	},
 }).make({
 	init: ($) => $.set({ answering: [], refused: {}, error: null, watching: false, control: null }).run(MarkBotRead.make({ bot: $.props.bot })),
@@ -254,8 +256,9 @@ export const BotScreen = Native.component({
 						placeholder: bot === undefined ? "Message" : `Message ${bot.name}`,
 						running: session.running,
 						disabledReason: bot?.paused === true ? "Paused bots take no messages." : null,
-						// "@" brings in another bot, as on the web
-						mentionables: bots.filter((b) => b.id !== h.props.bot).map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })),
+						// "/" runs one of its skills; "@" brings in another bot or names one of its apps, as on the web
+						commands: skillCommands(AsyncResult.getOrElse(h.queries.skills, () => [])),
+						mentionables: [...bots.filter((b) => b.id !== h.props.bot).map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })), ...(bot === undefined ? [] : appMentions(bot))],
 					},
 					onEmit: only({
 						RequestedSend: ({ text }) => BotScreenMessage.Sent({ text, mentions: mentionedIn(text, bots) }),

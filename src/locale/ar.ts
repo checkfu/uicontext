@@ -677,6 +677,7 @@ export const ar: Translation = {
 	"comments.youCanReadComments": "يمكنك قراءة التعليقات هنا دون إضافتها.",
 	"composer.aa": "Aa",
 	"composer.agent": "وكيل",
+	"composer.app": "تطبيق",
 	"composer.attachFiles": "إرفاق ملفات",
 	"composer.attachedFiles": "الملفات المرفقة",
 	"composer.bold": "غامق",

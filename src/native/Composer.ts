@@ -129,7 +129,7 @@ export const Composer = Native.component(ComposerLogic).make({
 					return choices.items.map((c, i) => suggestion(`/${c.name}`, i, ComposerMessage.PickedCommand({ name: c.name }), `/${c.name}`, c.description))
 				case "mention":
 					return choices.items.map((a, i) =>
-						suggestion(a.id, i, ComposerMessage.PickedMention({ actor: a.id }), a.name, a.kind === "person" ? undefined : t(h, "composer.agent"), Avatar(h, { id: a.id, name: a.name, size: "xs", agent: a.kind !== "person", decorative: true })),
+						suggestion(a.id, i, ComposerMessage.PickedMention({ actor: a.id }), a.name, a.kind === "person" ? undefined : a.kind === "integration" ? t(h, "composer.app") : t(h, "composer.agent"), Avatar(h, { id: a.id, name: a.name, size: "xs", agent: a.kind !== "person", decorative: true })),
 					)
 				case "path":
 					return choices.items.map((path, i) => suggestion(`path:${path}`, i, ComposerMessage.PickedPath({ path }), path, undefined, Icon(h, "doc", { size: 16, color: theme.color.muted })))

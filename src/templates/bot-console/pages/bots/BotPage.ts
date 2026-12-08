@@ -28,9 +28,10 @@ import { TeamPanel } from "../../components/TeamPanel.ts"
 import { SecretsPanel } from "../../components/SecretsPanel.ts"
 import { ChannelsPanel } from "../../components/ChannelsPanel.ts"
 import { RoutineWebhook } from "../../components/RoutineWebhook.ts"
-import { Bot, type BotRefused, type Entry, mentionedIn, possessive, Report, Routine, SentFile, timeZone } from "../../domain/Bot.ts"
+import { appMentions, Bot, type BotRefused, type Entry, mentionedIn, skillCommands, possessive, Report, Routine, SentFile, timeZone } from "../../domain/Bot.ts"
 import { screenImage } from "../../domain/screen.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
+import { ListSkills } from "../../queries/ListSkills.ts"
 import { botHref, BotsRoute, directoryHref, Panel, reportHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { only } from "../../../../Emit.ts"
@@ -297,7 +298,10 @@ export const BotPageNoDeps = Html.component({
 	model: BotPageModel,
 	message: BotPageMessage,
 	reads: { locale: localeSource },
-	queries: { session: { query: WatchSession, args: ({ props }) => ({ bot: props.bot.id }) } },
+	queries: {
+		session: { query: WatchSession, args: ({ props }) => ({ bot: props.bot.id }) },
+		skills: { query: ListSkills, args: ({ props }) => ({ bot: props.bot.id }) },
+	},
 	restore: (model) => ({ ...model, send: null, control: null, answers: {}, routine: null, change: null, sheetOpen: false, confirmingDelete: false }),
 }).make({
 	init: () => ({
@@ -524,11 +528,13 @@ export const BotPageNoDeps = Html.component({
 								label: `Message ${bot.name}`, placeholder: about !== undefined ? `Ask ${bot.name} about this report` : `Message ${bot.name}`, running, outcome: model.send,
 								agentId: `bot-console-composer:${bot.id}`, attachments: true,
 								disabledReason: bot.paused ? `${bot.name} is paused.` : null,
-								mentionables: others.map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })),
+								// "/" runs one of its skills; "@" names another bot or one of its apps
+								commands: skillCommands(AsyncResult.getOrElse(h.queries.skills, () => [])),
+								mentionables: [...others.map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })), ...appMentions(bot)],
 							},
 							onEmit: only({
 								RequestedSend: ({ text, request, mentions, files }) => BotPageMessage.SentComposer({
-									text, mentions: (mentions ?? []).map((m) => m.id), ...(request === undefined ? {} : { request }),
+									text, mentions: (mentions ?? []).filter((m) => m.kind === "agent").map((m) => m.id), ...(request === undefined ? {} : { request }),
 									// the sample keeps what the file is; a real app uploads it first, with `RequestedAttach`'s files
 									files: (files ?? []).map(({ id, name, size, type }) => ({ id, name, size, type })),
 								}),
@@ -578,6 +584,6 @@ export const BotPageNoDeps = Html.component({
 })
 
 export const BotPage = BotPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(WatchSession.layer, SendMessage.layer, StopBot.layer, MarkRead.layer, MarkReportRead.layer, ChangeControl.layer, AnswerCard.layer, CreateRoutine.layer, ChangeRoutine.layer, ChangeBot.layer)
+	Layer.mergeAll(WatchSession.layer, ListSkills.layer, SendMessage.layer, StopBot.layer, MarkRead.layer, MarkReportRead.layer, ChangeControl.layer, AnswerCard.layer, CreateRoutine.layer, ChangeRoutine.layer, ChangeBot.layer)
 		.pipe(Layer.provide(BotsLive)),
 ))

@@ -676,6 +676,7 @@ export const ja: Translation = {
 	"comments.youCanReadComments": "ここではコメントを読むことはできますが、追加はできません。",
 	"composer.aa": "Aa",
 	"composer.agent": "エージェント",
+	"composer.app": "アプリ",
 	"composer.attachFiles": "ファイルを添付",
 	"composer.attachedFiles": "添付ファイル",
 	"composer.bold": "太字",
