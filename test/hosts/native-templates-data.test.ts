@@ -707,6 +707,22 @@ describe("saas dashboard on a phone", () => {
 			{ routes: DashboardRoute },
 		))
 
+	it("pulls the overview down to fetch every number again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
+				const pull = Locator.testId("pull-to-refresh")
+				const spinning = Locator.make("a spinning refresh", (root) => Locator.elements(root).filter((n) => n.props?.["testID"] === "pull-to-refresh" && n.props?.["value"] === true))
+				yield* play.expect(Locator.testId(`largest-${sample.largest.id}`)).toExist()
+				yield* play.fire(pull, "refresh", {})
+				// the samples answer at once here, so the spinner is gone by the next look
+				yield* Effect.sleep("50 millis")
+				yield* play.expect(spinning).toBeAbsent()
+				yield* play.expect(Locator.testId(`largest-${sample.largest.id}`)).toExist()
+			}),
+			{ routes: DashboardRoute },
+		))
+
 	it("picks the last 7 days, searches for an account, and marks a notification unread", () =>
 		run(
 			Effect.gen(function* () {

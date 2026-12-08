@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { ChartFormat } from "../../../../charts/Data.ts"
 import { formatValue } from "../../../../charts/Format.ts"
@@ -13,11 +13,12 @@ import { Chart } from "../../../../native/Chart.ts"
 import { Sparkline } from "../../../../native/Sparkline.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { count, money, perMonth } from "../../components/format.ts"
-import { type Customer, retentionTrend } from "../../domain/Dashboard.ts"
+import { type Customer, CustomersTag, NoticesTag, retentionTrend } from "../../domain/Dashboard.ts"
 import { GetOverview } from "../../queries/GetOverview.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { DashboardRoute } from "../../routes.ts"
@@ -34,9 +35,21 @@ const OverviewMessage = UiSchema.TaggedEnum({
 	PressedCustomer: { id: Schema.String },
 	PressedRetry: {},
 	PressedReload: {},
+	/** pulled the screen down: every number again */
+	Pulled: {},
+	Refreshed: {},
 	Retried: { recovered: Schema.Number, failed: Schema.Array(Schema.String) },
 	PickedRange: { range: DateRange },
 })
+
+/** Every account and notification again: the screen pulled down. The spinner stays until they're back. */
+export class SyncOverview extends Command.Service<SyncOverview>()("dashboard/native/SyncOverview", {
+	success: OverviewMessage,
+	mode: "switch",
+	invalidates: () => [CustomersTag, NoticesTag],
+}) {
+	static readonly layer = this.toLayer(() => Effect.succeed(OverviewMessage.Refreshed()))
+}
 
 const X = Schema.NullOr(Schema.Union([Schema.String, Schema.Number]))
 
@@ -72,6 +85,7 @@ export const Overview = Native.component({
 		mrr: X,
 		flow: X,
 		retrying: Schema.Boolean,
+		refreshing: Schema.Boolean,
 		/** the period picked here; until then the one the app passes */
 		range: Schema.NullOr(DateRange),
 	}),
@@ -82,7 +96,7 @@ export const Overview = Native.component({
 		customers: { query: ListCustomers, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ mrr: null, flow: null, retrying: false, range: null }),
+	init: () => ({ mrr: null, flow: null, retrying: false, refreshing: false, range: null }),
 	update: {
 		// a new period's days aren't the old one's: the read day goes
 		PickedRange: ($, { range }) => $.evolve({ range, mrr: null, flow: null }),
@@ -90,6 +104,8 @@ export const Overview = Native.component({
 		ReadFlow: ($, { x }) => $.evolve({ flow: x }),
 		PressedCustomer: ($, { id }) => $.run(Router.push(DashboardRoute, DashboardRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
 		PressedReload: ($) => $.run(ReloadDashboard.make()),
+		Pulled: ($) => ($.model.refreshing ? $.model : $.evolve({ refreshing: true }).run(SyncOverview.make().pipe(Command.afterRefetch("3 seconds")))),
+		Refreshed: ($) => $.evolve({ refreshing: false }),
 		PressedRetry: ($) => {
 			if ($.model.retrying || !AsyncResult.isSuccess($.queries.overview)) return $.model
 			const ids = $.queries.overview.value.failed.map((f) => f.id)
@@ -143,6 +159,7 @@ export const Overview = Native.component({
 		const largest = [...customers].sort((a, b) => b.mrr - a.mrr).slice(0, 5)
 		return h.view.style(s.screen).children(
 			h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(
+				PullToRefresh(h, { refreshing: model.refreshing, onRefresh: OverviewMessage.Pulled() }),
 				DateRangePicker(h, {
 					key: "period",
 					props: { label: "Period", hideLabel: true, value: model.range ?? h.props.range, today: h.props.range.end, max: h.props.range.end,

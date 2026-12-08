@@ -71640,6 +71640,11 @@
           "target": "~/src/ui/uicontext/components/native/Picker.ts"
         },
         {
+          "path": "src/native/PullToRefresh.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PullToRefresh.ts"
+        },
+        {
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
