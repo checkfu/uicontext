@@ -74,6 +74,7 @@ const kindOf = (viewName: string): Kind => {
 		case "RCTImageView":
 			return "image"
 		case "RNSVGSvgView":
+		case "RNSVGSvgViewAndroid":
 			return "svg"
 		case "RNSVGPath":
 			return "path"
@@ -85,7 +86,7 @@ const kindOf = (viewName: string): Kind => {
 // the views this surface draws besides the core ones, for the kit's checks of what the app registered
 // a pull-to-refresh is a spinner at the top of its scroll view while it refreshes; a mouse pulls by
 // dragging the list down from its top
-const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGPath", "PullToRefreshView", "AndroidSwipeRefreshLayout"])
+const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGSvgViewAndroid", "RNSVGPath", "PullToRefreshView", "AndroidSwipeRefreshLayout"])
 
 // ---- accessibility: the native props a screen reader reads, as ARIA ---------------------------------
 
