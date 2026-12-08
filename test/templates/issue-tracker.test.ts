@@ -18,7 +18,7 @@ import { daysToDone, insightsOf } from "../../src/templates/issue-tracker/domain
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
 import { sessionAt, STEP_MS } from "../../src/templates/issue-tracker/domain/Agent.ts"
 import { importedIssue } from "../../src/templates/issue-tracker/domain/Settings.ts"
-import { defaultStates as S } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { changeTemplates, defaultTemplates, slaLabel } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
@@ -418,7 +418,7 @@ describe("issue tracker: command ids", () => {
 	it("decode to the command they were made from, and a page of choices to nothing", () => {
 		const issue = { id: "WEB-1", title: "One", values: { status: "todo", labels: ["bug"] } }
 		const other = { id: "WEB-2", title: "Two", values: {} }
-		const fields = issueFieldsFor({ states: S, cycles: [], projects: [], initiatives: [] }, [issue, other])
+		const fields = issueFieldsFor({ ...emptyWorkspace, states: S }, [issue, other])
 		const commands = [...issueCommands(issue, fields, [issue, other]), ...navigationCommands([issue], [], undefined, "2026-01-01")]
 		const decoded = commands.map((c) => commandOf(c.id))
 		expect(decoded).toContainEqual({ _tag: "create" })
