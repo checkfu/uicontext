@@ -561,6 +561,10 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: 2,
+		// with no margin to sit in (a narrow page), it sits on the block's right end, raised off the text
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":is([data-inside])": color.overlay },
+		boxShadow: { default: "none", ":is([data-inside])": elevation.raised },
 		opacity: { default: 0, ":is([data-visible])": 1, ":focus-within": 1, ":has([data-popup-open])": 1 },
 		pointerEvents: { default: "none", ":is([data-visible])": "auto", ":focus-within": "auto", ":has([data-popup-open])": "auto" },
 		transitionProperty: "opacity",

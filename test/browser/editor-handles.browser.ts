@@ -243,4 +243,28 @@ describe("the gutter's handles", () => {
 		await userEvent.keyboard("zzz")
 		await until(() => document.querySelector("[data-block-handle] [role='menu'], [data-block-handle] [data-menu-popup]")?.textContent?.includes("No results") === true, "No results shows")
 	})
+
+	it("sit on the block's right end when a narrow page leaves no margin for them", async () => {
+		const Narrow = Html.component({ name: "NarrowHost", model: Schema.Struct({ blocks: Schema.Array(Block) }), message: HostMessage }).make({
+			init: () => ({ blocks: start }),
+			update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
+			view: (h, model) =>
+				h.div.attrs({ "data-page": "", style: "width: 390px; overflow: auto; padding: 0 16px" }).children(
+					Editor(h, { key: "doc", props: { id: "doc", label: "Page", blocks: model.blocks }, onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }) }),
+				),
+		})
+		const mounted = mount(Narrow, {}, { width: 390 })
+		dispose = mounted.dispose
+		await find(mounted.root, `[data-block="a"]`)
+		await commands.pointTo(`[data-block="a"] [data-text]`, 4)
+		await until(gutterShown, "the gutter shows")
+		const page = mounted.root.querySelector<HTMLElement>("[data-page]")!.getBoundingClientRect()
+		const block = mounted.root.querySelector<HTMLElement>(`[data-block="a"]`)!.getBoundingClientRect()
+		const g = document.querySelector<HTMLElement>("[id$='-gutter']")!.getBoundingClientRect()
+		expect(g.left).toBeGreaterThanOrEqual(page.left)
+		expect(Math.abs(g.right - block.right)).toBeLessThan(2)
+		// and the handle still opens the block's menu
+		await commands.pointTo("[data-block-handle] button", 4, 0, 0, true)
+		await until(menuOpen, "the block menu opens")
+	})
 })
