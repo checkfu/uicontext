@@ -352,7 +352,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		preview: previewOf("Settings"),
 	},
 	{
-		id: "audit-export", repo: "fieldwork/api", title: "Export the audit log as CSV", branch: "rohan/audit-export", base: "main",
+		id: "audit-export", repo: "fieldwork/api", title: "Export the audit log as CSV", branch: "mei/audit-export", owner: "Mei Tan", base: "main",
 		createdAt: t.instant("2026-11-30T13:20:00.000Z"), updatedAt: t.instant("2026-11-30T13:31:00.000Z"), model: "quill-4", effort: "high", harness: "terminal",
 		setup: [], comments: [], pullRequest: null, behind: 0, conflicts: [], queued: [], unread: true, archived: false, preview: null,
 		gate: { id: "migrate", title: "Run a database migration", command: "bun run db:migrate --to 0042_audit_export_index", reason: "Adds an index on audit_events in this worktree’s database, so a year of events exports in seconds." },
@@ -423,7 +423,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		pullRequest: { number: 509, title: "Retry webhook deliveries with backoff", body: "## Summary\n\nA 5xx or a network error no longer drops a delivery: it tries again after 1s, 2s and 4s, up to `config.webhookAttempts`.\n\n## Changes\n\n- `src/webhooks/send.ts`\n- `src/config.ts`\n- `src/webhooks/send.test.ts` (new)\n", state: "open", checks: checks(false, false), autoFix: true, autoMerge: false },
 	},
 	{
-		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "rohan/date-picker-zone", base: "main",
+		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "sam/date-picker-zone", owner: "Sam Ortiz", base: "main",
 		createdAt: t.instant("2026-11-29T15:10:00.000Z"), updatedAt: t.instant("2026-11-29T16:40:00.000Z"), model: "quill-4", effort: "low",
 		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false, preview: null,
 		turns: [turn(t, "t1", "In Tokyo the date picker shows yesterday. Fix it.", "2026-11-29T15:10:00.000Z", 3, [

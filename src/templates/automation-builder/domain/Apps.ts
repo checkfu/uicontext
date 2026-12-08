@@ -196,6 +196,16 @@ export const apps: ReadonlyArray<AppSpec> = [
 		],
 	},
 	{
+		id: "email-in", name: "Email in", category: "Built-in tools", builtIn: "trigger", auth: false, emoji: "✉",
+		description: "Start when an email arrives at the workflow’s address.",
+		events: [{
+			id: "receive", label: "New email", kind: "trigger", description: "Starts when an email arrives at the workflow’s address.",
+			fields: [],
+			outputs: [{ path: "from", label: "From", type: "email", sample: "billing@harbor.example" }, { path: "subject", label: "Subject", type: "text", sample: "Invoice NW-4471 overdue" }, { path: "body", label: "Body", type: "text", sample: "Hi, the invoice below is 14 days overdue." }],
+			samples: [{ id: "mail-1", label: "From billing@harbor.example", detail: "Invoice NW-4471 overdue", values: { from: "billing@harbor.example", subject: "Invoice NW-4471 overdue", body: "Hi, the invoice below is 14 days overdue." } }],
+		}],
+	},
+	{
 		id: "webhook", name: "Webhooks", category: "Built-in tools", builtIn: "trigger", auth: false, emoji: "⇄",
 		description: "Start from, or send, an HTTP request.",
 		events: [

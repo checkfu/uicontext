@@ -4,7 +4,7 @@ import { checksSummary } from "../../src/Checks.ts"
 import { changeCount } from "../../src/DiffStat.ts"
 import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
-import { harnessOf, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
+import { harnessOf, ownerOf, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
 import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor } from "../../src/templates/agent-studio/services/seed.ts"
@@ -544,5 +544,15 @@ describe("agent studio: sharing", () => {
 			expect((yield* Effect.flip(ws.sharedWorkspace!(token)))._tag).toBe("WorkspaceNotFound")
 			const again = yield* ws.shareWorkspace!({ id: "webhook-retries", on: true })
 			expect(again.share).not.toBe(token)
+		})))
+})
+
+describe("agent studio: usage by person", () => {
+	it("counts a teammate's workspaces under their name and yours under you", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const list = yield* Stream.runHead(ws.list)
+			const owners = new Set(list._tag === "Some" ? list.value.map((w) => ownerOf(w, "You")) : [])
+			expect([...owners].sort()).toEqual(["Mei Tan", "Sam Ortiz", "You"])
 		})))
 })

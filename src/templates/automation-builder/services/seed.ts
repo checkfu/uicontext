@@ -147,7 +147,7 @@ const supportSummary: ReadonlyArray<Step> = [
 		fields: { channel: "#customer-success", message: "Good morning. {{open.count}} tickets are open; the oldest has waited {{open.oldest}}.", notify: "false" } }),
 ]
 
-const base = { alerts: true, changed: false, policy: defaultPolicy, paused: null } as const
+const base = { alerts: true, changed: false, policy: defaultPolicy, paused: null, addressVersion: 1 } as const
 export const seedWorkflows: ReadonlyArray<Workflow> = [
 	{ ...base, id: "lead-intake", title: "New lead intake", description: "Route website inquiries: big companies to sales, everyone else gets a reply.", status: "draft", live: null, changed: true, folder: "sales", owner: "Tariq Hassan", steps: leadIntake },
 	{ ...base, id: "pipeline-digest", title: "Weekly pipeline digest", description: "Post the week’s top contact owner to #sales every Monday.", status: "on", live: 3, folder: "sales", owner: "Jonah Okafor", steps: digest },
@@ -272,6 +272,16 @@ export const seedRuns: ReadonlyArray<SeedRun> = [
 ]
 
 /** Workflows to start from. Each copies its steps from a sample workflow: the same ids, untested, with no account chosen. */
+// Templates whose trigger listens at an address: a webhook and an inbox
+const storeOrders: ReadonlyArray<Step> = [
+	step({ id: "order", kind: "trigger", app: "webhook", event: "catch" }),
+	step({ id: "post", kind: "action", app: "chat", event: "send-channel", fields: { channel: "#sales", message: "New order {{order.order}}", notify: "false" } }),
+]
+const billingInbox: ReadonlyArray<Step> = [
+	step({ id: "mail", kind: "trigger", app: "email-in", event: "receive" }),
+	step({ id: "task", kind: "action", app: "tasks", event: "create-task", fields: { title: "{{mail.subject}} (from {{mail.from}})" } }),
+]
+
 export const seedTemplates: ReadonlyArray<{ readonly template: WorkflowTemplate; readonly steps: ReadonlyArray<Step> }> = [
 	{ template: { id: "route-leads", title: "Route new leads by company size", description: "Big companies go to sales with a CRM contact; everyone else gets a reply.", category: "Sales", apps: ["Forms", "Pipeline CRM", "Team Chat", "Mail"], steps: 6, uses: 18_400 }, steps: leadIntake.filter((s) => s.id !== "log") },
 	{ template: { id: "invoice-deals", title: "Invoice won deals", description: "Draft an invoice when a deal is won and post it for finance.", category: "Finance", apps: ["Pipeline CRM", "Billing", "Team Chat"], steps: 4, uses: 9_120 }, steps: dealInvoice },
@@ -281,6 +291,8 @@ export const seedTemplates: ReadonlyArray<{ readonly template: WorkflowTemplate;
 	{ template: { id: "event-sheet", title: "Event sign-ups to a sheet", description: "Add each sign-up to a sheet and send a confirmation email.", category: "Operations", apps: ["Forms", "Sheets", "Mail"], steps: 3, uses: 21_030 }, steps: eventSignups },
 	{ template: { id: "onboarding", title: "Welcome new hires", description: "Open the laptop task, book the welcome call and say hello in chat.", category: "Operations", apps: ["Forms", "Task Board", "Calendar", "Team Chat"], steps: 4, uses: 3_950 }, steps: newHire },
 	{ template: { id: "churn", title: "Tell the owner when a customer cancels", description: "Mark the contact churned and message the account owner.", category: "Customer success", apps: ["Billing", "Pipeline CRM", "Team Chat"], steps: 3, uses: 6_270 }, steps: churn },
+	{ template: { id: "store-orders", title: "Post store orders to chat", description: "Your store posts each order to the workflow’s address; it goes to #sales.", category: "Sales", apps: ["Webhooks", "Team Chat"], steps: 2, uses: 8_830 }, steps: storeOrders },
+	{ template: { id: "billing-inbox", title: "Turn billing emails into tasks", description: "Forward billing mail to the workflow’s address; each one becomes a task.", category: "Operations", apps: ["Email in", "Task Board"], steps: 2, uses: 2_140 }, steps: billingInbox },
 	{ template: { id: "digest", title: "Weekly pipeline digest", description: "Every Monday, post who added the most contacts last week.", category: "Sales", apps: ["Pipeline CRM", "Team Chat"], steps: 4, uses: 4_410 }, steps: digest },
 ]
 

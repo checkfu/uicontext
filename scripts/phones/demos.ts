@@ -101,6 +101,7 @@ import { RecordChart } from "../../src/native/RecordChart.ts"
 import { RunPolicy } from "../../src/native/RunPolicy.ts"
 import { HeldRuns } from "../../src/native/HeldRuns.ts"
 import { ReplayInput } from "../../src/native/ReplayInput.ts"
+import { TriggerAddress } from "../../src/native/TriggerAddress.ts"
 import { GlyphView } from "../../src/native/Glyph.ts"
 import { Icon } from "../../src/native/Icon.ts"
 import { Inbox } from "../../src/native/Inbox.ts"
@@ -810,6 +811,9 @@ export const demos: Readonly<Record<string, Demo>> = {
 	})),
 	"held-runs": padded((h) => HeldRuns(h, {
 		props: { count: 3, reason: "They arrived while the workflow was off.", oldest: "yesterday" },
+	})),
+	"trigger-address": padded((h) => TriggerAddress(h, {
+		props: { kind: "webhook", address: "https://hooks.relay.example/w/store-orders", waiting: true, rotatable: true },
 	})),
 	"record-chart": padded((h) => RecordChart(h, {
 		props: { label: "Points by status", properties: fields, items: issues, config: { kind: "bar", groupBy: "status", stackBy: "labels", aggregate: "sum", field: "points" } },

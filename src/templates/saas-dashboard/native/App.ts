@@ -26,6 +26,7 @@ import { CustomerScreen } from "./screens/Customer.ts"
 import { Customers } from "./screens/Customers.ts"
 import { Notifications } from "./screens/Notifications.ts"
 import { Overview } from "./screens/Overview.ts"
+import { SearchScreen } from "./screens/Search.ts"
 import { BillingScreen } from "./screens/Billing.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
 
@@ -58,6 +59,7 @@ const currentLink = (route: DashboardRoute): string | undefined => {
 		case "Billing": return "billing"
 		case "Settings": case "SettingsTab": return "settings"
 		case "Notifications": return "notifications"
+		case "Search": return "search"
 		case "Overview": case "NotFound": return "overview"
 		default: return undefined
 	}
@@ -111,6 +113,7 @@ const DashboardShell = Native.component({
 			{ id: "notifications", label: "Notifications", href: link(DashboardRoute.Notifications()), icon: "bell", ...(unread === 0 ? {} : { count: unread }) },
 		] }
 		const workspace: FrameSection = { label: "Workspace", items: [
+			{ id: "search", label: "Search", href: link(DashboardRoute.Search()), icon: "search" },
 			{ id: "billing", label: "Billing", href: link(DashboardRoute.Billing()), icon: "bag" },
 			{ id: "settings", label: "Settings", href: link(DashboardRoute.Settings()), icon: "settings" },
 		] }
@@ -136,8 +139,8 @@ const DashboardShell = Native.component({
 								Billing: () => BillingScreen(s, { key: "billing", props: {} }),
 								Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now: model.now } }),
 								Notifications: () => Notifications(s, { key: "notifications", props: { now: model.now } }),
-								// docs and search stay in the browser for now
-								Search: () => WebOnly(s, { title: "Search", href: webUrl("saas-dashboard", link(route)) }),
+								Search: () => SearchScreen(s, { key: "search", props: {} }),
+								// the help articles stay in the browser for now
 								Docs: () => WebOnly(s, { title: "Docs", href: webUrl("saas-dashboard", link(route)) }),
 								Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, now: model.now } }),
 								SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now: model.now } }),

@@ -16,9 +16,10 @@ import { count, perMonth } from "../../components/format.ts"
 import { type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
-import { customerHref, DashboardRoute, settingsHref } from "../../routes.ts"
+import { customerHref, DashboardRoute } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { articles } from "../docs/DocsPage.ts"
+import { matchAccounts, matchScreens, screenHits } from "../../domain/Search.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/search`: one field over every account (name, domain, contact) and every screen and help article.
@@ -35,23 +36,11 @@ const SearchAgent = Agent.contract({
 	actions: { UpdatedQuery: { description: "Search accounts, screens and help articles" } },
 })
 
-interface PageHit {
-	readonly id: string
-	readonly label: string
-	readonly hint: string
-	readonly href: string
-	readonly icon: FrameIconName
-}
+const icons: Readonly<Record<string, FrameIconName>> = { overview: "pulse", customers: "building", billing: "chart", notifications: "bell", profile: "person", notify: "bell", team: "people" }
 
-const pages: ReadonlyArray<PageHit> = [
-	{ id: "overview", label: "Overview", hint: "Revenue, accounts and failed payments", href: DashboardRoute.print(DashboardRoute.Overview()), icon: "pulse" },
-	{ id: "customers", label: "Customers", hint: "Every account in a grid", href: DashboardRoute.print(DashboardRoute.Customers()), icon: "building" },
-	{ id: "billing", label: "Billing", hint: "Plans, cards and invoices", href: DashboardRoute.print(DashboardRoute.Billing()), icon: "chart" },
-	{ id: "notifications", label: "Notifications", hint: "Mentions, payments and changes", href: DashboardRoute.print(DashboardRoute.Notifications()), icon: "bell" },
-	{ id: "profile", label: "Profile settings", hint: "Your name, title and time zone", href: settingsHref("profile"), icon: "person" },
-	{ id: "notify", label: "Notification settings", hint: "What reaches you, and where", href: settingsHref("notifications"), icon: "bell" },
-	{ id: "team", label: "Team settings", hint: "Members, roles and invitations", href: settingsHref("team"), icon: "people" },
-	...articles.map((a) => ({ id: `doc-${a.id}`, label: a.title, hint: "Help article", href: `${DashboardRoute.print(DashboardRoute.Docs())}#${a.id}`, icon: "doc" as const })),
+const pages = [
+	...screenHits.map((p) => ({ ...p, icon: icons[p.id] ?? "doc" })),
+	...articles.map((a) => ({ id: `doc-${a.id}`, label: a.title, hint: "Help article", href: `${DashboardRoute.print(DashboardRoute.Docs())}#${a.id}`, icon: "doc" as FrameIconName })),
 ]
 
 const styles = stylex.create({
@@ -98,8 +87,8 @@ export const SearchPageNoDeps = Html.component({
 		// pages still search when the accounts can't load; the accounts say why they're missing
 		const unreachable = AsyncResult.isFailure(h.queries.customers)
 		const all = AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>)
-		const accounts = q === "" ? [] : all.filter((c) => [c.name, c.domain, c.contact.name, c.contact.email, c.owner].some((field) => field.toLowerCase().includes(q))).slice(0, 12)
-		const screens = q === "" ? pages : pages.filter((p) => p.label.toLowerCase().includes(q) || p.hint.toLowerCase().includes(q))
+		const accounts = matchAccounts(all, model.query)
+		const screens = matchScreens(pages, model.query)
 		return h.div.attrs(sx(frame.page)).children(
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				Input(h, { style: styles.field }).attrs({ type: "search", autofocus: "", "aria-label": "Search accounts and pages", placeholder: "Search accounts, people and pages…", "aria-describedby": "search-count" })

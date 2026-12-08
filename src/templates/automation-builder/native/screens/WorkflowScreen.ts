@@ -9,7 +9,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
-import { handlerLabel, handlerOf, numbering, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
+import { handlerLabel, handlerOf, numbering, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
@@ -17,10 +17,11 @@ import { runRoute, WorkflowRoute } from "../../routes.ts"
 import { TestWorkflow } from "../commands.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
-import { DiscardHeld, RunHeld, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
 import { ListHeld } from "../../queries/ListHeld.ts"
 import { HeldRuns } from "../../../../native/HeldRuns.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
+import { DiscardHeld, NewTriggerAddress, RunHeld, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { TriggerAddress } from "../../../../native/TriggerAddress.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../domain/RunPolicy.ts"
 import { RunPolicy } from "../../../../native/RunPolicy.ts"
 
@@ -44,6 +45,7 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedDiscardHeld: {},
 	SettledHeld: {},
 	FailedHeld: {},
+	RequestedNewAddress: {},
 	FailedPolicy: {},
 })
 
@@ -109,6 +111,8 @@ export const WorkflowScreen = Native.component({
 		PressedDiscardHeld: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(DiscardHeld.make({ id: $.props.id }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledHeld(), onFailure: () => WorkflowMessage.FailedHeld() })))),
 		SettledHeld: ($) => $.evolve({ busy: false }),
 		FailedHeld: ($) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `held-failed:${$.props.id}`, title: "Couldn't change the held runs", variant: "danger" })),
+		RequestedNewAddress: ($) =>
+			$.run(NewTriggerAddress.make({ id: $.props.id }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledPolicy(), onFailure: () => WorkflowMessage.FailedPolicy() }))),
 		FailedPolicy: ($) => $.send(ToastProvider, showToast({ id: `policy-failed:${$.props.id}`, title: "Couldn't keep the policy", variant: "danger" })),
 	},
 	view: (h, model) => {
@@ -125,6 +129,8 @@ export const WorkflowScreen = Native.component({
 		const held = AsyncResult.getOrElse(h.queries.held, () => [])
 		const connections = AsyncResult.getOrElse(h.queries.connections, () => [])
 		const numbers = numbering(workflow.steps)
+		const trigger = workflow.steps[0]
+		const address = triggerAddressOf(workflow, trigger)
 		const published = workflow.live !== null
 		const indent = (depth: number) => ({ paddingStart: depth * 16 })
 		const drawn = lines(workflow.steps).map((line) => {
@@ -159,6 +165,11 @@ export const WorkflowScreen = Native.component({
 				key: "held",
 				props: { count: held.length, reason: "They arrived while the workflow was off.", oldest: relativeTime(held[0]!.at, h.props.now), busy: model.busy },
 				onEmit: { RequestedRun: () => WorkflowMessage.PressedRunHeld(), RequestedDiscard: () => WorkflowMessage.PressedDiscardHeld() },
+			})),
+			address !== null && h.view.style(s.policy).children(TriggerAddress(h, {
+				key: `address-${workflow.addressVersion}`,
+				props: { ...address, rotatable: true, waiting: trigger?.sample === null && trigger.test === null },
+				onEmit: { RequestedNewAddress: () => WorkflowMessage.RequestedNewAddress() },
 			})),
 			h.text.style(s.section).prop("role", "heading").children("When runs fail"),
 			h.view.style(s.policy).children(RunPolicy(h, {

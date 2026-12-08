@@ -39,8 +39,34 @@ export const Bot = /* @__PURE__ */ Schema.Struct({
 	paused: Schema.Boolean,
 	/** the bot that coordinates the others */
 	primary: Schema.Boolean,
+	/** kept at the top of the sidebar */
+	pinned: Schema.optional(Schema.Boolean),
+	/** what it says reaches your devices as alerts; on unless you turn it off */
+	alerts: Schema.optional(Schema.Boolean),
+	/** how often it writes to you with what's done and what needs you */
+	checkIn: Schema.optional(Schema.Literals(["off", "4h", "daily", "weekly"])),
+	/** ISO 8601: its next check-in, while it has a rhythm */
+	nextCheckIn: Schema.optional(Schema.String),
 })
 export type Bot = typeof Bot.Type
+
+export type CheckIn = NonNullable<Bot["checkIn"]>
+
+/** The check-in rhythms, in order, with their words and the time between check-ins. */
+export const checkIns: ReadonlyArray<{ readonly value: CheckIn; readonly label: string; readonly every: number | null }> = [
+	{ value: "off", label: "Off", every: null },
+	{ value: "4h", label: "4 hours", every: 4 * 3_600_000 },
+	{ value: "daily", label: "Daily", every: 24 * 3_600_000 },
+	{ value: "weekly", label: "Weekly", every: 7 * 24 * 3_600_000 },
+]
+
+/** What changes a bot's own settings: pinning, alerts, and its check-in rhythm. */
+export const SettingChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Pin", { on: Schema.Boolean }),
+	Schema.TaggedStruct("Alerts", { on: Schema.Boolean }),
+	Schema.TaggedStruct("CheckIn", { rhythm: Schema.Literals(["off", "4h", "daily", "weekly"]) }),
+])
+export type SettingChange = typeof SettingChange.Type
 
 /** A number a report leads with. */
 export const Metric = /* @__PURE__ */ Schema.Struct({
@@ -313,6 +339,13 @@ export const cadenceOf = (bot: Bot, routines: ReadonlyArray<Routine>): Cadence =
 	if (repeats.includes("monthly")) return "Every month"
 	return "On request"
 }
+
+/** The sidebar's sections: pinned bots first, then by how often each works. */
+export const sections: ReadonlyArray<"Pinned" | Cadence> = ["Pinned", ...cadences]
+
+/** Where a bot sits in the sidebar: Pinned when you pinned it, unless it's paused. */
+export const sectionOf = (bot: Bot, routines: ReadonlyArray<Routine>): "Pinned" | Cadence =>
+	bot.pinned === true && !bot.paused ? "Pinned" : cadenceOf(bot, routines)
 
 const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
 

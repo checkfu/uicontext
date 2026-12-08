@@ -57,3 +57,13 @@ export class DiscardHeld extends Command.Service<DiscardHeld>()("automation-buil
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id }) => workflows.discardHeld(id)))
 }
+
+/** Replaces a workflow's trigger address; the old one stops working. */
+export class NewTriggerAddress extends Command.Service<NewTriggerAddress>()("automation-builder/NewTriggerAddress", {
+	args: { id: Schema.String },
+	success: Workflow,
+	error: WorkflowNotFound,
+	invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id }) => workflows.newAddress(id)))
+}
