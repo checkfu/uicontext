@@ -822,6 +822,42 @@ export const colorText = (blocks: ReadonlyArray<Block>, range: Range, kind: Text
 				return tone === undefined ? rest : { ...rest, [kind]: tone }
 			})
 
+/** An equation inside a line of text: a mention of kind `math` whose label is the LaTeX. */
+export const MATH_KIND = "math"
+export const mathMention = (source: string, id: string): MentionRef => ({ kind: MATH_KIND, id, label: source })
+export const isMath = (mention: MentionRef | undefined) => mention?.kind === MATH_KIND
+
+/** Turns the selected text of one block into an inline equation (its text is the LaTeX). */
+export const toInlineMath = (blocks: ReadonlyArray<Block>, range: Range, id: string): Edit | null => {
+	if (isCollapsed(range)) return null
+	const { from, to } = ordered(blocks, range)
+	if (from.block !== to.block) return null
+	const index = indexOf(blocks, from.block)
+	const block = blocks[index]
+	if (block === undefined || block.type === "code" || !isTextBlock(block)) return null
+	const source = offsetText(block.content).slice(from.offset, to.offset)
+	if (source.trim() === "" || source.includes(MENTION_CHAR)) return null
+	const content = [
+		...slice(block.content, 0, from.offset),
+		{ text: source.trim(), mention: mathMention(source.trim(), id) },
+		...slice(block.content, to.offset),
+	]
+	return { blocks: replaceAt(blocks, index, 1, withContent(block, content)), caret: { block: block.id, offset: from.offset + 1 } }
+}
+
+/** Replaces the LaTeX of the inline equation with this id (`undefined` finds none). */
+export const editInlineMath = (blocks: ReadonlyArray<Block>, id: string, source: string): ReadonlyArray<Block> =>
+	blocks.map((block) =>
+		block.content.some((i) => isMath(i.mention) && i.mention?.id === id)
+			? {
+					...block,
+					content: block.content.map((i) =>
+						isMath(i.mention) && i.mention?.id === id ? { text: source, mention: mathMention(source, id) } : i,
+					),
+				}
+			: block,
+	)
+
 /** Only web and mail links, and links within the app. */
 export const safeHref = (href: string): string | undefined => {
 	const trimmed = href.trim()
@@ -1021,11 +1057,32 @@ const inlineMarkers: ReadonlyArray<readonly [string, Mark]> = [
  * After a closing `*`, `_`, `` ` `` or `~` is typed: `**bold**`, `*italic*`, `` `code` ``, `~~strike~~`
  * become marked text, without the markers. Only within plain text (not across a mention).
  */
-export const inlineShortcut = (blocks: ReadonlyArray<Block>, caret: Point): Edit | null => {
+export const inlineShortcut = (blocks: ReadonlyArray<Block>, caret: Point, makeId: MakeId = newBlockId): Edit | null => {
 	const index = indexOf(blocks, caret.block)
 	const block = blocks[index]
 	if (block === undefined || block.type === "code" || !isTextBlock(block)) return null
 	const before = offsetText(block.content).slice(0, caret.offset)
+	// `$x^2$` becomes an equation in the line; a price like "$5-$6" has no letters or LaTeX in it and stays
+	if (before.endsWith("$") && before.length > 2) {
+		const close = before.length - 1
+		const open = before.lastIndexOf("$", close - 1)
+		const inner = open < 0 ? "" : before.slice(open + 1, close)
+		if (
+			open >= 0 &&
+			before[open - 1] !== "$" &&
+			inner !== "" &&
+			!inner.includes(MENTION_CHAR) &&
+			!/^\s|\s$/u.test(inner) &&
+			/[A-Za-z\\^_{}]/u.test(inner)
+		) {
+			const content = [
+				...slice(block.content, 0, open),
+				{ text: inner, mention: mathMention(inner, makeId()) },
+				...slice(block.content, caret.offset),
+			]
+			return { blocks: replaceAt(blocks, index, 1, withContent(block, content)), caret: { block: block.id, offset: open + 1 } }
+		}
+	}
 	for (const [marker, mark] of inlineMarkers) {
 		if (!before.endsWith(marker)) continue
 		const close = before.length - marker.length

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseInline, backspaceAtStart, type Block, dropBeside, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, dropDepths, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, settleColumns, unstackColumns, textIn } from "../src/Blocks.ts"
+import { parseInline, backspaceAtStart, editInlineMath, isMath, toInlineMath, type Block, dropBeside, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, dropDepths, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, settleColumns, unstackColumns, textIn } from "../src/Blocks.ts"
 
 const ids = () => {
 	let n = 0
@@ -460,5 +460,31 @@ describe("linkMentions", () => {
 	})
 	it("leaves code as typed", () => {
 		expect(linkMentions(parseInline("`@Ada Lovelace`"), [ada])[0]!.mention).toBeUndefined()
+	})
+})
+
+describe("inline equations", () => {
+	const range = (block: string, from: number, to: number) => ({ anchor: { block, offset: from }, focus: { block, offset: to } })
+	it("`$x^2$` becomes an equation, kept as LaTeX", () => {
+		const out = inlineShortcut([p("a", "so $x^2+y$")], { block: "a", offset: 10 }, () => "eq1")!
+		const mention = out.blocks[0]!.content.find((i) => i.mention !== undefined)!.mention!
+		expect(mention).toEqual({ kind: "math", id: "eq1", label: "x^2+y" })
+		expect(isMath(mention)).toBe(true)
+		expect(out.caret.offset).toBe(4)
+	})
+	it("a price, or a lone dollar sign, stays text", () => {
+		expect(inlineShortcut([p("a", "costs $5-$")], { block: "a", offset: 10 })).toBeNull()
+		expect(inlineShortcut([p("a", "$ 5 and $")], { block: "a", offset: 9 })).toBeNull()
+	})
+	it("selected text turns into one, across no more than a block", () => {
+		const out = toInlineMath([p("a", "energy mc^2 here")], range("a", 7, 11), "eq9")!
+		expect(out.blocks[0]!.content.map((i) => i.mention?.label ?? i.text)).toEqual(["energy ", "mc^2", " here"])
+		expect(toInlineMath([p("a", "x"), p("b", "y")], { anchor: { block: "a", offset: 0 }, focus: { block: "b", offset: 1 } }, "e")).toBeNull()
+	})
+	it("editing finds the equation by its id and changes only its LaTeX", () => {
+		const made = toInlineMath([p("a", "a b c")], range("a", 2, 3), "eq1")!.blocks
+		const edited = editInlineMath(made, "eq1", String.raw`\frac{a}{b}`)
+		expect(edited[0]!.content.find((i) => i.mention !== undefined)!.mention!.label).toBe(String.raw`\frac{a}{b}`)
+		expect(edited[0]!.content.map((i) => i.text).join("")).toBe(String.raw`a \frac{a}{b} c`)
 	})
 })
