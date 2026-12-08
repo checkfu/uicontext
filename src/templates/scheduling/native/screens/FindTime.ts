@@ -13,6 +13,7 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { type Availability, commonFreeTimes, type Slot } from "../../../../schedule/Availability.ts"
 import { expandEvents, millis, type ScheduleEvent } from "../../../../schedule/Events.ts"
 import { me, type Person, timeZone } from "../../domain/Scheduling.ts"
@@ -105,7 +106,7 @@ const monthOf = (now: string) => wallTime(millis(now), timeZone).date.slice(0, 7
 
 export const FindTime = Native.component({
 	name: "SchedulingFindTime",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: FindTimeModel,
 	message: FindTimeMessage,
 	reads: { theme: themeSource },
@@ -152,7 +153,8 @@ export const FindTime = Native.component({
 		const s = styles(themeOf(h))
 		const { now } = h.props
 		const loaded = AsyncResult.all([h.queries.events, h.queries.people, h.queries.availability])
-		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading free times", fill: true, retry: FindTimeMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, loaded, { label: "Loading free times", fill: true, retry: FindTimeMessage.PressedRetry(), ready: () => null }))
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const month = model.month ?? monthOf(now)
 		const { everyone, slots } = freeSlots(people, model.people, AsyncResult.getOrElse(h.queries.events, () => []), AsyncResult.getOrElse(h.queries.availability, () => ({})), { month, duration: model.duration, now })
@@ -165,7 +167,9 @@ export const FindTime = Native.component({
 		const chosen = people.filter((p) => model.people.includes(p.id))
 		const slot = model.slot
 		return h.view.style(s.screen).prop("testID", "find-screen").children(
-			h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			// the large title sits right under the bar, with no padding over it
+			h.scroll.style(s.screen).contentContainerStyle(drawsLargeTitle(h, page) ? { ...s.content, paddingTop: 0 } : s.content).pipe(pageScroll(h, page)).children(
+				LargeTitle(h, page),
 				h.view.style(s.group).children(
 					h.text.style(s.label).prop("role", "heading").children("Who"),
 					h.view.style(s.chips).children(people.map((p) =>

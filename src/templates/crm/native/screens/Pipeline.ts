@@ -10,6 +10,7 @@ import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Board } from "../../../../native/Board.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { drawsLargeTitle, LargeTitle, PageProp } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { due, localDate, moneyShort } from "../../components/format.ts"
@@ -23,7 +24,8 @@ import { EditRecord, movedToast } from "../../writes.ts"
 // The pipeline on a phone: open deals in columns by stage, side by side, with what the pipeline is
 // worth above them. Hold a card to carry it to another stage, or use Move to… in its actions; the
 // card lands at once, and a refusal (Won needs an amount) sends it back with the reason. A tap opens
-// the deal over the board. Its toast offers Undo. Mine or everyone's, as on the web.
+// the deal over the board. Its toast offers Undo. Mine or everyone's, as on the web. The board
+// scrolls sideways, so its large title stays put above it.
 
 const PipelineMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -40,7 +42,10 @@ const PipelineModel = Schema.Struct({
 })
 
 const styles = themed((t) => ({
+	frame: { flex: 1, backgroundColor: t.color.app },
 	screen: { flex: 1, backgroundColor: t.color.app, gap: t.space.md, paddingTop: t.space.md },
+	// the large title's own space below it is the gap
+	titled: { paddingTop: 0 },
 	top: { paddingHorizontal: t.space.lg, gap: t.space.md },
 	stats: { flexDirection: "row", gap: t.space.md },
 	stat: { flex: 1, padding: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line, gap: t.space.xxs },
@@ -60,7 +65,7 @@ const settle = (outcomes: ReadonlyArray<Outcome>, request: string, outcome: Outc
 
 export const PipelineScreen = Native.component({
 	name: "PipelineScreen",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: PipelineModel,
 	message: PipelineMessage,
 	reads: { theme: themeSource },
@@ -99,7 +104,8 @@ export const PipelineScreen = Native.component({
 		const loading = !AsyncResult.isSuccess(h.queries.deals) || AsyncResult.isInitial(h.queries.companies)
 		// a failure says so, where the board would otherwise wait
 		const loaded = AsyncResult.all([h.queries.deals, h.queries.companies])
-		if (AsyncResult.isFailure(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading the pipeline", fill: true, retry: PipelineMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (AsyncResult.isFailure(loaded)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, loaded, { label: "Loading the pipeline", fill: true, retry: PipelineMessage.PressedRetry(), ready: () => null }))
 		const mine = model.owner === "everyone" ? deals : deals.filter((d) => d.owner === me.id)
 		const recent = addDays(today, -30)
 		const companyName = new Map(companies.map((c) => [c.id, c.name]))
@@ -123,7 +129,7 @@ export const PipelineScreen = Native.component({
 				h.text.style(s.statLabel).children(label),
 				h.text.style(s.statValue).children(loading ? "—" : moneyShort(value)),
 			)
-		return h.view.style(s.screen).children(
+		return h.view.style(s.frame).children(LargeTitle(h, page), h.view.style({ ...s.screen, ...(drawsLargeTitle(h, page) ? s.titled : {}) }).children(
 			h.view.style(s.top).children(
 				SegmentedControl(h, {
 					label: "Whose deals",
@@ -152,6 +158,6 @@ export const PipelineScreen = Native.component({
 					RequestedOpen: ({ item }) => PipelineMessage.RequestedOpen({ item }),
 				}),
 			})),
-		)
+		))
 	},
 })

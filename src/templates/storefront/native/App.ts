@@ -6,6 +6,7 @@ import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { sampleFilePicker } from "../../../FilePicker.core.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -105,28 +106,36 @@ const removedLine = (id: string) => {
 	return { index: Number(index), quantity: Number(quantity), variant: variant.join(":") }
 }
 
+/** The places whose screens draw their large title at the top of what they scroll. */
+const scrollsTitle = (route: StoreRoute) => {
+	switch (route._tag) {
+		case "Home": case "Collection": case "Cart": case "Account": case "Dashboard": case "Orders": case "Products": case "Customers": case "Discounts": return true
+		default: return false
+	}
+}
+
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: StoreRoute, now: string) => {
-	const shopScreen = (collection: string) => Shop(s, { key: "shop", props: { collection, now } })
+const screen = (s: Native.H<never>, route: StoreRoute, now: string, page?: Page) => {
+	const shopScreen = (collection: string) => Shop(s, { key: "shop", props: { collection, now, ...withPage(page) } })
 	return StoreRoute.match(route, {
 		Home: () => shopScreen("all"),
 		Collection: ({ params }) => shopScreen(params.id),
 		Product: ({ params }) => ProductScreen(s, { key: `product:${params.handle}`, props: { handle: params.handle } }),
-		Cart: () => Bag(s, { key: "bag", props: {} }),
+		Cart: () => Bag(s, { key: "bag", props: { ...withPage(page) } }),
 		Checkout: () => Checkout(s, { key: "checkout", props: { now } }),
 		Confirmation: ({ params }) => OrderScreen(s, { key: `placed:${params.id}`, props: { id: params.id, confirmation: true } }),
-		Account: () => AccountScreen(s, { key: "account", props: {} }),
+		Account: () => AccountScreen(s, { key: "account", props: { ...withPage(page) } }),
 		AccountOrder: ({ params }) => OrderScreen(s, { key: `order:${params.id}`, props: { id: params.id, confirmation: false } }),
 		Addresses: () => AddressesScreen(s, { key: "addresses", props: {} }),
 		Returns: () => ReturnsScreen(s, { key: "returns", props: {} }),
-		Dashboard: () => AdminDashboardScreen(s, { key: "admin-dashboard", props: {} }),
-		Orders: ({ search }) => AdminOrdersScreen(s, { key: "admin-orders", props: { status: search.status ?? null } }),
+		Dashboard: () => AdminDashboardScreen(s, { key: "admin-dashboard", props: { ...withPage(page) } }),
+		Orders: ({ search }) => AdminOrdersScreen(s, { key: "admin-orders", props: { status: search.status ?? null, ...withPage(page) } }),
 		AdminOrder: ({ params }) => AdminOrderScreen(s, { key: `admin-order:${params.id}`, props: { id: params.id } }),
-		Products: () => AdminProductsScreen(s, { key: "admin-products", props: {} }),
+		Products: () => AdminProductsScreen(s, { key: "admin-products", props: { ...withPage(page) } }),
 		NewProduct: () => AdminProductScreen(s, { key: "new-product", props: { id: null } }),
 		ProductEditor: ({ params }) => AdminProductScreen(s, { key: `edit-product:${params.id}`, props: { id: params.id } }),
-		Customers: () => AdminCustomersScreen(s, { key: "admin-customers", props: { now } }),
-		Discounts: () => AdminDiscountsScreen(s, { key: "admin-discounts", props: { now } }),
+		Customers: () => AdminCustomersScreen(s, { key: "admin-customers", props: { now, ...withPage(page) } }),
+		Discounts: () => AdminDiscountsScreen(s, { key: "admin-discounts", props: { now, ...withPage(page) } }),
 		NotFound: () => s.view.key("not-found").style({ flex: 1 }).children(EmptyState(s, { title: "Page not found", hint: "This link doesn't go anywhere in the shop.", testID: "not-found" })),
 	})
 }
@@ -170,15 +179,6 @@ const StorefrontShell = Native.component({
 		clock((now) => StorefrontMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
-		// a product keeps the whole width; an order opens beside the account
-		const panes = stackPanes(h, {
-			entries: model.stack,
-			isRecord,
-			lists: (route) => route._tag === "Account",
-			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
-			empty: EmptyState(h, { title: "No order open", hint: "Pick one from your orders." }),
-		})
-		const top = topOf(panes.list)
 		const collections = AsyncResult.getOrElse(h.queries.collections, () => [])
 		const catalog = AsyncResult.getOrElse(h.queries.catalog, () => [])
 		const bag = itemCount(AsyncResult.getOrElse(h.queries.cart, () => ({ lines: [], promo: null })))
@@ -222,6 +222,19 @@ const StorefrontShell = Native.component({
 				default: return "Shop"
 			}
 		}
+		// a place at the bottom of the stack draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<StoreRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
+		// a product keeps the whole width; an order opens beside the account
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord,
+			lists: (route) => route._tag === "Account",
+			screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, model.now, pageFor(entry)),
+			empty: EmptyState(h, { title: "No order open", hint: "Pick one from your orders." }),
+		})
+		const top = topOf(panes.list)
+		const first = panes.list.length === 1 ? panes.list[0] : undefined
 		return Toaster(h, {
 			action: (toast) =>
 				toast.id.startsWith("added:") ? { label: "View bag", message: StorefrontMessage.Opened({ href: bagHref }) }
@@ -235,6 +248,7 @@ const StorefrontShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(top),
 					title: titleOf(top),
+					page: first === undefined ? undefined : pageFor(first),
 					account: { name: shopper.name, meta: shopper.email },
 					navigate: (href) => StorefrontMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => StorefrontMessage.ChangedDrawer({ open }) },

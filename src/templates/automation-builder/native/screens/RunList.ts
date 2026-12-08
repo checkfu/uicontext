@@ -9,6 +9,7 @@ import { runTotals } from "../../../../domain/Run.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
 import { StatTile } from "../../../../native/StatTile.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -49,6 +50,8 @@ export const RunList = Native.component({
 		/** words the runs shown have in their title, failure, trigger or data */
 		q: Schema.String,
 		now: Schema.String,
+		/** the history as a first screen (LargeTitle.ts) */
+		page: Schema.optional(PageProp),
 	}),
 	model: Schema.Struct({}),
 	message: RunListMessage,
@@ -75,11 +78,11 @@ export const RunList = Native.component({
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		const { workflow, failed, usage, q, now } = h.props
+		const { workflow, failed, usage, q, now, page } = h.props
 		const loading = workflow === null ? AsyncResult.isInitial(h.queries.history) : AsyncResult.isInitial(h.queries.runs)
 		// a failure says so, where an empty history would otherwise show
 		const listed: AsyncResult.AsyncResult<unknown, unknown> = workflow === null ? h.queries.history : h.queries.runs
-		if (AsyncResult.isFailure(listed)) return h.view.style(s.screen).children(QueryView(h, listed, { label: "Loading runs", fill: true, retry: RunListMessage.PressedRetry(), ready: () => null }))
+		if (AsyncResult.isFailure(listed)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, listed, { label: "Loading runs", fill: true, retry: RunListMessage.PressedRetry(), ready: () => null }))
 		const titles = new Map(AsyncResult.getOrElse(h.queries.workflows, () => []).map((w) => [w.id, w.title]))
 		const entries: ReadonlyArray<HistoryEntry> = workflow === null
 			? AsyncResult.getOrElse(h.queries.history, () => [])
@@ -88,7 +91,8 @@ export const RunList = Native.component({
 		const shown = entries.filter((e) => (!failed || needsLook(e.run)) && (words.length === 0 || matchesAll(words, e.run.title, e.run.reason ?? "", e.run.trigger ?? "", e.data ?? "")))
 		const filter = workflow !== null
 			? null
-			: h.view.style({ padding: 16, gap: 12 }).children(SegmentedControl(h, {
+			// under a large title, which brings its own gap
+			: h.view.style({ padding: 16, gap: 12, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).children(SegmentedControl(h, {
 				label: "Show",
 				value: usage ? "usage" : failed ? "failed" : "all",
 				options: [{ value: "all", label: "All runs" }, { value: "failed", label: "Failed", count: entries.filter((e) => needsLook(e.run)).length }, { value: "usage", label: "Usage" }],
@@ -103,7 +107,7 @@ export const RunList = Native.component({
 			const width = pageWidth(layoutOf(h), theme.density.sidebar) - theme.space.xl * 2
 			const tile = (label: string, value: number | null, more: { readonly trend?: ReadonlyArray<number>; readonly good?: "down"; readonly format?: { readonly style: "percent" } } = {}) =>
 				h.view.style({ flexBasis: "47%", flexGrow: 1 }).children(StatTile(h, { label, value, loading, locale, ...more }))
-			return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "usage").children(filter, h.view.style(s.padded).children(
+			return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "usage").pipe(pageScroll(h, page)).children(LargeTitle(h, page), filter, h.view.style(s.padded).children(
 				h.view.style({ flexDirection: "row", flexWrap: "wrap", gap: theme.space.md }).children(
 					tile("Runs", totals.runs, { trend: days.map((d) => d.runs) }),
 					tile("Tasks", totals.cost, { trend: days.map((d) => d.cost) }),
@@ -131,6 +135,6 @@ export const RunList = Native.component({
 						testID: `run-row-${run.id}`,
 					}))
 				}))
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(filter, body)
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(LargeTitle(h, page), filter, body)
 	},
 })

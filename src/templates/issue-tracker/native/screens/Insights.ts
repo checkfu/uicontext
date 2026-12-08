@@ -7,6 +7,7 @@ import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { localeRead } from "../../../../locale/labels.ts"
 import { Meter } from "../../../../native/Meter.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { StatTile } from "../../../../native/StatTile.ts"
@@ -37,7 +38,7 @@ const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 
 export const InsightsScreen = Native.component({
 	name: "TrackerInsights",
-	props: Schema.Struct({ team: Schema.NullOr(Schema.String), now: Schema.String }),
+	props: Schema.Struct({ team: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ team: Schema.NullOr(Schema.String) }),
 	message: InsightsMessage,
 	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
@@ -54,7 +55,7 @@ export const InsightsScreen = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		const { now } = h.props
+		const { now, page } = h.props
 		const locale = localeRead(h)?.locale
 		const teams = activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace))
 		const team = teams.find((t) => t.id === model.team) ?? teams[0] ?? startingTeams[0]!
@@ -89,17 +90,20 @@ export const InsightsScreen = Native.component({
 					BarList(h, { label: "Points closed per week", items: it.weeks.map((w) => ({ id: w.start, label: w.label, value: w.points })), sorted: false, ...(locale === undefined ? {} : { locale }) })),
 			]
 		}
-		return h.view.style(s.screen).children(h.scroll.style(s.scroll).contentContainerStyle(s.content).children(
-			SegmentedControl(h, {
-				key: "team", label: "Team", value: team.id, fullWidth: true, size: "sm", testID: "insights-team",
-				options: teams.map((t) => ({ value: t.id, label: t.name })),
-				onChange: (id) => InsightsMessage.PickedTeam({ team: id }),
-			}),
-			QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
-				label: "Loading insights",
-				retry: InsightsMessage.PressedRetry(),
-				ready: () => h.view.style({ gap: theme.space.lg }).children(...ready()),
-			}),
+		return h.view.style(s.screen).children(h.scroll.style(s.scroll).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			h.view.key("insights").style(s.content).children(
+				SegmentedControl(h, {
+					key: "team", label: "Team", value: team.id, fullWidth: true, size: "sm", testID: "insights-team",
+					options: teams.map((t) => ({ value: t.id, label: t.name })),
+					onChange: (id) => InsightsMessage.PickedTeam({ team: id }),
+				}),
+				QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
+					label: "Loading insights",
+					retry: InsightsMessage.PressedRetry(),
+					ready: () => h.view.style({ gap: theme.space.lg }).children(...ready()),
+				}),
+			),
 		))
 	},
 })

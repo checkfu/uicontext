@@ -5,6 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameLink, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { PermissionList } from "../../../native/PermissionSheet.ts"
 import { Sheet } from "../../../native/Sheet.ts"
 import { LayoutProvider, screenTransition } from "../../../native/Layout.ts"
@@ -68,6 +69,13 @@ const PERMISSIONS = "#permissions"
 const link = (route: WorkRoute) => WorkRoute.print(route)
 
 
+/** The bar's title for a route; a task is named by its title. */
+const titleOf = (route: WorkRoute, tasks: ReadonlyArray<Task>): string =>
+	route._tag === "Task" ? tasks.find((t) => t.id === route.params.task)?.title ?? "Task" : route._tag === "Scheduled" ? "Scheduled" : "Work"
+
+/** The places whose screens draw their large title at the top of their scroll. */
+const scrollsTitle = (route: WorkRoute) => route._tag === "Home" || route._tag === "Scheduled"
+
 const currentLink = (route: WorkRoute): string | undefined =>
 	route._tag === "Home" ? "home" : route._tag === "Scheduled" ? "scheduled" : route._tag === "Task" ? `task:${route.params.task}` : undefined
 
@@ -127,7 +135,11 @@ const WorkShell = Native.component({
 			group("In progress", tasks.filter((t) => t.state === "working" || t.state === "planning")),
 			group("Recent", tasks.filter((t) => t.state === "done" || t.state === "stopped")),
 		].filter((s) => s.items.length > 0)
-		const title = top._tag === "Task" ? tasks.find((t) => t.id === top.params.task)?.title ?? "Task" : top._tag === "Scheduled" ? "Scheduled" : "Work"
+		const title = titleOf(top, tasks)
+		// the first screen draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<WorkRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, tasks)) : undefined
+		const first = model.stack.length === 1 ? model.stack[0] : undefined
 		const st = styles(theme)
 		const apps = (overview?.apps ?? []).map((a) => ({ ...a, access: model.access[a.id] ?? a.access }))
 		const permissions = Sheet(h, {
@@ -153,6 +165,7 @@ const WorkShell = Native.component({
 				tabBar: places,
 				current: currentLink(top),
 				title,
+				page: first === undefined ? undefined : pageFor(first),
 				account: { name: me.name, meta: "Brightwell" },
 				navigate: (href) => WorkMessage.Opened({ href }),
 				drawer: { open: model.drawer, onOpenChange: (open) => WorkMessage.ChangedDrawer({ open }) },
@@ -160,11 +173,11 @@ const WorkShell = Native.component({
 				main: Stack(h, {
 					transition: screenTransition(h),
 					entries: model.stack,
-					screen: (s, { route }): Native.NoTextInput<never, Screens> =>
-						WorkRoute.match(route, {
-							Home: () => HomeScreen(s, { key: "home", props: { now: model.now } }),
+					screen: (s, entry): Native.NoTextInput<never, Screens> =>
+						WorkRoute.match(entry.route, {
+							Home: () => HomeScreen(s, { key: "home", props: { now: model.now, ...withPage(pageFor(entry)) } }),
 							Task: ({ params }) => TaskScreen(s, { key: `task:${params.task}`, props: { task: params.task, now: model.now } }),
-							Scheduled: () => ScheduledScreen(s, { key: "scheduled", props: { now: model.now } }),
+							Scheduled: () => ScheduledScreen(s, { key: "scheduled", props: { now: model.now, ...withPage(pageFor(entry)) } }),
 							NotFound: () => EmptyState(s, { title: "Page not found", hint: "This link doesn't match any page." }),
 						}),
 				}),

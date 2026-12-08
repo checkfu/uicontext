@@ -3,6 +3,7 @@ import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Meter } from "../../../../native/Meter.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -22,7 +23,10 @@ const UsageMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PickedSort: { by: S
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { padding: t.space.xl, gap: t.space.xl, paddingBottom: t.space.xxl },
+	content: { paddingBottom: t.space.xxl },
+	body: { padding: t.space.xl, gap: t.space.xl, paddingBottom: 0 },
+	// under a large title, which brings its own gap
+	titled: { paddingTop: 0 },
 	total: { ...t.type.figure, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	caption: { ...t.type.meta, color: t.color.muted },
 	section: { gap: t.space.xs },
@@ -36,7 +40,7 @@ const styles = themed((t) => ({
 
 export const Usage = Native.component({
 	name: "Usage",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ by: Schema.Literals(["cost", "tokens"]) }),
 	message: UsageMessage,
 	reads: { theme: themeSource },
@@ -51,12 +55,13 @@ export const Usage = Native.component({
 	update: { PressedRetry: ($) => $.run(ReloadStudio.make()), PickedSort: ($, { by }) => $.evolve({ by }) },
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		if (!AsyncResult.isSuccess(h.queries.workspaces)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspaces, { label: "Loading usage", fill: true, retry: UsageMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(h.queries.workspaces)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.workspaces, { label: "Loading usage", fill: true, retry: UsageMessage.PressedRetry(), ready: () => null }))
 		const workspaces = AsyncResult.getOrElse(h.queries.workspaces, () => [])
 		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
 		const budget = AsyncResult.getOrElse(h.queries.budget, () => null)
 		const total = workspaces.reduce((sum, w) => { const u = usageOf(w); return { tokens: sum.tokens + u.tokens, cost: sum.cost + u.cost } }, { tokens: 0, cost: 0 })
-		if (total.tokens === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No usage yet", hint: "Spend shows here once an agent works." }))
+		if (total.tokens === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No usage yet", hint: "Spend shows here once an agent works." }))
 
 		const byModel = new Map<string, { tokens: number; cost: number }>()
 		for (const turn of workspaces.flatMap((w) => chatsOf(w).flatMap((c) => c.turns))) {
@@ -84,38 +89,41 @@ export const Usage = Native.component({
 				h.text.style(s.strong).children(cost(u.cost)),
 			)
 
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
-			h.view.style(s.section).children(
-				h.text.style(s.total).children(cost(total.cost)),
-				h.text.style(s.caption).children(`${tokens(total.tokens)} tokens${budget === null ? "" : ` · ${budget.period}`}`),
-			),
-			budget !== null && h.view.style(s.section).children(
-				Meter(h, { label: `Budget ${budget.period}`, value: total.cost, max: budget.dollars, valueText: `${cost(total.cost)} of ${cost(budget.dollars)}`, warn: budget.dollars * 0.8, critical: budget.dollars }),
-				budget.resets !== undefined && h.text.style(s.caption).children(budget.resets),
-			),
-			limits.length > 0 && h.view.style(s.section).children(
-				h.text.style(s.heading).prop("role", "heading").children("Repository limits"),
-				...limits.map((l) => h.view.key(l.repo).style(s.limit).children(
-					Meter(h, { label: repoName(l.repo), value: l.used, max: l.limit, valueText: `${cost(l.used)} of ${cost(l.limit)}`, warn: l.limit * 0.8, critical: l.limit }),
-				)),
-			),
-			SegmentedControl(h, {
-				value: key,
-				label: "Sort by",
-				options: [{ value: "cost", label: "Cost" }, { value: "tokens", label: "Tokens" }],
-				onChange: (by) => UsageMessage.PickedSort({ by: by === "tokens" ? "tokens" : "cost" }),
-			}),
-			h.view.style(s.section).children(
-				h.text.style(s.heading).prop("role", "heading").children("By model"),
-				...sorted([...byModel].map(([id, u]) => ({ id, ...u }))).map((u) => line(`m-${u.id}`, modelName(u.id), null, u)),
-			),
-			byPerson.size > 1 && h.view.style(s.section).children(
-				h.text.style(s.heading).prop("role", "heading").children("By person"),
-				...sorted([...byPerson].map(([name, u]) => ({ name, ...u }))).filter((u) => u.tokens > 0 || u.cost > 0).map((u) => line(`p-${u.name}`, u.name, null, u)),
-			),
-			h.view.style(s.section).children(
-				h.text.style(s.heading).prop("role", "heading").children("By workspace"),
-				...sorted(workspaces.map((w) => ({ w, ...usageOf(w) }))).filter((u) => u.tokens > 0).slice(0, 12).map((u) => line(`w-${u.w.id}`, u.w.title, repoName(u.w.repo), u)),
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			h.view.style({ ...s.body, ...(drawsLargeTitle(h, page) ? s.titled : {}) }).children(
+				h.view.style(s.section).children(
+					h.text.style(s.total).children(cost(total.cost)),
+					h.text.style(s.caption).children(`${tokens(total.tokens)} tokens${budget === null ? "" : ` · ${budget.period}`}`),
+				),
+				budget !== null && h.view.style(s.section).children(
+					Meter(h, { label: `Budget ${budget.period}`, value: total.cost, max: budget.dollars, valueText: `${cost(total.cost)} of ${cost(budget.dollars)}`, warn: budget.dollars * 0.8, critical: budget.dollars }),
+					budget.resets !== undefined && h.text.style(s.caption).children(budget.resets),
+				),
+				limits.length > 0 && h.view.style(s.section).children(
+					h.text.style(s.heading).prop("role", "heading").children("Repository limits"),
+					...limits.map((l) => h.view.key(l.repo).style(s.limit).children(
+						Meter(h, { label: repoName(l.repo), value: l.used, max: l.limit, valueText: `${cost(l.used)} of ${cost(l.limit)}`, warn: l.limit * 0.8, critical: l.limit }),
+					)),
+				),
+				SegmentedControl(h, {
+					value: key,
+					label: "Sort by",
+					options: [{ value: "cost", label: "Cost" }, { value: "tokens", label: "Tokens" }],
+					onChange: (by) => UsageMessage.PickedSort({ by: by === "tokens" ? "tokens" : "cost" }),
+				}),
+				h.view.style(s.section).children(
+					h.text.style(s.heading).prop("role", "heading").children("By model"),
+					...sorted([...byModel].map(([id, u]) => ({ id, ...u }))).map((u) => line(`m-${u.id}`, modelName(u.id), null, u)),
+				),
+				byPerson.size > 1 && h.view.style(s.section).children(
+					h.text.style(s.heading).prop("role", "heading").children("By person"),
+					...sorted([...byPerson].map(([name, u]) => ({ name, ...u }))).filter((u) => u.tokens > 0 || u.cost > 0).map((u) => line(`p-${u.name}`, u.name, null, u)),
+				),
+				h.view.style(s.section).children(
+					h.text.style(s.heading).prop("role", "heading").children("By workspace"),
+					...sorted(workspaces.map((w) => ({ w, ...usageOf(w) }))).filter((u) => u.tokens > 0).slice(0, 12).map((u) => line(`w-${u.w.id}`, u.w.title, repoName(u.w.repo), u)),
+				),
 			),
 		)
 	},

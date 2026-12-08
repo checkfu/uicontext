@@ -2,6 +2,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { FilePicker } from "../../../../native/FilePicker.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { PickedFile } from "../../../../FilePicker.core.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
@@ -19,14 +20,15 @@ const ImportMessage = UiSchema.TaggedEnum({
 const ACCEPT = [".md", ".markdown", ".txt", ".csv", ".tsv", "text/markdown", "text/plain", "text/csv", "text/tab-separated-values"]
 
 const styles = themed((t) => ({
-	screen: { flex: 1, padding: t.space.xl, gap: t.space.lg, backgroundColor: t.color.app },
+	screen: { flex: 1, backgroundColor: t.color.app },
+	body: { padding: t.space.xl, gap: t.space.lg },
 	intro: { ...t.type.body, color: t.color.muted },
 	busy: { ...t.type.meta, color: t.color.muted },
 } as const))
 
 export const ImportScreen = Native.component({
 	name: "ImportScreen",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ importing: Schema.NullOr(Schema.String) }),
 	message: ImportMessage,
 	reads: { theme: themeSource },
@@ -40,13 +42,18 @@ export const ImportScreen = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		return h.view.style(s.screen).children(
-			h.text.style(s.intro).children("A Markdown file becomes a page; a CSV becomes a database of its rows. Both land in Private."),
-			FilePicker(h, {
-				key: "file",
-				props: { label: "Choose a Markdown or CSV file", accept: ACCEPT, read: "text", ...(model.importing === null ? {} : { disabledReason: `Importing ${model.importing}…` }) },
-				onEmit: { Picked: ({ files }) => ImportMessage.Picked({ file: files[0]! }) },
-			}),
+		const page = h.props.page
+		return h.scroll.style(s.screen).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			// under a large title the intro sits right below it
+			h.view.style({ ...s.body, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).children(
+				h.text.style(s.intro).children("A Markdown file becomes a page; a CSV becomes a database of its rows. Both land in Private."),
+				FilePicker(h, {
+					key: "file",
+					props: { label: "Choose a Markdown or CSV file", accept: ACCEPT, read: "text", ...(model.importing === null ? {} : { disabledReason: `Importing ${model.importing}…` }) },
+					onEmit: { Picked: ({ files }) => ImportMessage.Picked({ file: files[0]! }) },
+				}),
+			),
 		)
 	},
 })

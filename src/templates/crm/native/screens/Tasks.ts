@@ -11,6 +11,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { due, localDate } from "../../components/format.ts"
 import { me, type Task, teammateName } from "../../domain/Crm.ts"
@@ -81,7 +82,7 @@ const styles = themed((t) => ({
 
 export const TasksScreen = Native.component({
 	name: "TasksScreen",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: TasksModel,
 	message: TasksMessage,
 	reads: { theme: themeSource },
@@ -177,7 +178,8 @@ export const TasksScreen = Native.component({
 						h.view.style(s.list).children(g.tasks.map((t, i) => row(t, i === 0))),
 					)))
 
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+		const page = h.props.page
+		return h.scroll.style(s.screen).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page)).children(LargeTitle(h, page), h.view.key("tasks").style(s.content).children(
 			SegmentedControl(h, {
 				key: "scope",
 				label: "Whose tasks",
@@ -214,6 +216,6 @@ export const TasksScreen = Native.component({
 				),
 			),
 			body,
-		)
+		))
 	},
 })

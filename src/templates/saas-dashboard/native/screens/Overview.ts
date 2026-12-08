@@ -13,6 +13,7 @@ import { Chart } from "../../../../native/Chart.ts"
 import { Sparkline } from "../../../../native/Sparkline.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
@@ -57,7 +58,10 @@ const usd: ChartFormat = { style: "currency", currency: "USD", digits: 0 }
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { padding: t.space.xl, gap: t.space.lg, paddingBottom: t.space.xxl },
+	content: { paddingBottom: t.space.xxl },
+	column: { padding: t.space.xl, gap: t.space.lg, paddingBottom: 0 },
+	// the large title sits right under the bar, with no padding over it
+	under: { paddingTop: 0 },
 	// TileRow sets its width
 	stat: { gap: t.space.xs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	statLabel: { ...t.type.meta, color: t.color.muted },
@@ -80,7 +84,7 @@ const signed = (value: number, format: ChartFormat) => `${value > 0 ? "+" : valu
 
 export const Overview = Native.component({
 	name: "Overview",
-	props: Schema.Struct({ range: DateRange, now: Schema.String, width: Schema.Number }),
+	props: Schema.Struct({ range: DateRange, now: Schema.String, width: Schema.Number, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		mrr: X,
 		flow: X,
@@ -123,7 +127,7 @@ export const Overview = Native.component({
 		const s = styles(themeOf(h))
 		// a failure says so, where the placeholders would otherwise stay
 		if (AsyncResult.isFailure(h.queries.overview)) {
-			return h.view.style(s.screen).children(QueryView(h, h.queries.overview, { label: "Loading the overview", fill: true, retry: OverviewMessage.PressedReload(), ready: () => null }))
+			return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, h.queries.overview, { label: "Loading the overview", fill: true, retry: OverviewMessage.PressedReload(), ready: () => null }))
 		}
 		const data = AsyncResult.isSuccess(h.queries.overview) ? h.queries.overview.value : undefined
 		const customers = AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>)
@@ -157,62 +161,66 @@ export const Overview = Native.component({
 
 		const failed = data?.failed ?? []
 		const largest = [...customers].sort((a, b) => b.mrr - a.mrr).slice(0, 5)
+		const page = h.props.page
 		return h.view.style(s.screen).children(
-			h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(
+			h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
 				PullToRefresh(h, { refreshing: model.refreshing, onRefresh: OverviewMessage.Pulled() }),
-				DateRangePicker(h, {
-					key: "period",
-					props: { label: "Period", hideLabel: true, value: model.range ?? h.props.range, today: h.props.range.end, max: h.props.range.end,
-						presets: ["last-7", "last-30", "this-month", "last-month", "this-quarter"] },
-					onEmit: { RequestedChange: ({ value }) => OverviewMessage.PickedRange({ range: value }) },
-				}),
-				TileRow(h, { label: "Key numbers", width: h.props.width - themeOf(h).space.xl * 2, tiles: stats() }),
-				h.view.style(s.card).children(
-					h.text.style(s.cardTitle).prop("role", "heading").children("Monthly recurring revenue"),
-					Chart(h, {
-						type: "line", label: "Monthly recurring revenue by day", x: { kind: "time", unit: "day" }, format: usd, zero: false, status, width, height: 200,
-						series: data === undefined ? [] : [
-							{ id: "mrr", label: "This period", points: data.days.map((d) => ({ x: d.date, y: d.mrr })) },
-							{ id: "before", label: "Period before", color: "quiet", line: "dashed", points: data.previous.map((d, i) => ({ x: data.days[i]?.date ?? d.date, y: d.mrr })) },
-						],
-						active: model.mrr,
-						onSelect: (x) => OverviewMessage.ReadMrr({ x }),
-						testID: "mrr-chart",
+				LargeTitle(h, page),
+				h.view.key("column").style(drawsLargeTitle(h, page) ? { ...s.column, ...s.under } : s.column).children(
+					DateRangePicker(h, {
+						key: "period",
+						props: { label: "Period", hideLabel: true, value: model.range ?? h.props.range, today: h.props.range.end, max: h.props.range.end,
+							presets: ["last-7", "last-30", "this-month", "last-month", "this-quarter"] },
+						onEmit: { RequestedChange: ({ value }) => OverviewMessage.PickedRange({ range: value }) },
 					}),
-				),
-				h.view.style(s.card).children(
-					h.text.style(s.cardTitle).prop("role", "heading").children("New and lost revenue"),
-					Chart(h, {
-						type: "bar", label: "New and lost monthly revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, width, height: 180,
-						series: data === undefined ? [] : [
-							{ id: "new", label: "New", color: 3, points: data.days.map((d) => ({ x: d.date, y: d.newMrr })) },
-							{ id: "lost", label: "Lost", color: 5, points: data.days.map((d) => ({ x: d.date, y: d.churnedMrr })) },
-						],
-						active: model.flow,
-						onSelect: (x) => OverviewMessage.ReadFlow({ x }),
-					}),
-				),
-				failed.length === 0
-					? null
-					: h.view.style(s.failed).prop("accessibilityLiveRegion", "polite").children(
-						h.text.style(s.cardTitle).prop("role", "heading").children(`${count(failed.length, "payment")} failed · ${money(failed.reduce((sum, f) => sum + f.amount, 0))} a month at stake`),
-						h.text.style(s.hint).children(`${failed.map((f) => f.name).join(", ")}. Cards are retried on their own in 3 days, or now.`),
-						Button(h, { label: failed.length === 1 ? "Retry payment" : "Retry all", tone: "primary", size: "sm", busy: model.retrying, busyLabel: "Retrying…", onPress: OverviewMessage.PressedRetry() }),
+					TileRow(h, { label: "Key numbers", width: h.props.width - themeOf(h).space.xl * 2, tiles: stats() }),
+					h.view.style(s.card).children(
+						h.text.style(s.cardTitle).prop("role", "heading").children("Monthly recurring revenue"),
+						Chart(h, {
+							type: "line", label: "Monthly recurring revenue by day", x: { kind: "time", unit: "day" }, format: usd, zero: false, status, width, height: 200,
+							series: data === undefined ? [] : [
+								{ id: "mrr", label: "This period", points: data.days.map((d) => ({ x: d.date, y: d.mrr })) },
+								{ id: "before", label: "Period before", color: "quiet", line: "dashed", points: data.previous.map((d, i) => ({ x: data.days[i]?.date ?? d.date, y: d.mrr })) },
+							],
+							active: model.mrr,
+							onSelect: (x) => OverviewMessage.ReadMrr({ x }),
+							testID: "mrr-chart",
+						}),
 					),
-				h.view.style(s.card).children(
-					h.text.style(s.cardTitle).prop("role", "heading").children("Largest accounts"),
-					...largest.map((c) =>
-						Pressable(h, { onPress: OverviewMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
-							.key(c.id)
-							.style(s.row)
-							.prop("role", "button")
-							.prop("accessibilityLabel", `${c.name}, ${perMonth(c.mrr)}, health ${c.health}`)
-							.prop("testID", `largest-${c.id}`)
-							.children(
-								Avatar(h, { id: c.id, name: c.name, size: "xs", decorative: true }),
-								h.text.style(s.rowName).prop("numberOfLines", 1).children(c.name),
-								h.text.style(s.rowValue).children(c.status === "trial" ? "Trial" : money(c.mrr)),
-							)),
+					h.view.style(s.card).children(
+						h.text.style(s.cardTitle).prop("role", "heading").children("New and lost revenue"),
+						Chart(h, {
+							type: "bar", label: "New and lost monthly revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, width, height: 180,
+							series: data === undefined ? [] : [
+								{ id: "new", label: "New", color: 3, points: data.days.map((d) => ({ x: d.date, y: d.newMrr })) },
+								{ id: "lost", label: "Lost", color: 5, points: data.days.map((d) => ({ x: d.date, y: d.churnedMrr })) },
+							],
+							active: model.flow,
+							onSelect: (x) => OverviewMessage.ReadFlow({ x }),
+						}),
+					),
+					failed.length === 0
+						? null
+						: h.view.style(s.failed).prop("accessibilityLiveRegion", "polite").children(
+							h.text.style(s.cardTitle).prop("role", "heading").children(`${count(failed.length, "payment")} failed · ${money(failed.reduce((sum, f) => sum + f.amount, 0))} a month at stake`),
+							h.text.style(s.hint).children(`${failed.map((f) => f.name).join(", ")}. Cards are retried on their own in 3 days, or now.`),
+							Button(h, { label: failed.length === 1 ? "Retry payment" : "Retry all", tone: "primary", size: "sm", busy: model.retrying, busyLabel: "Retrying…", onPress: OverviewMessage.PressedRetry() }),
+						),
+					h.view.style(s.card).children(
+						h.text.style(s.cardTitle).prop("role", "heading").children("Largest accounts"),
+						...largest.map((c) =>
+							Pressable(h, { onPress: OverviewMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
+								.key(c.id)
+								.style(s.row)
+								.prop("role", "button")
+								.prop("accessibilityLabel", `${c.name}, ${perMonth(c.mrr)}, health ${c.health}`)
+								.prop("testID", `largest-${c.id}`)
+								.children(
+									Avatar(h, { id: c.id, name: c.name, size: "xs", decorative: true }),
+									h.text.style(s.rowName).prop("numberOfLines", 1).children(c.name),
+									h.text.style(s.rowValue).children(c.status === "trial" ? "Trial" : money(c.mrr)),
+								)),
+					),
 				),
 			),
 		)

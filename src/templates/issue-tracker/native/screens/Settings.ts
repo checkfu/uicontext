@@ -12,6 +12,7 @@ import { Button } from "../../../../native/Button.ts"
 import { Chip, ChipList } from "../../../../native/Chip.ts"
 import { Members } from "../../../../native/Members.ts"
 import { NotificationMatrix } from "../../../../native/NotificationMatrix.ts"
+import { PageProp } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
@@ -102,7 +103,7 @@ const changed = (request: string, change: SettingsChange) =>
 
 export const SettingsScreenNoDeps = Native.component({
 	name: "TrackerSettings",
-	props: Schema.Struct({ tab: Schema.String }),
+	props: Schema.Struct({ tab: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		tab: Schema.NullOr(Schema.String),
 		outcome: Schema.NullOr(Outcome),
@@ -152,12 +153,12 @@ export const SettingsScreenNoDeps = Native.component({
 		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }), testID: "settings-tabs" })
 		// the team's rules read the workspace, not the settings
 		if (tab === "workflow") {
-			return h.view.style(s.screen).prop("testID", "settings").children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [
+			return h.view.style(s.screen).prop("testID", "settings").children(SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [
 				header, WorkflowStates(h, { key: "workflow" }), SlaRules(h, { key: "sla" }), IssueTemplates(h, { key: "templates" }),
 			] }))
 		}
 		if (!AsyncResult.isSuccess(result)) {
-			return h.view.style(s.screen).prop("testID", "settings").children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [
+			return h.view.style(s.screen).prop("testID", "settings").children(SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [
 				header, h.view.children(QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null })),
 			] }))
 		}
@@ -246,7 +247,7 @@ export const SettingsScreenNoDeps = Native.component({
 					})),
 			})
 		return h.view.style(s.screen).prop("testID", "settings").children(
-			SettingsBody(h, { title: "Settings", titleInBar: true, children: [header, content] }),
+			SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [header, content] }),
 			Sheet(h, {
 				key: "new-key",
 				open: draft !== null,

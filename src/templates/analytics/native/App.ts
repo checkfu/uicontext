@@ -7,6 +7,7 @@ import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { Chip, ChipList } from "../../../native/Chip.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, pageWidth, screenTransition } from "../../../native/Layout.ts"
 import { Button } from "../../../native/Button.ts"
 import { CheckboxGroup } from "../../../native/CheckboxGroup.ts"
@@ -126,7 +127,13 @@ const reportOf = (model: typeof ReportsModel.Type, width: number): ReportValue =
 	width: Math.max(320, width),
 })
 
-const screen = (s: Native.H<never>, route: AnalyticsRoute) =>
+/**
+ * The places whose screens draw their large title at the top of what they scroll. The reports sit
+ * under the period and segment bar, so their titles stay in the bar.
+ */
+const scrollsTitle = (route: AnalyticsRoute) => route._tag === "Settings" || route._tag === "SettingsTab"
+
+const screen = (s: Native.H<never>, route: AnalyticsRoute, page?: Page) =>
 	AnalyticsRoute.match(route, {
 		Overview: () => OverviewScreen(s, { key: "overview", props: {} }),
 		Funnels: () => FunnelsScreen(s, { key: "funnels", props: {} }),
@@ -135,8 +142,8 @@ const screen = (s: Native.H<never>, route: AnalyticsRoute) =>
 		Events: () => EventsScreen(s, { key: "events", props: {} }),
 		Event: ({ params }) => EventScreen(s, { key: `event:${params.name}`, props: { name: params.name } }),
 		// settings stay in the browser: a phone reads the reports
-		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null } }),
-		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab } }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, ...withPage(page) } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, ...withPage(page) } }),
 		NotFound: () => OverviewScreen(s, { key: "overview", props: {} }),
 	})
 
@@ -200,6 +207,10 @@ const AnalyticsShell = Native.component({
 			{ id: "events", label: "Events", href: link(AnalyticsRoute.Events()), icon: "activity" },
 		] }
 		const report = h.reads.report
+		// a place at the bottom of the stack draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<AnalyticsRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
+		const first = model.stack.length === 1 ? model.stack[0] : undefined
 		const { range } = report
 		const today = localDate(report.now)
 		// the period and the segment, over every report but a person's page and the settings
@@ -229,6 +240,7 @@ const AnalyticsShell = Native.component({
 			tabBar: places.items,
 			current: currentLink(top),
 			title: titleOf(top),
+			page: first === undefined ? undefined : pageFor(first),
 			account: { name: me.name, meta: me.meta },
 			navigate: (href) => AnalyticsMessage.Opened({ href }),
 			drawer: { open: model.drawer, onOpenChange: (open) => AnalyticsMessage.ChangedDrawer({ open }) },
@@ -257,7 +269,7 @@ const AnalyticsShell = Native.component({
 				Stack(h, {
 					transition: screenTransition(h),
 					entries: model.stack,
-					screen: (st, { route }): Native.NoTextInput<never, ScreenServices> => screen(st, route),
+					screen: (st, entry): Native.NoTextInput<never, ScreenServices> => screen(st, entry.route, pageFor(entry)),
 				}),
 			),
 		})) })

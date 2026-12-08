@@ -11,6 +11,7 @@ import { Button } from "../../../../native/Button.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { Editor } from "../../../../native/Editor.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -151,7 +152,7 @@ const TeamsMessage = UiSchema.TaggedEnum({ PickedTeam: { team: Schema.String } }
 /** A team's own documents, with the teams to pick from. */
 export const DocumentsScreen = Native.component({
 	name: "TrackerDocuments",
-	props: Schema.Struct({ team: Schema.NullOr(Schema.String), now: Schema.String }),
+	props: Schema.Struct({ team: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ team: Schema.NullOr(Schema.String) }),
 	message: TeamsMessage,
 	reads: { theme: themeSource },
@@ -163,13 +164,17 @@ export const DocumentsScreen = Native.component({
 		const s = styles(themeOf(h))
 		const teams = activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace))
 		const current = teams.find((t) => t.id === model.team) ?? teams[0] ?? startingTeams[0]!
-		return h.view.style(s.screen).children(h.scroll.style(s.scroll).contentContainerStyle(s.content).children(
-			SegmentedControl(h, {
-				key: "team", label: "Team", value: current.id, fullWidth: true, size: "sm", testID: "documents-team",
-				options: teams.map((t) => ({ value: t.id, label: t.name })),
-				onChange: (team) => TeamsMessage.PickedTeam({ team }),
-			}),
-			DocumentList(h, { key: `docs:team:${current.id}`, props: { home: { _tag: "Team", team: current.id }, now: h.props.now, label: `${current.name} documents` } }),
+		const page = h.props.page
+		return h.view.style(s.screen).children(h.scroll.style(s.scroll).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			h.view.key("documents").style(s.content).children(
+				SegmentedControl(h, {
+					key: "team", label: "Team", value: current.id, fullWidth: true, size: "sm", testID: "documents-team",
+					options: teams.map((t) => ({ value: t.id, label: t.name })),
+					onChange: (team) => TeamsMessage.PickedTeam({ team }),
+				}),
+				DocumentList(h, { key: `docs:team:${current.id}`, props: { home: { _tag: "Team", team: current.id }, now: h.props.now, label: `${current.name} documents` } }),
+			),
 		))
 	},
 })

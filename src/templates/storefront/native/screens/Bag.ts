@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { NumberInput } from "../../../../native/NumberInput.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -80,7 +81,7 @@ const promo = (code: string | null) =>
 
 export const Bag = Native.component({
 	name: "Bag",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: BagModel,
 	message: BagMessage,
 	reads: { theme: themeSource, locale: localeSource },
@@ -128,10 +129,11 @@ export const Bag = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		if (!AsyncResult.isSuccess(h.queries.cart)) return h.view.style(s.screen).children(QueryView(h, h.queries.cart, { label: "Loading your bag", fill: true, retry: BagMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(h.queries.cart)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.cart, { label: "Loading your bag", fill: true, retry: BagMessage.PressedRetry(), ready: () => null }))
 		const cart = AsyncResult.getOrElse(h.queries.cart, () => ({ lines: [], promo: null }))
 		if (cart.lines.length === 0)
-			return h.view.style(s.screen).children(EmptyState(h, {
+			return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, {
 				title: "Your bag is empty",
 				hint: "Things you add show here.",
 				actions: Button(h, { label: "Shop now", onPress: BagMessage.PressedShop() }),
@@ -163,7 +165,8 @@ export const Bag = Native.component({
 				),
 			)
 		}
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
 			...cart.lines.map(line),
 			h.view.key("summary").style(s.summary).children(
 				h.view.style(s.total).prop("accessible", true).prop("accessibilityLabel", `Subtotal, ${count(itemCount(cart), "item")}, ${money(subtotal)}`).children(

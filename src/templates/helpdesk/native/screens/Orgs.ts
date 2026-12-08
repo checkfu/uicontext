@@ -10,6 +10,7 @@ import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { type Customer, type Org, planLabels, statuses, type Ticket } from "../../domain/Helpdesk.ts"
 import { GetOrg } from "../../queries/GetOrg.ts"
@@ -45,7 +46,7 @@ const OrgsMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedOrg: { id: Sc
 
 export const Orgs = Native.component({
 	name: "Orgs",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: OrgsMessage,
 	reads: { theme: themeSource },
@@ -58,9 +59,10 @@ export const Orgs = Native.component({
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (!AsyncResult.isSuccess(h.queries.orgs)) return h.view.style(s.screen).children(QueryView(h, h.queries.orgs, { label: "Loading organizations", fill: true, retry: OrgsMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(h.queries.orgs)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.orgs, { label: "Loading organizations", fill: true, retry: OrgsMessage.PressedRetry(), ready: () => null }))
 		const orgs = [...AsyncResult.getOrElse(h.queries.orgs, () => [])].sort((a, b) => a.name.localeCompare(b.name))
-		if (orgs.length === 0) return EmptyState(h, { title: "No organizations yet", hint: "Companies show here once their people write in." })
+		if (orgs.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No organizations yet", hint: "Companies show here once their people write in." }))
 		const row = (o: Org) =>
 			Pressable(h, { onPress: OrgsMessage.PressedOrg({ id: o.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(o.id)
@@ -76,10 +78,10 @@ export const Orgs = Native.component({
 					),
 					Badge(h, { label: planLabels[o.plan], size: "sm" }),
 				)
-		if (orgs.length <= 50) return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Organizations").children(orgs.map(row))
+		if (orgs.length <= 50) return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Organizations").pipe(pageScroll(h, page)).children(LargeTitle(h, page), ...orgs.map(row))
 		return VirtualList(h, {
 			props: { keys: orgs.map((o) => o.id), itemSize: ROW },
-			view: (v) => v.list(h.scroll.style(s.screen).prop("accessibilityLabel", "Organizations")).children(v.items.map((index) => v.item({ element: row(orgs[index]!), index }))),
+			view: (v) => v.list(h.scroll.style(s.screen).prop("accessibilityLabel", "Organizations").pipe(pageScroll(h, page))).children(LargeTitle(h, page), ...v.items.map((index) => v.item({ element: row(orgs[index]!), index }))),
 		})
 	},
 })

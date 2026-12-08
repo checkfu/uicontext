@@ -5,6 +5,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -97,14 +98,22 @@ const sections: ReadonlyArray<FrameSection> = [
 	{ label: "Settings", items: [{ id: "availability", label: "Availability", href: link(SchedulingRoute.Availability()), icon: "clock" }] },
 ]
 
+/** The places whose screens draw their large title at the top of what they scroll. */
+const scrollsTitle = (route: SchedulingRoute) => {
+	switch (route._tag) {
+		case "EventTypes": case "Bookings": case "FindTime": case "Availability": return true
+		default: return false
+	}
+}
+
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: SchedulingRoute, now: string) =>
+const screen = (s: Native.H<never>, route: SchedulingRoute, now: string, page?: Page) =>
 	SchedulingRoute.match(route, {
 		Calendar: () => Agenda(s, { key: "agenda", props: { now } }),
-		FindTime: () => FindTime(s, { key: "find", props: { now } }),
-		EventTypes: () => BookingPages(s, { key: "pages", props: {} }),
-		Availability: () => AvailabilityScreen(s, { key: "availability", props: { now } }),
-		Bookings: () => Bookings(s, { key: "bookings", props: { now } }),
+		FindTime: () => FindTime(s, { key: "find", props: { now, ...withPage(page) } }),
+		EventTypes: () => BookingPages(s, { key: "pages", props: { ...withPage(page) } }),
+		Availability: () => AvailabilityScreen(s, { key: "availability", props: { now, ...withPage(page) } }),
+		Bookings: () => Bookings(s, { key: "bookings", props: { now, ...withPage(page) } }),
 		Book: ({ params }) => Book(s, { key: `book:${params.host}/${params.type}`, props: { target: { _tag: "Page", host: params.host, type: params.type }, now } }),
 		Reschedule: ({ params }) => Book(s, { key: `move:${params.id}`, props: { target: { _tag: "Move", id: params.id }, now } }),
 		Cancel: ({ params }) => Cancel(s, { key: `cancel:${params.id}`, props: { id: params.id } }),
@@ -136,14 +145,18 @@ const SchedulingShell = Native.component({
 		clock((now) => SchedulingMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
+		// a place at the bottom of the stack draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<SchedulingRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
 			lists: (route) => route._tag === "EventTypes" || route._tag === "Bookings",
-			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+			screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, model.now, pageFor(entry)),
 			empty: EmptyState(h, { title: "Nothing open", hint: "Pick one from the list." }),
 		})
 		const top = topOf(panes.list)
+		const first = panes.list.length === 1 ? panes.list[0] : undefined
 		return Toaster(h, {
 			action: (toast) => (toast.id.startsWith("moved:") ? { label: "Undo", message: SchedulingMessage.PressedUndo({ toast: toast.id }) } : undefined),
 			children: [
@@ -153,6 +166,7 @@ const SchedulingShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(topOf(model.stack)),
 					title: titleOf(top),
+					page: first === undefined ? undefined : pageFor(first),
 					navigate: (href) => SchedulingMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => SchedulingMessage.ChangedDrawer({ open }) },
 					...(panes.list.length > 1 ? { back: { onPress: SchedulingMessage.PressedBack() } } : {}),

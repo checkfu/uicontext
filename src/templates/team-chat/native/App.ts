@@ -107,7 +107,7 @@ const screenFor = (now: string, pageFor: (entry: RouterStack.Entry<TeamChatRoute
 		Thread: ({ params, search }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}-${search.m ?? ""}`, props: { id: params.id, thread: params.thread, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
 		Files: ({ params }) => FilesScreen(s, { key: `files-${params.id}`, props: { id: params.id } }),
 		Activity: () => ActivityScreen(s, { key: "activity", props: { now } }),
-		You: () => YouScreen(s, { key: "you", props: {} }),
+		You: () => YouScreen(s, { key: "you", props: paged }),
 		Notifications: () => NotificationsScreen(s, { key: "notifications", props: { now } }),
 		NewMessage: () => NewMessageScreen(s, { key: "new-message", props: {} }),
 		Channels: ({ search }) => ChannelsScreen(s, { key: `channels-${search.new ?? ""}`, props: search.new === undefined ? {} : { create: search.new } }),
@@ -200,9 +200,9 @@ const TeamChatShell = Native.component({
 			tab("activity", "Activity", activityHref(), "bell", workspace?.activity),
 			tab("you", "You", youHref(), "person"),
 		]
-		// the conversation lists draw their large titles and scroll them away
+		// the conversation lists and You draw their large titles and scroll them away
 		const pageFor = (entry: RouterStack.Entry<TeamChatRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && (entry.route._tag === "Home" || entry.route._tag === "Dms") ? pageOf(entry, titleOf(entry.route)) : undefined
+			entry.id === model.stack[0]?.id && (entry.route._tag === "Home" || entry.route._tag === "Dms" || entry.route._tag === "You") ? pageOf(entry, titleOf(entry.route)) : undefined
 		const screen = screenFor(model.now, pageFor)
 		const panes = stackPanes(h, {
 			entries: model.stack,

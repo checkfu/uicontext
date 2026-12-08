@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { ConnectorCatalog } from "../../../../native/Connect.ts"
 import { Callout } from "../../../../native/Callout.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -32,7 +33,7 @@ const styles = themed((t) => ({
 
 export const ConnectionList = Native.component({
 	name: "ConnectionList",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ busy: Schema.NullOr(Schema.String) }),
 	message: ConnectionListMessage,
 	reads: { theme: themeSource },
@@ -57,10 +58,11 @@ export const ConnectionList = Native.component({
 		const theme = themeOf(h)
 		const s = { ...shared(theme), ...styles(theme) }
 		const result = h.queries.connections
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading connections", fill: true, retry: ConnectionListMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading connections", fill: true, retry: ConnectionListMessage.PressedRetry(), ready: () => null }))
 		const connections = result.value
 		const expired = connections.filter((c) => c.status === "expired")
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "connections").children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "connections").pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
 			h.text.style(s.section).prop("role", "heading").children("Connected accounts"),
 			h.view.style(s.body).children(
 				expired.length > 0 && Callout(h, { tone: "warning" }, `${plural(expired.length, "account needs", "accounts need")} signing in again. Steps that use ${expired.length === 1 ? "it" : "them"} fail until you reconnect.`),

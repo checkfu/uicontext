@@ -7,6 +7,7 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { only } from "../../../../Emit.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chip, ChipList } from "../../../../native/Chip.ts"
+import { PageProp } from "../../../../native/LargeTitle.ts"
 import { Members } from "../../../../native/Members.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
@@ -93,7 +94,7 @@ const slaKey = (priority: string, key: string) => `${priority}:${key}`
 
 export const SettingsScreen = Native.component({
 	name: "HelpdeskSettings",
-	props: Schema.Struct({ tab: Schema.NullOr(Schema.String) }),
+	props: Schema.Struct({ tab: Schema.NullOr(Schema.String), page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		outcome: Schema.NullOr(Outcome),
 		/** SLA targets as typed, in hours, by priority and target */
@@ -165,7 +166,7 @@ export const SettingsScreen = Native.component({
 		const result = h.queries.settings
 		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }) })
 		if (!AsyncResult.isSuccess(result)) {
-			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header,
+			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [header,
 				h.view.children(QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null })),
 			] }))
 		}
@@ -175,7 +176,7 @@ export const SettingsScreen = Native.component({
 		const refusal = (request: string) => (outcome?._tag === "Refused" && outcome.request === request ? outcome.reason : null)
 
 		if (tab === "slas") {
-			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header, h.view.style(s.slas).children(settings.slas.map((policy) => {
+			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [header, h.view.style(s.slas).children(settings.slas.map((policy) => {
 				const request = `sla:${policy.priority}`
 				const changedAny = targets.some((t) => model.slas[slaKey(policy.priority, t.key)] !== undefined)
 				const error = refusal(request)
@@ -216,6 +217,7 @@ export const SettingsScreen = Native.component({
 				SettingsBody(h, {
 					title: "Settings",
 					titleInBar: true,
+					page: h.props.page,
 					children: [
 						header,
 						SettingsSection(h, {
@@ -282,7 +284,7 @@ export const SettingsScreen = Native.component({
 
 		if (tab === "team") {
 			const others = settings.team.filter((t) => t.id !== me.id).map((t) => t.id)
-			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header, SettingsSection(h, {
+			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [header, SettingsSection(h, {
 				title: "Team",
 				description: `${settings.team.length} of 10 seats used.`,
 				card: false,
@@ -312,7 +314,7 @@ export const SettingsScreen = Native.component({
 			})] }))
 		}
 
-		return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header, SettingsSection(h, {
+		return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [header, SettingsSection(h, {
 			title: "Channels",
 			description: "Where customers can reach you. Each one opens tickets in the same queue.",
 			children: SettingList(h, {

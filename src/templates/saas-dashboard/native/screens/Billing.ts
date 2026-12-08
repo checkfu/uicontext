@@ -9,6 +9,7 @@ import { Button } from "../../../../native/Button.ts"
 import { Callout } from "../../../../native/Callout.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Picker } from "../../../../native/Picker.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -34,7 +35,10 @@ const BillingMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	scroll: { flex: 1 },
-	content: { padding: t.space.lg, gap: t.space.lg, paddingBottom: t.space.xxl, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
+	content: { paddingBottom: t.space.xxl },
+	column: { padding: t.space.lg, gap: t.space.lg, paddingBottom: 0, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
+	// the large title sits right under the bar, with no padding over it
+	under: { paddingTop: 0 },
 	loading: { gap: t.space.lg },
 	// the account to show, as a row that opens the list
 	account: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingStart: t.space.lg, paddingEnd: t.space.md, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
@@ -48,7 +52,7 @@ const shownAccount = (picked: string | null, list: ReadonlyArray<Customer>) =>
 
 export const BillingScreen = Native.component({
 	name: "DashboardBilling",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ account: Schema.NullOr(Schema.String), outcome: Schema.NullOr(Outcome) }),
 	message: BillingMessage,
 	reads: { theme: themeSource },
@@ -85,18 +89,22 @@ export const BillingScreen = Native.component({
 		const list = AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>)
 		const id = shownAccount(model.account, list)
 		const detail = h.queries.detail
+		const titled = h.props.page
 		const page = (body: Native.NoTextInput<typeof BillingMessage.Type, unknown>) =>
-			h.view.style(s.screen).children(h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("testID", "billing").children(
-				list.length > 0 && h.view.key("account").style(s.account).children(
-					h.text.style(s.accountLabel).children("Account"),
-					h.view.style(s.accountPick).children(Picker(h, {
-						key: "account",
-						props: { name: "Account", options: list.map((c) => ({ value: c.id, label: c.name, glyph: { _tag: "Text" as const, text: "" } })), selected: id, empty: { value: "", label: "Pick an account", glyph: { _tag: "Text", text: "" } } },
-						onEmit: { RequestedChange: ({ value }) => (value === null || value === "" ? undefined : BillingMessage.PickedAccount({ id: value })) },
-					})),
-					h.view.prop("importantForAccessibility", "no-hide-descendants").children(Icon(h, "chevronDown", { size: 16, color: theme.color.muted })),
+			h.view.style(s.screen).children(h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("testID", "billing").pipe(pageScroll(h, titled)).children(
+				LargeTitle(h, titled),
+				h.view.key("column").style(drawsLargeTitle(h, titled) ? { ...s.column, ...s.under } : s.column).children(
+					list.length > 0 && h.view.key("account").style(s.account).children(
+						h.text.style(s.accountLabel).children("Account"),
+						h.view.style(s.accountPick).children(Picker(h, {
+							key: "account",
+							props: { name: "Account", options: list.map((c) => ({ value: c.id, label: c.name, glyph: { _tag: "Text" as const, text: "" } })), selected: id, empty: { value: "", label: "Pick an account", glyph: { _tag: "Text", text: "" } } },
+							onEmit: { RequestedChange: ({ value }) => (value === null || value === "" ? undefined : BillingMessage.PickedAccount({ id: value })) },
+						})),
+						h.view.prop("importantForAccessibility", "no-hide-descendants").children(Icon(h, "chevronDown", { size: 16, color: theme.color.muted })),
+					),
+					body,
 				),
-				body,
 			))
 		if (AsyncResult.isFailure(h.queries.customers) || AsyncResult.isFailure(detail)) {
 			return page(Callout(h, { tone: "danger", title: "Couldn't load billing." }, Button(h, { label: "Try again", onPress: BillingMessage.PressedRetry() })))

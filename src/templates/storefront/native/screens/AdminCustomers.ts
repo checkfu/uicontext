@@ -8,6 +8,7 @@ import { localeRead } from "../../../../locale/labels.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -63,7 +64,7 @@ const styles = themed((t) => ({
 
 export const AdminCustomersScreen = Native.component({
 	name: "AdminCustomersScreen",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ q: Schema.String, sort: Schema.String, open: Schema.NullOr(Schema.String) }),
 	message: CustomersMessage,
 	reads: { theme: themeSource },
@@ -108,41 +109,49 @@ export const AdminCustomersScreen = Native.component({
 				)
 		}
 
-		const list = () => {
-			if (!AsyncResult.isSuccess(h.queries.customers)) return QueryView(h, h.queries.customers, { label: "Loading customers", fill: true, retry: CustomersMessage.PressedRetry(), ready: () => null })
-			if (rows.length === 0) {
-				return EmptyState(h, all.length === 0
-					? { title: "No customers yet", hint: "People show here after their first order." }
-					: { title: `No customers match “${typed}”`, hint: "Check the spelling, or search by email." })
-			}
-			const counted = h.text.key("count").style(s.count).prop("role", "status").children(count(rows.length, "customer", "customers", locale))
-			return VirtualList(h, {
-				props: { keys: rows.map((c) => c.id), itemSize: ROW },
-				view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(counted, ...v.items.map((index) => v.item({ element: row(rows[index]!), index }))),
-			})
-		}
+		const page = h.props.page
+		// the title, the search and the sorts head the list and scroll away with it
+		const header = h.view.key("header").children(
+			LargeTitle(h, page),
+			h.view.style(s.search).children(TextField(h, {
+				key: "search",
+				label: "Search customers",
+				size: "sm",
+				value: model.q,
+				placeholder: "Name, email or city",
+				onChange: (q) => CustomersMessage.TypedSearch({ q }),
+				returnKey: "search",
+				autoCapitalize: "none",
+				testID: "customers-search",
+			})),
+			h.scroll.horizontal().style(s.sorts).contentContainerStyle(s.sortRow).prop("role", "radiogroup").prop("accessibilityLabel", "Sort customers").children(
+				customerSorts.map(([value, label]) => h.view.key(value).children(Chip(h, { label, selected: model.sort === value, onPress: CustomersMessage.PickedSort({ sort: value }), testID: `customers-sort-${value}` }))),
+			),
+		)
+		// what shows under the header when there are no rows: loading, or nothing matches
+		const none = () => !AsyncResult.isSuccess(h.queries.customers)
+			? QueryView(h, h.queries.customers, { label: "Loading customers", fill: true, retry: CustomersMessage.PressedRetry(), ready: () => null })
+			: rows.length > 0 ? null : EmptyState(h, all.length === 0
+				? { title: "No customers yet", hint: "People show here after their first order." }
+				: { title: `No customers match “${typed}”`, hint: "Check the spelling, or search by email." })
+		const shown = AsyncResult.isSuccess(h.queries.customers) ? rows : []
+		const counted = shown.length > 0 && h.text.key("count").style(s.count).prop("role", "status").children(count(rows.length, "customer", "customers", locale))
+		// one list whether or not anything matches, so the search keeps its focus as the rows change
+		const list = () => VirtualList(h, {
+			props: { keys: shown.map((c) => c.id), itemSize: ROW },
+			view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page))).children(
+				header,
+				none(),
+				counted,
+				...v.items.map((index) => v.item({ element: row(shown[index]!), index })),
+			),
+		})
 
 		const fact = (label: string, value: string) =>
 			h.view.key(label).style(s.fact).prop("accessible", true).prop("accessibilityLabel", `${label}: ${value}`).children(h.text.style(s.meta).children(label), h.text.style(s.factValue).children(value))
 
 		return h.view.style(s.screen).children(
-			h.view.style(s.measure).children(
-				h.view.style(s.search).children(TextField(h, {
-					key: "search",
-					label: "Search customers",
-					size: "sm",
-					value: model.q,
-					placeholder: "Name, email or city",
-					onChange: (q) => CustomersMessage.TypedSearch({ q }),
-					returnKey: "search",
-					autoCapitalize: "none",
-					testID: "customers-search",
-				})),
-				h.scroll.horizontal().style(s.sorts).contentContainerStyle(s.sortRow).prop("role", "radiogroup").prop("accessibilityLabel", "Sort customers").children(
-					customerSorts.map(([value, label]) => h.view.key(value).children(Chip(h, { label, selected: model.sort === value, onPress: CustomersMessage.PickedSort({ sort: value }), testID: `customers-sort-${value}` }))),
-				),
-				list(),
-			),
+			h.view.style(s.measure).children(list()),
 			Sheet<CustomersMessage>(h, {
 				key: "customer",
 				open: open !== undefined,

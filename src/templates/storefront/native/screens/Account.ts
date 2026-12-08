@@ -8,6 +8,7 @@ import { formatTime } from "../../../../domain/Time.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { count, money } from "../../domain/Shop.ts"
@@ -30,6 +31,8 @@ const styles = themed((t) => ({
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
 	who: { padding: t.space.xl, gap: t.space.xxs },
+	// under the large title, which brings its own space
+	whoUnder: { paddingTop: 0 },
 	name: { ...t.type.section, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.xs },
@@ -47,7 +50,7 @@ const placedOn = (iso: string) => formatTime(iso, {}, { dateStyle: "medium" })
 
 export const AccountScreen = Native.component({
 	name: "AccountScreen",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: AccountMessage,
 	reads: { theme: themeSource },
@@ -91,8 +94,10 @@ export const AccountScreen = Native.component({
 				h.text.style(s.placeLabel).children(label),
 				Icon(h, "forward", { size: 16, color: theme.color.faint }),
 			)
+		const page = h.props.page
 		const who = h.view.key("who").children(
-			h.view.style(s.who).children(
+			LargeTitle(h, page),
+			h.view.style(drawsLargeTitle(h, page) ? { ...s.who, ...s.whoUnder } : s.who).children(
 				h.text.style(s.name).prop("role", "heading").children(shopper.name),
 				h.text.style(s.meta).children(shopper.email),
 			),
@@ -101,12 +106,12 @@ export const AccountScreen = Native.component({
 		)
 		const heading = h.text.key("orders").style(s.heading).prop("role", "heading").children(orders.length === 0 ? "Orders" : `Orders · ${orders.length}`)
 
-		if (!AsyncResult.isSuccess(h.queries.orders)) return h.view.style(s.screen).children(QueryView(h, h.queries.orders, { label: "Loading your orders", fill: true, retry: AccountMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(h.queries.orders)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.orders, { label: "Loading your orders", fill: true, retry: AccountMessage.PressedRetry(), ready: () => null }))
 		if (orders.length === 0) return h.view.style(s.screen).children(who, EmptyState(h, { title: "No orders yet", hint: "Orders you place show here, with where each one is." }))
-		if (orders.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).children(who, heading, ...orders.map(row))
+		if (orders.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(who, heading, ...orders.map(row))
 		return VirtualList(h, {
 			props: { keys: orders.map((o) => o.id), itemSize: ROW },
-			view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(who, heading, ...v.items.map((index) => v.item({ element: row(orders[index]!), index }))),
+			view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page))).children(who, heading, ...v.items.map((index) => v.item({ element: row(orders[index]!), index }))),
 		})
 	},
 })

@@ -390,7 +390,8 @@ describe("email at each size", () => {
 				yield* play.expect(sidebar).toExist()
 				yield* play.fire(firstRow, "press", tap)
 				yield* play.expect(role("button", { name: "Archive" })).toExist()
-				yield* play.expect(role("heading", { name: "Inbox" })).toBeAbsent()
+				// the conversation takes the bar; the list, with its large title, is under it
+				yield* play.expect(role("button", { name: "Back to Inbox" })).toExist()
 			})))
 })
 

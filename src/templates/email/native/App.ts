@@ -8,6 +8,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
@@ -72,18 +73,26 @@ const boxName = (box: string | null, labels: ReadonlyArray<Label>) =>
 
 const isList = (route: MailRoute) => route._tag === "Inbox" || route._tag === "Box" || route._tag === "Label" || route._tag === "Search"
 
+/** The places whose screens draw their large title at the top of their list. */
+const scrollsTitle = (route: MailRoute) => {
+	switch (route._tag) {
+		case "Inbox": case "Box": case "Label": case "Settings": case "SettingsTab": return true
+		default: return false
+	}
+}
+
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: MailRoute, now: string) =>
+const screen = (s: Native.H<never>, route: MailRoute, now: string, page?: Page) =>
 	MailRoute.match(route, {
-		Inbox: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now } }),
-		Box: ({ params }) => MailList(s, { key: "list", props: { box: params.box, query: null, now } }),
-		Label: ({ params }) => MailList(s, { key: "list", props: { box: `label:${params.label}`, query: null, now } }),
+		Inbox: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now, ...withPage(page) } }),
+		Box: ({ params }) => MailList(s, { key: "list", props: { box: params.box, query: null, now, ...withPage(page) } }),
+		Label: ({ params }) => MailList(s, { key: "list", props: { box: `label:${params.label}`, query: null, now, ...withPage(page) } }),
 		Search: ({ search }) => MailList(s, { key: "list", props: { box: "all", query: search.q ?? "", now } }),
 		Thread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: params.box, id: params.id, query: null, now } }),
 		LabelThread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: `label:${params.label}`, id: params.id, query: null, now } }),
 		SearchThread: ({ params, search }) => ThreadScreen(s, { key: "thread", props: { box: "all", id: params.id, query: search.q ?? "", now } }),
-		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, now } }),
-		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now } }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, now, ...withPage(page) } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now, ...withPage(page) } }),
 		NotFound: () => NotFound(s, { key: "missing" }),
 	})
 
@@ -142,15 +151,25 @@ const EmailShell = Native.component({
 		clock((now) => EmailNativeMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
+		const labels = AsyncResult.getOrElse(h.queries.labels, () => [])
+		/** The bar's title over a route, when it has one. */
+		const titleOf = (route: MailRoute): string | undefined =>
+			isList(route) ? boxName(boxOf(route), labels) : route._tag === "Settings" || route._tag === "SettingsTab" ? "Settings" : undefined
+		// a place at the bottom of the stack draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<MailRoute>): Page | undefined => {
+			const title = titleOf(entry.route)
+			return entry.id === model.stack[0]?.id && scrollsTitle(entry.route) && title !== undefined ? pageOf(entry, title) : undefined
+		}
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
 			lists: isList,
-			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+			screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, model.now, pageFor(entry)),
 			empty: EmptyState(h, { title: "No conversation open", hint: "Pick one from the list." }),
 		})
 		const top = topOf(panes.list)
-		const labels = AsyncResult.getOrElse(h.queries.labels, () => [])
+		const first = panes.list.length === 1 ? panes.list[0] : undefined
+		const title = titleOf(top)
 		const threads = AsyncResult.getOrElse(h.queries.threads, () => [])
 		const unread = threads.filter((t) => t.unread && inBox(t, "inbox", model.now)).length
 		const box = boxOf(top)
@@ -167,7 +186,8 @@ const EmailShell = Native.component({
 				sections,
 				current: box ?? undefined,
 				account: { name: me.name, meta: me.email },
-				...(isList(top) ? { title: boxName(box, labels) } : top._tag === "Settings" || top._tag === "SettingsTab" ? { title: "Settings" } : {}),
+				...(title === undefined ? {} : { title }),
+				page: first === undefined ? undefined : pageFor(first),
 				navigate: (href) => EmailNativeMessage.Opened({ href }),
 				drawer: { open: model.drawer, onOpenChange: (open) => EmailNativeMessage.ChangedDrawer({ open }) },
 				...(panes.list.length > 1 ? { back: { onPress: EmailNativeMessage.PressedBack(), label: boxName(under, labels) } } : {}),

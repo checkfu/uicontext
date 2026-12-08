@@ -8,6 +8,7 @@ import { formatTime } from "../../../../domain/Time.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
@@ -54,7 +55,7 @@ const placedOn = (iso: string) => formatTime(iso, {}, { month: "short", day: "nu
 
 export const AdminOrdersScreen = Native.component({
 	name: "AdminOrdersScreen",
-	props: Schema.Struct({ status: Schema.NullOr(Schema.String) }),
+	props: Schema.Struct({ status: Schema.NullOr(Schema.String), page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ q: Schema.String, status: Schema.NullOr(Schema.String) }),
 	message: AdminOrdersMessage,
 	reads: { theme: themeSource },
@@ -97,21 +98,10 @@ export const AdminOrdersScreen = Native.component({
 				)
 		}
 
-		const list = () => {
-			if (!AsyncResult.isSuccess(h.queries.orders)) return QueryView(h, h.queries.orders, { label: "Loading orders", fill: true, retry: AdminOrdersMessage.PressedRetry(), ready: () => null })
-			if (rows.length === 0) {
-				return EmptyState(h, typed !== ""
-					? { title: `No orders match “${typed}”`, hint: "Check the number or the spelling, or search all orders." }
-					: status === "unfulfilled" ? { title: "All caught up", hint: "Every order has shipped." } : { title: "No orders here", hint: "Orders show here as they come in." })
-			}
-			const counted = h.text.key("count").style(s.count).prop("role", "status").children(count(rows.length, "order", "orders"))
-			return VirtualList(h, {
-				props: { keys: rows.map((o) => o.id), itemSize: ROW },
-				view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(counted, ...v.items.map((index) => v.item({ element: row(rows[index]!), index }))),
-			})
-		}
-
-		return h.view.style(s.screen).children(h.view.style(s.measure).children(
+		const page = h.props.page
+		// the title, the search and the tabs head the list and scroll away with it
+		const header = h.view.key("header").children(
+			LargeTitle(h, page),
 			h.view.style(s.search).children(TextField(h, {
 				key: "search",
 				label: "Search orders",
@@ -131,7 +121,27 @@ export const AdminOrdersScreen = Native.component({
 					testID: `orders-tab-${t.id ?? "all"}`,
 				}))),
 			),
-			list(),
+		)
+		// what shows under the header when there are no rows: loading, or nothing matches
+		const none = () => !AsyncResult.isSuccess(h.queries.orders)
+			? QueryView(h, h.queries.orders, { label: "Loading orders", fill: true, retry: AdminOrdersMessage.PressedRetry(), ready: () => null })
+			: rows.length > 0 ? null : EmptyState(h, typed !== ""
+				? { title: `No orders match “${typed}”`, hint: "Check the number or the spelling, or search all orders." }
+				: status === "unfulfilled" ? { title: "All caught up", hint: "Every order has shipped." } : { title: "No orders here", hint: "Orders show here as they come in." })
+		const shown = AsyncResult.isSuccess(h.queries.orders) ? rows : []
+		const counted = shown.length > 0 && h.text.key("count").style(s.count).prop("role", "status").children(count(rows.length, "order", "orders"))
+
+		// one list whether or not anything matches, so the search keeps its focus as the rows change
+		return h.view.style(s.screen).children(h.view.style(s.measure).children(
+			VirtualList(h, {
+				props: { keys: shown.map((o) => o.id), itemSize: ROW },
+				view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page))).children(
+					header,
+					none(),
+					counted,
+					...v.items.map((index) => v.item({ element: row(shown[index]!), index })),
+				),
+			}),
 		))
 	},
 })

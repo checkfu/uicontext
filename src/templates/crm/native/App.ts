@@ -6,6 +6,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, pageWidth, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
@@ -116,10 +117,18 @@ const titleOf = (route: CrmRoute): string => {
 	}
 }
 
+/** The places whose screens draw their large title themselves. The record lists don't: theirs is the kit's. */
+const scrollsTitle = (route: CrmRoute) => {
+	switch (route._tag) {
+		case "Pipeline": case "Inbox": case "Tasks": case "Reports": case "Import": return true
+		default: return false
+	}
+}
+
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: CrmRoute, now: string, width: number) =>
+const screen = (s: Native.H<never>, route: CrmRoute, now: string, width: number, page?: Page) =>
 	CrmRoute.match(route, {
-		Pipeline: () => PipelineScreen(s, { key: "pipeline", props: { now } }),
+		Pipeline: () => PipelineScreen(s, { key: "pipeline", props: { now, ...withPage(page) } }),
 		Deals: () => Records(s, { key: "deals", props: { kind: "deal", view: null, now } }),
 		DealsView: ({ params }) => Records(s, { key: "deals", props: { kind: "deal", view: params.view, now } }),
 		Deal: ({ params }) => DealScreen(s, { key: `deal:${params.id}`, props: { id: params.id, now } }),
@@ -127,11 +136,11 @@ const screen = (s: Native.H<never>, route: CrmRoute, now: string, width: number)
 		Company: ({ params }) => CompanyScreen(s, { key: `company:${params.id}`, props: { id: params.id, now } }),
 		People: () => Records(s, { key: "people", props: { kind: "person", view: null, now } }),
 		Person: ({ params }) => PersonScreen(s, { key: `person:${params.id}`, props: { id: params.id, now } }),
-		Inbox: () => InboxScreen(s, { key: "inbox", props: { now } }),
+		Inbox: () => InboxScreen(s, { key: "inbox", props: { now, ...withPage(page) } }),
 		Email: ({ params }) => EmailScreen(s, { key: `email:${params.id}`, props: { id: params.id, now } }),
-		Tasks: () => TasksScreen(s, { key: "tasks", props: { now } }),
-		Reports: () => ReportsScreen(s, { key: "reports", props: { now, width } }),
-		Import: () => ImportScreen(s, { key: "import", props: {} }),
+		Tasks: () => TasksScreen(s, { key: "tasks", props: { now, ...withPage(page) } }),
+		Reports: () => ReportsScreen(s, { key: "reports", props: { now, width, ...withPage(page) } }),
+		Import: () => ImportScreen(s, { key: "import", props: { ...withPage(page) } }),
 		NotFound: () => WebOnly(s, { title: "This page isn't on the phone", href: webUrl("crm", CrmRoute.print(route)) }),
 	})
 
@@ -174,14 +183,18 @@ const CrmShell = Native.component({
 		const layout = layoutOf(h)
 		// the page's width: the window's, less the sidebar beside it
 		const width = pageWidth(layout, themeOf(h).density.sidebar)
+		// a place at the bottom of the stack draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<CrmRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
 			lists,
-			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now, width),
+			screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, model.now, width, pageFor(entry)),
 			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a record from the list." }),
 		})
 		const top = topOf(panes.list)
+		const first = panes.list.length === 1 ? panes.list[0] : undefined
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const link = (route: CrmRoute) => CrmRoute.print(route)
 		const places: FrameSection = { items: [
@@ -213,6 +226,7 @@ const CrmShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(top),
 					title: titleOf(top),
+					page: first === undefined ? undefined : pageFor(first),
 					account: { name: me.name, meta: me.title },
 					navigate: (href) => CrmMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => CrmMessage.ChangedDrawer({ open }) },

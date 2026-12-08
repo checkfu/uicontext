@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -28,7 +29,7 @@ const TrashMessage = UiSchema.TaggedEnum({
 
 export const TrashScreen = Native.component({
 	name: "TrashScreen",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: TrashMessage,
 	reads: { theme: themeSource },
@@ -47,9 +48,11 @@ export const TrashScreen = Native.component({
 	view: (h) => {
 		const s = listStyles(themeOf(h))
 		const result = h.queries.trash
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading the trash", fill: true, retry: TrashMessage.PressedRetry(), ready: () => null }))
-		if (result.value.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "The trash is empty", hint: "Pages you delete wait here.", headingLevel: 2 }))
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, result, { label: "Loading the trash", fill: true, retry: TrashMessage.PressedRetry(), ready: () => null }))
+		if (result.value.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "The trash is empty", hint: "Pages you delete wait here.", headingLevel: 2 }))
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
 			...result.value.map(({ page, children, deletedAt }) => PageRow(h, {
 				key: page.id,
 				icon: page.icon ?? "📄",

@@ -7,6 +7,7 @@ import { relativeTime } from "../../../../domain/Time.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -40,7 +41,7 @@ const statusWords = { on: "On", off: "Off", draft: "Draft" } as const
 
 export const TriggerList = Native.component({
 	name: "TriggerList",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ reason: Schema.String, busy: Schema.Boolean }),
 	message: TriggerListMessage,
 	reads: { theme: themeSource },
@@ -62,7 +63,7 @@ export const TriggerList = Native.component({
 		const theme = themeOf(h)
 		const s = { ...shared(theme), ...styles(theme) }
 		const { now } = h.props
-		const failedView = (failed: AsyncResult.AsyncResult<unknown, unknown>) => h.view.style(s.screen).children(QueryView(h, failed, { label: "Loading triggers", fill: true, retry: TriggerListMessage.PressedRetry(), ready: () => null }))
+		const failedView = (failed: AsyncResult.AsyncResult<unknown, unknown>) => h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, failed, { label: "Loading triggers", fill: true, retry: TriggerListMessage.PressedRetry(), ready: () => null }))
 		if (AsyncResult.isFailure(h.queries.triggers)) return failedView(h.queries.triggers)
 		if (AsyncResult.isFailure(h.queries.workspace)) return failedView(h.queries.workspace)
 		const pause = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.paused : undefined
@@ -80,7 +81,8 @@ export const TriggerList = Native.component({
 				TextField(h, { label: "Why (everyone sees this)", value: model.reason, placeholder: "Billing is down", onChange: (reason) => TriggerListMessage.TypedReason({ reason }), testID: "pause-reason" }),
 				Button(h, { label: "Pause every workflow", tone: "danger", onPress: TriggerListMessage.PressedPause(), busy: model.busy }),
 			)
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "triggers").children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "triggers").pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
 			card,
 			h.text.style(s.section).prop("role", "heading").children("Every trigger"),
 			triggers.length === 0 && AsyncResult.isSuccess(h.queries.triggers)
@@ -101,7 +103,7 @@ const AuditListMessage = UiSchema.TaggedEnum({ PressedRetry: {} })
 
 export const AuditList = Native.component({
 	name: "AuditList",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: AuditListMessage,
 	reads: { theme: themeSource },
@@ -113,8 +115,9 @@ export const AuditList = Native.component({
 		const theme = themeOf(h)
 		const s = { ...shared(theme), ...styles(theme) }
 		const result = h.queries.audit
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading the audit log", fill: true, retry: AuditListMessage.PressedRetry(), ready: () => null }))
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "audit").children(
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading the audit log", fill: true, retry: AuditListMessage.PressedRetry(), ready: () => null }))
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "audit").pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
 			h.view.style(s.padded).children(h.text.style(s.note).children("Who changed what in the workspace. It never shows the data runs carry.")),
 			result.value.length === 0
 				? EmptyState(h, { title: "Nothing recorded yet" })

@@ -8,6 +8,7 @@ import { localeRead } from "../../../../locale/labels.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { StatTile } from "../../../../native/StatTile.ts"
@@ -37,7 +38,10 @@ const usd: ChartFormat = { style: "currency", currency: "USD", digits: 0 }
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	scroll: { flex: 1 },
-	content: { padding: t.space.lg, gap: t.space.lg, paddingBottom: t.space.xxl, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
+	content: { paddingBottom: t.space.xxl },
+	column: { padding: t.space.lg, gap: t.space.lg, paddingBottom: 0, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
+	// the large title sits right under the bar, with no padding over it
+	under: { paddingTop: 0 },
 	todo: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.warning, backgroundColor: t.color.panel },
 	todoText: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	card: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
@@ -55,7 +59,7 @@ const styles = themed((t) => ({
 
 export const AdminDashboardScreen = Native.component({
 	name: "AdminDashboardScreen",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ days: Schema.Literals(["7", "14", "30"]) }),
 	message: DashboardMessage,
 	reads: { theme: themeSource, layout: layoutSource },
@@ -75,8 +79,12 @@ export const AdminDashboardScreen = Native.component({
 		const locale = localeRead(h)?.locale ?? "en-US"
 		const result = h.queries.dashboard
 		const picker = SegmentedControl(h, { label: "Period", fullWidth: true, value: model.days, options: periods, onChange: (days) => DashboardMessage.PickedPeriod({ days }), testID: "dashboard-period" })
+		const titled = h.props.page
 		const page = (children: ReadonlyArray<Native.NoTextInput<DashboardMessage, unknown> | null | false>) =>
-			h.view.style(s.screen).children(h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("testID", "dashboard").children(picker, ...children))
+			h.view.style(s.screen).children(h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("testID", "dashboard").pipe(pageScroll(h, titled)).children(
+				LargeTitle(h, titled),
+				h.view.style(drawsLargeTitle(h, titled) ? { ...s.column, ...s.under } : s.column).children(picker, ...children),
+			))
 		if (AsyncResult.isFailure(result)) return page([QueryView(h, result, { label: "Loading the dashboard", retry: DashboardMessage.PressedRetry(), ready: () => null })])
 		const data = AsyncResult.isSuccess(result) ? result.value : undefined
 		const loading = data === undefined

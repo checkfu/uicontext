@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
@@ -37,7 +38,7 @@ const styles = themed((t) => ({
 
 export const InboxScreen = Native.component({
 	name: "InboxScreen",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: InboxMessage,
 	reads: { theme: themeSource },
@@ -55,11 +56,11 @@ export const InboxScreen = Native.component({
 	view: (h) => {
 		const s = listStyles(themeOf(h))
 		const a = styles(themeOf(h))
-		const { now } = h.props
+		const { now, page } = h.props
 		const result = h.queries.inbox
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading your inbox", fill: true, retry: InboxMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, result, { label: "Loading your inbox", fill: true, retry: InboxMessage.PressedRetry(), ready: () => null }))
 		const items = result.value
-		if (items.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "Nothing waiting on you", hint: "Requests for access, your reminders, pages to verify, and mentions of you show up here.", headingLevel: 2 }))
+		if (items.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "Nothing waiting on you", hint: "Requests for access, your reminders, pages to verify, and mentions of you show up here.", headingLevel: 2 }))
 		const tree = AsyncResult.getOrElse(h.queries.workspace, () => null)?.pages ?? []
 		const row = (item: InboxItem) => {
 			const page = tree.find((p) => p.id === item.page)
@@ -99,7 +100,8 @@ export const InboxScreen = Native.component({
 		const reminders = items.filter((i) => i.kind === "expiring" || i.kind === "expired")
 		const mentions = items.filter((i) => i.kind === "mention")
 		const due = items.filter((i) => i.kind === "reminder")
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
 			asks.length > 0 && h.text.key("access").style(s.group).prop("role", "heading").children("Access requests"),
 			...asks.map(ask),
 			due.length > 0 && h.text.key("reminders").style(s.group).prop("role", "heading").children("Reminders"),

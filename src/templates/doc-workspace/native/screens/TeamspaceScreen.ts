@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { accessOptions, nameOf, roles, teamspaceRoles } from "../../domain/Doc.ts"
@@ -20,7 +21,11 @@ const TeamspaceMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedPages: {
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { padding: t.space.xl, gap: t.space.xl },
+	content: { padding: t.space.xl },
+	column: { gap: t.space.xl },
+	// under a large title, which brings its own inset
+	titled: { paddingHorizontal: 0, paddingTop: 0 },
+	titledColumn: { paddingHorizontal: t.space.xl },
 	head: { gap: t.space.sm },
 	icon: { fontSize: 40, lineHeight: 48 },
 	title: { ...t.type.section, fontSize: t.font.xl, color: t.color.fg },
@@ -34,7 +39,7 @@ const styles = themed((t) => ({
 
 export const TeamspaceScreen = Native.component({
 	name: "TeamspaceScreen",
-	props: Schema.Struct({ id: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: TeamspaceMessage,
 	reads: { theme: themeSource },
@@ -48,12 +53,14 @@ export const TeamspaceScreen = Native.component({
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const result = h.queries.workspace
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading the teamspace", fill: true, retry: TeamspaceMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, result, { label: "Loading the teamspace", fill: true, retry: TeamspaceMessage.PressedRetry(), ready: () => null }))
 		const space = AsyncResult.isSuccess(result) ? result.value.teamspaces.find((t) => t.id === h.props.id) : undefined
-		if (space === undefined) return h.view.style(s.screen).children(EmptyState(h, { title: "Teamspace not found", hint: "It may have been removed, or you aren't a member." }))
+		if (space === undefined) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "Teamspace not found", hint: "It may have been removed, or you aren't a member." }))
 		const access = accessOptions.find((a) => a.value === space.access)
 		const pageAccess = roles.find((r) => r.value === space.pageAccess)?.label ?? space.pageAccess
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		const titled = drawsLargeTitle(h, page)
+		const body = h.view.style({ ...s.column, ...(titled ? s.titledColumn : {}) }).children(
 			h.view.style(s.head).children(
 				h.text.style(s.icon).prop("importantForAccessibility", "no").children(space.icon),
 				h.text.style(s.title).prop("role", "heading").children(space.name),
@@ -74,6 +81,10 @@ export const TeamspaceScreen = Native.component({
 					h.text.style(s.muted).children(teamspaceRoles.find((r) => r.value === m.role)?.label ?? m.role),
 				)),
 			),
+		)
+		return h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(titled ? s.titled : {}) }).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			body,
 		)
 	},
 })

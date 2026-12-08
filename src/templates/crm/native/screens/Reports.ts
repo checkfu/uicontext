@@ -10,6 +10,7 @@ import { Chart } from "../../../../native/Chart.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
 import { count, daysBetween, localDate, money, moneyShort, percentOf } from "../../components/format.ts"
@@ -76,7 +77,7 @@ const change = (now: number | null, before: number | null) => (now === null || b
 
 export const ReportsScreen = Native.component({
 	name: "ReportsScreen",
-	props: Schema.Struct({ now: Schema.String, width: Schema.Number }),
+	props: Schema.Struct({ now: Schema.String, width: Schema.Number, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ months: Months, measure: Measure }),
 	message: ReportsMessage,
 	reads: { theme: themeSource },
@@ -106,12 +107,13 @@ export const ReportsScreen = Native.component({
 				onChange: (months) => ReportsMessage.PickedMonths({ months }),
 			}),
 		)
+		const page = h.props.page
 		if (!AsyncResult.isSuccess(result)) {
-			return h.scroll.style(s.screen).contentContainerStyle(s.content).children(head, QueryView(h, result, { label: "Loading the report", retry: ReportsMessage.PressedRetry(), ready: () => null }))
+			return h.scroll.style(s.screen).pipe(pageScroll(h, page)).children(LargeTitle(h, page), h.view.key("report").style(s.content).children(head, QueryView(h, result, { label: "Loading the report", retry: ReportsMessage.PressedRetry(), ready: () => null })))
 		}
 		const deals = result.value
 		if (deals.length === 0) {
-			return h.view.style(s.screen).children(EmptyState(h, { title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost." }))
+			return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost." }))
 		}
 		const now = summarize(deals, range)
 		const before = summarize(deals, previousPeriod(range))
@@ -140,7 +142,7 @@ export const ReportsScreen = Native.component({
 		const people = team.map((t) => ({ t, sum: summarize(deals.filter((d) => d.owner === t.id), range), pipe: open.filter((d) => d.owner === t.id).reduce((n, d) => n + (d.amount ?? 0), 0) }))
 			.sort((a, b) => b.sum.wonAmount - a.sum.wonAmount)
 
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "crm-reports").children(
+		return h.scroll.style(s.screen).prop("testID", "crm-reports").pipe(pageScroll(h, page)).children(LargeTitle(h, page), h.view.key("report").style(s.content).children(
 			head,
 			TileRow(h, { label: "Summary", width: (h.props.width || 390) - theme.space.lg * 2, tiles: [
 				stat("Won", moneyShort(now.wonAmount), change(now.wonAmount, before.wonAmount)),
@@ -189,6 +191,6 @@ export const ReportsScreen = Native.component({
 							h.text.style(s.personWon).children(moneyShort(sum.wonAmount)),
 						)),
 			),
-		)
+		))
 	},
 })

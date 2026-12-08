@@ -4,6 +4,7 @@ import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, type ServicesOf, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -40,11 +41,11 @@ const push = pushTo(BoardRoute)
 
 
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: BoardRoute, now: string) =>
+const screen = (s: Native.H<never>, route: BoardRoute, now: string, page?: Page) =>
 	BoardRoute.match(route, {
-		Home: () => BoardList(s, { key: "list", props: {} }),
+		Home: () => BoardList(s, { key: "list", props: withPage(page) }),
 		Board: ({ params }) => BoardScreen(s, { key: `board:${params.id}`, props: { id: params.id, now } }),
-		NotFound: () => BoardList(s, { key: "list", props: {} }),
+		NotFound: () => BoardList(s, { key: "list", props: withPage(page) }),
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
@@ -80,6 +81,10 @@ const WhiteboardShell = Native.component({
 			{ label: "Recent", items: boards.map((b) => ({ id: `board:${b.id}`, label: b.name, href: boardHref(b.id), icon: "grid" })) },
 		]
 		const title = top._tag === "Board" ? (boards.find((b) => b.id === top.params.id)?.name ?? "Board") : "Boards"
+		// the board list draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<BoardRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && entry.route._tag !== "Board" ? pageOf(entry, "Boards") : undefined
+		const first = model.stack.length === 1 ? model.stack[0] : undefined
 		return AppFrame(h, {
 			app: { name: "Whiteboard", mark: "W", href: home },
 			sections,
@@ -90,11 +95,12 @@ const WhiteboardShell = Native.component({
 			// a board ends in its tools
 			bottomBar: top._tag === "Board",
 			largeTitle: top._tag !== "Board",
+			page: first === undefined ? undefined : pageFor(first),
 			...(model.stack.length > 1 ? { back: { onPress: WhiteboardMessage.PressedBack() } } : {}),
 			main: Stack(h, {
 				transition: screenTransition(h),
 				entries: model.stack,
-				screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+				screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, model.now, pageFor(entry)),
 			}),
 		})
 	},

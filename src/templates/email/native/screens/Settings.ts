@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { Icon } from "../../../../native/Icon.ts"
+import { PageProp } from "../../../../native/LargeTitle.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
@@ -39,6 +40,7 @@ const SettingsProps = Schema.Struct({
 	/** the tab in the route, or null for `/settings` */
 	tab: Schema.NullOr(Schema.String),
 	now: Schema.String,
+	page: Schema.optional(PageProp),
 })
 
 const SettingsModel = Schema.Struct({
@@ -155,6 +157,7 @@ export const SettingsScreen = Native.component({
 				SettingsBody(h, {
 					title: "Settings",
 					titleInBar: true,
+					page: h.props.page,
 					children: [
 						header,
 						h.view.children(QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null })),
@@ -283,7 +286,7 @@ export const SettingsScreen = Native.component({
 		})
 
 		return h.view.style(s.screen).children(
-			SettingsBody(h, { title: "Settings", titleInBar: true, children: [header, section] }),
+			SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [header, section] }),
 			sheet,
 			SettingsSaveBar(h, {
 				state: model.saving ? "saving" : model.error !== null ? "failed" : model.edit !== null ? "dirty" : "clean",

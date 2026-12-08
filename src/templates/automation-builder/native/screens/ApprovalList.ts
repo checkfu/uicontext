@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { approvalProps, decisionOf } from "../../approvalCard.ts"
@@ -29,7 +30,7 @@ const styles = themed((t) => ({
 
 export const ApprovalList = Native.component({
 	name: "ApprovalList",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ outcomes: Schema.Array(Outcome) }),
 	message: ApprovalListMessage,
 	reads: { theme: themeSource },
@@ -50,7 +51,7 @@ export const ApprovalList = Native.component({
 		const theme = themeOf(h)
 		const s = { ...shared(theme), ...styles(theme) }
 		const result = h.queries.approvals
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading approvals", fill: true, retry: ApprovalListMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading approvals", fill: true, retry: ApprovalListMessage.PressedRetry(), ready: () => null }))
 		const waiting = result.value.filter((a) => a.state._tag === "Pending")
 		const answered = result.value.filter((a) => a.state._tag !== "Pending")
 		const card = (a: (typeof result.value)[number]) => Approval(h, {
@@ -58,7 +59,8 @@ export const ApprovalList = Native.component({
 			props: approvalProps(a, model.outcomes.find((o) => o.request === a.id) ?? null, WorkflowRoute.print(runRoute(a.workflow, a.run))),
 			onEmit: { RequestedPick: ({ choice }) => ApprovalListMessage.Picked({ id: a.id, choice }) },
 		})
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "approvals").children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "approvals").pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
 			h.text.style(s.section).prop("role", "heading").children(waiting.length === 0 ? "Waiting" : `Waiting (${waiting.length})`),
 			waiting.length === 0
 				? EmptyState(h, { title: "Nothing to approve", hint: "Runs that reach an approval step wait here." })

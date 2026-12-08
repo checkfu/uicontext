@@ -8,6 +8,7 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { millis } from "../../../../schedule/Events.ts"
 import { type Booking, me } from "../../domain/Scheduling.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
@@ -46,7 +47,7 @@ type Entry = { readonly _tag: "Heading"; readonly label: string } | { readonly _
 
 export const Bookings = Native.component({
 	name: "SchedulingBookings",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: BookingsMessage,
 	reads: { theme: themeSource },
@@ -63,9 +64,10 @@ export const Bookings = Native.component({
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (!AsyncResult.isSuccess(h.queries.bookings)) return h.view.style(s.screen).children(QueryView(h, h.queries.bookings, { label: "Loading bookings", fill: true, retry: BookingsMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(h.queries.bookings)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.bookings, { label: "Loading bookings", fill: true, retry: BookingsMessage.PressedRetry(), ready: () => null }))
 		const all = AsyncResult.getOrElse(h.queries.bookings, () => []).filter((b) => b.host === me)
-		if (all.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No bookings yet", hint: "Share a booking page and what people book shows here." }))
+		if (all.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No bookings yet", hint: "Share a booking page and what people book shows here." }))
 		const types = AsyncResult.getOrElse(h.queries.types, () => [])
 		const now = millis(h.props.now)
 		const upcoming = all.filter((b) => b.status === "confirmed" && millis(b.end) >= now).sort((a, b) => millis(a.start) - millis(b.start))
@@ -106,8 +108,8 @@ export const Bookings = Native.component({
 				},
 				view: (list) =>
 					list
-						.list(h.scroll.style(s.list).prop("accessibilityLabel", "Bookings"))
-						.children(list.items.map((index) => list.item({ element: drawn(entries[index]!), index }))),
+						.list(h.scroll.style(s.list).prop("accessibilityLabel", "Bookings").pipe(pageScroll(h, page)))
+						.children(LargeTitle(h, page), list.items.map((index) => list.item({ element: drawn(entries[index]!), index }))),
 			}),
 		)
 	},

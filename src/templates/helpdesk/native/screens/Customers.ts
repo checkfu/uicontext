@@ -8,6 +8,7 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { type Customer, statuses, type Ticket } from "../../domain/Helpdesk.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
@@ -41,7 +42,7 @@ const CustomersMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedCustomer
 
 export const Customers = Native.component({
 	name: "Customers",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: CustomersMessage,
 	reads: { theme: themeSource },
@@ -54,9 +55,10 @@ export const Customers = Native.component({
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (!AsyncResult.isSuccess(h.queries.customers)) return h.view.style(s.screen).children(QueryView(h, h.queries.customers, { label: "Loading customers", fill: true, retry: CustomersMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(h.queries.customers)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.customers, { label: "Loading customers", fill: true, retry: CustomersMessage.PressedRetry(), ready: () => null }))
 		const people = [...AsyncResult.getOrElse(h.queries.customers, () => [])].sort((a, b) => a.name.localeCompare(b.name))
-		if (people.length === 0) return EmptyState(h, { title: "No customers yet", hint: "People show here once they write in." })
+		if (people.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No customers yet", hint: "People show here once they write in." }))
 		const row = (c: Customer) =>
 			Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(c.id)
@@ -71,10 +73,10 @@ export const Customers = Native.component({
 						h.text.style(s.meta).prop("numberOfLines", 1).children(c.email),
 					),
 				)
-		if (people.length <= 50) return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Customers").children(people.map(row))
+		if (people.length <= 50) return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Customers").pipe(pageScroll(h, page)).children(LargeTitle(h, page), ...people.map(row))
 		return VirtualList(h, {
 			props: { keys: people.map((c) => c.id), itemSize: ROW },
-			view: (v) => v.list(h.scroll.style(s.screen).prop("accessibilityLabel", "Customers")).children(v.items.map((index) => v.item({ element: row(people[index]!), index }))),
+			view: (v) => v.list(h.scroll.style(s.screen).prop("accessibilityLabel", "Customers").pipe(pageScroll(h, page))).children(LargeTitle(h, page), ...v.items.map((index) => v.item({ element: row(people[index]!), index }))),
 		})
 	},
 })

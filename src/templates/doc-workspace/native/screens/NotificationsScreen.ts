@@ -4,6 +4,7 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { NotificationMatrix } from "../../../../native/NotificationMatrix.ts"
 import { NotifyValue } from "../../../../NotificationMatrix.core.ts"
 import { Combobox } from "../../../../native/Picker.ts"
@@ -52,7 +53,7 @@ const noGlyph = { _tag: "Text", text: "" } as const
 
 export const NotificationsScreen = Native.component({
 	name: "NotificationsScreen",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: NotificationsMessage,
 	reads: { theme: themeSource },
@@ -72,12 +73,13 @@ export const NotificationsScreen = Native.component({
 		const s = styles(themeOf(h))
 		const result = h.queries.notify
 		if (!AsyncResult.isSuccess(result)) {
-			return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading notification settings", fill: true, retry: NotificationsMessage.PressedRetry(), ready: () => null }))
+			return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading notification settings", fill: true, retry: NotificationsMessage.PressedRetry(), ready: () => null }))
 		}
 		const n = result.value
 		return h.view.style(s.screen).children(SettingsBody(h, {
 			title: "Notifications",
 			titleInBar: true,
+			page: h.props.page,
 			lead: "What reaches you, where, and how often.",
 			children: h.view.style(s.stack).children(
 				SettingsSection(h, {

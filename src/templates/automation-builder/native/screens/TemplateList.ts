@@ -7,6 +7,7 @@ import { only } from "../../../../Emit.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { Combobox } from "../../../../native/Picker.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -46,7 +47,7 @@ const styles = themed((t) => ({
 
 export const TemplateList = Native.component({
 	name: "TemplateList",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ query: Schema.String, category: Schema.String, folder: Schema.NullOr(Schema.String), using: Schema.NullOr(Schema.String) }),
 	message: TemplateListMessage,
 	reads: { theme: themeSource },
@@ -73,7 +74,7 @@ export const TemplateList = Native.component({
 		const theme = themeOf(h)
 		const s = { ...shared(theme), ...styles(theme) }
 		const result = h.queries.templates
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading templates", fill: true, retry: TemplateListMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading templates", fill: true, retry: TemplateListMessage.PressedRetry(), ready: () => null }))
 		const templates = result.value
 		const folders = AsyncResult.getOrElse(h.queries.folders, () => [] as ReadonlyArray<Folder>)
 		const folder = model.folder ?? folders[0]?.id
@@ -92,7 +93,8 @@ export const TemplateList = Native.component({
 				onPress: TemplateListMessage.PressedUse({ id: t.id }),
 			})),
 		)
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "templates").children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "templates").pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
 			h.view.style(s.body).children(
 				TextField(h, {
 					key: "search", label: "Search templates", value: model.query, placeholder: "Search by name or app",

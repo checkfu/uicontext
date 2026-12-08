@@ -13,6 +13,7 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { EventColor, eventColors } from "../../../../schedule/Events.ts"
 import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { EventTypeRecord, me } from "../../domain/Scheduling.ts"
@@ -89,7 +90,7 @@ const save = (type: EventTypeRecord) =>
 
 export const BookingPages = Native.component({
 	name: "SchedulingBookingPages",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: BookingPagesModel,
 	message: BookingPagesMessage,
 	reads: { theme: themeSource },
@@ -134,11 +135,13 @@ export const BookingPages = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		if (!AsyncResult.isSuccess(h.queries.types)) return h.view.style(s.screen).children(QueryView(h, h.queries.types, { label: "Loading booking pages", fill: true, retry: BookingPagesMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(h.queries.types)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.types, { label: "Loading booking pages", fill: true, retry: BookingPagesMessage.PressedRetry(), ready: () => null }))
 		const types = AsyncResult.getOrElse(h.queries.types, () => []).filter((t) => t.host === me)
 		const editor = editorSheet(h, model.editing)
 		if (types.length === 0) {
 			return h.view.style(s.screen).children(
+				LargeTitle(h, page),
 				EmptyState(h, { title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: Button(h, { label: "Make one", tone: "primary", onPress: BookingPagesMessage.PressedNew(), testID: "type-new" }) }),
 				editor,
 			)
@@ -162,7 +165,9 @@ export const BookingPages = Native.component({
 				Button(h, { label: "Edit", size: "sm", emphasis: "ghost", onPress: BookingPagesMessage.PressedEdit({ type: type.id }), testID: `type-${type.slug}-edit` }),
 			)
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			// the large title sits right under the bar, with no padding over it
+			h.scroll.style(s.screen).contentContainerStyle(drawsLargeTitle(h, page) ? { ...s.content, paddingTop: 0 } : s.content).pipe(pageScroll(h, page)).children(
+				LargeTitle(h, page),
 				h.view.style(s.top).children(Button(h, { label: "New booking page", size: "sm", emphasis: "outline", onPress: BookingPagesMessage.PressedNew(), testID: "type-new" })),
 				h.view.style(s.list).children(types.map(row)),
 			),

@@ -6,6 +6,7 @@ import { nextRun, ScheduleDraft, type ScheduledTask, scheduleSentence } from "..
 import { Button } from "../../../../native/Button.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { ScheduleForm } from "../../../../native/ScheduleForm.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -40,7 +41,11 @@ const ScheduledMessage = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { padding: t.space.xl, gap: t.space.lg },
+	content: { padding: t.space.xl },
+	column: { gap: t.space.lg },
+	// under a large title, which brings its own inset
+	titled: { paddingHorizontal: 0, paddingTop: 0 },
+	titledColumn: { paddingHorizontal: t.space.xl },
 	intro: { ...t.type.body, color: t.color.muted, flexShrink: 1 },
 	head: { gap: t.space.md, alignItems: "flex-start" },
 	error: { ...t.type.meta, color: t.color.danger },
@@ -56,7 +61,7 @@ const styles = themed((t) => ({
 
 export const ScheduledScreen = Native.component({
 	name: "WorkScheduled",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		deleting: Schema.NullOr(Schema.String),
 		error: Schema.NullOr(Schema.String),
@@ -95,7 +100,8 @@ export const ScheduledScreen = Native.component({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const result = h.queries.overview
-		const { now } = h.props
+		const { now, page } = h.props
+		const titled = drawsLargeTitle(h, page)
 		const scheduled = AsyncResult.isSuccess(result) ? result.value.scheduled : []
 		const deleting = scheduled.find((t) => t.id === model.deleting)
 
@@ -123,16 +129,21 @@ export const ScheduledScreen = Native.component({
 			? QueryView(h, result, { label: "Loading scheduled tasks", retry: ScheduledMessage.PressedRetry(), ready: () => null })
 			: scheduled.length === 0
 				? EmptyState(h, { title: "Nothing scheduled", hint: "Work can do something on its own, on a schedule.", actions: newButton })
-				: h.scroll.style(s.screen).contentContainerStyle(s.content).children(
-					h.view.key("intro").style(s.head).children(
-						h.text.style(s.intro).children("Work runs these on their own and tells you what it did."),
-						newButton,
+				: h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(titled ? s.titled : {}) }).pipe(pageScroll(h, page)).children(
+					LargeTitle(h, page),
+					h.view.style({ ...s.column, ...(titled ? s.titledColumn : {}) }).children(
+						h.view.key("intro").style(s.head).children(
+							h.text.style(s.intro).children("Work runs these on their own and tells you what it did."),
+							newButton,
+						),
+						model.error !== null && h.text.key("error").style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
+						...scheduled.map(card),
 					),
-					model.error !== null && h.text.key("error").style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
-					...scheduled.map(card),
 				)
 
 		return h.view.style(s.screen).children(
+			// loading and empty have no scroll: the title waits above them
+			!(AsyncResult.isSuccess(result) && scheduled.length > 0) && LargeTitle(h, page),
 			body,
 			h.view.children(Sheet(h, {
 				key: "new",

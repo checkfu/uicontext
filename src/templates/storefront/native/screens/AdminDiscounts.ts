@@ -9,6 +9,7 @@ import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { DatePicker } from "../../../../native/DatePicker.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
@@ -52,7 +53,10 @@ const kinds = [{ value: "percent", label: "Percentage" }, { value: "fixed", labe
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	scroll: { flex: 1 },
-	content: { padding: t.space.lg, gap: t.space.md, paddingBottom: t.space.xxl, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
+	content: { paddingBottom: t.space.xxl },
+	column: { padding: t.space.lg, gap: t.space.md, paddingBottom: 0, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
+	// the large title sits right under the bar, with no padding over it
+	under: { paddingTop: 0 },
 	bar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
 	meta: { ...t.type.meta, color: t.color.muted },
 	card: { flexDirection: "row", alignItems: "center", gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
@@ -70,7 +74,7 @@ const styles = themed((t) => ({
 
 export const AdminDiscountsScreen = Native.component({
 	name: "AdminDiscountsScreen",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ draft: Schema.NullOr(DiscountDraft), busy: Schema.Boolean, error: Schema.NullOr(Schema.String), deleting: Schema.NullOr(Schema.String), suggested: Schema.Number }),
 	message: DiscountsMessage,
 	reads: { theme: themeSource },
@@ -142,9 +146,12 @@ export const AdminDiscountsScreen = Native.component({
 		}
 
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("testID", "discounts").children(
-				h.view.key("bar").style(s.bar).children(h.text.style(s.meta).children(AsyncResult.isSuccess(result) ? count(all.length, "code", "codes", locale) : ""), create),
-				...list(),
+			h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("testID", "discounts").pipe(pageScroll(h, h.props.page)).children(
+				LargeTitle(h, h.props.page),
+				h.view.style(drawsLargeTitle(h, h.props.page) ? { ...s.column, ...s.under } : s.column).children(
+					h.view.key("bar").style(s.bar).children(h.text.style(s.meta).children(AsyncResult.isSuccess(result) ? count(all.length, "code", "codes", locale) : ""), create),
+					...list(),
+				),
 			),
 			CreateSheet(h, model, h.props.now),
 			Sheet<DiscountsMessage>(h, {
