@@ -153,8 +153,7 @@ const makeItem = (
 	options: { readonly standalone?: boolean; readonly extra?: ReadonlyArray<string>; readonly native?: boolean; readonly packages?: ReadonlyArray<string> } = {},
 ): RegistryItem => {
 	const paths = new Set<string>()
-	// packages the item needs that no file imports, such as a build tool its config loads
-	const packages = new Set<string>(options.packages ?? [])
+	const packages = new Set<string>()
 	const needs = new Set<string>(options.extra ?? [])
 	const own = new Set(roots)
 	const collect = (path: string) => {
@@ -179,7 +178,9 @@ const makeItem = (
 	if (new Set(files.map(({ target }) => target.toLowerCase())).size !== files.length) {
 		throw new Error(`Registry item ${name} has overlapping install paths.`)
 	}
-	const dependencies: string[] = []
+	// packages the item needs that no file imports, such as a build tool its config loads: saved as
+	// dependencies, since an Expo app's CLI installs through `expo install`, which takes no -D
+	const dependencies: string[] = (options.packages ?? []).map((dependency) => `${dependency}@${runtimeVersions[dependency] ?? developmentVersions[dependency]}`)
 	const devDependencies: string[] = []
 	for (const dependency of [...packages].sort()) {
 		const runtime = runtimeVersions[dependency]
@@ -194,7 +195,7 @@ const makeItem = (
 		type: "registry:item",
 		title,
 		description,
-		...(dependencies.length ? { dependencies } : {}),
+		...(dependencies.length ? { dependencies: dependencies.sort() } : {}),
 		...(devDependencies.length ? { devDependencies } : {}),
 		...(needs.size ? { registryDependencies: [...needs].sort().map(itemAddress) } : {}),
 		files,
