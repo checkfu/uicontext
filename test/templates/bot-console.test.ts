@@ -206,6 +206,14 @@ describe("bots: sample service", () => {
 			expect(out.connections).not.toContain("chat")
 		})))
 
+	it("refuses handing back a screen you don't have", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			expect(yield* Effect.flip(bots.control("sol", "agent"))).toMatchObject({ reason: "You don't have Sol's screen." })
+			yield* bots.control("sol", "person")
+			yield* bots.control("sol", "agent")
+		})))
+
 	it("prints and reads the pages' addresses", () => {
 		expect(BotsRoute.print(BotsRoute.Page({ params: { page: "green-coffee" } }))).toBe("/pages/green-coffee")
 		expect(BotsRoute.parse("/pages")._tag).toBe("Some")

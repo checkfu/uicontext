@@ -31,7 +31,7 @@ export class AnswerAction extends Command.Service<AnswerAction>()("bot-console/n
 /** Takes the bot's computer for the person, or hands it back to the bot. */
 export class ChangeControl extends Command.Service<ChangeControl>()("bot-console/native/ChangeControl", {
 	args: { bot: Schema.String, who: Schema.Literals(["person", "agent"]) },
-	error: BotNotFound,
+	error: Schema.Union([BotNotFound, BotRefused]),
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, who }) => bots.control(bot, who)))
 }

@@ -44,7 +44,7 @@ const BotScreenMessage = UiSchema.TaggedEnum({
 	PressedScreen: { open: Schema.Boolean },
 	RequestedControl: { who: Schema.Literals(["person", "agent"]) },
 	CompletedControl: { request: Schema.String },
-	FailedControl: { request: Schema.String },
+	FailedControl: { request: Schema.String, reason: Schema.String },
 })
 
 const BotScreenModel = Schema.Struct({
@@ -119,11 +119,11 @@ export const BotScreen = Native.component({
 			const request = who === "person" ? "take" : "return"
 			return $.evolve({ control: pending(request), watching: true }).run(ChangeControl.make({ bot: $.props.bot, who }).pipe(Command.match({
 				onSuccess: () => BotScreenMessage.CompletedControl({ request }),
-				onFailure: () => BotScreenMessage.FailedControl({ request }),
+				onFailure: (error) => BotScreenMessage.FailedControl({ request, reason: error._tag === "BotRefused" ? error.reason : "This bot no longer exists." }),
 			})))
 		},
 		CompletedControl: ($, { request }) => $.evolve({ control: accepted(request) }),
-		FailedControl: ($, { request }) => $.evolve({ control: refused(request, "This bot no longer exists.") }),
+		FailedControl: ($, { request, reason }) => $.evolve({ control: refused(request, reason) }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
