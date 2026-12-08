@@ -89,7 +89,7 @@ export const blockStyles = stylex.create({
 			insetInlineStart: `calc(-1 * ${space.sm})`,
 			insetBlock: `calc(-0.5 * ${editor.gap})`,
 			width: 2,
-			borderRadius: 1,
+			borderRadius: corner.pill,
 			backgroundColor: color.warning,
 			opacity: 0.6,
 			pointerEvents: "none",
