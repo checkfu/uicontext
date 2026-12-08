@@ -28,6 +28,7 @@ import { AskAgent, ChangeMessage, ChangeChannelMembers, ConversationScreen, conv
 import { ConversationsScreen } from "./screens/ConversationsScreen.ts"
 import { CancelScheduled, ScheduledScreen, SendScheduledNow } from "./screens/ScheduledScreen.ts"
 import { CompleteSaved, SavedScreen, Unsave } from "./screens/SavedScreen.ts"
+import { FilesScreen } from "./screens/FilesScreen.ts"
 import { SearchScreen } from "./screens/SearchScreen.ts"
 import { MarkAllRead, MarkConversationRead, UnreadsScreen } from "./screens/UnreadsScreen.ts"
 import { YouScreen } from "./screens/YouScreen.ts"
@@ -58,6 +59,7 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 		Home: () => "home",
 		Conversation: ({ params }) => (dms.has(params.id) ? "dms" : "home"),
 		Thread: ({ params }) => (dms.has(params.id) ? "dms" : "home"),
+		Files: ({ params }) => (dms.has(params.id) ? "dms" : "home"),
 		Dms: () => "dms",
 		Activity: () => "activity",
 		Unreads: () => "home",
@@ -79,6 +81,7 @@ const screenFor = (now: string) => (s: Native.H<never>, { route }: { readonly ro
 		Dms: () => ConversationsScreen(s, { key: "dms", props: { only: "dms" } }),
 		Conversation: ({ params, search }) => ConversationScreen(s, { key: `c-${params.id}-${search.m ?? ""}`, props: { id: params.id, thread: null, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
 		Thread: ({ params, search }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}-${search.m ?? ""}`, props: { id: params.id, thread: params.thread, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
+		Files: ({ params }) => FilesScreen(s, { key: `files-${params.id}`, props: { id: params.id } }),
 		Activity: () => ActivityScreen(s, { key: "activity", props: { now } }),
 		You: () => YouScreen(s, { key: "you", props: {} }),
 		NewMessage: () => NewMessageScreen(s, { key: "new-message", props: {} }),
@@ -93,7 +96,7 @@ const screenFor = (now: string) => (s: Native.H<never>, { route }: { readonly ro
 /** What the screens need, together: each branch of the stack's match needs only its own. */
 type Screens = ServicesOf<ReturnType<ReturnType<typeof screenFor>>>
 
-const isRecord = (route: TeamChatRoute) => route._tag === "Conversation" || route._tag === "Thread"
+const isRecord = (route: TeamChatRoute) => route._tag === "Conversation" || route._tag === "Thread" || route._tag === "Files"
 
 const TeamChatNativeNoDeps = Native.component({
 	name: "TeamChatNative",
@@ -157,6 +160,7 @@ const TeamChatNativeNoDeps = Native.component({
 				Home: () => workspace?.name ?? "Home",
 				Conversation: ({ params }) => nameOf(params.id),
 				Thread: () => "Thread",
+				Files: () => "Files",
 				Dms: () => "DMs",
 				Activity: () => "Activity",
 				Unreads: () => "Unreads",

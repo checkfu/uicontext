@@ -9,6 +9,8 @@ export const TeamChatRoute = Route.union({
 	Home: Route.make("/"),
 	/** `?m=` opens at that message and marks it, as a link to a message does */
 	Conversation: Route.make("/c/:id", { params: { id: Schema.String }, search: { m: Schema.optional(Schema.String) } }),
+	/** what's been shared in a conversation: images and files, narrowed by kind and by who shared */
+	Files: Route.make("/c/:id/files", { params: { id: Schema.String } }),
 	Thread: Route.make("/c/:id/t/:thread", { params: { id: Schema.String, thread: Schema.String }, search: { m: Schema.optional(Schema.String) } }),
 	Dms: Route.make("/dms"),
 	Activity: Route.make("/activity"),
@@ -29,6 +31,7 @@ export const homeHref = () => TeamChatRoute.print(TeamChatRoute.Home())
 export const newMessageHref = () => TeamChatRoute.print(TeamChatRoute.NewMessage())
 export const channelsHref = () => TeamChatRoute.print(TeamChatRoute.Channels({ search: {} }))
 export const conversationHref = (id: string) => TeamChatRoute.print(TeamChatRoute.Conversation({ params: { id } }))
+export const filesHref = (id: string) => TeamChatRoute.print(TeamChatRoute.Files({ params: { id } }))
 export const threadHref = (id: string, thread: string) => TeamChatRoute.print(TeamChatRoute.Thread({ params: { id, thread } }))
 /** A link to one message: it opens there, in its thread when it's a reply. */
 export const messageHref = (id: string, message: string, parent?: string) =>

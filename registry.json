@@ -68829,6 +68829,7 @@
         "checkfu/uicontext/channel-header",
         "checkfu/uicontext/channel-sidebar",
         "checkfu/uicontext/checkbox",
+        "checkfu/uicontext/chip",
         "checkfu/uicontext/citations",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/composer",
@@ -68841,6 +68842,7 @@
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/kbd",
+        "checkfu/uicontext/lightbox",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
         "checkfu/uicontext/menu",
@@ -68896,6 +68898,11 @@
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Lightbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Lightbox.core.ts"
         },
         {
           "path": "src/MessageCards.ts",
@@ -69038,6 +69045,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/ChannelDetailsDialog.ts"
         },
         {
+          "path": "src/templates/team-chat/components/ChannelFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/ChannelFiles.ts"
+        },
+        {
           "path": "src/templates/team-chat/components/ChannelList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/ChannelList.ts"
@@ -69076,6 +69088,11 @@
           "path": "src/templates/team-chat/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Chat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/domain/Files.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Files.ts"
         },
         {
           "path": "src/templates/team-chat/domain/Schedule.ts",
@@ -78947,6 +78964,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/Lightbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Lightbox.core.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -79047,6 +79069,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -79117,6 +79144,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
+          "path": "src/locale/en/lightbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/lightbox.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -79150,6 +79182,11 @@
           "path": "src/locale/en/stream.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -79257,6 +79294,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Lightbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Lightbox.ts"
+        },
+        {
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
@@ -79362,6 +79404,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Chat.ts"
         },
         {
+          "path": "src/templates/team-chat/domain/Files.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Files.ts"
+        },
+        {
           "path": "src/templates/team-chat/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/App.ts"
@@ -79400,6 +79447,11 @@
           "path": "src/templates/team-chat/native/screens/ConversationsScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/ConversationsScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/FilesScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/FilesScreen.ts"
         },
         {
           "path": "src/templates/team-chat/native/screens/NewMessageScreen.ts",

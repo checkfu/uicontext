@@ -3,6 +3,7 @@ import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
 import { parseSearchQuery } from "../../src/Search.ts"
 import { channelNameOf } from "../../src/templates/team-chat/domain/Chat.ts"
+import { anyFile, fileKind, filterFiles, imageItems, kindChoices, noFilesText, sharedFiles, sharerChoices } from "../../src/templates/team-chat/domain/Files.ts"
 import { Chat, ChatFixture } from "../../src/templates/team-chat/services/Chat.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
@@ -231,4 +232,23 @@ describe("team chat: the worst case", () => {
 			expect(page.more).toBe(true)
 			expect((yield* chat.conversation("load-test", 1000)).more).toBe(false)
 		}), "worst"))
+})
+
+describe("team chat: a conversation's files", () => {
+	it("lists files newest first and narrows them by kind and by who shared", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const { messages } = yield* chat.conversation("design-crit", 60)
+			const all = sharedFiles(messages)
+			expect(all.map((f) => f.file.name)).toEqual(["table-on-a-phone.png", "Pricing copy - final - v7 (Theo's edits).docx", "pricing-v4-desktop.png", "pricing-v4-mobile.png"])
+			expect(kindChoices(all, anyFile).map((c) => [c.kind, c.count])).toEqual([["images", 3], ["documents", 1]])
+			expect(sharerChoices(all).map((s) => s.actor.name)[0]).toBe("Mira Patel")
+			const mira = sharerChoices(all)[0]!.actor.id
+			expect(filterFiles(all, { kind: "images", from: mira }).map((f) => f.file.id)).toEqual(["pricing", "pricing-mobile"])
+			expect(kindChoices(all, { kind: null, from: mira }).map((c) => c.kind)).toEqual(["images"])
+			expect(noFilesText({ kind: "documents", from: mira }, all)).toBe("No documents from Mira Patel.")
+			expect(imageItems(all)[0]).toMatchObject({ id: "dense-table", width: 640, height: 400, caption: "table-on-a-phone.png" })
+			expect(fileKind({ name: "q3.xlsx", type: "" })).toBe("spreadsheets")
+			expect(fileKind({ name: "notes", type: "application/zip" })).toBe("other")
+		})))
 })

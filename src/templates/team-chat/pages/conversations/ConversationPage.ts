@@ -11,8 +11,9 @@ import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { Channel, ChannelMessage } from "../../../../Channel.ts"
 import { ChannelHeader, ChannelTab, NotifyLevel } from "../../../../ChannelHeader.ts"
 import { Composer, ComposerFile } from "../../../../Composer.ts"
-import { AttachmentCards } from "../../../../MessageCards.ts"
 import { ProfileCard } from "../../../../Presence.ts"
+import { ChannelFiles } from "../../components/ChannelFiles.ts"
+import { sharedFiles } from "../../domain/Files.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { toggleReaction } from "../../../../Reactions.ts"
 import { EmptyState } from "../../../../States.ts"
@@ -39,7 +40,6 @@ import { conversationHref, dmsHref, homeHref, messageHref, scheduledHref, TeamCh
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
-import { formatTime } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
@@ -397,6 +397,8 @@ const ConversationPageProps = Schema.Struct({
 	thread: Schema.NullOr(Schema.String),
 	/** the message a link led to: the conversation opens there and marks it */
 	focus: Schema.optional(Schema.String),
+	/** the tab it opens on: a link to a conversation's files opens Files */
+	tab: Schema.optional(ChannelTab),
 	now: Schema.String,
 	me: Schema.Struct({ id: Schema.String, name: Schema.String }),
 	people: Schema.Array(Person),
@@ -422,10 +424,6 @@ const styles = stylex.create({
 	loading: { padding: space.xl },
 	olderFailed: { display: "flex", alignItems: "center", justifyContent: "center", gap: space.sm, margin: 0, paddingInline: space.lg, paddingBlock: space.xs, color: color.danger, fontSize: font.sm },
 	panel: { overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, flexGrow: 1, padding: space.xl },
-	panelEmpty: { margin: 0, color: color.muted, fontSize: font.sm },
-	files: { display: "grid", gap: space.lg },
-	fileGroup: { display: "grid", gap: space.sm },
-	fileMeta: { margin: 0, fontSize: font.xs, color: color.faint },
 	tool: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	// a huddle going on here: a quiet band over the composer with a Join button
 	live: {
@@ -554,9 +552,9 @@ export const ConversationPageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false, details: null }),
 }).make({
-	init: () => ({
+	init: ($) => ({
 		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null,
-		typing: [], tab: "messages" as const, draft: null, confirmDelete: null, error: null,
+		typing: [], tab: $.props.tab ?? "messages", draft: null, confirmDelete: null, error: null,
 		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false, details: null,
 	}),
 	subscriptions: ($) => {
@@ -866,7 +864,7 @@ export const ConversationPageNoDeps = Html.component({
 				call: actor.kind !== "person" || actor.id === props.me.id ? undefined : (button) => button.on("click", ConversationPageMessage.ClickedCallPerson()),
 			})
 		}
-		const files = messages.flatMap((m) => (m.attachments ?? []).length === 0 ? [] : [m])
+		const files = sharedFiles(messages)
 		const pins = messages.filter((m) => m.pinned === true)
 		const readOnly = conversation?.readOnly === true
 		// a public channel the reader isn't in: they can read it, and join to post
@@ -974,12 +972,7 @@ export const ConversationPageNoDeps = Html.component({
 					}),
 				)
 				: model.tab === "files"
-				? h.div.attrs(sx(styles.panel)).children(files.length === 0
-					? h.p.attrs(sx(styles.panelEmpty)).children("No files yet. Files people share here show up in this list.")
-					: h.div.attrs(sx(styles.files)).children(...[...files].reverse().map((m) => h.div.key(m.id).attrs(sx(styles.fileGroup)).children(
-						h.p.attrs(sx(styles.fileMeta)).children(`${m.actor.name} · ${formatTime(m.at, { locale: localeOf(h, undefined) ?? "en-US" }, { month: "short", day: "numeric" })}`),
-						AttachmentCards(h, m.attachments ?? []),
-					))))
+				? h.div.attrs({ role: "tabpanel", "aria-label": "Files", ...sx(styles.panel) }).children(ChannelFiles(h, { key: `files:${props.id}`, props: { messages } }))
 				: h.div.attrs(sx(styles.row)).children(
 					h.div.attrs(sx(styles.timeline, props.thread !== null && styles.hiddenNarrow)).children(
 						Channel(h, {

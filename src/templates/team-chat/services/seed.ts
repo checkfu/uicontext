@@ -164,13 +164,17 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 	],
 	"design-crit": [
 		msg("design-crit-1", mira, "2026-11-27T15:10:00.000Z", "Pricing page v4 is up for crit. Focus on the comparison table, please.", {
-			attachments: [{ id: "pricing", name: "pricing-v4-desktop.png", size: 1_240_000, type: "image/png", href: art("Pricing v4", 250) }],
+			attachments: [
+				{ id: "pricing", name: "pricing-v4-desktop.png", size: 1_240_000, type: "image/png", href: art("Pricing v4", 250), width: 640, height: 400 },
+				{ id: "pricing-mobile", name: "pricing-v4-mobile.png", size: 610_000, type: "image/png", href: art("Pricing v4, phone", 280), width: 640, height: 400 },
+			],
 		}),
 		msg("design-crit-2", theo, "2026-11-27T15:42:00.000Z", "Final copy for the pricing page? Draft attached.", {
 			attachments: [{ id: "copy", name: "Pricing copy - final - v7 (Theo's edits).docx", size: 86_000, type: "application/msword", href: "#" }],
 			reactedBy: { "👍": names(mira, ben, priya, dana) },
 		}),
 		msg("design-crit-3", me, "2026-11-30T09:40:00.000Z", "The table feels dense on a phone. What if the plan names stick while you scroll?", {
+			attachments: [{ id: "dense-table", name: "table-on-a-phone.png", size: 380_000, type: "image/png", href: art("Table on a phone", 320), width: 640, height: 400 }],
 			reactedBy: { "👀": names(mira, dana), "💯": names(theo) },
 		}),
 		msg("design-crit-4", mira, "2026-11-30T11:05:00.000Z", "@Maya Chen love it. Can you mock the sticky header for tomorrow's review?"),
@@ -200,7 +204,7 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 		}),
 		msg("launch-q3-2", me, "2026-11-30T09:20:00.000Z", "Hero illustration direction is set: we're going with the night-sky version ✨", { reactedBy: { "🎉": names(priya, lena) } }),
 		msg("launch-q3-3", lena, "2026-11-30T11:40:00.000Z", "@Maya Chen the hero shots are in the shared folder, two crops each.", {
-			attachments: [{ id: "hero", name: "hero-night-sky-crop-a.png", size: 2_300_000, type: "image/png", href: art("Hero, crop A", 230) }],
+			attachments: [{ id: "hero", name: "hero-night-sky-crop-a.png", size: 2_300_000, type: "image/png", href: art("Hero, crop A", 230), width: 640, height: 400 }],
 		}),
 		msg("launch-q3-4", priya, "2026-11-30T13:05:00.000Z", "Press embargo lifts at 9 AM Eastern on the 18th."),
 	],
@@ -297,7 +301,7 @@ export const threads: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 	],
 	"incidents-2": [
 		msg("incidents-2-r1", sam, "2026-11-30T11:56:00.000Z", "From two customers, both in landscape.", {
-			attachments: [{ id: "tablet", name: "upgrade-dialog-tablet.png", size: 640_000, type: "image/png", href: art("Upgrade dialog", 20) }],
+			attachments: [{ id: "tablet", name: "upgrade-dialog-tablet.png", size: 640_000, type: "image/png", href: art("Upgrade dialog", 20), width: 640, height: 400 }],
 		}),
 		msg("incidents-2-r2", sam, "2026-11-30T11:58:00.000Z", "@Dispatch add this to the launch list for Maya, P1."),
 		msg("incidents-2-r3", dispatch, "2026-11-30T11:58:20.000Z", "Added **Upgrade dialog cut off on tablets** to the Launch tracker in #launch-q3: P1, owner Maya Chen, due Thursday."),

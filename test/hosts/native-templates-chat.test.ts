@@ -158,6 +158,23 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("opens a channel's files from its details, and narrows them by kind and by who shared", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: /^channel design-crit/u }), "press", tap)
+				yield* play.fire(Locator.testId("channel-details"), "press", tap)
+				yield* play.fire(Locator.testId("channel-files"), "press", tap)
+				yield* play.expect(role("button", { name: "Images · 3" })).toExist()
+				const copy = Locator.text("Pricing copy - final - v7 (Theo's edits).docx").pipe(Locator.inside(Locator.testId("files")))
+				yield* play.expect(copy).toExist()
+				yield* play.fire(role("button", { name: "Images · 3" }), "press", tap)
+				yield* play.expect(copy).toBeAbsent()
+				yield* play.fire(role("button", { name: "Theo Grant" }), "press", tap)
+				yield* play.expect(Locator.text("No images from Theo Grant.")).toExist()
+			}),
+		))
+
 	it("starts a group DM from DMs, and opens an existing DM instead of a second", () =>
 		run(
 			Effect.gen(function* () {

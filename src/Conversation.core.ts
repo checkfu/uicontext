@@ -69,6 +69,9 @@ export const MessageAttachment = /* @__PURE__ */ Schema.Struct({
 	href: Schema.optional(Schema.String),
 	/** an image's thumbnail URL: the chip shows the picture */
 	preview: Schema.optional(Schema.String),
+	/** an image's size in pixels, so its space is kept while it loads */
+	width: Schema.optional(Schema.Number),
+	height: Schema.optional(Schema.Number),
 })
 export type MessageAttachment = typeof MessageAttachment.Type
 

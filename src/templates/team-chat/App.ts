@@ -221,7 +221,7 @@ const sectionsWith = (sections: ReadonlyArray<SidebarSection>, model: TeamChatMo
 }
 
 const conversationOf = (route: TeamChatRoute): string | undefined =>
-	route._tag === "Conversation" || route._tag === "Thread" ? route.params.id : undefined
+	route._tag === "Conversation" || route._tag === "Thread" || route._tag === "Files" ? route.params.id : undefined
 
 const placeIcons = {
 	unreads: "M4 6h16M4 12h16M4 18h10",
@@ -385,9 +385,9 @@ export const TeamChatNoDeps = Html.component({
 			},
 		})
 		const conversationCall = (id: string) => call === null || call.conversation !== id ? null : { people: call.participants.length, joined: inCall, names: call.participants.map((p) => p.name) }
-		const conversationPage = (id: string, thread: string | null, focus?: string) => ConversationPage(h, {
+		const conversationPage = (id: string, thread: string | null, focus?: string, tab?: "files") => ConversationPage(h, {
 			key: `conversation:${id}`,
-			props: { id, thread, ...(focus === undefined ? {} : { focus }), now, me: { id: me.id, name: me.name }, people, conversations, call: conversationCall(id) },
+			props: { id, thread, ...(focus === undefined ? {} : { focus }), ...(tab === undefined ? {} : { tab }), now, me: { id: me.id, name: me.name }, people, conversations, call: conversationCall(id) },
 			onEmit: { RequestedRecap: ({ conversation, parent }) => TeamChatMessage.RequestedRecapConversation({ conversation, parent }) },
 		})
 		const place = (id: keyof typeof placeIcons, href: string, text: string, count: number, on: boolean) =>
@@ -413,6 +413,7 @@ export const TeamChatNoDeps = Html.component({
 				),
 				Conversation: (r) => conversationPage(r.params.id, null, r.search.m),
 				Thread: (r) => conversationPage(r.params.id, r.params.thread, r.search.m),
+				Files: (r) => conversationPage(r.params.id, null, undefined, "files"),
 				Dms: () => h.div.attrs(sx(styles.page)).children(
 					h.div.attrs(sx(styles.pageHead)).children(
 						h.h1.attrs(sx(styles.pageTitle, styles.flushTitle)).children("Direct messages"),

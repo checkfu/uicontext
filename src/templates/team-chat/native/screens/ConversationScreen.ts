@@ -8,6 +8,7 @@ import { Actor } from "../../../../domain/Actor.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Icon } from "../../../../native/Icon.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
@@ -24,6 +25,7 @@ import { GetThread } from "../../queries/GetThread.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
+import { sharedFiles } from "../../domain/Files.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Loaded } from "../Loaded.ts"
 
@@ -52,6 +54,7 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Forwarded: {},
 	PressedJoin: {},
 	PressedDetails: {},
+	PressedFiles: {},
 	ClosedDetails: {},
 	PickedNewMembers: { people: Schema.Array(Schema.String) },
 	PressedAddMembers: {},
@@ -277,6 +280,7 @@ export const ConversationScreen = Native.component({
 		ClosedForward: ($) => ($.model.forwarding?.busy === true ? $.model : $.evolve({ forwarding: null })),
 		Forwarded: ($) => $.evolve({ forwarding: null }),
 		PressedDetails: ($) => $.evolve({ details: { adding: [], busy: false, error: null } }),
+		PressedFiles: ($) => $.evolve({ details: null }).run(Router.push(TeamChatRoute, TeamChatRoute.Files({ params: { id: $.props.id } })).pipe(Command.asNoop)),
 		ClosedDetails: ($) => ($.model.details?.busy === true ? $.model : $.evolve({ details: null })),
 		PickedNewMembers: ($, { people }) => $.evolve({ details: (d) => (d === null ? null : { ...d, adding: people, error: null }) }),
 		PressedAddMembers: ($) => {
@@ -408,7 +412,7 @@ export const ConversationScreen = Native.component({
 			),
 		})
 		const d = model.details
-		const detailsSheet = (c: Conversation) => {
+		const detailsSheet = (c: Conversation, files: number) => {
 			const everyone = c.id === "general"
 			const members = c.members.flatMap((id) => people.filter((p) => p.id === id))
 			const others = people.filter((p) => p.kind === "person" && !c.members.includes(p.id))
@@ -420,6 +424,7 @@ export const ConversationScreen = Native.component({
 				onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedDetails()),
 				children: [h.view.style(s.sheet).children(
 					h.text.style(s.detailsTopic).children(c.topic ?? "No topic yet."),
+					Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "channel-files" }),
 					h.text.style(s.detailsHeading).prop("role", "heading").children(`${c.memberCount} members`),
 					h.view.children(
 						...members.map((p) => h.text.key(p.id).style(s.member).children(p.id === me?.id ? `${p.name} (you)` : p.title === undefined ? p.name : `${p.name} · ${p.title}`)),
@@ -475,7 +480,7 @@ export const ConversationScreen = Native.component({
 						const body = readOnly
 							? timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers)
 							: ChatScreen(h, { thread: timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers), composer: composer(field) })
-						return channelLike ? h.view.style(s.screen).children(detailsRow(), body, detailsSheet(detail.conversation)) : body
+						return channelLike ? h.view.style(s.screen).children(detailsRow(), body, detailsSheet(detail.conversation, sharedFiles(detail.messages).length)) : body
 					}
 					return Loaded(h, h.queries.thread, {
 						label: "Loading replies",
