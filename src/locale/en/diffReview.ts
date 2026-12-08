@@ -9,6 +9,7 @@ export const diffReviewLabels = {
 	"diffReview.delete": "Delete",
 	"diffReview.deleteThisDraftComment": "Delete this draft comment",
 	"diffReview.formatcountOnFormatcount": "{formatCount} on {formatCount2} ",
+	"diffReview.fromLine": "From line {line}",
 	"diffReview.notSentYet": "· not sent yet",
 	"diffReview.sendToAgent": "Send to agent",
 	"diffReview.sending": "Sending…",

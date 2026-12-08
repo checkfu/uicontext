@@ -148,7 +148,7 @@ export const WorkspaceScreen = Native.component({
 			h.view.key(turn.id).style(s.turn).children(
 				h.view.style(s.prompt).children(h.text.style(s.promptText).prop("selectable", true).children(turn.prompt)),
 				...turn.items.map((item, i) => item._tag === "Text"
-					? Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && i === turn.items.length - 1 ? { streaming: true } : {}) } })
+					? Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && w.gate === null && !planWaiting(w) && i === turn.items.length - 1 ? { streaming: true } : {}) } })
 					// item ids repeat across turns: the key names the turn too
 					: ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls } })),
 				turn.plan !== undefined && PlanReview(h, {

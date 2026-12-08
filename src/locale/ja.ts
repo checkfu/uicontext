@@ -1213,6 +1213,7 @@ export const ja: Translation = {
 	"diffReview.delete": "削除",
 	"diffReview.deleteThisDraftComment": "この下書きコメントを削除",
 	"diffReview.formatcountOnFormatcount": "{formatCount2} に {formatCount} ",
+	"diffReview.fromLine": "{line} 行目から",
 	"diffReview.notSentYet": "· 未送信",
 	"diffReview.sendToAgent": "エージェントに送信",
 	"diffReview.sending": "送信中…",

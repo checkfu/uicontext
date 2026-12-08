@@ -36,6 +36,7 @@ const App = Html.component({
 			onEmit: {
 				RequestedSend: ({ request, text }) => request === undefined ? undefined : Message.Submitted({ request, text }),
 				RequestedAttach: () => undefined,
+				RequestedRetryUpload: () => undefined,
 				RequestedStop: () => undefined,
 				RequestedEditLast: () => undefined,
 				RequestedSchedule: () => undefined,
