@@ -16,6 +16,8 @@ import * as seed from "./seed.ts"
 import { conversationHref, dmsHref, messageHref, threadHref } from "../routes.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { sampleClock } from "../../shared/clock.ts"
+import { isQuiet, keywordIn, type NotificationPrefs } from "../domain/Notifications.ts"
 
 // Every read and write the team chat makes goes through this service: the workspace's conversations,
 // their messages and threads, read state, the reader's status and settings, calls, search and
@@ -65,6 +67,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly setStatus: (status: UserStatus | null) => Effect.Effect<void>
 	readonly setAway: (away: boolean) => Effect.Effect<void>
 	readonly pause: (until: string | null) => Effect.Effect<void>
+	/** keywords, quiet hours and the tab's unread count */
+	readonly setPrefs: (prefs: NotificationPrefs) => Effect.Effect<void>
 	readonly activity: Effect.Effect<Activity, Unreachable>
 	readonly markActivityRead: (ids: ReadonlyArray<string>) => Effect.Effect<void>
 	readonly search: (query: string) => Effect.Effect<SearchResults, Unreachable>
@@ -163,6 +167,7 @@ interface State {
 	readonly status: UserStatus | null
 	readonly away: boolean
 	readonly pausedUntil: string | null
+	readonly prefs: NotificationPrefs
 	readonly activityRead: ReadonlyArray<string>
 	readonly call: CallState | null
 	readonly vote: string | null
@@ -203,6 +208,7 @@ const seedState = (): State => ({
 	status: null,
 	away: false,
 	pausedUntil: null,
+	prefs: seed.prefs,
 	activityRead: [],
 	call: seed.call,
 	vote: null,
@@ -257,7 +263,7 @@ const worstState = (): State => {
 // --- what the reader keeps between visits ------------------------------------------------------------
 
 const STORAGE_KEY = "uicontext:team-chat:v3"
-type Kept = Pick<State, "lastRead" | "threadRead" | "drafts" | "sections" | "unreadsOnly" | "notify" | "muted" | "saved" | "status" | "away" | "pausedUntil" | "activityRead"
+type Kept = Pick<State, "lastRead" | "threadRead" | "drafts" | "sections" | "unreadsOnly" | "notify" | "muted" | "saved" | "status" | "away" | "pausedUntil" | "prefs" | "activityRead"
 	| "reminders" | "done" | "conversations">
 
 const load = (state: State): State => {
@@ -277,7 +283,7 @@ const keep = (state: State) => {
 	try {
 		const kept: Kept = {
 			lastRead: state.lastRead, threadRead: state.threadRead, drafts: state.drafts, sections: state.sections, unreadsOnly: state.unreadsOnly,
-			notify: state.notify, muted: state.muted, saved: state.saved, status: state.status, away: state.away, pausedUntil: state.pausedUntil,
+			notify: state.notify, muted: state.muted, saved: state.saved, status: state.status, away: state.away, pausedUntil: state.pausedUntil, prefs: state.prefs,
 			activityRead: state.activityRead, reminders: state.reminders, done: state.done, conversations: state.conversations,
 		}
 		globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(kept))
@@ -364,11 +370,13 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		const from = mark === null ? 0 : list.findIndex((m) => m.id === mark) + 1
 		return list.slice(Math.max(0, from)).filter((m) => m.actor.id !== me.id && m.deleted !== true)
 	}
+	// paused by hand, or in quiet hours: do not disturb; then away; then here
+	const myPresence = (now: string) => (state.pausedUntil !== null || isQuiet(state.prefs.quiet, now, me.timeZone) ? "dnd" as const : state.away ? "away" as const : "active" as const)
 	const rowOf = (c: Conversation): SidebarRow => {
 		const unread = unreadIn(c)
 		const direct = isDirect(c) && c.kind !== "app"
 		const other = state.people.find((p) => p.id === (seed.dmPerson[c.id] ?? c.members.find((m) => m !== me.id)))
-		const count = direct ? unread.length : unread.filter((m) => mentions(m.body, me)).length
+		const count = direct ? unread.length : unread.filter((m) => mentions(m.body, me) || keywordIn(m.body, state.prefs.keywords) !== null).length
 		return {
 			id: c.id,
 			name: c.name,
@@ -393,10 +401,11 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			const all = [...(state.messages[c.id] ?? []).map((m) => ({ m, parent: undefined as string | undefined })),
 				...(state.messages[c.id] ?? []).flatMap((p) => (state.threads[p.id] ?? []).map((m) => ({ m, parent: p.id as string | undefined })))]
 			for (const { m, parent } of all) {
-				if (m.actor.id !== me.id && m.deleted !== true && mentions(m.body, me)) {
+				const keyword = mentions(m.body, me) ? null : keywordIn(m.body, state.prefs.keywords)
+				if (m.actor.id !== me.id && m.deleted !== true && (mentions(m.body, me) || keyword !== null)) {
 					const id = `mention:${m.id}`
 					items.push({ id, kind: "mention", actor: personActor(m.actor), context: label, snippet: m.body, at: m.at, unread: !state.activityRead.includes(id),
-						href: messageHref(c.id, m.id, parent) })
+						href: messageHref(c.id, m.id, parent), ...(keyword === null ? {} : { keyword }) })
 				}
 				// one row per message reacted to: "Mira Patel and 2 others reacted 👀 💯", not a row per person
 				if (m.actor.id === me.id) {
@@ -601,7 +610,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 
 	return Chat.of({
 		events: Stream.fromPubSub(hub),
-		workspace: read(Effect.sync((): Workspace => {
+		workspace: read(Effect.map(sampleClock, (ms): Workspace => {
+			const now = new Date(ms).toISOString()
 			const byId = new Map(state.conversations.map((c) => [c.id, c]))
 			const sections: ReadonlyArray<SidebarSection> = state.sections.map((s) => ({
 				id: s.id, label: s.label, collapsed: s.collapsed,
@@ -614,7 +624,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				sections,
 				unreadsOnly: state.unreadsOnly,
 				conversations: state.conversations,
-				people: state.people.map((p) => (p.id === me.id ? { ...p, presence: state.pausedUntil !== null ? "dnd" : state.away ? "away" : "active", ...(state.status === null ? {} : { status: state.status }) } : p)),
+				people: state.people.map((p) => (p.id === me.id ? { ...p, presence: myPresence(now), ...(state.status === null ? {} : { status: state.status }) } : p)),
 				dms: rows.filter((r) => r.kind === "dm" || r.kind === "group").reduce((n, r) => n + (r.mentions ?? 0), 0),
 				activity,
 				call: state.call,
@@ -712,14 +722,19 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		setUnreadsOnly: (on) => roundTrip(update((s) => ({ ...s, unreadsOnly: on }))),
 		// drafts save without a delay: they're written as the reader types
 		saveDraft: ({ conversation, text }) => update((s) => ((s.drafts[conversation] ?? "") === text ? s : { ...s, drafts: { ...s.drafts, [conversation]: text } })),
-		me: read(Effect.sync((): Me => ({
-			person: { ...me, presence: state.pausedUntil !== null ? "dnd" : state.away ? "away" : "active", ...(state.status === null ? {} : { status: state.status }) },
-			away: state.away,
-			pausedUntil: state.pausedUntil,
-		}))),
+		me: read(Effect.map(sampleClock, (ms): Me => {
+			const now = new Date(ms).toISOString()
+			return {
+				person: { ...me, presence: myPresence(now), ...(state.status === null ? {} : { status: state.status }) },
+				away: state.away,
+				pausedUntil: state.pausedUntil,
+				prefs: state.prefs,
+			}
+		})),
 		setStatus: (status) => roundTrip(update((s) => ({ ...s, status }))),
 		setAway: (away) => roundTrip(update((s) => ({ ...s, away }))),
 		pause: (until) => roundTrip(update((s) => ({ ...s, pausedUntil: until }))),
+		setPrefs: (prefs) => roundTrip(update((s) => ({ ...s, prefs }))),
 		activity: read(Effect.sync(() => ({ items: activityOf() }))),
 		markActivityRead: (ids) => roundTrip(update((s) => {
 			const threads = ids.filter((id) => id.startsWith("thread:")).map((id) => id.slice("thread:".length))

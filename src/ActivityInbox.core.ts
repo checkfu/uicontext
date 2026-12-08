@@ -26,6 +26,8 @@ export const ActivityItem = /* @__PURE__ */ Schema.Struct({
 	emoji: Schema.optional(Schema.String),
 	/** others who did the same: "and 2 others" */
 	others: Schema.optional(Schema.Number),
+	/** for a mention: the reader's keyword it said, when it didn't name them */
+	keyword: Schema.optional(Schema.String),
 	at: Schema.String,
 	unread: Schema.Boolean,
 	/** a printed route to the message */
@@ -77,7 +79,7 @@ export const verb = (item: ActivityItem) => {
 	const who = item.others !== undefined && item.others > 0 ? `${item.actor.name} and ${formatCount(item.others, "other")}` : item.actor.name
 	switch (item.kind) {
 		case "mention":
-			return `${who} mentioned you in ${item.context}`
+			return item.keyword === undefined ? `${who} mentioned you in ${item.context}` : `${who} said “${item.keyword}” in ${item.context}`
 		case "thread":
 			return `${who} replied in a thread in ${item.context}`
 		case "reaction":

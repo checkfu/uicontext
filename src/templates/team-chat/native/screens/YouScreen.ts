@@ -1,5 +1,6 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
+import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { formatTime } from "../../../../domain/Time.ts"
 import { localeSource } from "../../../../locale/key.ts"
@@ -7,11 +8,12 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { GetMe } from "../../queries/GetMe.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
+import { TeamChatRoute } from "../../routes.ts"
 import { Loaded } from "../Loaded.ts"
 
 // You on a phone: who the reader is to everyone else, their status, and whether they're here.
 
-export const YouScreenMessage = UiSchema.TaggedEnum({ PressedRetry: {} })
+export const YouScreenMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedNotifications: {} })
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
@@ -22,6 +24,7 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.lg, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	label: { ...t.type.body, color: t.color.muted },
 	value: { ...t.type.body, color: t.color.fg, flexShrink: 1, textAlign: "right" },
+	pressed: { backgroundColor: t.color.hover },
 } as const))
 
 export const YouScreen = Native.component({
@@ -33,7 +36,10 @@ export const YouScreen = Native.component({
 	queries: { me: { query: GetMe, args: () => ({}) } },
 }).make({
 	init: () => null,
-	update: { PressedRetry: ($) => $.run(ReloadChat.make()) },
+	update: {
+		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedNotifications: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Notifications()).pipe(Command.asNoop)),
+	},
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const row = (label: string, value: string) =>
@@ -53,7 +59,13 @@ export const YouScreen = Native.component({
 						h.view.style(s.rows).children(
 							row("Status", person.status === undefined ? "No status" : `${person.status.emoji} ${person.status.text}`),
 							row("Availability", away ? "Away" : "Active"),
-							row("Notifications", pausedUntil === null ? "On" : `Paused until ${formatTime(pausedUntil, {}, { timeStyle: "short" })}`),
+							Pressable(h, { onPress: YouScreenMessage.PressedNotifications(), props: { pressedStyle: s.pressed } })
+								.style(s.row).prop("role", "link").prop("testID", "notification-settings")
+								.prop("accessibilityLabel", `Notifications, ${pausedUntil === null ? "on" : "paused"}`)
+								.children(
+									h.text.style(s.label).children("Notifications"),
+									h.text.style(s.value).children(`${pausedUntil === null ? "On" : `Paused until ${formatTime(pausedUntil, {}, { timeStyle: "short" })}`} ›`),
+								),
 						),
 					),
 			}),

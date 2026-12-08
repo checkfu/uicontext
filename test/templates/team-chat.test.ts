@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import { parseSearchQuery } from "../../src/Search.ts"
 import { changesData, channelNameOf, type ChatEvent } from "../../src/templates/team-chat/domain/Chat.ts"
 import { huddleText, presenceLine } from "../../src/templates/team-chat/domain/Presence.ts"
+import { isQuiet, keywordIn, unreadBadge } from "../../src/templates/team-chat/domain/Notifications.ts"
 import { anyFile, fileKind, filterFiles, imageItems, kindChoices, noFilesText, sharedFiles, sharerChoices } from "../../src/templates/team-chat/domain/Files.ts"
 import { Chat, ChatFixture } from "../../src/templates/team-chat/services/Chat.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -29,6 +30,20 @@ describe("team chat: the sample workspace", () => {
 			expect(row("dm-mira").unread).toBeUndefined()
 		})))
 
+	it("notifies on keywords, keeps quiet hours, and counts the badge", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const before = unreadBadge((yield* chat.workspace).sections)
+			const prefs = (yield* chat.me).prefs
+			yield* chat.setPrefs({ ...prefs, keywords: [] })
+			expect(unreadBadge((yield* chat.workspace).sections)).toBeLessThanOrEqual(before)
+			expect((yield* chat.activity).items.some((i) => i.keyword !== undefined)).toBe(false)
+			// all day long: quiet now, and the reader shows as do not disturb
+			yield* chat.setPrefs({ ...prefs, quiet: { on: true, from: "00:00", to: "23:59" } })
+			const me = yield* chat.me
+			expect(me.person.presence).toBe("dnd")
+		})))
+
 	it("marks a DM whose person is in the huddle", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat
@@ -37,12 +52,14 @@ describe("team chat: the sample workspace", () => {
 			expect(rows.find((r) => r.id === "dm-ben")?.inCall).toBeUndefined()
 		})))
 
-	it("lists 4 mentions, 2 threads and 2 reacted-to messages as activity", () =>
+	it("lists 4 mentions, 3 keyword hits, 2 threads and 2 reacted-to messages as activity", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat
 			const { items } = yield* chat.activity
 			const count = (kind: string) => items.filter((i) => i.kind === kind).length
-			expect([count("mention"), count("thread"), count("reaction")]).toEqual([4, 2, 2])
+			expect([count("mention"), count("thread"), count("reaction")]).toEqual([7, 2, 2])
+			// three of the mentions are the reader's keyword, said without naming them
+			expect(items.filter((i) => i.keyword === "pricing page")).toHaveLength(3)
 			yield* chat.markActivityRead(items.filter((i) => i.kind === "thread").map((i) => i.id))
 			expect((yield* chat.activity).items.filter((i) => i.kind === "thread" && i.unread)).toHaveLength(0)
 		})))
@@ -287,4 +304,22 @@ describe("team chat: a conversation's files", () => {
 			expect(fileKind({ name: "q3.xlsx", type: "" })).toBe("spreadsheets")
 			expect(fileKind({ name: "notes", type: "application/zip" })).toBe("other")
 		})))
+})
+
+describe("team chat: notification rules", () => {
+	it("matches keywords whole and in any case", () => {
+		expect(keywordIn("The new Pricing Page is up", ["pricing page"])).toBe("pricing page")
+		expect(keywordIn("pricingpages are out", ["pricing page"])).toBeNull()
+		expect(keywordIn("ask about figma, please", ["Figma"])).toBe("Figma")
+		expect(keywordIn("c++ is back", ["c++"])).toBe("c++")
+	})
+
+	it("reads quiet hours in the reader's zone, across midnight", () => {
+		const quiet = { on: true, from: "22:00", to: "08:00" }
+		// 13:45 UTC is 5:45 in Los Angeles and 14:45 in Berlin
+		expect(isQuiet(quiet, "2026-11-30T13:45:00.000Z", "America/Los_Angeles")).toBe(true)
+		expect(isQuiet(quiet, "2026-11-30T13:45:00.000Z", "Europe/Berlin")).toBe(false)
+		expect(isQuiet({ ...quiet, on: false }, "2026-11-30T13:45:00.000Z", "America/Los_Angeles")).toBe(false)
+		expect(isQuiet({ on: true, from: "09:00", to: "17:00" }, "2026-11-30T13:45:00.000Z", "Europe/Berlin")).toBe(true)
+	})
 })

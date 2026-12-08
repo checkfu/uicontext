@@ -19,6 +19,8 @@ export const TeamChatRoute = Route.union({
 	Scheduled: Route.make("/scheduled"),
 	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),
 	You: Route.make("/you"),
+	/** keywords, quiet hours and the unread count in the tab */
+	Notifications: Route.make("/you/notifications"),
 	/** every channel the reader may see, to join; `?new=` opens the form for a new one with that name */
 	/** a DM or group DM with the people picked */
 	NewMessage: Route.make("/new-message"),

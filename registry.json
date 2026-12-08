@@ -69654,7 +69654,10 @@
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/status-and-presence",
+        "checkfu/uicontext/switch",
+        "checkfu/uicontext/tag-input",
         "checkfu/uicontext/thread-pane",
+        "checkfu/uicontext/time-picker",
         "checkfu/uicontext/upload-queue",
         "checkfu/uicontext/workspace-rail"
       ],
@@ -69725,9 +69728,19 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Attention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -69870,6 +69883,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/NewChannelDialog.ts"
         },
         {
+          "path": "src/templates/team-chat/components/NotificationSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/NotificationSettings.ts"
+        },
+        {
           "path": "src/templates/team-chat/components/RecapPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/RecapPanel.ts"
@@ -69898,6 +69916,11 @@
           "path": "src/templates/team-chat/domain/Files.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Files.ts"
+        },
+        {
+          "path": "src/templates/team-chat/domain/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Notifications.ts"
         },
         {
           "path": "src/templates/team-chat/domain/Presence.ts",
@@ -70018,6 +70041,11 @@
           "path": "src/templates/team-chat/queries/SearchChat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/SearchChat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/SetNotificationPrefs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/SetNotificationPrefs.ts"
         },
         {
           "path": "src/templates/team-chat/routes.ts",
@@ -80125,6 +80153,21 @@
           "target": "~/src/ui/uicontext/components/Search.core.ts"
         },
         {
+          "path": "src/TagInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TagInput.core.ts"
+        },
+        {
+          "path": "src/TimePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TimePicker.core.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -80310,6 +80353,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/search.ts"
         },
         {
+          "path": "src/locale/en/segmentField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
@@ -80318,6 +80366,16 @@
           "path": "src/locale/en/stream.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
+          "path": "src/locale/en/tagInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tagInput.ts"
+        },
+        {
+          "path": "src/locale/en/timePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/timePicker.ts"
         },
         {
           "path": "src/locale/en/upload.ts",
@@ -80500,6 +80558,11 @@
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
         },
         {
+          "path": "src/native/TagInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TagInput.ts"
+        },
+        {
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
@@ -80508,6 +80571,11 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/TimePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TimePicker.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -80543,6 +80611,11 @@
           "path": "src/templates/team-chat/domain/Files.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Files.ts"
+        },
+        {
+          "path": "src/templates/team-chat/domain/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Notifications.ts"
         },
         {
           "path": "src/templates/team-chat/domain/Presence.ts",
@@ -80598,6 +80671,11 @@
           "path": "src/templates/team-chat/native/screens/NewMessageScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/NewMessageScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/NotificationsScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/NotificationsScreen.ts"
         },
         {
           "path": "src/templates/team-chat/native/screens/SavedScreen.ts",
@@ -80688,6 +80766,11 @@
           "path": "src/templates/team-chat/queries/SearchChat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/SearchChat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/SetNotificationPrefs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/SetNotificationPrefs.ts"
         },
         {
           "path": "src/templates/team-chat/routes.ts",

@@ -6,6 +6,7 @@ import { CallParticipant, ChannelMessage, NotifyLevel, ConversationKind, Presenc
 import type { Citation as KitCitation } from "../../../Conversation.core.ts"
 import { SearchResult } from "../../../Search.core.ts"
 import { CanvasDoc, ChannelListDoc } from "./ChannelTools.ts"
+import { NotificationPrefs } from "./Notifications.ts"
 
 // The team chat's nouns: a workspace's people and conversations (channels, DMs, group DMs and apps),
 // their messages and threads, what each person has read, the reader's status and notification
@@ -148,6 +149,7 @@ export const Me = /* @__PURE__ */ Schema.Struct({
 	person: Person,
 	away: Schema.Boolean,
 	pausedUntil: Schema.NullOr(Schema.String),
+	prefs: NotificationPrefs,
 })
 export type Me = typeof Me.Type
 

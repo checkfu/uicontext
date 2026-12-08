@@ -2,6 +2,7 @@ import { fromMarkdown } from "../../../Blocks.ts"
 import type { ChannelMessage, SidebarSection, LinkPreview } from "../../../Channel.core.ts"
 import type { CallState, Conversation, Person, ScheduledMessage } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc } from "../domain/ChannelTools.ts"
+import type { NotificationPrefs } from "../domain/Notifications.ts"
 
 // Northwind Labs, the sample workspace the in-memory service starts from: about sixty people, the
 // twelve channels a product company keeps open all day, DMs and a group DM, threads, two agents
@@ -453,3 +454,6 @@ export const knowledge: ReadonlyArray<{ readonly keys: ReadonlyArray<string>; re
 	{ keys: ["expense", "receipt", "meal"], answer: "Meals under $40 need no receipt under the new expense policy." },
 	{ keys: ["deploy", "migration", "staging"], answer: "Staging's failed deploy was migration 0042; the index was split out and build #1284 passed. Production ships tomorrow morning." },
 ]
+
+/** The reader's notification settings: two words that matter to a designer, quiet hours set but off. */
+export const prefs: NotificationPrefs = { keywords: ["pricing page", "Figma"], quiet: { on: false, from: "22:00", to: "08:00" }, badge: true }

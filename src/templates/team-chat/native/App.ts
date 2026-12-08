@@ -33,6 +33,8 @@ import { FilesScreen } from "./screens/FilesScreen.ts"
 import { SearchScreen } from "./screens/SearchScreen.ts"
 import { MarkAllRead, MarkConversationRead, UnreadsScreen } from "./screens/UnreadsScreen.ts"
 import { YouScreen } from "./screens/YouScreen.ts"
+import { NotificationsScreen } from "./screens/NotificationsScreen.ts"
+import { SetNotificationPrefs } from "../queries/SetNotificationPrefs.ts"
 
 // The team chat on a phone, over the browser's routes, queries and service. Home, DMs, Activity
 // and You are the tabs; a conversation and a thread push on top, and Back (or Android's) pops
@@ -68,6 +70,7 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 		Scheduled: () => "home",
 		Search: () => "home",
 		You: () => "you",
+		Notifications: () => "you",
 		Channels: () => "home",
 		NewMessage: () => "dms",
 		NotFound: () => undefined,
@@ -85,6 +88,7 @@ const screenFor = (now: string) => (s: Native.H<never>, { route }: { readonly ro
 		Files: ({ params }) => FilesScreen(s, { key: `files-${params.id}`, props: { id: params.id } }),
 		Activity: () => ActivityScreen(s, { key: "activity", props: { now } }),
 		You: () => YouScreen(s, { key: "you", props: {} }),
+		Notifications: () => NotificationsScreen(s, { key: "notifications", props: { now } }),
 		NewMessage: () => NewMessageScreen(s, { key: "new-message", props: {} }),
 		Channels: ({ search }) => ChannelsScreen(s, { key: `channels-${search.new ?? ""}`, props: search.new === undefined ? {} : { create: search.new } }),
 		Unreads: () => UnreadsScreen(s, { key: "unreads", props: {} }),
@@ -169,6 +173,7 @@ const TeamChatNativeNoDeps = Native.component({
 				Scheduled: () => "Scheduled",
 				Search: () => "Search",
 				You: () => "You",
+				Notifications: () => "Notifications",
 				Channels: () => "Channels",
 				NewMessage: () => "New message",
 				NotFound: () => "Not found",
@@ -211,7 +216,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
 			splitPush(isRecord),
-			Refetch.layer, GetWorkspace.layer, GetConversation.layer, GetThread.layer, GetMe.layer, GetActivity.layer,
+			Refetch.layer, GetWorkspace.layer, GetConversation.layer, GetThread.layer, GetMe.layer, SetNotificationPrefs.layer, GetActivity.layer,
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,

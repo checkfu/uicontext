@@ -158,6 +158,19 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("opens notification settings from You and turns on quiet hours", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/you")
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(Locator.testId("notification-settings"), "press", tap)
+				yield* play.expect(Locator.text("pricing page")).toExist()
+				yield* play.fire(role("switch", { name: "Pause notifications every night" }), "change", { checked: true })
+				// 13:45 UTC is before dawn in Los Angeles
+				yield* play.expect(Locator.text("Quiet hours are on now.")).toExist()
+			}),
+		))
+
 	it("opens a channel's files from its details, and narrows them by kind and by who shared", () =>
 		run(
 			Effect.gen(function* () {

@@ -1,4 +1,4 @@
-import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
+import { Command, Component, Head, Router, Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Option, Schema, Stream } from "effect"
@@ -32,6 +32,10 @@ import { SearchPage } from "./pages/search/SearchPage.ts"
 import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
 import { chatEvents, Refetch } from "./queries/ChatEvents.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
+import { GetMe } from "./queries/GetMe.ts"
+import { NotificationSettings } from "./components/NotificationSettings.ts"
+import { unreadBadge } from "./domain/Notifications.ts"
+import { titleWithCount } from "../../domain/Attention.ts"
 import { ReloadChat } from "./queries/ReloadChat.ts"
 import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
@@ -198,6 +202,7 @@ const styles = stylex.create({
 	flushTitle: { marginBlockEnd: 0 },
 	pageHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, marginBlockEnd: space.md },
 	newLink: { fontSize: font.sm, fontWeight: weight.medium, color: color.accent, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
+	settingsLink: { display: "inline-block", marginBlockStart: space.md, color: color.accent, fontSize: font.sm, textUnderlineOffset: 3 },
 	pageTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 	main: { display: "flex", flexDirection: "column", blockSize: "100%", minBlockSize: 0, minWidth: 0 },
 	stage: { flexGrow: 1, minBlockSize: 0 },
@@ -221,6 +226,11 @@ const sectionsWith = (sections: ReadonlyArray<SidebarSection>, model: TeamChatMo
 	return next
 }
 
+const routeTitle: Record<TeamChatRoute["_tag"], string> = {
+	Home: "Home", Conversation: "Conversation", Files: "Files", Thread: "Thread", Dms: "Direct messages", Activity: "Activity", Unreads: "Unreads",
+	Saved: "Saved", Scheduled: "Scheduled", Search: "Search", You: "You", Notifications: "Notifications", NewMessage: "New message", Channels: "Channels", NotFound: "Not found",
+}
+
 const conversationOf = (route: TeamChatRoute): string | undefined =>
 	route._tag === "Conversation" || route._tag === "Thread" || route._tag === "Files" ? route.params.id : undefined
 
@@ -238,8 +248,17 @@ export const TeamChatNoDeps = Html.component({
 	model: TeamChatModel,
 	message: TeamChatMessage,
 	reads: { locale: localeSource },
-	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
+	queries: { workspace: { query: GetWorkspace, args: () => ({}) }, me: { query: GetMe, args: () => ({}) } },
 	restore: (model) => ({ ...model, statusOpen: false }),
+	// the tab says what's open and, unless the reader turned it off, how much waits: "(3) #design-crit"
+	head: ($) => {
+		const workspace = AsyncResult.getOrElse($.queries.workspace, () => undefined)
+		const badge = AsyncResult.getOrElse($.queries.me, () => undefined)?.prefs.badge !== false
+		const open = conversationOf($.model.route)
+		const conversation = open === undefined ? undefined : workspace?.conversations.find((c) => c.id === open)
+		const title = conversation === undefined ? routeTitle[$.model.route._tag] : conversation.kind === "public" || conversation.kind === "private" ? `#${conversation.name}` : conversation.name
+		return [Head.title(titleWithCount(title, badge && workspace !== undefined ? unreadBadge(workspace.sections) : 0))]
+	},
 }).make({
 	init: ($) => {
 		const route = $.props.route ?? TeamChatRoute.Home()
@@ -305,7 +324,7 @@ export const TeamChatNoDeps = Html.component({
 			const c = conversations.find((x) => x.id === call.conversation)
 			return c === undefined ? call.conversation : label(c)
 		})()
-		const tab = route._tag === "Dms" ? "dms" : route._tag === "Activity" ? "activity" : route._tag === "You" ? "you" : route._tag === "Home" ? "home" : undefined
+		const tab = route._tag === "Dms" ? "dms" : route._tag === "Activity" ? "activity" : route._tag === "You" || route._tag === "Notifications" ? "you" : route._tag === "Home" ? "home" : undefined
 		const currentKind = conversations.find((c) => c.id === current)?.kind
 		const railCurrent = tab === "home" || conversationOf(route) !== undefined ? (currentKind === "dm" || currentKind === "group" ? "dms" : "home") : tab
 		const places: ReadonlyArray<RailPlace> = [
@@ -437,6 +456,11 @@ export const TeamChatNoDeps = Html.component({
 				You: () => h.div.attrs(sx(styles.page)).children(
 					h.h1.attrs(sx(styles.pageTitle)).children("You"),
 					StatusPanel(h, { key: "you", props: { now, timeZone } }),
+					h.a.attrs({ href: TeamChatRoute.print(TeamChatRoute.Notifications()), ...sx(styles.settingsLink) }).children("Notification settings"),
+				),
+				Notifications: () => h.div.attrs(sx(styles.page)).children(
+					h.h1.attrs(sx(styles.pageTitle)).children("Notifications"),
+					NotificationSettings(h, { key: "notifications", props: { now } }),
 				),
 				NotFound: () => EmptyState(h, {
 					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any conversation.",
@@ -489,7 +513,8 @@ export const TeamChatNoDeps = Html.component({
 								label: "Your status",
 								placement: "right-start",
 								style: styles.statusPopover,
-								children: [model.statusOpen && StatusPanel(h, { key: "status-popover", props: { now, timeZone } })],
+								children: [model.statusOpen && StatusPanel(h, { key: "status-popover", props: { now, timeZone } }),
+									model.statusOpen && h.a.attrs({ href: TeamChatRoute.print(TeamChatRoute.Notifications()), ...sx(styles.settingsLink) }).on("click", TeamChatMessage.ToggledStatusPopover({ open: false })).children("Notification settings")],
 							}),
 						],
 					}),
@@ -525,7 +550,7 @@ export const TeamChatNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const TeamChatApp = TeamChatNoDeps.pipe(
-	Component.provide(Layer.mergeAll(GetWorkspace.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, DeliverDue.layer, Refetch.layer).pipe(Layer.provideMerge(ChatLive))),
+	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetMe.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, DeliverDue.layer, Refetch.layer).pipe(Layer.provideMerge(ChatLive))),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default). */
