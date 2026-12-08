@@ -6,6 +6,7 @@ import type { SidebarRow, SidebarSection } from "../../../../Channel.core.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { formatStamp } from "../../../../domain/Time.ts"
 import { localeRead } from "../../../../locale/labels.ts"
@@ -74,7 +75,7 @@ const said = (row: SidebarRow) =>
 
 export const ConversationsScreen = Native.component({
 	name: "ConversationsScreen",
-	props: Schema.Struct({ only: Schema.Literals(["all", "dms"]), now: Schema.String }),
+	props: Schema.Struct({ only: Schema.Literals(["all", "dms"]), now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Null,
 	message: ConversationsScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
@@ -176,8 +177,8 @@ export const ConversationsScreen = Native.component({
 					const headed = workspace.sections.filter((group) => rowsOf(group).length > 0).length > 1
 					const sections = workspace.sections.map((group) => section(group, headed)).filter((group) => group !== null)
 					return sections.length === 0 && top.length === 0
-						? EmptyState(h, { title: "No direct messages yet", headingLevel: 2 })
-						: h.scroll.style(s.list).contentContainerStyle(s.content).children(...top, ...sections)
+						? h.view.style(s.list).children(LargeTitle(h, h.props.page), EmptyState(h, { title: "No direct messages yet", headingLevel: 2 }))
+						: h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(LargeTitle(h, h.props.page), ...top, ...sections)
 				},
 			}),
 		)

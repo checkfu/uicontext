@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { type Page, pageOf } from "../../../native/LargeTitle.ts"
 import { layoutOf, layoutSource, type ServicesOf, sidebarShows, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { appearanceTheme } from "../../../native/Appearance.ts"
@@ -96,10 +97,12 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 const tabHrefs = new Set([homeHref(), dmsHref(), activityHref(), youHref()])
 
 /** Each route's screen. */
-const screenFor = (now: string) => (s: Native.H<never>, { route }: { readonly route: TeamChatRoute }) =>
-	TeamChatRoute.match(route, {
-		Home: () => ConversationsScreen(s, { key: "home", props: { only: "all", now } }),
-		Dms: () => ConversationsScreen(s, { key: "dms", props: { only: "dms", now } }),
+const screenFor = (now: string, pageFor: (entry: RouterStack.Entry<TeamChatRoute>) => Page | undefined) => (s: Native.H<never>, entry: RouterStack.Entry<TeamChatRoute>) => {
+	const page = pageFor(entry)
+	const paged = page === undefined ? {} : { page }
+	return TeamChatRoute.match(entry.route, {
+		Home: () => ConversationsScreen(s, { key: "home", props: { only: "all", now, ...paged } }),
+		Dms: () => ConversationsScreen(s, { key: "dms", props: { only: "dms", now, ...paged } }),
 		Conversation: ({ params, search }) => ConversationScreen(s, { key: `c-${params.id}-${search.m ?? ""}`, props: { id: params.id, thread: null, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
 		Thread: ({ params, search }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}-${search.m ?? ""}`, props: { id: params.id, thread: params.thread, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
 		Files: ({ params }) => FilesScreen(s, { key: `files-${params.id}`, props: { id: params.id } }),
@@ -118,6 +121,7 @@ const screenFor = (now: string) => (s: Native.H<never>, { route }: { readonly ro
 		Join: ({ params }) => SignInScreen(s, { key: "join", props: { app: "Northwind Labs", invitation: { workspace: "Northwind Labs", inviter: "Dana Ruiz", role: "Member", token: params.token } } }),
 		NotFound: () => s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open anything.", headingLevel: 2 })),
 	})
+}
 
 /** What the screens need, together: each branch of the stack's match needs only its own. */
 type Screens = ServicesOf<ReturnType<ReturnType<typeof screenFor>>>
@@ -196,7 +200,10 @@ const TeamChatShell = Native.component({
 			tab("activity", "Activity", activityHref(), "bell", workspace?.activity),
 			tab("you", "You", youHref(), "person"),
 		]
-		const screen = screenFor(model.now)
+		// the conversation lists draw their large titles and scroll them away
+		const pageFor = (entry: RouterStack.Entry<TeamChatRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && (entry.route._tag === "Home" || entry.route._tag === "Dms") ? pageOf(entry, titleOf(entry.route)) : undefined
+		const screen = screenFor(model.now, pageFor)
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
@@ -217,6 +224,7 @@ const TeamChatShell = Native.component({
 			tabBar: tabs,
 			current: tabOf(topOf(model.stack), dms),
 			title: titleOf(top),
+			page: panes.list.length === 1 ? pageFor(panes.list[0]!) : undefined,
 			// a phone has the tab bar alone; a tablet lists the places beside the page
 			...(sidebarShows(layoutOf(h)) ? { drawer: { open: false, onOpenChange: (open: boolean) => TeamChatNativeMessage.ChangedDrawer({ open }) } } : { sidebar: false as const }),
 			navigate: (href) => TeamChatNativeMessage.Opened({ href }),

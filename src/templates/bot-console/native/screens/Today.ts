@@ -3,6 +3,7 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { formatTime, relativeTime } from "../../../../domain/Time.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { nextRunOf, timeZone } from "../../domain/Bot.ts"
@@ -24,7 +25,7 @@ const styles = themed((t) => ({
 
 export const Today = Native.component({
 	name: "Today",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: TodayMessage,
 	reads: { theme: themeSource },
@@ -44,7 +45,7 @@ export const Today = Native.component({
 		const s = styles(themeOf(h))
 		const { now } = h.props
 		const loaded = AsyncResult.all([h.queries.bots, h.queries.waiting])
-		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading today", fill: true, retry: TodayMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, loaded, { label: "Loading today", fill: true, retry: TodayMessage.PressedRetry(), ready: () => null }))
 		const format = { timeZone, locale: "en-US" }
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
 		const waiting = AsyncResult.getOrElse(h.queries.waiting, () => [])
@@ -65,7 +66,8 @@ export const Today = Native.component({
 		].filter((p): p is string => p !== false)
 		const open = (route: BotsRoute) => TodayMessage.PressedRow({ route })
 
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
 			h.text.key("summary").style(s.summary).children(`${formatTime(now, format, { weekday: "long", month: "long", day: "numeric" })} · ${parts.length === 0 ? "Nothing needs you" : parts.join(", ")}`),
 			Heading(h, "h-input", "Needs input", waiting.length),
 			...(waiting.length === 0 ? [Empty(h, "e-input", "Nothing is waiting on your OK.")] : waiting.map((w) => Row(h, {

@@ -110,9 +110,9 @@ describe("team chat at each size", () => {
 				yield* play.expect(sidebar).toBeAbsent()
 				yield* play.fire(channel, "press", tap)
 				yield* play.expect(open).toExist()
-				// the channel takes the bar's title; the list is under it
+				// the channel takes the bar's title; the list, with its large title, is under it
 				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
-				yield* play.expect(role("heading", { name: "Northwind Labs" })).toBeAbsent()
+				yield* play.expect(role("button", { name: "Back to Northwind Labs" })).toExist()
 			})))
 
 	it("on a phone on its side: the places in a sidebar, one pane", () =>
