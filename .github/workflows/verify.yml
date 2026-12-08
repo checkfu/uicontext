@@ -60,7 +60,8 @@ jobs:
         timeout-minutes: 5
       - name: Registry
         if: ${{ !cancelled() }}
-        run: bun run registry:generate
+        # a change that adds or moves files commits the regenerated registry with it
+        run: bun run registry:generate && git diff --exit-code registry.json
         timeout-minutes: 3
 
   install:
