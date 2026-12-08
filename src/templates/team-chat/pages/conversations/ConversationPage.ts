@@ -1060,6 +1060,8 @@ export const ConversationPageNoDeps = Html.component({
 										channels: conversations.filter((c) => c.kind === "public" || c.kind === "private").map((c) => ({ id: c.id, name: c.name })),
 										emoji: true,
 										editLast: true,
+										// opening a conversation puts the caret where the reader writes; a thread's reply has it when one is open
+										autoFocus: props.thread === null,
 										attachments: true,
 										uploads: composerUploads,
 										formatting: true,
