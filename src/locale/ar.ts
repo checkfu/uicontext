@@ -1502,6 +1502,7 @@ export const ar: Translation = {
 	"diffReview.delete": "حذف",
 	"diffReview.deleteThisDraftComment": "حذف مسودة التعليق هذه",
 	"diffReview.formatcountOnFormatcount": "{formatCount} على {formatCount2} ",
+	"diffReview.fromLine": "من السطر {line}",
 	"diffReview.notSentYet": "· لم يُرسل بعد",
 	"diffReview.sendToAgent": "إرسال إلى الوكيل",
 	"diffReview.sending": "جارٍ الإرسال…",

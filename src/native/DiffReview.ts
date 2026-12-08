@@ -125,7 +125,8 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 			const rows: Array<unknown> = []
 			for (const hunk of parts) {
 				if (shown >= PHONE_LINES) break
-				rows.push(h.text.key(`gap-${hunk.key}`).style(s.gap).children(`@@ ${hunk.afterStart}`))
+				// where a change starts, in words; a file changed from its top needs no marker
+				if (parts.length > 1 || hunk.afterStart > 1) rows.push(h.text.key(`gap-${hunk.key}`).style(s.gap).children(t(h, "diffReview.fromLine", { line: hunk.afterStart })))
 				for (const line of hunk.lines) {
 					if (shown >= PHONE_LINES) break
 					shown += 1

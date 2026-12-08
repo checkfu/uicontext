@@ -1213,6 +1213,7 @@ export const fr: Translation = {
 	"diffReview.delete": "Supprimer",
 	"diffReview.deleteThisDraftComment": "Supprimer ce brouillon de commentaire",
 	"diffReview.formatcountOnFormatcount": "{formatCount} sur {formatCount2} ",
+	"diffReview.fromLine": "À partir de la ligne {line}",
 	"diffReview.notSentYet": "· pas encore envoyé",
 	"diffReview.sendToAgent": "Envoyer à l’agent",
 	"diffReview.sending": "Envoi…",
