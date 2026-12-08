@@ -22,6 +22,7 @@ import {
 	idsIn,
 	imageSrc,
 	mediaSrc,
+	frameSrc,
 	indentBlocks,
 	insertImage,
 	linkAt,
@@ -68,7 +69,11 @@ import {
 	codeLanguages,
 	blockTag,
 	classOf,
+	FRAME_ALLOW,
+	FRAME_SANDBOX,
 	isPerson,
+	layTex,
+	type TexKit,
 	markerStyle,
 	markStyle,
 	mentionStyle,
@@ -78,6 +83,7 @@ import {
 	textStyle,
 	tocLevels,
 } from "./EditorBlocks.ts"
+import { parseTex } from "./Tex.ts"
 
 // Editor's Mount: one native contenteditable, run with the platform. The browser types, selects,
 // spell-checks, composes (IME) and deletes inside a block; this Mount reads the block back after each
@@ -220,6 +226,17 @@ const typeByDigit: ReadonlyMap<string, BlockType> = new Map([
 // ---------------------------------------------------------------------------
 // Drawing blocks
 // ---------------------------------------------------------------------------
+
+const domKit: TexKit<Node> = {
+	node: (tag, styles, children, grid) => {
+		const node = document.createElement(tag)
+		node.className = classOf(...styles)
+		if (grid !== undefined) node.style.gridTemplateColumns = grid
+		node.append(...children)
+		return node
+	},
+	text: (value) => document.createTextNode(value),
+}
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string) => {
 	const node = document.createElement(tag)
@@ -387,10 +404,35 @@ const drawBlock = (
 			node.contentEditable = "false"
 			const e = block.embed
 			if (e === undefined) return node
-			// a video, a recording or a PDF plays or opens in the page, above its card
-			const media = e.media === undefined || e.href === undefined ? undefined : mediaSrc(e.href)
+			if (e.media === "math") {
+				// an equation: typeset from the TeX in `detail`; what the subset can't read shows as written
+				const source = e.detail ?? ""
+				const tex = parseTex(source)
+				node.setAttribute("role", "math")
+				node.setAttribute("aria-label", source)
+				const box = el(tex === undefined ? "code" : "div", classOf(blockStyles.math, ...(tex === undefined ? [blockStyles.mathSource] : [])))
+				if (tex === undefined) box.textContent = source
+				else {
+					box.setAttribute("aria-hidden", "true")
+					box.append(layTex(domKit, tex))
+				}
+				node.append(box)
+				return node
+			}
+			// a video, a recording, a PDF or a web page plays or opens in the page, above its card
+			const media = e.media === undefined || e.href === undefined ? undefined : e.media === "frame" ? frameSrc(e.href) : mediaSrc(e.href)
 			if (e.media !== undefined && media !== undefined) {
-				if (e.media === "pdf") {
+				if (e.media === "frame") {
+					const page = el("iframe", classOf(blockStyles.media, blockStyles.mediaFrame))
+					page.src = media
+					page.title = e.title
+					page.loading = "lazy"
+					page.setAttribute("sandbox", FRAME_SANDBOX)
+					page.setAttribute("allow", FRAME_ALLOW)
+					page.referrerPolicy = "strict-origin-when-cross-origin"
+					page.allowFullscreen = true
+					node.append(page)
+				} else if (e.media === "pdf") {
 					// the app serves the file as a PDF (and nothing else at that address), so the browser's viewer opens it
 					const doc = el("iframe", classOf(blockStyles.media, blockStyles.mediaPdf))
 					doc.src = media

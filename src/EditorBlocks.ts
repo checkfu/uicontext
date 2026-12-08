@@ -18,9 +18,11 @@ import {
 	imageSrc,
 	isPerson,
 	mediaSrc,
+	frameSrc,
 	plainText,
 	safeHref,
 } from "./Blocks.ts"
+import { parseTex, type Tex } from "./Tex.ts"
 import { editor } from "./editor.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -302,6 +304,36 @@ export const blockStyles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	mediaPdf: { height: 520, maxHeight: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
+	/** a web page in a frame: 16:9, like a video */
+	mediaFrame: { aspectRatio: "16 / 9", height: "auto", maxHeight: "none", borderWidth: 0 },
+	// typeset math, laid out with plain elements (no font or script to load)
+	math: {
+		display: "block",
+		overflowX: "auto",
+		paddingBlock: "6px",
+		textAlign: "center",
+		fontFamily: "'STIX Two Math', 'Cambria Math', 'Latin Modern Math', 'Times New Roman', serif",
+		fontSize: "1.2em",
+		lineHeight: 1.5,
+		whiteSpace: "nowrap",
+	},
+	mathSource: { fontFamily: family.mono, fontSize: font.sm, color: color.muted, whiteSpace: "pre-wrap" },
+	mathVar: { fontStyle: "italic" },
+	mathBold: { fontWeight: weight.bold },
+	mathBin: { paddingInline: "0.22em" },
+	mathRel: { paddingInline: "0.28em" },
+	mathPunct: { paddingInlineEnd: "0.17em" },
+	mathBig: { fontSize: "1.45em", lineHeight: 1, verticalAlign: "-0.1em", paddingInline: "0.08em" },
+	mathFrac: { display: "inline-flex", flexDirection: "column", verticalAlign: "middle", textAlign: "center", paddingInline: "0.12em" },
+	mathNum: { paddingInline: "0.15em", borderBlockEndWidth: "1px", borderBlockEndStyle: "solid", borderBlockEndColor: "currentColor", lineHeight: 1.3 },
+	mathDen: { paddingInline: "0.15em", lineHeight: 1.3 },
+	mathRoot: { display: "inline-flex", alignItems: "stretch" },
+	mathRootIndex: { fontSize: "0.65em", alignSelf: "flex-start", marginInlineEnd: "-0.2em" },
+	mathRootBody: { borderBlockStartWidth: "1px", borderBlockStartStyle: "solid", borderBlockStartColor: "currentColor", paddingInlineStart: "0.1em", paddingInlineEnd: "0.05em" },
+	mathScript: { fontSize: "0.7em", lineHeight: 0 },
+	mathMatrix: { display: "inline-grid", verticalAlign: "middle", columnGap: "0.9em", rowGap: "0.2em", paddingInline: "0.2em" },
+	mathCell: { textAlign: "center" },
+	mathOver: { display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "baseline", lineHeight: 1 },
 	embedDetail: { color: color.faint, fontSize: font.sm, marginInlineStart: "auto", flexShrink: 0 },
 	hidden: { display: "none" },
 	// block colors: the text, or a callout's background
@@ -588,6 +620,75 @@ const PageGlyph = <M>(h: Html.H<M>) =>
 		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linejoin": "round", ...sx(iconStroke.w130, blockStyles.mentionGlyph) })
 		.children(h.path.attr("d", PAGE_GLYPH))
 
+/**
+ * What lays a formula out: one element (a `span`, `sup` or `sub`, with styles and, for a grid, its
+ * columns) or a run of text. The static copy builds with the view builder and the Mount with the DOM;
+ * the layout is the same.
+ */
+export interface TexKit<N> {
+	readonly node: (tag: "span" | "sup" | "sub", styles: ReadonlyArray<Style>, children: ReadonlyArray<N>, grid?: string) => N
+	readonly text: (value: string) => N
+}
+
+const TEX_STYLES = { var: blockStyles.mathVar, bold: blockStyles.mathBold, bin: blockStyles.mathBin, rel: blockStyles.mathRel, punct: blockStyles.mathPunct, big: blockStyles.mathBig } as const
+
+/** What a framed page may do: run, play and open in a window of its own, never reach the page around it. */
+export const FRAME_SANDBOX = "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox allow-forms"
+export const FRAME_ALLOW = "fullscreen; picture-in-picture; encrypted-media; autoplay"
+
+const EM = "\u2003"
+const EN = "\u2002"
+const THIN = "\u2009"
+
+/** Lays a formula out. */
+export const layTex = <N>(k: TexKit<N>, tex: Tex): N => {
+	const go = (t: Tex): N => layTex(k, t)
+	switch (tex._tag) {
+		case "text": {
+			const style = tex.style === "upright" || tex.style === "open" || tex.style === "close" ? undefined : TEX_STYLES[tex.style]
+			return k.node("span", style === undefined ? [] : [style], [k.text(tex.text)])
+		}
+		case "row":
+			return k.node("span", [], tex.children.map(go))
+		case "space":
+			return k.text(tex.em >= 0.9 ? EM.repeat(Math.round(tex.em)) : tex.em >= 0.25 ? EN : tex.em > 0 ? THIN : "")
+		case "frac":
+			return k.node("span", [blockStyles.mathFrac], [k.node("span", [blockStyles.mathNum], [go(tex.numerator)]), k.node("span", [blockStyles.mathDen], [go(tex.denominator)])])
+		case "sqrt":
+			return k.node(
+				"span",
+				[blockStyles.mathRoot],
+				[
+					...(tex.index === undefined ? [] : [k.node("span", [blockStyles.mathRootIndex], [go(tex.index)])]),
+					k.node("span", [], [k.text("\u221A")]),
+					k.node("span", [blockStyles.mathRootBody], [go(tex.body)]),
+				],
+			)
+		case "script": {
+			const marks = [
+				...(tex.sup === undefined ? [] : [k.node("sup", [blockStyles.mathScript], [go(tex.sup)])]),
+				...(tex.sub === undefined ? [] : [k.node("sub", [blockStyles.mathScript], [go(tex.sub)])]),
+			]
+			return k.node("span", [], [go(tex.base), ...marks])
+		}
+		case "over":
+			return k.node("span", [blockStyles.mathOver], [k.node("span", [], [k.text(tex.mark)]), go(tex.body)])
+		case "matrix": {
+			const columns = Math.max(1, ...tex.rows.map((r) => r.length))
+			const cells = tex.rows.flatMap((r) => r.map((cell) => k.node("span", [blockStyles.mathCell], [go(cell)])))
+			return k.node(
+				"span",
+				[],
+				[
+					...(tex.open === "" ? [] : [k.text(tex.open)]),
+					k.node("span", [blockStyles.mathMatrix], cells, `repeat(${String(columns)}, auto)`),
+					...(tex.close === "" ? [] : [k.text(tex.close)]),
+				],
+			)
+		}
+	}
+}
+
 /** The class names of styles, for elements the Mount creates. */
 export const classOf = (...styles: ReadonlyArray<Style>) => sx(...styles).class ?? ""
 
@@ -714,16 +815,34 @@ export const BlocksView = <M>(
 			case "embed": {
 				const e = block.embed
 				if (e === undefined) return h.div.attrs(attrs)
+				if (e.media === "math") {
+					// an equation: typeset from the TeX in `detail`; what the subset can't read shows as written
+					const source = e.detail ?? ""
+					const tex = parseTex(source)
+					const kit: TexKit<View.Input<M>> = {
+						node: (tag, styles, children, grid) => h[tag].attrs({ ...sx(...styles), ...(grid === undefined ? {} : { style: `grid-template-columns: ${grid}` }) }).children(...children),
+						text: (value) => value,
+					}
+					return h.div
+						.attrs({ ...attrs, role: "math", "aria-label": source })
+						.children(
+							tex === undefined
+								? h.code.attrs(sx(blockStyles.math, blockStyles.mathSource)).children(source)
+								: h.div.attrs({ "aria-hidden": "true", ...sx(blockStyles.math) }).children(layTex(kit, tex)),
+						)
+				}
 				const href = e.href === undefined ? undefined : safeHref(e.href)
 				const inner = [
 					h.span.attrs(sx(blockStyles.embedKind)).children(e.kind),
 					h.span.attrs(sx(blockStyles.embedTitle)).children(e.title),
 					e.detail !== undefined && h.span.attrs(sx(blockStyles.embedDetail)).children(e.detail),
 				]
-				const media = e.media === undefined || e.href === undefined ? undefined : mediaSrc(e.href)
+				const media = e.media === undefined || e.href === undefined ? undefined : e.media === "frame" ? frameSrc(e.href) : mediaSrc(e.href)
 				const player =
 					e.media === undefined || media === undefined
 						? false
+						: e.media === "frame"
+							? h.iframe.attrs({ src: media, title: e.title, loading: "lazy", sandbox: FRAME_SANDBOX, allow: FRAME_ALLOW, referrerpolicy: "strict-origin-when-cross-origin", allowfullscreen: "", ...sx(blockStyles.media, blockStyles.mediaFrame) })
 						: e.media === "pdf"
 							? h.iframe.attrs({ src: media, title: e.title, loading: "lazy", ...sx(blockStyles.media, blockStyles.mediaPdf) })
 							: e.media === "video"
