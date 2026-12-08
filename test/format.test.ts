@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { formatCount, formatNumber, initials, middleTruncate } from "../src/domain/Format.ts"
 import { relativeTime } from "../src/domain/Time.ts"
 
@@ -74,20 +74,26 @@ describe("relativeTime", () => {
 })
 
 describe("compact numbers where the engine ignores compact notation", () => {
-	it("scales and adds the letter, as the browser writes it", () => {
-		const resolved = Intl.NumberFormat.prototype.resolvedOptions
-		// Android's engine answers a compact format as a standard one
-		Intl.NumberFormat.prototype.resolvedOptions = function (this: Intl.NumberFormat) {
-			return { ...resolved.call(this), notation: "standard" }
+	it("scales and adds the letter, as the browser writes it", async () => {
+		const Real = Intl.NumberFormat
+		// Android's engine takes compact notation and writes the number in full
+		class Standard extends Real {
+			constructor(locale?: string | ReadonlyArray<string>, options?: Intl.NumberFormatOptions) {
+				const { notation: _, ...rest } = options ?? {}
+				super(locale as string, rest)
+			}
 		}
+		Intl.NumberFormat = Standard as typeof Intl.NumberFormat
 		try {
+			vi.resetModules()
+			const { formatNumber: format } = await import("../src/domain/Format.ts")
 			const money = { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 } as const
-			expect(formatNumber(835_000, "en-US", money)).toBe("$835K")
-			expect(formatNumber(320_400, "en-US", money)).toBe("$320.4K")
-			expect(formatNumber(1_250_000, "en-US", money)).toBe("$1.3M")
-			expect(formatNumber(950, "en-US", money)).toBe("$950")
+			expect(format(835_000, "en-US", money)).toBe("$835K")
+			expect(format(320_400, "en-US", money)).toBe("$320.4K")
+			expect(format(1_250_000, "en-US", money)).toBe("$1.3M")
+			expect(format(950, "en-US", money)).toBe("$950")
 		} finally {
-			Intl.NumberFormat.prototype.resolvedOptions = resolved
+			Intl.NumberFormat = Real
 		}
 	})
 })
