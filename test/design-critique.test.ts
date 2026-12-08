@@ -8,7 +8,7 @@ const tokens: FileTokens = {
 	numbers: [{ name: "radius/md", value: 8 }, { name: "radius/lg", value: 16 }],
 	text: [],
 }
-const font = { family: "Inter", size: 14, weight: 400, lineHeight: 1.4 }
+const font = { family: "Inter", size: 14, weight: 400, lineHeight: 1.4, letterSpacing: 0, align: "left" as const }
 const card = (id: string): Shape => ({ id, kind: "rect", name: "Card", parent: "f", x: 0, y: 0, w: 10, h: 10, fills: [{ id: "p", color: "#F3F4F6" }] })
 const shapes: ReadonlyArray<Shape> = [
 	{ id: "f", kind: "frame", name: "Screen", parent: null, x: 0, y: 0, w: 390, h: 800, fills: [{ id: "p", color: "#FFFFFF" }] },
