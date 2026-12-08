@@ -93,7 +93,7 @@ const styles = stylex.create({
 	upcoming: { borderColor: color.lineStrong, color: color.muted, backgroundColor: color.panel },
 	current: { borderColor: color.accent, color: color.fg, backgroundColor: color.panel, boxShadow: `0 0 0 3px ${tint.accentSoft}` },
 	complete: { borderColor: color.accent, backgroundColor: color.accent, color: color.accentFg },
-	error: { borderColor: color.danger, backgroundColor: color.danger, color: "light-dark(#ffffff, #18181b)" },
+	error: { borderColor: color.danger, backgroundColor: color.danger, color: color.accentFg },
 	text: { display: "grid", gap: space.xxs, minInlineSize: 0, paddingBlockStart: 4 },
 	title: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.4, color: color.fg, overflowWrap: "anywhere" },
 	titleMuted: { color: color.muted },

@@ -149,6 +149,9 @@ import { PublicLink } from "../../src/native/PublicLink.ts"
 import { AccessRequest } from "../../src/native/AccessRequest.ts"
 import { NotificationMatrix } from "../../src/native/NotificationMatrix.ts"
 import { Share } from "../../src/native/Share.ts"
+import { Call } from "../../src/native/Call.ts"
+import { FormView } from "../../src/native/FormView.ts"
+import { ScheduleForm } from "../../src/native/ScheduleForm.ts"
 
 // What each piece's Phone preview shows: a small screen that draws it, as the browser's preview does.
 // scripts/phones.ts draws it at build time on TestHost; the docs' Native tab runs it live
@@ -825,6 +828,27 @@ export const demos: Readonly<Record<string, Demo>> = {
 	})),
 	"replay-input": padded((h) => ReplayInput(h, {
 		props: { label: "Replay Invoice won deals with changes", fields: [{ path: "deal", label: "Deal", value: "Harbor Co renewal" }, { path: "email", label: "Billing email", value: "", type: "email" }] },
+	})),
+	call: padded((h) => Call(h, {
+		props: {
+			layout: "stage", title: "#design-crit", noun: "huddle",
+			participants: [
+				{ id: "mira", name: "Mira Patel", speaking: true },
+				{ id: "dana", name: "Dana Ruiz", muted: true },
+				{ id: "ben", name: "Ben Okafor" },
+				{ id: "maya", name: "Maya Chen" },
+			],
+			muted: false, video: false, sharing: false, startedAt: "2026-12-07T09:00:00Z", now: "2026-12-07T09:12:30Z", chat: 3,
+		},
+	})),
+	"form-view": padded((h) => FormView(h, {
+		props: {
+			label: "Report a bug", records: issues, fields,
+			view: { layout: "form", form: { title: "Report a bug", description: "Tell us what broke.", fields: [{ key: "title", label: "What went wrong?", required: true }, { key: "status", hidden: true }, { key: "labels", label: "Labels" }, { key: "points", label: "How big is it?" }], submitLabel: "Send report" } },
+		},
+	})),
+	routines: padded((h) => ScheduleForm(h, {
+		props: { initial: { title: "Weekly pipeline review", instruction: "Sum up new deals and the ones that slipped." }, timeZone: "America/New_York", today: "2026-12-07" },
 	})),
 	"held-runs": padded((h) => HeldRuns(h, {
 		props: { count: 3, reason: "They arrived while the workflow was off.", oldest: "yesterday" },

@@ -35016,7 +35016,7 @@
       "name": "canvas",
       "type": "registry:item",
       "title": "Canvas",
-      "description": "An infinite canvas to pan and zoom, with shapes, selection handles, smart guides and rulers.",
+      "description": "An infinite canvas to pan and zoom, with shapes, selection handles, smart guides and rulers, a right-click menu, and export to PNG or SVG.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -35049,6 +35049,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -35064,6 +35069,11 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/canvas/CanvasMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
+        },
+        {
           "path": "src/canvas/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
@@ -35077,6 +35087,16 @@
           "path": "src/canvas/Editor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
+        },
+        {
+          "path": "src/canvas/Export.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
+        },
+        {
+          "path": "src/canvas/ExportFile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/ExportFile.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
@@ -38790,7 +38810,7 @@
       "name": "canvas-viewport",
       "type": "registry:item",
       "title": "Canvas",
-      "description": "An infinite canvas to pan and zoom, with shapes, selection handles, smart guides and rulers. Renamed to canvas.",
+      "description": "An infinite canvas to pan and zoom, with shapes, selection handles, smart guides and rulers, a right-click menu, and export to PNG or SVG. Renamed to canvas.",
       "registryDependencies": [
         "checkfu/uicontext/canvas"
       ],
@@ -71268,11 +71288,6 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
-          "path": "src/Menu.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.core.ts"
-        },
-        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -71288,11 +71303,6 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
-          "path": "src/canvas/CanvasMenu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
-        },
-        {
           "path": "src/canvas/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
@@ -71303,16 +71313,6 @@
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
         },
         {
-          "path": "src/canvas/Export.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
-        },
-        {
-          "path": "src/canvas/ExportFile.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/ExportFile.ts"
-        },
-        {
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
@@ -71321,21 +71321,6 @@
           "path": "src/canvas/LayoutGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/LayoutGrid.ts"
-        },
-        {
-          "path": "src/canvas/Paint.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
-        },
-        {
-          "path": "src/canvas/Path.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
-        },
-        {
-          "path": "src/canvas/Sketch.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
           "path": "src/canvas/canvas.stylex.ts",
@@ -71386,11 +71371,6 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
-        },
-        {
-          "path": "src/locale/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
           "path": "src/templates/design-tool/App.ts",
@@ -71478,11 +71458,6 @@
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
         },
         {
-          "path": "src/theme/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
@@ -71549,11 +71524,6 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
-          "path": "src/Menu.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.core.ts"
-        },
-        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -71569,24 +71539,9 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
-          "path": "src/canvas/CanvasMenu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
-        },
-        {
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
-        },
-        {
-          "path": "src/canvas/Export.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
-        },
-        {
-          "path": "src/canvas/ExportFile.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/ExportFile.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
@@ -71597,11 +71552,6 @@
           "path": "src/canvas/LayoutGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/LayoutGrid.ts"
-        },
-        {
-          "path": "src/canvas/Paint.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
           "path": "src/canvas/Path.ts",
