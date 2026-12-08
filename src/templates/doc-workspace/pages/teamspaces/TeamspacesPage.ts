@@ -11,6 +11,7 @@ import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { browsable, me, membersLine } from "../../domain/Doc.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref, SIDEBAR, teamspaceHref } from "../../routes.ts"
@@ -82,7 +83,7 @@ const TeamspacesPageNoDeps = Html.component({
 							t.access === "closed" && Badge(h, { size: "sm" }).children("Closed"),
 						),
 						h.p.attrs(sx(styles.description)).children(t.description),
-						h.p.attrs(sx(styles.members)).children(`${t.members.length} ${t.members.length === 1 ? "member" : "members"} · ${membersLine(t)}`),
+						h.p.attrs(sx(styles.members)).children(`${formatCount(t.members.length, "member")} · ${membersLine(t)}`),
 					),
 					standing === "member"
 						? h.a.attrs({ href: teamspaceHref(t.id), ...sx(styles.hint) }).children("Members")
