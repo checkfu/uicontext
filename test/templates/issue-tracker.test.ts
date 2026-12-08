@@ -333,7 +333,7 @@ describe("issue tracker: command ids", () => {
 	it("decode to the command they were made from, and a page of choices to nothing", () => {
 		const issue = { id: "WEB-1", title: "One", values: { status: "todo", labels: ["bug"] } }
 		const other = { id: "WEB-2", title: "Two", values: {} }
-		const fields = issueFieldsFor({ cycles: [], projects: [] }, [issue, other])
+		const fields = issueFieldsFor({ cycles: [], projects: [], initiatives: [] }, [issue, other])
 		const commands = [...issueCommands(issue, fields, [issue, other]), ...navigationCommands([issue], [], undefined, "2026-01-01")]
 		const decoded = commands.map((c) => commandOf(c.id))
 		expect(decoded).toContainEqual({ _tag: "create" })
