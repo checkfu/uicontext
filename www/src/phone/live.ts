@@ -1,9 +1,10 @@
 import * as Native from "@effect/ui-native/Native"
 import * as NativeHost from "@effect/ui-native/NativeHost"
+import * as NativeRouter from "@effect/ui-native/NativeRouter"
 import { TestDevice } from "@effect/ui-native/testing"
 import { Renderer, RouterStack } from "effect/ui"
 import { Locator } from "effect/ui/testing"
-import { Context, Effect, Fiber, Schema } from "effect"
+import { Context, Effect, Fiber, Layer, Schema } from "effect"
 import { demos, PhoneRoute, PiecePhone } from "../../../scripts/phones/demos.ts"
 import { starters } from "../../../scripts/starters.ts"
 import { LayoutProvider } from "../../../src/native/Layout.ts"
@@ -116,8 +117,8 @@ const start = (
 				// the buttons left to right: neutral, then negative, then positive
 				const buttons = ([[config.buttonNeutral, -3], [config.buttonNegative, -2], [config.buttonPositive, -1]] as const).filter(([text]) => text !== undefined)
 				showDialog(screen, scheme === "dark", {
-					title: config.title,
-					message: config.message,
+					...(config.title === undefined ? {} : { title: config.title }),
+					...(config.message === undefined ? {} : { message: config.message }),
 					buttons: buttons.map(([text, key]) => ({ [key]: text! })),
 					...(config.cancelable === true ? { cancelButtonKey: "dismissed" } : {}),
 				}, (key) => (key === "dismissed" ? done("dismissed") : done("buttonClicked", Number(key))))
@@ -218,6 +219,7 @@ export const startTemplate = async (slug: string, screen: HTMLElement, options: 
 	return start(screen, options, (services, node) =>
 		Effect.flatMap(RouterStack.props(routes), (props) => Renderer.mount(Root, props, node).pipe(Effect.provideContext(services))).pipe(
 			Effect.andThen(Effect.never),
-			Effect.provide(RouterStack.layer({ routes })),
+			// the app's own Router, as its entry has it: a history in memory, with Android's Back
+			Effect.provide(NativeRouter.layer({ routes }).pipe(Layer.provide(Layer.succeedContext(services)))),
 		))
 }
