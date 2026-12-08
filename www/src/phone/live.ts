@@ -109,18 +109,18 @@ const start = (
 		if (/^https?:/u.test(url)) window.open(url, "_blank", "noopener")
 		return Promise.resolve(true)
 	}
-	// the app's status bar style colours the clock and icons drawn over the screen (phoneChrome's
-	// SystemBars read --native-bar), so a dark lightbox over a light app gets light text
+	// an app that asks for light status bar text (a dark viewer over a light app, such as Lightbox)
+	// gets it on the clock and icons drawn over the screen (phoneChrome's SystemBars read
+	// --native-bar); dark text is what the scheme already draws, and an app's own scheme can lag the
+	// site's when the reader switches it, so only light is taken
 	const manager = device.module("StatusBarManager") as { readonly setStyle?: (style: string, animated?: boolean) => void }
 	const statusBar = {
 		...manager,
 		getConstants: () => ({ HEIGHT: insets.top }),
 		setStyle: (style: string, animated?: boolean) => {
 			manager.setStyle?.(style, animated)
-			const frame = screen.parentElement
-			if (style === "light-content") frame?.style.setProperty("--native-bar", "#fff")
-			else if (style === "dark-content") frame?.style.setProperty("--native-bar", "#000")
-			else frame?.style.removeProperty("--native-bar")
+			if (style === "light-content" && scheme !== "dark") screen.parentElement?.style.setProperty("--native-bar", "#fff")
+			else screen.parentElement?.style.removeProperty("--native-bar")
 		},
 	}
 	const modules: Readonly<Record<string, unknown>> = options.os === "android" ? {
