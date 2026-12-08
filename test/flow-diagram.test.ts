@@ -191,7 +191,7 @@ describe("FlowDiagram's agent contract", () => {
 				expect(page.root.text()).toContain("t,b,p")
 			}),
 		))
-	// a locked step stays in place, but can still gain an error handler, as it can gain a step after it
+	// a locked step stays as it is: no moving, removing or error handler, though a step can follow it
 	it("rejects protected targets and advertises edits only when a valid step exists", () =>
 		run(
 			Effect.gen(function* () {
@@ -209,7 +209,7 @@ describe("FlowDiagram's agent contract", () => {
 
 				const lockedPage = yield* agentPage(Page, { locked: "all" }, ["FlowDiagram.*"])
 				const snap = yield* lockedPage.snapshot()
-				expect(snap.components[0].actions.map((action: { name: string }) => action.name).sort()).toEqual(["ClickedAdd", "ClickedAddPath", "ClickedHandler", "ClickedNextProblem", "ClickedPath", "ClickedStep"])
+				expect(snap.components[0].actions.map((action: { name: string }) => action.name).sort()).toEqual(["ClickedAdd", "ClickedAddPath", "ClickedNextProblem", "ClickedPath", "ClickedStep"])
 			}),
 		))
 })
