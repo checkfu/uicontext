@@ -800,6 +800,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
         },
         {
+          "path": "src/locale/en/emailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
+        },
+        {
           "path": "src/locale/en/emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/emoji.ts"
@@ -2118,6 +2123,11 @@
           "path": "src/locale/en/editorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
+        },
+        {
+          "path": "src/locale/en/emailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
         },
         {
           "path": "src/locale/en/emoji.ts",
@@ -3445,6 +3455,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
         },
         {
+          "path": "src/locale/en/emailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
+        },
+        {
           "path": "src/locale/en/emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/emoji.ts"
@@ -4768,6 +4783,11 @@
           "path": "src/locale/en/editorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
+        },
+        {
+          "path": "src/locale/en/emailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
         },
         {
           "path": "src/locale/en/emoji.ts",
@@ -6098,6 +6118,11 @@
           "path": "src/locale/en/editorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
+        },
+        {
+          "path": "src/locale/en/emailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
         },
         {
           "path": "src/locale/en/emoji.ts",
@@ -37691,6 +37716,108 @@
       ]
     },
     {
+      "name": "email-sign-in",
+      "type": "registry:item",
+      "title": "Email Sign-In",
+      "description": "Sign in or join a workspace with an emailed code or link, through the app's own auth.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/one-time-code"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/EmailSignIn.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmailSignIn.core.ts"
+        },
+        {
+          "path": "src/EmailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmailSignIn.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Auth.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Auth.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/emailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "teams",
       "type": "registry:item",
       "title": "Teams",
@@ -39692,6 +39819,11 @@
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
+          "path": "src/domain/Auth.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Auth.ts"
+        },
+        {
           "path": "src/domain/Automation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Automation.ts"
@@ -40575,6 +40707,16 @@
           "path": "src/EditorMount.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorMount.ts"
+        },
+        {
+          "path": "src/EmailSignIn.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmailSignIn.core.ts"
+        },
+        {
+          "path": "src/EmailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmailSignIn.ts"
         },
         {
           "path": "src/Emit.ts",
@@ -42247,6 +42389,11 @@
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
+          "path": "src/domain/Auth.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Auth.ts"
+        },
+        {
           "path": "src/domain/Automation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Automation.ts"
@@ -43010,6 +43157,11 @@
           "path": "src/locale/en/editorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
+        },
+        {
+          "path": "src/locale/en/emailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
         },
         {
           "path": "src/locale/en/emoji.ts",
@@ -44838,6 +44990,144 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "email-sign-in-core",
+      "type": "registry:item",
+      "title": "Email Sign-In core",
+      "description": "The email sign-in's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EmailSignIn.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmailSignIn.core.ts"
+        },
+        {
+          "path": "src/domain/Auth.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Auth.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "email-sign-in-native",
+      "type": "registry:item",
+      "title": "Email Sign-In for Effect UI Native",
+      "description": "The email sign-in for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EmailSignIn.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmailSignIn.core.ts"
+        },
+        {
+          "path": "src/domain/Auth.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Auth.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/emailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/EmailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmailSignIn.ts"
+        },
+        {
+          "path": "src/native/OneTimeCode.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/OneTimeCode.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -68214,6 +68504,7 @@
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/editor",
+        "checkfu/uicontext/email-sign-in",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
@@ -76071,6 +76362,11 @@
           "target": "~/src/ui/uicontext/components/Editor.core.ts"
         },
         {
+          "path": "src/EmailSignIn.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmailSignIn.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -76184,6 +76480,11 @@
           "path": "src/domain/Appearance.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/Auth.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Auth.ts"
         },
         {
           "path": "src/domain/ChangePolicy.ts",
@@ -76399,6 +76700,11 @@
           "path": "src/locale/en/editor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
+          "path": "src/locale/en/emailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -76621,6 +76927,11 @@
           "target": "~/src/ui/uicontext/components/native/Editor.ts"
         },
         {
+          "path": "src/native/EmailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmailSignIn.ts"
+        },
+        {
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
@@ -76674,6 +76985,11 @@
           "path": "src/native/NumberInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/NumberInput.ts"
+        },
+        {
+          "path": "src/native/OneTimeCode.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/OneTimeCode.ts"
         },
         {
           "path": "src/native/Picker.ts",
@@ -76939,6 +77255,11 @@
           "path": "src/templates/issue-tracker/native/screens/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Settings.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/SignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/SignIn.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/TeamRules.ts",

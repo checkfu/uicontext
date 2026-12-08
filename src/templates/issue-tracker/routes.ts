@@ -36,6 +36,10 @@ export const IssueTrackerRoute = Route.union({
 	/** members and invitations; the other tabs are `/settings/notifications`, `/settings/keys` and `/settings/import` */
 	Settings: Route.make("/settings"),
 	SettingsTab: Route.make("/settings/:tab", { params: { tab: Schema.String } }),
+	/** signing in by email; `out` after a sign-out */
+	SignIn: Route.make("/sign-in", { search: { out: Schema.optional(Schema.String) } }),
+	/** an invitation's link */
+	Join: Route.make("/join/:token", { params: { token: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
 export type IssueTrackerRoute = typeof IssueTrackerRoute.Type

@@ -12,6 +12,7 @@ import { Change, EditHistory, emptyHistory, pushChange, redoChange, undoChange }
 import { type SavedView, Value } from "../../domain/Record.ts"
 import { Kbd } from "../../Kbd.ts"
 import { EmptyState } from "../../States.ts"
+import { EmailSignIn, emailSignInLayer, sampleAuth } from "../../EmailSignIn.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, font, space, weight } from "../../tokens.stylex.ts"
@@ -65,6 +66,9 @@ import { issueValues } from "./domain/IssueValues.ts"
 // workspace. `IssueTrackerApp` reads the route from the Router you provide (main.ts provides the
 // browser's); `IssueTracker` brings its own in-memory Router, for mounting inside another app or a
 // docs page, and takes the route to start on.
+
+/** Sign-in by email over a sample backend: any address, then 123456. Swap `sampleAuth()` for the app's `Auth`. */
+const SignInScreen = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))
 
 export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: IssueTrackerRoute },
@@ -155,6 +159,7 @@ const IssueTrackerAgent = Agent.contract({
 const push = (route: IssueTrackerRoute) => Router.push(IssueTrackerRoute, route).pipe(Command.asNoop)
 
 const styles = stylex.create({
+	signIn: { display: "grid", placeItems: "center", minBlockSize: "100dvh", padding: space.xl },
 	compose: { display: "flex", alignItems: "center", gap: space.sm, width: "100%", justifyContent: "flex-start" },
 	composeKey: { marginInlineStart: "auto" },
 	sheet: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: space.xl },
@@ -387,6 +392,9 @@ export const IssueTrackerNoDeps = Html.component({
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members" } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab } }),
+			SignIn: (r) => SignInScreen(h, { key: "sign-in", props: { app: "Northstar", ...(r.search.out === undefined ? {} : { signedOut: true }) }, onEmit: { SignedIn: () => IssueTrackerMessage.FollowedLink({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }) } }),
+			// the backend looks the invitation up from its link; the sample knows every token
+			Join: (r) => SignInScreen(h, { key: "join", props: { app: "Northstar", invitation: { workspace: "Northstar", inviter: me.name, role: "Member", token: r.params.token } }, onEmit: { SignedIn: () => IssueTrackerMessage.FollowedLink({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }) } }),
 			NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 				headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 				actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],
@@ -416,7 +424,12 @@ export const IssueTrackerNoDeps = Html.component({
 		const look = AsyncResult.getOrElse(h.queries.settings, () => ({ appearance: defaultAppearance, personal: defaultPersonal, teams: teams.map((t) => ({ id: t.id, name: t.name, archived: false })) }))
 		// the settings name the teams and archive them; an archived team leaves the sidebar
 		const teamLinks: FrameSection = { label: "Teams", items: look.teams.filter((t) => t.archived !== true).map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: teamOf(t.id)?.color ?? "#94a3b8" })) }
+		const signOut: FrameSection = { end: true, items: [{ id: "sign-out", label: "Sign out", href: IssueTrackerRoute.print(IssueTrackerRoute.SignIn({ search: { out: "1" } })), icon: "forward" }] }
 		// toasts the root posts about the whole app, such as a new issue with a way to open it
+		// signing in stands alone, outside the workspace
+		if (route._tag === "SignIn" || route._tag === "Join") {
+			return h.div.attrs(appearanceAttrs(resolveAppearance(look.appearance, look.personal), frame.root, styles.signIn)).onMount(FollowLinks()).children(page)
+		}
 		return h.div.attrs(appearanceAttrs(resolveAppearance(look.appearance, look.personal), frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
 			action: (toast) => toast.id === model.undoable
@@ -453,7 +466,7 @@ export const IssueTrackerNoDeps = Html.component({
 							.attrs({ "aria-keyshortcuts": "C" })
 							.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
 							.children(FrameIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
-						sections: [top, screens, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
+						sections: [top, screens, viewLinks, ownLinks, teamLinks, signOut].filter((section) => section.items.length > 0),
 						main: page,
 					}),
 				menuless.has(route._tag) && TrackerCommands(h, {
