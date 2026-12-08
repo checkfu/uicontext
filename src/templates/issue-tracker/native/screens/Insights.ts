@@ -28,7 +28,7 @@ const styles = themed((t) => ({
 	section: { gap: t.space.sm, padding: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	heading: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold },
 	hint: { ...t.type.meta, color: t.color.muted },
-}))
+} as const))
 
 const InsightsMessage = UiSchema.TaggedEnum({ PickedTeam: { team: Schema.String }, PressedRetry: {} })
 
@@ -59,7 +59,7 @@ export const InsightsScreen = Native.component({
 		const locale = localeRead(h)?.locale
 		const team = teams.find((t) => t.id === model.team) ?? teams[0]
 		const width = pageWidth(layoutOf(h), theme.density.sidebar) - theme.space.lg * 2
-		const section = (title: string, hint: string, ...body: ReadonlyArray<Native.NoTextInput<never> | false | null>) =>
+		const section = (title: string, hint: string, ...body: ReadonlyArray<Native.NoTextInput<typeof InsightsMessage.Type> | false | null>) =>
 			h.view.key(title).style(s.section).children(h.text.style(s.heading).prop("role", "heading").children(title), h.text.style(s.hint).children(hint), ...body)
 		const ready = () => {
 			const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
