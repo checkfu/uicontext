@@ -116,13 +116,33 @@ describe("columns", () => {
 		const held = () => mounted.root.querySelector("output")!.textContent ?? ""
 		await find(mounted.root, `#live [data-block="z"]`)
 		const line = () => document.querySelector<HTMLElement>("[id$='-drop']")!
+		let pointer = { x: 0, y: 0, down: 0 }
+		const track = (event: PointerEvent) => (pointer = { x: event.clientX, y: event.clientY, down: event.buttons })
+		document.addEventListener("pointermove", track)
+		const stop = dispose
+		dispose = async () => {
+			document.removeEventListener("pointermove", track)
+			await stop()
+		}
 		const drag = async (id: string, to: string, dx: number, check: () => boolean, what: string) => {
 			await commands.pointTo(`#live [data-block="${id}"] [data-text]`, 3)
 			await commands.pointTo("[data-block-handle] button", 3)
 			await commands.press(true)
 			await commands.pointTo(`#live [data-block="${to}"]`, 12, dx, 0)
-			// the line runs down the block's edge while the pointer waits there
-			await until(() => line().hasAttribute("data-shown") && line().getBoundingClientRect().height > 10, "the drop line runs down the edge")
+			// the line runs down the block's edge while the pointer waits there; if it doesn't, say what the page saw
+			await until(() => line().hasAttribute("data-shown") && line().getBoundingClientRect().height > 10, "the drop line runs down the edge").catch((error: unknown) => {
+				const box = (el: Element | null) => (el === null ? null : (({ left, top, width, height }) => ({ left, top, width, height }))(el.getBoundingClientRect()))
+				const seen = {
+					drag: `${id} to ${to}`,
+					pointer,
+					carried: [...mounted.root.querySelectorAll<HTMLElement>("[data-dragging]")].map((el) => el.dataset["block"]),
+					line: { shown: line().hasAttribute("data-shown"), style: line().getAttribute("style"), box: box(line()) },
+					target: box(mounted.root.querySelector(`#live [data-block="${to}"]`)),
+					gutter: box(document.querySelector("[id$='-gutter']")),
+					scroll: [scrollX, scrollY, innerWidth, innerHeight],
+				}
+				throw new Error(`${String(error)} ${JSON.stringify(seen)}`)
+			})
 			await commands.press(false)
 			await until(check, what)
 		}
