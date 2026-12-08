@@ -99,7 +99,8 @@ describe("company brain template", () => {
 		await until(() => title(root).includes("On-call handbook"), "the page loads")
 		await dispose()
 		const missing = start(DocWorkspaceRoute.Page({ params: { id: "nope" } }))
-		await until(() => text(missing).includes("This page doesn’t exist"), "the missing page explains itself")
+		// a page that isn't there may be one the person can't see: it offers to ask for access
+		await until(() => text(missing).includes("You can’t open this page"), "the missing page explains itself")
 		await dispose()
 		const parsed = DocWorkspaceRoute.parse("/nowhere/at/all")
 		if (parsed._tag === "None") throw new Error("The catch-all route parses every path.")

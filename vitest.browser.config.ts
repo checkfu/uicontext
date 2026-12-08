@@ -52,6 +52,21 @@ const dragBy: BrowserCommand<[selector: string, dx: number, dy: number, hold?: n
 	await context.page.mouse.up()
 }
 
+/**
+ * A real pointer moving from where it is to the element `selector` finds (its centre, moved by `dx`,
+ * `dy` CSS pixels), in `steps` moves: many for a slow hand, one for a flick. `click` presses there.
+ */
+const pointTo: BrowserCommand<[selector: string, steps: number, dx?: number, dy?: number, click?: boolean]> = async (context, selector, steps, dx = 0, dy = 0, click = false) => {
+	const target = context.iframe.locator(selector).first()
+	const box = await target.boundingBox()
+	if (box === null) throw new Error(`Nothing to point at at ${selector}.`)
+	const scale = box.width / (await target.evaluate((element) => element.getBoundingClientRect().width))
+	const x = box.x + box.width / 2 + dx * scale
+	const y = box.y + box.height / 2 + dy * scale
+	await context.page.mouse.move(x, y, { steps })
+	if (click) await context.page.mouse.click(x, y)
+}
+
 /** Slows the test page's CPU by `rate` (1 is full speed), as a busy runner would. */
 const throttled = new WeakMap<object, Promise<{ send: (method: "Emulation.setCPUThrottlingRate", params: { rate: number }) => Promise<unknown> }>>()
 const throttleCpu: BrowserCommand<[rate: number]> = async (context, rate) => {
@@ -76,7 +91,7 @@ export default defineConfig({
 			provider: playwright({ launchOptions: chrome ? { executablePath: chrome } : {} }),
 			instances: [{ browser: "chromium" }],
 			viewport: { width: 1200, height: 800 },
-			commands: { dragBy, throttleCpu },
+			commands: { dragBy, pointTo, throttleCpu },
 		},
 	},
 })
