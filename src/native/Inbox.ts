@@ -40,14 +40,15 @@ const styles = themed((t) => ({
 	tabText: { ...t.type.control, color: t.color.muted },
 	tabTextOn: { color: t.color.fg, fontWeight: t.weight.semibold },
 	item: { borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: t.density.row + t.space.lg, paddingEnd: t.space.sm, paddingVertical: t.space.md },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: t.density.row + t.space.lg, paddingEnd: t.space.sm },
 	rowCurrent: { backgroundColor: t.color.selected },
 	rowPressed: { backgroundColor: t.color.hover },
 	mark: { width: t.space.xxl + t.space.md, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
 	dot: { width: 8, height: 8, borderRadius: 4, borderWidth: t.stroke.control, borderColor: "transparent" },
 	dotOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
 	dotRead: { borderColor: t.color.lineStrong },
-	body: { flex: 1, minWidth: 0, gap: t.space.xxs },
+	// the open press fills the row's height, so a tap above or below the words still opens it
+	body: { flex: 1, minWidth: 0, gap: t.space.xxs, alignSelf: "stretch", justifyContent: "center", paddingVertical: t.space.md },
 	titleRow: { flexDirection: "row", alignItems: "baseline", gap: t.space.md },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
 	titleUnread: { fontWeight: t.weight.semibold },
@@ -75,51 +76,53 @@ export const Inbox = Native.component(InboxLogic).make({
 			const closed = item.closed !== undefined
 			const needs = item.needsYou === true && !closed
 			const record = `${item.prefix === undefined ? "" : `${item.prefix} `}${item.title}`
-			const head = needs ? t(h, "inbox.recordNeedsYou", { record }) : record
-			const said = t(h, "inbox.recordWhy", { record: head, why: item.closed ?? item.summary })
+			const when = relativeTime(item.at, props.now, { ...(locale === undefined ? {} : { locale }), ...(timeZone === undefined ? {} : { timeZone }) }, "narrow")
+			// the row's words in the order it shows them
+			const said = t(h, "inbox.recordWhy", { record: `${record}, ${when}${needs ? `, ${t(h, "inbox.needsYou2")}` : ""}`, why: item.closed ?? item.summary })
 			const answers = (item.actions ?? []).filter((a) => actionOf(props, item.id, a.id) !== undefined)
 			return h.view
 				.key(item.id)
 				.style(s.item)
 				.children(
-					Pressable(h, { onPress: InboxCoreMessage.ClickedOpen({ item: item.id }), props: { ...pressFeedback(s.rowPressed) } })
-						.style({ ...s.row, ...(props.current === item.id ? s.rowCurrent : {}) })
-						.prop("role", "button")
-						.prop("accessibilityLabel", item.read ? said : t(h, "inbox.recordUnread", { record: said }))
-						.prop("testID", `inbox-row-${item.id}`)
-						.children(
-							// the dot is the read toggle: filled while unread, a ring once read
-							canRead(props)
-								? Pressable(h, { onPress: InboxCoreMessage.ClickedRead({ item: item.id, read: !item.read }), props: { hitSlop: 4 } })
-										.style(s.mark)
-										.prop("role", "button")
-										.prop("accessibilityLabel", item.read ? t(h, "inbox.markUnreadTitle", { title: item.title }) : t(h, "inbox.markReadTitle", { title: item.title }))
-										.children(h.view.style({ ...s.dot, ...(item.read ? s.dotRead : s.dotOn) }))
-								: h.view.style(s.mark).children(h.view.style({ ...s.dot, ...(item.read ? {} : s.dotOn) })),
-							h.view.style(s.body).children(
+					// the read toggle and Done sit beside the row's open press, not inside it
+					h.view.style({ ...s.row, ...(props.current === item.id ? s.rowCurrent : {}) }).prop("testID", `inbox-item-${item.id}`).children(
+						// the dot is the read toggle: filled while unread, a ring once read
+						canRead(props)
+							? Pressable(h, { onPress: InboxCoreMessage.ClickedRead({ item: item.id, read: !item.read }), props: { hitSlop: 4 } })
+									.style(s.mark)
+									.prop("role", "button")
+									.prop("accessibilityLabel", item.read ? t(h, "inbox.markUnreadTitle", { title: item.title }) : t(h, "inbox.markReadTitle", { title: item.title }))
+									.children(h.view.style({ ...s.dot, ...(item.read ? s.dotRead : s.dotOn) }))
+							: h.view.style(s.mark).children(h.view.style({ ...s.dot, ...(item.read ? {} : s.dotOn) })),
+						Pressable(h, { onPress: InboxCoreMessage.ClickedOpen({ item: item.id }), props: { ...pressFeedback(s.rowPressed) } })
+							.style(s.body)
+							.prop("role", "button")
+							.prop("accessibilityLabel", item.read ? said : t(h, "inbox.recordUnread", { record: said }))
+							.prop("testID", `inbox-row-${item.id}`)
+							.children(
 								h.view.style(s.titleRow).children(
 									h.text
 										.style({ ...s.title, ...(item.read ? {} : s.titleUnread), ...(closed ? s.titleClosed : {}) })
 										.prop("numberOfLines", 1)
 										.children(item.prefix === undefined ? item.title : `${item.prefix}  ${item.title}`),
-									h.text.style(s.time).children(relativeTime(item.at, props.now, { ...(locale === undefined ? {} : { locale }), ...(timeZone === undefined ? {} : { timeZone }) }, "narrow")),
+									h.text.style(s.time).children(when),
 								),
 								h.text
 									.style({ ...s.summary, ...(needs ? s.needs : {}) })
 									.prop("numberOfLines", props.preview === "two-lines" ? 2 : 1)
 									.children(needs ? `${t(h, "inbox.needsYou2")} · ${item.summary}` : (item.closed ?? item.summary)),
 							),
-							canDone(props) &&
-								// a check, not the word: on a phone the title needs the width
-								Button(h, {
-									label: t(h, "inbox.done"),
-									iconOnly: true,
-									size: "sm",
-									emphasis: "ghost",
-									icon: Icon(h, "check", { size: 18, color: themeOf(h).color.muted }),
-									onPress: InboxCoreMessage.ClickedDone({ item: item.id }),
-								}),
-						),
+						canDone(props) &&
+							// a check, not the word: on a phone the title needs the width
+							Button(h, {
+								label: t(h, "inbox.done"),
+								iconOnly: true,
+								size: "sm",
+								emphasis: "ghost",
+								icon: Icon(h, "check", { size: 18, color: themeOf(h).color.muted }),
+								onPress: InboxCoreMessage.ClickedDone({ item: item.id }),
+							}),
+					),
 					answers.length > 0 &&
 						h.view
 							.style(s.actions)
