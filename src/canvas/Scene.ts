@@ -623,7 +623,8 @@ export const alignChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<st
 		const b = boundsOf(index, index.byId.get(id)!)
 		const dx = edge === "left" ? target.x - b.x : edge === "right" ? target.x + target.w - (b.x + b.w) : edge === "hcenter" ? target.x + target.w / 2 - (b.x + b.w / 2) : 0
 		const dy = edge === "top" ? target.y - b.y : edge === "bottom" ? target.y + target.h - (b.y + b.h) : edge === "vcenter" ? target.y + target.h / 2 - (b.y + b.h / 2) : 0
-		return moveChanges(shapes, [id], dx, dy)
+		// whole pixels: centring an odd width on an even one lands half a pixel off
+		return moveChanges(shapes, [id], Math.round(dx), Math.round(dy))
 	})
 }
 
@@ -640,7 +641,7 @@ export const distributeChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArr
 	const gap = (span - sorted.reduce((sum, i) => sum + size(i.b), 0)) / (sorted.length - 1)
 	let cursor = pos(first)
 	return sorted.map((item) => {
-		const delta = cursor - pos(item.b)
+		const delta = Math.round(cursor) - pos(item.b)
 		cursor += size(item.b) + gap
 		return moveChanges(shapes, [item.id], axis === "x" ? delta : 0, axis === "y" ? delta : 0)
 	})

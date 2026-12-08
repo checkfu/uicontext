@@ -141,6 +141,17 @@ const readImage = (file: File, done: (image: { readonly name: string; readonly s
 }
 
 /**
+ * The key a shortcut names. Shift+digit arrives as "!" or ")", and on a Mac Alt+A as "å": read
+ * those from the key's code.
+ */
+const keyOf = (e: KeyboardEvent) => {
+	if (e.shiftKey && /^Digit\d$/u.test(e.code)) return e.code.slice(5)
+	if (e.altKey && /^Key[A-Z]$/u.test(e.code)) return e.code.slice(3).toLowerCase()
+	if (e.altKey && (e.code === "BracketLeft" || e.code === "BracketRight")) return e.code === "BracketLeft" ? "[" : "]"
+	return e.key
+}
+
+/**
  * Follows the pointer, the wheel, the keys and the viewport's size. Moves and wheel deltas are
  * folded into one message per animation frame, so the Model changes at most once a frame however
  * fast the input arrives. The pointer is captured on press, so a drag keeps tracking outside.
@@ -161,6 +172,7 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 				}
 				const ui = (event: Event) => (event.target as Element | null)?.closest?.("[data-canvas-ui]") != null
 				let pressed: number | null = null
+				let lastMove: PointerEvent | null = null
 				let pendingMove: PointerEvent | null = null
 				let frame = 0
 				const flush = () => {
@@ -213,6 +225,7 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 				}
 				const move = (e: PointerEvent) => {
 					if (pressed !== null && e.pointerId !== pressed) return
+					lastMove = e
 					if (minimap !== null) { onMinimap(e); return }
 					if (pressed === null && ui(e)) return
 					pendingMove = e
@@ -277,9 +290,8 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 						return
 					}
 					if (handled(e)) e.preventDefault()
-					// Shift+digit arrives as "!" or ")"; read the digit from the key's code
-					const key = e.shiftKey && /^Digit\d$/u.test(e.code) ? e.code.slice(5) : e.key
-					offer(CanvasViewportMessage.PressedKey({ key, repeat: e.repeat, ...mods(e) }))
+					remodify(e)
+					offer(CanvasViewportMessage.PressedKey({ key: keyOf(e), repeat: e.repeat, ...mods(e) }))
 				}
 				const paste = (e: ClipboardEvent) => {
 					if (pasting === 0) return
@@ -304,7 +316,13 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 					const at = local(e)
 					images.forEach((file, i) => readImage(file, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, ...at, at: true, index: i }))))
 				}
+				// Shift, Alt or Mod pressed or let go mid-drag changes the gesture now, not at the next move
+				const remodify = (e: KeyboardEvent) => {
+					if (pressed === null || lastMove === null || (e.key !== "Shift" && e.key !== "Alt" && e.key !== "Meta" && e.key !== "Control")) return
+					offer(CanvasViewportMessage.MovedPointer({ ...local(lastMove), target: hitAt(lastMove), pressed: true, ...mods(e) }))
+				}
 				const keyup = (e: KeyboardEvent) => {
+					remodify(e)
 					if (e.key === " " || e.key === "Alt" || e.key === "Shift") offer(CanvasViewportMessage.ReleasedKey({ key: e.key }))
 				}
 				const blur = () => {

@@ -59,6 +59,10 @@ describe("scene", () => {
 		const row = [rect("1", 0, 0), rect("2", 130, 0), rect("3", 400, 0)]
 		const next = applyChanges(row, distributeChanges(row, ["1", "2", "3"], "x"))
 		expect(next.find((s) => s.id === "2")!.x).toBe(200)
+		// gaps that don't divide evenly still land on whole pixels
+		const odd = [rect("1", 0, 0), rect("2", 130, 0), rect("3", 401, 0), rect("4", 700, 0)]
+		const spaced = applyChanges(odd, distributeChanges(odd, ["1", "2", "3", "4"], "x"))
+		expect(spaced.every((s) => Number.isInteger(s.x))).toBe(true)
 	})
 
 	it("groups and ungroups, keeping paint order", () => {
