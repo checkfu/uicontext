@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlFiles } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -17,7 +17,10 @@ import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since, timeZone } from "../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
-import { type Folder, FoldersTag, statusLabel, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
+import { type Folder, FoldersTag, readWorkflowFile, statusLabel, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
+import { MakeWorkflow } from "../writes.ts"
+import { Dropzone } from "../../../upload/Dropzone.ts"
+import { only } from "../../../Emit.ts"
 import { ListFolders } from "../queries/ListFolders.ts"
 import { ListWorkflows } from "../queries/ListWorkflows.ts"
 import { ReloadWorkflows } from "../queries/Reload.ts"
@@ -43,7 +46,20 @@ export const WorkflowsPageMessage = UiSchema.TaggedEnum({
 	PickedFolder: { id: Schema.String, folder: Schema.String },
 	SucceededMoveWorkflow: {},
 	ClickedRetry: {},
+	ClickedImport: {},
+	ClosedImport: {},
+	PickedImportFile: { file: Schema.instanceOf(File) },
+	ReadImportFile: { text: Schema.String },
+	FailedReadImportFile: {},
+	SucceededImport: { id: Schema.String },
 })
+
+/** Reads a chosen file's text. */
+const ReadWorkflowFile = Command.make("automation-builder/ReadWorkflowFile", { args: { file: Schema.instanceOf(File) } }, ({ file }) =>
+	HtmlFiles.readAsText(file).pipe(Effect.match({
+		onSuccess: (text) => WorkflowsPageMessage.ReadImportFile({ text }),
+		onFailure: () => WorkflowsPageMessage.FailedReadImportFile(),
+	})))
 
 export class CreateWorkflow extends Command.Service<CreateWorkflow>()("automation-builder/CreateWorkflow", {
 	args: { title: Schema.String, folder: Schema.optional(Schema.String) },
@@ -121,6 +137,8 @@ const styles = stylex.create({
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	label: { display: { default: "inline", "@container (max-width: 639px)": "none" } },
 	dialogBody: { paddingInline: space.xxl, paddingBlock: space.xl },
+	importBody: { display: "grid", gap: space.md },
+	importError: { margin: 0, fontSize: font.sm, color: color.danger },
 })
 
 const WorkflowsPageProps = Schema.Struct({
@@ -135,6 +153,8 @@ const WorkflowsPageModel = Schema.Struct({
 	query: Schema.String,
 	/** the new folder's name while its dialog is open */
 	newFolder: Schema.NullOr(Schema.String),
+	/** the import dialog, while open: reading or making the draft, and why the last file didn't work */
+	importing: Schema.NullOr(Schema.Struct({ busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
 })
 type WorkflowsPageModel = typeof WorkflowsPageModel.Type
 
@@ -204,9 +224,9 @@ export const WorkflowsPageNoDeps = Html.component({
 		workflows: { query: ListWorkflows, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, creating: false, newFolder: null }),
+	restore: (model) => ({ ...model, creating: false, newFolder: null, importing: null }),
 }).make({
-	init: () => ({ creating: false, query: "", newFolder: null }),
+	init: () => ({ creating: false, query: "", newFolder: null, importing: null }),
 	subscriptions: ($) => [WorkflowsPageAgent($)],
 	update: {
 		ClickedNewWorkflow: ($) => ($.model.creating ? $.model
@@ -222,6 +242,19 @@ export const WorkflowsPageNoDeps = Html.component({
 		PickedFolder: ($, { id, folder }) => $.run(MoveWorkflow.make({ id, folder }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededMoveWorkflow: ($) => $.model,
 		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
+		ClickedImport: ($) => $.evolve({ importing: { busy: false, error: null } }),
+		ClosedImport: ($) => $.evolve({ importing: null }),
+		PickedImportFile: ($, { file }) => ($.model.importing === null || $.model.importing.busy ? $.model
+			: $.evolve({ importing: { busy: true, error: null } }).run(ReadWorkflowFile.make({ file }))),
+		FailedReadImportFile: ($) => ($.model.importing === null ? $.model : $.evolve({ importing: { busy: false, error: "That file couldn’t be read." } })),
+		ReadImportFile: ($, { text }) => {
+			if ($.model.importing === null) return $.model
+			const read = readWorkflowFile(text)
+			if ("error" in read) return $.evolve({ importing: { busy: false, error: read.error } })
+			return $.run(MakeWorkflow.make({ title: read.file.title, description: read.file.description, steps: read.file.steps, ...($.props.folder === undefined ? {} : { folder: $.props.folder }) })
+				.pipe(Command.map((w) => WorkflowsPageMessage.SucceededImport({ id: w.id }))))
+		},
+		SucceededImport: ($, { id }) => $.evolve({ importing: null }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
 		const result = h.queries.workflows
@@ -245,6 +278,8 @@ export const WorkflowsPageNoDeps = Html.component({
 				actions: [
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "New folder" }).on("click", WorkflowsPageMessage.ClickedNewFolder())
 						.children(FrameIcon(h, "folder"), h.span.attrs(sx(styles.label)).children("New folder")),
+					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "Import" }).on("click", WorkflowsPageMessage.ClickedImport())
+						.children(FrameIcon(h, "upload"), h.span.attrs(sx(styles.label)).children("Import")),
 					h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.Templates()), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children(FrameIcon(h, "grid4"), h.span.attrs(sx(styles.label)).children("Templates")),
 					newButton("New workflow").children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New workflow")),
 				],
@@ -295,6 +330,22 @@ export const WorkflowsPageNoDeps = Html.component({
 				}),
 			)),
 			Dialog(h, {
+				key: "import", open: model.importing !== null, title: "Import a workflow", size: "sm", onOpenChange: () => WorkflowsPageMessage.ClosedImport(),
+				children: [
+					h.div.attrs(sx(styles.dialogBody, styles.importBody)).children(
+						h.p.attrs(sx(frame.hint)).children("Choose a file exported from a workflow’s menu. It comes in as a draft: pick your accounts, test each step, then publish."),
+						Dropzone(h, {
+							key: "file",
+							props: { label: "Workflow file", prompt: model.importing?.busy === true ? "Reading the file…" : "Drop a workflow file here or choose one",
+								accept: { types: [".json", "application/json"], typeLabel: "JSON", typeNoun: "a workflow file", maxSize: 2_000_000, maxFiles: 1 }, multiple: false, locale: localeOf(h, undefined) ?? "en-US" },
+							onEmit: only({ RequestedPick: ({ files }) => (files[0] === undefined ? undefined : WorkflowsPageMessage.PickedImportFile({ file: files[0] })) }),
+						}),
+						model.importing?.error != null && h.p.attrs({ role: "alert", ...sx(styles.importError) }).children(model.importing.error),
+					),
+				],
+				footer: [Button(h).on("click", WorkflowsPageMessage.ClosedImport()).children("Cancel")],
+			}),
+			Dialog(h, {
 				key: "folder", open: model.newFolder !== null, title: "New folder", onSubmit: WorkflowsPageMessage.SubmittedFolder(), size: "sm", onOpenChange: () => WorkflowsPageMessage.ClosedFolder(),
 				children: [
 					h.div.attrs(sx(styles.dialogBody)).children(FormField(h, { id: "folder-name", label: "Name", description: "Teams usually file workflows by who owns them: Sales, Finance." }, (attrs) =>
@@ -311,5 +362,5 @@ export const WorkflowsPageNoDeps = Html.component({
 })
 
 export const WorkflowsPage = WorkflowsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, CreateWorkflow.layer, CreateFolder.layer, MoveWorkflow.layer).pipe(Layer.provide(WorkflowsLive)),
+	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, CreateWorkflow.layer, CreateFolder.layer, MoveWorkflow.layer, MakeWorkflow.layer).pipe(Layer.provide(WorkflowsLive)),
 ))

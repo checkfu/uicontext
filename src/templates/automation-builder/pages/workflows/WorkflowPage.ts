@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlFiles } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -30,7 +30,7 @@ import { appOf, type Connection } from "../../domain/Apps.ts"
 import {
 	allPaths, assistant, AssistantTag, builder, ConnectionsTag, describeConditions, earlierSteps, editPath, editStep,
 	emptyConditions, emptyStep, triggerAddressOf, findPath, findStep, flatten, handlerLabel, numbering, type Path, pathProblem, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
-	StepTest, titleOf, type Version, type Workflow, WorkflowsTag, changesBetween, changesNote,
+	StepTest, titleOf, type Version, type Workflow, WorkflowsTag, changesBetween, changesNote, workflowFile,
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
@@ -42,8 +42,9 @@ import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
-import { AnswerAssistant, AskAssistant, ConnectApp, NewTriggerAddress, PublishWorkflow, RestoreVersion, SaveSteps, SetWorkflowOn, TestStep } from "../../writes.ts"
+import { AnswerAssistant, AskAssistant, ConnectApp, MakeWorkflow, NewTriggerAddress, PublishWorkflow, RestoreVersion, SaveSteps, SetWorkflowOn, TestStep } from "../../writes.ts"
 import { TriggerAddress } from "../../../../TriggerAddress.ts"
+import { Menu } from "../../../../Menu.ts"
 
 // `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
 // "+" adds a step there and opens the catalog to choose what it does. The selected step's setup
@@ -65,6 +66,8 @@ export const WorkflowPageMessage = UiSchema.TaggedEnum({
 	Duplicated: { step: Schema.String },
 	Disabled: { step: Schema.String, disabled: Schema.Boolean },
 	Handled: { step: Schema.String, on: Schema.Boolean },
+	PickedMore: { value: Schema.String },
+	SucceededDuplicate: { id: Schema.String },
 	RequestedNewAddress: {},
 	CompletedNewAddress: { error: Schema.NullOr(Schema.String) },
 	PickedStep: { id: Schema.String, app: Schema.String, event: Schema.String },
@@ -288,6 +291,13 @@ const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers:
 		}
 	})
 
+/** Saves a workflow as a file the browser downloads. */
+const DownloadWorkflow = Command.make("automation-builder/DownloadWorkflow", { args: { name: Schema.String, text: Schema.String } }, ({ name, text }) =>
+	HtmlFiles.download(new File([text], name, { type: "application/json" })).pipe(Effect.as(Component.noop)))
+
+/** "weekly-pipeline-digest.workflow.json" */
+const fileName = (title: string) => `${title.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "workflow"}.workflow.json`
+
 /** What changed between two versions, as a list; the first few, folded, in the versions list. */
 const ChangeList = <M>(h: Html.H<M>, changes: ReadonlyArray<string>, label: string, folded = false) =>
 	changes.length === 0
@@ -436,6 +446,13 @@ export const WorkflowPageNoDeps = Html.component({
 					: $.evolve({ testingWorkflow: true }).run(TestWorkflow.make({ id, steps, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))
 			case "SucceededTestWorkflow":
 				return $.evolve({ testingWorkflow: false }).run(Router.push(WorkflowRoute, runRoute(id, message.run)).pipe(Command.asNoop))
+			case "PickedMore":
+				if (workflow === undefined) return m
+				return message.value === "duplicate"
+					? $.run(MakeWorkflow.make({ title: `${workflow.title} copy`, description: workflow.description, folder: workflow.folder, steps }).pipe(Command.map((w) => WorkflowPageMessage.SucceededDuplicate({ id: w.id }))))
+					: message.value === "export" ? $.run(DownloadWorkflow.make({ name: fileName(workflow.title), text: workflowFile({ ...workflow, steps }) })) : m
+			case "SucceededDuplicate":
+				return $.run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id: message.id } })).pipe(Command.asNoop))
 			case "ClickedPublish":
 				return workflow === undefined ? m : $.evolve({ publish: { state: "open", note: "", problems: publishProblemsOf(steps, connections) } })
 			case "UpdatedPublishNote":
@@ -551,6 +568,14 @@ export const WorkflowPageNoDeps = Html.component({
 				trail: [{ label: "Workflows", href: home }, { label: workflow?.title ?? "Workflow" }],
 				actions: [
 					h.span.attrs({ role: "status", ...sx(frame.pill, styles.saved) }).children(savedText),
+					Menu(h, {
+						key: "more",
+						props: { label: "More", iconOnly: true, size: "sm", emphasis: "ghost", align: "end", disabled: workflow === undefined, entries: [
+							{ _tag: "Item", value: "duplicate", label: "Duplicate" },
+							{ _tag: "Item", value: "export", label: "Export as a file" },
+						] },
+						onEmit: only({ RequestedPick: ({ value }) => WorkflowPageMessage.PickedMore({ value }) }),
+					}),
 					Toggle(h, { pressed: panel.open, size: "sm" }).attrs({ "aria-label": "Assistant" }).on("click", WorkflowPageMessage.ToggledAssistant())
 						.children(FrameIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
 					Button(h, { size: "sm" }).attrs({ "aria-label": "Test workflow", disabled: model.testingWorkflow || workflow === undefined ? "" : undefined })
@@ -757,6 +782,6 @@ export const WorkflowPageNoDeps = Html.component({
 
 export const WorkflowPage = WorkflowPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(GetWorkflow.layer, GetAssistant.layer, ListConnections.layer, ListVersions.layer, SaveSteps.layer, TestStep.layer, TestWorkflow.layer,
-		ConnectApp.layer, PublishWorkflow.layer, SetWorkflowOn.layer, NewTriggerAddress.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
+		ConnectApp.layer, MakeWorkflow.layer, PublishWorkflow.layer, SetWorkflowOn.layer, NewTriggerAddress.layer, RestoreVersion.layer, UpdateWorkflow.layer, AskAssistant.layer, AnswerAssistant.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))
