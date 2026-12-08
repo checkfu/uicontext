@@ -1,9 +1,10 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
-import type * as Native from "@effect/ui-native/Native"
+import * as Native from "@effect/ui-native/Native"
 import { formatCost, formatNumber, formatTokenCount, middleTruncate } from "../domain/Format.ts"
 import { formatElapsed } from "../domain/Time.ts"
 import { countLabel, labels, localeRead } from "../locale/labels.ts"
 import { turnFooterLabels } from "../locale/en/turnFooter.ts"
+import { RunClockLogic, runElapsed } from "../RunClock.core.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { Icon } from "./Icon.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
@@ -12,7 +13,7 @@ const { t } = labels(turnFooterLabels)
 
 // The line under an agent's turn on a phone, as in the browser's TurnFooter.ts: how long it worked and
 // when it finished, the model, tokens and cost, then a chip for each file it changed and "+N more".
-// While the turn runs it says so. Chips open a file when the app can. Copy needs the app's clipboard
+// While the turn runs it says so, counting up each second. Chips open a file when the app can. Copy needs the app's clipboard
 // (see CopyButton.ts).
 //
 //   TurnFooter(h, { key: turn.id, elapsed: 70_000, at: turn.endedAt, tokens: 18_600, cost: 0.42, files,
@@ -68,6 +69,11 @@ const styles = themed((t) => ({
 const timeOf = (iso: string, timeZone: string | undefined, locale: string | undefined) =>
 	new Date(iso).toLocaleTimeString(locale ?? "en-US", { hour: "numeric", minute: "2-digit", ...(timeZone === undefined ? {} : { timeZone }) })
 
+/** "Working · 12s", counting up each second. */
+const RunClock = /* @__PURE__ */ Native.component(RunClockLogic).make({
+	view: (h, model) => h.text.style(styles(themeOf(h)).runningText).children(t(h, "turnFooter.workingFormatelapsed", { formatElapsed: formatElapsed(runElapsed(model, h.props)) })),
+})
+
 export const TurnFooter = <M>(h: Native.H<M>, o: TurnFooterOptions<M>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
@@ -106,9 +112,10 @@ export const TurnFooter = <M>(h: Native.H<M>, o: TurnFooterOptions<M>) => {
 	}
 	return h.view.style(s.root).children(
 		state === "running"
-			? h.view.style(s.running).prop("accessibilityLiveRegion", "polite").children(
+			// the clock's every second isn't read out: the row reads the host's measure
+			? h.view.style(s.running).prop("accessible", true).prop("accessibilityLabel", t(h, "turnFooter.workingFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) })).prop("accessibilityLiveRegion", "polite").children(
 				Icon(h, "clock", { size: 13, color: theme.color.info }),
-				h.text.style(s.runningText).children(t(h, "turnFooter.workingFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) })),
+				RunClock(h, { key: `clock:${o.key}`, props: { elapsed: o.elapsed } }),
 			)
 			: h.text.style({ ...s.facts, ...(state === "stopped" ? s.stopped : state === "failed" ? s.failed : {}) }).children((facts ?? []).join(" · ")),
 		files.length > 0 && h.view.style(s.chips).prop("accessibilityLabel", t(h, "turnFooter.filesChangedInThis")).children(

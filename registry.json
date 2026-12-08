@@ -33450,6 +33450,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/RunClock.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunClock.core.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -33493,6 +33498,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -41561,6 +41571,11 @@
           "path": "src/Rules.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Rules.ts"
+        },
+        {
+          "path": "src/RunClock.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunClock.core.ts"
         },
         {
           "path": "src/RunPolicy.core.ts",
@@ -55113,6 +55128,11 @@
           "path": "src/CopyButton.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
+        },
+        {
+          "path": "src/RunClock.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunClock.core.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -85592,6 +85612,11 @@
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/RunClock.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunClock.core.ts"
         },
         {
           "path": "src/SearchList.core.ts",

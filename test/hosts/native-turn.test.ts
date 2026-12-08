@@ -2,6 +2,7 @@ import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Locator, Play } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
+import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
 import { ChangeSummaryEvents, type ChangeSummaryProps } from "../../src/ChangeSummary.core.ts"
 import { ChangeSummary } from "../../src/native/ChangeSummary.ts"
@@ -63,4 +64,12 @@ describe("the end of a turn on native", () => {
 			const running = yield* Play.make(Footer, { state: "running" })
 			yield* running.expect(Locator.text("Working · 1m 12s")).toExist()
 		})))
+
+	it("counts a running turn up each second", () =>
+		run(Effect.gen(function* () {
+			const running = yield* Play.make(Footer, { state: "running" })
+			yield* running.expect(Locator.text("Working · 1m 12s")).toExist()
+			yield* TestClock.adjust("3 seconds")
+			yield* running.expect(Locator.text("Working · 1m 15s")).toExist()
+		}).pipe(Effect.provide(TestClock.layer()))))
 })

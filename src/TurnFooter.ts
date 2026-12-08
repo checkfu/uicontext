@@ -1,4 +1,4 @@
-import type { Html } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
 import { formatCost, formatNumber, formatTokenCount, middleTruncate } from "./domain/Format.ts"
@@ -8,6 +8,7 @@ import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { turnFooterLabels } from "./locale/en/turnFooter.ts"
+import { RunClockLogic, runElapsed } from "./RunClock.core.ts"
 
 const { t } = labels(turnFooterLabels)
 
@@ -15,7 +16,7 @@ export { formatCost, formatTokenCount }
 
 // Turn Footer: the line under an agent's turn. How long it worked and when it finished, the tokens
 // and what they cost, a Copy for the answer, and a chip for each file it changed ("client.ts +12 −4"),
-// with the rest folded into "+9 more". While the turn runs the line says so and counts up. Chips are
+// with the rest folded into "+9 more". While the turn runs the line says so and counts up each second. Chips are
 // buttons when the app can open a file; the numbers never truncate, the file names lose their middle.
 //
 //   TurnFooter(h, { key: turn.id, elapsed: 70_000, at: turn.endedAt, timeZone, tokens: 18_600, cost: 0.42,
@@ -83,6 +84,11 @@ const styles = stylex.create({
 	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono },
 })
 
+/** "Working · 12s", counting up each second; the spinner beside it says "Working" to a screen reader, once. */
+const RunClock = /* @__PURE__ */ Html.component(RunClockLogic).make({
+	view: (h, model) => h.span.attrs({ "aria-hidden": "true" }).children(t(h, "turnFooter.workingFormatelapsed", { formatElapsed: formatElapsed(runElapsed(model, h.props)) })),
+})
+
 const timeOf = (iso: string, timeZone: string | undefined, locale: string | undefined) =>
 	new Date(iso).toLocaleTimeString(locale ?? "en-US", { hour: "numeric", minute: "2-digit", ...(timeZone === undefined ? {} : { timeZone }) })
 
@@ -95,7 +101,7 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 	const restTotal = sumChanges(rest)
 	const locale = localeOf(h, o.locale)
 	const facts = [
-		h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.running) }).children(state === "running" ? [Spinner(h, "Working"), t(h, "turnFooter.workingFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) })] : null),
+		h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.running) }).children(state === "running" ? [Spinner(h, "Working"), RunClock(h, { key: `clock:${o.key}`, props: { elapsed: o.elapsed } })] : null),
 		!(state === "running") && h.span.attrs(sx(state === "stopped" && styles.stopped, state === "failed" && styles.failed)).children(
 				state === "stopped" ? t(h, "turnFooter.stoppedAfterFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) }) : (state === "failed" ? t(h, "turnFooter.failedAfterFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) }) : formatElapsed(o.elapsed)),
 			),
