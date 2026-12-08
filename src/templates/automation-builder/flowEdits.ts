@@ -30,6 +30,23 @@ export const addPath = (steps: ReadonlyArray<Step>, owner: string, id: string) =
 	return { path, steps: editStep(steps, owner, (s) => ({ ...s, paths })) }
 }
 
+/**
+ * Where a step dragged within its sequence lands: the place among its siblings whose middles sit above
+ * `at`, the dragged step's middle. The trigger stays first. Undefined when the step can't be dragged.
+ */
+export const dropPlace = (steps: ReadonlyArray<Step>, id: string, middleOf: (id: string) => number | undefined, at: number) => {
+	const place = placeOf(steps, id)
+	if (place === undefined || findStep(steps, id)?.kind === "trigger") return undefined
+	const seq = place.path === ROOT ? steps : (allPaths(steps).find((p) => p.id === place.path)?.steps ?? [])
+	const others = seq.filter((s) => s.id !== id)
+	const above = others.filter((s) => (middleOf(s.id) ?? Infinity) < at).length
+	const first = place.path === ROOT && seq[0]?.kind === "trigger" ? 1 : 0
+	const to = Math.max(first, above)
+	/** the sibling it lands before, or undefined at the end of the sequence */
+	const before = others[to]?.id
+	return { path: place.path, from: place.index, to, before }
+}
+
 /** A step moved within its sequence; the trigger stays first. */
 export const moveStep = (steps: ReadonlyArray<Step>, path: string, from: number, to: number) =>
 	editSequence(steps, path, (seq) => {

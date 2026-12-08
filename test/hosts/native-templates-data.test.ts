@@ -673,6 +673,22 @@ describe("automation builder on a phone", () => {
 			{ routes: WorkflowRoute },
 		))
 
+	it("drags a step to another place in its sequence", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.fire(Locator.testId("workflow-row-lead-intake"), "press", press)
+				const lines = [["form", 0], ["has-email", 60], ["size", 120]] as const
+				for (const [id, y] of lines) yield* play.fire(Locator.testId(`line-${id}`), "layout", { layout: { x: 0, y, width: 390, height: 60 } })
+				yield* play.fire(Locator.testId("step-has-email"), "longPress", press)
+				const gesture = { x0: 0, y0: 0, moveX: 0, moveY: 70, dx: 0, dy: 70, vx: 0, vy: 0, numberActiveTouches: 1 }
+				yield* play.fire(Locator.testId("line-has-email"), "pan", gesture)
+				yield* play.fire(Locator.testId("line-has-email"), "panEnd", gesture)
+				yield* play.expect(role("button", { name: /^Step 3\. Only continue if/u })).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
 	it("adds a step at the end and opens its setup", () =>
 		run(
 			Effect.gen(function* () {

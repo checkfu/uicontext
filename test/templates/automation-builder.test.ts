@@ -5,7 +5,7 @@ import {
 } from "../../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 import { clockReading } from "../../src/templates/automation-builder/stepSetup.ts"
-import { moveStep, removeStep } from "../../src/templates/automation-builder/flowEdits.ts"
+import { dropPlace, moveStep, removeStep } from "../../src/templates/automation-builder/flowEdits.ts"
 import { parseClock } from "../../src/domain/Schedule.ts"
 import { Workflows } from "../../src/templates/automation-builder/services/Workflows.ts"
 import { seedConnections, seedWorkflows } from "../../src/templates/automation-builder/services/seed.ts"
@@ -66,6 +66,15 @@ describe("workflow builder: domain", () => {
 		expect(changesBetween(digest, edited)).toEqual(["Changed Channel in 2. Send channel message", "Turned off 2. Send channel message", "Moved 3. Wait 5 minutes", "Removed Find the week’s top contact"])
 		expect(changesNote(changesBetween(digest, edited))).toBe("Changed Channel in 2. Send channel message, and 3 more changes")
 		expect(changesBetween(removeStep(digest, "wait")!.steps, digest)).toEqual(["Added 3. Wait 5 minutes"])
+	})
+
+	it("finds where a dragged step lands among its siblings, the trigger staying first", () => {
+		const lead = seedWorkflows.find((w) => w.id === "lead-intake")!.steps
+		const middles: Record<string, number> = { form: 30, "has-email": 90, size: 150 }
+		const middle = (id: string) => middles[id]
+		expect(dropPlace(lead, "has-email", middle, 160)).toMatchObject({ from: 1, to: 2 })
+		expect(dropPlace(lead, "has-email", middle, 5)).toMatchObject({ from: 1, to: 1, before: "size" })
+		expect(dropPlace(lead, "form", middle, 200)).toBeUndefined()
 	})
 
 	it("titles a filter by its rule wherever the workflow's steps are known", () => {
