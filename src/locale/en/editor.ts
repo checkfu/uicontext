@@ -1,6 +1,7 @@
 export const editorLabels = {
 	"editor.actionsForLengthBlocks": "Actions for {length} blocks",
 	"editor.addABlockBelow": "Add a block below",
+	"editor.addABlockBelowAltAbove": "Add a block below. Alt-click: above",
 	"editor.block.bulleted": "Bulleted list",
 	"editor.block.bulletedDescription": "A simple bulleted list.",
 	"editor.block.callout": "Callout",

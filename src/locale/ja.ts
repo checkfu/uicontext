@@ -1234,6 +1234,7 @@ export const ja: Translation = {
 	"dropzone.dropToUpload": "ドロップしてアップロード",
 	"editor.actionsForLengthBlocks": "{length} 個のブロックの操作",
 	"editor.addABlockBelow": "下にブロックを追加",
+	"editor.addABlockBelowAltAbove": "下にブロックを追加。Alt+クリックで上に追加",
 	"editor.block.bulleted": "箇条書きリスト",
 	"editor.block.bulletedDescription": "シンプルな箇条書きリスト。",
 	"editor.block.callout": "コールアウト",

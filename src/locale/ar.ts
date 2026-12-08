@@ -1527,6 +1527,7 @@ export const ar: Translation = {
 	"dropzone.dropToUpload": "أفلت للرفع",
 	"editor.actionsForLengthBlocks": "إجراءات لـ {length} كتل",
 	"editor.addABlockBelow": "إضافة كتلة أدناه",
+	"editor.addABlockBelowAltAbove": "إضافة كتلة أسفل. Alt مع النقر: أعلى",
 	"editor.block.bulleted": "قائمة نقطية",
 	"editor.block.bulletedDescription": "قائمة نقطية بسيطة.",
 	"editor.block.callout": "تنبيه",
