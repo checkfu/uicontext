@@ -63,7 +63,7 @@ export const MenuProps = /* @__PURE__ */ Schema.Struct({
 	entries: Schema.Array(MenuEntry),
 	/** show only an icon on the button (the label still names it): "⋯" by default */
 	iconOnly: Schema.optional(Schema.Boolean),
-	/** the icon the button shows instead of its label, by name; "chevron" draws a down chevron */
+	/** the icon the button shows instead of its label, by name; "chevron" draws a down chevron, "grip" six dots for a drag handle */
 	icon: Schema.optional(Schema.String),
 	/** outline (the default) or ghost, as Button's */
 	emphasis: Schema.optional(Schema.Literals(["outline", "ghost"])),

@@ -371,7 +371,11 @@ export const Menu = /* @__PURE__ */ Html.component(MenuLogic).make({
 							...(props.iconOnly === true
 								? [props.icon === "chevron"
 									? h.svg.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.chevronIcon) }).children(h.path.attrs({ d: "M3 4.75l3 3 3-3", ...sx(styles.stroke) }))
-									: h.span.attrs({ "aria-hidden": "true" }).children(props.icon ?? "⋯")]
+									: props.icon === "grip"
+										? h.svg.attrs({ viewBox: "0 0 14 14", "aria-hidden": "true", fill: "currentColor", ...sx(styles.chevronIcon) }).children(
+												...[4, 7, 10].flatMap((y) => [5, 9].map((x) => h.circle.attrs({ cx: String(x), cy: String(y), r: "1.25" }))),
+											)
+										: h.span.attrs({ "aria-hidden": "true" }).children(props.icon ?? "⋯")]
 								: [props.label, h.svg.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.chevron) }).children(h.path.attrs({ d: "M3 4.75l3 3 3-3", ...sx(styles.stroke) }))]),
 						),
 					menu

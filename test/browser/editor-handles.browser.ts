@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { commands, userEvent } from "vitest/browser"
+import { commands, page, userEvent } from "vitest/browser"
 import { Block, plainText } from "../../src/Blocks.ts"
 import { Editor } from "../../src/Editor.ts"
 import { find, mount, until } from "./harness.ts"
@@ -78,5 +78,59 @@ describe("the gutter's handles", () => {
 		const g = document.querySelector<HTMLElement>("[id$='-gutter']")!.getBoundingClientRect()
 		const line = document.querySelector(`[data-block="h"] [data-text]`)!.getBoundingClientRect()
 		expect(Math.abs(g.top + g.height / 2 - (line.top + Math.min(line.height, parseFloat(getComputedStyle(document.querySelector(`[data-block="h"] [data-text]`)!).lineHeight)) / 2))).toBeLessThan(4)
+	})
+
+	it("line up with each other and with the first line of every kind of block", async () => {
+		const kinds: ReadonlyArray<Block> = [
+			{ id: "p", type: "paragraph", content: [{ text: "Paragraph text" }] },
+			{ id: "h1", type: "heading1", content: [{ text: "Heading one" }] },
+			{ id: "h2", type: "heading2", content: [{ text: "Heading two" }] },
+			{ id: "h3", type: "heading3", content: [{ text: "Heading three" }] },
+			{ id: "td", type: "todo", checked: false, content: [{ text: "A thing to do" }] },
+			{ id: "bu", type: "bulleted", content: [{ text: "A bullet" }] },
+			{ id: "nu", type: "numbered", content: [{ text: "A number" }] },
+			{ id: "tg", type: "toggle", content: [{ text: "A toggle" }] },
+			{ id: "qu", type: "quote", content: [{ text: "A quote that runs on long enough to wrap onto a second line in this narrow column of text" }] },
+			{ id: "ca", type: "callout", content: [{ text: "A callout" }] },
+			{ id: "co", type: "code", content: [{ text: "const a = 1\nconst b = 2" }] },
+			{ id: "em", type: "paragraph", content: [] },
+		]
+		const Kinds = Html.component({ name: "KindsHost", model: Schema.Struct({ blocks: Schema.Array(Block) }), message: HostMessage }).make({
+			init: () => ({ blocks: kinds }),
+			update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
+			view: (h, model) =>
+				h.div.attrs({ style: "padding: 32px 120px; max-width: 760px" }).children(
+					Editor(h, { key: "doc", props: { id: "doc", label: "Page", blocks: model.blocks }, onEmit: { RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) } as never }),
+				),
+		})
+		const mounted = mount(Kinds, {}, { width: 1000 })
+		dispose = mounted.dispose
+		await find(mounted.root, `[data-block="em"]`)
+		const middle = (r: DOMRect) => r.top + r.height / 2
+		const off: Array<string> = []
+		for (const block of kinds) {
+			await commands.pointTo(`[data-block="${block.id}"]`, 2, 0, 0)
+			await commands.pointTo(`[data-block="${block.id}"] [data-text]`, 2, 0, 0)
+			await until(() => gutterShown(), `the gutter shows beside ${block.type}`)
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+			const plus = middle(document.querySelector("[data-block-add]")!.getBoundingClientRect())
+			const grip = middle(document.querySelector("[data-block-handle] button")!.getBoundingClientRect())
+			const text = document.querySelector<HTMLElement>(`[data-block="${block.id}"] [data-text]`)!
+			const node = document.createTreeWalker(text, NodeFilter.SHOW_TEXT).nextNode()
+			let line: number
+			if (node === null) {
+				const style = getComputedStyle(text)
+				line = text.getBoundingClientRect().top + parseFloat(style.paddingTop) + (parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2) / 2
+			} else {
+				const range = document.createRange()
+				range.setStart(node, 0)
+				range.setEnd(node, 1)
+				line = middle(range.getClientRects()[0]!)
+			}
+			// each kind with its handles showing, to look at (left out of the repository)
+			await page.screenshot({ path: `../../.vitest/handles/${block.id}.png`, element: mounted.root.firstElementChild as HTMLElement })
+			if (Math.abs(plus - grip) > 1 || Math.abs(plus - line) > 1) off.push(`${block.type}: + ${plus.toFixed(1)}, grip ${grip.toFixed(1)}, line ${line.toFixed(1)}`)
+		}
+		expect(off).toEqual([])
 	})
 })

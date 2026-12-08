@@ -547,7 +547,7 @@ const styles = stylex.create({
 		zIndex: 2,
 		display: "flex",
 		alignItems: "center",
-		gap: 1,
+		gap: 2,
 		opacity: { default: 0, ":is([data-visible])": 1, ":focus-within": 1, ":has([data-popup-open])": 1 },
 		pointerEvents: { default: "none", ":is([data-visible])": "auto", ":focus-within": "auto", ":has([data-popup-open])": "auto" },
 		transitionProperty: "opacity",
@@ -570,7 +570,8 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	plus: { width: 14, height: 14 },
-	handle: { display: "inline-flex", cursor: "grab", touchAction: "none" },
+	// the handle's own button is the menu's: the same 24px box and 14px icon as "+"
+	handle: { display: "inline-flex", alignItems: "center", cursor: "grab", touchAction: "none" },
 	// where a dragged block lands
 	drop: {
 		position: "absolute",
@@ -1327,7 +1328,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 											label: model.chosen.length > 1 && model.hovered !== null && model.chosen.includes(model.hovered) ? t(h, "editor.actionsForLengthBlocks", { length: model.chosen.length }) : t(h, "editor.blockActions"),
 											entries: blockMenuEntries(p, menuTargets(model), h),
 											iconOnly: true,
-											icon: "⠿",
+											icon: "grip",
 											emphasis: "ghost",
 											size: "xs",
 										},

@@ -857,6 +857,31 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		return g !== null && (g.contains(document.activeElement) || g.querySelector("[data-popup-open]") !== null)
 	}
 
+	/**
+	 * The middle of a block's first line, measured from the page itself: the first character's box
+	 * wherever the block has text, so type, font, line height and padding all agree; an empty line's
+	 * text box and its line height otherwise; the top of anything else (a divider, a picture).
+	 */
+	const firstLineMiddle = (block: HTMLElement, box: DOMRect) => {
+		const text = block.querySelector<HTMLElement>("[data-text]")
+		if (text === null) return box.top + Math.min(box.height, 28) / 2
+		const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT, { acceptNode: (n) => ((n.nodeValue ?? "").trim() === "" ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT) })
+		const first = walker.nextNode()
+		if (first !== null) {
+			const range = document.createRange()
+			const at = (first.nodeValue ?? "").search(/\S/u)
+			range.setStart(first, at)
+			range.setEnd(first, at + 1)
+			const rect = [...range.getClientRects()].find((r) => r.height > 0)
+			if (rect !== undefined) return rect.top + rect.height / 2
+		}
+		const style = getComputedStyle(text)
+		const size = parseFloat(style.fontSize)
+		const resolved = parseFloat(style.lineHeight)
+		const line = Number.isFinite(resolved) ? resolved : size * 1.2
+		return text.getBoundingClientRect().top + parseFloat(style.paddingTop || "0") + parseFloat(style.borderTopWidth || "0") + line / 2
+	}
+
 	/** Puts the gutter beside the hovered block's first line. */
 	const placeGutter = () => {
 		const g = gutter()
@@ -868,13 +893,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 		const origin = wrap.getBoundingClientRect()
 		const box = entry.el.getBoundingClientRect()
-		const text = entry.el.querySelector<HTMLElement>("[data-text]")
-		let middle = box.top + Math.min(box.height, 32) / 2
-		if (text !== null) {
-			const line = parseFloat(getComputedStyle(text).lineHeight)
-			const top = text.getBoundingClientRect().top
-			middle = top + (Number.isFinite(line) ? line : 24) / 2
-		}
+		const middle = firstLineMiddle(entry.el, box)
 		g.style.setProperty("top", `${Math.round(middle - origin.top - g.offsetHeight / 2)}px`)
 		g.style.setProperty("left", `${Math.round(box.left - origin.left - g.offsetWidth - 4)}px`)
 	}
