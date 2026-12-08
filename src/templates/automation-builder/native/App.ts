@@ -11,6 +11,7 @@ import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { builder } from "../domain/Workflow.ts"
+import { GetAssistant } from "../queries/GetAssistant.ts"
 import { GetRun } from "../queries/GetRun.ts"
 import { GetWorkflow } from "../queries/GetWorkflow.ts"
 import { ListConnections } from "../queries/ListConnections.ts"
@@ -25,8 +26,9 @@ import { ReplayRun, TestWorkflow } from "./commands.ts"
 import { RunList } from "./screens/RunList.ts"
 import { RunScreen } from "./screens/RunScreen.ts"
 import { WorkflowList } from "./screens/WorkflowList.ts"
+import { AssistantScreen } from "./screens/AssistantScreen.ts"
 import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
-import { ConnectApp, DecideApproval, PublishWorkflow, RestoreVersion, SaveSteps, TestStep, UseTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
+import { AnswerAssistant, AskAssistant, ConnectApp, DecideApproval, PublishWorkflow, RestoreVersion, SaveSteps, TestStep, UseTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
 import { ListHeld } from "../queries/ListHeld.ts"
 import { ListApprovals } from "../queries/ListApprovals.ts"
 import { ListTemplates } from "../queries/ListTemplates.ts"
@@ -68,7 +70,9 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string) => {
 	const list = (folder: string | null) => WorkflowList(s, { key: "list", props: { folder, now } })
 	return WorkflowRoute.match(route, {
 		Workflows: ({ search }) => list(search.folder ?? null),
-		Workflow: ({ params, search }) => search.step === undefined
+		Workflow: ({ params, search }) => search.assistant !== undefined
+			? AssistantScreen(s, { key: `assistant:${params.id}`, props: { id: params.id, now } })
+			: search.step === undefined
 			? WorkflowScreen(s, { key: `workflow:${params.id}`, props: { id: params.id, now } })
 			: StepScreen(s, { key: `step:${params.id}:${search.step}`, props: { id: params.id, step: search.step, now } }),
 		Runs: ({ params }) => RunList(s, { key: `runs:${params.id}`, props: { workflow: params.id, failed: false, now } }),
@@ -151,7 +155,7 @@ const BuilderShell = Native.component({
 			switch (route._tag) {
 				case "Workflows": return folders.find((f) => f.id === route.search.folder)?.name ?? "Workflows"
 				case "History": return route.search.status === "failed" ? "Failed runs" : "Run history"
-				case "Workflow": return route.search.step !== undefined ? "Step setup" : (workflows.find((w) => w.id === route.params.id)?.title ?? "Workflow")
+				case "Workflow": return route.search.assistant !== undefined ? "Assistant" : route.search.step !== undefined ? "Step setup" : (workflows.find((w) => w.id === route.params.id)?.title ?? "Workflow")
 				case "Runs": return "Runs"
 				case "Run": return "Run"
 				case "Approvals": return "Approvals"
@@ -193,6 +197,7 @@ const BuilderNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	splitPush(isRecord),
+	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, SaveSteps.layer, TestStep.layer, PublishWorkflow.layer, TestWorkflow.layer, ReplayRun.layer,
 )

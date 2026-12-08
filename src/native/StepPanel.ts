@@ -71,7 +71,7 @@ const STAGES: ReadonlyArray<string> = ["setup", "configure", "test"]
 const styles = themed((t) => ({
 	panel: { gap: t.space.lg },
 	title: { ...t.type.cardTitle, color: t.color.fg },
-	titleRow: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm },
+	titleRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	section: { gap: t.space.sm },
 	label: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted },
 	hint: { ...t.type.meta, color: t.color.muted },
@@ -438,7 +438,7 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 					h.text.style({ ...s.title, flex: 1, minWidth: 0 }).prop("role", "heading").children(props.title),
 					props.can.includes("rename") && editableOf(props) && Button(h, { label: t(h, "stepPanel.rename"), size: "sm", emphasis: "ghost", onPress: StepPanelMessage.PressedRename(), testID: "step-rename" }),
 				)
-				: h.view.key("rename").style(s.titleRow).children(
+				: h.view.key("rename").style({ ...s.titleRow, alignItems: "flex-end" }).children(
 					h.view.style({ flex: 1, minWidth: 0 }).children(TextField(h, {
 						key: "name", label: t(h, "stepPanel.stepName"), value: model.renaming, returnKey: "done", testID: "step-name",
 						onChange: (name) => StepPanelMessage.UpdatedName({ name }), onSubmit: StepPanelMessage.CommittedName(),

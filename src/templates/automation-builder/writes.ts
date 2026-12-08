@@ -1,11 +1,12 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ApprovalGone, ApprovalRequest, ApprovalsTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
+import { ApprovalGone, ApprovalRequest, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
 import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
 import { GetWorkflow } from "./queries/GetWorkflow.ts"
 import { RunPolicy } from "../../domain/RunPolicy.ts"
+import { AssistantMode } from "../../blocks/AssistantPanel.core.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
 // result; a page or a screen maps it to its message with `Command.match` or `Command.map`.
@@ -148,4 +149,23 @@ export class RestoreVersion extends Command.Service<RestoreVersion>()("automatio
 	invalidates: () => [WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, version }) => workflows.restore(id, version).pipe(Effect.orDie, Effect.asVoid)))
+}
+
+/** Asks the workflow's assistant; its reply and any proposed changes come back through GetAssistant. */
+export class AskAssistant extends Command.Service<AskAssistant>()("automation-builder/AskAssistant", {
+	args: { id: Schema.String, text: Schema.String, mode: AssistantMode, at: Schema.String },
+	success: Schema.Void,
+	invalidates: () => [AssistantTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, ...ask }) => workflows.ask(id, ask).pipe(Effect.orDie, Effect.asVoid)))
+}
+
+/** Accepts, undoes or turns down the assistant's proposed changes. */
+export class AnswerAssistant extends Command.Service<AnswerAssistant>()("automation-builder/AnswerAssistant", {
+	args: { id: Schema.String, answer: Schema.Literals(["accept", "undo", "dismiss"]), changes: Schema.Array(Schema.String), request: Schema.String },
+	success: Schema.Void,
+	mode: "queue",
+	invalidates: () => [AssistantTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, answer, changes }) => workflows.answer(id, answer, changes).pipe(Effect.orDie, Effect.asVoid)))
 }
