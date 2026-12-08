@@ -10,11 +10,12 @@ import { FrameIcon } from "../../../../AppFrame.ts"
 import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newGroupHref, newHref } from "../../routes.ts"
 import { tint } from "../../components/tint.ts"
+import { TeamShelf } from "../../components/TeamShelf.ts"
 import { localeOf } from "../../../../Locale.ts"
 
 // `/bots`: every bot as a card, like a team page. Its face, name and role; what it's doing or
 // waiting on; its latest report; and when it works next. The primary bot comes first. A card for a
-// new bot, and one for a new group, close the grid.
+// new bot, and one for a new group, close the grid. Below, the bots coworkers shared, to add.
 
 const fine = "@media (hover: hover) and (pointer: fine)"
 const phone = "@container directory (max-width: 639px)"
@@ -113,6 +114,6 @@ export const DirectoryPage = <M>(h: Html.H<M>, options: {
 				h.span.attrs(sx(styles.addTitle)).children("New group"),
 				h.span.attrs(sx(styles.addHint)).children("Talk to several bots at once. Mention one to bring it in."),
 			)),
-		)),
+		), TeamShelf(h, { key: "shelf", props: {} })),
 	)
 }

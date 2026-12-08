@@ -24,6 +24,8 @@ export interface State {
 	readonly secrets: Readonly<Record<string, ReadonlyArray<BotSecret>>>
 	/** per bot, the apps whose account is shared, and who shared each */
 	readonly sharing: Readonly<Record<string, Readonly<Record<string, string>>>>
+	/** bots coworkers shared with the team that you haven't added */
+	readonly shelf: ReadonlyArray<Bot>
 }
 
 const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
@@ -583,6 +585,20 @@ export const seed = (now: number): State => {
 				invited: [{ id: "inv-1", email: "kei@northfield.example", role: "collaborator" }],
 			},
 		},
+		shelf: [
+			{
+				id: "tally", name: "Tally", persona: { shape: "hexagon", color: "brown" }, role: "Bookkeeping", owner: "Tomás Lind",
+				instructions: "Answers questions about invoices, supplier payments and what each café spent this month.",
+				tools: ["sheets", "mail"], connections: ["mail", "store"], where: ["Direct messages"],
+				status: "Ready when you message it.", at: at(60 * 24 * 3), unread: false, state: "idle", paused: false, primary: false,
+			},
+			{
+				id: "lark", name: "Lark", persona: { shape: "triangle", color: "orange" }, role: "Café rotas", owner: "Ana Ruiz",
+				instructions: "Knows who works at each café this week, and finds cover when someone's out.",
+				tools: ["sheets", "calendar"], connections: ["calendar", "chat"], where: ["Direct messages", "#cafes"],
+				status: "Ready when you message it.", at: at(60 * 24 * 6), unread: false, state: "idle", paused: false, primary: false,
+			},
+		],
 		sharing: { mae: { helpdesk: "Tomás Lind" } },
 		secrets: {
 			otto: [

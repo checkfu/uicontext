@@ -244,6 +244,19 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("adds a bot a coworker shared to the list", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/bots")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.expect(Locator.text("Bookkeeping · shared by Tomás Lind")).toExist()
+				yield* play.fire(role("button", { name: "Add" }).pipe(Locator.inside(Locator.testId("shelf-tally"))), "press", press)
+				yield* play.expect(Locator.testId("shelf-tally")).toBeAbsent()
+				yield* play.expect(Locator.testId("bot-row-tally")).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("adds a bot to team chat and brings it into a channel", () =>
 		run(
 			Effect.gen(function* () {

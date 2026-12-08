@@ -200,6 +200,10 @@ export class Bots extends Context.Service<Bots, {
 	/** the secrets a bot uses, by name and site; never their values */
 	readonly secrets: (bot: string) => Effect.Effect<ReadonlyArray<BotSecret>, Unreachable>
 	readonly changeSecret: (bot: string, change: SecretChange) => Effect.Effect<void, BotRefused>
+	/** bots coworkers shared with the team, not yet added */
+	readonly teamBots: Effect.Effect<ReadonlyArray<Bot>, Unreachable>
+	/** adds a coworker's bot to your list, with a conversation of your own; the bots stream carries it */
+	readonly addTeamBot: (bot: string) => Effect.Effect<void, BotRefused>
 	/** each app the bot uses, and whether its team shares one account for it */
 	readonly accounts: (bot: string) => Effect.Effect<ReadonlyArray<AppAccount>, Unreachable>
 	/** shares an app's account with everyone on the bot's team, or hands it back to each person; owners and managers only */
@@ -876,6 +880,24 @@ export class Bots extends Context.Service<Bots, {
 						})))
 					}
 				}
+			})),
+			teamBots: sampleRead(Effect.map(read, (s) => s.shelf)),
+			addTeamBot: (bot) => roundTrip(Effect.gen(function* () {
+				const found = (yield* read).shelf.find((b) => b.id === bot)
+				if (found === undefined) return yield* new BotRefused({ reason: "That bot isn't shared anymore." })
+				const at = yield* now
+				yield* update((x) => ({
+					...x,
+					shelf: x.shelf.filter((b) => b.id !== bot),
+					bots: [...x.bots, { ...found, at, unread: true }],
+					sessions: {
+						...x.sessions,
+						[bot]: {
+							bot, running: false, screen: { state: "idle", control: "agent", page: { title: "New tab", lines: [] } },
+							entries: [{ _tag: "Reply", id: nextId("reply-"), from: bot, at, status: "done", text: `Hi, I'm ${found.name}. ${found.owner ?? "A coworker"} shared me with the team. ${found.instructions} Only you see this conversation.` }],
+						},
+					},
+				}))
 			})),
 			accounts: (bot) => sampleRead(Effect.map(read, (s) => accountsOf(s, bot))),
 			shareAccount: (bot, app, shared) => roundTrip(Effect.gen(function* () {

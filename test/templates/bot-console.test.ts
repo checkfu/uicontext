@@ -299,6 +299,17 @@ describe("bots: sample service", () => {
 			expect(appMentions(mae).map((m) => m.name)).toEqual(["Help desk", "Mail", "Store", "Team chat"])
 		})))
 
+	it("adds a bot a coworker shared, with a conversation of your own, once", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			expect((yield* bots.teamBots).map((b) => b.id)).toEqual(["tally", "lark"])
+			yield* bots.addTeamBot("tally")
+			expect((yield* bots.teamBots).map((b) => b.id)).toEqual(["lark"])
+			expect(((yield* first(bots.bots)) ?? []).find((b) => b.id === "tally")).toMatchObject({ owner: "Tomás Lind", unread: true })
+			expect((yield* settled(bots, "tally"))?.entries[0]).toMatchObject({ _tag: "Reply", text: expect.stringContaining("Tomás Lind shared me with the team.") })
+			expect((yield* Effect.flip(bots.addTeamBot("tally"))).reason).toBe("That bot isn't shared anymore.")
+		})))
+
 	it("prints and reads the pages' addresses", () => {
 		expect(BotsRoute.print(BotsRoute.Page({ params: { page: "green-coffee" } }))).toBe("/pages/green-coffee")
 		expect(BotsRoute.parse("/pages")._tag).toBe("Some")

@@ -18,6 +18,7 @@ import { ListSkills } from "../queries/ListSkills.ts"
 import { ListPages } from "../queries/ListPages.ts"
 import { ListTeam } from "../queries/ListTeam.ts"
 import { ListAccounts } from "../queries/ListAccounts.ts"
+import { ListTeamBots } from "../queries/ListTeamBots.ts"
 import { ListSecrets } from "../queries/ListSecrets.ts"
 import { clipboardLayer } from "../../../CopyButton.core.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "../queries/WatchBots.ts"
@@ -42,7 +43,7 @@ import { SettingsScreen } from "./screens/Settings.ts"
 import { ReportScreen } from "./screens/ReportScreen.ts"
 import { ScheduleScreen } from "./screens/Schedule.ts"
 import { Today } from "./screens/Today.ts"
-import { ChangeBotMemory, ChangeBotSkill, ChangeChannels, ChangePage, ChangeRoutine, ChangeSecret, ChangeSettings, ChangeTeam, CreateBot, MarkReportRead, ShareAccount } from "../writes.ts"
+import { ChangeBotMemory, ChangeBotSkill, ChangeChannels, ChangePage, ChangeRoutine, ChangeSecret, ChangeSettings, ChangeTeam, CreateBot, MarkReportRead, ShareAccount, AddTeamBot } from "../writes.ts"
 
 // Bots on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // Today, Bots and Routines are the tab bar; the drawer lists every bot. A bot's conversation pushes
@@ -236,7 +237,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, ListMemory.layer, ListSkills.layer,
 	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
-	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer,
+	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer,
 	// Copy on a page's link: swap in your app's clipboard module, as `clipboardLayer(Clipboard.setStringAsync)`
 	clipboardLayer((text) => (typeof navigator !== "undefined" && navigator.clipboard !== undefined ? navigator.clipboard.writeText(text) : Promise.reject(new Error("No clipboard")))),
 )

@@ -49,6 +49,8 @@ export const Bot = /* @__PURE__ */ Schema.Struct({
 	nextCheckIn: Schema.optional(Schema.String),
 	/** in team chat, the channels where it answers every message; elsewhere it answers when mentioned */
 	answersAll: Schema.optional(Schema.Array(Schema.String)),
+	/** the coworker who made it and shared it with the team; you talk to it, they change it */
+	owner: Schema.optional(Schema.String),
 })
 export type Bot = typeof Bot.Type
 

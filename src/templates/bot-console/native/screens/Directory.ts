@@ -3,7 +3,9 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { relativeTime } from "../../../../domain/Time.ts"
+import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { accepted, Outcome, pending, pendingOf, refusalOf, refused } from "../../../../domain/Outcome.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -11,15 +13,21 @@ import { sectionOf, sections, timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchRoutines } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
+import { ListTeamBots } from "../../queries/ListTeamBots.ts"
+import { AddTeamBot } from "../../writes.ts"
 import { Heading, Row } from "../Row.ts"
 
 // Every bot on a phone, grouped by how often it works on its own, with its latest line. A search
-// narrows them by name, role or status; a row opens the bot's conversation.
+// narrows them by name, role or status; a row opens the bot's conversation. Below, the bots coworkers
+// shared with the team, each with Add.
 
 const DirectoryMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	TypedSearch: { text: Schema.String },
 	PressedBot: { bot: Schema.String },
+	PressedAdd: { bot: Schema.String },
+	Added: { bot: Schema.String },
+	FailedAdd: { bot: Schema.String, reason: Schema.String },
 })
 
 const styles = themed((t) => ({
@@ -27,24 +35,37 @@ const styles = themed((t) => ({
 	bar: { paddingHorizontal: t.space.xl, paddingTop: t.space.md },
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
+	shelf: { gap: t.space.xs, paddingHorizontal: t.space.xl },
+	hint: { ...t.type.meta, color: t.color.muted },
+	shared: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm },
+	sharedText: { flex: 1, gap: 2 },
+	sharedName: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
+	refusal: { ...t.type.meta, color: t.color.danger },
 } as const))
 
 export const Directory = Native.component({
 	name: "Directory",
 	props: Schema.Struct({ now: Schema.String }),
-	model: Schema.Struct({ search: Schema.String }),
+	model: Schema.Struct({ search: Schema.String, outcome: Schema.NullOr(Outcome) }),
 	message: DirectoryMessage,
 	reads: { theme: themeSource },
 	queries: {
 		bots: { query: WatchBots, args: () => ({}) },
 		routines: { query: WatchRoutines, args: () => ({}) },
+		shelf: { query: ListTeamBots, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ search: "" }),
+	init: () => ({ search: "", outcome: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadBots.make()),
 		TypedSearch: ($, { text }) => $.evolve({ search: text }),
 		PressedBot: ($, { bot }) => $.run(Router.push(BotsRoute, BotsRoute.Bot({ params: { bot } })).pipe(Command.asNoop)),
+		PressedAdd: ($, { bot }) => $.evolve({ outcome: pending(bot) }).run(AddTeamBot.make({ bot }).pipe(Command.match({
+			onSuccess: () => DirectoryMessage.Added({ bot }),
+			onFailure: (e) => DirectoryMessage.FailedAdd({ bot, reason: e.reason }),
+		}))),
+		Added: ($, { bot }) => $.evolve({ outcome: accepted(bot) }),
+		FailedAdd: ($, { bot, reason }) => $.evolve({ outcome: refused(bot, reason) }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -54,11 +75,14 @@ export const Directory = Native.component({
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
 			.filter((b) => q === "" || [b.name, b.role, b.status].some((v) => v.toLowerCase().includes(q)))
 		const format = { timeZone, locale: "en-US" }
+		const shelf = AsyncResult.getOrElse(h.queries.shelf, () => [])
+			.filter((b) => q === "" || [b.name, b.role, b.owner ?? ""].some((v) => v.toLowerCase().includes(q)))
+		const busy = pendingOf(model.outcome)
 		return h.view.style(s.screen).children(
 			h.view.style(s.bar).children(
 				TextField(h, { key: "search", label: "Search bots", value: model.search, placeholder: "Name, role or status", onChange: (text) => DirectoryMessage.TypedSearch({ text }), returnKey: "search", autoCapitalize: "none", testID: "bots-search" }),
 			),
-			bots.length === 0
+			bots.length === 0 && shelf.length === 0
 				? EmptyState(h, q === "" ? { title: "No bots yet", hint: "Make one from a sentence with New bot." } : { title: "No bots match", hint: "Try a name or a role." })
 				: h.scroll.style(s.list).contentContainerStyle(s.content).children(
 					sections.flatMap((cadence) => {
@@ -71,6 +95,23 @@ export const Directory = Native.component({
 							})),
 						]
 					}),
+					shelf.length > 0 && Heading(h, "h-shelf", "Shared by your team", shelf.length),
+					shelf.length > 0 && h.view.key("shelf").style(s.shelf).children(
+						h.text.style(s.hint).children("Add one to talk to it. Only you see your conversation."),
+						...shelf.map((b) => {
+							const refusal = model.outcome?.request === b.id ? refusalOf(model.outcome) : null
+							return h.view.key(b.id).prop("testID", `shelf-${b.id}`).children(
+								h.view.style(s.shared).children(
+									h.view.style(s.sharedText).children(
+										h.text.style(s.sharedName).children(b.name),
+										h.text.style(s.hint).children(`${b.role} · shared by ${b.owner ?? "a coworker"}`),
+									),
+									Button(h, { label: "Add", size: "sm", emphasis: "outline", busy: busy === b.id, busyLabel: "Adding…", disabled: busy !== null, onPress: DirectoryMessage.PressedAdd({ bot: b.id }) }),
+								),
+								refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
+							)
+						}),
+					),
 				),
 		)
 	},

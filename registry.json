@@ -69126,6 +69126,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/TeamPanel.ts"
         },
         {
+          "path": "src/templates/bot-console/components/TeamShelf.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/TeamShelf.ts"
+        },
+        {
           "path": "src/templates/bot-console/components/tint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/tint.ts"
@@ -69239,6 +69244,11 @@
           "path": "src/templates/bot-console/queries/ListTeam.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListTeam.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/ListTeamBots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListTeamBots.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ReloadBots.ts",
@@ -79680,6 +79690,11 @@
           "path": "src/templates/bot-console/queries/ListTeam.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListTeam.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/ListTeamBots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListTeamBots.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ReloadBots.ts",

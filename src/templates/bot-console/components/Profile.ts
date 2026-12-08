@@ -125,7 +125,7 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 		h.div.key(`top-${where}`).attrs(sx(styles.top)).children(
 			PersonaAvatar(h, { persona: bot.persona, size: "xl", state: bot.paused ? "idle" : options.running ? "working" : bot.state }),
 			h.h2.attrs(sx(styles.name)).children(bot.name),
-			h.p.attrs(sx(styles.role)).children(bot.role),
+			h.p.attrs(sx(styles.role)).children(bot.owner === undefined ? bot.role : `${bot.role} · shared by ${bot.owner}`),
 			h.div.attrs(sx(styles.badges)).children(
 				bot.primary && h.span.attrs(sx(styles.badge)).children(FrameIcon(h, "star", 12), "Primary bot"),
 				h.span.attrs(sx(styles.badge, bot.paused ? styles.paused : styles.active)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }), bot.paused ? "Paused" : options.running ? "Working" : "Active"),

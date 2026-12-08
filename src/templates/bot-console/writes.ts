@@ -7,6 +7,7 @@ import { PagesTag } from "./queries/ListPages.ts"
 import { TeamTag } from "./queries/ListTeam.ts"
 import { SecretsTag } from "./queries/ListSecrets.ts"
 import { AccountsTag } from "./queries/ListAccounts.ts"
+import { TeamBotsTag } from "./queries/ListTeamBots.ts"
 import { Bots } from "./services/Bots.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -120,6 +121,15 @@ export class ChangeSecret extends Command.Service<ChangeSecret>()("bot-console/C
 	invalidates: () => [SecretsTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeSecret(bot, change)))
+}
+
+/** Adds a coworker's bot to your list; the shelf reads again, and the bots stream carries the bot. */
+export class AddTeamBot extends Command.Service<AddTeamBot>()("bot-console/AddTeamBot", {
+	args: { bot: Schema.String },
+	error: BotRefused,
+	invalidates: () => [TeamBotsTag],
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) => bots.addTeamBot(bot)))
 }
 
 /** Shares an app's account with the bot's team, or hands it back to each person; the accounts read again after. */
