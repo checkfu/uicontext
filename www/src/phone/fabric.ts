@@ -301,18 +301,24 @@ export const makeSurface = (root: HTMLElement): Surface => {
 	// the views a commit takes off the surface, which are forgotten unless it puts them back
 	let removed: Array<Node> = []
 
+	const drop = (parent: Node, node: ChildNode) => {
+		const next = node.nextSibling
+		parent.removeChild(node)
+		removed.push(node)
+		return next
+	}
+
+	// Only views that change place move: a view leaving first takes nothing with it, since moving a
+	// list in the page starts it again at the top, where a phone keeps its place.
 	const place = (parent: Node, kids: ReadonlyArray<Node>) => {
+		const staying = new Set(kids)
 		let at = parent.firstChild
 		for (const kid of kids) {
+			while (at !== null && at !== kid && !staying.has(at)) at = drop(parent, at)
 			if (kid === at) at = at.nextSibling
 			else parent.insertBefore(kid, at)
 		}
-		while (at !== null) {
-			const next = at.nextSibling
-			parent.removeChild(at)
-			removed.push(at)
-			at = next
-		}
+		while (at !== null) at = drop(parent, at)
 	}
 
 	const sync = (s: Shadow): Entry => {
