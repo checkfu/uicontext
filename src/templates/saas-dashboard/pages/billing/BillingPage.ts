@@ -84,7 +84,7 @@ export const BillingPageNoDeps = Html.component({
 			},
 		},
 	},
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, outcome: null }),
 }).make({
 	init: () => ({ account: null, outcome: null }),

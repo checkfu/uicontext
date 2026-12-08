@@ -137,7 +137,7 @@ export const FindTimePageNoDeps = Html.component({
 		availability: { query: ListAvailability, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, editing: null }),
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ people: [me, "priya", "sofia"], duration: 30, week: 0, day: null, editing: null, opened: 0 }),
 	subscriptions: ($) => [FindTimeAgent($)],

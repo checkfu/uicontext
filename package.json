@@ -36,8 +36,8 @@
     "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run quality && bun run build && bun run test:previews && bun run test:layout-shift && bun run test:landing-layout && bun run test:a11y"
   },
   "dependencies": {
-    "@effect/ui-native": "4.2.0",
-    "@effect/ui-opentui": "4.2.0",
+    "@effect/ui-native": "4.2.1",
+    "@effect/ui-opentui": "4.2.1",
     "@formatjs/intl-getcanonicallocales": "4.0.0",
     "@formatjs/intl-listformat": "9.1.3",
     "@formatjs/intl-locale": "5.5.3",
@@ -45,7 +45,7 @@
     "@formatjs/intl-relativetimeformat": "13.0.6",
     "@opentui/core": "0.9.12",
     "@stylexjs/stylex": "0.19.2",
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "devDependencies": {
     "@babel/eslint-parser": "^8.1.2",
@@ -72,6 +72,6 @@
     "zod": "4.6.7"
   },
   "overrides": {
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   }
 }

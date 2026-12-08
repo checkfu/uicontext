@@ -126,7 +126,7 @@ describe("native overlays", () => {
 
 	it("Dialog: draws in the scheme the theme provider shares", () => {
 		const s = Scene.start(DialogScreen, {})
-		s.shared(themeSource.owner, dark)
+		s.shared(themeSource.provider, dark)
 		s.fire(role("button", { name: "Rename" }), "press", press)
 		const panel = Locator.make("panel", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityViewIsModal === true))
 		expect(styleOf(s.get(panel)).backgroundColor).toBe(themeFor(dark).color.overlay)

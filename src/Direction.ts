@@ -19,7 +19,7 @@ import { localeSource } from "./locale/key.ts"
 // `directionSource` (direction/key.ts), and gives the kit's readers the same one.
 
 /** The `reads` entry for the nearest `DirectionProvider`, if any. */
-export const direction = { owner: DirectionProvider, optional: true } as const
+export const direction = { provider: DirectionProvider, optional: true } as const
 
 type Provided = { readonly direction: "ltr" | "rtl" } | undefined
 

@@ -520,7 +520,7 @@ export const PageTree = /* @__PURE__ */ Html.component({
 	model: PageTreeModel,
 	message: PageTreeMessage,
 	events: PageTreeEvents,
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, drop: null, dragging: null, renaming: null }),
 }).make({
 	init: () => ({ expanded: [], shut: [], closed: [], focus: null, renaming: null, drop: null, typed: "", following: null, dragging: null }),

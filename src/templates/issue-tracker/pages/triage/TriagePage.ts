@@ -175,7 +175,7 @@ export const TriagePageNoDeps = Html.component({
 			},
 		},
 	},
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, handled: [], merge: null, notices: {} }),
 }).make({
 	init: () => ({ focus: null, handled: [], merge: null, notices: {} }),

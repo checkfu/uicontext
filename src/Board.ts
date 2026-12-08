@@ -802,7 +802,7 @@ export const Board = /* @__PURE__ */ Html.component({
 	model: BoardModel,
 	message: BoardMessage,
 	events: BoardEvents,
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true }, direction },
 	slots: ["empty"],
 	restore: (model) => ({
 		...model,

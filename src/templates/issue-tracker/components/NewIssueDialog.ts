@@ -97,7 +97,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: false,
 }).make({
 	init: ($) => ({ title: "", description: "", values: $.props.initialValues, template: null, createMore: false, status: { _tag: "Editing" as const } }),

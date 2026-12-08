@@ -142,7 +142,7 @@ describe("native charts", () => {
 
 	it("follows the scheme", () => {
 		const s = Scene.start(Harness, { type: "line" })
-		s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
+		s.shared(themeSource.provider, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
 		const ds = shapes(s.get(Locator.testId("chart"))).map((n) => styleOf(n).stroke)
 		expect(ds).toContain(seriesColor(undefined, 0, "dark"))
 		expect(ds).toContain(chartPalette.grid[1])

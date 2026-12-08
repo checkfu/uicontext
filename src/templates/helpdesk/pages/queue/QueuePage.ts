@@ -174,7 +174,7 @@ export const QueuePageNoDeps = Html.component({
 		settings: { query: GetSettings, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [], bulk: null }),
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ query: "", sort: "sla", outcomes: [], bulk: null, compact: false, medium: false, seq: 0, focusAsked: 0 }),
 	subscriptions: ($) => [

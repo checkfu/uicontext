@@ -251,7 +251,7 @@ const MailPageDef = Html.component({
 		outbox: { query: ListOutbox, args: () => ({}) },
 		contacts: { query: ListContacts, args: () => ({}) },
 	},
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, pending: [], snoozing: null, labeling: null, help: false, tip: null, suggesting: false }),
 })
 

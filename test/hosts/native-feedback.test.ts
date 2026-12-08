@@ -220,7 +220,7 @@ const start = (draw: Draw) => Scene.start(Harness, { draw })
 
 const light = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {} })
 const dark = themeFor({ name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
-const goDark = (s: ReturnType<typeof start>) => s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
+const goDark = (s: ReturnType<typeof start>) => s.shared(themeSource.provider, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
 
 describe("native feedback pieces", () => {
 	it("Badge: one stop that reads its words, washed in its tone", () => {

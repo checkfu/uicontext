@@ -315,7 +315,7 @@ export const ProjectsScreen = Native.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ editing: Schema.Boolean }),
 	message: ProjectsMessage,
-	reads: { theme: themeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
@@ -370,7 +370,7 @@ export const ProjectScreen = Native.component({
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: Schema.Struct({ editing: Schema.Boolean }),
 	message: ProjectsMessage,
-	reads: { theme: themeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
@@ -521,7 +521,7 @@ export const InitiativeScreen = Native.component({
 		picker: Schema.NullOr(Schema.String),
 	}),
 	message: InitiativeMessage,
-	reads: { theme: themeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },

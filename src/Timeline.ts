@@ -542,7 +542,7 @@ export const Timeline = /* @__PURE__ */ Html.component({
 	model: TimelineModel,
 	message: TimelineMessage,
 	events: TimelineEvents,
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
 }).make({
 	init: () => ({ nonce: makeRequestNonce(), seq: 0, focus: null, pending: [], dismissed: [], toasted: [], drag: null, reveal: 0 }),

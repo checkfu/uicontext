@@ -18,7 +18,7 @@ const Reader = Html.component({
 	name: "Reader",
 	model: Schema.Struct({}),
 	message: Schema.Never,
-	reads: { locale: localeSource, direction: { owner: DirectionProvider, optional: true } },
+	reads: { locale: localeSource, direction: { provider: DirectionProvider, optional: true } },
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,

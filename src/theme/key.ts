@@ -22,8 +22,8 @@ export const ThemeValue = /* @__PURE__ */ Schema.Struct({
 })
 export type ThemeValue = typeof ThemeValue.Type
 
-/** The owner identity pieces read the theme by, without importing the provider. */
+/** The identity pieces read the theme by, without importing the provider. */
 export const ThemeKey = Component.sharedKey({ name: "Theme", schema: ThemeValue })
 
 /** The `reads` entry for the nearest theme provider, if any: `reads: { theme: themeSource }`. */
-export const themeSource = { owner: ThemeKey, optional: true } as const
+export const themeSource = { provider: ThemeKey, optional: true } as const

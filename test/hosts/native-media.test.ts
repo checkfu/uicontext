@@ -67,7 +67,7 @@ describe("native icons", () => {
 
 	it("follows the scheme", () => {
 		const s = Scene.start(Screen, {})
-		s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
+		s.shared(themeSource.provider, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
 		expect(styleOf(pathOf(s, "check")).stroke).toBe(dark.color.fg)
 	})
 })

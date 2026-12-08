@@ -18,7 +18,7 @@ export const TokenModeKey = Component.sharedKey({
 	receives: ["PickedMode"],
 })
 
-export const tokenModeSource = { owner: TokenModeKey } as const
+export const tokenModeSource = { provider: TokenModeKey } as const
 
 export const TokenModeProvider = Native.component({
 	name: "TokenModeProvider",

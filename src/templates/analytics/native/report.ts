@@ -44,4 +44,4 @@ export const ReportKey = Component.sharedKey({
 	receives: ["PickedRange", "PickedValues", "PressedBackToPeriod", "DrilledToDay", "DrilledToValue", "RemovedFilter"],
 })
 
-export const reportSource = { owner: ReportKey } as const
+export const reportSource = { provider: ReportKey } as const
