@@ -210,6 +210,12 @@ export const CanvasViewportModel = /* @__PURE__ */ Schema.Struct({
 	trail: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])),
 	nonce: Schema.String,
 	counter: Schema.Number,
+	/**
+	 * a resize or spacing drag just dropped: the layers as it left them, drawn until the app's shapes
+	 * change (a server may answer a moment after the drop; without this they'd flash back), and let go
+	 * after a few seconds if they never do, as when the save is refused
+	 */
+	dropped: Schema.optional(Schema.NullOr(Schema.Struct({ shapes: Schema.Array(Shape), was: Schema.Array(Shape) }))),
 })
 export type CanvasViewportModel = typeof CanvasViewportModel.Type
 
@@ -242,6 +248,8 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	 * into an address; `index` spreads several out
 	 */
 	DroppedImage: { name: Schema.String, src: Schema.String, w: Schema.Number, h: Schema.Number, x: Schema.Number, y: Schema.Number, at: Schema.Boolean, index: Schema.Number },
+	/** a drop held on screen waited long enough for the app's shapes */
+	LetGoOfDrop: {},
 	/** Mod+V found layers on the system clipboard (`readPaste` in Clipboard.ts) */
 	PastedLayers: { shapes: Schema.Array(Shape) },
 	/** Mod+V found text and no layers: it becomes a text layer in the middle of the view */
@@ -550,7 +558,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			return { model: { ...m, hover: null, pointer: null }, events: props.reportPointer === true ? [CanvasViewportEvents.LeftPointer()] : [] }
 		case "PressedPointer": {
 			const p = world(message.x, message.y)
-			const base: CanvasViewportModel = { ...m, pointer: p, holdDraft: false }
+			const base: CanvasViewportModel = { ...m, pointer: p, holdDraft: false, dropped: null }
 			// pressing elsewhere finishes the text being edited first
 			const finished = m.editing !== null && message.target !== m.editing ? finishDraft() : null
 			const pre = finished === null ? base : { ...base, editing: null, draft: "" }
@@ -819,7 +827,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					return { model: done, events: [CanvasViewportEvents.RequestedMoveCamera({ camera: m.camera })] }
 				case "Spacing": {
 					const frame = index.byId.get(g.id)
-					return { model: done, events: frame === undefined || g.value === g.from ? [] : [change([spacingChange(frame, g.handle, g.value)])] }
+					return frame === undefined || g.value === g.from ? { model: done, events: [] } : { model: { ...done, dropped: hold(props, index, g) }, events: [change([spacingChange(frame, g.handle, g.value)])] }
 				}
 				case "Guiding": {
 					// a press on a ruler that never leaves it adds nothing
@@ -857,7 +865,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				}
 				case "Resizing": {
 					if (g.to.x === g.from.x && g.to.y === g.from.y && g.to.w === g.from.w && g.to.h === g.from.h) return { model: done, events: [] }
-					return { model: done, events: [change([resizeChanges(props.shapes, g.ids, g.from, { ...g.to, w: Math.max(1, g.to.w), h: Math.max(1, g.to.h) })])] }
+					return { model: { ...done, dropped: hold(props, index, g) }, events: [change([resizeChanges(props.shapes, g.ids, g.from, { ...g.to, w: Math.max(1, g.to.w), h: Math.max(1, g.to.h) })])] }
 				}
 				case "Rotating":
 					return { model: done, events: g.angle === g.from ? [] : [change([patch([{ id: g.id, patch: { rotation: g.angle } }])])] }
@@ -1078,6 +1086,8 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			const shape = newShape(props, "image", id, { ...at, w, h }, { name: message.name, src: message.src, ...(board !== null && { parent: board }) })
 			return { model: { ...m, counter: m.counter + 1 }, events: [change([create([shape])]), select([id])] }
 		}
+		case "LetGoOfDrop":
+			return m.dropped === undefined || m.dropped === null ? none : { model: { ...m, dropped: null }, events: [] }
 		case "PastedLayers":
 			return edit ? { model: m, events: [CanvasViewportEvents.RequestedPaste({ shapes: message.shapes })] } : none
 		case "PastedText": {
@@ -1132,8 +1142,23 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 
 // --- preview and agent ----------------------------------------------------------------------------
 
-export const previewOf = (props: CanvasViewportProps, index: SceneIndex, g: Gesture): ReadonlyMap<string, Shape> => {
+/** What a drop leaves on screen until the app answers: the preview of the gesture, and the shapes it started from. */
+const hold = (props: CanvasViewportProps, index: SceneIndex, g: Gesture): CanvasViewportModel["dropped"] => {
+	const shapes = [...previewOf(props, index, g).values()]
+	return shapes.length === 0 ? null : { shapes, was: shapes.flatMap((s) => index.byId.get(s.id) ?? []) }
+}
+
+
+/**
+ * The layers a gesture is changing, as they'd be now, by id. A drop that hasn't shown in the app's
+ * shapes yet (`dropped`) counts too, while each of its layers is still as the drop found it.
+ */
+export const previewOf = (props: CanvasViewportProps, index: SceneIndex, g: Gesture, dropped?: CanvasViewportModel["dropped"]): ReadonlyMap<string, Shape> => {
 	const out = new Map<string, Shape>()
+	if (g._tag === "Idle" && dropped !== undefined && dropped !== null) {
+		const waiting = dropped.was.every((w) => { const now = index.byId.get(w.id); return now !== undefined && (now === w || JSON.stringify(now) === JSON.stringify(w)) })
+		if (waiting) for (const s of dropped.shapes) out.set(s.id, s)
+	}
 	const apply = (changes: ReadonlyArray<CanvasChange>) => {
 		for (const c of changes) if (c._tag === "Patch") for (const p of c.patches) {
 			const s = out.get(p.id) ?? index.byId.get(p.id)
@@ -1163,7 +1188,7 @@ const CanvasViewportDefinition = /* @__PURE__ */ Component.define({
 	events: CanvasViewportEvents,
 	// the browser's styles come from the cascade; native reads the theme its provider shares
 	reads: { locale: localeSource, theme: themeSource },
-	restore: (model) => ({ ...model, gesture: idle, hover: null, pointer: null, space: false, alt: false, editing: null, draft: "", holdDraft: false, trail: [], nonce: makeRequestNonce(), counter: 0, size: { w: 0, h: 0 }, pendingReveal: null }),
+	restore: (model) => ({ ...model, gesture: idle, hover: null, pointer: null, space: false, alt: false, editing: null, draft: "", holdDraft: false, trail: [], nonce: makeRequestNonce(), counter: 0, size: { w: 0, h: 0 }, pendingReveal: null, dropped: null }),
 })
 
 /** The canvas's logic: hosts finish it with their drawing and input (`Html.component`, `Native.component`). */
@@ -1175,6 +1200,7 @@ export const CanvasViewportLogic = /* @__PURE__ */ CanvasViewportDefinition.logi
 	subscriptions: ($) => [
 		$.props.reveal !== undefined && $.props.reveal !== null && Subscription.make("CanvasViewport.reveal", $.props.reveal, () => Stream.make(CanvasViewportMessage.ChangedReveal({ reveal: $.props.reveal! }))),
 		$.props.follow !== undefined && $.props.follow !== null && $.model.size.w > 0 && Subscription.make("CanvasViewport.follow", `${$.props.follow.x},${$.props.follow.y}`, () => Stream.make(CanvasViewportMessage.ChangedFollow($.props.follow!))),
+		$.model.dropped !== undefined && $.model.dropped !== null && Subscription.make("CanvasViewport.drop", $.model.dropped.shapes.map((s) => s.id).join(), () => Stream.fromEffect(Effect.as(Effect.sleep("3 seconds"), CanvasViewportMessage.LetGoOfDrop()))),
 		$.model.trail.length > 0 && Subscription.make("CanvasViewport.fade", String($.model.trail.length), () => Stream.fromEffect(Effect.as(Effect.sleep("700 millis"), CanvasViewportMessage.FadedTrail()))),
 	],
 	update: ($, message) => {

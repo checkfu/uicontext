@@ -111,6 +111,24 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("critiques a page, fixes a finding and makes a repeated color a token", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/flows")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				yield* play.fire(role("button", { name: "Critique this page" }), "press", press)
+				yield* play.expect(Locator.text("Streak is hard to read, in 3 places")).toExist()
+				yield* play.fire(role("button", { name: "Use color/ink" }), "press", press)
+				yield* play.expect(Locator.text("Streak is hard to read, in 3 places")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Add color/habit" }), "press", press)
+				yield* play.expect(Locator.text("Make #F3F4F6 a token")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Tokens" }), "press", press)
+				yield* play.expect(Locator.text("color/habit")).toExist()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("takes a layer out of a main component, and its instances on another page follow", () =>
 		run(
 			Effect.gen(function* () {

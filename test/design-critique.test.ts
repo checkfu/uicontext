@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest"
+import { applyChanges, type Shape } from "../src/canvas/Scene.ts"
+import { adoptSuggestion, critiquePage, pendingOf, reviewPage, settle } from "../src/templates/design-tool/domain/Critique.ts"
+import type { FileTokens } from "../src/templates/design-tool/domain/Design.ts"
+
+const tokens: FileTokens = {
+	colors: [{ name: "color/ink", light: "#111111", dark: "#EEEEEE" }, { name: "color/accent", light: "#3355FF", dark: "#8899FF" }],
+	numbers: [{ name: "radius/md", value: 8 }, { name: "radius/lg", value: 16 }],
+	text: [],
+}
+const font = { family: "Inter", size: 14, weight: 400, lineHeight: 1.4, letterSpacing: 0, align: "left" as const }
+const card = (id: string): Shape => ({ id, kind: "rect", name: "Card", parent: "f", x: 0, y: 0, w: 10, h: 10, fills: [{ id: "p", color: "#F3F4F6" }] })
+const shapes: ReadonlyArray<Shape> = [
+	{ id: "f", kind: "frame", name: "Screen", parent: null, x: 0, y: 0, w: 390, h: 800, fills: [{ id: "p", color: "#FFFFFF" }] },
+	{ id: "faint", kind: "text", name: "Caption", parent: "f", x: 0, y: 0, w: 100, h: 20, text: "Hi", font, fills: [{ id: "p", color: "#BBBBBB" }] },
+	{ id: "tiny", kind: "text", name: "Legal", parent: "f", x: 0, y: 0, w: 100, h: 20, text: "Hi", font: { ...font, size: 9 }, fills: [{ id: "p", color: "#111111" }] },
+	{ id: "cta", kind: "rect", name: "Button", parent: "f", x: 0, y: 0, w: 100, h: 40, radius: 14, fills: [{ id: "p", color: "#3355FF" }] },
+	card("c1"), card("c2"), card("c3"),
+]
+
+describe("a page's critique", () => {
+	const { findings, suggestions } = critiquePage(shapes, tokens, "r")
+	const byTitle = (title: string) => findings.find((f) => f.title === title)!
+
+	it("finds faint and tiny text, hand-typed token colors and corners off the scale, each with a fix", () => {
+		expect(findings.map((f) => f.title)).toEqual([
+			"Caption is hard to read",
+			"Legal is too small to read",
+			"Legal uses color/ink's color by hand",
+			"Button uses color/accent's color by hand",
+			"Button's corners are off the scale",
+		])
+		const fixed = applyChanges(shapes, [...byTitle("Caption is hard to read").fix, ...byTitle("Button's corners are off the scale").fix, ...byTitle("Button uses color/accent's color by hand").fix])
+		expect(fixed.find((s) => s.id === "faint")!.fills![0]).toMatchObject({ color: "#111111", token: "color/ink" })
+		expect(fixed.find((s) => s.id === "cta")).toMatchObject({ radius: 16, bindings: { radius: "radius/lg" } })
+		expect(fixed.find((s) => s.id === "cta")!.fills![0]).toMatchObject({ token: "color/accent" })
+	})
+
+	it("offers a color typed on three layers as a token, named for them, and adopting it points them at it", () => {
+		expect(suggestions).toEqual([expect.objectContaining({ name: "color/card", value: "#F3F4F6", layers: ["c1", "c2", "c3"] })])
+		const adopted = adoptSuggestion(tokens, shapes, suggestions[0]!)
+		expect(adopted.tokens.colors.at(-1)).toEqual({ name: "color/card", light: "#F3F4F6", dark: "#F3F4F6" })
+		expect(applyChanges(shapes, adopted.changes).filter((s) => /^c\d$/u.test(s.id)).every((s) => s.fills![0]!.token === "color/card")).toBe(true)
+	})
+
+	it("groups the same problem on several layers into one finding", () => {
+		const copies = [...shapes, { ...shapes[1]!, id: "faint2" }]
+		expect(critiquePage(copies, tokens, "r").findings[0]).toMatchObject({ title: "Caption is hard to read, in 2 places", layer: null, layers: ["faint", "faint2"] })
+	})
+
+	it("keeps what's been fixed or dismissed out of what's pending", () => {
+		const review = settle(settle(reviewPage("p", shapes, tokens, "r"), findings[0]!.id, "applied"), suggestions[0]!.id, "dismissed")
+		expect(pendingOf(review).findings).toHaveLength(4)
+		expect(pendingOf(review).suggestions).toHaveLength(0)
+	})
+})
