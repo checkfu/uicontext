@@ -95,8 +95,9 @@ const start = (
 	}
 	const made = NativeHost.make({ ui: surface.ui, rootTag: 1, device: native })
 	const services = Context.make(Renderer.Renderer, { host: made.host }).pipe(Context.add(Native.Host, made.operations), Context.add(Native.Device, native))
+	// `app` never returns, so the layers it provides, such as its Router, stay open until disposed
 	const fiber = Effect.runFork(
-		Effect.scoped(Effect.andThen(app(services, made.root), Effect.never)).pipe(
+		Effect.scoped(app(services, made.root)).pipe(
 			Effect.catchCause((cause) => Effect.sync(() => console.error("The native preview stopped:", cause))),
 		) as Effect.Effect<void>,
 	)
@@ -136,7 +137,7 @@ export const startPiece = (slug: string, screen: HTMLElement, options: Options):
 						if (events !== undefined && handler !== undefined) events.dispatch(event, handler, payload)
 					}),
 			} as never).pipe(Effect.ignore)
-		}).pipe(Effect.provide(RouterStack.layer({ routes: PhoneRoute }))))
+		}).pipe(Effect.andThen(Effect.never), Effect.provide(RouterStack.layer({ routes: PhoneRoute }))))
 
 const entries = import.meta.glob<string>("../../../src/templates/*/native/main.ts", { query: "?raw", import: "default" })
 const apps = import.meta.glob<Readonly<Record<string, unknown>>>("../../../src/templates/*/native/App.ts")
@@ -158,5 +159,8 @@ export const startTemplate = async (slug: string, screen: HTMLElement, options: 
 		view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => App(h, { key: "app", props: { stack: h.props.stack } }) }) }),
 	})
 	return start(screen, options, (services, node) =>
-		Effect.flatMap(RouterStack.props(routes), (props) => Renderer.mount(Root, props, node).pipe(Effect.provideContext(services))).pipe(Effect.provide(RouterStack.layer({ routes }))))
+		Effect.flatMap(RouterStack.props(routes), (props) => Renderer.mount(Root, props, node).pipe(Effect.provideContext(services))).pipe(
+			Effect.andThen(Effect.never),
+			Effect.provide(RouterStack.layer({ routes })),
+		))
 }

@@ -226,6 +226,11 @@ describe("crm on native", () => {
 				yield* play.fire(Locator.testId("detail-stage"), "press", press)
 				yield* play.fire(role("radio", { name: stageLabel(next) }), "press", press)
 				yield* play.expect(role("button", { name: `Stage: ${stageLabel(next)}` })).toExist()
+				// Back to the company, then to the list
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(role("link", { name: `${deal.name}, ${stageLabel(next)}` })).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(Locator.testId(`record-${company.id}`)).toExist()
 
 				yield* play.fire(role("button", { name: "New deal" }), "press", press)
 				yield* play.fire(Locator.testId("new-deal-create"), "press", press)
