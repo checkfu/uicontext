@@ -43,7 +43,8 @@ jobs:
     name: iOS
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    runs-on: macos-15
+    # Expo's iOS modules need Swift 6.2, which comes with Xcode 26
+    runs-on: macos-26
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,7 +52,10 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Boot a simulator
-        run: xcrun simctl boot "iPhone 16 Pro" && xcrun simctl bootstatus "iPhone 16 Pro"
+        # the newest iPhone Pro the image has
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .udid')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id"
       - name: Build the capture app
         run: bun scripts/device-captures/build.ts --platform ios --work "$RUNNER_TEMP/app" --out "$RUNNER_TEMP/build"
       - name: Capture
