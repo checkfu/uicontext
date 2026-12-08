@@ -22,7 +22,7 @@ const SharedPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
 const Reload = Command.make("agent-studio/ReloadShared", { args: { token: Schema.String } }, ({ token }) => Effect.as(GetShared.invalidate({ token }), Component.noop))
 
 const styles = stylex.create({
-	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.app },
+	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.app },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 820, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
 	head: { display: "flex", flexDirection: "column", gap: space.xs },
 	badge: { alignSelf: "flex-start", paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.raised, fontSize: font.xs, color: color.muted },

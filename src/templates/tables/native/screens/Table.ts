@@ -6,6 +6,7 @@ import { Value } from "../../../../domain/Record.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
+import { FormView } from "../../../../native/FormView.ts"
 import { RecordList } from "../../../../native/RecordList.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
@@ -18,13 +19,13 @@ import { ListRecords } from "../../queries/ListRecords.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { recordRoute, TablesRoute, viewRoute } from "../../routes.ts"
 import { ReloadTables } from "../../queries/ReloadTables.ts"
-import { EditRecord, RemoveRecords } from "../../writes.ts"
+import { CreateRecord, EditRecord, RemoveRecords, responseRecord } from "../../writes.ts"
 
 // A table on a phone: its saved views as tabs, and the view's records as a list, filtered, sorted and
 // grouped as the view says, and narrowed by a search. Only the rows on screen are drawn. A tap opens
 // the record over the list; a stage or an owner changes from its chip, and a long press picks rows to
 // change or delete together.
-// Forms stay in the browser: a phone lists the records they collect.
+// A form view asks for a new record, one question at a time down the screen.
 
 const TableMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -38,6 +39,8 @@ const TableMessage = UiSchema.TaggedEnum({
 	CanceledDelete: {},
 	ConfirmedDelete: {},
 	Deleted: { count: Schema.Number },
+	RequestedSubmit: { request: Schema.String, values: Schema.Record(Schema.String, Value) },
+	SucceededSubmit: { request: Schema.String },
 })
 
 const actions = [{ id: "delete", label: "Delete", tone: "danger", consequential: true }] as const
@@ -53,6 +56,7 @@ const styles = themed((t) => ({
 	// the views' tabs over the rows, both at the list's reading measure on a tablet
 	measure: { flex: 1, minHeight: 0, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
 	list: { flex: 1, minHeight: 0 },
+	form: { padding: t.space.xl, paddingBottom: t.space.xxl },
 	search: { paddingHorizontal: t.space.md, paddingTop: t.space.md, paddingBottom: t.space.sm },
 } as const))
 
@@ -64,6 +68,8 @@ export const TableScreen = Native.component({
 		query: Schema.String,
 		/** the records a Delete asks about, until it's confirmed or canceled */
 		deleting: Schema.Array(Schema.String),
+		/** the answer to the form's latest response */
+		formOutcome: Schema.NullOr(Outcome),
 	}),
 	message: TableMessage,
 	reads: { theme: themeSource },
@@ -73,7 +79,7 @@ export const TableScreen = Native.component({
 		views: { query: ListViews, args: ({ props }) => ({ table: props.table }) },
 	},
 }).make({
-	init: () => ({ outcomes: [], query: "", deleting: [] }),
+	init: () => ({ outcomes: [], query: "", deleting: [], formOutcome: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadTables.make()),
 		PickedView: ($, { view }) => {
@@ -99,6 +105,9 @@ export const TableScreen = Native.component({
 			const [one, many] = noun[$.props.table]
 			return $.send(ToastProvider, showToast({ id: `deleted:${count}`, title: `Deleted ${count === 1 ? `1 ${one}` : `${count} ${many}`}`, variant: "neutral" }))
 		},
+		RequestedSubmit: ($, { request, values }) =>
+			$.evolve({ formOutcome: pending(request) }).run(CreateRecord.make(responseRecord($.props.table, values)).pipe(Command.map(() => TableMessage.SucceededSubmit({ request })))),
+		SucceededSubmit: ($, { request }) => $.evolve({ formOutcome: accepted(request) }),
 		SucceededEdit: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		// the chip goes back to the old value; the toast says why
 		FailedEdit: ($, { request, reason }) =>
@@ -108,7 +117,7 @@ export const TableScreen = Native.component({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const { table } = h.props
-		const views = AsyncResult.getOrElse(h.queries.views, () => []).filter((v) => v.view.layout !== "form")
+		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
 		const loaded = AsyncResult.all([h.queries.records, h.queries.fields, h.queries.views])
 		const failed = AsyncResult.isFailure(loaded)
@@ -119,8 +128,17 @@ export const TableScreen = Native.component({
 		const [one, many] = noun[table]
 		const asked = model.deleting.length
 
+		const asking = saved?.view.layout === "form"
+		const form = () =>
+			h.scroll.key(`form:${saved?.id ?? ""}`).style(s.list).contentContainerStyle(s.form).keyboardShouldPersistTaps("handled").children(FormView(h, {
+				key: `form:${saved?.id ?? ""}`,
+				props: { label: `New ${one}`, records: all, fields: AsyncResult.getOrElse(h.queries.fields, () => []), ...(saved === undefined ? {} : { view: saved.view }), outcome: model.formOutcome },
+				onEmit: only({ RequestedSubmit: ({ request, values }) => TableMessage.RequestedSubmit({ request, values }) }),
+			}))
 		const list = () =>
-			failed
+			asking && !failed && !loading
+				? form()
+				: failed
 				? QueryView(h, loaded, { label: `Loading ${table.toLowerCase()}`, fill: true, retry: TableMessage.PressedRetry(), ready: () => null })
 				: h.view.key(`list:${saved?.id ?? ""}`).style(s.list).children(RecordList(h, {
 					props: {
@@ -145,7 +163,7 @@ export const TableScreen = Native.component({
 				}))
 
 		return h.view.style(s.screen).children(h.view.style(s.measure).children(
-			!failed && h.view.style(s.search).children(TextField(h, {
+			!failed && !asking && h.view.style(s.search).children(TextField(h, {
 				key: "search",
 				label: `Search ${many}`,
 				size: "sm",

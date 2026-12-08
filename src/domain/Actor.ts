@@ -14,6 +14,8 @@ export const Actor = /* @__PURE__ */ Schema.Struct({
 	kind: ActorKind,
 	/** a page about them, or the run, routine or integration */
 	href: Schema.optional(Schema.String),
+	/** their picture's URL (a profile photo): their avatar shows it in place of the initials */
+	image: Schema.optional(Schema.String),
 })
 export type Actor = typeof Actor.Type
 

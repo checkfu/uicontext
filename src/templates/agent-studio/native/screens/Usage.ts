@@ -7,15 +7,16 @@ import { Meter } from "../../../../native/Meter.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { chatsOf, modelName, usageOf } from "../../domain/Workspace.ts"
+import { chatsOf, me, modelName, ownerOf, usageOf } from "../../domain/Workspace.ts"
+import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
 import { cost, tokens } from "../words.ts"
 
-// What the agents cost, on a phone: spend against the budget, then tokens and spend by model and
-// by workspace, the costliest first.
+// What the agents cost, on a phone: spend against the budget and each repository's monthly limit,
+// then tokens and spend by model, by person (when teammates spent too) and by workspace, costliest first.
 
 const UsageMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PickedSort: { by: Schema.Literals(["cost", "tokens"]) } })
 
@@ -25,6 +26,7 @@ const styles = themed((t) => ({
 	total: { ...t.type.figure, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	caption: { ...t.type.meta, color: t.color.muted },
 	section: { gap: t.space.xs },
+	limit: { paddingBottom: t.space.sm },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingBottom: t.space.xs },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	name: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
@@ -42,6 +44,7 @@ export const Usage = Native.component({
 		workspaces: { query: ListWorkspaces, args: () => ({}) },
 		repos: { query: ListRepos, args: () => ({}) },
 		budget: { query: GetBudget, args: () => ({}) },
+		settings: { query: GetSettings, args: () => ({}) },
 	},
 }).make({
 	init: () => ({ by: "cost" as const }),
@@ -63,6 +66,14 @@ export const Usage = Native.component({
 		const key = model.by
 		const sorted = <A extends { readonly tokens: number; readonly cost: number }>(rows: ReadonlyArray<A>) => [...rows].sort((a, b) => b[key] - a[key])
 		const repoName = (id: string) => repos.find((r) => r.id === id)?.name ?? id
+		const spentIn = (repo: string) => workspaces.filter((w) => w.repo === repo).reduce((sum, w) => sum + usageOf(w).cost, 0)
+		const limits = AsyncResult.getOrElse(h.queries.settings, () => ({ repos: [] as const })).repos.flatMap((r) => (r.budget === null ? [] : [{ repo: r.repo, limit: r.budget, used: spentIn(r.repo) }]))
+		const byPerson = new Map<string, { tokens: number; cost: number }>()
+		for (const w of workspaces) {
+			const u = usageOf(w)
+			const sum = byPerson.get(ownerOf(w, me.name)) ?? { tokens: 0, cost: 0 }
+			byPerson.set(ownerOf(w, me.name), { tokens: sum.tokens + u.tokens, cost: sum.cost + u.cost })
+		}
 		const line = (id: string, name: string, sub: string | null, u: { readonly tokens: number; readonly cost: number }) =>
 			h.view.key(id).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${name}, ${cost(u.cost)}, ${tokens(u.tokens)} tokens`).children(
 				h.view.style({ flex: 1, minWidth: 0 }).children(
@@ -82,6 +93,12 @@ export const Usage = Native.component({
 				Meter(h, { label: `Budget ${budget.period}`, value: total.cost, max: budget.dollars, valueText: `${cost(total.cost)} of ${cost(budget.dollars)}`, warn: budget.dollars * 0.8, critical: budget.dollars }),
 				budget.resets !== undefined && h.text.style(s.caption).children(budget.resets),
 			),
+			limits.length > 0 && h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children("Repository limits"),
+				...limits.map((l) => h.view.key(l.repo).style(s.limit).children(
+					Meter(h, { label: repoName(l.repo), value: l.used, max: l.limit, valueText: `${cost(l.used)} of ${cost(l.limit)}`, warn: l.limit * 0.8, critical: l.limit }),
+				)),
+			),
 			SegmentedControl(h, {
 				value: key,
 				label: "Sort by",
@@ -91,6 +108,10 @@ export const Usage = Native.component({
 			h.view.style(s.section).children(
 				h.text.style(s.heading).prop("role", "heading").children("By model"),
 				...sorted([...byModel].map(([id, u]) => ({ id, ...u }))).map((u) => line(`m-${u.id}`, modelName(u.id), null, u)),
+			),
+			byPerson.size > 1 && h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children("By person"),
+				...sorted([...byPerson].map(([name, u]) => ({ name, ...u }))).filter((u) => u.tokens > 0 || u.cost > 0).map((u) => line(`p-${u.name}`, u.name, null, u)),
 			),
 			h.view.style(s.section).children(
 				h.text.style(s.heading).prop("role", "heading").children("By workspace"),

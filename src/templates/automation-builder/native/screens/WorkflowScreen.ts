@@ -17,7 +17,10 @@ import { runRoute, WorkflowRoute } from "../../routes.ts"
 import { TestWorkflow } from "../commands.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
-import { NewTriggerAddress, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { ListHeld } from "../../queries/ListHeld.ts"
+import { HeldRuns } from "../../../../native/HeldRuns.ts"
+import { relativeTime } from "../../../../domain/Time.ts"
+import { DiscardHeld, NewTriggerAddress, RunHeld, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
 import { TriggerAddress } from "../../../../native/TriggerAddress.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../domain/RunPolicy.ts"
 import { RunPolicy } from "../../../../native/RunPolicy.ts"
@@ -38,6 +41,10 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedRun: { run: Schema.String },
 	UpdatedPolicy: { policy: RunPolicyValue },
 	SettledPolicy: {},
+	PressedRunHeld: {},
+	PressedDiscardHeld: {},
+	SettledHeld: {},
+	FailedHeld: {},
 	RequestedNewAddress: {},
 	FailedPolicy: {},
 })
@@ -74,6 +81,7 @@ export const WorkflowScreen = Native.component({
 	queries: {
 		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
 		runs: { query: ListRuns, args: ({ props }) => ({ id: props.id }) },
+		held: { query: ListHeld, args: ({ props }) => ({ id: props.id }) },
 		connections: { query: ListConnections, args: () => ({}) },
 	},
 }).make({
@@ -99,6 +107,10 @@ export const WorkflowScreen = Native.component({
 		UpdatedPolicy: ($, { policy }) =>
 			$.run(SetRunPolicy.make({ id: $.props.id, policy }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledPolicy(), onFailure: () => WorkflowMessage.FailedPolicy() }))),
 		SettledPolicy: ($) => $.model,
+		PressedRunHeld: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(RunHeld.make({ id: $.props.id, at: $.props.now }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledHeld(), onFailure: () => WorkflowMessage.FailedHeld() })))),
+		PressedDiscardHeld: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(DiscardHeld.make({ id: $.props.id }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledHeld(), onFailure: () => WorkflowMessage.FailedHeld() })))),
+		SettledHeld: ($) => $.evolve({ busy: false }),
+		FailedHeld: ($) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `held-failed:${$.props.id}`, title: "Couldn't change the held runs", variant: "danger" })),
 		RequestedNewAddress: ($) =>
 			$.run(NewTriggerAddress.make({ id: $.props.id }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledPolicy(), onFailure: () => WorkflowMessage.FailedPolicy() }))),
 		FailedPolicy: ($) => $.send(ToastProvider, showToast({ id: `policy-failed:${$.props.id}`, title: "Couldn't keep the policy", variant: "danger" })),
@@ -114,6 +126,7 @@ export const WorkflowScreen = Native.component({
 		}
 		const workflow = result.value
 		const runs = AsyncResult.getOrElse(h.queries.runs, () => [])
+		const held = AsyncResult.getOrElse(h.queries.held, () => [])
 		const connections = AsyncResult.getOrElse(h.queries.connections, () => [])
 		const numbers = numbering(workflow.steps)
 		const trigger = workflow.steps[0]
@@ -148,6 +161,11 @@ export const WorkflowScreen = Native.component({
 					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style(s.note).children("Publish it in the browser to turn it on.")),
 				h.view.style(s.actions).children(Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" })),
 			),
+			held.length > 0 && h.view.style(s.policy).children(HeldRuns(h, {
+				key: "held",
+				props: { count: held.length, reason: "They arrived while the workflow was off.", oldest: relativeTime(held[0]!.at, h.props.now), busy: model.busy },
+				onEmit: { RequestedRun: () => WorkflowMessage.PressedRunHeld(), RequestedDiscard: () => WorkflowMessage.PressedDiscardHeld() },
+			})),
 			address !== null && h.view.style(s.policy).children(TriggerAddress(h, {
 				key: `address-${workflow.addressVersion}`,
 				props: { ...address, rotatable: true, waiting: trigger?.sample === null && trigger.test === null },

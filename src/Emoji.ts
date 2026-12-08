@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
-import { EMOJI_CATEGORIES, EmojiCategory, emojiShown } from "./Emoji.core.ts"
+import { type CustomEmoji, EMOJI_CATEGORIES, EmojiCategory, customEmojiShown, emojiShown, splitCustomEmoji } from "./Emoji.core.ts"
 import type { ButtonBuilder } from "./Reactions.ts"
 
 // Emoji: the set a team picks from, by name, and a picker with a search field and categories. The
@@ -30,6 +30,10 @@ export {
 	emojiShown,
 	FREQUENT_EMOJI,
 	insertEmoji,
+	CustomEmoji,
+	customEmojiOf,
+	customEmojiShown,
+	splitCustomEmoji,
 } from "./Emoji.core.ts"
 import { labels, localeSource, withNotes } from "./Locale.ts"
 import { emojiLabels } from "./locale/en/emoji.ts"
@@ -39,6 +43,8 @@ const { t } = labels(emojiLabels)
 // --- styles ----------------------------------------------------------------------------------------
 
 const styles = stylex.create({
+	// a custom emoji sits in a line of text like a character: about a line high, on the text's baseline
+	custom: { display: "inline-block", inlineSize: "1.375em", blockSize: "1.375em", objectFit: "contain", verticalAlign: "-0.3em" },
 	panel: { display: "flex", flexDirection: "column", gap: space.xs, inlineSize: "min(19.5rem, calc(100vw - 32px))", padding: space.xs },
 	search: {
 		boxSizing: "border-box",
@@ -189,13 +195,32 @@ export interface EmojiPanelOptions<M> {
 	readonly tab: (button: ButtonBuilder<M>, category: EmojiCategory) => ButtonBuilder<M>
 	/** binds an emoji's press: the emoji, and whether it adds the reader's (false takes it back) */
 	readonly choice: (button: ButtonBuilder<M>, emoji: string, on: boolean) => ButtonBuilder<M>
+	/** the workspace's own emoji: first in the grid, picked as `:name:` */
+	readonly custom?: ReadonlyArray<CustomEmoji>
+}
+
+/** A custom emoji's picture, sized and aligned to sit in a line of text. */
+export const CustomEmojiImage = <M>(h: Html.H<M>, emoji: CustomEmoji) =>
+	h.img.attrs({ src: emoji.image, alt: `:${emoji.name}:`, title: `:${emoji.name}:`, loading: "lazy", decoding: "async", ...sx(styles.custom) })
+
+/** Text with each custom emoji it names (`:shipit:`) drawn as its picture; the text itself when it names none. */
+export const withCustomEmoji = <M>(h: Html.H<M>, text: string, custom: ReadonlyArray<CustomEmoji>) => {
+	const parts = splitCustomEmoji(text, custom)
+	return parts.length === 1 && typeof parts[0] === "string"
+		? text
+		: h.span.children(...parts.map((p) => (typeof p === "string" ? p : CustomEmojiImage(h, p))))
 }
 
 /** The picker as a view function: a search field, category tabs, and the grid. */
 export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 	const mine = new Set(options.mine ?? [])
-	const shown = emojiShown(options.query, options.category)
 	const searching = options.query.trim() !== ""
+	// the workspace's own come first: in the results, and on the first tab
+	const custom = searching || options.category === EMOJI_CATEGORIES[0]?.id ? customEmojiShown(options.query, options.custom ?? []) : []
+	const shown = [
+		...custom.map((c) => ({ emoji: `:${c.name}:`, name: c.name, image: c as CustomEmoji | undefined })),
+		...emojiShown(options.query, options.category).map((e) => ({ emoji: e.emoji, name: e.name, image: undefined })),
+	]
 	const heading = searching ? "Results" : EMOJI_CATEGORIES.find((c) => c.id === options.category)?.label ?? ""
 	return h.div.attrs(sx(styles.panel)).onMount(RoveEmoji({})).children(
 		options.search(h.input.attrs({
@@ -225,7 +250,7 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 					"aria-pressed": `${mine.has(e.emoji)}`,
 					title: `:${e.name}:`,
 					...sx(styles.choice, mine.has(e.emoji) && styles.chosen),
-				}), e.emoji, !mine.has(e.emoji)).children(e.emoji)),
+				}), e.emoji, !mine.has(e.emoji)).children(e.image === undefined ? e.emoji : CustomEmojiImage(h, e.image))),
 			),
 	)
 }

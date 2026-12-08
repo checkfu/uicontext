@@ -108,6 +108,10 @@ export const Report = /* @__PURE__ */ Schema.Struct({
 })
 export type Report = typeof Report.Type
 
+/** A file sent with a message: its name, size in bytes and media type. */
+export const SentFile = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, size: Schema.Number, type: Schema.String })
+export type SentFile = typeof SentFile.Type
+
 export const Entry = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Person", {
 		id: Schema.String,
@@ -116,6 +120,7 @@ export const Entry = /* @__PURE__ */ Schema.Union([
 		mentions: Schema.Array(Schema.String),
 		/** the report this follows up on */
 		about: Schema.optional(Schema.String),
+		files: Schema.optional(Schema.Array(SentFile)),
 	}),
 	Schema.TaggedStruct("Reply", {
 		id: Schema.String,

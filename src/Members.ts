@@ -303,7 +303,7 @@ export const Members = /* @__PURE__ */ Html.component(MembersLogic, { message: M
 				.key(p.id)
 				.attrs({ "aria-busy": busy ? "true" : undefined, ...sx(styles.person, p.gone !== undefined && styles.gone, busy && styles.busy) })
 				.children(
-					Avatar(h, { id: p.id, name: p.name, agent: p.kind !== "person" }, 28),
+					Avatar(h, { id: p.id, name: p.name, image: p.image, agent: p.kind !== "person" }, 28),
 					h.div
 						.attrs(sx(styles.who))
 						.children(

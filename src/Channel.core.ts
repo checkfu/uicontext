@@ -1,6 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Actor } from "./domain/Actor.ts"
+import { CustomEmoji } from "./Emoji.core.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { Reaction } from "./domain/Comment.ts"
 import { Can } from "./domain/Permission.ts"
@@ -137,6 +138,8 @@ export const SidebarRow = /* @__PURE__ */ Schema.Struct({
 	muted: Schema.optional(Schema.Boolean),
 	/** a DM's person: whether they're here */
 	presence: Schema.optional(Presence),
+	/** a DM's person's picture's URL, in place of their initials */
+	image: Schema.optional(Schema.String),
 	/** a DM's person's status emoji: 🌴 */
 	status: Schema.optional(Schema.String),
 	/** the reader left a draft here */
@@ -144,7 +147,7 @@ export const SidebarRow = /* @__PURE__ */ Schema.Struct({
 	/** a call is going on here: how many are in it */
 	live: Schema.optional(Schema.Number),
 	/** a group DM's people, for its faces; the first two show */
-	people: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String }))),
+	people: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, image: Schema.optional(Schema.String) }))),
 })
 export type SidebarRow = typeof SidebarRow.Type
 
@@ -198,6 +201,8 @@ export const ChannelProps = /* @__PURE__ */ Schema.Struct({
 	can: Schema.optional(Can(["react", "reply", "edit", "delete", "save", "pin", "link", "forward"])),
 	/** the emoji a hovered message offers in one press; three common ones by default */
 	quickReactions: Schema.optional(Schema.Array(Schema.String)),
+	/** the workspace's own emoji: `:name:` in a message or a reaction shows its picture, and the picker offers them */
+	customEmoji: Schema.optional(Schema.Array(CustomEmoji)),
 	/**
 	 * Opens one of the reader's own messages for editing, as Up in an empty composer does: a new
 	 * `request` opens `message`, or opens it once it's stored if it's still sending. A remount with

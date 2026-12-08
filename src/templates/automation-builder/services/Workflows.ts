@@ -2,16 +2,17 @@ import { defaultPolicy, failuresInARow, policyProblem, type RunPolicy, shouldPau
 import { Context, Effect, Layer, Ref } from "effect"
 import type { ProposedChange } from "../../../domain/Proposal.ts"
 import type { RunStep, RunSummary } from "../../../domain/Run.ts"
+import type { Actor } from "../../../domain/Actor.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {
-	allPaths, type AssistantState, assistant, builder, editSequence, editStep, emptyStep, flatten, type Folder, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
+	allPaths, type AssistantState, assistant, builder, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
 	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
 } from "../domain/Workflow.ts"
 import {
-	type SeedFailure, seedConnections, seedConversations, seedFolders, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
+	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
 } from "./seed.ts"
 
 // Every read and write the workflow builder makes goes through this service: workflows and their
@@ -40,6 +41,15 @@ const namedStep = (text: string) => {
 }
 
 /** What a run cost: each app step that did its work is a task. */
+/** An approval step's answer: approved or declined, by whom and when. */
+type Decision = { readonly choice: "approved" | "declined"; readonly actor: Actor; readonly at: string }
+/** Who an approval step asks, from its Approver field. */
+const approverOf = (step: Step): Actor => {
+	const id = step.fields.approver ?? ""
+	const label = eventOf(step.app, step.event)?.fields.find((f) => f.id === "approver")?.options?.find((o) => o.value === id)?.label
+	return { id, name: label ?? "the approver", kind: "person" }
+}
+
 const tasks = (value: number) => ({ value, unit: value === 1 ? "task" : "tasks" })
 
 export class Workflows extends Context.Service<Workflows, {
@@ -85,6 +95,16 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly replay: (id: string, runs: ReadonlyArray<string>, from: "failed" | "start", at: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound>
 	/** runs one again from the start with its trigger's data changed: these values, by output path */
 	readonly replayWith: (id: string, run: string, values: Readonly<Record<string, string>>, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
+	/** what runs are waiting on people to approve, and what was answered, newest first */
+	readonly approvals: Effect.Effect<ReadonlyArray<ApprovalRequest>, Unreachable>
+	/** answers an approval; the run continues from it, or stops when declined */
+	readonly decide: (id: string, choice: "approved" | "declined", at: string) => Effect.Effect<ApprovalRequest, ApprovalGone | WorkflowNotFound>
+	/** events it kept while it was off, oldest first */
+	readonly held: (id: string) => Effect.Effect<ReadonlyArray<HeldRun>, WorkflowNotFound | Unreachable>
+	/** runs every held event now, oldest first, with the live steps; the new runs */
+	readonly runHeld: (id: string, at: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound>
+	/** drops the held events; they won't run */
+	readonly discardHeld: (id: string) => Effect.Effect<void, WorkflowNotFound>
 	/** runs one again from a step, reusing what the steps before it returned */
 	readonly replayFromStep: (id: string, run: string, step: string, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
 	readonly deleteRuns: (id: string, runs: ReadonlyArray<string>) => Effect.Effect<void>
@@ -102,6 +122,9 @@ export class Workflows extends Context.Service<Workflows, {
 		const settings = yield* Ref.make(seedSettings)
 		const runs =yield* Ref.make<Readonly<Record<string, ReadonlyArray<RunSummary>>>>({})
 		const runSteps = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RunStep>>>>({})
+		const held = yield* Ref.make(seedHeld)
+		const approvals = yield* Ref.make<ReadonlyArray<ApprovalRequest>>([])
+		const runDecisions = yield* Ref.make<Readonly<Record<string, Readonly<Record<string, Decision>>>>>({})
 		// what each run's trigger received, by output path
 		const runInputs = yield* Ref.make<Readonly<Record<string, Readonly<Record<string, string>>>>>({})
 		const talk = yield* Ref.make<Readonly<Record<string, AssistantState>>>(Object.fromEntries(seedWorkflows.map(({ id }) => [id, {
@@ -128,9 +151,12 @@ export class Workflows extends Context.Service<Workflows, {
 		 * follow the first path whose rules hold (the last is the fallback), and a step that isn't set up
 		 * fails, with what would fix it. `reuseBefore` marks the steps before it as reused.
 		 */
-		const execute = (workflow: Workflow, at: string, trigger: string, options: { readonly test: boolean; readonly reuseBefore?: string; readonly fail?: SeedFailure | undefined; readonly seeded?: boolean; readonly input?: Readonly<Record<string, string>> }) => Effect.gen(function* () {
-			const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
-			const id = `run-${workflow.id}-${n}`
+		const execute = (workflow: Workflow, at: string, trigger: string, options: { readonly test: boolean; readonly reuseBefore?: string; readonly fail?: SeedFailure | undefined; readonly seeded?: boolean; readonly input?: Readonly<Record<string, string>>
+			/** approval steps answered so far, by step id; a seeded run approves at once unless it waits */
+			readonly decisions?: Readonly<Record<string, Decision>>; readonly waits?: boolean
+			/** the run this one continues, after an approval: it keeps that run's id and place */
+			readonly continues?: string }) => Effect.gen(function* () {
+			const id = options.continues ?? `run-${workflow.id}-${yield* Ref.getAndUpdate(next, (x) => x + 1)}`
 			const accounts = yield* Ref.get(connections)
 			const first = workflow.steps[0]
 			// data the trigger received in place of its sample: a replay with changes, or a held event
@@ -141,8 +167,8 @@ export class Workflows extends Context.Service<Workflows, {
 			const order = flatten(all).map((s) => s.id)
 			const reuseAt = options.reuseBefore === undefined ? -1 : order.indexOf(options.reuseBefore)
 			const out: Array<RunStep> = []
-			const state: { halted: "failed" | "filtered" | "handled" | null; failure: string | undefined } = { halted: null, failure: undefined }
-			const halts = { filtered: "the filter stopped the run", failed: "an earlier step failed", handled: "the error handler ran instead" } as const
+			const state: { halted: "failed" | "filtered" | "handled" | "waiting" | "declined" | null; failure: string | undefined; asked: Array<ApprovalRequest> } = { halted: null, failure: undefined, asked: [] }
+			const halts = { filtered: "the filter stopped the run", failed: "an earlier step failed", handled: "the error handler ran instead", waiting: "waits for the approval", declined: "the approver declined" } as const
 			const name = (s: Step) => `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`
 			// a step's error handler runs in place of the steps after it; the run ends there, handled
 			const failed = (s: Step, failure: string) => {
@@ -161,7 +187,7 @@ export class Workflows extends Context.Service<Workflows, {
 			const play = (sequence: ReadonlyArray<Step>): void => {
 				for (const s of sequence) {
 					if (state.halted !== null) {
-						out.push({ id: s.id, title: name(s), status: "skipped", reason: halts[state.halted] })
+						out.push({ id: s.id, title: name(s), status: state.halted === "waiting" ? "queued" : "skipped", reason: halts[state.halted] })
 						continue
 					}
 					if (s.disabled) {
@@ -214,6 +240,30 @@ export class Workflows extends Context.Service<Workflows, {
 						if (chosen !== undefined) play(chosen.steps)
 						continue
 					}
+					// an approval step waits for its approver on a real run; tests approve at once
+					if (s.app === "approval" && !options.test) {
+						const approver = approverOf(s)
+						const decision = options.decisions?.[s.id] ?? (options.seeded === true && options.waits !== true ? { choice: "approved", actor: approver, at } : undefined)
+						if (decision === undefined) {
+							const request = resolve(s.fields.request ?? "", all)
+							const title = request === "" ? titleOf(s) : request
+							const { durationMs: _unfinished, ...asking } = base
+							out.push({ ...asking, status: "waiting", reason: `Waiting for ${approver.name}` })
+							state.asked.push({
+								id: `approval-${id}-${s.id}`, workflow: workflow.id, workflowTitle: workflow.title, run: id, step: s.id, title, approver, at,
+								fields: Object.entries(outputOf(all[0]!)).slice(0, 4).map(([path, value]) => ({ label: eventOf(all[0]!.app, all[0]!.event)?.outputs.find((o) => o.path === path)?.label ?? path, value })),
+								state: { _tag: "Pending" },
+							})
+							state.halted = "waiting"
+							continue
+						}
+						out.push({ ...base, status: "succeeded", output: JSON.stringify({ decision: decision.choice, decided_by: decision.actor.name }, null, 2) })
+						if (decision.choice === "declined") {
+							state.halted = "declined"
+							state.failure = `${decision.actor.name} declined.`
+						}
+						continue
+					}
 					const output = outputOf(s)
 					out.push({
 						...base, status: "succeeded",
@@ -228,17 +278,24 @@ export class Workflows extends Context.Service<Workflows, {
 			const sideEffects = out.some((r) => r.status === "succeeded" && appOf(findIn(all, r.id)?.app ?? "")?.builtIn === undefined && findIn(all, r.id)?.kind !== "trigger")
 			const run: RunSummary = {
 				id, title: workflow.title, trigger, startedAt: at, durationMs: out.reduce((t, s) => t + (s.durationMs ?? 0), 180),
-				status: state.halted === "failed" ? "failed" : state.halted === "filtered" ? "skipped" : "succeeded",
+				status: state.halted === "failed" ? "failed" : state.halted === "filtered" ? "skipped" : state.halted === "waiting" ? "waiting" : state.halted === "declined" ? "stopped" : "succeeded",
 				...(state.halted === "filtered" ? { statusLabel: "Filtered", reason: "The filter’s conditions weren’t met." } : {}),
+				...(state.halted === "waiting" ? { statusLabel: "Needs approval", reason: `Waiting for ${state.asked[0]?.approver.name ?? "an approver"}.` } : {}),
+				...(state.halted === "declined" ? { statusLabel: "Declined" } : {}),
 				...(state.halted === "handled" ? { statusLabel: "Handled" } : {}),
 				...(state.failure === undefined ? {} : { reason: state.failure }),
 				...(options.test ? { test: true } : {}),
 				...(workflow.live === null ? {} : { version: `v${workflow.live}` }),
 				...(sideEffects ? { sideEffects: true } : {}),
 				cost: tasks(out.filter((r) => r.status === "succeeded" && r.reused !== true && appOf(findIn(all, r.id)?.app ?? "")?.builtIn === undefined).length),
-				can: state.halted === "failed" ? ["replay", "replayFromStart", "replayFromStep", "delete"] : ["replayFromStart", "replayFromStep", "delete"],
+				can: state.halted === "failed" ? ["replay", "replayFromStart", "replayFromStep", "delete"] : state.halted === "waiting" ? ["delete"] : ["replayFromStart", "replayFromStep", "delete"],
 			}
-			yield* Ref.update(runs, (r) => ({ ...r, [workflow.id]: [run, ...(r[workflow.id] ?? [])] }))
+			const kept = options.continues === undefined ? undefined : ((yield* Ref.get(runs))[workflow.id] ?? []).find((r) => r.id === options.continues)
+			yield* Ref.update(runs, (r) => ({ ...r, [workflow.id]: kept === undefined
+				? [run, ...(r[workflow.id] ?? [])]
+				: (r[workflow.id] ?? []).map((x) => (x.id === kept.id ? { ...run, trigger: kept.trigger, startedAt: kept.startedAt, ...(kept.replayCount === undefined ? {} : { replayCount: kept.replayCount }) } : x)) }))
+			yield* Ref.update(approvals, (all) => [...state.asked, ...all])
+			yield* Ref.update(runDecisions, (r) => ({ ...r, [id]: options.decisions ?? {} }))
 			yield* Ref.update(runSteps, (r) => ({ ...r, [id]: out }))
 			yield* Ref.update(runInputs, (r) => ({ ...r, [id]: first === undefined ? {} : outputOf(all[0]!) }))
 			// the policy turns a live workflow off after too many failed runs in a row; tests don't count
@@ -256,7 +313,7 @@ export class Workflows extends Context.Service<Workflows, {
 			const workflow = seedWorkflows.find((w) => w.id === seed.workflow)
 			if (workflow === undefined) continue
 			const steps = seed.sample === undefined ? workflow.steps : editStep(workflow.steps, workflow.steps[0]!.id, (s) => ({ ...s, sample: seed.sample ?? null, test: null }))
-			const run = yield* execute({ ...workflow, steps }, seed.at, seed.trigger, { test: seed.test, fail: seed.fail, seeded: true })
+			const run = yield* execute({ ...workflow, steps }, seed.at, seed.trigger, { test: seed.test, fail: seed.fail, seeded: true, ...(seed.waits === true ? { waits: true } : {}) })
 			// autoreplay tries a run that failed for a passing reason once more, five minutes later
 			if (seed.autoreplay !== undefined && run.status === "failed") {
 				const later = new Date(Date.parse(seed.at) + 5 * 60_000).toISOString()
@@ -465,6 +522,35 @@ export class Workflows extends Context.Service<Workflows, {
 				const replayed = yield* execute(workflow, at, "Replay with changes", { test: original?.test === true, input: values })
 				yield* Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).map((r) => (r.id === runId ? { ...r, replayCount: (r.replayCount ?? 0) + 1 } : r)) }))
 				return replayed
+			})),
+			approvals: read(Ref.get(approvals)),
+			decide: (approvalId, choice, at) => roundTrip(Effect.gen(function* () {
+				const asked = (yield* Ref.get(approvals)).find((a) => a.id === approvalId)
+				if (asked === undefined || asked.state._tag !== "Pending") return yield* Effect.fail(new ApprovalGone({ id: approvalId }))
+				const workflow = yield* find(asked.workflow)
+				const answered: ApprovalRequest = { ...asked, state: { _tag: "Answered", choice: choice === "approved" ? "approve" : "decline", actor: builder, at } }
+				yield* Ref.update(approvals, (all) => all.map((a) => (a.id === approvalId ? answered : a)))
+				const earlier = (yield* Ref.get(runDecisions))[asked.run] ?? {}
+				const kept = ((yield* Ref.get(runs))[asked.workflow] ?? []).find((r) => r.id === asked.run)
+				yield* execute(workflow, at, kept?.trigger ?? "Approval", {
+					test: false, continues: asked.run, input: (yield* Ref.get(runInputs))[asked.run] ?? {},
+					decisions: { ...earlier, [asked.step]: { choice, actor: builder, at } },
+				})
+				return answered
+			})),
+			held: (id) => read(Effect.gen(function* () {
+				yield* find(id)
+				return ((yield* Ref.get(held))[id] ?? []).map(({ id, at, label }) => ({ id, at, label }))
+			})),
+			runHeld: (id, at) => roundTrip(Effect.gen(function* () {
+				const workflow = yield* find(id)
+				const waiting = (yield* Ref.get(held))[id] ?? []
+				yield* Ref.update(held, (all) => ({ ...all, [id]: [] }))
+				return yield* Effect.forEach(waiting, (event) => execute(workflow, at, "Held while off", { test: false, input: event.values }))
+			})),
+			discardHeld: (id) => roundTrip(Effect.gen(function* () {
+				yield* find(id)
+				yield* Ref.update(held, (all) => ({ ...all, [id]: [] }))
 			})),
 			replayFromStep: (id, runId, step, at) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)

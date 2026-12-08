@@ -11,7 +11,8 @@ import { Pagination } from "../../../../../Pagination.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
-import { fulfillmentStatus, moment, paymentStatus, Pill } from "../../../components/Account.ts"
+import { moment, Pill } from "../../../components/Account.ts"
+import { fulfillmentStatus, inTab, matchesOrder, orderTabs, paymentStatus } from "../../../domain/Orders.ts"
 import { admin } from "../../../components/admin.ts"
 import { count, moneyExact } from "../../../domain/Shop.ts"
 import type { Order } from "../../../domain/Store.ts"
@@ -28,26 +29,9 @@ import { localeOf, localeSource } from "../../../../../Locale.ts"
 
 const PAGE = 20
 
-const tabs = [
-	{ id: undefined, label: "All" },
-	{ id: "unfulfilled", label: "Unfulfilled" },
-	{ id: "fulfilled", label: "Fulfilled" },
-	{ id: "in_transit", label: "In transit" },
-	{ id: "delivered", label: "Delivered" },
-	{ id: "refunded", label: "Refunded" },
-	{ id: "canceled", label: "Canceled" },
-] as const
+const tabs = orderTabs
 
 type Status = OrdersRoute["search"]["status"]
-
-export const inTab = (order: Order, status: Status) =>
-	status === undefined ? true : status === "refunded" ? order.payment === "refunded" || order.payment === "partially_refunded" : order.fulfillment === status
-
-export const matches = (order: Order, q: string) => {
-	const words = q.toLowerCase().split(/\s+/u).filter(Boolean)
-	const text = `${order.number} ${order.address.name} ${order.email}`.toLowerCase()
-	return words.every((w) => text.includes(w))
-}
 
 export const OrdersPageMessage = UiSchema.TaggedEnum({
 	UpdatedSearch: { q: Schema.String },
@@ -89,7 +73,7 @@ export const OrdersPageNoDeps = Html.component({
 	view: (h) => {
 		const { status, q, page } = h.props.route.search
 		const all = AsyncResult.getOrElse(h.queries.orders, () => [] as ReadonlyArray<Order>)
-		const searched = all.filter((o) => matches(o, q ?? ""))
+		const searched = all.filter((o) => matchesOrder(o, q ?? ""))
 		const rows = searched.filter((o) => inTab(o, status))
 		const pages = Math.max(1, Math.ceil(rows.length / PAGE))
 		const at = Math.min(page, pages)

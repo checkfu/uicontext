@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { ConnectionsTag, NeverPublished, RunsTag, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
+import { ApprovalGone, ApprovalRequest, ApprovalsTag, ConnectionsTag, NeverPublished, RunsTag, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
 import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
@@ -39,6 +39,26 @@ export class ReplayWithChanges extends Command.Service<ReplayWithChanges>()("aut
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, run, values, at }) => workflows.replayWith(id, run, values, at)))
 }
 
+/** Runs every event a workflow held while it was off; the new runs. */
+export class RunHeld extends Command.Service<RunHeld>()("automation-builder/RunHeld", {
+	args: { id: Schema.String, at: Schema.String },
+	success: Schema.Array(RunSummary),
+	error: WorkflowNotFound,
+	invalidates: () => [RunsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, at }) => workflows.runHeld(id, at)))
+}
+
+/** Drops the events a workflow held; they won't run. */
+export class DiscardHeld extends Command.Service<DiscardHeld>()("automation-builder/DiscardHeld", {
+	args: { id: Schema.String },
+	success: Schema.Void,
+	error: WorkflowNotFound,
+	invalidates: () => [RunsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id }) => workflows.discardHeld(id)))
+}
+
 /** Replaces a workflow's trigger address; the old one stops working. */
 export class NewTriggerAddress extends Command.Service<NewTriggerAddress>()("automation-builder/NewTriggerAddress", {
 	args: { id: Schema.String },
@@ -65,4 +85,14 @@ export class DisconnectAccount extends Command.Service<DisconnectAccount>()("aut
 	invalidates: () => [ConnectionsTag, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ account }) => workflows.disconnect(account)))
+}
+
+/** Answers an approval; its run continues from the step, or stops when declined. */
+export class DecideApproval extends Command.Service<DecideApproval>()("automation-builder/DecideApproval", {
+	args: { id: Schema.String, choice: Schema.Literals(["approved", "declined"]), at: Schema.String },
+	success: ApprovalRequest,
+	error: Schema.Union([ApprovalGone, WorkflowNotFound]),
+	invalidates: () => [ApprovalsTag, RunsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, choice, at }) => workflows.decide(id, choice, at)))
 }

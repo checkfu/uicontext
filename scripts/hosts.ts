@@ -131,6 +131,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				agentId: "agents reach the browser's channel; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				editRequest: "Up in an empty composer opens an edit; a phone has no Up key, and Edit sits in the message's sheet",
 				maxHeight: "a phone's screen sizes the timeline",
+				customEmoji: "a phone shows a custom emoji as its :name: for now: the native message text and reaction chips draw no inline pictures yet",
 			},
 		},
 	},
@@ -245,6 +246,12 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/ReplayInput.core.ts",
 		views: { native: ["src/native/ReplayInput.ts"] },
 		props: "ReplayInputProps",
+	},
+	"held-runs": {
+		title: "Held Runs",
+		core: "src/HeldRuns.core.ts",
+		views: { native: ["src/native/HeldRuns.ts"] },
+		props: "HeldRunsProps",
 	},
 	"trigger-address": {
 		title: "Trigger Address",
@@ -444,6 +451,22 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			native: {
 				agentId: "agents reach the browser's timeline; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				bar: "a phone's bar is too short for marks; the row shows the colorBy glyph",
+			},
+		},
+	},
+	"form-view": {
+		title: "Form View",
+		core: "src/FormView.core.ts",
+		views: { native: ["src/native/FormView.ts"] },
+		props: "FormViewProps",
+		skips: {
+			native: {
+				agentId: "agents fill forms in the browser",
+				records: "a form asks for a new record; it doesn't show the others",
+				label: "the title comes from formOf(props), which falls back to it",
+				fields: "the questions come from questionsOf(props, model)",
+				view: "the questions and the title come from formOf(props)",
+				locale: "the phone formats in the device's locale",
 			},
 		},
 	},

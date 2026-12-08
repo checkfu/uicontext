@@ -304,7 +304,7 @@ export const PresenceDot = <M>(h: Html.H<M>, presence: Presence, style?: stylex.
 	h.span.attrs({ "aria-hidden": "true", ...sx(styles.presence, styles[presence], style) })
 
 /** A row's icon: what kind of conversation it is. */
-export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "name" | "kind" | "presence" | "people">) => {
+export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "name" | "kind" | "presence" | "people" | "image">) => {
 	switch (row.kind) {
 		case "public":
 			// drawn, not text: the row's name is the channel's, without the mark
@@ -313,14 +313,14 @@ export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "
 			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(Glyph16(h, glyphs.lock))
 		case "dm":
 			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(
-				Avatar(h, { id: row.id, name: row.name }, 20),
+				Avatar(h, { id: row.id, name: row.name, image: row.image }, 20),
 				row.presence !== undefined && PresenceDot(h, row.presence),
 			)
 		case "group": {
 			const [a, b] = row.people ?? []
 			return h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(
-				a !== undefined && h.span.attrs(sx(styles.faceBack)).children(Avatar(h, { id: a.id, name: a.name.split(" ")[0] ?? a.name }, 16)),
-				b !== undefined && h.span.attrs(sx(styles.faceFront)).children(Avatar(h, { id: b.id, name: b.name.split(" ")[0] ?? b.name }, 16)),
+				a !== undefined && h.span.attrs(sx(styles.faceBack)).children(Avatar(h, { id: a.id, name: a.name.split(" ")[0] ?? a.name, image: a.image }, 16)),
+				b !== undefined && h.span.attrs(sx(styles.faceFront)).children(Avatar(h, { id: b.id, name: b.name.split(" ")[0] ?? b.name, image: b.image }, 16)),
 			)
 		}
 		case "app":

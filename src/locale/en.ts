@@ -105,6 +105,7 @@ import { inlineAiLabels } from "./en/inlineAi.ts"
 import { inlineDatabaseLabels } from "./en/inlineDatabase.ts"
 import { recordChartLabels } from "./en/recordChart.ts"
 import { replayInputLabels } from "./en/replayInput.ts"
+import { heldRunsLabels } from "./en/heldRuns.ts"
 import { runPolicyLabels } from "./en/runPolicy.ts"
 import { triggerAddressLabels } from "./en/triggerAddress.ts"
 import { inlineEditLabels } from "./en/inlineEdit.ts"
@@ -355,6 +356,7 @@ export const en = {
 	...inlineDatabaseLabels,
 	...recordChartLabels,
 	...runPolicyLabels,
+	...heldRunsLabels,
 	...replayInputLabels,
 	...triggerAddressLabels,
 	...inlineEditLabels,

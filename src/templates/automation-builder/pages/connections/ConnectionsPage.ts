@@ -84,7 +84,7 @@ export const ConnectionsPageNoDeps = Html.component({
 				return found === undefined ? $.model : $.run(DisconnectAccount.make({ account: found.id }).pipe(
 					Command.map(() => ConnectionsPageMessage.SucceededDisconnect({ label: accountName(found) })),
 					Command.afterRefetch("3 seconds"),
-				)))
+				))
 			}
 			case "SucceededConnect":
 				return $.evolve({ busy: null, notice: connectedNotice(message.app, message.label) })

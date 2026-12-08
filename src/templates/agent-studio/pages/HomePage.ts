@@ -21,7 +21,7 @@ export const HomePageMessage = UiSchema.TaggedEnum({ CreatedWorkspace: { id: Sch
 const HomePageProps = Schema.Struct({ now: Schema.String, workspaces: Schema.Array(Workspace) })
 
 const styles = stylex.create({
-	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
+	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 720, marginInline: "auto", paddingInline: space.xl, paddingBlock: { default: "12svh", "@container (max-width: 639px)": space.xl } },
 	title: { margin: 0, fontSize: { default: 28, "@container (max-width: 639px)": font.xl }, fontFamily: typography.pageTitleFamily, fontWeight: typography.pageTitleWeight, letterSpacing: typography.pageTitleTracking, textAlign: "center" },
 	section: { display: "flex", flexDirection: "column", gap: space.sm },

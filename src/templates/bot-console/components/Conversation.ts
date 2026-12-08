@@ -4,6 +4,7 @@ import type { Outcome } from "../../../domain/Outcome.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Approval } from "../../../Approval.ts"
 import { Ask } from "../../../Ask.ts"
+import { AttachmentCards } from "../../../MessageCards.ts"
 import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../../Messaging.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { Prose } from "../../../Prose.ts"
@@ -119,7 +120,10 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 					),
 					BubbleGroup(h, {
 						mine: true,
-						children: block.entries.map((entry) => Bubble(h, { mine: true, text: entry.text, mentions: names }).key(entry.id)),
+						children: block.entries.flatMap((entry) => [
+							entry.text.trim() !== "" && Bubble(h, { mine: true, text: entry.text, mentions: names }).key(entry.id),
+							(entry.files ?? []).length > 0 && h.div.key(`${entry.id}-files`).children(AttachmentCards(h, entry.files ?? [])),
+						]),
 					}),
 				)
 			}

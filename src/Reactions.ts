@@ -9,6 +9,8 @@ import { color, corner, density, font, motion, space, stroke, weight } from "./t
 import { labels, localeSource } from "./Locale.ts"
 import { reactionsLabels } from "./locale/en/reactions.ts"
 import type { Reaction } from "./domain/Comment.ts"
+import { type CustomEmoji, customEmojiOf } from "./Emoji.core.ts"
+import { CustomEmojiImage } from "./Emoji.ts"
 import { REACTION_CHOICES, toggleReaction, compactCount } from "./Channel.core.ts"
 
 export { REACTION_CHOICES, toggleReaction, compactCount }
@@ -130,6 +132,12 @@ export const reactionBarStyle = styles.bar
  * The chips on their own. `chip` gets each chip's button and what pressing it asks (the emoji, and
  * whether to add the reader's reaction or take it back), and binds the press.
  */
+/** A reaction's emoji: the workspace's picture for a custom `:name:`, else the character itself. */
+const customEmojiImage = <M>(h: Html.H<M>, emoji: string, custom: ReadonlyArray<CustomEmoji> | undefined) => {
+	const found = customEmojiOf(emoji, custom ?? [])
+	return found === undefined ? emoji : CustomEmojiImage(h, found)
+}
+
 export const ReactionChips = <M>(h: Html.H<M>, options: {
 	/** each emoji with its count, who reacted, and whether the reader did */
 	readonly reactions: ReadonlyArray<Reaction>
@@ -137,6 +145,8 @@ export const ReactionChips = <M>(h: Html.H<M>, options: {
 	readonly chip: (button: ButtonBuilder<M>, emoji: string, on: boolean) => ButtonBuilder<M>
 	/** shows the chips without letting the reader press them */
 	readonly disabled?: boolean
+	/** the workspace's own emoji: a `:name:` reaction shows its picture */
+	readonly custom?: ReadonlyArray<CustomEmoji>
 }) =>
 	options.reactions.map((r) => {
 		const who = r.names === undefined || r.names.length === 0 ? `${r.count}` : listOf(r.names)
@@ -151,7 +161,7 @@ export const ReactionChips = <M>(h: Html.H<M>, options: {
 			}),
 			r.emoji,
 			!r.mine,
-		).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.emoji) }).children(r.emoji), compactCount(r.count))
+		).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.emoji) }).children(customEmojiImage(h, r.emoji, options.custom)), compactCount(r.count))
 	})
 
 /**

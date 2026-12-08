@@ -28,7 +28,7 @@ import { TeamPanel } from "../../components/TeamPanel.ts"
 import { SecretsPanel } from "../../components/SecretsPanel.ts"
 import { ChannelsPanel } from "../../components/ChannelsPanel.ts"
 import { RoutineWebhook } from "../../components/RoutineWebhook.ts"
-import { Bot, type BotRefused, type Entry, mentionedIn, possessive, Report, Routine, timeZone } from "../../domain/Bot.ts"
+import { Bot, type BotRefused, type Entry, mentionedIn, possessive, Report, Routine, SentFile, timeZone } from "../../domain/Bot.ts"
 import { screenImage } from "../../domain/screen.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, Panel, reportHref } from "../../routes.ts"
@@ -45,7 +45,7 @@ import { ChangeRoutine, MarkReportRead } from "../../writes.ts"
 // frame the panel is a sheet.
 
 export const BotPageMessage = UiSchema.TaggedEnum({
-	SentComposer: { text: Schema.String, mentions: Schema.Array(Schema.String), request: Schema.optional(Schema.String) },
+	SentComposer: { text: Schema.String, mentions: Schema.Array(Schema.String), request: Schema.optional(Schema.String), files: Schema.Array(SentFile) },
 	/** an agent's shortcut to the composer */
 	RequestedSend: { text: Schema.String },
 	RequestedStopComposer: {},
@@ -87,11 +87,11 @@ export const BotPageMessage = UiSchema.TaggedEnum({
 type BotPageMessage = typeof BotPageMessage.Type
 
 export class SendMessage extends Command.Service<SendMessage>()("bot-console/SendMessage", {
-	args: { bot: Schema.String, text: Schema.String, mentions: Schema.Array(Schema.String), about: Schema.optional(Schema.String), request: Schema.String },
+	args: { bot: Schema.String, text: Schema.String, mentions: Schema.Array(Schema.String), about: Schema.optional(Schema.String), files: Schema.optional(Schema.Array(SentFile)), request: Schema.String },
 	success: BotPageMessage,
 }) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, text, mentions, about, request }) =>
-		bots.send(bot, text, mentions, about).pipe(Effect.match({
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, text, mentions, about, files, request }) =>
+		bots.send(bot, text, mentions, about, files).pipe(Effect.match({
 			onSuccess: () => BotPageMessage.SucceededSendMessage({ request }),
 			onFailure: (error) => BotPageMessage.FailedSendMessage({ request, reason: error._tag === "BotRefused" ? error.reason : "This bot no longer exists." }),
 		}))))
@@ -266,11 +266,11 @@ const PageAgent = Agent_.contract({
 const push = (route: BotsRoute) => Router.push(BotsRoute, route).pipe(Command.asNoop)
 type Step = { readonly model: BotPageModel; readonly props: BotPageProps }
 
-const send = ($: Step, text: string, mentions: ReadonlyArray<string>, request?: string) => {
+const send = ($: Step, text: string, mentions: ReadonlyArray<string>, request?: string, files: ReadonlyArray<SentFile> = []) => {
 	const id = request ?? `send-${$.model.seq + 1}`
 	return {
 		id,
-		run: SendMessage.make({ bot: $.props.bot.id, text, mentions: [...mentions], request: id, ...($.model.about === null ? {} : { about: $.model.about }) }),
+		run: SendMessage.make({ bot: $.props.bot.id, text, mentions: [...mentions], request: id, ...($.model.about === null ? {} : { about: $.model.about }), ...(files.length === 0 ? {} : { files: [...files] }) }),
 	}
 }
 const botRoute = (bot: string) => BotsRoute.Bot({ params: { bot } })
@@ -312,8 +312,8 @@ export const BotPageNoDeps = Html.component({
 		&& Subscription.make("bot-console-report-seen", $.props.report, (report) => Stream.make(BotPageMessage.SawReport({ report }))),
 	],
 	update: {
-		SentComposer: ($, { text, mentions, request }) => {
-			const { id, run } = send($, text, mentions, request)
+		SentComposer: ($, { text, mentions, request, files }) => {
+			const { id, run } = send($, text, mentions, request, files)
 			return $.evolve({ send: pending(id), seq: (n) => n + 1, screenOpen: false, about: null }).run(run)
 		},
 		RequestedSend: ($, { text }) => {
@@ -525,8 +525,10 @@ export const BotPageNoDeps = Html.component({
 								mentionables: others.map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })),
 							},
 							onEmit: only({
-								RequestedSend: ({ text, request, mentions }) => BotPageMessage.SentComposer({
+								RequestedSend: ({ text, request, mentions, files }) => BotPageMessage.SentComposer({
 									text, mentions: (mentions ?? []).map((m) => m.id), ...(request === undefined ? {} : { request }),
+									// the sample keeps what the file is; a real app uploads it first, with `RequestedAttach`'s files
+									files: (files ?? []).map(({ id, name, size, type }) => ({ id, name, size, type })),
 								}),
 								RequestedStop: () => BotPageMessage.RequestedStopComposer(),
 							}),

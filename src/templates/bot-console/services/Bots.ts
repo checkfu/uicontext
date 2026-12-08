@@ -1,8 +1,9 @@
+import type { ImportedNote } from "../memoryImport.ts"
 import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
-	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type ChannelChange, workspace, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
+	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type SentFile, type ChannelChange, workspace, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
@@ -22,6 +23,8 @@ export type MemoryChange =
 	| { readonly _tag: "Forget"; readonly entry: string }
 	| { readonly _tag: "Approve"; readonly entry: string }
 	| { readonly _tag: "Reset" }
+	/** notes from another assistant's export, as proposals to approve; `from` is the file's name */
+	| { readonly _tag: "Import"; readonly notes: ReadonlyArray<ImportedNote>; readonly from: string }
 /** What an owner or manager can do to a bot's team. */
 export type TeamChange =
 	| { readonly _tag: "Share"; readonly on: boolean }
@@ -151,7 +154,7 @@ export class Bots extends Context.Service<Bots, {
 	readonly waiting: Stream.Stream<ReadonlyArray<Waiting>, Unreachable>
 	readonly markReportRead: (report: string) => Effect.Effect<void>
 	/** sends a message; `mentions` are the ids of other bots it names; `about` is the report it follows up on */
-	readonly send: (bot: string, text: string, mentions: ReadonlyArray<string>, about?: string) => Effect.Effect<void, BotRefused | BotNotFound>
+	readonly send: (bot: string, text: string, mentions: ReadonlyArray<string>, about?: string, files?: ReadonlyArray<SentFile>) => Effect.Effect<void, BotRefused | BotNotFound>
 	/** sends to a group: a mentioned bot answers, and one not in the group joins it */
 	readonly sendGroup: (group: string, text: string, mentions: ReadonlyArray<string>) => Effect.Effect<void, BotRefused>
 	readonly createGroup: (name: string, members: ReadonlyArray<string>) => Effect.Effect<Group, BotRefused>
@@ -493,15 +496,17 @@ export class Bots extends Context.Service<Bots, {
 				Stream.changesWith((a, b) => a.length === b.length && a.every((x, i) => x.entry === b[i]?.entry)),
 			)),
 			markReportRead: (report) => update((s) => (s.reports.some((r) => r.id === report && !r.read) ? { ...s, reports: s.reports.map((r) => (r.id === report ? { ...r, read: true } : r)) } : s)),
-			send: (bot, text, mentions, about) => roundTrip(Effect.gen(function* () {
+			send: (bot, text, mentions, about, files = []) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(bot)
+				if (text.trim() === "" && files.length === 0) return yield* new BotRefused({ reason: "Write something or attach a file." })
 				if (found.paused) return yield* new BotRefused({ reason: `${found.name} is paused. Resume it to send messages.` })
 				if (runs.has(bot)) return yield* new BotRefused({ reason: `${found.name} is still working. Stop it or wait for the reply.` })
 				const at = yield* now
-				yield* append(bot, { _tag: "Person", id: nextId("msg-"), text, at, mentions: [...mentions], ...(about === undefined ? {} : { about }) })
+				yield* append(bot, { _tag: "Person", id: nextId("msg-"), text, at, mentions: [...mentions], ...(about === undefined ? {} : { about }), ...(files.length === 0 ? {} : { files: [...files] }) })
 				yield* patchSession(bot, (s) => ({ ...s, running: true }))
 				yield* patchBot(bot, (b) => ({ ...b, at, state: "thinking", unread: false }))
-				runs.set(bot, yield* Effect.forkDetach(run(found, text, mentions, about)))
+				// a message that is only files reads as their names, so the bot has something to answer
+				runs.set(bot, yield* Effect.forkDetach(run(found, text.trim() === "" ? files.map((f) => f.name).join(", ") : text, mentions, about)))
 			})),
 			sendGroup: (group, text, mentions) => roundTrip(Effect.gen(function* () {
 				const s = yield* read
@@ -756,6 +761,17 @@ export class Bots extends Context.Service<Bots, {
 			})),
 			changeMemory: (bot, change) => roundTrip(Effect.gen(function* () {
 				if (change._tag === "Correct" && change.text.trim() === "") return yield* new BotRefused({ reason: "A memory can't be empty. Forget it instead." })
+				if (change._tag === "Import") {
+					const known = new Set((yield* read).memory[bot]?.map((e) => e.text.toLowerCase()) ?? [])
+					const fresh = change.notes.filter((n) => !known.has(n.text.toLowerCase()))
+					if (fresh.length === 0) return yield* new BotRefused({ reason: `Nothing new in ${change.from}: it's all remembered already.` })
+					const savedAt = yield* now
+					const added = fresh.map((n): MemoryEntry => ({
+						id: nextId("mem-"), text: n.text, state: "proposed", savedAt, source: { label: `Imported from ${change.from}` },
+						...(n.group === undefined ? {} : { group: n.group }),
+					}))
+					return yield* update((s) => ({ ...s, memory: { ...s.memory, [bot]: [...added, ...(s.memory[bot] ?? [])] } }))
+				}
 				yield* update((s) => {
 					const all = s.memory[bot] ?? []
 					const next = change._tag === "Reset" ? []

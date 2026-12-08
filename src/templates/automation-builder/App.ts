@@ -15,6 +15,8 @@ import { builder } from "./domain/Workflow.ts"
 import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
 import { HistoryPage, resetsAfter } from "./pages/history/HistoryPage.ts"
 import { TemplatesPage } from "./pages/templates/TemplatesPage.ts"
+import { ApprovalsPage } from "./pages/approvals/ApprovalsPage.ts"
+import { ListApprovals } from "./queries/ListApprovals.ts"
 import { RunsPage } from "./pages/workflows/runs/RunsPage.ts"
 import { WorkflowPage } from "./pages/workflows/WorkflowPage.ts"
 import { WorkflowsPage } from "./pages/WorkflowsPage.ts"
@@ -83,6 +85,7 @@ export const AutomationBuilderNoDeps = Html.component({
 		workflows: { query: ListWorkflows, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },
 		usage: { query: GetUsage, args: () => ({}) },
+		approvals: { query: ListApprovals, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ route: $.props.route ?? WorkflowRoute.Workflows(), now: sampleNow }),
@@ -106,12 +109,13 @@ export const AutomationBuilderNoDeps = Html.component({
 		const open = route._tag === "Workflow" || route._tag === "Runs" || route._tag === "Run" ? route.params.id : undefined
 		const openWorkflow = workflows.find((w) => w.id === open)
 		const failing = workflows.reduce((n, w) => n + w.failing, 0)
+		const asking = AsyncResult.getOrElse(h.queries.approvals, () => []).filter((a) => a.state._tag === "Pending").length
 		const current = route._tag === "Workflows"
 			? route.search.folder === undefined ? "all" : `folder:${route.search.folder}`
 			: route._tag === "Workflow" ? "editor"
 				: route._tag === "Runs" || route._tag === "Run" ? "runs"
 					: route._tag === "History" ? (route.search.status === "failed" ? "failed" : "history")
-						: route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections" : undefined
+						: route._tag === "Approvals" ? "approvals" : route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections" : undefined
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			app: { name: "Relay", mark: "R", href: homeHref() },
 			agentId: "automation-builder-shell",
@@ -122,6 +126,7 @@ export const AutomationBuilderNoDeps = Html.component({
 			sections: [
 				{ items: [
 					{ id: "all", label: "All workflows", href: homeHref(), icon: "flow", count: AsyncResult.isSuccess(h.queries.workflows) ? workflows.length : undefined },
+					{ id: "approvals", label: "Approvals", href: WorkflowRoute.print(WorkflowRoute.Approvals()), icon: "check", ...(asking === 0 ? {} : { count: asking }) },
 					{ id: "history", label: "Run history", href: historyHref(), icon: "clock" },
 					...(failing === 0 ? [] : [{ id: "failed", label: "Failed runs", href: historyHref({ status: "failed" }), icon: "bell" as const, count: failing }]),
 					{ id: "templates", label: "Templates", href: WorkflowRoute.print(WorkflowRoute.Templates()), icon: "grid4" },
@@ -155,6 +160,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				Runs: (route) => RunsPage(h, { key: `runs:${route.params.id}`, props: { id: route.params.id, run: null, now } }),
 				Run: (route) => RunsPage(h, { key: `runs:${route.params.id}`, props: { id: route.params.id, run: route.params.run, now } }),
 				History: (route) => HistoryPage(h, { key: "history", props: { search: route.search, now } }),
+				Approvals: () => ApprovalsPage(h, { key: "approvals", props: { now } }),
 				Templates: () => TemplatesPage(h, { key: "templates", props: {} }),
 				Connections: () => ConnectionsPage(h, { key: "connections", props: {} }),
 				NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
@@ -168,7 +174,7 @@ export const AutomationBuilderNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const AutomationBuilderApp = AutomationBuilderNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, GetUsage.layer).pipe(Layer.provideMerge(WorkflowsLive)),
+	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, GetUsage.layer, ListApprovals.layer).pipe(Layer.provideMerge(WorkflowsLive)),
 ))
 
 /** The whole app on its own in-memory Router, starting at `route` (the workflow list by default). */

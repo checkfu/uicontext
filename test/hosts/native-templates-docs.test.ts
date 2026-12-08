@@ -328,6 +328,18 @@ describe("bot console on a phone", () => {
 })
 
 describe("agent studio on a phone", () => {
+	it("shows usage by person and each repository's monthly limit", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/usage")
+				yield* play.expect(Locator.text("Repository limits")).toExist()
+				yield* play.expect(Locator.text("By person")).toExist()
+				yield* play.expect(Locator.text("Mei Tan")).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("says when the workspaces or usage can't load, and offers to try again", () =>
 		run(
 			Effect.gen(function* () {
@@ -358,6 +370,17 @@ describe("agent studio on a phone", () => {
 				yield* play.expect(Locator.text("No pull request yet")).toExist()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.expect(Locator.testId("workspace-row-audit-export")).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
+
+	it("opens a workspace whose turns each called tools", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/w/webhook-retries")
+				yield* play.expect(role("heading", { name: "Retry webhook deliveries" })).toExist()
+				yield* play.expect(Locator.text("Open a pull request.")).toExist()
 			}),
 			{ routes: StudioRoute },
 		))
