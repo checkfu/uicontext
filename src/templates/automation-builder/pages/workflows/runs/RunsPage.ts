@@ -27,7 +27,10 @@ import { Callout } from "../../../../../Callout.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../../domain/RunPolicy.ts"
 import { Popover, PopoverTrigger } from "../../../../../Popover.ts"
 import { RunPolicy } from "../../../../../RunPolicy.ts"
-import { ReplayWithChanges, SetRunPolicy, SetWorkflowOn } from "../../../writes.ts"
+import { DiscardHeld, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../../../writes.ts"
+import { ListHeld } from "../../../queries/ListHeld.ts"
+import { HeldRuns } from "../../../../../HeldRuns.ts"
+import { relativeTime } from "../../../../../domain/Time.ts"
 import { ReplayInput } from "../../../../../ReplayInput.ts"
 import { only } from "../../../../../Emit.ts"
 import { localeSource } from "../../../../../Locale.ts"
@@ -50,6 +53,9 @@ export const RunsPageMessage = UiSchema.TaggedEnum({
 	ToggledPolicy: { open: Schema.Boolean },
 	UpdatedPolicy: { policy: RunPolicyValue },
 	ClickedTurnOn: {},
+	RequestedRunHeld: {},
+	RequestedDiscardHeld: {},
+	CompletedHeld: { opened: Schema.NullOr(Schema.String) },
 	SucceededSetPolicy: {},
 	SucceededReplayRuns: { run: Schema.NullOr(Schema.String) },
 	SucceededDeleteRuns: {},
@@ -152,6 +158,8 @@ const RunsPageAgent = Agent.contract({
 		ToggledAlerts: { description: "Email the builder when a run fails, or stop" },
 		UpdatedPolicy: { description: "Keep a new run policy: retries (0 to 3), pauseAfter (failed runs in a row, or null), budget per run (or null)" },
 		ClickedTurnOn: { description: "Turn the workflow back on after its run policy turned it off" },
+		RequestedRunHeld: { description: "Run every event the workflow held while it was off, oldest first" },
+		RequestedDiscardHeld: { description: "Drop the events the workflow held while it was off; they won't run" },
 	},
 })
 
@@ -166,6 +174,7 @@ export const RunsPageNoDeps = Html.component({
 	queries: {
 		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
 		runs: { query: ListRuns, args: ({ props }) => ({ id: props.id }) },
+		held: { query: ListHeld, args: ({ props }) => ({ id: props.id }) },
 		run: { query: GetRun, args: ({ props, queries }) => {
 			const run = props.run ?? (AsyncResult.isSuccess(queries.runs) ? queries.runs.value[0]?.id : undefined)
 			return run === undefined ? undefined : { id: props.id, run }
@@ -207,6 +216,15 @@ export const RunsPageNoDeps = Html.component({
 			Command.match({ onSuccess: () => RunsPageMessage.SucceededSetPolicy(), onFailure: () => RunsPageMessage.ClickedRetry() }),
 			Command.afterRefetch("3 seconds"),
 		)),
+		RequestedRunHeld: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(RunHeld.make({ id: $.props.id, at: $.props.now }).pipe(
+			Command.match({ onSuccess: (runs) => RunsPageMessage.CompletedHeld({ opened: runs.at(-1)?.id ?? null }), onFailure: () => RunsPageMessage.CompletedHeld({ opened: null }) }),
+			Command.afterRefetch("3 seconds"),
+		))),
+		RequestedDiscardHeld: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(DiscardHeld.make({ id: $.props.id }).pipe(
+			Command.match({ onSuccess: () => RunsPageMessage.CompletedHeld({ opened: null }), onFailure: () => RunsPageMessage.CompletedHeld({ opened: null }) }),
+			Command.afterRefetch("3 seconds"),
+		))),
+		CompletedHeld: ($, { opened }) => (opened === null ? $.evolve({ busy: false }) : $.evolve({ busy: false }).run(open($.props.id, opened))),
 		RequestedDeleteRuns: ($, { ids }) => $.run(DeleteRuns.make({ id: $.props.id, runs: ids }).pipe(Command.afterRefetch("3 seconds"))),
 		ClickedTestWorkflow: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(RunWorkflowTest.make({ id: $.props.id, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))),
 		SucceededReplayRuns: ($, { run }) => (run === null ? $.evolve({ busy: false }) : $.evolve({ busy: false }).run(open($.props.id, run))),
@@ -217,6 +235,7 @@ export const RunsPageNoDeps = Html.component({
 		const home = WorkflowRoute.print(WorkflowRoute.Workflows())
 		const workflow = h.queries.workflow
 		const runs = AsyncResult.getOrElse(h.queries.runs, () => [])
+		const held = AsyncResult.getOrElse(h.queries.held, () => [])
 		const selected = h.queries.run
 		if (AsyncResult.isFailure(workflow) && Option.exists(AsyncResult.error(workflow), (e) => e._tag === "WorkflowNotFound")) {
 			return h.div.attrs(sx(frame.page)).children(
@@ -267,6 +286,11 @@ export const RunsPageNoDeps = Html.component({
 					found.paused !== null &&
 						Callout(h, { tone: "warning", style: styles.paused }, h.span.children(found.paused, " ",
 							Button(h, { size: "sm" }).on("click", RunsPageMessage.ClickedTurnOn()).children("Turn on"))),
+					held.length > 0 && h.div.attrs(sx(styles.paused)).children(HeldRuns(h, {
+						key: "held",
+						props: { count: held.length, reason: "They arrived while the workflow was off.", oldest: relativeTime(held[0]!.at, h.props.now), busy },
+						onEmit: only({ RequestedRun: () => RunsPageMessage.RequestedRunHeld(), RequestedDiscard: () => RunsPageMessage.RequestedDiscardHeld() }),
+					})),
 					h.div.attrs({ ...sx(liveRegion.quiet), role: "status" }).children(reconnected ? Callout(h, { tone: "success" }, "Reconnected. Replay the run to try the step again.") : null),
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list)).children(QueryView(h, h.queries.runs, {
@@ -307,6 +331,6 @@ export const RunsPageNoDeps = Html.component({
 })
 
 export const RunsPage = RunsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetWorkflow.layer, ListRuns.layer, GetRun.layer, ReplayRuns.layer, ReplayFromStep.layer, Reconnect.layer, SetAlerts.layer, SetRunPolicy.layer, SetWorkflowOn.layer, ReplayWithChanges.layer, RunWorkflowTest.layer, DeleteRuns.layer)
+	Layer.mergeAll(GetWorkflow.layer, ListRuns.layer, ListHeld.layer, RunHeld.layer, DiscardHeld.layer, GetRun.layer, ReplayRuns.layer, ReplayFromStep.layer, Reconnect.layer, SetAlerts.layer, SetRunPolicy.layer, SetWorkflowOn.layer, ReplayWithChanges.layer, RunWorkflowTest.layer, DeleteRuns.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))

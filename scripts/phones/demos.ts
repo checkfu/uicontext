@@ -99,6 +99,7 @@ import { Gallery } from "../../src/native/Gallery.ts"
 import { InlineDatabase } from "../../src/native/InlineDatabase.ts"
 import { RecordChart } from "../../src/native/RecordChart.ts"
 import { RunPolicy } from "../../src/native/RunPolicy.ts"
+import { HeldRuns } from "../../src/native/HeldRuns.ts"
 import { ReplayInput } from "../../src/native/ReplayInput.ts"
 import { GlyphView } from "../../src/native/Glyph.ts"
 import { Icon } from "../../src/native/Icon.ts"
@@ -806,6 +807,9 @@ export const demos: Readonly<Record<string, Demo>> = {
 	})),
 	"replay-input": padded((h) => ReplayInput(h, {
 		props: { label: "Replay Invoice won deals with changes", fields: [{ path: "deal", label: "Deal", value: "Harbor Co renewal" }, { path: "email", label: "Billing email", value: "", type: "email" }] },
+	})),
+	"held-runs": padded((h) => HeldRuns(h, {
+		props: { count: 3, reason: "They arrived while the workflow was off.", oldest: "yesterday" },
 	})),
 	"record-chart": padded((h) => RecordChart(h, {
 		props: { label: "Points by status", properties: fields, items: issues, config: { kind: "bar", groupBy: "status", stackBy: "labels", aggregate: "sum", field: "points" } },

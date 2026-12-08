@@ -205,6 +205,10 @@ export class NeverPublished extends Schema.TaggedError<NeverPublished>()("NeverP
 
 export const WorkflowsTag = Query.Tag("automation-builder/workflows")
 export const RunsTag = Query.Tag("automation-builder/runs")
+
+/** An event the workflow kept instead of running, because it was off when the event arrived. */
+export const HeldRun = /* @__PURE__ */ Schema.Struct({ id: Schema.String, at: Schema.String, label: Schema.String })
+export type HeldRun = typeof HeldRun.Type
 export const AssistantTag = Query.Tag("automation-builder/assistant")
 export const ConnectionsTag = Query.Tag("automation-builder/connections")
 export const FoldersTag = Query.Tag("automation-builder/folders")

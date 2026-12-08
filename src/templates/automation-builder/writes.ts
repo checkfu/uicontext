@@ -37,3 +37,23 @@ export class ReplayWithChanges extends Command.Service<ReplayWithChanges>()("aut
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, run, values, at }) => workflows.replayWith(id, run, values, at)))
 }
+
+/** Runs every event a workflow held while it was off; the new runs. */
+export class RunHeld extends Command.Service<RunHeld>()("automation-builder/RunHeld", {
+	args: { id: Schema.String, at: Schema.String },
+	success: Schema.Array(RunSummary),
+	error: WorkflowNotFound,
+	invalidates: () => [RunsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, at }) => workflows.runHeld(id, at)))
+}
+
+/** Drops the events a workflow held; they won't run. */
+export class DiscardHeld extends Command.Service<DiscardHeld>()("automation-builder/DiscardHeld", {
+	args: { id: Schema.String },
+	success: Schema.Void,
+	error: WorkflowNotFound,
+	invalidates: () => [RunsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id }) => workflows.discardHeld(id)))
+}

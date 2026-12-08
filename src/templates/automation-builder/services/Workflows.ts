@@ -6,12 +6,12 @@ import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {
-	allPaths, type AssistantState, assistant, builder, editSequence, editStep, emptyStep, flatten, type Folder, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
+	allPaths, type AssistantState, assistant, builder, editSequence, editStep, emptyStep, flatten, type Folder, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
 	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
 } from "../domain/Workflow.ts"
 import {
-	type SeedFailure, seedConnections, seedConversations, seedFolders, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
+	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
 } from "./seed.ts"
 
 // Every read and write the workflow builder makes goes through this service: workflows and their
@@ -83,6 +83,12 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly replay: (id: string, runs: ReadonlyArray<string>, from: "failed" | "start", at: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound>
 	/** runs one again from the start with its trigger's data changed: these values, by output path */
 	readonly replayWith: (id: string, run: string, values: Readonly<Record<string, string>>, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
+	/** events it kept while it was off, oldest first */
+	readonly held: (id: string) => Effect.Effect<ReadonlyArray<HeldRun>, WorkflowNotFound | Unreachable>
+	/** runs every held event now, oldest first, with the live steps; the new runs */
+	readonly runHeld: (id: string, at: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound>
+	/** drops the held events; they won't run */
+	readonly discardHeld: (id: string) => Effect.Effect<void, WorkflowNotFound>
 	/** runs one again from a step, reusing what the steps before it returned */
 	readonly replayFromStep: (id: string, run: string, step: string, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
 	readonly deleteRuns: (id: string, runs: ReadonlyArray<string>) => Effect.Effect<void>
@@ -100,6 +106,7 @@ export class Workflows extends Context.Service<Workflows, {
 		const settings = yield* Ref.make(seedSettings)
 		const runs =yield* Ref.make<Readonly<Record<string, ReadonlyArray<RunSummary>>>>({})
 		const runSteps = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RunStep>>>>({})
+		const held = yield* Ref.make(seedHeld)
 		// what each run's trigger received, by output path
 		const runInputs = yield* Ref.make<Readonly<Record<string, Readonly<Record<string, string>>>>>({})
 		const talk = yield* Ref.make<Readonly<Record<string, AssistantState>>>(Object.fromEntries(seedWorkflows.map(({ id }) => [id, {
@@ -458,6 +465,20 @@ export class Workflows extends Context.Service<Workflows, {
 				const replayed = yield* execute(workflow, at, "Replay with changes", { test: original?.test === true, input: values })
 				yield* Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).map((r) => (r.id === runId ? { ...r, replayCount: (r.replayCount ?? 0) + 1 } : r)) }))
 				return replayed
+			})),
+			held: (id) => read(Effect.gen(function* () {
+				yield* find(id)
+				return ((yield* Ref.get(held))[id] ?? []).map(({ id, at, label }) => ({ id, at, label }))
+			})),
+			runHeld: (id, at) => roundTrip(Effect.gen(function* () {
+				const workflow = yield* find(id)
+				const waiting = (yield* Ref.get(held))[id] ?? []
+				yield* Ref.update(held, (all) => ({ ...all, [id]: [] }))
+				return yield* Effect.forEach(waiting, (event) => execute(workflow, at, "Held while off", { test: false, input: event.values }))
+			})),
+			discardHeld: (id) => roundTrip(Effect.gen(function* () {
+				yield* find(id)
+				yield* Ref.update(held, (all) => ({ ...all, [id]: [] }))
 			})),
 			replayFromStep: (id, runId, step, at) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)

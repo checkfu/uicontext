@@ -313,3 +313,11 @@ export const seedProposals: Readonly<Record<string, ReadonlyArray<{ readonly fie
 		},
 	],
 }
+
+/** Events that arrived while a workflow was off, kept until someone runs or discards them, oldest first. */
+export const seedHeld: Readonly<Record<string, ReadonlyArray<{ readonly id: string; readonly at: string; readonly label: string; readonly values: Readonly<Record<string, string>> }>>> = {
+	"churn-alert": [
+		{ id: "held-1", at: "2026-11-29T16:40:00Z", label: "Kestrel Labs canceled", values: { customer: "Kestrel Labs", email: "finance@kestrel.example", mrr: "1290" } },
+		{ id: "held-2", at: "2026-11-30T09:15:00Z", label: "Harbor Co canceled", values: { customer: "Harbor Co", email: "ops@harbor.example", mrr: "240" } },
+	],
+}

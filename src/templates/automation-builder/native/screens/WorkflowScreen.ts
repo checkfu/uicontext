@@ -17,7 +17,10 @@ import { runRoute, WorkflowRoute } from "../../routes.ts"
 import { TestWorkflow } from "../commands.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
-import { SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { DiscardHeld, RunHeld, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { ListHeld } from "../../queries/ListHeld.ts"
+import { HeldRuns } from "../../../../native/HeldRuns.ts"
+import { relativeTime } from "../../../../domain/Time.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../domain/RunPolicy.ts"
 import { RunPolicy } from "../../../../native/RunPolicy.ts"
 
@@ -37,6 +40,10 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedRun: { run: Schema.String },
 	UpdatedPolicy: { policy: RunPolicyValue },
 	SettledPolicy: {},
+	PressedRunHeld: {},
+	PressedDiscardHeld: {},
+	SettledHeld: {},
+	FailedHeld: {},
 	FailedPolicy: {},
 })
 
@@ -72,6 +79,7 @@ export const WorkflowScreen = Native.component({
 	queries: {
 		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
 		runs: { query: ListRuns, args: ({ props }) => ({ id: props.id }) },
+		held: { query: ListHeld, args: ({ props }) => ({ id: props.id }) },
 		connections: { query: ListConnections, args: () => ({}) },
 	},
 }).make({
@@ -97,6 +105,10 @@ export const WorkflowScreen = Native.component({
 		UpdatedPolicy: ($, { policy }) =>
 			$.run(SetRunPolicy.make({ id: $.props.id, policy }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledPolicy(), onFailure: () => WorkflowMessage.FailedPolicy() }))),
 		SettledPolicy: ($) => $.model,
+		PressedRunHeld: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(RunHeld.make({ id: $.props.id, at: $.props.now }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledHeld(), onFailure: () => WorkflowMessage.FailedHeld() })))),
+		PressedDiscardHeld: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(DiscardHeld.make({ id: $.props.id }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledHeld(), onFailure: () => WorkflowMessage.FailedHeld() })))),
+		SettledHeld: ($) => $.evolve({ busy: false }),
+		FailedHeld: ($) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `held-failed:${$.props.id}`, title: "Couldn't change the held runs", variant: "danger" })),
 		FailedPolicy: ($) => $.send(ToastProvider, showToast({ id: `policy-failed:${$.props.id}`, title: "Couldn't keep the policy", variant: "danger" })),
 	},
 	view: (h, model) => {
@@ -110,6 +122,7 @@ export const WorkflowScreen = Native.component({
 		}
 		const workflow = result.value
 		const runs = AsyncResult.getOrElse(h.queries.runs, () => [])
+		const held = AsyncResult.getOrElse(h.queries.held, () => [])
 		const connections = AsyncResult.getOrElse(h.queries.connections, () => [])
 		const numbers = numbering(workflow.steps)
 		const published = workflow.live !== null
@@ -142,6 +155,11 @@ export const WorkflowScreen = Native.component({
 					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style(s.note).children("Publish it in the browser to turn it on.")),
 				h.view.style(s.actions).children(Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" })),
 			),
+			held.length > 0 && h.view.style(s.policy).children(HeldRuns(h, {
+				key: "held",
+				props: { count: held.length, reason: "They arrived while the workflow was off.", oldest: relativeTime(held[0]!.at, h.props.now), busy: model.busy },
+				onEmit: { RequestedRun: () => WorkflowMessage.PressedRunHeld(), RequestedDiscard: () => WorkflowMessage.PressedDiscardHeld() },
+			})),
 			h.text.style(s.section).prop("role", "heading").children("When runs fail"),
 			h.view.style(s.policy).children(RunPolicy(h, {
 				key: "policy",

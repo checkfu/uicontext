@@ -398,6 +398,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"step-picker": ["Step Picker", "Choose what a workflow step does from a searchable catalog of apps and events.", "src/StepPicker.ts"],
 		"run-history": ["Run History", "Every run of an automation, its status, and each step's result.", "src/Runs.ts"],
 		"replay-input": ["Replay Input", "Replay a run with its trigger's data changed: each field as it arrived, editable, then Replay.", "src/ReplayInput.ts"],
+		"held-runs": ["Held Runs", "Events an automation kept while it was off: run them all, or discard them after a confirmation.", "src/HeldRuns.ts"],
 		"run-policy": ["Run Policy", "What an automation does on its own when runs fail: retry, turn itself off, stop over a budget.", "src/RunPolicy.ts"],
 		routines: [
 			"Routines",
@@ -556,6 +557,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	lightbox: ["gallery", "the pictures stand for records to open, not photos to look at"],
 	gallery: ["masonry", "the cards are pictures with no fields"],
 	"replay-input": ["form-layout", "the fields aren't a run's trigger data to replay with: any form lays out this way"],
+	"held-runs": ["run-history", "the runs already ran and you show how they went"],
 	"record-chart": ["bar-chart", "the numbers don't come from records the person filters"],
 	timeline: ["calendar", "records happen on a day, not over a span"],
 	"record-detail": ["description-list", "the facts are read-only"],
