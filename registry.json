@@ -21024,6 +21024,11 @@
           "target": "~/src/ui/uicontext/components/schedule/Month.ts"
         },
         {
+          "path": "src/schedule/Period.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/Period.ts"
+        },
+        {
           "path": "src/schedule/TimeGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/TimeGrid.ts"
@@ -43401,6 +43406,11 @@
           "target": "~/src/ui/uicontext/components/schedule/Month.ts"
         },
         {
+          "path": "src/schedule/Period.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/Period.ts"
+        },
+        {
           "path": "src/schedule/TimeGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/TimeGrid.ts"
@@ -45087,6 +45097,118 @@
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "time-grid-native",
+      "type": "registry:item",
+      "title": "Time Grid for Effect UI Native",
+      "description": "The time grid for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/timeGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/timeGrid.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/TimeGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TimeGrid.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/schedule/Events.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/Events.ts"
+        },
+        {
+          "path": "src/schedule/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/Layout.ts"
+        },
+        {
+          "path": "src/schedule/Period.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/Period.ts"
         },
         {
           "path": "src/theme/key.ts",
@@ -79709,6 +79831,11 @@
           "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -79854,6 +79981,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
+          "path": "src/locale/en/timeGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/timeGrid.ts"
+        },
+        {
           "path": "src/locale/en/timePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/timePicker.ts"
@@ -79949,6 +80081,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
@@ -79989,6 +80126,11 @@
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
+          "path": "src/native/TimeGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TimeGrid.ts"
+        },
+        {
           "path": "src/native/TimePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TimePicker.ts"
@@ -80022,6 +80164,16 @@
           "path": "src/schedule/Events.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/Events.ts"
+        },
+        {
+          "path": "src/schedule/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/Layout.ts"
+        },
+        {
+          "path": "src/schedule/Period.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/Period.ts"
         },
         {
           "path": "src/templates/scheduling/components/booking.ts",
