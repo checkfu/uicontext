@@ -118,32 +118,60 @@ describe("columns", () => {
 		await find(mounted.root, `#live [data-block="z"]`)
 		const line = () => document.querySelector<HTMLElement>("[id$='-drop']")!
 		let pointer = { x: 0, y: 0, down: 0 }
-		const track = (event: PointerEvent) => (pointer = { x: event.clientX, y: event.clientY, down: event.buttons })
+		// what happened to the pointer, the gutter and the blocks, in order, while a drag starts
+		let story: Array<string> = []
+		const tell = (what: string) => story.push(`${Math.round(performance.now())} ${what}`)
+		const inGutter = (el: EventTarget | null) => el instanceof Element && el.closest("[id$='-gutter']") !== null
+		const track = (event: PointerEvent) => {
+			pointer = { x: event.clientX, y: event.clientY, down: event.buttons }
+			tell(`move ${event.clientX},${event.clientY}${inGutter(event.target) ? " gutter" : ""}`)
+		}
+		const leftPage = () => tell("pointer left the page")
 		// what the press landed on, and whether any block was ever lifted
 		let pressed: unknown = null
 		let lifted: Array<string | undefined> = []
 		const name = (el: Element | null) => (el === null ? null : `${el.tagName.toLowerCase()}${el.id === "" ? "" : `#${el.id}`}${[...el.attributes].filter((a) => a.name.startsWith("data-") || a.name === "aria-label").map((a) => `[${a.name}=${a.value}]`).join("")}`)
+		const gutterSeen = () => {
+			const g = document.querySelector<HTMLElement>("[id$='-gutter']")
+			if (g === null) return null
+			const { left, top, width, height } = g.getBoundingClientRect()
+			return { visible: g.hasAttribute("data-visible"), events: getComputedStyle(g).pointerEvents, box: { left, top, width, height } }
+		}
 		const note = (event: PointerEvent) => {
 			const target = event.target as Element
-			pressed = { x: event.clientX, y: event.clientY, target: name(target), parent: name(target.parentElement), handle: target.closest("[data-block-handle]") !== null, inGutter: target.closest("[id$='-gutter']")?.id ?? null, primary: event.isPrimary, button: event.button, type: event.pointerType }
+			tell(`press on ${name(target)}`)
+			pressed = { x: event.clientX, y: event.clientY, target: name(target), parent: name(target.parentElement), handle: target.closest("[data-block-handle]") !== null, inGutter: target.closest("[id$='-gutter']")?.id ?? null, gutter: gutterSeen(), at: performance.now(), primary: event.isPrimary, button: event.button, type: event.pointerType }
 		}
-		const watch = new MutationObserver(() => {
+		const watch = new MutationObserver((records) => {
+			for (const r of records) {
+				const el = r.target as HTMLElement
+				if (r.type === "attributes" && r.attributeName === "data-visible") tell(`gutter ${el.hasAttribute("data-visible") ? "shown" : "hidden"} at ${JSON.stringify(gutterSeen()?.box)}`)
+				if (r.type === "childList") {
+					const blocks = (nodes: NodeList) => [...nodes].filter((n): n is HTMLElement => n instanceof HTMLElement).flatMap((n) => [n, ...n.querySelectorAll<HTMLElement>("[data-block], [id$='-gutter']")]).filter((n) => n.dataset["block"] !== undefined || n.id.endsWith("-gutter")).map((n) => n.dataset["block"] ?? "gutter")
+					const added = blocks(r.addedNodes)
+					const removed = blocks(r.removedNodes)
+					if (added.length + removed.length > 0) tell(`dom +${added.join(",")} -${removed.join(",")}`)
+				}
+			}
 			const now = [...mounted.root.querySelectorAll<HTMLElement>("[data-dragging]")].map((el) => el.dataset["block"])
 			if (now.length > 0) lifted = now
 		})
-		watch.observe(mounted.root, { subtree: true, attributes: true, attributeFilter: ["data-dragging"] })
+		watch.observe(mounted.root, { subtree: true, attributes: true, childList: true, attributeFilter: ["data-dragging", "data-visible"] })
 		document.addEventListener("pointermove", track)
 		document.addEventListener("pointerdown", note, { capture: true })
+		document.documentElement.addEventListener("pointerleave", leftPage)
 		const stop = dispose
 		dispose = async () => {
 			document.removeEventListener("pointermove", track)
 			document.removeEventListener("pointerdown", note, { capture: true })
+			document.documentElement.removeEventListener("pointerleave", leftPage)
 			watch.disconnect()
 			await stop()
 		}
 		const drag = async (id: string, to: string, dx: number, check: () => boolean, what: string) => {
 			pressed = null
 			lifted = []
+			story = []
 			await commands.pointTo(`#live [data-block="${id}"] [data-text]`, 3)
 			await commands.pointTo("[data-block-handle] button", 3)
 			await commands.press(true)
@@ -162,6 +190,7 @@ describe("columns", () => {
 					target: box(mounted.root.querySelector(`#live [data-block="${to}"]`)),
 					gutter: box(document.querySelector("[id$='-gutter']")),
 					scroll: [scrollX, scrollY, innerWidth, innerHeight],
+					story: story.slice(-40),
 				}
 				throw new Error(`${String(error)} ${JSON.stringify(seen)}`)
 			})
