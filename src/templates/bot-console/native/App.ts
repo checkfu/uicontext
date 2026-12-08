@@ -21,7 +21,7 @@ import { ListSecrets } from "../queries/ListSecrets.ts"
 import { clipboardLayer } from "../../../CopyButton.core.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "../queries/WatchBots.ts"
 import { WatchSession } from "../queries/WatchSession.ts"
-import { botHref, BotsRoute, directoryHref, pagesHref, searchHref, scheduleHref, todayHref } from "../routes.ts"
+import { botHref, BotsRoute, directoryHref, pagesHref, searchHref, scheduleHref, todayHref, usageHref } from "../routes.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { BotsLive } from "../services/Bots.ts"
 import { AnswerAction, ChangeControl, MarkBotRead, MessageBot, StopReply } from "./commands.ts"
@@ -34,6 +34,8 @@ import { TeamScreen } from "./screens/Team.ts"
 import { SecretsScreen } from "./screens/Secrets.ts"
 import { ChannelsScreen } from "./screens/Channels.ts"
 import { SearchScreen } from "./screens/Search.ts"
+import { UsageScreen } from "./screens/Usage.ts"
+import { GetUsage } from "../queries/GetUsage.ts"
 import { SearchWork } from "../queries/SearchWork.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
 import { ReportScreen } from "./screens/ReportScreen.ts"
@@ -81,6 +83,7 @@ const currentLink = (route: BotsRoute): string | undefined => {
 		case "Schedule": return "routines"
 		case "Pages": case "Page": return "pages"
 		case "Search": return "search"
+		case "Usage": return "usage"
 		case "Bot": case "Report": case "Routine": case "Memory": case "Skills": case "Team": case "Secrets": case "Settings": case "Channels": return `bot:${route.params.bot}`
 		default: return undefined
 	}
@@ -109,7 +112,7 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string) =>
 		Page: ({ params }) => PagesScreen(s, { key: `page:${params.page}`, props: { page: params.page, now } }),
 		NewGroup: () => WebOnly(s, { title: "New group", href: webUrl("bot-console", BotsRoute.print(route)) }),
 		Connections: () => WebOnly(s, { title: "Connections", href: webUrl("bot-console", BotsRoute.print(route)) }),
-		Usage: () => WebOnly(s, { title: "Usage", href: webUrl("bot-console", BotsRoute.print(route)) }),
+		Usage: () => UsageScreen(s, { key: "usage", props: {} }),
 		New: () => WebOnly(s, { title: "New bot", href: webUrl("bot-console", BotsRoute.print(route)) }),
 		NotFound: () => Today(s, { key: "today", props: { now } }),
 	})
@@ -186,7 +189,7 @@ const BotsShell = Native.component({
 		] }
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
-			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }] },
+			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }, { id: "usage", label: "Usage", href: usageHref(), icon: "chart" }] },
 			{ label: "Bots", items: bots.map((b) => ({ id: `bot:${b.id}`, label: b.name, href: botHref(b.id), icon: "bot" as const })) },
 		]
 		return Toaster(h, {
@@ -232,7 +235,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, ListMemory.layer, ListSkills.layer,
 	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
-	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer,
+	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer,
 	// Copy on a page's link: swap in your app's clipboard module, as `clipboardLayer(Clipboard.setStringAsync)`
 	clipboardLayer((text) => (typeof navigator !== "undefined" && navigator.clipboard !== undefined ? navigator.clipboard.writeText(text) : Promise.reject(new Error("No clipboard")))),
 )

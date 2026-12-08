@@ -243,6 +243,20 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("shows what the bots cost, and says a month's totals are partial", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/usage")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.expect(Locator.text("requests used a model with no known price")).toExist()
+				yield* play.expect(role("heading", { name: "By person" })).toExist()
+				yield* play.expect(Locator.text("there were more")).toBeAbsent()
+				yield* play.fire(role("radio", { name: "Last 30 days" }), "press", press)
+				yield* play.expect(Locator.text("These totals count the newest 300 sessions; there were more.")).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("searches past work and opens the conversation a hit came from", () =>
 		run(
 			Effect.gen(function* () {

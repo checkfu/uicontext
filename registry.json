@@ -78645,6 +78645,11 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -78930,6 +78935,11 @@
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
+          "path": "src/native/BarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarList.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -78983,6 +78993,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/FactGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FactGrid.ts"
         },
         {
           "path": "src/native/Glyph.ts",
@@ -79198,6 +79213,16 @@
           "path": "src/templates/bot-console/native/screens/Today.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Today.ts"
+        },
+        {
+          "path": "src/templates/bot-console/native/screens/Usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Usage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/GetUsage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/GetUsage.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ListMemory.ts",
