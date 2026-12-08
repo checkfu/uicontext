@@ -1301,6 +1301,7 @@ export const es: Translation = {
 	"editor.moveUp": "Subir",
 	"editor.navigate": "Navegar",
 	"editor.noResults": "No hay resultados",
+	"editor.searchActions": "Buscar acciones…",
 	"editor.openHref": "Abrir {href}",
 	"editor.outdent": "Reducir sangría",
 	"editor.pasteOrTypeA": "Pega o escribe un enlace…",

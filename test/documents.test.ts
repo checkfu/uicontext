@@ -22,6 +22,7 @@ import {
 	withSynced,
 } from "../src/Blocks.ts"
 import { foldTrail } from "../src/Breadcrumbs.ts"
+import { searchFound } from "../src/Menu.core.ts"
 import { blockMenuEntries, Editor, EditorEvents, EditorMessage, type EditorProps, fuzzyIndexes, fuzzyScore, menuItems, SeedBlockIds } from "../src/Editor.ts"
 import { ancestorsOf, dropMove, dropPlace, movePage, moveProblem, PageTree, PageTreeEvents, PageTreeMessage, sectionOf, trailOf, type TreePage } from "../src/PageTree.ts"
 import { coverOf } from "../src/PageTitle.ts"
@@ -128,6 +129,18 @@ describe("the block menu and the `/` menu", () => {
 		const many = blockMenuEntries(props, ["a", "c"])
 		expect(many.some((e) => e._tag === "Item" && e.value === "copy-link")).toBe(false)
 		expect(many.find((e) => e._tag === "Item" && e.value === "delete")).toMatchObject({ label: "Delete 2 blocks" })
+	})
+
+	it("finds actions and the choices inside Turn into and Color from its search field", () => {
+		const entries = blockMenuEntries({ ...props, actions: [{ id: "comment", label: "Comment" }] }, ["a"])
+		const labels = (query: string) =>
+			searchFound(entries, query).flatMap((e) => (e._tag === "Radio" ? e.options.map((o) => `${e.label} › ${o.label}`) : "label" in e ? [e.label] : []))
+		expect(labels("dup")).toEqual(["Duplicate"])
+		expect(labels("head")).toEqual(["Turn into › Heading 1", "Turn into › Heading 2", "Turn into › Heading 3"])
+		expect(labels("orange")).toEqual(["Color › Orange"])
+		expect(labels("comm")).toEqual(["Comment"])
+		expect(entries.find((e) => e._tag === "Item" && e.value === "action:comment")).toMatchObject({ shortcut: "mod+shift+m" })
+		expect(labels("zzz")).toEqual([])
 	})
 
 	it("acts on the chosen blocks from the handle's menu", () =>

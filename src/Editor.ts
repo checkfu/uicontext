@@ -157,7 +157,7 @@ export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Triggered: { trigger: Schema.NullOr(Trigger) },
 	/** `blocks`: the document as the person sees it, when the app hasn't sent the latest edit back yet */
 	PressedMenuKey: { key: MenuKey, blocks: Schema.optional(Schema.Array(Block)) },
-	PressedShortcut: { shortcut: Schema.Literals(["link", "toolbar", "escape"]) },
+	PressedShortcut: { shortcut: Schema.Literals(["link", "toolbar", "escape", "comment"]) },
 	ClickedLink: { href: Schema.String },
 	ClickedMention: { mention: MentionRef },
 	HoveredBlock: { block: Schema.String },
@@ -725,6 +725,18 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 				]),
 		{ _tag: "Item", value: "move-up", label: t(from, "editor.moveUp"), shortcut: "mod+shift+up" },
 		{ _tag: "Item", value: "move-down", label: t(from, "editor.moveDown"), shortcut: "mod+shift+down" },
+		// the app's actions on the text (Comment, Ask AI), run on the whole of the blocks
+		...(text && (props.actions ?? []).length > 0
+			? [
+					{ _tag: "Separator" as const },
+					...(props.actions ?? []).map((a) => ({
+						_tag: "Item" as const,
+						value: `action:${a.id}`,
+						label: a.label,
+						...(a.id === "comment" ? { shortcut: "mod+shift+m" } : {}),
+					})),
+				]
+			: []),
 		{ _tag: "Separator" },
 		{ _tag: "Item", value: "delete", label: many ? `Delete ${blocks.length} blocks` : "Delete", tone: "danger", shortcut: "backspace" },
 	]
@@ -944,6 +956,21 @@ export const Editor = /* @__PURE__ */ Html.component({
 			if (!isCollapsed(range)) return range
 			return linkAt(p.blocks, range.focus)?.range ?? null
 		}
+		// one of the app's actions on the whole of some blocks: they're selected as text, then the app hears it
+		const blocksAction = (targets: ReadonlyArray<string>, action: string) => {
+			const range = agentRange(p.blocks, targets)
+			if (typeof range === "string" || !(p.actions ?? []).some((a) => a.id === action)) return $.model
+			return $.evolve({ selection: range, select: putBack(range), nonce: (n) => n + 1, trigger: null, chosen: [] }).emit(
+				EditorEvents.RequestedAction({ id: p.id, action, range, text: textIn(p.blocks, range), markdown: toMarkdown(blocksIn(p.blocks, range)) }),
+			)
+		}
+		// Mod+Shift+M: a comment on the chosen blocks, or on the selected text
+		const commentKey = () => {
+			if ($.model.chosen.length > 0) return blocksAction($.model.chosen, "comment")
+			const range = $.model.selection
+			if (range === null || isCollapsed(range) || !(p.actions ?? []).some((a) => a.id === "comment")) return $.model
+			return $.emit(EditorEvents.RequestedAction({ id: p.id, action: "comment", range, text: textIn(p.blocks, range), markdown: toMarkdown(blocksIn(p.blocks, range)) }))
+		}
 		const openLinkForm = () => {
 			const range = linkTarget()
 			if (range === null || !editable(p)) return $.model
@@ -1030,6 +1057,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 				if (message.value === "copy-link") {
 					return p.blockLink === undefined ? $.model : $.run(CopyBlockLink.make({ text: `${p.blockLink}#${first}` }))
 				}
+				if (message.value.startsWith("action:")) return blocksAction(targets, message.value.slice("action:".length))
 				if (!editable(p)) return $.model
 				const settle = (blocks: ReadonlyArray<Block>, caret: string) =>
 					$.evolve({ select: putBack(caretAt(caret, blocks)), nonce: (n) => n + 1, chosen: [] }).emit(
@@ -1085,6 +1113,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 			case "PickedItem":
 				return pick(message.index)
 			case "PressedShortcut":
+				if (message.shortcut === "comment") return commentKey()
 				if (message.shortcut === "escape") return $.evolve({ toolbar: "hidden", trigger: null })
 				if (message.shortcut === "link") return openLinkForm()
 				return showToolbar($.model, p) ? $.run(HtmlCommand.focus(TurnSelect, silent)) : $.model
@@ -1328,6 +1357,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 										props: {
 											label: model.chosen.length > 1 && model.hovered !== null && model.chosen.includes(model.hovered) ? t(h, "editor.actionsForLengthBlocks", { length: model.chosen.length }) : t(h, "editor.blockActions"),
 											entries: blockMenuEntries(p, menuTargets(model), h),
+											search: { placeholder: t(h, "editor.searchActions"), empty: t(h, "editor.noResults") },
 											iconOnly: true,
 											icon: "grip",
 											emphasis: "ghost",

@@ -94,7 +94,7 @@ describe("block handles from the keyboard", () => {
 		await userEvent.keyboard("{Tab}")
 		expect(document.activeElement?.closest("[data-block-handle]")).not.toBeNull()
 		await userEvent.keyboard("{Enter}")
-		const menu = await find(document, '[role="menu"]')
+		const menu = await find(document, "[data-menu-popup]")
 		expect(menu.textContent).toContain("Turn into")
 		await userEvent.keyboard("du{Enter}")
 		await until(() => held() === "paragraph:One | paragraph:One | paragraph:Two | paragraph:Three", "the block is duplicated")
@@ -112,13 +112,10 @@ describe("block handles from the keyboard", () => {
 		await userEvent.keyboard(mac ? "{Control>}/{/Control}" : "{Meta>}/{/Meta}")
 		await userEvent.keyboard(mac ? "{Meta>}/{/Meta}" : "{Control>}/{/Control}")
 		const active = () => document.activeElement
-		await until(() => active()?.closest('[role="menu"]') !== null, "the menu has focus")
-		// Turn into, then Heading 1 in its submenu
-		await userEvent.keyboard("{Home}{Enter}")
-		// the submenu opens onto the block's current kind
-		await until(() => active()?.getAttribute("role") === "menuitemradio" && active()?.getAttribute("aria-checked") === "true", "the submenu has focus on Text")
-		await userEvent.keyboard("h")
-		await until(() => active()?.textContent === "Heading 1", "Heading 1 is highlighted")
+		await until(() => active()?.closest("[data-menu-popup]") != null && active()?.tagName === "INPUT", "the menu's search has focus")
+		// the search finds Turn into's headings, the first highlighted
+		await userEvent.keyboard("head")
+		await until(() => document.querySelector("[data-menu-popup] [data-highlighted]")?.textContent === "Heading 1", "Heading 1 is highlighted")
 		await userEvent.keyboard("{Enter}")
 		await until(() => held().endsWith("heading1:Three"), "the block is a heading")
 	})

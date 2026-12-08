@@ -7,9 +7,9 @@ import { formatKeys } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, icon, space, stroke, weight } from "./tokens.stylex.ts"
-import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue } from "./Menu.core.ts"
+import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue, searchEntries, searchFound } from "./Menu.core.ts"
 
-export { eventOf, MenuAction, MenuCheckbox, MenuEntry, MenuEvents, MenuLabel, MenuLogic, MenuMessage, MenuProps, MenuRadio, MenuSeparator, MenuSubmenu } from "./Menu.core.ts"
+export { eventOf, searchEntries, searchFound, searchMatches, MenuAction, MenuCheckbox, MenuEntry, MenuEvents, MenuLabel, MenuLogic, MenuMessage, MenuProps, MenuRadio, MenuSeparator, MenuSubmenu } from "./Menu.core.ts"
 
 // Menu: a button that opens a list of actions: plain items, checkbox items, a radio group, labels,
 // separators, shortcuts and one level of submenus. The arrow keys move through it, typing jumps to an
@@ -51,6 +51,13 @@ export const itemsOf = (entries: ReadonlyArray<MenuEntry>): ReadonlyArray<KitMen
 	})
 
 
+/** What the kit's menu lists while a search is typed: every item a search can find, by its search words. */
+const searchItems = (entries: ReadonlyArray<MenuEntry>): ReadonlyArray<KitMenuItem> =>
+	searchEntries(entries).flatMap(({ entry, label }): ReadonlyArray<KitMenuItem> =>
+		entry._tag === "Radio"
+			? entry.options.map((o) => ({ value: radioValue(entry.group, o.value), label: label(o.label), disabled: o.disabled === true, checked: o.value === entry.value }))
+			: itemsOf([entry]).map((item) => ({ ...item, label: label() })),
+	)
 
 const styles = stylex.create({
 	chevron: { width: 12, height: 12, flexShrink: 0, marginInlineEnd: -2, color: color.faint },
@@ -132,6 +139,32 @@ const styles = stylex.create({
 	// a preview: drawn in place, at rest
 	still: { transitionProperty: "none", width: "max-content", maxHeight: "none", overflowY: "visible" },
 	stillEntry: { cursor: "default" },
+	// the search field, edge to edge across the top of the popup
+	search: {
+		boxSizing: "border-box",
+		display: "block",
+		width: `calc(100% + 2 * ${space.xs})`,
+		height: density.control,
+		marginTop: `calc(-1 * ${space.xs})`,
+		marginInline: `calc(-1 * ${space.xs})`,
+		marginBottom: space.xs,
+		paddingInline: space.lg,
+		borderWidth: 0,
+		borderBottomWidth: stroke.hairline,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.base,
+		outline: { default: "none", ":focus": "2px solid transparent" },
+		"::placeholder": { color: color.faint },
+		// stays at the top while a long menu scrolls under it
+		position: "sticky",
+		top: `calc(-1 * ${space.xs})`,
+		zIndex: 1,
+		backgroundColor: color.overlay,
+	},
+	empty: { paddingInline: space.md, paddingBlock: space.sm, fontSize: font.sm, color: color.faint },
 })
 
 // A pointer at rest doesn't take the highlight from the keyboard. When a menu or a list of options
@@ -332,13 +365,18 @@ export const Menu = /* @__PURE__ */ Html.component(MenuLogic).make({
 			Picked: ({ value, checked }: { readonly value: string; readonly checked?: boolean | undefined }) =>
 				MenuMessage.PickedMenuItem({ value, checked }),
 			Highlighted: () => undefined,
-			RequestedQuery: () => undefined,
+			RequestedQuery: ({ query }: { readonly query: string }) => (props.search === undefined ? undefined : MenuMessage.TypedMenuQuery({ query })),
 			Settled: () => undefined,
 		}
+		// with a search typed, one flat list of what it finds
+		const searching = props.search !== undefined && model.query.trim() !== ""
+		const found = searching ? searchFound(props.entries, model.query) : null
 		return KitMenu(h, {
 			props: {
 				open: model.open,
-				items: itemsOf(props.entries),
+				// while searching, every item it can find, each under the words it's found by; the kit filters them
+				items: searching ? searchItems(props.entries) : itemsOf(props.entries),
+				...(props.search === undefined ? {} : { query: model.query, autoHighlight: true }),
 				disabled: props.disabled === true,
 				side: "bottom",
 				align: props.align ?? "start",
@@ -386,16 +424,27 @@ export const Menu = /* @__PURE__ */ Html.component(MenuLogic).make({
 								.popup(h.div)
 								.attrs(sx(motionStyles.popup, styles.popup))
 								.children(
-									// rows from the render that opens it, so focus lands on one at once and a key pressed
-									// right after opening reaches the menu
-									...(menu.mounted || model.open
-										? menuRows(h, menu, props.entries, {
-												submenu: model.submenu,
-												pick: (value, checked) => MenuMessage.PickedMenuItem({ value, checked }),
-												openSubmenu: (value) => MenuMessage.RequestedOpenSubmenu({ value }),
-												closeSubmenu: (value) => MenuMessage.RequestedCloseSubmenu({ value }),
-											})
-										: []),
+									...(() => {
+										// rows from the render that opens it, so focus lands on one at once and a key pressed
+										// right after opening reaches the menu
+										const rows =
+											found !== null
+												? [...Rows(h, menu, found, checkable(found)), menu.empty(h.div)?.attrs(sx(styles.empty)).children(props.search?.empty)]
+												: menu.mounted || model.open
+													? menuRows(h, menu, props.entries, {
+															submenu: model.submenu,
+															pick: (value, checked) => MenuMessage.PickedMenuItem({ value, checked }),
+															openSubmenu: (value) => MenuMessage.RequestedOpenSubmenu({ value }),
+															closeSubmenu: (value) => MenuMessage.RequestedCloseSubmenu({ value }),
+														})
+													: []
+										return props.search === undefined
+											? rows
+											: [
+													menu.input(h.input).attrs({ placeholder: props.search.placeholder, "aria-label": props.search.placeholder, autocomplete: "off", spellcheck: "false", ...sx(styles.search) }),
+													menu.list(h.div).children(...rows),
+												]
+									})(),
 								),
 						),
 				),
