@@ -15,7 +15,7 @@ import { color, font, space } from "./tokens.stylex.ts"
 // has turned it off, a notice says why, with Turn on.
 //
 //   RunPolicy(h, { props: { label: "Lead intake's runs", policy: workflow.policy, paused: workflow.paused },
-//     onEmit: only({ RequestedPolicy: ({ policy }) => Msg.ChangedPolicy({ policy }), RequestedTurnOn: () => Msg.TurnedOn() }) })
+//     onEmit: only({ RequestedPolicy: ({ policy }) => Msg.UpdatedPolicy({ policy }), RequestedTurnOn: () => Msg.TurnedOn() }) })
 
 export { RunPolicyEvents, RunPolicyProps }
 

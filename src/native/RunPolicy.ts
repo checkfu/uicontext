@@ -18,7 +18,7 @@ const { t } = labels(runPolicyLabels)
 // budget a number field that keeps its value on Done.
 //
 //   RunPolicy(h, { key: "policy", props: { label: "Lead intake's runs", policy, paused },
-//     onEmit: { RequestedPolicy: ({ policy }) => Msg.ChangedPolicy({ policy }), RequestedTurnOn: () => Msg.TurnedOn() } })
+//     onEmit: { RequestedPolicy: ({ policy }) => Msg.UpdatedPolicy({ policy }), RequestedTurnOn: () => Msg.TurnedOn() } })
 
 const styles = themed((t) => ({
 	root: { gap: t.space.lg, alignSelf: "stretch" },

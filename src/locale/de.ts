@@ -2258,6 +2258,7 @@ export const de: Translation = {
 	"recordLinks.attach": "Anhängen",
 	"recordLinks.cancel": "Abbrechen",
 	"recordLinks.editAgain": "Bearbeiten und erneut versuchen",
+	"recordLinks.https": "https://",
 	"recordLinks.links": "Links",
 	"recordLinks.none": "Noch keine Links.",
 	"recordLinks.notAnAddress": "Geben Sie eine Webadresse ein, z. B. github.com/acme/app/pull/12.",

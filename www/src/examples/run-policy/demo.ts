@@ -16,7 +16,7 @@ const styles = stylex.create({
 	summary: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 
-const Message = UiSchema.TaggedEnum({ ChangedPolicy: { policy: Policy }, TurnedOn: {} })
+const Message = UiSchema.TaggedEnum({ UpdatedPolicy: { policy: Policy }, TurnedOn: {} })
 
 export const LeadIntakePolicy = Html.component({
 	name: "LeadIntakePolicy",
@@ -25,14 +25,14 @@ export const LeadIntakePolicy = Html.component({
 }).make({
 	init: () => ({ policy: { retries: 2, pauseAfter: 5, budget: null, unit: "tasks" }, paused: "Turned off after 5 failed runs in a row. Fix the step, then turn it on." }),
 	update: {
-		ChangedPolicy: ($, { policy }) => $.evolve({ policy }),
+		UpdatedPolicy: ($, { policy }) => $.evolve({ policy }),
 		TurnedOn: ($) => $.evolve({ paused: null }),
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.frame)).children(
 			RunPolicy(h, {
 				props: { label: "Lead intake's runs", policy: model.policy, paused: model.paused },
-				onEmit: only({ RequestedPolicy: ({ policy }) => Message.ChangedPolicy({ policy }), RequestedTurnOn: () => Message.TurnedOn() }),
+				onEmit: only({ RequestedPolicy: ({ policy }) => Message.UpdatedPolicy({ policy }), RequestedTurnOn: () => Message.TurnedOn() }),
 			}),
 			h.p.attrs(sx(styles.summary)).children(describePolicy(model.policy)),
 		),

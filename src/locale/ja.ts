@@ -2258,6 +2258,7 @@ export const ja: Translation = {
 	"recordLinks.attach": "追加",
 	"recordLinks.cancel": "キャンセル",
 	"recordLinks.editAgain": "編集してもう一度試す",
+	"recordLinks.https": "https://",
 	"recordLinks.links": "リンク",
 	"recordLinks.none": "リンクはまだありません。",
 	"recordLinks.notAnAddress": "github.com/acme/app/pull/12 のようなウェブアドレスを入力してください。",

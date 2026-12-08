@@ -465,7 +465,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	canvas: {
 		title: "Canvas",
 		core: "src/canvas/Viewport.core.ts",
-		views: { native: ["src/native/canvas/Viewport.ts", "src/native/canvas/Toolbar.ts"] },
+		views: { native: ["src/native/canvas/Viewport.ts", "src/native/canvas/Toolbar.ts", "src/native/canvas/TextBar.ts"] },
 		props: "CanvasViewportProps",
 		skips: {
 			native: {

@@ -20,7 +20,7 @@ import {
 	titleOf,
 } from "./RecordLinks.core.ts"
 import { sx } from "./Sx.ts"
-import { color, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "./tokens.stylex.ts"
 
 const { t } = labels(recordLinksLabels)
 
@@ -40,7 +40,7 @@ const styles = stylex.create({
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.xxs },
 	row: {
 		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", columnGap: space.sm,
-		minHeight: 32, paddingInline: space.xs, borderRadius: 6,
+		minHeight: `calc(${density.row} - 4px)`, paddingInline: space.xs, borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "opacity", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
@@ -48,9 +48,9 @@ const styles = stylex.create({
 	icon: { color: color.faint, flexShrink: 0 },
 	link: {
 		display: "flex", alignItems: "baseline", gap: space.sm, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.sm,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, borderRadius: 4,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, borderRadius: `calc(${corner.tag} - 2px)`,
 	},
-	title: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium, textDecoration: { default: "none", ":hover": "underline" } },
+	title: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	site: { flexShrink: 0, color: color.faint, fontSize: font.xs },
 	empty: { margin: 0, color: color.faint, fontSize: font.sm },
 	form: { display: "grid", gap: space.sm },
@@ -126,7 +126,7 @@ export const RecordLinks = /* @__PURE__ */ Html.component(RecordLinksLogic).make
 						...(model.invalid ? { error: t(h, "recordLinks.notAnAddress") } : {}),
 					}, (attrs) =>
 						// text, not url: the browser would refuse "github.com/…", which we complete
-						Input(h).attrs({ ...attrs, type: "text", inputmode: "url", spellcheck: "false", autocapitalize: "off", autocomplete: "off", placeholder: "https://" })
+						Input(h).attrs({ ...attrs, type: "text", inputmode: "url", spellcheck: "false", autocapitalize: "off", autocomplete: "off", placeholder: t(h, "recordLinks.https") })
 							.onMount(FocusOnMount())
 							.value(model.url)
 							.on("input", ({ value }) => RecordLinksMessage.ChangedUrl({ url: value }))

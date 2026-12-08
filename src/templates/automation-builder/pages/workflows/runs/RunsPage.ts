@@ -46,7 +46,7 @@ export const RunsPageMessage = UiSchema.TaggedEnum({
 	ClickedTestWorkflow: {},
 	ToggledAlerts: { on: Schema.Boolean },
 	ToggledPolicy: { open: Schema.Boolean },
-	ChangedPolicy: { policy: RunPolicyValue },
+	UpdatedPolicy: { policy: RunPolicyValue },
 	ClickedTurnOn: {},
 	SucceededSetPolicy: {},
 	SucceededReplayRuns: { run: Schema.NullOr(Schema.String) },
@@ -146,7 +146,7 @@ const RunsPageAgent = Agent.contract({
 		RequestedFix: { description: "Open the fix for a failed step: reconnect its account, or open it in the editor" },
 		ClickedTestWorkflow: { description: "Run the workflow as a test" },
 		ToggledAlerts: { description: "Email the builder when a run fails, or stop" },
-		ChangedPolicy: { description: "Keep a new run policy: retries (0 to 3), pauseAfter (failed runs in a row, or null), budget per run (or null)" },
+		UpdatedPolicy: { description: "Keep a new run policy: retries (0 to 3), pauseAfter (failed runs in a row, or null), budget per run (or null)" },
 		ClickedTurnOn: { description: "Turn the workflow back on after its run policy turned it off" },
 	},
 })
@@ -190,7 +190,7 @@ export const RunsPageNoDeps = Html.component({
 		ToggledAlerts: ($, { on }) => $.run(SetAlerts.make({ id: $.props.id, on }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededSetAlerts: ($) => $.model,
 		ToggledPolicy: ($, { open }) => $.evolve({ policy: open }),
-		ChangedPolicy: ($, { policy }) => $.run(SetRunPolicy.make({ id: $.props.id, policy }).pipe(
+		UpdatedPolicy: ($, { policy }) => $.run(SetRunPolicy.make({ id: $.props.id, policy }).pipe(
 			Command.match({ onSuccess: () => RunsPageMessage.SucceededSetPolicy(), onFailure: () => RunsPageMessage.ClickedRetry() }),
 			Command.afterRefetch("3 seconds"),
 		)),
@@ -251,7 +251,7 @@ export const RunsPageNoDeps = Html.component({
 								onOpenChange: (open) => RunsPageMessage.ToggledPolicy({ open }),
 								children: h.div.attrs(sx(styles.policyPanel)).children(RunPolicy(h, {
 									props: { label: `${title}’s runs`, policy: found.policy },
-									onEmit: only({ RequestedPolicy: ({ policy: next }) => RunsPageMessage.ChangedPolicy({ policy: next }) }),
+									onEmit: only({ RequestedPolicy: ({ policy: next }) => RunsPageMessage.UpdatedPolicy({ policy: next }) }),
 								})),
 							}),
 						],

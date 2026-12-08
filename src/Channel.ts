@@ -287,7 +287,7 @@ const styles = stylex.create({
 	quoteHead: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.xs, color: color.faint, fontSize: font.xs },
 	quoteName: { color: color.fg, fontWeight: weight.semibold, fontSize: font.sm },
 	quoteBody: { fontSize: font.sm, lineHeight: 1.55, display: "-webkit-box", WebkitLineClamp: 8, WebkitBoxOrient: "vertical", overflow: "hidden" },
-	quoteLink: { color: color.muted, fontSize: font.xs, textDecoration: { default: "none", ":hover": "underline" }, justifySelf: "start" },
+	quoteLink: { color: color.muted, fontSize: font.xs, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, justifySelf: "start" },
 	first: { marginBlockStart: space.md, paddingBlockStart: space.sm },
 	ephemeral: {
 		marginInline: space.md,

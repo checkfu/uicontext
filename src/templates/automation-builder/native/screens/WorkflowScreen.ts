@@ -35,7 +35,7 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	FailedTest: {},
 	PressedRuns: {},
 	PressedRun: { run: Schema.String },
-	ChangedPolicy: { policy: RunPolicyValue },
+	UpdatedPolicy: { policy: RunPolicyValue },
 	SettledPolicy: {},
 	FailedPolicy: {},
 })
@@ -94,7 +94,7 @@ export const WorkflowScreen = Native.component({
 		FailedTest: ($) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `test-failed:${$.props.id}`, title: "Couldn't run the test", variant: "danger" })),
 		PressedRuns: ($) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Runs({ params: { id: $.props.id } })).pipe(Command.asNoop)),
 		PressedRun: ($, { run }) => $.run(Router.push(WorkflowRoute, runRoute($.props.id, run)).pipe(Command.asNoop)),
-		ChangedPolicy: ($, { policy }) =>
+		UpdatedPolicy: ($, { policy }) =>
 			$.run(SetRunPolicy.make({ id: $.props.id, policy }).pipe(Command.match({ onSuccess: () => WorkflowMessage.SettledPolicy(), onFailure: () => WorkflowMessage.FailedPolicy() }))),
 		SettledPolicy: ($) => $.model,
 		FailedPolicy: ($) => $.send(ToastProvider, showToast({ id: `policy-failed:${$.props.id}`, title: "Couldn't keep the policy", variant: "danger" })),
@@ -146,7 +146,7 @@ export const WorkflowScreen = Native.component({
 			h.view.style(s.policy).children(RunPolicy(h, {
 				key: "policy",
 				props: { label: `${workflow.title}’s runs`, policy: workflow.policy, paused: workflow.paused },
-				onEmit: { RequestedPolicy: ({ policy }) => WorkflowMessage.ChangedPolicy({ policy }), RequestedTurnOn: () => WorkflowMessage.Toggled({ on: true }) },
+				onEmit: { RequestedPolicy: ({ policy }) => WorkflowMessage.UpdatedPolicy({ policy }), RequestedTurnOn: () => WorkflowMessage.Toggled({ on: true }) },
 			})),
 			h.text.style(s.section).prop("role", "heading").children("Latest runs"),
 			runs.length === 0

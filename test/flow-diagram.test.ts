@@ -162,6 +162,7 @@ const Page = Html.component({
 					RequestedAddPath: () => undefined,
 					RequestedDuplicate: () => undefined,
 					RequestedDisable: () => undefined,
+					RequestedHandler: () => undefined,
 				},
 			}),
 			h.output.children(ids.join(",")),
