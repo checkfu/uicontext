@@ -70,15 +70,23 @@ export type ConversationViewportProps = typeof ConversationViewportProps.Type
 export const ConversationViewport = Native.component({
 	name: "ConversationViewport",
 	props: ConversationViewportProps,
-	model: Schema.Struct({ following: Schema.Boolean, content: Schema.Number, viewport: Schema.Number, latest: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ following: Schema.Boolean, content: Schema.Number, viewport: Schema.Number, latest: Schema.NullOr(Schema.String), y: Schema.NullOr(Schema.Number) }),
 	message: ConversationViewportMessage,
 	slots: ["content"],
 	reads: { theme: themeSource, locale: localeSource },
 }).make({
-	init: ($) => ({ following: true, content: 0, viewport: 0, latest: $.props.latest ?? null }),
+	init: ($) => ({ following: true, content: 0, viewport: 0, latest: $.props.latest ?? null, y: null }),
 	update: {
-		// only the reader's own scroll moves it: one that ends near the bottom follows again
-		Scrolled: ($, { y, viewport, content }) => $.evolve({ following: y + viewport >= content - NEAR_END, viewport, content }),
+		// only the reader moving up stops the following: a scroll that reports taller content or a
+		// shorter view (the stream grew, the keyboard rose) before it reaches the end keeps it, and
+		// goes to the end; one that ends near the bottom follows again
+		Scrolled: ($, { y, viewport, content }) => {
+			const atEnd = y + viewport >= content - NEAR_END
+			const movedUp = $.model.y === null ? !atEnd : $.model.y - y > 1
+			const following = atEnd || ($.model.following && !movedUp)
+			const next = $.evolve({ following, viewport, content, y })
+			return following && !atEnd ? next.run(ScrollToLatest.make({ animated: false })) : next
+		},
 		// new words below: keep the end in view while following, without a glide that lags the stream
 		GrewContent: ($, { content }) => {
 			const latest = $.props.latest ?? null

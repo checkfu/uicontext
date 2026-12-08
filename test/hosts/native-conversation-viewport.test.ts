@@ -30,6 +30,24 @@ describe("native conversation viewport", () => {
 			expect(s.model.following).toBe(true)
 		}))))
 
+	it("keeps following when a scroll reports the stream grew or the view shrank before it reached the end", () =>
+		Effect.runPromise(Effect.scoped(Effect.gen(function* () {
+			const s = yield* Story.make(ConversationViewport, { latest: "t1" })
+			s.send({ _tag: "GrewContent", content: 900 }).resolve(ScrollToLatest, Component.noop)
+			s.send({ _tag: "Scrolled", y: 400, viewport: 500, content: 900 })
+			s.send({ _tag: "GrewContent", content: 1300 }).resolve(ScrollToLatest, Component.noop)
+			// the scroll from before the jump lands after the content grew: the reader didn't move
+			s.send({ _tag: "Scrolled", y: 400, viewport: 500, content: 1300 }).expectExact(instant).resolve(ScrollToLatest, Component.noop)
+			expect(s.model.following).toBe(true)
+			// the keyboard rises: the view is shorter, and the end stays in sight
+			s.send({ _tag: "Scrolled", y: 800, viewport: 500, content: 1300 })
+			s.send({ _tag: "Scrolled", y: 800, viewport: 240, content: 1300 }).expectExact(instant).resolve(ScrollToLatest, Component.noop)
+			expect(s.model.following).toBe(true)
+			// moving up stops it
+			s.send({ _tag: "Scrolled", y: 600, viewport: 240, content: 1300 })
+			expect(s.model.following).toBe(false)
+		}))))
+
 	it("follows again when the reader sends", () =>
 		Effect.runPromise(Effect.scoped(Effect.gen(function* () {
 			const s = yield* Story.make(ConversationViewport, { latest: "t1" })
