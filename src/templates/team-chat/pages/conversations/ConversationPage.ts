@@ -40,6 +40,7 @@ import { GetThread } from "../../queries/GetThread.ts"
 import { GetTools } from "../../queries/GetTools.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref, dmsHref, homeHref, messageHref, scheduledHref, TeamChatRoute } from "../../routes.ts"
+import { GetDraft, threadDraftKey } from "../../queries/SaveDraft.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
@@ -72,6 +73,7 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	DraftedComposer: { text: Schema.String },
 	RequestedEditLastComposer: {},
 	FinishedEditRequest: {},
+	DraftedReply: { text: Schema.String },
 	/** an agent posts in this conversation as the reader */
 	RequestedPost: { text: Schema.String },
 	RequestedOlderChannel: {},
@@ -549,6 +551,7 @@ export const ConversationPageNoDeps = Html.component({
 			args: ({ props, model }) => ({ id: props.id, limit: model.limit, ...(props.focus === undefined || props.thread !== null ? {} : { around: props.focus }) }),
 		},
 		thread: { query: GetThread, args: ({ props }) => (props.thread === null ? undefined : { conversation: props.id, parent: props.thread }) },
+		reply: { query: GetDraft, args: ({ props }) => (props.thread === null ? undefined : { conversation: threadDraftKey(props.id, props.thread) }) },
 		tools: { query: GetTools, args: ({ props }) => ({ conversation: props.id }) },
 		scheduled: { query: GetScheduled, args: () => ({}) },
 		uploads: { query: WatchUploads, args: () => ({}) },
@@ -629,6 +632,8 @@ export const ConversationPageNoDeps = Html.component({
 					...(failed.parent === null ? {} : { parent: failed.parent, broadcast: failed.broadcast }),
 				}).pipe(Command.afterRefetch("3 seconds")))
 		},
+		DraftedReply: ($, { text }) =>
+			$.props.thread === null ? $.model : $.emit(ConversationPageEvents.RequestedSaveDraft({ conversation: threadDraftKey($.props.id, $.props.thread), text })),
 		DraftedComposer: ($, { text }) => $.emit(ConversationPageEvents.RequestedSaveDraft({ conversation: $.props.id, text })),
 		RequestedEditLastComposer: ($) => {
 			if (!AsyncResult.isSuccess($.queries.detail)) return $.model
@@ -1124,9 +1129,12 @@ export const ConversationPageNoDeps = Html.component({
 									hints: false,
 									formatting: true,
 									...(channelLike && !readOnly ? { broadcast: `Also send to ${label}` } : {}),
+									// a reply left unsent when the thread closed comes back with it
+									...(AsyncResult.isSuccess(h.queries.reply) ? { initialDraft: h.queries.reply.value } : {}),
 								},
 								onEmit: only({
 									RequestedSend: ({ text, broadcast }) => ConversationPageMessage.SentReplyComposer({ text, broadcast: broadcast === true }),
+									RequestedDraft: ({ text }) => ConversationPageMessage.DraftedReply({ text }),
 								}),
 							}),
 						},
@@ -1218,7 +1226,7 @@ const chatTransport = simulatedTransport({
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer,
-		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer,
+		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, GetDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive), Layer.merge(uploadsLayer(chatTransport))),
 ))

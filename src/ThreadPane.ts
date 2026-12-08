@@ -14,8 +14,8 @@ import { threadPaneLabels } from "./locale/en/threadPane.ts"
 const { t } = labels(threadPaneLabels)
 
 // Thread Pane: a reply thread opened beside a channel. Where there's room it's a panel at the
-// channel's side: focus moves to its heading when it opens and goes back to what opened it when it
-// closes, and Escape or the close button asks to close. Where the space it sits in is narrower than
+// channel's side: focus moves to its reply field when it opens (its heading on a touch screen, or
+// with no field) and goes back to what opened it when it closes, and Escape or the close button asks to close. Where the space it sits in is narrower than
 // `breakpoint` (a phone), it opens as a bottom Sheet instead, a modal that keeps focus inside, or
 // with `compactAs: "screen"` as a screen of its own that fills the row, with a Back button (hide the
 // channel beside it while it's open, as a phone app shows one screen at a time).
@@ -73,8 +73,11 @@ const HoldFocus = /* @__PURE__ */ Mount.makeStream("ThreadPane.HoldFocus", {}, (
 				const before = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
 					? document.activeElement
 					: null
-				// a pane that's open as the page loads leaves focus alone; one a person opened takes it
-				if (before !== null) node.querySelector<HTMLElement>("[data-pane-heading]")?.focus({ preventScroll: true })
+				// a pane that's open as the page loads leaves focus alone; one a person opened takes it, at the
+				// reply field so they can write, or at the heading where a keyboard would cover the thread
+				const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches
+				const field = touch ? null : node.querySelector<HTMLElement>("textarea:not(:disabled), [contenteditable=true]")
+				if (before !== null) (field ?? node.querySelector<HTMLElement>("[data-pane-heading]"))?.focus({ preventScroll: true })
 				return before
 			}),
 			(before) => Effect.sync(() => {

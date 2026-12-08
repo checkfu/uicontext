@@ -136,13 +136,14 @@ const PaneHost = Html.component({
 })
 
 describe("ThreadPane", () => {
-	it("moves focus to its heading when it opens and back to the opener when it closes", async () => {
+	it("moves focus to its reply field when it opens and back to the opener when it closes", async () => {
 		const mounted = mount(PaneHost, {}, { width: 1000, height: 400 })
 		dispose = mounted.dispose
 		const opener = await find<HTMLButtonElement>(mounted.root, "#replies")
 		await userEvent.click(opener)
 		const heading = await find<HTMLElement>(mounted.root, "aside h2")
-		await until(() => document.activeElement === heading, "the heading takes focus")
+		const reply = await find<HTMLElement>(mounted.root, 'aside textarea[aria-label="Reply"]')
+		await until(() => document.activeElement === reply, "the reply field takes focus")
 		expect(mounted.root.querySelector("aside")?.getAttribute("aria-labelledby")).toBe(heading.id)
 		await userEvent.keyboard("{Escape}")
 		await until(() => mounted.root.querySelector("aside") === null, "Escape asks to close")

@@ -13,6 +13,9 @@ export class GetDraft extends Query.Service<GetDraft>()("team-chat/GetDraft", {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ conversation }) => chat.draft(conversation)))
 }
 
+/** Where a thread's unsent reply is kept, beside its conversation's draft. */
+export const threadDraftKey = (conversation: string, thread: string) => `${conversation}/t/${thread}`
+
 const DraftArgs = { conversation: Schema.String, text: Schema.String }
 
 /**
