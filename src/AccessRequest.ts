@@ -8,6 +8,7 @@ import {
 	canRequest,
 	NOTE_MAX,
 	pickedRole,
+	isBusy,
 	roleLabelOf,
 } from "./AccessRequest.core.ts"
 import { FrameIcon } from "./AppFrame.ts"
@@ -26,7 +27,7 @@ const { t } = labels(accessRequestLabels)
 // the access to ask for, a note, and Request access. Asked, it says the request waits; declined, it
 // says so and offers to ask again. The app puts its own way out (Go home) beside it.
 //
-//   AccessRequest(h, { key: page, props: { roles, status: request.status, asked: request.role, pending },
+//   AccessRequest(h, { key: page, props: { roles, status: request.status, asked: request.role, busy },
 //     onEmit: { RequestedAccess: ({ role, note }) => Msg.AskedForAccess({ role, note }) } })
 
 export { AccessRequestEvents, AccessRequestMessage, AccessRequestProps }
@@ -71,7 +72,7 @@ export const AccessRequest = /* @__PURE__ */ Html.component(AccessRequestLogic).
 						.on("input", ({ value }) => AccessRequestMessage.EditedNote({ text: value })),
 					Button(h, { tone: "primary" })
 						.attrs({ type: "submit", "aria-disabled": canRequest(props) ? undefined : "true" })
-						.children(ButtonLabel(h, props.pending === true, t(h, "accessRequest.request"), t(h, "accessRequest.requesting"))),
+						.children(ButtonLabel(h, isBusy(props), t(h, "accessRequest.request"), t(h, "accessRequest.requesting"))),
 				),
 			h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.refusal) }).children(props.refusal ?? null),
 		)

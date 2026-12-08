@@ -25,7 +25,9 @@ export const AccessRequestProps = /* @__PURE__ */ Schema.Struct({
 	asked: Schema.optional(Schema.String),
 	/** "You can't open this page"; a generic line by default, so a link reveals nothing */
 	title: Schema.optional(Schema.String),
-	/** the request is on its way */
+	/** the request is on its way: the button waits */
+	busy: Schema.optional(Schema.Boolean),
+	/** @deprecated Use `busy`. */
 	pending: Schema.optional(Schema.Boolean),
 	/** why the last request was refused, as a sentence */
 	refusal: Schema.optional(Schema.NullOr(Schema.String)),
@@ -55,7 +57,10 @@ export const pickedRole = (props: AccessRequestProps, model: { readonly role: st
 }
 
 /** Whether a request can go now: a role to ask for, none waiting, and nothing on its way. */
-export const canRequest = (props: AccessRequestProps) => props.status !== "asked" && props.pending !== true && props.roles.length > 0
+/** Whether the request is on its way. */
+export const isBusy = (props: AccessRequestProps) => props.busy === true || props.pending === true
+
+export const canRequest = (props: AccessRequestProps) => props.status !== "asked" && !isBusy(props) && props.roles.length > 0
 
 /** The label of a role by value: "Can edit"; the value itself for one not offered. */
 export const roleLabelOf = (props: AccessRequestProps, value: string) => props.roles.find((r) => r.value === value)?.label ?? value

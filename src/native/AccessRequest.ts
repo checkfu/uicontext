@@ -1,5 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
-import { AccessRequestLogic, AccessRequestMessage, canRequest, NOTE_MAX, pickedRole, roleLabelOf } from "../AccessRequest.core.ts"
+import { AccessRequestLogic, AccessRequestMessage, canRequest, isBusy, NOTE_MAX, pickedRole, roleLabelOf } from "../AccessRequest.core.ts"
 import { labels } from "../locale/labels.ts"
 import { accessRequestLabels } from "../locale/en/accessRequest.ts"
 import { Button } from "./Button.ts"
@@ -53,7 +53,7 @@ export const AccessRequest = Native.component(AccessRequestLogic).make({
 					onChange: (text) => AccessRequestMessage.EditedNote({ text: text.slice(0, NOTE_MAX) }),
 				}),
 				Button(h, {
-					label: t(h, "accessRequest.request"), tone: "primary", busy: props.pending === true, busyLabel: t(h, "accessRequest.requesting"),
+					label: t(h, "accessRequest.request"), tone: "primary", busy: isBusy(props), busyLabel: t(h, "accessRequest.requesting"),
 					disabled: !canRequest(props), onPress: AccessRequestMessage.PressedRequest(), testID: "access-request-send",
 				}),
 			),
