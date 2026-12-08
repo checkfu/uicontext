@@ -58977,6 +58977,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -76710,6 +76715,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -77301,6 +77311,11 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
         },
         {
           "path": "src/native/Layout.ts",
@@ -78186,6 +78201,11 @@
           "target": "~/src/ui/uicontext/components/native/Inbox.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -78264,6 +78284,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/Settings.ts",
@@ -79339,6 +79364,11 @@
           "target": "~/src/ui/uicontext/components/native/InlineDatabase.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -79402,6 +79432,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/Settings.ts",
@@ -80312,6 +80347,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -80355,6 +80395,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/Share.ts",
@@ -81220,6 +81265,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -81868,6 +81918,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -82481,6 +82536,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -82977,6 +83037,11 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
         },
         {
           "path": "src/native/Layout.ts",
@@ -83520,6 +83585,11 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
         },
         {
           "path": "src/native/Layout.ts",
@@ -84138,6 +84208,11 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
         },
         {
           "path": "src/native/Layout.ts",
@@ -84973,6 +85048,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -85796,6 +85876,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -85844,6 +85929,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/SettingList.ts",
@@ -86484,6 +86574,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -87010,6 +87105,11 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
         },
         {
           "path": "src/native/Layout.ts",
@@ -87808,6 +87908,11 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
         },
         {
           "path": "src/native/Layout.ts",
@@ -88758,6 +88863,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -88806,6 +88916,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/SettingList.ts",
@@ -89596,6 +89711,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
@@ -90182,6 +90302,11 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
         },
         {
           "path": "src/native/Layout.ts",
