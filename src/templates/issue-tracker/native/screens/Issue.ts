@@ -62,7 +62,7 @@ const reasonOf = (e: { readonly _tag: string; readonly reason?: string }) =>
 
 const IssueProps = Schema.Struct({ id: Schema.String, now: Schema.String })
 
-const decideSuggestion = <M>(id: string, accept: boolean, value: string, ok: NoInfer<M>, failed: (reason: string) => M) =>
+const decideSuggestion = <M>(id: string, accept: boolean, value: string, ok: M, failed: (reason: string) => M) =>
 	DecideSuggestion.make({ id, accept, value }).pipe(
 		Command.match({ onSuccess: () => ok, onFailure: ({ reason }) => failed(reason) }),
 		Command.afterRefetch("3 seconds"),
@@ -139,7 +139,7 @@ export const IssueScreen = Native.component({
 		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		DecidedSuggestion: ($, { id, accept, value }) =>
 			$.evolve({ notices: Object.fromEntries(Object.entries($.model.notices).filter(([key]) => key !== id)) }).run(
-				decideSuggestion(id, accept, value, IssueMessage.SucceededSuggestion(), (reason) => IssueMessage.FailedSuggestion({ id, reason })),
+				decideSuggestion<typeof IssueMessage.Type>(id, accept, value, IssueMessage.SucceededSuggestion(), (reason) => IssueMessage.FailedSuggestion({ id, reason })),
 			),
 		SucceededSuggestion: ($) => $.model,
 		FailedSuggestion: ($, { id, reason }) => $.evolve({ notices: (n) => ({ ...n, [id]: reason }) }),
