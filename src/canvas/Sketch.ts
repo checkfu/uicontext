@@ -316,12 +316,14 @@ export const sketchFonts = {
 export type { ArrowHead, FillStyle }
 
 /** How tall a note must be to hold `text`: it grows past square as lines wrap, and never below. */
-export const stickyHeight = (shape: Pick<Shape, "w" | "font">, text: string) => {
+export const stickyHeight = (shape: Pick<Shape, "w" | "font">, text: string) => Math.max(shape.w, Math.ceil(stickyTextHeight(shape, text) + 40))
+
+/** How tall a note's wrapped text runs, without the note's padding. */
+export const stickyTextHeight = (shape: Pick<Shape, "w" | "font">, text: string) => {
 	const size = shape.font?.size ?? 18
-	const lh = size * (shape.font?.lineHeight ?? 1.35)
 	const perLine = Math.max(1, Math.floor((shape.w - 32) / (size * 0.52)))
 	const lines = text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0)
-	return Math.max(shape.w, Math.ceil(lines * lh + 40))
+	return lines * size * (shape.font?.lineHeight ?? 1.35)
 }
 
 /** A connector's label: its lines, and the box they need, at `size`. */

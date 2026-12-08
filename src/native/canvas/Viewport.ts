@@ -71,6 +71,7 @@ const FINGER_SLOP = 12
 const HANDLE_REACH = 22
 // a whiteboard is paper: its colors were picked on white, so it stays light in dark mode too
 const PAPER = "#FAFAF9"
+const PAPER_INK = "#6B6B66"
 // room around a path for its stroke and a sketch's wobble
 const PAD = 12
 
@@ -439,7 +440,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const local = (x: number, y: number) => ({ x: x - model.origin.x, y: y - model.origin.y })
 
 		const top = (index.children.get(null) ?? [])
-		const named = sketch ? [] : top.filter((f) => (f.kind === "frame" || f.kind === "component") && f.hidden !== true)
+		const named = top.filter((f) => (f.kind === "frame" || f.kind === "component") && f.hidden !== true)
 		const nameAt = (p: Point): string | null => {
 			for (const f of [...named].reverse()) {
 				const at = toScreen(camera, live.byId.get(f.id) ?? f)
@@ -460,7 +461,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 				? handleAt(camera, box, single !== undefined && !isConnector(single) ? (single.rotation ?? 0) : 0, p, { resizable: true, rotatable: ids.length === 1, reach: HANDLE_REACH })
 				: null
 			// a frame's name, over its top left corner, picks the frame
-			const named = props.tool === "select" && handle === null && !sketch ? nameAt(p) : null
+			const named = props.tool === "select" && handle === null ? nameAt(p) : null
 			if (named !== null) return CanvasViewportMessage.PressedPointer({ ...p, button: 0, clicks: 1, target: named, handle: null, label: true, shift: false, alt: false, mod: false })
 			const target = shapeAt(index, world, { zoom: camera.zoom, slop: FINGER_SLOP })
 			const empty = props.tool === "select" && handle === null && pickAt(index, world, { zoom: camera.zoom, slop: FINGER_SLOP, scope: model.scope }) === null
@@ -475,7 +476,8 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const shapes = top.flatMap((shape) => drawShape(h, live, live.byId.get(shape.id) ?? shape, { x: 0, y: 0 }, sketch, model.editing))
 		const names = named.map((f) => {
 			const p = toScreen(camera, live.byId.get(f.id) ?? f)
-			return h.text.key(`name-${f.id}`).style({ ...s.frameName, left: p.x, top: p.y - 18, maxWidth: Math.max(40, f.w * camera.zoom) }).prop("numberOfLines", 1).children(f.name)
+			// on a whiteboard's paper the name reads in a paper-side gray, whatever the theme
+			return h.text.key(`name-${f.id}`).style({ ...s.frameName, ...(sketch ? { color: PAPER_INK } : {}), left: p.x, top: p.y - 18, maxWidth: Math.max(40, f.w * camera.zoom) }).prop("numberOfLines", 1).children(f.name)
 		})
 		const cursors = (props.peers ?? []).flatMap((peer) => {
 			if (peer.cursor === undefined || peer.cursor === null) return []

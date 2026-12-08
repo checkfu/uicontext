@@ -361,8 +361,8 @@ export const CanvasScreen = Native.component({
 					palette: file.colors.map((c) => c.light),
 					onChange: (changes, group) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedChange({ changes, group }), base: page.shapes }),
 				})),
-				// what the fields above don't edit, to read: paints, effects, text
-				...layerFacts(selected, parent).filter((section) => !["Position", "Layout", "Appearance"].includes(section.title))
+				// what the fields above don't edit, to read: paints, effects, text. One fill is the swatch row's
+				...layerFacts(selected, parent).filter((section) => !["Position", "Layout", "Appearance"].includes(section.title) && !(section.title === "Fill" && section.facts.length === 1))
 					// size, gap and padding are fields above; direction is left to read
 					.map((section) => (section.title === "Auto layout" ? { ...section, facts: section.facts.filter((f) => f.term === "Direction") } : section)).map((section) =>
 					h.view.key(section.title).style(s.section).children(

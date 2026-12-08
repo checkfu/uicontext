@@ -1,3 +1,4 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -10,6 +11,7 @@ import { boundsOf, indexScene, isConnector, kindName, type SceneIndex, Shape } f
 import { boardTools } from "../../../../canvas/tools.ts"
 import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.core.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
+import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Button } from "../../../../native/Button.ts"
 import { CanvasViewport } from "../../../../native/canvas/Viewport.ts"
 import { Toolbar } from "../../../../native/canvas/Toolbar.ts"
@@ -20,7 +22,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { layoutOf, layoutSource } from "../../../../native/Layout.ts"
-import { boardStyle } from "../../components/style.ts"
+import { applyPick, backgroundColors, boardStyle, type StylePick, stickyColors, strokeColors } from "../../components/style.ts"
 import { type Board, BoardThread } from "../../domain/Board.ts"
 import { GetBoard } from "../../queries/GetBoard.ts"
 import { ReloadBoards } from "../../queries/ReloadBoards.ts"
@@ -28,8 +30,8 @@ import { SaveShapes, SaveThreads } from "../commands.ts"
 
 // A board on a phone or a tablet: the browser's canvas with a finger. Draw with the pen, add notes,
 // shapes, arrows and text, tap a shape to select it, drag it to move it, pull a corner to resize it;
-// drag empty board to look around. Edits save as they settle. Inspect shows the selected shape's
-// details; Comments shows the threads on it, or on the board, and adds to them.
+// drag empty board to look around. Edits save as they settle. Inspect recolors the selected shape and
+// shows its details; Comments shows the threads on it, or on the board, and adds to them.
 
 const BoardMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -68,6 +70,12 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	canvas: { flex: 1 },
 	end: { flexDirection: "row", alignItems: "center", gap: t.space.xxs },
+	inspect: { gap: t.space.lg },
+	colors: { gap: t.space.sm },
+	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
+	swatches: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
+	swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
+	swatchOn: { borderWidth: 3, borderColor: t.color.info },
 } as const))
 
 // the phone's tools: the browser's, less the laser, which points for people watching a screen
@@ -228,6 +236,27 @@ export const BoardScreen = Native.component({
 		})
 		// on a tablet the details and comments come in from the side, leaving the board in view
 		const side = layoutOf(h).size === "compact" ? "bottom" : "end"
+		// the colors the board's style panel offers, for the selected shape: a note's paper, or a shape's line and fill
+		const pick = (p: StylePick) => BoardMessage.Answered({ event: CanvasViewportEvents.RequestedChange({ changes: applyPick(boardStyle, state.shapes, state.selection, p).changes }), base: board.shapes })
+		const colorRow = (title: string, colors: ReadonlyArray<{ readonly name: string; readonly color: string }>, current: string | null, toPick: (color: string) => StylePick) =>
+			h.view.key(title).style(s.colors).children(
+				h.text.style(s.heading).prop("role", "heading").children(title),
+				h.view.style(s.swatches).prop("role", "radiogroup").prop("accessibilityLabel", title).children(...colors.map((c) => {
+					const on = current?.toUpperCase() === c.color.toUpperCase()
+					return Pressable(h, { onPress: pick(toPick(c.color)) })
+						.key(c.color)
+						.style({ ...s.swatch, backgroundColor: c.color, ...(on ? s.swatchOn : {}) })
+						.prop("role", "radio")
+						.prop("accessibilityLabel", c.name)
+						.prop("accessibilityState", a11yState({ checked: on }))
+				})),
+			)
+		const colorRows = selected === undefined ? [] : selected.kind === "sticky"
+			? [colorRow("Note color", stickyColors, hexOf(selected.fills), (color) => ({ _tag: "sticky", color }))]
+			: selected.kind === "frame" || selected.kind === "image" ? [] : [
+				colorRow(selected.kind === "text" ? "Color" : "Stroke", strokeColors, hexOf(selected.kind === "text" ? selected.fills : selected.strokes), (color) => ({ _tag: "stroke", color })),
+				...(isConnector(selected) || selected.kind === "draw" || selected.kind === "text" ? [] : [colorRow("Background", backgroundColors, hexOf(selected.fills), (color) => ({ _tag: "background", color }))]),
+			]
 		const sheet = model.sheet === "inspect" && selected !== undefined
 			? Sheet(h, {
 				key: "inspect",
@@ -235,7 +264,7 @@ export const BoardScreen = Native.component({
 				side,
 				title: selected.name,
 				onOpenChange: (o) => (o ? undefined : BoardMessage.ClosedSheet()),
-				children: h.view.children(DescriptionList(h, { label: "Details", items: shapeFacts(index, selected) })),
+				children: h.view.style(s.inspect).children(...colorRows, DescriptionList(h, { label: "Details", items: shapeFacts(index, selected) })),
 			})
 			: model.sheet === "comments"
 				? Sheet(h, {

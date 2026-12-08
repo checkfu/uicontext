@@ -17,7 +17,7 @@ import { spacingZones } from "./Spacing.ts"
 import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "./LayoutGrid.ts"
 import { dropGuide, guideOnScreen, markLabel, RULER, rulerMarks, rulerStep } from "./Rulers.ts"
 import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, type PathNode, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "./Scene.ts"
-import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "./Sketch.ts"
+import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight, stickyTextHeight } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween } from "./Snap.ts"
 import {
 	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, showsTextBar, visiblePaints, whole,
@@ -650,6 +650,7 @@ const dyn = stylex.create({
 	at: (transform: string) => ({ transform }),
 	max: (maxWidth: string) => ({ maxWidth }),
 	fade: (opacity: string) => ({ opacity }),
+	padTop: (paddingTop: string) => ({ paddingTop }),
 })
 
 /** A shape's top fill as CSS: what a label sitting on it knocks out its line with. */
@@ -1394,6 +1395,8 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 							dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px) scale(${camera.zoom})`),
 							dyn.type(`${font.family}, Inter, ui-sans-serif, system-ui, sans-serif`, px(font.size), String(font.weight), String(font.lineHeight), px(font.letterSpacing), s.kind === "sticky" || conn ? "center" : font.align, textColor),
 							s.kind === "text" && decoOf(font),
+							// a note's text sits in its middle, as it does once typed: the caret starts where the words will be
+							s.kind === "sticky" && dyn.padTop(px(Math.max(16, (box0.h - stickyTextHeight(s, model.draft)) / 2))),
 						) }).value(model.draft)
 						.on("input", ({ value }) => CanvasViewportMessage.UpdatedDraft({ text: value }))
 						.on("blur", () => CanvasViewportMessage.FinishedDraft())
