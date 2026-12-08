@@ -175,7 +175,7 @@ export const Records = Native.component({
 					views,
 					active: saved?.id ?? null,
 					layouts: ["table"],
-					...(loading ? {} : { count: { shown: filterItems(dealRecords, shownView.filter, fields).length, total: deals.length, noun: { one: "deal", other: "deals" } } }),
+					count: loading ? undefined : { shown: filterItems(dealRecords, shownView.filter, fields).length, total: deals.length, noun: { one: "deal", other: "deals" } },
 				},
 				onEmit: only({
 					RequestedView: ({ view }) => RecordsMessage.ChangedView({ view }),
