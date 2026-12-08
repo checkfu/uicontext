@@ -1581,6 +1581,20 @@ export const moveBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<stri
  * block that follows them, so it stays nested where it was, to one level under the block above, as
  * a toggle's or a list item's child. The blocks being moved don't count as above or below.
  */
+/** Whether a line only links to a page: what nests under a page lives in that page, not under the link. */
+export const isPageLink = (block: Block) => {
+	const parts = block.content.filter((i) => i.mention !== undefined || i.text.trim() !== "")
+	return parts.length === 1 && parts[0]!.mention?.kind === "page"
+}
+
+/**
+ * Whether blocks can nest under `block`: a paragraph, a list item, a to-do, a toggle, a quote or a
+ * callout. Headings, code, dividers, media, databases and a line that only links a page can't.
+ */
+export const holdsChildren = (block: Block) =>
+	(block.type === "paragraph" || block.type === "bulleted" || block.type === "numbered" || block.type === "todo" || block.type === "toggle" || block.type === "quote" || block.type === "callout") &&
+	!isPageLink(block)
+
 export const dropDepths = (
 	blocks: ReadonlyArray<Block>,
 	ids: ReadonlyArray<string>,
@@ -1594,7 +1608,8 @@ export const dropDepths = (
 	if (at < 0) return { min: 0, max: 0 }
 	const above = rest[at - 1]
 	const below = rest[at]
-	const max = above === undefined ? 0 : Math.min(MAX_INDENT, indentOf(above) + 1)
+	// one level under the block above when it can hold blocks; beside it otherwise
+	const max = above === undefined ? 0 : Math.min(MAX_INDENT, indentOf(above) + (holdsChildren(above) ? 1 : 0))
 	const min = below === undefined ? 0 : Math.min(max, Math.max(0, indentOf(below) - 1))
 	return { min, max }
 }

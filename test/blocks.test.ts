@@ -434,6 +434,13 @@ describe("columns", () => {
 		expect(depths(moveBlocksTo(blocks, ["k"], "k", undefined, 0))).toEqual(["a", "t", "k", "d"])
 		// a block moves with what's nested under it
 		expect(depths(moveBlocksTo(blocks, ["t"], null, undefined, 1))).toEqual(["a", "d", "t>1", "k>2"])
+		// nothing nests under a heading or a line that only links a page: beside it, at most
+		const link = (id: string): Block => ({ id, type: "bulleted", content: [{ text: id, mention: { kind: "page", id, label: id } }] })
+		const heading: Block = { id: "h", type: "heading2", content: [{ text: "H" }] }
+		expect(dropDepths([heading, p("x", "X")], ["x"], null)).toEqual({ min: 0, max: 0 })
+		expect(dropDepths([link("l1"), link("l2")], ["l2"], null)).toEqual({ min: 0, max: 0 })
+		expect(depths(moveBlocksTo([link("l1"), link("l2")], ["l2"], "l2", undefined, 1))).toEqual(["l1", "l2"])
+		expect(dropDepths([{ ...link("l1"), content: [{ text: "See " }, ...link("l1").content] }, p("x", "X")], ["x"], null)).toEqual({ min: 0, max: 1 })
 	})
 
 	it("puts new blocks between two of a run into the column before them", () => {
