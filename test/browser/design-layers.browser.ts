@@ -1,0 +1,46 @@
+import { Layer } from "effect"
+import { afterEach, describe, expect, it } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { DesignTool } from "../../src/templates/design-tool/App.ts"
+import { DesignRoute } from "../../src/templates/design-tool/routes.ts"
+import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { find, mount, until } from "./harness.ts"
+
+// The layers panel beside the design canvas: picking a layer there leaves the camera alone when the
+// layer is in view, and the canvas's keys keep working with a row focused.
+
+let dispose = async () => {}
+afterEach(() => dispose())
+
+const open = async () => {
+	const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+	dispose = mounted.dispose
+	await find(mounted.root, '[data-shape="welcome-sun"]')
+	await userEvent.click(page.getByRole("button", { name: "Open Onboarding / 1 Welcome" }))
+	return mounted.root
+}
+const zoom = (root: HTMLElement) => /\d+%/u.exec(root.querySelector("[data-canvas]")?.textContent ?? "")?.[0]
+const rows = (root: HTMLElement) => root.querySelectorAll("[role=treeitem]").length
+
+describe("design tool layers panel", () => {
+	it("selects a layer in view without moving the camera", async () => {
+		const root = await open()
+		const before = zoom(root)
+		const sun = root.querySelector('[data-shape="welcome-sun"]')!.getBoundingClientRect()
+		await userEvent.click(page.getByRole("treeitem", { name: /Sun/u }).first())
+		await until(() => root.querySelector("[data-canvas] [role=status]")?.textContent === "Sun selected", "the sun is selected")
+		await new Promise((resolve) => setTimeout(resolve, 300))
+		expect(zoom(root)).toBe(before)
+		expect(root.querySelector('[data-shape="welcome-sun"]')!.getBoundingClientRect().left).toBeCloseTo(sun.left, 0)
+	})
+
+	it("takes the canvas's keys with a row focused: duplicate, then undo", async () => {
+		const root = await open()
+		await userEvent.click(page.getByRole("treeitem", { name: /Sun/u }).first())
+		const before = rows(root)
+		await userEvent.keyboard("{Meta>}d{/Meta}")
+		await until(() => rows(root) === before + 1, "the copy shows in the list")
+		await userEvent.keyboard("{Meta>}z{/Meta}")
+		await until(() => rows(root) === before, "undo takes it away")
+	})
+})

@@ -264,8 +264,16 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 				const enter = () => { hovered = true }
 				const exit = () => { hovered = false }
 				// keys reach the canvas while it has focus, or while the pointer is over it and no field
-				// has the caret: shortcuts work with the inspector focused, as people expect
-				const active = () => node.contains(document.activeElement) || hovered
+				// has the caret: shortcuts work with the inspector focused, as people expect. An app that
+				// marks the region around the canvas and its panels (`data-canvas-keys`) sends it the keys
+				// pressed on the panels too, all but those that work the focused control
+				const panel = () => {
+					const focused = document.activeElement
+					const region = node.closest("[data-canvas-keys]")
+					return region !== null && focused !== null && focused !== document.body && region.contains(focused) && focused.closest("[role=dialog], [role=menu], [role=listbox]") === null
+				}
+				const active = () => node.contains(document.activeElement) || hovered || panel()
+				const controlKey = (e: KeyboardEvent) => e.key === " " || e.key === "Enter" || e.key === "Tab" || e.key === "Escape" || e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End"
 				const handled = (e: KeyboardEvent) => {
 					const mod = e.metaKey || e.ctrlKey
 					if (e.key === " " || e.key === "Backspace" || e.key === "Delete" || e.key.startsWith("Arrow") || e.key === "Escape" || e.key === "Enter") return true
@@ -283,6 +291,7 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 				const keydown = (e: KeyboardEvent) => {
 					if (e.defaultPrevented || e.isComposing || isTypingTarget(e.target) || !active()) return
 					if ((e.target as Element | null)?.closest?.("[data-canvas-ui]") != null && e.key !== " ") return
+					if (!node.contains(document.activeElement) && !hovered && controlKey(e)) return
 					if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "v") {
 						clearTimeout(pasting)
 						const key = pasteKey(e)

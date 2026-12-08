@@ -4,7 +4,7 @@ import { Can } from "../domain/Permission.ts"
 import { localeSource } from "../locale/key.ts"
 import { makeRequestNonce } from "../RequestNonce.ts"
 import { themeSource } from "../theme/key.ts"
-import { Camera, centerOn, fitBounds, fitWidth, initialCamera, panBy, stepZoom, toWorld, visibleBounds, wheelZoom, zoomAt } from "./Camera.ts"
+import { bringIntoView, Camera, centerOn, fitBounds, fitWidth, initialCamera, panBy, stepZoom, toWorld, visibleBounds, wheelZoom, zoomAt } from "./Camera.ts"
 import { defaultInk, defaultSticky, isLight } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, containsPoint, intersects, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
 import { isBoard, marqueeCandidates, pickTarget } from "./Hit.ts"
@@ -123,6 +123,12 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	 * add a suffix after a colon ("home:2") to ask again for the same shape.
 	 */
 	reveal: Schema.optional(Schema.NullOr(Schema.String)),
+	/**
+	 * Bring a shape (its id) into view the least it can, as picking it from a layer list should: the
+	 * camera stays put when it's in view, keeps its zoom when it fits. Each new value acts once; add a
+	 * suffix after a colon to ask again.
+	 */
+	show: Schema.optional(Schema.NullOr(Schema.String)),
 	/** top-level frames an agent is drawing: outlined in the agent's color, titled "Generating" */
 	generating: Schema.optional(Schema.Array(Schema.String)),
 	/** top-level layers an agent proposed that wait for review: each outlined, with Keep and Discard on it */
@@ -216,6 +222,8 @@ export const CanvasViewportModel = /* @__PURE__ */ Schema.Struct({
 	holdDraft: Schema.Boolean,
 	/** the last `reveal` acted on, and one waiting for the first measure */
 	revealed: Schema.NullOr(Schema.String),
+	/** the last `show` acted on */
+	shown: Schema.optional(Schema.NullOr(Schema.String)),
 	pendingReveal: Schema.NullOr(Schema.String),
 	/** the laser's fading trail, kept briefly after release */
 	trail: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])),
@@ -243,6 +251,7 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedKey: { key: Schema.String, repeat: Schema.Boolean, ...Modifiers },
 	ReleasedKey: { key: Schema.String },
 	ChangedReveal: { reveal: Schema.String },
+	ChangedShow: { show: Schema.String },
 	ChangedFollow: { x: Schema.Number, y: Schema.Number },
 	FadedTrail: {},
 	UpdatedDraft: { text: Schema.String },
@@ -562,6 +571,12 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			if (m.size.w === 0) return { model: { ...m, pendingReveal: message.reveal, revealed: message.reveal }, events: [] }
 			const camera = fitTo(message.reveal.split(":")[0]!, m.size)
 			return camera === null ? { model: { ...m, revealed: message.reveal }, events: [] } : { model: { ...m, camera, revealed: message.reveal, pendingReveal: message.reveal }, events: [CanvasViewportEvents.RequestedMoveCamera({ camera })] }
+		}
+		case "ChangedShow": {
+			if (message.show === m.shown || m.size.w === 0) return none
+			const target = index.byId.get(message.show.split(":")[0]!)
+			const camera = target === undefined ? null : bringIntoView(m.camera, boundsOf(index, target), m.size, insets)
+			return camera === null ? { model: { ...m, shown: message.show }, events: [] } : { model: { ...m, camera, shown: message.show, pendingReveal: null }, events: [CanvasViewportEvents.RequestedMoveCamera({ camera })] }
 		}
 		case "ChangedFollow":
 			return m.size.w === 0 ? none : { model: { ...m, camera: centerOn(m.camera, message, m.size), pendingReveal: null }, events: [] }
@@ -1264,6 +1279,7 @@ export const CanvasViewportLogic = /* @__PURE__ */ CanvasViewportDefinition.logi
 	}),
 	subscriptions: ($) => [
 		$.props.reveal !== undefined && $.props.reveal !== null && Subscription.make("CanvasViewport.reveal", $.props.reveal, () => Stream.make(CanvasViewportMessage.ChangedReveal({ reveal: $.props.reveal! }))),
+		$.props.show !== undefined && $.props.show !== null && $.model.size.w > 0 && Subscription.make("CanvasViewport.show", $.props.show, () => Stream.make(CanvasViewportMessage.ChangedShow({ show: $.props.show! }))),
 		$.props.follow !== undefined && $.props.follow !== null && $.model.size.w > 0 && Subscription.make("CanvasViewport.follow", `${$.props.follow.x},${$.props.follow.y}`, () => Stream.make(CanvasViewportMessage.ChangedFollow($.props.follow!))),
 		$.model.dropped !== undefined && $.model.dropped !== null && Subscription.make("CanvasViewport.drop", $.model.dropped.shapes.map((s) => s.id).join(), () => Stream.fromEffect(Effect.as(Effect.sleep("3 seconds"), CanvasViewportMessage.LetGoOfDrop()))),
 		$.model.trail.length > 0 && Subscription.make("CanvasViewport.fade", String($.model.trail.length), () => Stream.fromEffect(Effect.as(Effect.sleep("700 millis"), CanvasViewportMessage.FadedTrail()))),

@@ -136,6 +136,8 @@ const FilePageModel = Schema.Struct({
 	saveSeq: Schema.Number,
 	edit: Schema.Number,
 	reveal: Schema.NullOr(Schema.String),
+	/** a layer picked from the layers panel, brought into view without a jump */
+	show: Schema.optional(Schema.NullOr(Schema.String)),
 	layout: Layout,
 	tick: Schema.Number,
 	/** collaborators' cursor steps */
@@ -1073,7 +1075,7 @@ export const FilePageNoDeps = Html.component({
 			}
 			case "RequestedLayers": {
 				const e = message.event
-				if (e._tag === "RequestedSelect") return $.set({ ...m, canvas: { ...m.canvas, selection: e.ids }, reveal: e.ids.length === 1 ? `${e.ids[0]}:${m.edit}:${m.tick}` : m.reveal })
+				if (e._tag === "RequestedSelect") return $.set({ ...m, canvas: { ...m.canvas, selection: e.ids }, show: e.ids.length === 1 ? `${e.ids[0]}:${m.edit}:${m.tick}` : m.show ?? null })
 				return apply(e.changes as ReadonlyArray<CanvasChange>)
 			}
 			case "ChangedPage": {
@@ -1814,7 +1816,8 @@ export const FilePageNoDeps = Html.component({
 
 		const showRight = !phone || m.activeThread !== null || m.draftPin !== null || m.right !== "design"
 
-		return h.div.attrs({ "data-design-file": "", ...sx(styles.root) }).onMount(MeasureWidth()).children(
+		// keys pressed on the panels' rows and buttons reach the canvas: undo right after a drag in the layers
+		return h.div.attrs({ "data-design-file": "", "data-canvas-keys": "", ...sx(styles.root) }).onMount(MeasureWidth()).children(
 			h.header.attrs(sx(styles.top)).children(
 				m.layout !== "desktop" && !phone && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-expanded": m.showLayers ? "true" : "false" }).on("click", FilePageMessage.ToggledLayers()).children("Layers"),
 				Menu(h, {
@@ -1900,6 +1903,7 @@ export const FilePageNoDeps = Html.component({
 									activePin: m.activeThread,
 									wires: m.wires,
 									reveal: m.reveal,
+									show: m.show ?? null,
 									rulers: !phone,
 									// the toolbar floats at the top (at the bottom on a phone), the prompt at the bottom
 									insets: phone ? { bottom: 64 } : { top: 60, bottom: canEdit ? 64 : 0 },
