@@ -158,3 +158,19 @@ export const me = { id: "sienna", name: "Sienna Marsh", email: "sienna@larkspur.
 
 /** The product being measured. */
 export const project = { name: "Larkspur", key: "lk_live_3f9a51c2" } as const
+
+/** The segment keeping just these values of a dimension, in its place; no values drops it. */
+export const segmentOf = (segment: Segment, dimension: Dimension, values: ReadonlyArray<string>): Segment =>
+	values.length === 0
+		? segment.filter((f) => f.dimension !== dimension)
+		: segment.some((f) => f.dimension === dimension)
+			? segment.map((f) => (f.dimension === dimension ? { dimension, values } : f))
+			: [...segment, { dimension, values }]
+
+/** The segment with one value of a dimension turned on or off; a dimension with no values left goes. */
+export const segmentWith = (segment: Segment, dimension: Dimension, value: string, on: boolean): Segment => {
+	const current = segment.find((f) => f.dimension === dimension)
+	const values = on ? [...new Set([...(current?.values ?? []), value])] : (current?.values ?? []).filter((v) => v !== value)
+	const rest = segment.filter((f) => f.dimension !== dimension)
+	return values.length === 0 ? rest : current === undefined ? [...rest, { dimension, values }] : segment.map((f) => (f.dimension === dimension ? { dimension, values } : f))
+}

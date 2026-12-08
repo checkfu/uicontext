@@ -22,8 +22,12 @@ export type ReportValue = typeof ReportValue.Type
 
 /** What a screen asks the shell to narrow to. */
 export const narrowing = {
-	/** the last this many days, written as a number */
-	PickedPeriod: { days: Schema.String },
+	/** a period, and whether to compare it with the one before */
+	PickedRange: { range: DateRange, compare: Schema.Boolean },
+	/** the values of a dimension the segment keeps; none drops the dimension */
+	PickedValues: { dimension: Dimension, values: Schema.Array(Schema.String) },
+	/** back to the period from a day picked on a chart */
+	PressedBackToPeriod: {},
 	/** one day, from a chart */
 	DrilledToDay: { date: Schema.String },
 	/** one value of a dimension, from a list */
@@ -37,7 +41,7 @@ export const ReportKey = Component.sharedKey({
 	name: "AnalyticsReports",
 	schema: ReportValue,
 	message: ReportMessage,
-	receives: ["PickedPeriod", "DrilledToDay", "DrilledToValue", "RemovedFilter"],
+	receives: ["PickedRange", "PickedValues", "PressedBackToPeriod", "DrilledToDay", "DrilledToValue", "RemovedFilter"],
 })
 
 export const reportSource = { owner: ReportKey } as const
