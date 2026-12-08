@@ -106,9 +106,9 @@ const setAttr = (el: Element, name: string, value: string | undefined) => {
 const describe = (el: Element, p: Props, pressable: boolean) => {
 	const role = typeof p["role"] === "string" ? p["role"] : typeof p["accessibilityRole"] === "string" ? p["accessibilityRole"] : undefined
 	const label = typeof p["accessibilityLabel"] === "string" ? p["accessibilityLabel"] : undefined
-	// a screen reader on a phone reads a pressable as a button and a labelled view by its label; ARIA
-	// names only elements with a role, so they take those
-	const aria = (role === undefined ? undefined : roles[role]) ?? (pressable ? "button" : label === undefined ? undefined : "group")
+	// a screen reader on a phone reads a labelled pressable as a button and a labelled view by its
+	// label; ARIA names only elements with a role, so they take those
+	const aria = (role === undefined ? undefined : roles[role]) ?? (label === undefined ? undefined : pressable ? "button" : "group")
 	setAttr(el, "role", aria)
 	setAttr(el, "data-list", undefined)
 	setAttr(el, "aria-level", aria === "heading" ? "2" : undefined)
@@ -141,6 +141,8 @@ const describe = (el: Element, p: Props, pressable: boolean) => {
  */
 const structure = (root: Element) => {
 	for (const el of root.querySelectorAll("[data-tabbable]")) setAttr(el, "tabindex", el.closest("[aria-hidden=true]") ? "-1" : "0")
+	for (const el of root.querySelectorAll("input, textarea")) setAttr(el, "tabindex", el.closest("[aria-hidden=true]") ? "-1" : undefined)
+	for (const el of root.querySelectorAll("[aria-hidden=true] [role=switch]")) setAttr(el, "tabindex", "-1")
 	for (const list of root.querySelectorAll("[role=list], [data-list]")) {
 		// a line between steps, or a view that says nothing, isn't a row
 		const rows = [...list.children].filter((row) => row.getAttribute("aria-hidden") !== "true" && (row.matches("[role], [aria-label]") || row.querySelector("[role], [aria-label]") !== null || (row.textContent ?? "") !== ""))
