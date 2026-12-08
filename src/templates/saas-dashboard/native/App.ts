@@ -5,6 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { addDays } from "../../../dates/DateMath.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutOf, layoutSource, pageWidth, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -79,6 +80,14 @@ const titleOf = (route: DashboardRoute): string => {
 	}
 }
 
+/** The places whose screens draw their large title at the top of what they scroll. */
+const scrollsTitle = (route: DashboardRoute) => {
+	switch (route._tag) {
+		case "Overview": case "Customers": case "Notifications": case "Search": case "Billing": case "Docs": case "Settings": case "SettingsTab": return true
+		default: return false
+	}
+}
+
 const DashboardShell = Native.component({
 	name: "DashboardShell",
 	props: Schema.Struct({ stack: RouterStack.Stack(DashboardRoute) }),
@@ -108,6 +117,10 @@ const DashboardShell = Native.component({
 		const width = layout.width > 0 ? pageWidth(layout, themeOf(h).density.sidebar) : 390
 		const unread = AsyncResult.getOrElse(h.queries.notices, () => [] as ReadonlyArray<Notice>).filter((n) => !n.read).length
 		const link = (route: DashboardRoute) => DashboardRoute.print(route)
+		// a place at the bottom of the stack draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<DashboardRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
+		const first = model.stack.length === 1 ? model.stack[0] : undefined
 		const places: FrameSection = { items: [
 			{ id: "overview", label: "Overview", href: link(DashboardRoute.Overview()), icon: "chart" },
 			{ id: "customers", label: "Accounts", href: link(DashboardRoute.Customers()), icon: "building" },
@@ -127,6 +140,7 @@ const DashboardShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(top),
 					title: titleOf(top),
+					page: first === undefined ? undefined : pageFor(first),
 					account: { name: me.name, meta: me.title },
 					navigate: (href) => DashboardMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => DashboardMessage.ChangedDrawer({ open }) },
@@ -134,19 +148,21 @@ const DashboardShell = Native.component({
 					main: Stack(h, {
 						transition: screenTransition(h),
 						entries: model.stack,
-						screen: (s, { route }) =>
-							DashboardRoute.match(route, {
-								Overview: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
-								Customers: () => Customers(s, { key: "customers", props: {} }),
-								Billing: () => BillingScreen(s, { key: "billing", props: {} }),
+						screen: (s, entry) => {
+							const page = pageFor(entry)
+							return DashboardRoute.match(entry.route, {
+								Overview: () => Overview(s, { key: "overview", props: { range, now: model.now, width, ...withPage(page) } }),
+								Customers: () => Customers(s, { key: "customers", props: { ...withPage(page) } }),
+								Billing: () => BillingScreen(s, { key: "billing", props: { ...withPage(page) } }),
 								Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now: model.now } }),
-								Notifications: () => Notifications(s, { key: "notifications", props: { now: model.now } }),
-								Search: () => SearchScreen(s, { key: "search", props: {} }),
-								Docs: () => HelpScreen(s, { key: "help", props: {} }),
-								Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, now: model.now } }),
-								SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now: model.now } }),
+								Notifications: () => Notifications(s, { key: "notifications", props: { now: model.now, ...withPage(page) } }),
+								Search: () => SearchScreen(s, { key: "search", props: { ...withPage(page) } }),
+								Docs: () => HelpScreen(s, { key: "help", props: { ...withPage(page) } }),
+								Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, now: model.now, ...withPage(page) } }),
+								SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now: model.now, ...withPage(page) } }),
 								NotFound: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
-							}),
+							})
+						},
 					}),
 				}),
 			),

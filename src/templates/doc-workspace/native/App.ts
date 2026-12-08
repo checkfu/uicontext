@@ -7,6 +7,7 @@ import { AppFrame, type FrameLink, type FrameSection } from "../../../native/App
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -127,22 +128,30 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 	}
 }
 
+/** The places whose screens draw their large title at the top of their list. */
+const scrollsTitle = (route: DocWorkspaceRoute) => {
+	switch (route._tag) {
+		case "Inbox": case "Trash": case "Teamspaces": case "Teamspace": case "Notifications": case "Import": return true
+		default: return false
+	}
+}
+
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now: string; readonly home: string; readonly ask: { readonly question: string | null; readonly n: number } }) =>
+const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now: string; readonly home: string; readonly ask: { readonly question: string | null; readonly n: number } }, page?: Page) =>
 	DocWorkspaceRoute.match(route, {
 		Home: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
 		Page: ({ params, search }) => PageScreen(s, { key: `page:${params.id}`, props: { id: params.id, now: o.now, block: search.block ?? null } }),
 		Database: ({ params }) => DatabaseScreen(s, { key: `database:${params.id}`, props: { id: params.id, now: o.now } }),
 		Ask: () => AskScreen(s, { key: `ask:${o.ask.n}`, props: { question: o.ask.question } }),
-		Inbox: () => InboxScreen(s, { key: "inbox", props: { now: o.now } }),
-		Teamspace: ({ params }) => TeamspaceScreen(s, { key: `teamspace:${params.id}`, props: { id: params.id } }),
-		Teamspaces: () => TeamspacesScreen(s, { key: "teamspaces" }),
-		Trash: () => TrashScreen(s, { key: "trash", props: { now: o.now } }),
-		Notifications: () => NotificationsScreen(s, { key: "notifications" }),
+		Inbox: () => InboxScreen(s, { key: "inbox", props: { now: o.now, ...withPage(page) } }),
+		Teamspace: ({ params }) => TeamspaceScreen(s, { key: `teamspace:${params.id}`, props: { id: params.id, ...withPage(page) } }),
+		Teamspaces: () => TeamspacesScreen(s, { key: "teamspaces", props: withPage(page) }),
+		Trash: () => TrashScreen(s, { key: "trash", props: { now: o.now, ...withPage(page) } }),
+		Notifications: () => NotificationsScreen(s, { key: "notifications", props: withPage(page) }),
 		Today: () => TodayScreen(s, { key: "today" }),
 		Form: ({ params, search }) => FormScreen(s, { key: `form:${params.collection}:${search.view ?? ""}`, props: { collection: params.collection, view: search.view ?? null } }),
 		Public: ({ params, search }) => PublicScreen(s, { key: `public:${params.link}:${search.page ?? ""}`, props: { link: params.link, page: search.page ?? null } }),
-		Import: () => ImportScreen(s, { key: "import" }),
+		Import: () => ImportScreen(s, { key: "import", props: withPage(page) }),
 		NotFound: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
 	})
 
@@ -186,15 +195,19 @@ const DocShell = Native.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const pages = workspace?.pages ?? []
 		const home = homeOf(pages)
+		// the lists draw their large titles and scroll them away
+		const pageFor = (entry: RouterStack.Entry<DocWorkspaceRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home)) : undefined
 		// a page reads best at full width; one opened from the inbox sits beside it
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
 			lists: (route) => route._tag === "Inbox",
-			screen: (s, { route }): Native.NoTextInput<never, Screens> => screen(s, route, { now: model.now, home, ask: model.ask }),
+			screen: (s, entry): Native.NoTextInput<never, Screens> => screen(s, entry.route, { now: model.now, home, ask: model.ask }, pageFor(entry)),
 			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a mention to read the page." }),
 		})
 		const top = topOf(panes.list)
+		const first = panes.list.length === 1 ? panes.list[0] : undefined
 		const waiting = AsyncResult.getOrElse(h.queries.inbox, () => [])
 		const byId = new Map(pages.map((p) => [p.id, p]))
 		const pageLink = (prefix: string, p: TreePage): FrameLink => ({ id: `${prefix}${p.id}`, label: `${p.icon === undefined ? "" : `${p.icon} `}${p.title || "Untitled"}`, href: pageHref(p.id) })
@@ -239,6 +252,7 @@ const DocShell = Native.component({
 					title: titleOf(top, pages, home),
 					// a page heads itself; the lists' titles show large
 					largeTitle: top._tag !== "Home" && top._tag !== "Page",
+					page: first === undefined ? undefined : pageFor(first),
 					account: { name: me.name, meta: "Head of Product" },
 					navigate: (href) => DocMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => DocMessage.ChangedDrawer({ open }) },

@@ -5,6 +5,7 @@ import { Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -30,7 +31,10 @@ const icons: Readonly<Record<string, IconName>> = { overview: "pulse", customers
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { padding: t.space.xl, gap: t.space.lg, paddingBottom: t.space.xxl, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
+	content: { paddingBottom: t.space.xxl },
+	column: { padding: t.space.xl, gap: t.space.lg, paddingBottom: 0, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
+	// the large title sits right under the bar, with no padding over it
+	under: { paddingTop: 0 },
 	status: { ...t.type.meta, color: t.color.muted },
 	group: { gap: t.space.xs },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
@@ -46,7 +50,7 @@ const styles = themed((t) => ({
 
 export const SearchScreen = Native.component({
 	name: "DashboardSearch",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ query: Schema.String }),
 	message: SearchMessage,
 	reads: { theme: themeSource },
@@ -75,24 +79,28 @@ export const SearchScreen = Native.component({
 				.prop("accessibilityLabel", `${label}, ${hint}`)
 				.prop("testID", `hit-${key}`)
 				.children(glyph, h.view.style(s.text).children(h.text.style(s.label).prop("numberOfLines", 1).children(label), h.text.style(s.hint).prop("numberOfLines", 1).children(hint)))
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
-			TextField(h, { key: "query", label: "Search accounts and pages", value: model.query, placeholder: "A name, a domain or an email", onChange: (query) => SearchMessage.TypedQuery({ query }), returnKey: "search", autoCapitalize: "none", keyboard: "email-address", testID: "search-field" }),
-			h.text.style(s.status).prop("role", "status").children(
-				typed === "" ? "Type a name, a domain or a contact’s email." : accounts.length + screens.length === 0 ? "" : `${count(accounts.length, "account")}, ${count(screens.length, "page")}`,
-			),
-			unreachable && QueryView(h, h.queries.customers, { label: "Loading accounts", retry: SearchMessage.PressedRetry(), ready: () => null }),
-			!unreachable && typed !== "" && accounts.length === 0 && screens.length === 0 &&
-				EmptyState(h, { title: `Nothing matches “${typed}”`, hint: "Check the spelling, or search for a domain such as northwind-freight.example." }),
-			accounts.length > 0 && h.view.style(s.group).children(
-				h.text.style(s.heading).prop("role", "heading").children("Accounts"),
-				h.view.style(s.list).children(accounts.map((c, i) =>
-					hit(c.id, i, customerHref(c.id), c.name, `${c.plan} · ${c.status === "trial" ? statusLabel.trial : perMonth(c.mrr)} · ${c.contact.email}`,
-						Avatar(h, { id: c.id, name: c.name, size: "sm", decorative: true })))),
-			),
-			screens.length > 0 && h.view.style(s.group).children(
-				h.text.style(s.heading).prop("role", "heading").children(typed === "" ? "Go to" : "Pages"),
-				h.view.style(s.list).children(screens.map((p, i) =>
-					hit(p.id, i, p.href, p.label, p.hint, h.view.style(s.glyph).children(Icon(h, icons[p.id] ?? "doc", { size: 18, color: theme.color.muted }))))),
+		const page = h.props.page
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			h.view.key("column").style(drawsLargeTitle(h, page) ? { ...s.column, ...s.under } : s.column).children(
+				TextField(h, { key: "query", label: "Search accounts and pages", value: model.query, placeholder: "A name, a domain or an email", onChange: (query) => SearchMessage.TypedQuery({ query }), returnKey: "search", autoCapitalize: "none", keyboard: "email-address", testID: "search-field" }),
+				h.text.style(s.status).prop("role", "status").children(
+					typed === "" ? "Type a name, a domain or a contact’s email." : accounts.length + screens.length === 0 ? "" : `${count(accounts.length, "account")}, ${count(screens.length, "page")}`,
+				),
+				unreachable && QueryView(h, h.queries.customers, { label: "Loading accounts", retry: SearchMessage.PressedRetry(), ready: () => null }),
+				!unreachable && typed !== "" && accounts.length === 0 && screens.length === 0 &&
+					EmptyState(h, { title: `Nothing matches “${typed}”`, hint: "Check the spelling, or search for a domain such as northwind-freight.example." }),
+				accounts.length > 0 && h.view.style(s.group).children(
+					h.text.style(s.heading).prop("role", "heading").children("Accounts"),
+					h.view.style(s.list).children(accounts.map((c, i) =>
+						hit(c.id, i, customerHref(c.id), c.name, `${c.plan} · ${c.status === "trial" ? statusLabel.trial : perMonth(c.mrr)} · ${c.contact.email}`,
+							Avatar(h, { id: c.id, name: c.name, size: "sm", decorative: true })))),
+				),
+				screens.length > 0 && h.view.style(s.group).children(
+					h.text.style(s.heading).prop("role", "heading").children(typed === "" ? "Go to" : "Pages"),
+					h.view.style(s.list).children(screens.map((p, i) =>
+						hit(p.id, i, p.href, p.label, p.hint, h.view.style(s.glyph).children(Icon(h, icons[p.id] ?? "doc", { size: 18, color: theme.color.muted }))))),
+				),
 			),
 		)
 	},

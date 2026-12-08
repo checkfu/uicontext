@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -41,7 +42,7 @@ const styles = themed((t) => ({
 
 export const ScheduleScreen = Native.component({
 	name: "ScheduleScreen",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ busy: Schema.Array(Schema.String) }),
 	message: ScheduleMessage,
 	reads: { theme: themeSource },
@@ -74,12 +75,14 @@ export const ScheduleScreen = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		if (!AsyncResult.isSuccess(h.queries.routines)) return h.view.style(s.screen).children(QueryView(h, h.queries.routines, { label: "Loading the schedule", fill: true, retry: ScheduleMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(h.queries.routines)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.routines, { label: "Loading the schedule", fill: true, retry: ScheduleMessage.PressedRetry(), ready: () => null }))
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
 		const routines = AsyncResult.getOrElse(h.queries.routines, () => [])
-		if (routines.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No routines yet", hint: "Ask a bot to do something every day or every week." }))
+		if (routines.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No routines yet", hint: "Ask a bot to do something every day or every week." }))
 		const format = { timeZone, locale: "en-US" }
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
 			bots.flatMap((bot) => {
 				const mine = routines.filter((r) => r.bot === bot.id)
 				return mine.length === 0 ? [] : [

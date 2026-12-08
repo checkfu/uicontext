@@ -13,6 +13,7 @@ import { Chip, ChipList } from "../../../../native/Chip.ts"
 import { Billing } from "../../../../native/Billing.ts"
 import { Members } from "../../../../native/Members.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { PageProp } from "../../../../native/LargeTitle.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -92,7 +93,7 @@ const styles = themed((t) => ({
 
 export const SettingsScreen = Native.component({
 	name: "AnalyticsSettings",
-	props: Schema.Struct({ tab: Schema.NullOr(Schema.String) }),
+	props: Schema.Struct({ tab: Schema.NullOr(Schema.String), page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		outcome: Schema.NullOr(Outcome),
 		newKey: Schema.NullOr(KeyDraft),
@@ -149,6 +150,7 @@ export const SettingsScreen = Native.component({
 			return h.view.style(s.screen).children(SettingsBody(h, {
 				title: "Settings",
 				titleInBar: true,
+				page: h.props.page,
 				children: [
 					header,
 					h.view.children(QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null })),
@@ -166,6 +168,7 @@ export const SettingsScreen = Native.component({
 			return h.view.style(s.screen).children(SettingsBody(h, {
 				title: "Settings",
 				titleInBar: true,
+				page: h.props.page,
 				children: [
 					header,
 					SettingsSection(h, {
@@ -204,6 +207,7 @@ export const SettingsScreen = Native.component({
 				SettingsBody(h, {
 					title: "Settings",
 					titleInBar: true,
+					page: h.props.page,
 					children: [
 						header,
 						SettingsSection(h, {
@@ -282,6 +286,7 @@ export const SettingsScreen = Native.component({
 		return h.view.style(s.screen).children(SettingsBody(h, {
 			title: "Settings",
 			titleInBar: true,
+			page: h.props.page,
 			children: [
 				header,
 				Billing(h, {

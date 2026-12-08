@@ -6,7 +6,7 @@ import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { type Page, pageOf } from "../../../native/LargeTitle.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
@@ -92,12 +92,20 @@ const currentLink = (route: BotsRoute): string | undefined => {
 	}
 }
 
+/** The places whose screens draw their large title at the top of what they scroll. */
+const scrollsTitle = (route: BotsRoute) => {
+	switch (route._tag) {
+		case "Today": case "Directory": case "Group": case "Schedule": case "Pages": case "Usage": case "NotFound": return true
+		default: return false
+	}
+}
+
 /** Each route's screen. */
 const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) =>
 	BotsRoute.match(route, {
-		Today: () => Today(s, { key: "today", props: { now, ...(page === undefined ? {} : { page }) } }),
-		Directory: () => Directory(s, { key: "bots", props: { now } }),
-		Schedule: () => ScheduleScreen(s, { key: "routines", props: { now } }),
+		Today: () => Today(s, { key: "today", props: { now, ...withPage(page) } }),
+		Directory: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
+		Schedule: () => ScheduleScreen(s, { key: "routines", props: { now, ...withPage(page) } }),
 		Bot: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
 		// a routine's editor stays in the browser for now: a phone opens its bot
 		Routine: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
@@ -109,15 +117,15 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) 
 		Settings: ({ params }) => SettingsScreen(s, { key: `settings:${params.bot}`, props: { bot: params.bot } }),
 		Channels: ({ params }) => ChannelsScreen(s, { key: `channels:${params.bot}`, props: { bot: params.bot } }),
 		// a group shows the bots; making a bot or a group and the connections stay in the browser for now
-		Group: () => Directory(s, { key: "bots", props: { now } }),
-		Pages: () => PagesScreen(s, { key: "pages", props: { page: null, now } }),
+		Group: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
+		Pages: () => PagesScreen(s, { key: "pages", props: { page: null, now, ...(page === undefined ? {} : { titlePage: page }) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "", now } }),
 		Page: ({ params }) => PagesScreen(s, { key: `page:${params.page}`, props: { page: params.page, now } }),
 		NewGroup: () => WebOnly(s, { title: "New group", href: webUrl("bot-console", BotsRoute.print(route)) }),
 		Connections: () => WebOnly(s, { title: "Connections", href: webUrl("bot-console", BotsRoute.print(route)) }),
-		Usage: () => UsageScreen(s, { key: "usage", props: {} }),
+		Usage: () => UsageScreen(s, { key: "usage", props: withPage(page) }),
 		New: () => WebOnly(s, { title: "New bot", href: webUrl("bot-console", BotsRoute.print(route)) }),
-		NotFound: () => Today(s, { key: "today", props: { now } }),
+		NotFound: () => Today(s, { key: "today", props: { now, ...withPage(page) } }),
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
@@ -189,9 +197,9 @@ const BotsShell = Native.component({
 			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }, { id: "usage", label: "Usage", href: usageHref(), icon: "chart" }] },
 			{ label: "Bots", items: bots.map((b) => ({ id: `bot:${b.id}`, label: b.name, href: botHref(b.id), icon: "bot" as const })) },
 		]
-		// the day's list draws its large title and scrolls it away
+		// a first screen draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<BotsRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && entry.route._tag === "Today" ? pageOf(entry, titleOf(entry.route)) : undefined
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,

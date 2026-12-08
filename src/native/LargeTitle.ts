@@ -65,3 +65,6 @@ export const fadeInPast = <B extends Native.ViewElement<any, any, any, any, any>
 
 /** A page as a screen's prop: `props: Schema.Struct({ ..., page: Schema.optional(PageProp) })`. */
 export const PageProp = Schema.Struct({ title: Schema.String, scroll: Schema.String })
+
+/** The page among a screen's props, or nothing: `props: { id, ...withPage(page) }`. */
+export const withPage = (page: Page | undefined): { readonly page?: Page } => (page === undefined ? {} : { page })

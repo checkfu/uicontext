@@ -9,6 +9,7 @@ import { addDays } from "../../../../dates/DateMath.ts"
 import { Button } from "../../../../native/Button.ts"
 import { DatePicker } from "../../../../native/DatePicker.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Meter } from "../../../../native/Meter.ts"
 import { NumberInput } from "../../../../native/NumberInput.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
@@ -126,7 +127,7 @@ const cycleCard = <M>(h: Native.H<M>, s: S, cycle: Cycle, issues: ReadonlyArray<
 
 export const CyclesScreen = Native.component({
 	name: "TrackerCycles",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: PlansMessage,
 	reads: { theme: themeSource },
@@ -145,21 +146,24 @@ export const CyclesScreen = Native.component({
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		const { now } = h.props
-		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
+		const { now, page } = h.props
+		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const { cycles, states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		if (cycles.length === 0) return EmptyState(h, { title: "No cycles yet", hint: "Cycles plan the team's next weeks." })
+		if (cycles.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No cycles yet", hint: "Cycles plan the team's next weeks." }))
 		const order = ["current", "upcoming", "completed"] as const
 		const heading = { current: "Current", upcoming: "Upcoming", completed: "Completed" } as const
-		return h.scroll.style(s.list).contentContainerStyle(s.content).children(
-			order.flatMap((state) => {
-				const these = cycles.filter((c) => cycleState(c, now) === state).sort((a, b) => (state === "completed" ? b.number - a.number : a.number - b.number))
-				return these.length === 0 ? [] : [
-					h.text.key(`h-${state}`).style(s.section).prop("role", "heading").children(heading[state]),
-					...these.map((c) => cycleCard(h, s, c, issues, states, now, PlansMessage.PressedCycle({ id: c.id }))),
-				]
-			}),
+		return h.scroll.style(s.list).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			h.view.key("cycles").style(s.content).children(
+				order.flatMap((state) => {
+					const these = cycles.filter((c) => cycleState(c, now) === state).sort((a, b) => (state === "completed" ? b.number - a.number : a.number - b.number))
+					return these.length === 0 ? [] : [
+						h.text.key(`h-${state}`).style(s.section).prop("role", "heading").children(heading[state]),
+						...these.map((c) => cycleCard(h, s, c, issues, states, now, PlansMessage.PressedCycle({ id: c.id }))),
+					]
+				}),
+			),
 		)
 	},
 })
@@ -312,7 +316,7 @@ const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: Readonly
 
 export const ProjectsScreen = Native.component({
 	name: "TrackerProjects",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ editing: Schema.Boolean }),
 	message: ProjectsMessage,
 	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
@@ -338,23 +342,26 @@ export const ProjectsScreen = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		const { now } = h.props
-		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: ProjectsMessage.PressedRetry(), ready: () => null }))
+		const { now, page } = h.props
+		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: ProjectsMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const { projects, states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const order = ["started", "planned", "paused", "completed"] as const
 		return h.view.style(s.screen).children(
 			projects.length === 0
-				? EmptyState(h, { title: "No projects yet", hint: "Projects gather issues toward an outcome and a date.", actions: Button(h, { label: "New project", size: "sm", onPress: ProjectsMessage.PressedNewProject() }) })
-				: h.scroll.style(s.list).contentContainerStyle(s.content).children(
-					h.view.key("actions").style(s.actions).children(Button(h, { label: "New project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedNewProject(), testID: "new-project" })),
-					...order.flatMap((status) => {
-						const these = projects.filter((p) => p.status === status)
-						return these.length === 0 ? [] : [
-							h.text.key(`h-${status}`).style(s.section).prop("role", "heading").children(projectStatusLabel[status]),
-							...these.map((p) => projectCard(h, s, p, issues, states, now, ProjectsMessage.PressedProject({ id: p.id }))),
-						]
-					}),
+				? h.view.key("empty").style(s.list).children(LargeTitle(h, page), EmptyState(h, { title: "No projects yet", hint: "Projects gather issues toward an outcome and a date.", actions: Button(h, { label: "New project", size: "sm", onPress: ProjectsMessage.PressedNewProject() }) }))
+				: h.scroll.style(s.list).pipe(pageScroll(h, page)).children(
+					LargeTitle(h, page),
+					h.view.key("projects").style(s.content).children(
+						h.view.key("actions").style(s.actions).children(Button(h, { label: "New project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedNewProject(), testID: "new-project" })),
+						...order.flatMap((status) => {
+							const these = projects.filter((p) => p.status === status)
+							return these.length === 0 ? [] : [
+								h.text.key(`h-${status}`).style(s.section).prop("role", "heading").children(projectStatusLabel[status]),
+								...these.map((p) => projectCard(h, s, p, issues, states, now, ProjectsMessage.PressedProject({ id: p.id }))),
+							]
+						}),
+					),
 				),
 			model.editing && ProjectSheet(h, {
 				key: "new-project",
@@ -462,7 +469,7 @@ const initiativeCard = <M>(h: Native.H<M>, s: S, initiative: Initiative, workspa
 
 export const InitiativesScreen = Native.component({
 	name: "TrackerInitiatives",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: PlansMessage,
 	reads: { theme: themeSource },
@@ -481,13 +488,16 @@ export const InitiativesScreen = Native.component({
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		const { now } = h.props
-		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
+		const { now, page } = h.props
+		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		if (workspace.initiatives.length === 0) return EmptyState(h, { title: "No initiatives yet", hint: "An initiative gathers projects toward one goal." })
-		return h.scroll.style(s.list).contentContainerStyle(s.content).children(
-			initiativeTree(workspace.initiatives).map(({ initiative: i }) => initiativeCard(h, s, i, workspace, issues, now, PlansMessage.PressedInitiative({ id: i.id }))),
+		if (workspace.initiatives.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No initiatives yet", hint: "An initiative gathers projects toward one goal." }))
+		return h.scroll.style(s.list).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			h.view.key("initiatives").style(s.content).children(
+				initiativeTree(workspace.initiatives).map(({ initiative: i }) => initiativeCard(h, s, i, workspace, issues, now, PlansMessage.PressedInitiative({ id: i.id }))),
+			),
 		)
 	},
 })

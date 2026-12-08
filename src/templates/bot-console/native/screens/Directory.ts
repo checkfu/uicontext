@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { accepted, Outcome, pending, pendingOf, refusalOf, refused } from "../../../../domain/Outcome.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -33,7 +34,6 @@ const DirectoryMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	bar: { paddingHorizontal: t.space.xl, paddingTop: t.space.md },
-	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
 	shelf: { gap: t.space.xs, paddingHorizontal: t.space.xl },
 	hint: { ...t.type.meta, color: t.color.muted },
@@ -45,7 +45,7 @@ const styles = themed((t) => ({
 
 export const Directory = Native.component({
 	name: "Directory",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ search: Schema.String, outcome: Schema.NullOr(Outcome) }),
 	message: DirectoryMessage,
 	reads: { theme: themeSource },
@@ -69,7 +69,8 @@ export const Directory = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		if (!AsyncResult.isSuccess(h.queries.bots)) return h.view.style(s.screen).children(QueryView(h, h.queries.bots, { label: "Loading bots", fill: true, retry: DirectoryMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(h.queries.bots)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.bots, { label: "Loading bots", fill: true, retry: DirectoryMessage.PressedRetry(), ready: () => null }))
 		const routines = AsyncResult.getOrElse(h.queries.routines, () => [])
 		const q = model.search.trim().toLowerCase()
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
@@ -78,13 +79,17 @@ export const Directory = Native.component({
 		const shelf = AsyncResult.getOrElse(h.queries.shelf, () => [])
 			.filter((b) => q === "" || [b.name, b.role, b.owner ?? ""].some((v) => v.toLowerCase().includes(q)))
 		const busy = pendingOf(model.outcome)
-		return h.view.style(s.screen).children(
-			h.view.style(s.bar).children(
-				TextField(h, { key: "search", label: "Search bots", value: model.search, placeholder: "Name, role or status", onChange: (text) => DirectoryMessage.TypedSearch({ text }), returnKey: "search", autoCapitalize: "none", testID: "bots-search" }),
-			),
+		// the search field heads the list, under the large title, and scrolls away with it
+		const bar = h.view.key("bar").style(s.bar).children(
+			TextField(h, { key: "search", label: "Search bots", value: model.search, placeholder: "Name, role or status", onChange: (text) => DirectoryMessage.TypedSearch({ text }), returnKey: "search", autoCapitalize: "none", testID: "bots-search" }),
+		)
+		// one scroll whatever it holds, so the field keeps focus as matches come and go
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			bar,
 			bots.length === 0 && shelf.length === 0
-				? EmptyState(h, q === "" ? { title: "No bots yet", hint: "Make one from a sentence with New bot." } : { title: "No bots match", hint: "Try a name or a role." })
-				: h.scroll.style(s.list).contentContainerStyle(s.content).children(
+				? h.view.key("empty").children(EmptyState(h, q === "" ? { title: "No bots yet", hint: "Make one from a sentence with New bot." } : { title: "No bots match", hint: "Try a name or a role." }))
+				: h.view.key("rows").children(
 					sections.flatMap((cadence) => {
 						const group = bots.filter((b) => sectionOf(b, routines) === cadence)
 						return group.length === 0 ? [] : [

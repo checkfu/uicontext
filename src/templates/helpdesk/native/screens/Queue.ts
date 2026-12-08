@@ -10,10 +10,11 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { Icon } from "../../../../native/Icon.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TagInput } from "../../../../native/TagInput.ts"
-import { Tabs } from "../../../../native/Tabs.ts"
+import { TabRow } from "../../../../native/Tabs.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
@@ -34,7 +35,7 @@ import { HelpdeskRoute, ticketRoute, viewRoute } from "../../routes.ts"
 // first), or by age or priority, narrowed by a search. A row shows the status, number, subject, the
 // customer's newest words, the SLA clock and who owns it; a tap opens the ticket over the queue. A
 // long press selects tickets to solve, assign or tag together, with Undo. Past 50 rows only what's on
-// screen is drawn.
+// screen is drawn. The title, the tabs and the search head the list and scroll away with it.
 
 const QueueMessage = UiSchema.TaggedEnum({
 	/** pulled the list down: everything again */
@@ -55,7 +56,7 @@ const QueueMessage = UiSchema.TaggedEnum({
 	...writeMessages,
 })
 
-const QueueProps = Schema.Struct({ view: QueueView, now: Schema.String })
+const QueueProps = Schema.Struct({ view: QueueView, now: Schema.String, page: Schema.optional(PageProp) })
 
 const ROW = 84
 
@@ -63,6 +64,8 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
+	grow: { flexGrow: 1 },
+	tabs: { paddingHorizontal: t.space.xl, paddingBottom: t.space.sm },
 	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	rowPressed: { backgroundColor: t.color.hover },
 	rowSelected: { backgroundColor: t.color.selected },
@@ -253,31 +256,41 @@ export const Queue = Native.component({
 			})
 		}
 
+		const page = h.props.page
+		// the title, the views and the search, over the list and scrolling with it
+		const header = h.view.key("header").children(
+			LargeTitle(h, page),
+			h.view.style(s.tabs).children(
+				TabRow(h, {
+					label: "Views",
+					value: view,
+					items: queueViews.map((v) => ({ value: v.id, label: v.label, count: v.id === "solved" ? undefined : all.filter((t) => queueOrder(v.id, [t], me.id, now).length > 0).length })),
+					onChange: (picked) => QueueMessage.PickedView({ view: picked }),
+				}),
+			),
+			!selecting && tools(),
+		)
+		const refresh = PullToRefresh(h, { refreshing: model.refreshing, onRefresh: QueueMessage.Pulled() })
+
 		const list = () => {
-			if (!AsyncResult.isSuccess(h.queries.tickets)) return h.view.style(s.screen).children(QueryView(h, h.queries.tickets, { label: "Loading tickets", fill: true, retry: QueueMessage.PressedRetry(), ready: () => null }))
-			if (shown.length === 0) {
-				return model.query.trim() === ""
+			if (!AsyncResult.isSuccess(h.queries.tickets)) return h.view.style(s.screen).children(header, QueryView(h, h.queries.tickets, { label: "Loading tickets", fill: true, retry: QueueMessage.PressedRetry(), ready: () => null }))
+			if (shown.length <= 50) {
+				// one scroll whether or not anything matches, so the search keeps its focus as it narrows
+				const empty = shown.length === 0 && h.view.key("empty").style(s.list).children(model.query.trim() === ""
 					? EmptyState(h, { title: about.empty, hint: about.hint })
-					: EmptyState(h, { title: "No tickets match", hint: `Nothing in ${about.label} matches “${model.query.trim()}”.` })
+					: EmptyState(h, { title: "No tickets match", hint: `Nothing in ${about.label} matches “${model.query.trim()}”.` }))
+				return h.scroll.style(s.list).contentContainerStyle({ ...s.content, ...(empty === false ? {} : s.grow) }).prop("accessibilityLabel", about.label).pipe(pageScroll(h, page))
+					.children(refresh, header, empty, ...shown.map(row))
 			}
-			if (shown.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", about.label).children(PullToRefresh(h, { refreshing: model.refreshing, onRefresh: QueueMessage.Pulled() }), ...shown.map(row))
 			return VirtualList(h, {
 				props: { keys: shown.map((t) => t.id), itemSize: ROW },
 				view: (v) =>
-					v.list(h.scroll.style(s.list).prop("accessibilityLabel", about.label))
-						.children(PullToRefresh(h, { refreshing: model.refreshing, onRefresh: QueueMessage.Pulled() }), ...v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
+					v.list(h.scroll.style(s.list).prop("accessibilityLabel", about.label).pipe(pageScroll(h, page)))
+						.children(refresh, header, ...v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
 			})
 		}
 
-		return h.view.style(s.screen).children(
-			Tabs(h, {
-				label: "Views",
-				value: view,
-				items: queueViews.map((v) => ({ value: v.id, label: v.label, count: v.id === "solved" ? undefined : all.filter((t) => queueOrder(v.id, [t], me.id, now).length > 0).length })),
-				onChange: (picked) => QueueMessage.PickedView({ view: picked }),
-				panelMode: "shared",
-				panel: () => h.view.style(s.screen).children(selecting ? bar() : tools(), list(), batchSheet()),
-			}),
-		)
+		// a selection's actions stay over the list while it scrolls
+		return h.view.style(s.screen).children(selecting && bar(), list(), batchSheet())
 	},
 })

@@ -7,6 +7,7 @@ import type { Item } from "../../../../domain/Record.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
@@ -95,6 +96,7 @@ const said = (id: string, decision: TriageDecision) =>
 
 export const TriageScreen = Native.component({
 	name: "TrackerTriage",
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: TriageModel,
 	message: TriageMessage,
 	reads: { theme: themeSource },
@@ -135,12 +137,13 @@ export const TriageScreen = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		if (!AsyncResult.isSuccess(h.queries.issues)) return h.view.style(s.screen).children(QueryView(h, h.queries.issues, { label: "Loading triage", fill: true, retry: TriageMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(h.queries.issues)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.issues, { label: "Loading triage", fill: true, retry: TriageMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const { states } = workspace
 		const queue = queueOf(issues, model.handled, states)
-		if (queue.length === 0) return EmptyState(h, { title: "Triage is clear", hint: "New issues from outside the team land here." })
+		if (queue.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "Triage is clear", hint: "New issues from outside the team land here." }))
 
 		const card = (issue: Item) => {
 			const team = teamIn(workspace, String(issue.values["team"] ?? ""))
@@ -173,7 +176,8 @@ export const TriageScreen = Native.component({
 
 		const merging = model.merge === null ? undefined : issues.find((i) => i.id === model.merge!.id)
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.list).contentContainerStyle(s.content).children(
+			h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
+				LargeTitle(h, page),
 				h.text.style(s.count).prop("role", "status").children(queue.length === 1 ? "1 issue to triage" : `${queue.length} issues to triage`),
 				...queue.map(card),
 			),

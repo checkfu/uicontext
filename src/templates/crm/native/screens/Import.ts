@@ -8,6 +8,7 @@ import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Callout } from "../../../../native/Callout.ts"
 import { FilePicker } from "../../../../native/FilePicker.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { parseCsv } from "../../components/csv.ts"
@@ -69,7 +70,7 @@ const SHOWN = 50
 
 export const ImportScreen = Native.component({
 	name: "ImportScreen",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: ImportModel,
 	message: ImportMessage,
 	reads: { theme: themeSource },
@@ -206,6 +207,7 @@ export const ImportScreen = Native.component({
 				}
 			}
 		}
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(...step())
+		const page = h.props.page
+		return h.scroll.style(s.screen).pipe(pageScroll(h, page)).children(LargeTitle(h, page), h.view.key("import").style(s.content).children(...step()))
 	},
 })

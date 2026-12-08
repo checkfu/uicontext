@@ -9,6 +9,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { menuRows } from "../../../../native/Menu.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Icon, type IconName } from "../../../../native/Icon.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
@@ -33,7 +34,7 @@ import { Compose } from "./Compose.ts"
 // results, under a heading per day. A row opens its conversation over the list; the frame's drawer
 // switches box; Compose writes a new message in a sheet. A long press offers a row's actions, and
 // Select there picks several conversations to archive, delete or mark read together. Only the rows
-// on screen are drawn.
+// on screen are drawn. The title and the inbox's split head the list and scroll away with it.
 
 const MailListMessage = UiSchema.TaggedEnum({
 	/** pulled the list down: everything again */
@@ -67,6 +68,7 @@ const MailListProps = Schema.Struct({
 	/** the search, on the search routes */
 	query: Schema.NullOr(Schema.String),
 	now: Schema.String,
+	page: Schema.optional(PageProp),
 })
 
 const MailListModel = Schema.Struct({
@@ -245,6 +247,24 @@ export const MailList = Native.component({
 				)
 		}
 
+		const page = h.props.page
+		// the title and the inbox's split, over the list and scrolling with it
+		const header = h.view.key("header").children(
+			LargeTitle(h, page),
+			box === "inbox" && !searching && h.view.style(s.bar).children(
+				SegmentedControl(h, {
+					value: model.split,
+					label: "Inbox",
+					fullWidth: true,
+					options: [
+						{ value: "important", label: unread(true) > 0 ? `Important ${unread(true)}` : "Important" },
+						{ value: "other", label: unread(false) > 0 ? `Other ${unread(false)}` : "Other" },
+					],
+					onChange: (value) => MailListMessage.PickedSplit({ split: value === "other" ? "other" : "important" }),
+				}),
+			),
+		)
+
 		const acting = model.acting === null ? undefined : all.find((t) => t.id === model.acting)
 		const actions = acting === undefined ? [] : rowActions(acting, now)
 
@@ -253,10 +273,10 @@ export const MailList = Native.component({
 		// scheduled mail is the outbox's, not conversations: each says when it goes, with Cancel send
 		const outbox = AsyncResult.getOrElse(h.queries.outbox, () => []).filter((o) => o.at > now)
 		const scheduled = () => !AsyncResult.isSuccess(h.queries.outbox)
-			? QueryView(h, h.queries.outbox, { label: "Loading scheduled mail", fill: true, retry: MailListMessage.PressedRetry(), ready: () => null })
+			? h.view.style(s.screen).children(header, QueryView(h, h.queries.outbox, { label: "Loading scheduled mail", fill: true, retry: MailListMessage.PressedRetry(), ready: () => null }))
 			: outbox.length === 0
-				? EmptyState(h, { title: "Nothing scheduled", hint: "Choose Send later when you write a message." })
-				: h.scroll.style(s.list).contentContainerStyle(s.content).children(...outbox.map((o) => {
+				? h.view.style(s.screen).children(header, EmptyState(h, { title: "Nothing scheduled", hint: "Choose Send later when you write a message." }))
+				: h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(header, ...outbox.map((o) => {
 						const to = `To ${o.draft.to.map(displayName).join(", ")}`
 						const goes = `${o.draft.subject || "(no subject)"} · goes ${laterTime(o.at, now).replace(/^(Today|Tomorrow)/u, (w) => w.toLowerCase())}`
 						return h.view.key(o.id).style(s.scheduled).prop("testID", `scheduled-${o.id}`).children(
@@ -268,11 +288,11 @@ export const MailList = Native.component({
 						)
 					}))
 		const body = box === "scheduled" && !searching ? scheduled() : !AsyncResult.isSuccess(threads)
-			? QueryView(h, threads, { label: "Loading mail", fill: true, retry: MailListMessage.PressedRetry(), ready: () => null })
+			? h.view.style(s.screen).children(header, QueryView(h, threads, { label: "Loading mail", fill: true, retry: MailListMessage.PressedRetry(), ready: () => null }))
 			: entries.length === 0
-				? EmptyState(h, searching
+				? h.view.style(s.screen).children(header, EmptyState(h, searching
 					? { title: query === "" ? "Search your mail" : "Nothing found", hint: query === "" ? "Words, people, or from: and has:attachment." : "Try fewer words, or search all mail." }
-					: box === "inbox" ? { title: "You're all caught up", hint: "New mail shows here." } : { title: "Nothing here" })
+					: box === "inbox" ? { title: "You're all caught up", hint: "New mail shows here." } : { title: "Nothing here" }))
 				: VirtualList(h, {
 					key: `${box}:${query ?? ""}:${model.split}`,
 					props: {
@@ -283,8 +303,9 @@ export const MailList = Native.component({
 						initialCount: 16,
 					},
 					view: (list) =>
-						list.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(
+						list.list(h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page))).children(
 							PullToRefresh(h, { refreshing: model.refreshing, onRefresh: MailListMessage.Pulled() }),
+							header,
 							...list.items.map((index) => {
 								const entry = entries[index]!
 								return "group" in entry
@@ -310,18 +331,8 @@ export const MailList = Native.component({
 			)
 
 		return h.view.style(s.screen).children(
-			selecting ? selectionBar() : h.view.style(s.bar).children(
-				searching && TextField(h, { key: "search", label: "Search mail", value: model.search, placeholder: "from:priya has:attachment", onChange: (text) => MailListMessage.TypedSearch({ text }), onSubmit: MailListMessage.SubmittedSearch(), returnKey: "search", autoCapitalize: "none", testID: "mail-search" }),
-				box === "inbox" && !searching && SegmentedControl(h, {
-					value: model.split,
-					label: "Inbox",
-					fullWidth: true,
-					options: [
-						{ value: "important", label: unread(true) > 0 ? `Important ${unread(true)}` : "Important" },
-						{ value: "other", label: unread(false) > 0 ? `Other ${unread(false)}` : "Other" },
-					],
-					onChange: (value) => MailListMessage.PickedSplit({ split: value === "other" ? "other" : "important" }),
-				}),
+			selecting ? selectionBar() : searching && h.view.style(s.bar).children(
+				TextField(h, { key: "search", label: "Search mail", value: model.search, placeholder: "from:priya has:attachment", onChange: (text) => MailListMessage.TypedSearch({ text }), onSubmit: MailListMessage.SubmittedSearch(), returnKey: "search", autoCapitalize: "none", testID: "mail-search" }),
 			),
 			body,
 			!selecting && h.view.style(s.compose).children(

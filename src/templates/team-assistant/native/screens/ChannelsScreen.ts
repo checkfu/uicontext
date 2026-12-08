@@ -2,7 +2,9 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
 import { Icon } from "../../../../native/Icon.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { ListChannels } from "../../queries/ListChannels.ts"
 import { ReloadTeam } from "../../queries/ReloadTeam.ts"
@@ -29,7 +31,7 @@ const styles = themed((t) => ({
 
 export const ChannelsScreen = Native.component({
 	name: "ChannelsScreen",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: ChannelsMessage,
 	reads: { theme: themeSource },
@@ -44,13 +46,17 @@ export const ChannelsScreen = Native.component({
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const t = themeOf(h)
+		const page = h.props.page
 		return h.view.style(s.screen).children(
+			!AsyncResult.isSuccess(h.queries.channels) && LargeTitle(h, page),
 			Loaded(h, h.queries.channels, {
 				label: "Loading channels",
 				failed: "Couldn't load the channels.",
 				retry: ChannelsMessage.PressedRetry(),
 				ready: (channels) =>
-					h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+					// the large title sits right under the bar
+					h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).pipe(pageScroll(h, page)).children(
+						LargeTitle(h, page),
 						...channels.map((c) =>
 							Pressable(h, { onPress: ChannelsMessage.PressedChannel({ channel: c.id }), props: { ...pressFeedback(s.pressed) } })
 								.key(c.id)

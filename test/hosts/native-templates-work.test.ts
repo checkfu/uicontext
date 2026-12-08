@@ -596,10 +596,12 @@ describe("issue tracker on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				// a tall screen, so the list draws past its first rows
+				// a tall screen, so the list draws past its first rows; the tab row in its header scrolls
+				// sideways and draws nothing more
 				for (const [i] of Locator.all(play.root.container, Locator.tag("scroll")).entries()) {
 					const scroll = Locator.make(`scroll view ${i}`, (root) => Locator.all(root, Locator.tag("scroll")).slice(i, i + 1))
 					yield* play.fire(scroll, "layout", { layout: { x: 0, y: 0, width: 390, height: 4000 } })
+					yield* Effect.exit(play.expectIgnored())
 				}
 				yield* play.fire(Locator.testId(`issue-row-${slaIssue.id}`), "press", press)
 				yield* play.expect(Locator.testId(`sla-${slaIssue.id}`)).toExist()

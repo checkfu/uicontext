@@ -7,6 +7,7 @@ import { formatNumber } from "../../../../domain/Format.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { agentName, type Article, sections } from "../../domain/Helpdesk.ts"
@@ -39,7 +40,7 @@ const ArticlesMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedArticle: 
 
 export const Articles = Native.component({
 	name: "Articles",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: ArticlesMessage,
 	reads: { theme: themeSource },
@@ -52,9 +53,10 @@ export const Articles = Native.component({
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (!AsyncResult.isSuccess(h.queries.articles)) return h.view.style(s.screen).children(QueryView(h, h.queries.articles, { label: "Loading articles", fill: true, retry: ArticlesMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(h.queries.articles)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.articles, { label: "Loading articles", fill: true, retry: ArticlesMessage.PressedRetry(), ready: () => null }))
 		const all = AsyncResult.getOrElse(h.queries.articles, () => [])
-		if (all.length === 0) return EmptyState(h, { title: "No articles yet", hint: "Write one on the web." })
+		if (all.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No articles yet", hint: "Write one on the web." }))
 		const row = (a: Article) =>
 			Pressable(h, { onPress: ArticlesMessage.PressedArticle({ id: a.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(a.id)
@@ -69,8 +71,9 @@ export const Articles = Native.component({
 					),
 					a.status === "draft" && Badge(h, { label: "Draft" }),
 				)
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Articles").children(
-			sections.flatMap((section) => {
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Articles").pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			...sections.flatMap((section) => {
 				const inSection = all.filter((a) => a.section === section)
 				return inSection.length === 0 ? [] : [h.text.key(`g:${section}`).style(s.group).prop("role", "heading").children(section), ...inSection.map(row)]
 			}),

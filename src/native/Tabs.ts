@@ -12,6 +12,8 @@ import { tabRole } from "./AccessibilityState.ts"
 //   Tabs(h, { label: "Views", value: model.tab, onChange: (tab) => Msg.ChangedTab({ tab }),
 //     items: [{ value: "open", label: "Open", count: 4 }, { value: "done", label: "Done" }],
 //     panel: (tab) => IssueList(h, { filter: tab }) })
+//
+// TabRow is the row alone, for a list that carries its tabs in its header and scrolls them away.
 
 export interface TabItem<V extends string> {
 	readonly value: V
@@ -102,10 +104,13 @@ const styles = themed((t) => ({
 	hidden: { display: "none" },
 } as const))
 
-export const Tabs = <M, V extends string, R = never>(h: Native.H<M>, options: TabsOptions<M, V, R>) => {
+/** What the row alone needs: the tabs, what a pick sends, and controls at its end. */
+export type TabRowOptions<M, V extends string, R = never> = Pick<TabsOptions<M, V, R>, "label" | "value" | "items" | "onChange" | "actions" | "variant" | "testID">
+
+/** The row of tabs without panels: the caller draws what the current tab shows. */
+export const TabRow = <M, V extends string, R = never>(h: Native.H<M>, options: TabRowOptions<M, V, R>) => {
 	const s = styles(themeOf(h))
 	const under = options.variant === "underline"
-	const shared = options.panelMode === "shared"
 	const tab = (item: TabItem<V>) => {
 		const current = item.value === options.value
 		const disabled = item.disabled === true
@@ -131,6 +136,24 @@ export const Tabs = <M, V extends string, R = never>(h: Native.H<M>, options: Ta
 					),
 			)
 	}
+	return h.view.style({ ...s.toolbar, ...(under ? s.underToolbar : {}) }).prop("testID", options.testID).children(
+		h.scroll
+			.horizontal()
+			.style(s.scroller)
+			.prop("showsHorizontalScrollIndicator", false)
+			.contentContainerStyle({ ...s.list, ...(under ? s.underList : {}) })
+			.prop("role", "tablist")
+			.prop("accessibilityLabel", options.label)
+			.children(options.items.map(tab)),
+		options.actions !== undefined && h.view.style(s.actions).children(options.actions),
+	)
+}
+
+export const Tabs = <M, V extends string, R = never>(h: Native.H<M>, options: TabsOptions<M, V, R>) => {
+	const s = styles(themeOf(h))
+	const shared = options.panelMode === "shared"
+	// the test id names the whole, not the row
+	const { testID: _testID, ...row } = options
 	const panels = shared
 		? options.value === null
 			? null
@@ -152,17 +175,7 @@ export const Tabs = <M, V extends string, R = never>(h: Native.H<M>, options: Ta
 		.style(s.root)
 		.prop("testID", options.testID)
 		.children(
-			h.view.style({ ...s.toolbar, ...(under ? s.underToolbar : {}) }).children(
-				h.scroll
-					.horizontal()
-					.style(s.scroller)
-					.prop("showsHorizontalScrollIndicator", false)
-					.contentContainerStyle({ ...s.list, ...(under ? s.underList : {}) })
-					.prop("role", "tablist")
-					.prop("accessibilityLabel", options.label)
-					.children(options.items.map(tab)),
-				options.actions !== undefined && h.view.style(s.actions).children(options.actions),
-			),
+			TabRow(h, row),
 			options.beforePanels,
 			panels,
 		)

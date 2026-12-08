@@ -4,7 +4,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { type Page, pageOf } from "../../../native/LargeTitle.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -69,9 +69,12 @@ const BuilderModel = Schema.Struct({
 const push = pushTo(WorkflowRoute)
 
 
+/** The places whose screens draw their large title at the top of what they scroll: all but a workflow and its runs. */
+const scrollsTitle = (route: WorkflowRoute) => !isRecord(route)
+
 /** Each route's screen. */
 const screen = (s: Native.H<never>, route: WorkflowRoute, now: string, page?: Page) => {
-	const list = (folder: string | null) => WorkflowList(s, { key: "list", props: { folder, now, ...(page === undefined ? {} : { page }) } })
+	const list = (folder: string | null) => WorkflowList(s, { key: "list", props: { folder, now, ...withPage(page) } })
 	return WorkflowRoute.match(route, {
 		Workflows: ({ search }) => list(search.folder ?? null),
 		Workflow: ({ params, search }) => search.assistant !== undefined
@@ -81,12 +84,12 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string, page?: Pa
 			: StepScreen(s, { key: `step:${params.id}:${search.step}`, props: { id: params.id, step: search.step, now } }),
 		Runs: ({ params }) => RunList(s, { key: `runs:${params.id}`, props: { workflow: params.id, failed: false, usage: false, q: "", now } }),
 		Run: ({ params }) => RunScreen(s, { key: `run:${params.run}`, props: { id: params.id, run: params.run, now } }),
-		History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", usage: search.tab === "usage", q: search.q ?? "", now } }),
-		Approvals: () => ApprovalList(s, { key: "approvals", props: { now } }),
-		Templates: () => TemplateList(s, { key: "templates", props: {} }),
-		Connections: () => ConnectionList(s, { key: "connections", props: {} }),
-		Triggers: () => TriggerList(s, { key: "triggers", props: { now } }),
-		Audit: () => AuditList(s, { key: "audit", props: {} }),
+		History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", usage: search.tab === "usage", q: search.q ?? "", now, ...withPage(page) } }),
+		Approvals: () => ApprovalList(s, { key: "approvals", props: { now, ...withPage(page) } }),
+		Templates: () => TemplateList(s, { key: "templates", props: withPage(page) }),
+		Connections: () => ConnectionList(s, { key: "connections", props: withPage(page) }),
+		Triggers: () => TriggerList(s, { key: "triggers", props: { now, ...withPage(page) } }),
+		Audit: () => AuditList(s, { key: "audit", props: withPage(page) }),
 		NotFound: () => list(null),
 	})
 }
@@ -172,9 +175,9 @@ const BuilderShell = Native.component({
 				default: return "Workflows"
 			}
 		}
-		// the workflows list draws its large title and scrolls it away
+		// a first screen draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<WorkflowRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && entry.route._tag === "Workflows" && entry.route.search.folder === undefined ? pageOf(entry, title(entry.route)) : undefined
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, title(entry.route)) : undefined
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,

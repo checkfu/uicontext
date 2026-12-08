@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { ModePicker } from "../../../../native/ModePicker.ts"
 import { CommandCards, PluginMenu } from "../../../../native/PluginMenu.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
@@ -71,7 +72,7 @@ const styles = themed((t) => ({
 
 export const HomeScreen = Native.component({
 	name: "WorkHome",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: HomeModel,
 	message: HomeMessage,
 	reads: { theme: themeSource },
@@ -138,8 +139,11 @@ export const HomeScreen = Native.component({
 					...g.tasks.map(row),
 				]))
 
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
-			h.view.style(s.top).children(
+		const page = h.props.page
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			// under a large title the prompt sits right below it
+			h.view.style({ ...s.top, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).children(
 				h.text.style(s.title).prop("role", "heading").children("What do you want done?"),
 				Composer(h, {
 					key: `start-${model.fill}`,

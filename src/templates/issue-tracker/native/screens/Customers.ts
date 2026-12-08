@@ -8,6 +8,7 @@ import { pushTo } from "../../../../layout/stack.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Combobox } from "../../../../native/Picker.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
@@ -146,7 +147,7 @@ const CustomersMessage = UiSchema.TaggedEnum({ PressedCustomer: { id: Schema.Str
 
 const CustomersScreenNoDeps = Native.component({
 	name: "TrackerCustomers",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: CustomersMessage,
 	reads: { theme: themeSource },
@@ -164,13 +165,17 @@ const CustomersScreenNoDeps = Native.component({
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const customers = [...data.customers].sort((a, b) => b.revenue - a.revenue)
-		return h.view.style(s.screen).children(QueryView(h, AsyncResult.all({ customers: h.queries.customers, issues: h.queries.issues }), {
+		const page = h.props.page
+		const loaded = AsyncResult.all({ customers: h.queries.customers, issues: h.queries.issues })
+		// the list carries the title; loading, failure and empty show it still above
+		const listed = AsyncResult.isSuccess(loaded) && customers.length > 0
+		return h.view.style(s.screen).children(!listed && LargeTitle(h, page), QueryView(h, loaded, {
 			label: "Loading customers",
 			fill: true,
 			retry: CustomersMessage.PressedRetry(),
 			isEmpty: () => customers.length === 0,
 			empty: () => EmptyState(h, { title: "No customers yet", hint: "Customers come from your backend; requests tie them to issues." }),
-			ready: () => h.scroll.style(s.scroll).contentContainerStyle(s.content).children(h.view.style(s.list).children(...customers.map((c, i) => {
+			ready: () => h.scroll.style(s.scroll).pipe(pageScroll(h, page)).children(LargeTitle(h, page), h.view.style(s.content).children(h.view.style(s.list).children(...customers.map((c, i) => {
 				const summary = customerSummary(c.id, data, issues, states)
 				return Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.pressed) } })
 					.key(c.id).style(i === 0 ? { ...s.row, ...s.first } : s.row).prop("role", "link").prop("testID", `customer-row-${c.id}`)
@@ -179,7 +184,7 @@ const CustomersScreenNoDeps = Native.component({
 						h.view.style(s.line).children(h.text.style(s.name).prop("numberOfLines", 1).children(c.name), h.text.style(s.number).children(usd(c.revenue))),
 						h.text.style(s.meta).prop("numberOfLines", 1).children(`${tierLabel[c.tier]} · ${personName(c.owner)} · ${requestsWord(summary.requests.length)}, ${summary.open} open`),
 					)
-			}))),
+			})))),
 		}))
 	},
 })

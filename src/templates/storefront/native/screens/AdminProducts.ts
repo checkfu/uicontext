@@ -10,6 +10,7 @@ import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
@@ -76,7 +77,7 @@ const styles = themed((t) => ({
 
 export const AdminProductsScreen = Native.component({
 	name: "AdminProductsScreen",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		q: Schema.String,
 		status: Schema.String,
@@ -159,19 +160,45 @@ export const AdminProductsScreen = Native.component({
 				)
 		}
 
-		const list = () => {
-			if (!AsyncResult.isSuccess(h.queries.products)) return QueryView(h, h.queries.products, { label: "Loading products", fill: true, retry: ProductsMessage.PressedRetry(), ready: () => null })
-			if (rows.length === 0) {
-				return EmptyState(h, all.length === 0
-					? { title: "No products yet", hint: "Add one to start selling." }
-					: typed !== "" ? { title: `No products match “${typed}”`, hint: "Clear the search or pick All." } : { title: "No products here", hint: "Pick All to see every product." })
-			}
-			const counted = h.text.key("count").style(s.count).prop("role", "status").children(count(rows.length, "product", "products", locale))
-			return VirtualList(h, {
-				props: { keys: rows.map((p) => p.id), itemSize: ROW },
-				view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(counted, ...v.items.map((index) => v.item({ element: row(rows[index]!), index }))),
-			})
-		}
+		const page = h.props.page
+		const tabs = [{ value: "all", label: "All" }, ...productStatuses]
+		// the title, the search and the tabs head the list and scroll away with it
+		const header = h.view.key("header").children(
+			LargeTitle(h, page),
+			h.view.style(s.bar).children(
+				h.view.style(s.grow).children(TextField(h, {
+					key: "search", label: "Search products", size: "sm", value: model.q, placeholder: "Title, type or SKU",
+					onChange: (q) => ProductsMessage.TypedSearch({ q }), returnKey: "search", autoCapitalize: "none", testID: "products-search",
+				})),
+				Button(h, { label: "Add product", tone: "primary", size: "sm", onPress: ProductsMessage.PressedNew(), testID: "products-new" }),
+			),
+			h.scroll.horizontal().style(s.tabs).contentContainerStyle(s.tabRow).prop("role", "tablist").prop("accessibilityLabel", "Product status").children(
+				tabs.map((t) => h.view.key(t.value).children(Chip(h, {
+					label: AsyncResult.isSuccess(h.queries.products) ? `${t.label} ${searched.filter((p) => inStatus(p, t.value)).length}` : t.label,
+					selected: model.status === t.value,
+					onPress: ProductsMessage.PickedStatus({ status: t.value }),
+					testID: `products-tab-${t.value}`,
+				}))),
+			),
+		)
+		// what shows under the header when there are no rows: loading, or nothing matches
+		const none = () => !AsyncResult.isSuccess(h.queries.products)
+			? QueryView(h, h.queries.products, { label: "Loading products", fill: true, retry: ProductsMessage.PressedRetry(), ready: () => null })
+			: rows.length > 0 ? null : EmptyState(h, all.length === 0
+				? { title: "No products yet", hint: "Add one to start selling." }
+				: typed !== "" ? { title: `No products match “${typed}”`, hint: "Clear the search or pick All." } : { title: "No products here", hint: "Pick All to see every product." })
+		const shown = AsyncResult.isSuccess(h.queries.products) ? rows : []
+		const counted = shown.length > 0 && h.text.key("count").style(s.count).prop("role", "status").children(count(rows.length, "product", "products", locale))
+		// one list whether or not anything matches, so the search keeps its focus as the rows change
+		const list = () => VirtualList(h, {
+			props: { keys: shown.map((p) => p.id), itemSize: ROW },
+			view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page))).children(
+				header,
+				none(),
+				counted,
+				...v.items.map((index) => v.item({ element: row(shown[index]!), index })),
+			),
+		})
 
 		// what a long press starts: set the selected products' status together
 		const selectBar = () =>
@@ -191,24 +218,9 @@ export const AdminProductsScreen = Native.component({
 				})))),
 			)
 
-		const tabs = [{ value: "all", label: "All" }, ...productStatuses]
 		return h.view.style(s.screen).children(
 			h.view.style(s.measure).children(
-				h.view.style(s.bar).children(
-					h.view.style(s.grow).children(TextField(h, {
-						key: "search", label: "Search products", size: "sm", value: model.q, placeholder: "Title, type or SKU",
-						onChange: (q) => ProductsMessage.TypedSearch({ q }), returnKey: "search", autoCapitalize: "none", testID: "products-search",
-					})),
-					Button(h, { label: "Add product", tone: "primary", size: "sm", onPress: ProductsMessage.PressedNew(), testID: "products-new" }),
-				),
-				h.scroll.horizontal().style(s.tabs).contentContainerStyle(s.tabRow).prop("role", "tablist").prop("accessibilityLabel", "Product status").children(
-					tabs.map((t) => h.view.key(t.value).children(Chip(h, {
-						label: AsyncResult.isSuccess(h.queries.products) ? `${t.label} ${searched.filter((p) => inStatus(p, t.value)).length}` : t.label,
-						selected: model.status === t.value,
-						onPress: ProductsMessage.PickedStatus({ status: t.value }),
-						testID: `products-tab-${t.value}`,
-					}))),
-				),
+				// a selection's actions stay over the list
 				selecting ? selectBar() : null,
 				list(),
 			),

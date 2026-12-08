@@ -13,6 +13,7 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { clockTime, day, localDate } from "../../components/format.ts"
@@ -44,8 +45,12 @@ const InboxMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	tools: { padding: t.space.lg, gap: t.space.md },
+	// the large title's own space above is enough
+	titled: { paddingTop: 0 },
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
+	grow: { flexGrow: 1 },
+	empty: { flex: 1 },
 	row: { flexDirection: "row", gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.line },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
@@ -75,7 +80,7 @@ const fromLine = (e: Touch, contact: Person | undefined) => (e.direction === "in
 
 export const InboxScreen = Native.component({
 	name: "InboxScreen",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ query: Schema.String, folder: Folder, refreshing: Schema.Boolean }),
 	message: InboxMessage,
 	reads: { theme: themeSource },
@@ -126,25 +131,11 @@ export const InboxScreen = Native.component({
 				)
 		}
 
-		const body = !AsyncResult.isSuccess(h.queries.emails)
-			? QueryView(h, h.queries.emails, { label: "Loading emails", retry: InboxMessage.PressedRetry(), ready: () => null })
-			: shown.length === 0
-				? EmptyState(h, emails.length === 0
-					? { title: "No emails logged yet", hint: "Emails you log on a deal or a person show here." }
-					: { title: "No emails match", hint: "Try another word, or show all emails." })
-				: VirtualList(h, {
-					// a folder is its own list; a search narrows this one and keeps the rows still shown
-					key: model.folder,
-					props: { keys: shown.map((e) => e.id), itemSize: ROW, initialCount: 12 },
-					view: (list) =>
-						list.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(
-							PullToRefresh(h, { refreshing: model.refreshing, onRefresh: InboxMessage.Pulled() }),
-							...list.items.map((index) => list.item({ element: h.view.key(shown[index]!.id), index }).children(row(shown[index]!))),
-						),
-				})
-
-		return h.view.style(s.screen).children(
-			h.view.style(s.tools).children(
+		const page = h.props.page
+		// the title, the search and the folders, over the list and scrolling with it
+		const header = h.view.key("header").children(
+			LargeTitle(h, page),
+			h.view.style({ ...s.tools, ...(drawsLargeTitle(h, page) ? s.titled : {}) }).children(
 				TextField(h, { key: "search", label: "Search emails", value: model.query, placeholder: "Subject, text or sender", onChange: (query) => InboxMessage.TypedSearch({ query }), returnKey: "search", autoCapitalize: "none", testID: "inbox-search" }),
 				SegmentedControl(h, {
 					label: "Folder",
@@ -154,8 +145,25 @@ export const InboxScreen = Native.component({
 					onChange: (folder) => InboxMessage.PickedFolder({ folder }),
 				}),
 			),
-			body,
 		)
+
+		if (!AsyncResult.isSuccess(h.queries.emails)) return h.view.style(s.screen).children(header, QueryView(h, h.queries.emails, { label: "Loading emails", retry: InboxMessage.PressedRetry(), ready: () => null }))
+		// nothing to show stays in the list, so the search keeps its focus as it narrows to none
+		const empty = shown.length === 0 && h.view.key("empty").style(s.empty).children(EmptyState(h, emails.length === 0
+			? { title: "No emails logged yet", hint: "Emails you log on a deal or a person show here." }
+			: { title: "No emails match", hint: "Try another word, or show all emails." }))
+		return h.view.style(s.screen).children(VirtualList(h, {
+			// a folder is its own list; a search narrows this one and keeps the rows still shown
+			key: model.folder,
+			props: { keys: shown.map((e) => e.id), itemSize: ROW, initialCount: 12 },
+			view: (list) =>
+				list.list(h.scroll.style(s.list).contentContainerStyle({ ...s.content, ...(empty === false ? {} : s.grow) }).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page))).children(
+					PullToRefresh(h, { refreshing: model.refreshing, onRefresh: InboxMessage.Pulled() }),
+					header,
+					empty,
+					...list.items.map((index) => list.item({ element: h.view.key(shown[index]!.id), index }).children(row(shown[index]!))),
+				),
+		}))
 	},
 })
 

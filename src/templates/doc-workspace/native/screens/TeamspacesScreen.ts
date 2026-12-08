@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { browsable, me, membersLine } from "../../domain/Doc.ts"
@@ -41,7 +42,7 @@ const styles = themed((t) => ({
 
 export const TeamspacesScreen = Native.component({
 	name: "TeamspacesScreen",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: TeamspacesMessage,
 	reads: { theme: themeSource },
@@ -57,9 +58,12 @@ export const TeamspacesScreen = Native.component({
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const result = h.queries.workspace
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading teamspaces", fill: true, retry: TeamspacesMessage.PressedRetry(), ready: () => null }))
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, result, { label: "Loading teamspaces", fill: true, retry: TeamspacesMessage.PressedRetry(), ready: () => null }))
 		const items = browsable(result.value.teamspaces, me.id, result.value.asked)
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		// the large title sits right under the bar
+		return h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
 			h.text.style(s.hint).children("Join a teamspace to see its pages in the menu. A closed one asks its owners first."),
 			...items.map(({ teamspace: t, standing }) => {
 				const text = h.view.style(s.text).children(

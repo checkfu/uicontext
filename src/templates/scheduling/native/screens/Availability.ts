@@ -10,6 +10,7 @@ import { Switch } from "../../../../native/Switch.ts"
 import { TimePicker } from "../../../../native/TimePicker.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Availability, type HoursRange, hoursOn } from "../../../../schedule/Availability.ts"
 import { me } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
@@ -68,7 +69,7 @@ const minutes = (n: number) => (n === 0 ? "None" : n % 60 === 0 ? `${n / 60} h` 
 
 export const AvailabilityScreen = Native.component({
 	name: "SchedulingAvailability",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		/** what you set, ahead of the saved hours until the save lands */
 		draft: Schema.NullOr(Availability),
@@ -130,15 +131,18 @@ export const AvailabilityScreen = Native.component({
 		const s = styles(themeOf(h))
 		const all: Readonly<Record<string, Availability>> = AsyncResult.getOrElse(h.queries.availability, () => ({}))
 		const hours = model.draft ?? all[me]
+		const page = h.props.page
 		if (hours === undefined) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
+			return h.view.style(s.screen).children(LargeTitle(h, page), h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
 		}
 		const row = (key: string, label: string, value: string) =>
 			h.view.key(key).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${label}: ${value}`).children(
 				h.text.style(s.label).children(label),
 				h.text.style(s.value).children(value),
 			)
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		// the large title sits right under the bar, with no padding over it
+		return h.scroll.style(s.screen).contentContainerStyle(drawsLargeTitle(h, page) ? { ...s.content, paddingTop: 0 } : s.content).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
 			h.text.style(s.note).children(`Times in ${zoneCity(hours.timeZone).city}.`),
 			model.refused !== null && h.view.style(s.notice).children(Callout(h, { tone: "danger", title: "Couldn't save your hours" }, model.refused)),
 			h.view.style(s.group).children(weekdays.map((day, i) => {

@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { ListBoards } from "../../queries/ListBoards.ts"
@@ -29,7 +30,7 @@ const styles = themed((t) => ({
 
 export const BoardList = Native.component({
 	name: "BoardList",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: BoardListMessage,
 	reads: { theme: themeSource },
@@ -44,9 +45,12 @@ export const BoardList = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const result = h.queries.boards
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading boards", fill: true, retry: BoardListMessage.PressedRetry(), ready: () => null }))
-		if (result.value.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No boards yet", hint: "Start one in the browser; it shows up here." }))
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		const page = h.props.page
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, result, { label: "Loading boards", fill: true, retry: BoardListMessage.PressedRetry(), ready: () => null }))
+		if (result.value.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No boards yet", hint: "Start one in the browser; it shows up here." }))
+		// the large title sits right under the bar
+		return h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
 			...result.value.map((board) =>
 				Pressable(h, { onPress: BoardListMessage.PressedBoard({ id: board.id }), props: { ...pressFeedback(s.rowPressed) } })
 					.key(board.id)

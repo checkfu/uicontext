@@ -11,6 +11,7 @@ import { PieChart } from "../../../../native/PieChart.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { StatTile } from "../../../../native/StatTile.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
 import { count, duration, localDate } from "../../components/format.ts"
@@ -48,7 +49,7 @@ const styles = themed((t) => ({
 
 export const Reports = Native.component({
 	name: "HelpdeskReports",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ period: Period }),
 	message: ReportsMessage,
 	reads: { theme: themeSource, layout: layoutSource },
@@ -73,8 +74,12 @@ export const Reports = Native.component({
 			options: periods,
 			onChange: (period) => ReportsMessage.PickedPeriod({ period }),
 		})
+		const titled = h.props.page
 		const page = (children: ReadonlyArray<Native.NoTextInput<ReportsMessage, unknown> | null>) =>
-			h.view.style(s.screen).children(h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("testID", "reports").children(picker, ...children))
+			h.view.style(s.screen).children(h.scroll.style(s.scroll).prop("testID", "reports").pipe(pageScroll(h, titled)).children(
+				LargeTitle(h, titled),
+				h.view.key("report").style(s.content).children(picker, ...children),
+			))
 		if (!AsyncResult.isSuccess(result)) return page([QueryView(h, result, { label: "Loading the report", retry: ReportsMessage.PressedRetry(), ready: () => null })])
 		if (result.value.length === 0) {
 			return page([EmptyState(h, { title: "Nothing to report yet", hint: "Reports fill in as tickets come in and get solved." })])

@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { describeZone, describeZones, instantMillis, type ZoneOption } from "../../../../dates/DateMath.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Members } from "../../../../native/Members.ts"
+import { PageProp } from "../../../../native/LargeTitle.ts"
 import { Picker } from "../../../../native/Picker.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
@@ -69,7 +70,7 @@ const zoneLabel = (z: ZoneOption) => `${[z.city, z.region].filter((x) => x !== "
 
 export const SettingsScreen = Native.component({
 	name: "DashboardSettings",
-	props: Schema.Struct({ tab: Schema.NullOr(Schema.String), now: Schema.String }),
+	props: Schema.Struct({ tab: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ draft: Schema.NullOr(Draft), outcome: Schema.NullOr(Outcome) }),
 	message: SettingsMessage,
 	reads: { theme: themeSource },
@@ -109,6 +110,7 @@ export const SettingsScreen = Native.component({
 				SettingsBody(h, {
 					title: "Settings",
 					titleInBar: true,
+					page: h.props.page,
 					children: [
 						header,
 						h.view.children(QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null })),
@@ -133,6 +135,7 @@ export const SettingsScreen = Native.component({
 				SettingsBody(h, {
 					title: "Settings",
 					titleInBar: true,
+					page: h.props.page,
 					children: [
 						header,
 						SettingsSection(h, {
@@ -175,6 +178,7 @@ export const SettingsScreen = Native.component({
 				SettingsBody(h, {
 					title: "Settings",
 					titleInBar: true,
+					page: h.props.page,
 					children: [
 						header,
 						...channels.map((channel, c) =>
@@ -220,6 +224,7 @@ export const SettingsScreen = Native.component({
 			SettingsBody(h, {
 				title: "Settings",
 				titleInBar: true,
+				page: h.props.page,
 				children: [
 					header,
 					SettingsSection(h, {

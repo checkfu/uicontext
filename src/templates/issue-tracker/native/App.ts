@@ -7,6 +7,7 @@ import { RefetchChanged, trackerEvents } from "../queries/TrackerEvents.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
@@ -126,32 +127,42 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 	}
 }
 
+/** The places whose screens draw their large title at the top of their list. */
+const scrollsTitle = (route: IssueTrackerRoute) => {
+	switch (route._tag) {
+		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
+		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Settings": case "SettingsTab":
+			return true
+		default: return false
+	}
+}
+
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string) =>
+const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?: Page) =>
 	IssueTrackerRoute.match(route, {
-		Issues: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
-		View: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: params.view } }),
-		Team: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Team", team: params.team }, view: null } }),
-		TeamView: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Team", team: params.team }, view: params.view } }),
-		MyIssues: () => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: null } }),
-		MyView: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: params.view } }),
+		Issues: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null, ...withPage(page) } }),
+		View: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: params.view, ...withPage(page) } }),
+		Team: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Team", team: params.team }, view: null, ...withPage(page) } }),
+		TeamView: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Team", team: params.team }, view: params.view, ...withPage(page) } }),
+		MyIssues: () => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: null, ...withPage(page) } }),
+		MyView: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: params.view, ...withPage(page) } }),
 		Issue: ({ params }) => IssueScreen(s, { key: `issue:${params.id}`, props: { id: params.id, now } }),
 		Inbox: () => InboxScreen(s, { key: "inbox", props: { now } }),
-		Triage: () => TriageScreen(s, { key: "triage" }),
-		Cycles: () => CyclesScreen(s, { key: "cycles", props: { now } }),
+		Triage: () => TriageScreen(s, { key: "triage", props: { ...withPage(page) } }),
+		Cycles: () => CyclesScreen(s, { key: "cycles", props: { now, ...withPage(page) } }),
 		Cycle: ({ params }) => CycleScreen(s, { key: `cycle:${params.id}`, props: { id: params.id, now } }),
-		Projects: () => ProjectsScreen(s, { key: "projects", props: { now } }),
+		Projects: () => ProjectsScreen(s, { key: "projects", props: { now, ...withPage(page) } }),
 		Project: ({ params }) => ProjectScreen(s, { key: `project:${params.id}`, props: { id: params.id, now } }),
-		Initiatives: () => InitiativesScreen(s, { key: "initiatives", props: { now } }),
+		Initiatives: () => InitiativesScreen(s, { key: "initiatives", props: { now, ...withPage(page) } }),
 		Initiative: ({ params }) => InitiativeScreen(s, { key: `initiative:${params.id}`, props: { id: params.id, now } }),
-		Documents: ({ search }) => DocumentsScreen(s, { key: "documents", props: { team: search.team ?? null, now } }),
+		Documents: ({ search }) => DocumentsScreen(s, { key: "documents", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Document: ({ params }) => DocumentScreen(s, { key: `document:${params.id}`, props: { id: params.id, now } }),
-		Customers: () => CustomersScreen(s, { key: "customers", props: {} }),
+		Customers: () => CustomersScreen(s, { key: "customers", props: { ...withPage(page) } }),
 		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now } }),
-		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now } }),
+		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
-		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members" } }),
-		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab } }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", ...withPage(page) } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, ...withPage(page) } }),
 		SignIn: ({ search }) => SignInScreen(s, { key: "sign-in", props: search.out === undefined ? {} : { signedOut: true } }),
 		Join: ({ params }) => SignInScreen(s, { key: "join", props: { invitation: { workspace: "Northstar", inviter: "Kwame Asare", role: "Member", token: params.token } } }),
 		NotFound: () => NotFound(s, { key: "missing" }),
@@ -220,17 +231,21 @@ const TrackerShell = Native.component({
 		Subscription.make("issue-tracker-events", trackerEvents.pipe(Stream.map(() => TrackerMessage.HeardChange()))),
 	],
 	view: (h, model) => {
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		// a place at the bottom of the stack draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<IssueTrackerRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, workspace)) : undefined
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
-			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+			screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, model.now, pageFor(entry)),
 			empty: EmptyState(h, { title: "No issue open", hint: "Pick one from the list." }),
 		})
 		const top = topOf(panes.list)
+		const first = panes.list.length === 1 ? panes.list[0] : undefined
 		const views = AsyncResult.getOrElse(h.queries.views, () => []).filter((v) => !v.id.startsWith(MINE))
 		const link = (route: IssueTrackerRoute) => IssueTrackerRoute.print(route)
 		const unread = AsyncResult.getOrElse(h.queries.inbox, () => []).filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= model.now)).length
-		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const states = workspace.states
 		const triage = AsyncResult.getOrElse(h.queries.issues, () => []).filter((i) => inTriage(states, i)).length
 		const places: FrameSection = { items: [
@@ -266,6 +281,7 @@ const TrackerShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(topOf(model.stack)),
 					title: titleOf(top, workspace),
+					page: first === undefined ? undefined : pageFor(first),
 					account: { id: me.id, name: me.name, meta: me.meta, items: [{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()) }], picked: (id) => (id === "settings" ? TrackerMessage.Opened({ href: link(IssueTrackerRoute.Settings()) }) : undefined), signOut: TrackerMessage.PressedSignOut() },
 					navigate: (href) => TrackerMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },

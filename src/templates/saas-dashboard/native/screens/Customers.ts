@@ -3,8 +3,10 @@ import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { type Theme, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
@@ -30,6 +32,8 @@ const CustomersMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	head: { gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md },
+	// under the large title, which brings its own space
+	headUnder: { paddingTop: 0 },
 	content: { paddingBottom: t.space.xxl },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	rowPressed: { backgroundColor: t.color.hover },
@@ -56,7 +60,7 @@ export const shownCustomers = (all: ReadonlyArray<Customer>, query: string, filt
 
 export const Customers = Native.component({
 	name: "Customers",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ query: Schema.String, filter: Filter }),
 	message: CustomersMessage,
 	reads: { theme: themeSource },
@@ -91,24 +95,11 @@ export const Customers = Native.component({
 						h.view.style(s.health).children(h.view.style({ ...s.dot, backgroundColor: healthColor(theme, c.health) }), h.text.style(s.meta).children(String(c.health))),
 					),
 				)
-		const list = () =>
-			QueryView(h, result, {
-				label: "Loading accounts",
-				fill: true,
-				retry: CustomersMessage.PressedRetry(),
-				ready: (customers) => {
-					const shown = shownCustomers(customers, model.query, model.filter)
-					if (shown.length === 0) return EmptyState(h, { title: "No accounts match", hint: "Try another name, or show every account." })
-					// an account list grows past a screen's worth: only the rows in view are drawn
-					return VirtualList(h, {
-						key: model.filter,
-						props: { keys: shown.map((c) => c.id), itemSize: 52, initialCount: 16 },
-						view: (v) => v.list(h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).prop("accessibilityLabel", "Accounts")).children(v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
-					})
-				},
-			})
-		return h.view.style(s.screen).children(
-			h.view.style(s.head).children(
+		const page = h.props.page
+		// the title, the search and the filter head the list and scroll away with it
+		const header = h.view.key("header").children(
+			LargeTitle(h, page),
+			h.view.style(drawsLargeTitle(h, page) ? { ...s.head, ...s.headUnder } : s.head).children(
 				TextField(h, { key: "search", label: "Search accounts", value: model.query, placeholder: "Name or domain", returnKey: "search", autoCapitalize: "none", onChange: (value) => CustomersMessage.ChangedQuery({ value }), testID: "customer-search" }),
 				SegmentedControl(h, {
 					label: "Show",
@@ -118,7 +109,24 @@ export const Customers = Native.component({
 					onChange: (filter) => CustomersMessage.PickedFilter({ filter }),
 				}),
 			),
-			list(),
+		)
+		const shown = AsyncResult.isSuccess(result) ? shownCustomers(result.value, model.query, model.filter) : []
+		// under the header when there are no rows: loading, or nothing matches
+		const none = !AsyncResult.isSuccess(result)
+			? QueryView(h, result, { label: "Loading accounts", fill: true, retry: CustomersMessage.PressedRetry(), ready: () => null })
+			: shown.length === 0 ? EmptyState(h, { title: "No accounts match", hint: "Try another name, or show every account." }) : null
+		// one list whether or not anything matches, so the search keeps its focus as the rows change; an
+		// account list grows past a screen's worth, so only the rows in view are drawn
+		return h.view.style(s.screen).children(
+			VirtualList(h, {
+				key: model.filter,
+				props: { keys: shown.map((c) => c.id), itemSize: 52, initialCount: 16 },
+				view: (v) => v.list(h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").prop("accessibilityLabel", "Accounts").pipe(pageScroll(h, page))).children(
+					header,
+					none,
+					v.items.map((index) => v.item({ element: row(shown[index]!), index })),
+				),
+			}),
 		)
 	},
 })

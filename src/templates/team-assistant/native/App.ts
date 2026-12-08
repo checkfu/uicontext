@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, type ServicesOf, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -38,14 +39,16 @@ const AssistantMessage = UiSchema.TaggedEnum({
 
 const tabHrefs = new Set([homeHref(), settingsHref()])
 
+/** The places whose screens draw their large title at the top of their scroll. */
+const scrollsTitle = (route: TeamAssistantRoute) => route._tag === "Home" || route._tag === "Settings"
 
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: TeamAssistantRoute, now: string) =>
+const screen = (s: Native.H<never>, route: TeamAssistantRoute, now: string, page?: Page) =>
 	TeamAssistantRoute.match(route, {
-		Home: () => ChannelsScreen(s, { key: "channels", props: {} }),
+		Home: () => ChannelsScreen(s, { key: "channels", props: withPage(page) }),
 		Channel: ({ params }) => ChannelScreen(s, { key: `c-${params.channel}`, props: { channel: params.channel, thread: null, now } }),
 		Thread: ({ params }) => ChannelScreen(s, { key: `t-${params.channel}-${params.thread}`, props: { channel: params.channel, thread: params.thread, now } }),
-		Settings: () => SettingsScreen(s, { key: "settings", props: {} }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: withPage(page) }),
 		NotFound: () => s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open anything.", headingLevel: 2 })),
 	})
 
@@ -97,6 +100,10 @@ const AssistantShell = Native.component({
 			{ id: "settings", label: `${name} settings`, href: settingsHref(), icon: "bot" },
 		]
 		const top = topOf(model.stack)
+		// the first screen draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<TeamAssistantRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
+		const first = model.stack.length === 1 ? model.stack[0] : undefined
 		const under = model.stack[model.stack.length - 2]?.route
 		const current = top._tag === "Settings" ? "settings" : top._tag === "Channel" || top._tag === "Thread" ? `channel:${top.params.channel}` : "home"
 		return Toaster(h, {
@@ -109,6 +116,7 @@ const AssistantShell = Native.component({
 				tabBar: tabs,
 				current,
 				title: titleOf(top),
+				page: first === undefined ? undefined : pageFor(first),
 				account: { name: me.name, meta: "Product team" },
 				navigate: (href) => AssistantMessage.Opened({ href }),
 				drawer: { open: model.drawer, onOpenChange: (open) => AssistantMessage.ChangedDrawer({ open }) },
@@ -116,7 +124,7 @@ const AssistantShell = Native.component({
 				main: Stack(h, {
 					transition: screenTransition(h),
 					entries: model.stack,
-					screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+					screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, model.now, pageFor(entry)),
 				}),
 			}),
 		})

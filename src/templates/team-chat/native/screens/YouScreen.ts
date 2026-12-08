@@ -2,9 +2,11 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
 import { formatTime } from "../../../../domain/Time.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { GetMe } from "../../queries/GetMe.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
@@ -32,7 +34,7 @@ const styles = themed((t) => ({
 
 export const YouScreen = Native.component({
 	name: "YouScreen",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Null,
 	message: YouScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
@@ -50,13 +52,18 @@ export const YouScreen = Native.component({
 		const s = styles(themeOf(h))
 		const row = (label: string, value: string) =>
 			h.view.key(label).style(s.row).prop("accessible", true).children(h.text.style(s.label).children(label), h.text.style(s.value).children(value))
+		const page = h.props.page
+		const loaded = AsyncResult.isSuccess(h.queries.me)
 		return h.view.style(s.screen).children(
+			// while it loads the title waits above; once loaded it scrolls with the profile
+			!loaded && LargeTitle(h, page),
 			Loaded(h, h.queries.me, {
 				label: "Loading your profile",
 				failed: "Couldn't load your profile.",
 				retry: YouScreenMessage.PressedRetry(),
 				ready: ({ person, away, pausedUntil }) =>
-					h.scroll.children(
+					h.scroll.pipe(pageScroll(h, page)).children(
+						LargeTitle(h, page),
 						h.view.style(s.card).children(
 							Avatar(h, { id: person.id, name: person.name, size: "xl", presence: away ? "away" : person.presence, decorative: true }),
 							h.text.style(s.name).prop("role", "heading").children(person.name),

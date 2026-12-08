@@ -7,6 +7,7 @@ import { relativeTime } from "../../../../domain/Time.ts"
 import { Button } from "../../../../native/Button.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { PersonaAvatar } from "../../../../native/Persona.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { PublicLink } from "../../../../native/PublicLink.ts"
@@ -50,7 +51,8 @@ const push = (route: BotsRoute) => Router.push(BotsRoute, route).pipe(Command.as
 
 export const PagesScreen = Native.component({
 	name: "PagesScreen",
-	props: Schema.Struct({ page: Schema.NullOr(Schema.String), now: Schema.String }),
+	// `titlePage`: the list as a first screen (LargeTitle.ts); `page` is the kept page shown
+	props: Schema.Struct({ page: Schema.NullOr(Schema.String), now: Schema.String, titlePage: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		pending: Schema.NullOr(Schema.Struct({ page: Schema.String, change: Change })),
 		refusal: Schema.NullOr(Schema.Struct({ page: Schema.String, reason: Schema.String })),
@@ -80,15 +82,17 @@ export const PagesScreen = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		if (!AsyncResult.isSuccess(h.queries.pages)) return h.view.style(s.screen).children(QueryView(h, h.queries.pages, { label: "Loading pages", fill: true, retry: PagesMessage.PressedRetry(), ready: () => null }))
+		const list = h.props.page === null ? h.props.titlePage : undefined
+		if (!AsyncResult.isSuccess(h.queries.pages)) return h.view.style(s.screen).children(LargeTitle(h, list), QueryView(h, h.queries.pages, { label: "Loading pages", fill: true, retry: PagesMessage.PressedRetry(), ready: () => null }))
 		const pages = AsyncResult.getOrElse(h.queries.pages, (): ReadonlyArray<KeptPage> => [])
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
 		const format = { timeZone, locale: "en-US" }
 		const when = (p: KeptPage) => relativeTime(p.updatedAt, h.props.now, format)
 
 		if (h.props.page === null) {
-			if (pages.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No pages yet", hint: "Ask a bot to keep a page, such as a weekly price watch, and it shows here." }))
-			return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			if (pages.length === 0) return h.view.style(s.screen).children(LargeTitle(h, list), EmptyState(h, { title: "No pages yet", hint: "Ask a bot to keep a page, such as a weekly price watch, and it shows here." }))
+			return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, list)).children(
+				LargeTitle(h, list),
 				h.text.style(s.lead).children("Pages your bots build and keep up to date. Only you see one until you share it by link."),
 				...pages.map((p) => {
 					const bot = bots.find((b) => b.id === p.bot)

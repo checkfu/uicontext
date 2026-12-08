@@ -7,6 +7,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { alpha, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -39,6 +40,8 @@ const markRead = [{ name: "toggle-read", label: "Mark read" }]
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md },
+	// under the large title, which brings its own space
+	headUnder: { paddingTop: 0 },
 	content: { paddingBottom: t.space.xxl },
 	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: t.density.control, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	unread: { backgroundColor: alpha(t.color.accent, 0.05) },
@@ -52,7 +55,7 @@ const styles = themed((t) => ({
 
 export const Notifications = Native.component({
 	name: "Notifications",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ filter: Filter }),
 	message: NotificationsMessage,
 	reads: { theme: themeSource },
@@ -102,18 +105,11 @@ export const Notifications = Native.component({
 						h.text.style(s.time).children(since(n.at, h.props.now)),
 					),
 				)
-		const list = () => {
-			if (!AsyncResult.isSuccess(result)) return QueryView(h, result, { label: "Loading notifications", fill: true, retry: NotificationsMessage.PressedRetry(), ready: () => null })
-			if (shown.length === 0) return EmptyState(h, { title: model.filter === "unread" ? "All caught up" : "Nothing here yet", hint: "Payments, risks and mentions show here." })
-			// a feed that only grows: only the notices in view are drawn
-			return VirtualList(h, {
-				key: model.filter,
-				props: { keys: shown.map((n) => n.id), itemSize: 72, initialCount: 12 },
-				view: (v) => v.list(h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).prop("accessibilityLabel", "Notifications")).children(v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
-			})
-		}
-		return h.view.style(s.screen).children(
-			h.view.style(s.head).children(
+		const page = h.props.page
+		// the title and the filter head the list and scroll away with it
+		const header = h.view.key("header").children(
+			LargeTitle(h, page),
+			h.view.style(drawsLargeTitle(h, page) ? { ...s.head, ...s.headUnder } : s.head).children(
 				SegmentedControl(h, {
 					label: "Show",
 					size: "sm",
@@ -123,7 +119,23 @@ export const Notifications = Native.component({
 				}),
 				Button(h, { label: "Mark all read", size: "sm", emphasis: "ghost", disabled: unread === 0, onPress: NotificationsMessage.PressedMarkAll() }),
 			),
-			list(),
+		)
+		const rows = AsyncResult.isSuccess(result) ? shown : []
+		// under the header when there are no notices: loading, or nothing in this filter
+		const none = !AsyncResult.isSuccess(result)
+			? QueryView(h, result, { label: "Loading notifications", fill: true, retry: NotificationsMessage.PressedRetry(), ready: () => null })
+			: rows.length === 0 ? EmptyState(h, { title: model.filter === "unread" ? "All caught up" : "Nothing here yet", hint: "Payments, risks and mentions show here." }) : null
+		// a feed that only grows: only the notices in view are drawn
+		return h.view.style(s.screen).children(
+			VirtualList(h, {
+				key: model.filter,
+				props: { keys: rows.map((n) => n.id), itemSize: 72, initialCount: 12 },
+				view: (v) => v.list(h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).prop("accessibilityLabel", "Notifications").pipe(pageScroll(h, page))).children(
+					header,
+					none,
+					v.items.map((index) => v.item({ element: row(rows[index]!), index })),
+				),
+			}),
 		)
 	},
 })

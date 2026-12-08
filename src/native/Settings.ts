@@ -3,6 +3,7 @@ import { labels } from "../locale/labels.ts"
 import { countLabels } from "../locale/en/count.ts"
 import { settingsLabels } from "../locale/en/settings.ts"
 import { Button } from "./Button.ts"
+import { drawsLargeTitle, LargeTitle, type Page, pageScroll } from "./LargeTitle.ts"
 import { themed, themeOf } from "./Theme.ts"
 
 const { t } = labels({ ...settingsLabels, "count.unsavedChange.one": countLabels["count.unsavedChange.one"], "count.unsavedChange.other": countLabels["count.unsavedChange.other"] })
@@ -31,6 +32,8 @@ export interface SettingsBodyOptions<M, R = never> {
 	readonly headingLevel?: 1 | 2
 	/** the screen's sections */
 	readonly children: Native.NoTextInput<M, R>
+	/** a first screen's page (LargeTitle.ts): its large title heads the scroll and scrolls away */
+	readonly page?: Page | undefined
 }
 
 export interface SettingsSectionOptions<M, R = never> {
@@ -114,16 +117,19 @@ export const sectionLevel = (pageLevel: 1 | 2 | undefined): 2 | 3 => (pageLevel 
 export const SettingsBody = <M, R = never>(h: Native.H<M>, options: SettingsBodyOptions<M, R>) => {
 	const s = styles(themeOf(h))
 	const nested = options.headingLevel === 2
-	const intro = options.titleInBar === true && options.lead === undefined ? null : h.view.style(s.intro).children(
-		options.titleInBar !== true && h.text.style({ ...s.title, ...(nested ? s.nestedTitle : {}) }).prop("role", "heading").children(options.title),
+	const large = !nested && drawsLargeTitle(h, options.page)
+	const inBar = options.titleInBar === true || large
+	const intro = inBar && options.lead === undefined ? null : h.view.style(s.intro).children(
+		!inBar && h.text.style({ ...s.title, ...(nested ? s.nestedTitle : {}) }).prop("role", "heading").children(options.title),
 		options.lead !== undefined && h.text.style(s.lead).children(options.lead),
 	)
 	if (nested) return h.view.style(s.nested).prop("accessibilityLabel", options.title).children(intro, options.children)
 	return h.scroll
 		.style(s.body)
 		.keyboardShouldPersistTaps("handled")
-		.prop("accessibilityLabel", options.titleInBar === true ? options.title : undefined)
-		.children(h.view.style({ ...s.column, ...(options.wide === true ? s.wide : {}) }).children(intro, options.children))
+		.prop("accessibilityLabel", inBar ? options.title : undefined)
+		.pipe(pageScroll(h, large ? options.page : undefined))
+		.children(large && LargeTitle(h, options.page), h.view.style({ ...s.column, ...(options.wide === true ? s.wide : {}) }).children(intro, options.children))
 }
 
 /** One titled section; `card` false leaves the children unframed (a list brings its own frame). */

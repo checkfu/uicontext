@@ -54384,6 +54384,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
           "path": "src/native/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Settings.ts"
@@ -63908,6 +63913,11 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
         },
         {
           "path": "src/native/Layout.ts",

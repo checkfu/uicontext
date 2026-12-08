@@ -219,11 +219,15 @@ for (const [i, template] of wanted.entries()) {
 	else if (red !== undefined) problems.push(`red screen: ${seen.slice(0, 6).join(" / ")}`)
 	else if (seen.length === 0) problems.push("blank screen: the accessibility tree is empty")
 	else if (!(await drawn())) problems.push("blank screen: nothing drawn under the status bar")
-	shoot(join(out, `${template}-light.png`))
+	// the development client's loading banner can still cover a screen whose tree has settled, and
+	// is gone by the time the scheme has changed: shoot both after a change
 	look("dark")
 	await wait(1500)
 	if (problems.length === 0 && !(await drawn())) problems.push("blank screen in dark: nothing drawn under the status bar")
 	shoot(join(out, `${template}-dark.png`))
+	look("light")
+	await wait(1500)
+	shoot(join(out, `${template}-light.png`))
 	// Effect's logger writes its errors through console.log
 	for (const entry of logs) if (entry.level === "error" || /^\[[^\]]*\] (ERROR|FATAL) /u.test(entry.text)) problems.push(`console error: ${entry.text.split("\n").slice(0, 3).join(" ")}`)
 	results.push({ template, ok: problems.length === 0, problems })

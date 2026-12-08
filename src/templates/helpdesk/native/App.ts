@@ -3,6 +3,7 @@ import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -87,21 +88,29 @@ const titleOf = (route: HelpdeskRoute): string => {
 	}
 }
 
+/** The places whose screens draw their large title at the top of their list. */
+const scrollsTitle = (route: HelpdeskRoute) => {
+	switch (route._tag) {
+		case "Queue": case "View": case "Customers": case "Orgs": case "Articles": case "Reports": case "Settings": case "SettingsTab": return true
+		default: return false
+	}
+}
+
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: HelpdeskRoute, now: string) =>
+const screen = (s: Native.H<never>, route: HelpdeskRoute, now: string, page?: Page) =>
 	HelpdeskRoute.match(route, {
-		Queue: () => Queue(s, { key: "queue", props: { view: "unassigned", now } }),
-		View: ({ params }) => Queue(s, { key: "queue", props: { view: isView(params.view) ? params.view : "unassigned", now } }),
+		Queue: () => Queue(s, { key: "queue", props: { view: "unassigned", now, ...withPage(page) } }),
+		View: ({ params }) => Queue(s, { key: "queue", props: { view: isView(params.view) ? params.view : "unassigned", now, ...withPage(page) } }),
 		Ticket: ({ params }) => TicketScreen(s, { key: `ticket:${params.id}`, props: { id: params.id, now } }),
-		Customers: () => Customers(s, { key: "customers", props: {} }),
+		Customers: () => Customers(s, { key: "customers", props: { ...withPage(page) } }),
 		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id } }),
-		Orgs: () => Orgs(s, { key: "orgs", props: {} }),
+		Orgs: () => Orgs(s, { key: "orgs", props: { ...withPage(page) } }),
 		Org: ({ params }) => OrgScreen(s, { key: `org:${params.id}`, props: { id: params.id } }),
-		Articles: () => Articles(s, { key: "articles", props: {} }),
+		Articles: () => Articles(s, { key: "articles", props: { ...withPage(page) } }),
 		Article: ({ params }) => ArticleScreen(s, { key: `article:${params.id}`, props: { id: params.id, now } }),
-		Reports: () => Reports(s, { key: "reports", props: { now } }),
-		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null } }),
-		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab } }),
+		Reports: () => Reports(s, { key: "reports", props: { now, ...withPage(page) } }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, ...withPage(page) } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, ...withPage(page) } }),
 		NotFound: () => s.view.key("missing").style({ flex: 1 }).children(EmptyState(s, { title: "This page isn't here", hint: "Open the queue from the menu." })),
 	})
 
@@ -139,15 +148,19 @@ const HelpdeskShell = Native.component({
 		clock((now) => HelpdeskMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
+		// a place at the bottom of the stack draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<HelpdeskRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
 			// reports and settings need the whole width
 			lists: (route) => route._tag !== "Reports" && route._tag !== "Settings" && route._tag !== "SettingsTab",
-			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+			screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, model.now, pageFor(entry)),
 			empty: EmptyState(h, { title: "No ticket open", hint: "Pick one from the list." }),
 		})
 		const top = topOf(panes.list)
+		const first = panes.list.length === 1 ? panes.list[0] : undefined
 		const link = (route: HelpdeskRoute) => HelpdeskRoute.print(route)
 		const view = (id: QueueView) => ({ id: `view:${id}`, label: queueViews.find((v) => v.id === id)!.label, href: link(viewRoute(id)) })
 		const tabs: FrameSection = { items: [
@@ -175,6 +188,7 @@ const HelpdeskShell = Native.component({
 					tabBar: tabs.items,
 					current: currentLink(topOf(model.stack)),
 					title: titleOf(top),
+					page: first === undefined ? undefined : pageFor(first),
 					account: { name: me.name, meta: me.email },
 					navigate: (href) => HelpdeskMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => HelpdeskMessage.ChangedDrawer({ open }) },

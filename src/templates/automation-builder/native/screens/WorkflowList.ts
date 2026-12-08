@@ -67,7 +67,8 @@ export const WorkflowList = Native.component({
 		const rows = folder === null ? all : all.filter((w) => w.folder === folder)
 		const shown = folder === null ? undefined : AsyncResult.getOrElse(h.queries.folders, () => []).find((f) => f.id === folder)
 		const page = h.props.page
-		const sharing = shown === undefined ? null : h.view.children(
+		// a folder's sharing heads its list, under the large title
+		const sharing = shown === undefined ? null : h.view.key("sharing").children(
 			Row(h, {
 				title: "Sharing",
 				meta: `${personName(shown.owner)} owns it · ${shown.everyone === "editor" ? "Everyone can edit" : "Everyone can view"}${shown.shares.length === 0 ? "" : ` · ${shown.shares.length} more`}`,
@@ -89,12 +90,13 @@ export const WorkflowList = Native.component({
 			const last = w.lastRun === null ? "Never ran" : `Ran ${since(w.lastRun.startedAt, h.props.now)}`
 			return `${w.steps} steps · ${last}`
 		}
-		const list = VirtualList(h, {
+		return VirtualList(h, {
 			key: folder ?? "all",
 			props: { keys: rows.map((w) => w.id), itemSize: ROW, initialCount: 16 },
 			view: (vl) =>
 				vl.list(h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page))).children(
 					LargeTitle(h, page),
+					sharing,
 					vl.items.map((index) => {
 						const w = rows[index]!
 						return vl.item({ element: h.view.key(w.id), index }).children(
@@ -110,6 +112,5 @@ export const WorkflowList = Native.component({
 					}),
 				),
 		})
-		return sharing === null ? list : h.view.style({ flex: 1 }).children(sharing, list)
 	},
 })

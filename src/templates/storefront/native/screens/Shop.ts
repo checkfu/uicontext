@@ -13,6 +13,7 @@ import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { only } from "../../../../Emit.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -94,7 +95,7 @@ export const collectionRoute = (id: string): StoreRoute =>
 
 export const Shop = Native.component({
 	name: "Shop",
-	props: Schema.Struct({ collection: Schema.String, now: Schema.String }),
+	props: Schema.Struct({ collection: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
 	model: ShopModel,
 	message: ShopMessage,
 	reads: { theme: themeSource, layout: layoutSource },
@@ -186,26 +187,10 @@ export const Shop = Native.component({
 				)
 		}
 
-		const list = () => {
-			if (loading) return h.view.style(s.screen).children(QueryView(h, h.queries.catalog, { label: "Loading products", fill: true, retry: ShopMessage.PressedRetry(), ready: () => null }))
-			if (base.length === 0) return EmptyState(h, { title: "Nothing here yet", hint: "Products in this collection show here." })
-			if (products.length === 0)
-				return EmptyState(h, { title: "No products match", hint: "Try other words, or fewer filters.", actions: Button(h, { label: "Clear filters", onPress: ShopMessage.PressedClear(), testID: "shop-clear" }) })
-			const narrowed = on > 0 || model.q.trim() !== ""
-			const blurb = narrowed
-				? h.text.key("blurb").style(s.blurb).prop("role", "status").children(`${count(products.length, "product")} of ${base.length}.`)
-				: collection === undefined ? null : h.text.key("blurb").style(s.blurb).children(`${collection.blurb} ${count(products.length, "product")}.`)
-			if (wide) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", collection?.title ?? "Products").children(blurb, h.view.key("grid").style(s.grid).children(...products.map(card)))
-			if (products.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", collection?.title ?? "Products").children(blurb, ...products.map(row))
-			return VirtualList(h, {
-				props: { keys: products.map((p) => p.id), itemSize: ROW },
-				view: (v) =>
-					v.list(h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", collection?.title ?? "Products"))
-						.children(blurb, ...v.items.map((index) => v.item({ element: row(products[index]!), index }))),
-			})
-		}
-
-		return h.view.style(s.screen).children(
+		const titled = h.props.page
+		// the title, the collections and the search head the list and scroll away with it
+		const header = h.view.key("header").children(
+			LargeTitle(h, titled),
 			collections.length > 0 &&
 				h.scroll
 					.horizontal()
@@ -232,6 +217,30 @@ export const Shop = Native.component({
 					Button(h, { label: on === 0 ? "Filters" : `Filters (${on})`, size: "sm", emphasis: "ghost", onPress: ShopMessage.OpenedFilters({ open: true }), testID: "shop-filters" }),
 				),
 			),
+		)
+		// what shows under the header when there are no products: loading, or nothing matches
+		const none = loading
+			? QueryView(h, h.queries.catalog, { label: "Loading products", fill: true, retry: ShopMessage.PressedRetry(), ready: () => null })
+			: base.length === 0
+				? EmptyState(h, { title: "Nothing here yet", hint: "Products in this collection show here." })
+				: products.length === 0
+					? EmptyState(h, { title: "No products match", hint: "Try other words, or fewer filters.", actions: Button(h, { label: "Clear filters", onPress: ShopMessage.PressedClear(), testID: "shop-clear" }) })
+					: null
+		const narrowed = on > 0 || model.q.trim() !== ""
+		const blurb = loading || products.length === 0 ? null : narrowed
+			? h.text.key("blurb").style(s.blurb).prop("role", "status").children(`${count(products.length, "product")} of ${base.length}.`)
+			: collection === undefined ? null : h.text.key("blurb").style(s.blurb).children(`${collection.blurb} ${count(products.length, "product")}.`)
+		const shown = loading ? [] : products
+		const scroll = h.scroll.style(s.list).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").prop("accessibilityLabel", collection?.title ?? "Products").pipe(pageScroll(h, titled))
+		// one list whether or not anything matches, so the search keeps its focus as the products change
+		const list = () => wide
+			? scroll.children(header, none, blurb, shown.length > 0 && h.view.key("grid").style(s.grid).children(...shown.map(card)))
+			: VirtualList(h, {
+				props: { keys: shown.map((p) => p.id), itemSize: ROW },
+				view: (v) => v.list(scroll).children(header, none, blurb, ...v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
+			})
+
+		return h.view.style(s.screen).children(
 			list(),
 			h.view.children(Sheet(h, {
 				key: "filters",
