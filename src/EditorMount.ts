@@ -1369,6 +1369,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		lastKind = "history"
 		emit()
 		follow()
+		// whole blocks chosen before belong to the page as it was; the handles go to the block now under the pointer
+		clearBlocks()
+		followPointer()
 	}
 
 	// ---- triggers (slash menu, mentions) ----
@@ -2322,7 +2325,17 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const left = Math.min(page.left - 72, g === undefined || g.width === 0 ? Infinity : g.left - 16)
 		return x >= left && x <= page.right + 48 && y >= page.top - 4 && y <= page.bottom + 4
 	}
+	/** Where the pointer was last seen, so the gutter can find its block when the blocks move under a still pointer. */
+	let pointerAt: { readonly x: number; readonly y: number } | null = null
+	/** Puts the gutter beside the block now under the pointer: after a drop, an undo or a redo moves the blocks under it. */
+	const followPointer = () => {
+		if (!args.handles || drag !== null || pointerAt === null || !inBand(pointerAt.x, pointerAt.y)) return placeGutter()
+		const id = blockAt(pointerAt.y, pointerAt.x)
+		if (id === null) placeGutter()
+		else setHovered(id)
+	}
 	on<PointerEvent>(document, "pointermove", (event) => {
+		if (event.pointerType !== "touch") pointerAt = { x: event.clientX, y: event.clientY }
 		if (!args.handles || drag !== null || marquee !== null || event.pointerType === "touch") return
 		// while its menu is open the gutter stays put; focus left on the handle doesn't pin it
 		if (gutter()?.querySelector("[data-popup-open]") != null) return
@@ -2509,7 +2522,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
 	const placesBefore = () => new Map(visibleBlocks().map(({ block, el: node }) => [block.id, node.getBoundingClientRect()] as const))
 	const slideFrom = (was: ReadonlyMap<string, DOMRect>) => {
-		if (reduced()) return
+		if (reduced()) return followPointer()
 		let slide: Animation | undefined
 		for (const { block, el: node } of visibleBlocks()) {
 			const old = was.get(block.id)
@@ -2520,8 +2533,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
 			slide = node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
 		}
-		// the gutter was measured mid-slide: it goes beside its block again once the blocks come to rest
-		void slide?.finished.then(placeGutter, () => undefined)
+		// the gutter was measured mid-slide: once the blocks come to rest it goes beside the one under the pointer
+		if (slide === undefined) followPointer()
+		else void slide.finished.then(followPointer, () => undefined)
 	}
 
 	const endDrag = () => {
@@ -2655,7 +2669,6 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (before === undefined || event.type === "pointercancel") return
 		const was = placesBefore()
 		rearrange(before.beside === undefined ? moveBlocksTo(doc, ids, before.before, before.column, before.depth) : dropBeside(doc, ids, before.beside.target, before.beside.side), "move")
-		slideFrom(was)
 		// what moved stays chosen, so the next key (a move, a delete, Escape) acts on it
 		const moved = ids.filter((x) => byId.has(x))
 		if (moved.length > 0) {
@@ -2663,6 +2676,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			document.getSelection()?.removeAllRanges()
 			selectBlocks(moved, moved[0] ?? null, moved.at(-1) ?? null)
 		}
+		// the handles, though, go to whatever block came to rest under the pointer
+		slideFrom(was)
 	}
 	on<PointerEvent>(document, "pointerup", finishDrag)
 	on<PointerEvent>(document, "pointercancel", finishDrag)

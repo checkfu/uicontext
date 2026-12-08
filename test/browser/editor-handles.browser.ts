@@ -220,6 +220,41 @@ describe("the gutter's handles", () => {
 		expect(far).toEqual([])
 	})
 
+	it("go to the block under a still pointer after a drop, an undo and a redo", async () => {
+		const mounted = mount(Host, {}, { width: 1000 })
+		dispose = mounted.dispose
+		const held = () => mounted.root.querySelector("output")!.textContent ?? ""
+		const mod = /Mac|iPhone|iPad/u.test(navigator.platform) ? "Meta" : "Control"
+		await find(mounted.root, `[data-block="b"] [data-text]`)
+		// whichever block the gutter's handle is level with
+		const beside = () => {
+			const g = document.querySelector("[data-block-handle] button")!.getBoundingClientRect()
+			const middle = g.top + g.height / 2
+			return ["h", "a", "b"].find((id) => {
+				const r = mounted.root.querySelector(`[data-block="${id}"]`)!.getBoundingClientRect()
+				return middle >= r.top && middle <= r.bottom
+			})
+		}
+		// Bravo dragged up above Alpha, let go over the top half of Alpha's old place
+		await commands.pointTo(`[data-block="b"] [data-text]`, 3)
+		await until(gutterShown, "the gutter shows beside Bravo")
+		await commands.pointTo("[data-block-handle] button", 3)
+		await commands.press(true)
+		await commands.pointTo(`[data-block="a"]`, 12, 0, -6)
+		await commands.press(false)
+		await until(() => held().startsWith("Launch plan | Bravo line of text | Alpha"), "Bravo is above Alpha")
+		await until(() => beside() === "b", "the handles are beside Bravo, under the pointer")
+		// undo puts Alpha back under the pointer: the handles go with the pointer, and Bravo is let go
+		await userEvent.keyboard(`{${mod}>}z{/${mod}}`)
+		await until(() => held().startsWith("Launch plan | Alpha line of text | Bravo"), "the move is undone")
+		await until(() => beside() === "a", "the handles are beside Alpha, under the pointer")
+		expect(mounted.root.querySelector("[data-block][data-selected]")).toBeNull()
+		// and redo brings Bravo back under it
+		await userEvent.keyboard(`{${mod}>}{Shift>}z{/Shift}{/${mod}}`)
+		await until(() => held().startsWith("Launch plan | Bravo line of text | Alpha"), "the move is redone")
+		await until(() => beside() === "b", "the handles are beside Bravo again")
+	})
+
 	it("give the keys back to the editor when Escape closes the block menu", async () => {
 		const mounted = mount(Host, {}, { width: 1000 })
 		dispose = mounted.dispose
