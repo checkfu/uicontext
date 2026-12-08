@@ -16,7 +16,8 @@ const out = resolve(values.out ?? "captures")
 await mkdir(out, { recursive: true })
 const templates = JSON.parse(await readFile(join(build, "templates.json"), "utf8")) as ReadonlyArray<string>
 
-const sh = (file: string, args: ReadonlyArray<string>) => execFileSync(file, args, { stdio: ["ignore", "pipe", "inherit"] })
+// a screenshot comes back on stdout, a few megabytes
+const sh = (file: string, args: ReadonlyArray<string>) => execFileSync(file, args, { stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 })
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 // a screen settles: its first data, fonts and the entrance motion
 const settle = 6000
