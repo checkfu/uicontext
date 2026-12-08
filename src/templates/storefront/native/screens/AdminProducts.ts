@@ -119,7 +119,7 @@ export const AdminProductsScreen = Native.component({
 				.on("accessibilityAction", () => ProductsMessage.LongPressedProduct({ id: p.id }))
 				.prop("testID", `product-${p.id}`)
 				.children(
-					Tile(h, theme, p, 44),
+					Tile(h, theme, { kind: p.kind, color: p.colors[0] ?? null }, 44),
 					h.view.style(s.text).children(
 						h.text.style(s.title).prop("numberOfLines", 1).children(p.title),
 						h.text.style(left === "Sold out" ? { ...s.meta, ...s.out } : s.meta).prop("numberOfLines", 1).children(`${kindLabels[p.kind]} · ${variants} · ${left}`),
