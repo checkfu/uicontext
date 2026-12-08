@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { RunStep } from "../../../../domain/Run.ts"
 import { formatDuration } from "../../../../domain/Time.ts"
+import { only } from "../../../../Emit.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
@@ -119,10 +120,10 @@ export const RunScreen = Native.component({
 				: h.view.style(s.fix).children(Suggest(h, {
 					key: `fix-${fix.id}`,
 					props: fixProps(fix, fix.remedy._tag === "Reconnect" ? appOf(findStep(found.steps, fix.remedy.step)?.app ?? "")?.name : undefined),
-					onEmit: {
+					onEmit: only({
 						RequestedAccept: () => RunMessage.AnsweredFix({ fix: fix.id, answer: "accept" }),
 						RequestedDismiss: () => RunMessage.AnsweredFix({ fix: fix.id, answer: "dismiss" }),
-					},
+					}),
 					...(change === null ? {} : { slots: { detail: h.text.style(s.change).children(`${change.field}: ${change.before} → `, h.text.style(s.after).children(change.after)) } }),
 				}))
 		const block = (label: string, text: string | undefined) =>
