@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { commands, userEvent } from "vitest/browser"
 import { Block } from "../../src/Blocks.ts"
 import { Editor } from "../../src/Editor.ts"
+import { only } from "../../src/Emit.ts"
 import { find, mount, until } from "./harness.ts"
 
 // The selection toolbar, in order: the app's AI action, Turn into, the marks, Link, Color and the
@@ -30,7 +31,7 @@ const host = (start: ReadonlyArray<Block>) =>
 							{ id: "comment", label: "Comment" },
 						],
 					},
-					onEmit: { RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) } as never,
+					onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }),
 				}),
 				h.output.children(JSON.stringify(model.blocks.map((b) => b.content))),
 			),

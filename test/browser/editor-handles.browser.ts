@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { commands, page, userEvent } from "vitest/browser"
 import { Block, plainText } from "../../src/Blocks.ts"
 import { Editor } from "../../src/Editor.ts"
+import { only } from "../../src/Emit.ts"
 import { find, mount, until } from "./harness.ts"
 
 // The gutter's "+" and handle belong to the block level with the pointer, across the editor's whole
@@ -26,7 +27,7 @@ const Host = Html.component({ name: "HandlesHost", model: Schema.Struct({ blocks
 			Editor(h, {
 				key: "doc",
 				props: { id: "doc", label: "Page", blocks: model.blocks },
-				onEmit: { RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) } as never,
+				onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }),
 			}),
 			h.output.children(model.blocks.map((b) => plainText(b.content) || "·").join(" | ")),
 		),
@@ -118,7 +119,7 @@ describe("the gutter's handles", () => {
 			update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
 			view: (h, model) =>
 				h.div.attrs({ style: "padding: 32px 120px; max-width: 760px" }).children(
-					Editor(h, { key: "doc", props: { id: "doc", label: "Page", blocks: model.blocks }, onEmit: { RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) } as never }),
+					Editor(h, { key: "doc", props: { id: "doc", label: "Page", blocks: model.blocks }, onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }) }),
 				),
 		})
 		const mounted = mount(Kinds, {}, { width: 1000 })
@@ -179,7 +180,7 @@ describe("the gutter's handles", () => {
 			update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
 			view: (h, model) =>
 				h.div.attrs({ "data-scroller": "", style: "height: 320px; overflow: auto; padding: 0 120px" }).children(
-					Editor(h, { key: "doc", props: { id: "doc", label: "Page", blocks: model.blocks }, onEmit: { RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) } as never }),
+					Editor(h, { key: "doc", props: { id: "doc", label: "Page", blocks: model.blocks }, onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }) }),
 				),
 		})
 		const mounted = mount(Tall, {}, { width: 1000 })
@@ -206,7 +207,7 @@ describe("the gutter's handles", () => {
 					Editor(h, {
 						key: "doc",
 						props: { id: "doc", label: "Page", blocks: model.blocks, actions: [{ id: "comment", label: "Comment" }] },
-						onEmit: { RequestedChange: ({ blocks }) => Asked.Edited({ blocks }), RequestedAction: ({ action, text }) => Asked.Asked({ action, text }) } as never,
+						onEmit: only({ RequestedChange: ({ blocks }) => Asked.Edited({ blocks }), RequestedAction: ({ action, text }) => Asked.Asked({ action, text }) }),
 					}),
 					h.output.children(`${model.blocks.map((b) => b.type).join(" ")} | ${model.asked}`),
 				),

@@ -67,8 +67,8 @@ const styles = themed((t) => ({
 	panelBottom: { maxHeight: "90%", borderTopStartRadius: t.os === "android" ? 28 : t.corner.modal, borderTopEndRadius: t.os === "android" ? 28 : t.corner.modal, borderCurve: "continuous" },
 	panelSide: { height: "100%", flexDirection: "column" },
 	handle: t.os === "android"
-		? { alignSelf: "center", width: 32, height: 4, borderRadius: 2, marginTop: 16, backgroundColor: alpha(t.color.muted, 0.4) }
-		: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: t.space.sm, backgroundColor: t.color.lineStrong },
+		? { alignSelf: "center" as const, width: 32, height: 4, borderRadius: 2, marginTop: 16, backgroundColor: alpha(t.color.muted, 0.4) }
+		: { alignSelf: "center" as const, width: 36, height: 5, borderRadius: 3, marginTop: t.space.sm, backgroundColor: t.color.lineStrong },
 	header: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.md },
 	headings: { flex: 1, minWidth: 0, gap: t.space.xxs, paddingTop: t.space.sm },
 	title: { ...t.type.section, color: t.color.fg },

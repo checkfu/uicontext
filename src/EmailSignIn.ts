@@ -86,7 +86,7 @@ export const EmailSignIn = /* @__PURE__ */ Html.component(EmailSignInLogic).make
 		const body =
 			model.step === "email"
 				? h.form
-						.attrs({ noValidate: true, ...sx(styles.form) })
+						.attrs({ novalidate: "", ...sx(styles.form) })
 						.on("submit", EmailSignInMessage.SubmittedEmail())
 						.children(
 							h.label.attrs({ for: emailId, ...sx(styles.label) }).children(t(h, "emailSignIn.email")),
