@@ -1162,6 +1162,24 @@ describe("storefront on native", () => {
 		)
 	})
 
+	it("swipes a product's pictures, and a new color starts them at the front", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
+				yield* (yield* Router.Router).navigate("/products/steel-travel-flask")
+				yield* play.fire(Locator.testId("product-gallery"), "layout", { layout: { x: 0, y: 0, width: 320, height: 420 } })
+				const pictures = Locator.testId("product-pictures")
+				// the dots under the pictures say which is in view
+				const dots = (n: number) => Locator.make(`picture ${n}`, (root) => Locator.elements(root).filter((e) => e.props?.["accessibilityLabel"] === `Picture ${n} of 4`))
+				yield* play.expect(dots(1)).toExist()
+				yield* play.fire(pictures, "momentumScrollEnd", { x: 640, y: 0, width: 320, height: 400, contentWidth: 1280, contentHeight: 400 })
+				yield* play.expect(dots(3)).toExist()
+				yield* play.fire(role("button", { name: "Rust" }), "press", press)
+				yield* play.expect(dots(1)).toExist()
+			}),
+			{ routes: StoreRoute },
+		))
+
 	it("searches the shop, sorts it by price, and filters to what's in stock", async () => {
 		const catalog = await Effect.gen(function* () {
 			return yield* (yield* Store).catalog

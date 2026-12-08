@@ -95,6 +95,7 @@ export interface ShapeOptions {
 	readonly fillOpacity?: number
 	/** none by default */
 	readonly stroke?: string
+	readonly strokeOpacity?: number
 	readonly strokeWidth?: number
 	/** dashes and gaps along the line, in points: [4, 3] */
 	readonly dash?: ReadonlyArray<number>
@@ -104,7 +105,7 @@ export interface ShapeOptions {
 
 /** One filled or stroked path in a Drawing. */
 export const Shape = <M>(_h: Native.H<M>, o: ShapeOptions): Native.Element<M, never, {}, "svgPath"> => {
-	const propList = ["fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin", ...(o.fillOpacity === undefined ? [] : ["fillOpacity"]), ...(o.dash === undefined ? [] : ["strokeDasharray"])]
+	const propList = ["fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin", ...(o.fillOpacity === undefined ? [] : ["fillOpacity"]), ...(o.strokeOpacity === undefined ? [] : ["strokeOpacity"]), ...(o.dash === undefined ? [] : ["strokeDasharray"])]
 	return View.withFields(path as Native.Element<M, never, {}, "svgPath">, {
 		...(o.key === undefined ? {} : { elementKey: o.key }),
 		elementProps: {
@@ -114,29 +115,38 @@ export const Shape = <M>(_h: Native.H<M>, o: ShapeOptions): Native.Element<M, ne
 			strokeWidth: o.strokeWidth ?? 0,
 			propList,
 			...(o.fillOpacity === undefined ? {} : { fillOpacity: o.fillOpacity }),
+			...(o.strokeOpacity === undefined ? {} : { strokeOpacity: o.strokeOpacity }),
 			...(o.dash === undefined ? {} : { strokeDasharray: o.dash }),
 		},
 	})
 }
 
 export interface DrawingOptions {
-	readonly width: number
+	/** in points, or "fill" for the width it's given, at the grid's shape */
+	readonly width: number | "fill"
+	/** in points; a filling drawing takes the grid's shape instead */
 	readonly height: number
 	/** the grid point at the box's top left; (0, 0) by default, so shapes drawn about an origin fit */
 	readonly origin?: { readonly x: number; readonly y: number }
-	/** the side of a square grid the shapes are drawn on, scaled to the box; the box's own points by default */
-	readonly grid?: number
+	/** the grid the shapes are drawn on, scaled to the box: a square's side, or a width and height; the box's own points by default */
+	readonly grid?: number | { readonly width: number; readonly height: number }
+	/** a grid of another shape than the box covers it, cropped, rather than fitting inside it */
+	readonly cover?: boolean
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string
 }
 
 /** A box of shapes on a grid of its own size in points, hidden from screen readers: the words around it say what it shows. */
-export const Drawing = <M>(_h: Native.H<M>, o: DrawingOptions, shapes: ReadonlyArray<Native.Element<M, never, {}, "svgPath"> | null>): IconElement<M> =>
-	(svg as Native.ViewElement<M, never, Native.ViewEvents, "svgIcon">)
-		.style({ width: o.width, height: o.height })
-		.props({ bbWidth: o.width, bbHeight: o.height, vbWidth: o.grid ?? o.width, vbHeight: o.grid ?? o.height, minX: o.origin?.x ?? 0, minY: o.origin?.y ?? 0 })
+export const Drawing = <M>(_h: Native.H<M>, o: DrawingOptions, shapes: ReadonlyArray<Native.Element<M, never, {}, "svgPath"> | null>): IconElement<M> => {
+	const fill = o.width === "fill"
+	const gridWidth = typeof o.grid === "object" ? o.grid.width : (o.grid ?? (fill ? o.height : (o.width as number)))
+	const gridHeight = typeof o.grid === "object" ? o.grid.height : (o.grid ?? o.height)
+	return (svg as Native.ViewElement<M, never, Native.ViewEvents, "svgIcon">)
+		.style(fill ? { width: "100%", aspectRatio: gridWidth / gridHeight } : { width: o.width as number, height: o.height })
+		.props({ bbWidth: fill ? "100%" : o.width, bbHeight: fill ? "100%" : o.height, vbWidth: gridWidth, vbHeight: gridHeight, minX: o.origin?.x ?? 0, minY: o.origin?.y ?? 0, ...(o.cover === true ? { meetOrSlice: 1 } : {}) })
 		.prop("testID", o.testID)
 		.prop("accessible", false)
 		.prop("importantForAccessibility", "no-hide-descendants")
 		.prop("accessibilityElementsHidden", true)
 		.children(...shapes.filter((s) => s !== null)) as IconElement<M>
+}

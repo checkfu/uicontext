@@ -1,3 +1,4 @@
+import { Image } from "@effect/ui-native/kit/Image"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -13,12 +14,15 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { bySize, count, firstInStock, priceRange, starCounts, summaryReview, variantFor } from "../../domain/Shop.ts"
 import type { Product as ProductRecord } from "../../domain/Store.ts"
 import { GetProduct } from "../../queries/GetProduct.ts"
+import { artViews } from "../../components/ProductArt.core.ts"
 import { Price, Tile } from "./Bits.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { EditCart } from "../../writes.ts"
 
-// A product on a phone: its tile across the screen, price and reviews, a color and a size to pick,
-// and Add to bag. On a tablet the tile sits beside the rest, as in the browser. A pick that isn't
+// A product on a phone: its pictures across the screen, swiped one at a time, then price and reviews,
+// a color and a size to pick, and Add to bag. On a tablet the pictures sit beside the rest, as in the
+// browser. The merchant's photos show when there are some, else the drawn front, detail, angle and
+// flat lay in the picked color. A pick that isn't
 // made or is sold out says so on the button. Added, a toast offers the bag. Reviews close the page:
 // a bar per star filters them, five at a time.
 
@@ -32,6 +36,8 @@ const ProductMessage = UiSchema.TaggedEnum({
 	FailedAdd: { reason: Schema.String },
 	PickedStars: { stars: Schema.NullOr(Schema.Number) },
 	PressedMoreReviews: {},
+	MeasuredGallery: { width: Schema.Number },
+	SwipedGallery: { image: Schema.Number },
 })
 
 const ProductModel = Schema.Struct({
@@ -46,6 +52,10 @@ const ProductModel = Schema.Struct({
 	reviews: Schema.Number,
 	/** how many to add; a new pick starts again at one */
 	quantity: Schema.Number,
+	/** the picture in view, from 0 */
+	image: Schema.Number,
+	/** the gallery's width in points, once laid out: a picture's width */
+	gallery: Schema.Number,
 })
 
 const REVIEWS = 5
@@ -56,6 +66,11 @@ const styles = themed((t) => ({
 	// a tablet: the tile beside what to buy, the pair no wider than reads well
 	wide: { flexDirection: "row", alignItems: "flex-start", gap: t.space.xxl, width: "100%", maxWidth: 960, alignSelf: "center" },
 	hero: { flex: 1, minWidth: 0 },
+	gallery: { gap: t.space.md },
+	photo: { width: "100%", aspectRatio: 0.8, borderRadius: t.corner.card },
+	dots: { flexDirection: "row", justifyContent: "center", gap: t.space.xs },
+	dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.color.lineStrong },
+	dotOn: { backgroundColor: t.color.fg },
 	info: { flex: 1, minWidth: 0, gap: t.space.xl },
 	head: { gap: t.space.xs },
 	title: { ...t.type.pageTitle, color: t.color.fg },
@@ -91,10 +106,11 @@ export const ProductScreen = Native.component({
 	reads: { theme: themeSource, layout: layoutSource },
 	queries: { detail: { query: GetProduct, args: ({ props }) => ({ handle: props.handle }) } },
 }).make({
-	init: () => ({ color: null, size: null, busy: false, error: null, stars: null, reviews: REVIEWS, quantity: 1 }),
+	init: () => ({ color: null, size: null, busy: false, error: null, stars: null, reviews: REVIEWS, quantity: 1, image: 0, gallery: 0 }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadStore.make()),
-		PickedColor: ($, { color }) => $.evolve({ color, error: null, quantity: 1 }),
+		// a new color starts its pictures at the front
+		PickedColor: ($, { color }) => $.evolve({ color, error: null, quantity: 1, image: 0 }),
 		PickedSize: ($, { size }) => $.evolve({ size, error: null, quantity: 1 }),
 		ChangedQuantity: ($, { quantity }) => $.evolve({ quantity: Math.max(1, Math.round(quantity)) }),
 		PressedAdd: ($) => {
@@ -114,6 +130,8 @@ export const ProductScreen = Native.component({
 		FailedAdd: ($, { reason }) => $.evolve({ busy: false, error: reason }),
 		PickedStars: ($, { stars }) => $.evolve({ stars, reviews: REVIEWS }),
 		PressedMoreReviews: ($) => $.evolve({ reviews: (n) => n + REVIEWS }),
+		MeasuredGallery: ($, { width }) => (width === $.model.gallery ? $.model : $.evolve({ gallery: width })),
+		SwipedGallery: ($, { image }) => $.evolve({ image }),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -127,7 +145,26 @@ export const ProductScreen = Native.component({
 			variant === undefined ? { label: "Not made in this pick", disabled: true }
 			: variant.stock === 0 ? { label: "Sold out", disabled: true }
 			: { label: "Add to bag", disabled: false }
-		const hero = Tile(h, theme, { kind: product.kind, color }, "fill")
+		// the merchant's photos, else the drawn views; the scroll waits for its width to page by
+		const pictures = product.media.length > 0 ? product.media.map((m) => ({ id: m.id, photo: m.url, view: undefined })) : artViews.map((v) => ({ id: v, photo: undefined, view: v }))
+		const picture = (p: (typeof pictures)[number]) =>
+			p.photo === undefined ? Tile(h, theme, { kind: product.kind, color }, "fill", p.view) : Image(h, { source: { uri: p.photo }, resizeMode: "cover" }).style(s.photo)
+		const width = model.gallery
+		const hero = h.view.key("gallery").style(s.gallery).prop("testID", "product-gallery").on("layout", ({ layout }) => ProductMessage.MeasuredGallery({ width: layout.width })).children(
+			width === 0
+				? picture(pictures[0]!)
+				: h.scroll.key(`pictures:${color ?? ""}`)
+					.prop("horizontal", true)
+					.prop("pagingEnabled", true)
+					.prop("showsHorizontalScrollIndicator", false)
+					.prop("accessibilityLabel", `${product.title}, ${count(pictures.length, "picture")}`)
+					.prop("testID", "product-pictures")
+					.on("momentumScrollEnd", ({ x }) => ProductMessage.SwipedGallery({ image: Math.round(x / width) }))
+					.children(pictures.map((p) => h.view.key(p.id).style({ width }).children(picture(p)))),
+			pictures.length > 1 && h.view.style(s.dots).prop("accessibilityLabel", `Picture ${Math.min(model.image, pictures.length - 1) + 1} of ${pictures.length}`).children(
+				pictures.map((p, i) => h.view.key(p.id).style({ ...s.dot, ...(i === Math.min(model.image, pictures.length - 1) ? s.dotOn : {}) })),
+			),
+		)
 		const info = [
 			h.view.style(s.head).children(
 				h.text.style(s.title).prop("role", "heading").children(product.title),
