@@ -64,6 +64,9 @@ const styles = themed((t) => ({
 
 const ACCEPT = [".csv", "text/csv"]
 
+/** rows the review draws; the rest of a long file are counted */
+const SHOWN = 50
+
 export const ImportScreen = Native.component({
 	name: "ImportScreen",
 	props: Schema.Struct({}),
@@ -112,7 +115,9 @@ export const ImportScreen = Native.component({
 		const ready = checked.filter((c) => c.problem === null && c.skip === null)
 		const bad = checked.filter((c) => c.problem !== null)
 		const skipped = checked.filter((c) => c.skip !== null)
-		const error = model.error !== null && h.text.key("error").style(s.error).prop("accessibilityRole", "alert").children(model.error)
+		// what needs fixing first; a long file shows its first rows, and counts the rest
+		const shown = [...bad, ...skipped, ...ready].slice(0, SHOWN)
+		const error = model.error !== null && h.text.key("error").style(s.error).prop("role", "alert").children(model.error)
 		const step = () => {
 			switch (model.step) {
 				case "upload": return [
@@ -159,7 +164,7 @@ export const ImportScreen = Native.component({
 						[`${ready.length} ready`, bad.length > 0 && `${bad.length} can’t be imported`, skipped.length > 0 && `${skipped.length} skipped`].filter(Boolean).join(" · "),
 					),
 					bad.length > 0 && Callout(h, {}, "Fix the marked rows in the file and import it again. The rest can come in now."),
-					h.view.key("rows").style(s.list).children(checked.map((c, i) =>
+					h.view.key("rows").style(s.list).children(shown.map((c, i) =>
 						h.view.key(String(c.line)).style({ ...s.row, ...(i > 0 ? s.divided : {}) }).children(
 							h.view.style(s.text).children(
 								h.text.style(s.name).prop("numberOfLines", 1).children(c.row.name || `Row ${c.line}`),
@@ -171,6 +176,7 @@ export const ImportScreen = Native.component({
 								: c.skip !== null ? Badge(h, { label: "Skipped" })
 								: Badge(h, { label: "Ready", tone: "success" }),
 						))),
+					checked.length > SHOWN && h.text.key("more").style(s.meta).children(`And ${count(checked.length - SHOWN, "more row")}.`),
 					error,
 					h.view.key("actions").style(s.actions).children(
 						Button(h, { label: "Back", emphasis: "outline", onPress: ImportMessage.PressedBack() }),
