@@ -11,7 +11,7 @@ import { Catalog } from "./Catalog.ts"
 import { categories, componentHref, componentIndex, componentOf, itemGuides } from "./components.ts"
 import {
 	ComponentDocument, ComponentReference, DocsLayout, DocsNav, agentsHref, testingHref, aiInterfacesHref, componentLinks, docPages,
-	preloadComponentDocument, qualityLinks,
+	nativeHref, preloadComponentDocument, qualityLinks,
 } from "./Docs.ts"
 import { AgentSetup, agentSetupLinks, Installation, installationLinks, Intro, introLinks, ItemGuide, itemGuideLinks, Testing, testingLinks, Updating, updatingLinks } from "./Installation.ts"
 import { guides } from "./guides.ts"
@@ -631,6 +631,8 @@ const SiteNoDeps = Html.component({
 				link("docs", "/docs", "Docs", docsActive),
 				link("components", componentIndex, "Components", componentsActive),
 				link("blocks", blocksHref, "Blocks", blocksActive),
+				// how an Effect UI Native app starts, one click from anywhere
+				link("native", nativeHref, "Native", false),
 				link("themes", "/themes", "Themes", themesActive),
 			]
 		}
