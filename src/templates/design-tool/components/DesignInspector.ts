@@ -7,6 +7,7 @@ import {
 import type { GridPattern } from "../../../canvas/LayoutGrid.ts"
 import { NumberScrubber } from "../../../canvas/NumberScrubber.ts"
 import type { BindField } from "../domain/Design.ts"
+import { type OverrideField, overrideNames } from "./instances.ts"
 import type { AlignEdge, Constraint, EffectKind, LayoutAlign, Paint, Shape, Sizing, TextStyle } from "../../../canvas/Scene.ts"
 import { framePresetLabel, framePresets } from "../../../canvas/Viewport.ts"
 import { Button } from "../../../Button.ts"
@@ -56,6 +57,8 @@ export interface InspectorEvents<M> {
 	readonly detach: M
 	readonly reset: M
 	readonly goToMain: M
+	/** put one field of the selected instance layers back to their main's */
+	readonly resetField: (field: OverrideField) => M
 	/** make the selection a main component */
 	readonly createComponent: M
 	readonly constraint: (axis: "x" | "y", value: Constraint) => M
@@ -82,6 +85,9 @@ export const common = <A>(values: ReadonlyArray<A>): A | null => {
 }
 
 const styles = stylex.create({
+	overrides: { display: "grid", gap: space.xxs, marginBlockStart: space.xs },
+	overridesTitle: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
+	overrideRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, fontSize: font.xs },
 	bindRow: { display: "grid", gridTemplateColumns: "88px minmax(0, 1fr)", alignItems: "center", gap: space.sm },
 	bindLabel: { fontSize: font.xs, color: color.muted },
 	head: { display: "grid", gap: space.sm, paddingBlock: space.lg, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
@@ -126,6 +132,8 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 	readonly textTokens?: ReadonlyArray<{ readonly name: string; readonly size: number; readonly lineHeight: number }>
 	/** offer Create component: the selection holds no component or instance */
 	readonly canCreateComponent?: boolean
+	/** the fields the selected instance layers changed from their main */
+	readonly overrides?: ReadonlyArray<OverrideField>
 	readonly on: InspectorEvents<M>
 }) => {
 	const { shapes, on } = options
@@ -166,6 +174,13 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 				Button(h, { size: "sm" }).on("click", on.goToMain).children("Go to main"),
 				Button(h, { size: "sm", emphasis: "ghost" }).on("click", on.reset).children("Reset"),
 				Button(h, { size: "sm", emphasis: "ghost" }).on("click", on.detach).children("Detach"),
+			),
+			(options.overrides ?? []).length > 0 && h.div.attrs({ role: "group", "aria-label": "Overrides", ...sx(styles.overrides) }).children(
+				h.p.attrs(sx(styles.overridesTitle)).children("Overrides"),
+				(options.overrides ?? []).map((field) => h.div.key(field).attrs(sx(styles.overrideRow)).children(
+					h.span.children(overrideNames[field]),
+					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Reset ${overrideNames[field].toLowerCase()}` }).on("click", on.resetField(field)).children("Reset"),
+				)),
 			),
 			options.canCreateComponent === true && Button(h, { size: "sm", style: styles.create }).on("click", on.createComponent).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.componentName) }).children("◇"),

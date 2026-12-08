@@ -1,4 +1,5 @@
-import { type CanvasChange, create, descendantsOf, indexScene, patch, remove, reparent, type Shape } from "../../../canvas/Scene.ts"
+import { Schema } from "effect"
+import { type CanvasChange, create, descendantsOf, indexScene, patch, remove, reparent, type Shape, type ShapePatch } from "../../../canvas/Scene.ts"
 
 // Components and instances: an instance copies its main component's layers, keeping the text people
 // typed into it. Swapping a variant copies the new main's layers in; reset copies the current main
@@ -126,4 +127,80 @@ export const toComponent = (scene: ReadonlyArray<Shape>, id: string, newId: stri
 			reparent([id], newId, null),
 		],
 	}
+}
+
+// --- overrides ------------------------------------------------------------------------------------
+// An instance follows its main field by field. A field an instance's layer has changed from its main
+// is an override: it stays when the main changes, until reset. Nothing is stored for it; a field is
+// overridden when its value differs from the main's.
+
+export const overrideFields = ["fills", "strokes", "strokeWidth", "radius", "opacity", "effects", "text", "font", "hidden"] as const
+export const OverrideField = /* @__PURE__ */ Schema.Literals(overrideFields)
+export type OverrideField = typeof OverrideField.Type
+
+export const overrideNames: Record<OverrideField, string> = {
+	fills: "Fill", strokes: "Stroke", strokeWidth: "Stroke weight", radius: "Corner radius", opacity: "Opacity", effects: "Effects", text: "Text", font: "Type", hidden: "Visibility",
+}
+
+const defaults: Partial<Record<OverrideField, unknown>> = { fills: [], strokes: [], effects: [], strokeWidth: 1, radius: 0, opacity: 1, hidden: false }
+const valueOf = (s: Shape, field: OverrideField): unknown => s[field] ?? defaults[field] ?? null
+// paint and effect ids differ between copies: compare what they look like
+const looks = (v: unknown) => JSON.stringify(v, (k, x: unknown) => (k === "id" ? undefined : x))
+const same = (a: Shape, b: Shape, field: OverrideField) => looks(valueOf(a, field)) === looks(valueOf(b, field))
+
+/** The main layer an instance's layer copies: the main itself for the instance, its matching child for a layer in it. */
+export const sourceOf = (all: ReadonlyArray<Shape>, layer: Shape): Shape | undefined => {
+	if (layer.kind === "instance") return layer.component === undefined ? undefined : all.find((s) => s.id === layer.component)
+	const instance = all.find((s) => s.id === layer.parent && s.kind === "instance")
+	if (instance?.component === undefined) return undefined
+	const rest = layer.id.slice(instance.id.length + 1)
+	return all.find((s) => s.parent === instance.component && s.id.slice(instance.component!.length + 1) === rest)
+}
+
+/** The fields an instance's layer has changed from its main. */
+export const overridesOf = (all: ReadonlyArray<Shape>, layer: Shape): ReadonlyArray<OverrideField> => {
+	const main = sourceOf(all, layer)
+	return main === undefined ? [] : overrideFields.filter((f) => !same(layer, main, f))
+}
+
+const take = (from: Shape, field: OverrideField, id: string): ShapePatch => {
+	const v = from[field]
+	// copied paints and effects get ids of their own in the layer
+	const own = (xs: ReadonlyArray<{ readonly id: string }> | undefined) => (xs ?? []).map((x, i) => ({ ...x, id: `${id}-${field[0]}${i}` }))
+	return { [field]: field === "fills" || field === "strokes" || field === "effects" ? own(v as ReadonlyArray<{ readonly id: string }> | undefined) : v ?? defaults[field] } as unknown as ShapePatch
+}
+
+/** Puts a field of an instance's layers back to its main's. */
+export const resetOverride = (all: ReadonlyArray<Shape>, layers: ReadonlyArray<Shape>, field: OverrideField): ReadonlyArray<CanvasChange> => {
+	const patches = layers.flatMap((layer) => {
+		const main = sourceOf(all, layer)
+		return main === undefined || same(layer, main, field) ? [] : [{ id: layer.id, patch: take(main, field, layer.id) }]
+	})
+	return patches.length === 0 ? [] : [patch(patches)]
+}
+
+/**
+ * What the instances in `target` take from an edit to their mains, `before` to `after`: each field
+ * a main's layer changed, on every copy that still matched the old value. Overrides stay.
+ */
+export const followMains = (before: ReadonlyArray<Shape>, after: ReadonlyArray<Shape>, target: ReadonlyArray<Shape>): ReadonlyArray<CanvasChange> => {
+	const was = new Map(before.map((s) => [s.id, s]))
+	const mains = new Set(after.filter((s) => s.kind === "component").map((s) => s.id))
+	const changed = after.filter((s) => {
+		const old = was.get(s.id)
+		if (old === undefined || old === s) return false
+		const inMain = s.kind === "component" || mains.has(s.parent ?? "")
+		return inMain && overrideFields.some((f) => !same(old, s, f))
+	})
+	if (changed.length === 0) return []
+	const instances = new Set(target.filter((s) => s.kind === "instance").map((s) => s.id))
+	const patches = target.flatMap((layer) => {
+		if (!instances.has(layer.id) && !instances.has(layer.parent ?? "")) return []
+		const now = sourceOf(after, layer)
+		const old = now === undefined ? undefined : was.get(now.id)
+		if (now === undefined || old === undefined || !changed.includes(now)) return []
+		const fields = overrideFields.filter((f) => !same(old, now, f) && same(layer, old, f))
+		return fields.length === 0 ? [] : [{ id: layer.id, patch: Object.assign({}, ...fields.map((f) => take(now, f, layer.id))) as ShapePatch }]
+	})
+	return patches.length === 0 ? [] : [patch(patches)]
 }

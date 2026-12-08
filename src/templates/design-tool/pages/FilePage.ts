@@ -15,7 +15,7 @@ import { sceneToSvg } from "../../../canvas/Export.ts"
 import { downloadExport } from "../../../canvas/ExportFile.ts"
 import { fieldChanges } from "../../../canvas/Properties.ts"
 import {
-	alignChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, Paint, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape, topmost,
+	alignChanges, applyChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, Paint, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape, topmost,
 	type ShapePatch,
 } from "../../../canvas/Scene.ts"
 import { designTools, Toolbar } from "../../../canvas/Toolbar.ts"
@@ -35,7 +35,7 @@ import { sx, liveRegion, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { DesignInspector, type NumberField, type PaintListName } from "../components/DesignInspector.ts"
-import { detach, instanceShapes, reinstance, toComponent, variantsOf, variantWith } from "../components/instances.ts"
+import { detach, followMains, instanceShapes, OverrideField, overridesOf, reinstance, resetOverride, toComponent, variantsOf, variantWith } from "../components/instances.ts"
 import {
 	Animation, animationNames, changeSharing, DesignFile, DesignPage, DevStatus, fileGeneral, fileLink, fileRoles, FileSharing, type Interaction, interactionLabel, PinnedThread,
 	BindField, bindChanges, changeTokens, FileTokens, mergeTokens, parseTokens, resolveTokens, shareCandidates, ShareChange, TokenChange, TokenKind, TokenMode, tokensJson, Trigger, triggerNames,
@@ -231,6 +231,7 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	PickedVariant: { prop: Schema.String, value: Schema.String },
 	ClickedDetach: {},
 	ClickedResetInstance: {},
+	ClickedResetField: { field: OverrideField },
 	ClickedMainComponent: {},
 	// prototype
 	PickedLinkTarget: { from: Schema.String, to: Schema.String },
@@ -930,7 +931,20 @@ export const FilePageNoDeps = Html.component({
 		const m = $.model
 		const p = $.props
 		const viewOnly = m.layout === "phone" || m.viewing !== null
-		const save = (next: FilePageModel) => {
+		const save = (edited: FilePageModel) => {
+			// instances everywhere take what changed in their mains here, as part of the same edit
+			const before = m.canvas.shapes
+			const after = edited.canvas.shapes
+			const here = before === after ? [] : followMains(before, after, after)
+			const next = before === after ? edited : {
+				...edited,
+				canvas: here.length === 0 ? edited.canvas : { ...edited.canvas, shapes: applyChanges(after, here) },
+				pages: edited.pages.map((pg) => {
+					if (pg.id === edited.page) return pg
+					const there = followMains(before, after, pg.shapes)
+					return there.length === 0 ? pg : { ...pg, shapes: applyChanges(pg.shapes, there) }
+				}),
+			}
 			const seq = next.saveSeq + 1
 			return $.set({ ...next, save: "saving", saveSeq: seq }).run(SavePages.make({ id: p.initialFile.id, pages: withPages(next), wires: next.wires, dev: next.dev, at: p.now, seq }))
 		}
@@ -1309,6 +1323,8 @@ export const FilePageNoDeps = Html.component({
 				const next = variantWith(allShapes(m), s.component, message.prop, message.value)
 				return next === undefined ? $.set(m) : apply(reinstance(m.canvas.shapes, allShapes(m), s.id, next.id))
 			}
+			case "ClickedResetField":
+				return apply(resetOverride(allShapes(m), selected(m), message.field))
 			case "ClickedResetInstance": {
 				const s = selected(m)[0]
 				return s?.component === undefined ? $.set(m) : apply(reinstance(m.canvas.shapes, allShapes(m), s.id, s.component))
@@ -1668,6 +1684,7 @@ export const FilePageNoDeps = Html.component({
 				tokens: tokenSwatches,
 				numberTokens: m.tokens.numbers,
 				textTokens: m.tokens.text,
+				overrides: [...new Set(sel.flatMap((x) => overridesOf(all, x)))],
 				canCreateComponent: canEdit && sel.every((x) => x.kind !== "component" && x.kind !== "instance" && x.componentSet !== true),
 				on: inspectorEvents,
 			}), exportSection]
@@ -2123,6 +2140,7 @@ const inspectorEvents = {
 	variant: (prop: string, value: string) => FilePageMessage.PickedVariant({ prop, value }),
 	detach: FilePageMessage.ClickedDetach(),
 	reset: FilePageMessage.ClickedResetInstance(),
+	resetField: (field: OverrideField) => FilePageMessage.ClickedResetField({ field }),
 	goToMain: FilePageMessage.ClickedMainComponent(),
 	createComponent: FilePageMessage.ClickedCreateComponent(),
 	constraint: (axis: "x" | "y", value: Constraint) => FilePageMessage.PickedConstraint({ axis, value }),
