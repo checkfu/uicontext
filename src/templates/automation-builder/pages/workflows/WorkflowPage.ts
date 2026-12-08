@@ -618,7 +618,7 @@ export const WorkflowPageNoDeps = Html.component({
 										}),
 										StepPanel(h, {
 										key: step.id,
-										props: setupOf(step, steps, numbers, connections, model, workflow.id),
+										props: setupOf(step, steps, numbers, connections, { ...model, now: h.props.now }, workflow.id),
 										onEmit: only({
 											RequestedAppEvent: ({ id, app, event }) => WorkflowPageMessage.PickedStep({ id, app, event }),
 											RequestedAccount: ({ id, account }) => WorkflowPageMessage.PickedAccount({ id, account }),

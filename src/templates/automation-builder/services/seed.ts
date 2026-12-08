@@ -64,7 +64,7 @@ const leadIntake: ReadonlyArray<Step> = [
 ]
 
 const digest: ReadonlyArray<Step> = [
-	step({ id: "weekly", kind: "trigger", app: "schedule", event: "weekly", fields: { day: "monday", time: "09:00" }, sample: "next", test: tested("2026-11-23T08:00:00Z") }),
+	step({ id: "weekly", kind: "trigger", app: "schedule", event: "weekly", fields: { day: "monday", time: "09:00", zone: "America/New_York" }, sample: "next", test: tested("2026-11-23T08:00:00Z") }),
 	step({ id: "deal", kind: "search", app: "crm", event: "find-contact", account: "crm-sales", title: "Find the week’s top contact", fields: { email: "jonah@northwind.example" }, test: tested("2026-11-23T08:01:00Z") }),
 	step({ id: "wait", kind: "delay", app: "delay", event: "for", fields: { amount: "5", unit: "minutes" }, test: tested("2026-11-23T08:01:30Z") }),
 	step({ id: "post", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-23T08:02:00Z"),

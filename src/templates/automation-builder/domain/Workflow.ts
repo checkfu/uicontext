@@ -9,7 +9,8 @@ import { RunStep, RunSummary } from "../../../domain/Run.ts"
 import { RunPolicy } from "../../../domain/RunPolicy.ts"
 import { ConversationMessage } from "../../../Conversation.core.ts"
 import { ReplayField } from "../../../ReplayInput.core.ts"
-import { appOf, type Connection, eventOf, operatorLabel } from "./Apps.ts"
+import { appOf, type Connection, eventOf, operatorLabel, scheduleOf } from "./Apps.ts"
+import { parseClock } from "../../../domain/Schedule.ts"
 
 // The workflow builder's nouns. A workflow is a trigger and the steps after it; a paths step
 // carries its paths and a loop its body, each a sequence of steps. The steps here are the draft;
@@ -425,6 +426,8 @@ export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: Rea
 	}
 	const empty = event.fields.find((f) => f.required === true && (f.kind === "conditions" ? !hasRules(step.fields[f.id] ?? "") : (step.fields[f.id] ?? "").trim() === ""))
 	if (empty !== undefined) return `Fill in ${empty.label}`
+	const schedule = scheduleOf(step)
+	if (schedule !== undefined && parseClock(schedule.time) === undefined) return "Fix the time"
 	const earlier = earlierSteps(all, step.id) ?? []
 	const known = new Set(earlier.map((s) => s.id))
 	const used = Object.values(step.fields).flatMap(tokensIn)

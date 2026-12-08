@@ -4,6 +4,8 @@ import {
 	describeConditions, earlierSteps, editStep, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
 } from "../../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
+import { clockReading } from "../../src/templates/automation-builder/stepSetup.ts"
+import { parseClock } from "../../src/domain/Schedule.ts"
 import { Workflows } from "../../src/templates/automation-builder/services/Workflows.ts"
 import { seedConnections, seedWorkflows } from "../../src/templates/automation-builder/services/seed.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -41,6 +43,19 @@ describe("workflow builder: domain", () => {
 		expect(problemsOf(broken, seedConnections).map((p) => p.text)).toContain("Uses data that’s gone")
 		const churn = seedWorkflows.find((w) => w.id === "churn-alert")!
 		expect(problemsOf(churn.steps, seedConnections)).toEqual([{ step: "owner", text: "Fill in Message" }])
+	})
+
+	it("reads a schedule trigger's time as people type it, and says when it runs next in its time zone", () => {
+		expect(["9", "9:30", "09:00", "5pm", "5:30 PM", "12am", "17:00", "25:00", "9:75", "noon"].map(parseClock))
+			.toEqual(["09:00", "09:30", "09:00", "17:00", "17:30", "00:00", "17:00", undefined, undefined, undefined])
+		const digest = seedWorkflows.find((w) => w.id === "pipeline-digest")!
+		const weekly = findStep(digest.steps, "weekly")!
+		// Monday Nov 30 2026, 14:00 UTC is 9:00 in New York: the next Monday is a week on
+		expect(clockReading({ ...weekly, fields: { ...weekly.fields, zone: "America/New_York" } }, at)).toEqual({ hint: "Next: Mon, Dec 7, 9:00 AM, then Dec 14 and Dec 21." })
+		expect(clockReading({ ...weekly, event: "weekdays", fields: { time: "5pm" } }, at)).toEqual({ hint: "Next: Mon, Nov 30, 5:00 PM, then Dec 1 and Dec 2 (UTC)." })
+		const late = editStep(digest.steps, "weekly", (s) => ({ ...s, fields: { ...s.fields, time: "25:00" } }))
+		expect(clockReading(findStep(late, "weekly")!, at)).toEqual({ error: "Use a time like 09:00 or 5:30 pm." })
+		expect(problemsOf(late, seedConnections)).toEqual([{ step: "weekly", text: "Fix the time" }])
 	})
 })
 

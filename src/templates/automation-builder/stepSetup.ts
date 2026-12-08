@@ -1,6 +1,7 @@
 import type { MapperData, MapperField, StepPanelProps } from "../../StepPanel.core.ts"
 import type { StepPickerApp } from "../../domain/StepCatalog.ts"
-import { accountChoices, appOf, apps, type Connection, eventOf, kindOf, operators } from "./domain/Apps.ts"
+import { formatRun, parseClock, upcomingRuns } from "../../domain/Schedule.ts"
+import { accountChoices, appOf, apps, type Connection, eventOf, kindOf, operators, scheduleOf } from "./domain/Apps.ts"
 import { handlesErrors, ROOT } from "../../domain/Flow.ts"
 import {
 	earlierSteps, editSequence, editStep, emptyConditions, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerOf, outputOf, type Path, placeOf, type Step, type StepTest, titleOf,
@@ -25,6 +26,26 @@ export interface SetupState {
 	readonly testing: ReadonlyArray<string>
 	readonly connecting: string | null
 	readonly recent: ReadonlyArray<string>
+	/** now, for a schedule's next runs */
+	readonly now?: string
+}
+
+/**
+ * A schedule trigger's time field, read: why the time isn't one, or when it runs next in its time
+ * zone ("Next: Mon, Dec 14, 9:00 AM, then Dec 21 and Dec 28").
+ */
+export const clockReading = (step: Step, now: string | undefined): { readonly error: string } | { readonly hint: string } | undefined => {
+	const schedule = scheduleOf(step)
+	if (schedule === undefined || schedule.time.trim() === "") return undefined
+	const time = parseClock(schedule.time)
+	if (time === undefined) return { error: "Use a time like 09:00 or 5:30 pm." }
+	if (now === undefined) return undefined
+	const zone = step.fields["zone"] || "UTC"
+	const [first, ...rest] = upcomingRuns({ ...schedule, time }, now, zone)
+	if (first === undefined) return undefined
+	const day = (iso: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: zone }).format(new Date(iso))
+	const then = rest.length === 0 ? "" : `, then ${rest.map(day).join(" and ")}`
+	return { hint: `Next: ${formatRun(first, zone)}${then}${zone === "UTC" ? " (UTC)" : ""}.` }
 }
 
 /** The data earlier steps give a step, with samples from their tests. */
@@ -62,6 +83,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 			...(f.kind === "select" ? { options } : {}),
 			...(f.kind === "conditions" ? { operators } : {}),
 			...(fromAccount && account === undefined ? { hint: "Choose an account to see its choices." } : f.hint === undefined ? {} : { hint: f.hint }),
+			...(f.id === "time" ? clockReading(step, state.now) : {}),
 		}
 	})
 	const testing = state.testing.includes(step.id)
