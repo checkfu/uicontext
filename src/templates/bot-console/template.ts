@@ -24,6 +24,7 @@ export const template = {
 		{ path: "/new", title: "New bot", description: "Describe a bot in a sentence, then check its name, role, schedule and tools." },
 		{ path: "/new/group", title: "New group", description: "Pick the bots for a group conversation." },
 		{ path: "/connections", title: "Connections", description: "The apps your bots work in." },
+		{ path: "/usage", title: "Usage", description: "What the bots cost over the last 7 or 30 days, by bot and by person." },
 		{ path: "/search", title: "Search", description: "What you asked and what the bots answered, across every conversation and group." },
 		{ path: "/pages", title: "Pages", description: "Pages bots build and keep up to date, private until shared by link." },
 		{ path: "/pages/:page", title: "Page", description: "One kept page to read, share by link or remove." },

@@ -3,6 +3,7 @@ import type { Bot, BotSecret, BotTeam, Entry, Group, GroupSession, KeptPage, Mem
 import { timeZone, waitsOnPerson } from "../domain/Bot.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import type { UsageRow } from "../usage.ts"
 
 // The sample company the in-memory service starts from: Northfield Coffee, a small roaster with an
 // online shop, two cafés and wholesale accounts, and six bots that work for its founder. Each routine
@@ -609,3 +610,30 @@ export const suggestions: ReadonlyArray<{ readonly id: string; readonly label: s
 	{ id: "pricing", label: "Price checker", sentence: "Every Monday at 9, check what competitors charge for 12 oz bags and send me a report." },
 	{ id: "wholesale", label: "Wholesale follow-up", sentence: "Every Friday at 3 PM, email wholesale accounts that haven't ordered in two weeks, called Rally." },
 ]
+
+/**
+ * Thirty days of what the bots cost, by bot, person and day: Mae answers often and cheaply, Wren's
+ * research calls a model with no known price, and the month holds more sessions than a report reads.
+ */
+export const usageSample = (now: number): ReadonlyArray<UsageRow> => {
+	// per day: sessions, requests and tokens per session, dollars per thousand tokens, unpriced requests per session
+	const work: ReadonlyArray<{ readonly bot: string; readonly people: ReadonlyArray<string>; readonly sessions: number; readonly requests: number; readonly tokens: number; readonly rate: number; readonly unpriced?: number }> = [
+		{ bot: "juno", people: ["Bea Navarro", "Tomás Lind"], sessions: 4, requests: 9, tokens: 18_000, rate: 0.006 },
+		{ bot: "sol", people: ["Bea Navarro"], sessions: 1, requests: 14, tokens: 42_000, rate: 0.006 },
+		{ bot: "wren", people: ["Bea Navarro", "Ana Ruiz"], sessions: 2, requests: 22, tokens: 61_000, rate: 0.006, unpriced: 3 },
+		{ bot: "pip", people: ["Ana Ruiz"], sessions: 3, requests: 6, tokens: 9_500, rate: 0.004 },
+		{ bot: "otto", people: ["Tomás Lind"], sessions: 2, requests: 11, tokens: 24_000, rate: 0.006 },
+		{ bot: "mae", people: ["Bea Navarro", "Ana Ruiz"], sessions: 6, requests: 4, tokens: 5_200, rate: 0.002 },
+	]
+	return Array.from({ length: 30 }, (_, ago) => new Date(now - ago * 86_400_000).toISOString().slice(0, 10)).flatMap((day, ago) =>
+		work.flatMap((w) => w.people.flatMap((person, i) => {
+			// a quieter weekend, and the second person asks less
+			const sessions = Math.max(0, Math.round(w.sessions * (ago % 7 >= 5 ? 0.5 : 1) / (i + 1)) - ((ago + i) % 3 === 0 ? 1 : 0))
+			if (sessions === 0) return []
+			const tokens = sessions * w.tokens
+			return [{
+				bot: w.bot, person, day, sessions, requests: sessions * w.requests, tokens,
+				cost: Math.round((tokens / 1000) * w.rate * 100) / 100, unpriced: sessions * (w.unpriced ?? 0),
+			}]
+		})))
+}

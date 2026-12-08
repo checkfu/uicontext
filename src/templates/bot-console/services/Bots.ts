@@ -6,7 +6,8 @@ import {
 	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type SentFile, type ChannelChange, workspace, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, possessive, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
-import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
+import { jobs, researchReport, runNow, seed, type State, usageSample } from "./seed.ts"
+import { sessionLimit, type UsagePeriod, usagePeriods, type UsageReport, type UsageRow } from "../usage.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, Unreachable } from "../../shared/sample.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -199,6 +200,8 @@ export class Bots extends Context.Service<Bots, {
 	/** the secrets a bot uses, by name and site; never their values */
 	readonly secrets: (bot: string) => Effect.Effect<ReadonlyArray<BotSecret>, Unreachable>
 	readonly changeSecret: (bot: string, change: SecretChange) => Effect.Effect<void, BotRefused>
+	/** what the bots cost over the period: everyone's for the owner, otherwise only the person's own */
+	readonly usage: (period: UsagePeriod) => Effect.Effect<UsageReport, Unreachable>
 	/** adds it to team chat or takes it out, and picks its channels; the bots stream carries the change */
 	readonly changeChannels: (bot: string, change: ChannelChange) => Effect.Effect<void, BotRefused>
 }>()("bot-console/Bots") {
@@ -619,6 +622,21 @@ export class Bots extends Context.Service<Bots, {
 					},
 				}))
 				return bot
+			})),
+			usage: (period) => sampleRead(Effect.sync(() => {
+				const days = usagePeriods.find((p) => p.value === period)?.days ?? 7
+				const since = new Date(start - (days - 1) * 86_400_000).toISOString().slice(0, 10)
+				// the newest sessions first, up to the limit a report reads
+				const all = usageSample(start).filter((r) => r.day >= since).sort((a, b) => b.day.localeCompare(a.day))
+				const rows: Array<UsageRow> = []
+				let counted = 0
+				for (const row of all) {
+					if (counted >= sessionLimit) break
+					rows.push(row)
+					counted += row.sessions
+				}
+				// Bea owns the workspace, so she sees everyone's; a backend sends anyone else only their own, with scope "mine"
+				return { period, rows, truncated: rows.length < all.length, scope: "everyone" as const }
 			})),
 			search: (query) => sampleRead(Effect.map(read, (s) => {
 				const { text, scopes } = parseSearchQuery(query)

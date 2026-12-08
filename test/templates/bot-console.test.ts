@@ -13,6 +13,7 @@ import { alertsState, checkInHint } from "../../src/templates/bot-console/settin
 import { notesFrom } from "../../src/templates/bot-console/memoryImport.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
+import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templates/bot-console/usage.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
@@ -252,6 +253,25 @@ describe("bots: sample service", () => {
 			expect(text).toContain("Juno and Sol can't use it until you connect it.")
 			expect(text).toContain("Its sign-in expired. Pip can't use it until you reconnect.")
 			expect(text).toContain("Reconnect")
+		})))
+
+	it("adds up what the bots cost, apart from requests with no price, and says when a month is partial", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const week = yield* bots.usage("7d")
+			expect(week.truncated).toBe(false)
+			expect(week.scope).toBe("everyone")
+			const byBot = totalsBy(week.rows, "bot")
+			expect(byBot.map((t) => t.cost)).toEqual([...byBot.map((t) => t.cost)].sort((a, b) => b - a))
+			// only Wren's research calls a model with no price
+			expect(byBot.filter((t) => t.unpriced > 0).map((t) => t.id)).toEqual(["wren"])
+			expect(totalsBy(week.rows, "person").map((t) => t.id).sort()).toEqual(["Ana Ruiz", "Bea Navarro", "Tomás Lind"])
+			const month = yield* bots.usage("30d")
+			expect(month.truncated).toBe(true)
+			expect(totalOf(month.rows).sessions).toBeGreaterThanOrEqual(sessionLimit)
+			expect(totalOf(month.rows).sessions).toBeLessThan(sessionLimit + 10)
+			expect(unpricedNote(0)).toBeUndefined()
+			expect(unpricedNote(1)).toBe("1 request used a model with no known price, so the cost leaves it out.")
 		})))
 
 	it("prints and reads the pages' addresses", () => {

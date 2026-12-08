@@ -109,6 +109,7 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string) =>
 		Page: ({ params }) => PagesScreen(s, { key: `page:${params.page}`, props: { page: params.page, now } }),
 		NewGroup: () => WebOnly(s, { title: "New group", href: webUrl("bot-console", BotsRoute.print(route)) }),
 		Connections: () => WebOnly(s, { title: "Connections", href: webUrl("bot-console", BotsRoute.print(route)) }),
+		Usage: () => WebOnly(s, { title: "Usage", href: webUrl("bot-console", BotsRoute.print(route)) }),
 		New: () => WebOnly(s, { title: "New bot", href: webUrl("bot-console", BotsRoute.print(route)) }),
 		NotFound: () => Today(s, { key: "today", props: { now } }),
 	})
@@ -160,6 +161,7 @@ const BotsShell = Native.component({
 			switch (route._tag) {
 				case "Directory": case "Group": return "Bots"
 				case "Connections": return "Connections"
+				case "Usage": return "Usage"
 				case "New": return "New bot"
 				case "NewGroup": return "New group"
 				case "Schedule": return "Routines"

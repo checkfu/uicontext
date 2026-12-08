@@ -23,6 +23,7 @@ export const BotsRoute = Route.union({
 	New: Route.make("/new"),
 	NewGroup: Route.make("/new/group"),
 	Connections: Route.make("/connections"),
+	Usage: Route.make("/usage"),
 	/** the pages bots build and keep */
 	Pages: Route.make("/pages"),
 	/** your messages and the bots' replies, across every conversation */
@@ -38,6 +39,7 @@ export const scheduleHref = () => BotsRoute.print(BotsRoute.Schedule())
 export const newHref = () => BotsRoute.print(BotsRoute.New())
 export const newGroupHref = () => BotsRoute.print(BotsRoute.NewGroup())
 export const connectionsHref = () => BotsRoute.print(BotsRoute.Connections())
+export const usageHref = () => BotsRoute.print(BotsRoute.Usage())
 export const pagesHref = () => BotsRoute.print(BotsRoute.Pages())
 export const searchHref = (q?: string) => BotsRoute.print(BotsRoute.Search({ search: q === undefined || q === "" ? {} : { q } }))
 export const pageHref = (page: string) => BotsRoute.print(BotsRoute.Page({ params: { page } }))
