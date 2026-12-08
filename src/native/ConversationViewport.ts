@@ -65,6 +65,7 @@ export const ConversationViewportProps = /* @__PURE__ */ Schema.Struct({
 	/** names it for tests: `Locator.testId(...)` */
 	testID: Schema.optional(Schema.String),
 })
+export type ConversationViewportProps = typeof ConversationViewportProps.Type
 
 export const ConversationViewport = Native.component({
 	name: "ConversationViewport",
