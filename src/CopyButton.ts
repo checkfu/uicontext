@@ -19,13 +19,15 @@ const styles = stylex.create({
 	check: { width: 12, height: 12, flexShrink: 0, color: color.success },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.75 / 1.5)`, strokeLinecap: "round", strokeLinejoin: "round" },
 	failed: { color: color.danger, fontSize: font.sm },
+	// among other facts it takes their size and color, and inks on hover
+	quiet: { height: { default: 22, "@media (pointer: coarse)": 32 }, paddingInline: space.xs, fontSize: font.xs, color: { default: color.muted, ":hover": color.fg } },
 })
 
 export const CopyButton = /* @__PURE__ */ Html.component(CopyButtonLogic).make({
 	view: (h, { feedback }) => {
 		const copied = feedback === "copied"
 		return h.span.attrs(sx(styles.root)).children(
-			Button(h, { size: "sm", emphasis: "outline" })
+			Button(h, { size: "sm", emphasis: h.props.emphasis ?? "outline", ...(h.props.emphasis === "ghost" ? { style: styles.quiet } : {}) })
 				.attr("aria-label", h.props.accessibleName)
 				.on("click", CopyButtonMessage.ClickedCopy())
 				.children(
