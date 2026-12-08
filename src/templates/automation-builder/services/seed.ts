@@ -149,17 +149,18 @@ const supportSummary: ReadonlyArray<Step> = [
 		fields: { channel: "#customer-success", message: "Good morning. {{open.count}} tickets are open; the oldest has waited {{open.oldest}}.", notify: "false" } }),
 ]
 
-const base = { alerts: true, changed: false, policy: defaultPolicy, paused: null, addressVersion: 1 } as const
+const base = { alerts: true, changed: false, policy: { ...defaultPolicy, watch: false }, paused: null, addressVersion: 1 } as const
+const watched = { ...defaultPolicy, watch: true }
 export const seedWorkflows: ReadonlyArray<Workflow> = [
 	{ ...base, id: "lead-intake", title: "New lead intake", description: "Route website inquiries: big companies to sales, everyone else gets a reply.", status: "draft", live: null, changed: true, folder: "sales", owner: "Tariq Hassan", steps: leadIntake },
 	{ ...base, id: "pipeline-digest", title: "Weekly pipeline digest", description: "Post the week’s top contact owner to #sales every Monday.", status: "on", live: 3, folder: "sales", owner: "Jonah Okafor", steps: digest },
 	{ ...base, id: "meeting-prep", title: "Meeting prep email", description: "An hour before a call with a customer, email their CRM details.", status: "off", live: 2, folder: "sales", owner: "Tariq Hassan", steps: meetingPrep },
-	{ ...base, id: "deal-invoice", title: "Invoice won deals", description: "Draft an invoice when a deal is won, and tell #finance.", status: "on", live: 2, folder: "finance", owner: "Priya Sethi", steps: dealInvoice },
+	{ ...base, id: "deal-invoice", title: "Invoice won deals", description: "Draft an invoice when a deal is won, and tell #finance.", status: "on", live: 2, folder: "finance", owner: "Priya Sethi", steps: dealInvoice, policy: watched },
 	{ ...base, id: "failed-payment", title: "Failed payment follow-up", description: "Two hours after a card is declined, email the customer and flag the account.", status: "on", live: 1, folder: "finance", owner: "Priya Sethi", steps: failedPayment },
 	{ ...base, id: "urgent-tickets", title: "Escalate urgent tickets", description: "Post urgent tickets and outages in #support-escalations and open a follow-up task.", status: "on", live: 4, folder: "success", owner: "Dev Patel", steps: urgentTickets },
 	{ ...base, id: "support-summary", title: "Daily support summary", description: "Each morning, post how many tickets are open and the oldest wait.", status: "on", live: 1, folder: "success", owner: "Dev Patel", steps: supportSummary },
 	{ ...base, id: "churn-alert", title: "Churn alert", description: "Tell the account owner when a customer cancels.", status: "off", live: 1, changed: true, alerts: false, folder: "success", owner: "Priya Sethi", steps: churn },
-	{ ...base, id: "event-signups", title: "Event sign-ups to a sheet", description: "Add each event sign-up to the guest sheet and send a confirmation.", status: "on", live: 2, folder: "ops", owner: "Dev Patel", steps: eventSignups },
+	{ ...base, id: "event-signups", title: "Event sign-ups to a sheet", description: "Add each event sign-up to the guest sheet and send a confirmation.", status: "on", live: 2, folder: "ops", owner: "Dev Patel", steps: eventSignups, policy: watched },
 	{ ...base, id: "new-hire", title: "New hire onboarding", description: "Open the laptop task, book the welcome call and say hello.", status: "on", live: 1, folder: "ops", owner: "Tariq Hassan", steps: newHire },
 ]
 
@@ -203,6 +204,10 @@ export interface SeedFailure {
 	readonly passing?: boolean
 	/** it keeps failing, replays and tests included, while the step's field still holds this value */
 	readonly while?: { readonly field: string; readonly value: string }
+	/** what the assistant says when it looks at the failure */
+	readonly look?: string
+	/** the change to the step's field that fixes it; `was` is the old value as people read it */
+	readonly remedy?: { readonly field: string; readonly value: string; readonly was: string }
 }
 export interface SeedRun {
 	readonly workflow: string
@@ -222,22 +227,27 @@ const timeout: SeedFailure = {
 	step: "escalate", passing: true,
 	reason: "Team Chat didn’t answer within 30 seconds.",
 	why: "Team Chat was down from 02:10 to 02:40 UTC. Runs in that window time out; a replay after it works.",
+	look: "Team Chat was down for half an hour, so the message timed out. Nothing in the workflow needs to change; a replay works now.",
 }
 const renamedSheet: SeedFailure = {
 	step: "row", fix: "Open the step",
 	while: { field: "sheet", value: "events" },
 	reason: "Sheets couldn’t find the sheet “Event sign-ups”.",
 	why: "Sheets finds a sheet by its name, and someone renamed it “Event sign-ups (archive)” on Nov 29. Choose the sheet again in this step, then replay the failed runs.",
+	look: "The sheet was renamed on Nov 29, and the step still asks for it by its old name. Every sign-up since has failed here.",
+	remedy: { field: "sheet", value: "events-archive", was: "Event sign-ups" },
 }
 const rateLimit: SeedFailure = {
 	step: "flag", passing: true,
 	reason: "Pipeline CRM answered 429: too many requests.",
 	why: "Pipeline CRM allows 100 requests a minute for the whole workspace, and its nightly contact import was using them all. Replay after 04:00, when the import ends.",
+	look: "The CRM’s nightly import used up the workspace’s requests. Nothing in the workflow needs to change; a replay after 04:00 works.",
 }
 const noEmail: SeedFailure = {
 	step: "invoice",
 	reason: "Billing refused the invoice: the customer email is empty.",
 	why: "This deal came from the spreadsheet import, which leaves Billing email blank. Add the email to the deal in Pipeline CRM, then replay from this step.",
+	look: "The deal came from the spreadsheet import, which leaves the billing email blank. Add the email to the deal in Pipeline CRM, then replay from this step.",
 }
 
 /** Runs the sample service plays from the steps above when it starts, newest first. */

@@ -1,8 +1,8 @@
 import { Schema } from "effect"
 
 // Run policy: what an automation does on its own when runs fail, on any host. It retries a failed
-// run a few times, turns itself off after too many failures in a row, and stops runs that go over a
-// budget. The app keeps the policy and enforces it; these are its shape, its rules and its words.
+// run a few times, turns itself off after too many failures in a row, stops runs that go over a
+// budget, and can have an assistant look at each failure and propose a fix. The app keeps the policy and enforces it; these are its shape, its rules and its words.
 
 /** At most this many retries, so a broken step can't run up a bill. */
 export const MAX_RETRIES = 3
@@ -18,6 +18,8 @@ export const RunPolicy = /* @__PURE__ */ Schema.Struct({
 	budget: Schema.NullOr(Schema.Number),
 	/** what the budget counts: "tasks", "credits", "AI tokens" */
 	unit: Schema.String,
+	/** an assistant explains each failed run and proposes a fix; left out where there's no assistant */
+	watch: Schema.optional(Schema.Boolean),
 })
 export type RunPolicy = typeof RunPolicy.Type
 
@@ -41,6 +43,14 @@ export const failuresInARow = (statuses: ReadonlyArray<string>) => {
 }
 export const shouldPause = (policy: RunPolicy, statuses: ReadonlyArray<string>) =>
 	policy.pauseAfter !== null && failuresInARow(statuses) >= policy.pauseAfter
+
+/**
+ * Whether the assistant watching an automation looks at this failure. One at a time: not while a fix
+ * it proposed waits on a person, and not at the failure it looked at last, so a broken step that
+ * fails every run costs one look.
+ */
+export const shouldLook = (policy: RunPolicy, watch: { readonly waiting: boolean; readonly last: string | null }, reason: string) =>
+	policy.watch === true && !watch.waiting && watch.last !== reason
 
 /** Whether a run that has used `used` goes over the budget. */
 export const overBudget = (policy: RunPolicy, used: number) => policy.budget !== null && used > policy.budget

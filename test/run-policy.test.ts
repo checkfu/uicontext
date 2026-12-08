@@ -1,6 +1,6 @@
 import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
-import { defaultPolicy, describePolicy, failuresInARow, overBudget, policyProblem, retryWaits, shouldPause } from "../src/domain/RunPolicy.ts"
+import { defaultPolicy, describePolicy, failuresInARow, overBudget, policyProblem, retryWaits, shouldLook, shouldPause } from "../src/domain/RunPolicy.ts"
 import { RunPolicy } from "../src/RunPolicy.ts"
 import { RunPolicyEvents, RunPolicyMessage } from "../src/RunPolicy.core.ts"
 
@@ -24,6 +24,23 @@ describe("run policy", () => {
 		expect(shouldPause({ ...defaultPolicy, pauseAfter: null }, Array(50).fill("failed"))).toBe(false)
 		expect(overBudget({ ...defaultPolicy, budget: 10 }, 11)).toBe(true)
 		expect(describePolicy({ retries: 2, pauseAfter: 5, budget: 200, unit: "tasks" })).toBe("Retries twice · Off after 5 failures in a row · Stops at 200 tasks a run")
+	})
+
+	it("has the assistant look at one failure at a time, never the same one twice in a row", () => {
+		const watching = { ...defaultPolicy, watch: true }
+		expect(shouldLook(defaultPolicy, { waiting: false, last: null }, "boom")).toBe(false)
+		expect(shouldLook(watching, { waiting: false, last: null }, "boom")).toBe(true)
+		expect(shouldLook(watching, { waiting: true, last: null }, "boom")).toBe(false)
+		expect(shouldLook(watching, { waiting: false, last: "boom" }, "boom")).toBe(false)
+		expect(shouldLook(watching, { waiting: false, last: "boom" }, "timeout")).toBe(true)
+	})
+
+	it("turns proposing fixes on and off only where the policy has it", () => {
+		const s = Story.start(RunPolicy, { label: "Runs", policy: { ...defaultPolicy, watch: false }, assistant: "Relay" })
+		s.send(RunPolicyMessage.ToggledWatch({ on: true })).emitted(RunPolicyEvents.RequestedPolicy({ policy: { ...defaultPolicy, watch: true } }))
+		const none = Story.start(RunPolicy, { label: "Runs", policy: defaultPolicy })
+		none.send(RunPolicyMessage.ToggledWatch({ on: true }))
+		expect(none.current.emitted).toEqual([])
 	})
 
 	it("asks for each real change, keeps a half-typed budget, and restores a bad one", () => {

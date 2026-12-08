@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ApprovalGone, ApprovalRequest, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
+import { ApprovalGone, ApprovalRequest, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
 import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
@@ -21,12 +21,12 @@ export class SetWorkflowOn extends Command.Service<SetWorkflowOn>()("automation-
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, on }) => workflows.setOn(id, on)))
 }
 
-/** Keeps a workflow's run policy: retries, turning off after failures, a budget per run. */
+/** Keeps a workflow's run policy: retries, turning off after failures, a budget per run, and whether the assistant proposes fixes. */
 export class SetRunPolicy extends Command.Service<SetRunPolicy>()("automation-builder/SetRunPolicy", {
 	args: { id: Schema.String, policy: RunPolicy },
 	success: Workflow,
 	error: WorkflowNotFound,
-	invalidates: () => [WorkflowsTag],
+	invalidates: () => [WorkflowsTag, AssistantTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, policy }) => workflows.update(id, { policy })))
 }
@@ -177,4 +177,14 @@ export class AnswerAssistant extends Command.Service<AnswerAssistant>()("automat
 	invalidates: () => [AssistantTag, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, answer, changes }) => workflows.answer(id, answer, changes).pipe(Effect.orDie, Effect.asVoid)))
+}
+
+/** Accepts or dismisses the assistant's fix for a failed run; a replay answers with the new run. */
+export class AnswerFix extends Command.Service<AnswerFix>()("automation-builder/AnswerFix", {
+	args: { id: Schema.String, fix: Schema.String, answer: Schema.Literals(["accept", "dismiss"]), run: Schema.String, at: Schema.String },
+	success: Schema.Struct({ fix: RunFix, run: Schema.NullOr(Schema.String) }),
+	error: WorkflowNotFound,
+	invalidates: () => [AssistantTag, WorkflowsTag, RunsTag, ConnectionsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, fix, answer, run, at }) => workflows.answerFix(id, fix, answer, run, at)))
 }
