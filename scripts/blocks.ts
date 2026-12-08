@@ -54,7 +54,7 @@ export const blocks = {
 		description: "Ask an assistant for changes beside the work, then accept or undo each one.",
 		category: "apps",
 		source: "src/blocks/AssistantPanel.ts",
-		files: [],
+		files: ["src/blocks/AssistantPanel.core.ts"],
 		uses: ["conversation", "composer", "diff", "suggestions"],
 	},
 	"sign-in": {

@@ -42,7 +42,7 @@ import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
-import { ConnectApp, NewTriggerAddress, PublishWorkflow, RestoreVersion, SaveSteps, SetWorkflowOn, TestStep } from "../../writes.ts"
+import { AnswerAssistant, AskAssistant, ConnectApp, NewTriggerAddress, PublishWorkflow, RestoreVersion, SaveSteps, SetWorkflowOn, TestStep } from "../../writes.ts"
 import { TriggerAddress } from "../../../../TriggerAddress.ts"
 
 // `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
@@ -131,25 +131,6 @@ export class UpdateWorkflow extends Command.Service<UpdateWorkflow>()("automatio
 		workflows.update(id, { title, description }).pipe(Effect.orDie, Effect.as(WorkflowPageMessage.SucceededUpdateWorkflow()))))
 }
 
-export class AskAssistant extends Command.Service<AskAssistant>()("automation-builder/AskAssistant", {
-	args: { id: Schema.String, text: Schema.String, mode: AssistantMode, at: Schema.String },
-	success: WorkflowPageMessage,
-	invalidates: () => [AssistantTag],
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, ...ask }) =>
-		workflows.ask(id, ask).pipe(Effect.orDie, Effect.as(WorkflowPageMessage.CompletedAskAssistant()))))
-}
-
-export class AnswerAssistant extends Command.Service<AnswerAssistant>()("automation-builder/AnswerAssistant", {
-	args: { id: Schema.String, answer: Schema.Literals(["accept", "undo", "dismiss"]), changes: Schema.Array(Schema.String), request: Schema.String },
-	success: WorkflowPageMessage,
-	mode: "queue",
-	invalidates: () => [AssistantTag, WorkflowsTag],
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, answer, changes, request }) =>
-		workflows.answer(id, answer, changes).pipe(Effect.orDie, Effect.as(WorkflowPageMessage.SucceededAnswerAssistant({ request })))))
-}
-
 const stacked = "@container (max-width: 880px)"
 // the split's children ask the split, by name: the setup panel is a container of its own
 const split = "@container editor (max-width: 880px)"
@@ -203,6 +184,8 @@ const WorkflowPageProps = Schema.Struct({
 	now: Schema.String,
 	/** the step to open first, from a run's "Open the step" */
 	step: Schema.optional(Schema.String),
+	/** opens with the assistant showing */
+	assistant: Schema.optional(Schema.Boolean),
 })
 type WorkflowPageProps = typeof WorkflowPageProps.Type
 
@@ -323,9 +306,9 @@ export const WorkflowPageNoDeps = Html.component({
 	}),
 }).make({
 	init: ($) => ({
-		selected: $.props.step ?? null, detail: $.props.step !== undefined, draft: null, nextId: 1, saving: 0, testingWorkflow: false, testing: [],
+		selected: $.props.step ?? null, detail: $.props.step !== undefined || $.props.assistant === true, draft: null, nextId: 1, saving: 0, testingWorkflow: false, testing: [],
 		connecting: null, publish: { state: "closed", note: "", problems: [] }, settingOn: false, notice: null,
-		versions: { open: false, restoring: null }, details: null, recent: [], assistant: { open: false, mode: "build", asking: false, outcomes: [] },
+		versions: { open: false, restoring: null }, details: null, recent: [], assistant: { open: $.props.step === undefined && $.props.assistant === true, mode: "build", asking: false, outcomes: [] },
 	}),
 	subscriptions: ($) => [WorkflowPageAgent($)],
 	update: ($, message: WorkflowPageMessage) => {
@@ -509,12 +492,12 @@ export const WorkflowPageNoDeps = Html.component({
 				return $.evolve({ assistant: (a) => ({ ...a, mode: message.mode }) })
 			case "SentAssistant":
 				return $.evolve({ assistant: (a) => ({ ...a, asking: true }) })
-					.run(AskAssistant.make({ id, text: message.text, mode: m.assistant.mode, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))
+					.run(AskAssistant.make({ id, text: message.text, mode: m.assistant.mode, at: $.props.now }).pipe(Command.map(() => WorkflowPageMessage.CompletedAskAssistant()), Command.afterRefetch("3 seconds")))
 			case "CompletedAskAssistant":
 				return $.evolve({ assistant: (a) => ({ ...a, asking: false }) })
 			// the service applies an accepted change to the stored steps; show those once they're back
 			case "AnsweredAssistant":
-				return $.run(AnswerAssistant.make({ id, answer: message.answer, changes: message.changes, request: message.request }).pipe(Command.afterRefetch("3 seconds")))
+				return $.run(AnswerAssistant.make({ id, answer: message.answer, changes: message.changes, request: message.request }).pipe(Command.map(() => WorkflowPageMessage.SucceededAnswerAssistant({ request: message.request })), Command.afterRefetch("3 seconds")))
 			case "SucceededAnswerAssistant":
 				return $.evolve({ draft: null, assistant: (a) => ({ ...a, outcomes: [...a.outcomes.slice(-40), accepted(message.request)] }) })
 		}

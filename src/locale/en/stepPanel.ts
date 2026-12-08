@@ -53,6 +53,7 @@ export const stepPanelLabels = {
 	"stepPanel.removeName": "Remove {name}",
 	"stepPanel.removeValue": "Remove {value}",
 	"stepPanel.rename": "Rename",
+	"stepPanel.saveName": "Save name",
 	"stepPanel.required": " (required)",
 	"stepPanel.ruleN": "Rule {n}",
 	"stepPanel.sample": "Sample: ",

@@ -1,11 +1,8 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
-import { Actor } from "../domain/Actor.ts"
-import { Outcome, outcomeFor } from "../domain/Outcome.ts"
 import { Avatar } from "../Glyph.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
@@ -14,14 +11,12 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight,
 import { Composer } from "../Composer.ts"
 import { ConversationViewport } from "../ConversationViewport.ts"
 import { Diff, diffWords } from "../Diff.ts"
-import { makeRequestNonce } from "../RequestNonce.ts"
 import { Thinking } from "../Stream.ts"
 import { Suggest } from "../Suggest.ts"
-import { Conversation, ConversationMessage } from "../Conversation.ts"
+import { Conversation } from "../Conversation.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
-import { localeSource } from "../Locale.ts"
-import { ProposedChange } from "../domain/Proposal.ts"
+import { AssistantPanelLogic, AssistantPanelMessage, type AssistantPanelModel, type AssistantPanelProps, busyWith, canApply, inFlight, isValueChange, proposed, type ProposedChange, refusalFor } from "./AssistantPanel.core.ts"
 
 // Assistant Panel: a side chat docked beside any work surface (a workflow, a table, a document). In
 // Ask it answers; in Build it proposes changes to the surface: each change shows as a diff or a
@@ -34,91 +29,7 @@ import { ProposedChange } from "../domain/Proposal.ts"
 //   AssistantPanel(h, { key: "assistant", props: { agent, mode, messages, changes, outcomes, running },
 //     onEmit: { RequestedMode, Sent, RequestedStop, RequestedAccept, RequestedUndo, RequestedAcceptAll, RequestedOpenTarget } })
 
-export const AssistantMode = /* @__PURE__ */ Schema.Literals(["ask", "build"])
-export type AssistantMode = typeof AssistantMode.Type
-
-export { ChangeTarget } from "../domain/Proposal.ts"
-
-export { ProposedChange } from "../domain/Proposal.ts"
-
-export const AssistantPanelProps = /* @__PURE__ */ Schema.Struct({
-	agentId: Schema.optional(Schema.String),
-	/** the assistant */
-	agent: Actor,
-	/** the panel's heading; the agent's name when left out */
-	title: Schema.optional(Schema.String),
-	/** what it works on, under the heading: "New lead intake" */
-	context: Schema.optional(Schema.String),
-	mode: AssistantMode,
-	messages: Schema.Array(ConversationMessage),
-	/** the reader's id: their messages are bubbles */
-	me: Schema.optional(Schema.String),
-	changes: Schema.Array(ProposedChange),
-	/** the app's answers to Accept, Undo and Accept all, by request id */
-	outcomes: Schema.optional(Schema.Array(Outcome)),
-	/** the assistant is working: "Thinking…" under the thread, and Stop in the composer */
-	running: Schema.optional(Schema.Boolean),
-	/** why the reader can't write to it now, or null */
-	disabledReason: Schema.optional(Schema.NullOr(Schema.String)),
-	placeholder: Schema.optional(Schema.String),
-	/** who "@" offers in the composer */
-	mentionables: Schema.optional(Schema.Array(Actor)),
-	/** "apply" when the reader may accept and undo changes */
-	can: Schema.optional(Schema.Array(Schema.Literal("apply"))),
-})
-export type AssistantPanelProps = typeof AssistantPanelProps.Type
-
-const Pending = /* @__PURE__ */ Schema.Struct({ request: Schema.String, change: Schema.NullOr(Schema.String), action: Schema.Literals(["accept", "undo", "dismiss", "all"]) })
-
-const AssistantPanelModel = /* @__PURE__ */ Schema.Struct({
-	nonce: Schema.String,
-	sequence: Schema.Number,
-	requests: Schema.Array(Pending),
-})
-type AssistantPanelModel = typeof AssistantPanelModel.Type
-
-const AssistantPanelMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	PickedMode: { mode: Schema.String },
-	SentComposer: { text: Schema.String, mentions: Schema.Array(Actor) },
-	RequestedStopComposer: {},
-	ClickedAccept: { change: Schema.String },
-	ClickedUndo: { change: Schema.String },
-	ClickedDismiss: { change: Schema.String },
-	ClickedAcceptAll: {},
-	ClickedTarget: { change: Schema.String },
-})
-
-export const AssistantPanelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	RequestedMode: { mode: AssistantMode },
-	RequestedSend: { text: Schema.String, mode: AssistantMode, mentions: Schema.Array(Actor) },
-	RequestedStop: {},
-	RequestedAccept: { change: Schema.String, request: Schema.String },
-	RequestedUndo: { change: Schema.String, request: Schema.String },
-	/** turn a proposed change down: it won't be applied */
-	RequestedDismiss: { change: Schema.String, request: Schema.String },
-	RequestedAcceptAll: { changes: Schema.Array(Schema.String), request: Schema.String },
-	/** follow a change's link to what it targets */
-	RequestedOpenTarget: { change: Schema.String, target: Schema.String },
-})
-
-/** One line on each side: a field's value, shown inline rather than as a file diff. */
-export const isValueChange = (before: string, after: string) => !before.trimEnd().includes("\n") && !after.trimEnd().includes("\n")
-const canApply = (props: AssistantPanelProps) => props.can === undefined || props.can.includes("apply")
-const proposed = (props: AssistantPanelProps) => props.changes.filter((c) => c.status === "proposed")
-/** Requests the app hasn't answered yet. */
-const inFlight = (model: AssistantPanelModel, props: AssistantPanelProps) =>
-	model.requests.filter((r) => {
-		const outcome = outcomeFor(props.outcomes, r.request)
-		return outcome === undefined || outcome._tag === "Pending"
-	})
-const busyWith = (model: AssistantPanelModel, props: AssistantPanelProps, change: string) =>
-	inFlight(model, props).some((r) => r.change === change || (r.action === "all" && proposed(props).some((c) => c.id === change)))
-/** The latest refusal for a change (or for Accept all), while it's the newest request about it. */
-const refusalFor = (model: AssistantPanelModel, props: AssistantPanelProps, change: string | null) => {
-	const latest = [...model.requests].reverse().find((r) => r.change === change)
-	const outcome = latest === undefined ? undefined : outcomeFor(props.outcomes, latest.request)
-	return outcome?._tag === "Refused" ? outcome.reason : null
-}
+export { AssistantMode, AssistantPanelEvents, AssistantPanelProps, ChangeTarget, isValueChange, ProposedChange } from "./AssistantPanel.core.ts"
 
 const AssistantPanelAgent = Agent.contract({
 	component: "AssistantPanel",
@@ -293,55 +204,8 @@ const LinkIcon = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" })
 		.children(h.path.attrs({ d: "M4.5 2.5h5v5M9.5 2.5 3 9", stroke: "currentColor", "stroke-width": "1.3", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w130) }))
 
-export const AssistantPanel = /* @__PURE__ */ Html.component({
-	name: "AssistantPanel",
-	props: AssistantPanelProps,
-	model: AssistantPanelModel,
-	message: AssistantPanelMessage,
-	events: AssistantPanelEvents,
-	reads: { locale: localeSource },
-	restore: (model) => ({ ...model, nonce: makeRequestNonce(), requests: [] }),
-}).make({
-	init: () => ({ nonce: makeRequestNonce(), sequence: 0, requests: [] }),
+export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic).make({
 	subscriptions: ($) => [AssistantPanelAgent($)],
-	update: ($, message) => {
-		const { model, props } = $
-		const request = `${model.nonce}.${model.sequence}`
-		const track = (change: string | null, action: "accept" | "undo" | "dismiss" | "all") =>
-			$.evolve({ sequence: model.sequence + 1, requests: (rs) => [...rs.slice(-30), { request, change, action }] })
-		switch (message._tag) {
-			case "PickedMode":
-				return Schema.is(AssistantMode)(message.mode) && message.mode !== props.mode
-					? $.emit(AssistantPanelEvents.RequestedMode({ mode: message.mode }))
-					: model
-			case "SentComposer":
-				return $.emit(AssistantPanelEvents.RequestedSend({ text: message.text, mode: props.mode, mentions: message.mentions }))
-			case "RequestedStopComposer":
-				return props.running === true ? $.emit(AssistantPanelEvents.RequestedStop()) : model
-			case "ClickedAccept":
-				return !canApply(props) || busyWith(model, props, message.change) || !proposed(props).some((c) => c.id === message.change)
-					? model
-					: track(message.change, "accept").emit(AssistantPanelEvents.RequestedAccept({ change: message.change, request }))
-			case "ClickedUndo":
-				return !canApply(props) || busyWith(model, props, message.change) || !props.changes.some((c) => c.id === message.change && c.status === "accepted")
-					? model
-					: track(message.change, "undo").emit(AssistantPanelEvents.RequestedUndo({ change: message.change, request }))
-			case "ClickedDismiss":
-				return !canApply(props) || busyWith(model, props, message.change) || !proposed(props).some((c) => c.id === message.change)
-					? model
-					: track(message.change, "dismiss").emit(AssistantPanelEvents.RequestedDismiss({ change: message.change, request }))
-			case "ClickedAcceptAll": {
-				const open = proposed(props).filter((c) => !busyWith(model, props, c.id))
-				return !canApply(props) || open.length === 0
-					? model
-					: track(null, "all").emit(AssistantPanelEvents.RequestedAcceptAll({ changes: open.map((c) => c.id), request }))
-			}
-			case "ClickedTarget": {
-				const change = props.changes.find((c) => c.id === message.change)
-				return change === undefined ? model : $.emit(AssistantPanelEvents.RequestedOpenTarget({ change: change.id, target: change.target.id }))
-			}
-		}
-	},
 	view: (h, model) => {
 		const props = h.props
 		const open = proposed(props)

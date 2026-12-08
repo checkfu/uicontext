@@ -20,7 +20,7 @@ import { Icon } from "../../../../native/Icon.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
-import { runRoute, stepRoute, WorkflowRoute } from "../../routes.ts"
+import { assistantRoute, runRoute, stepRoute, WorkflowRoute } from "../../routes.ts"
 import { TestWorkflow } from "../commands.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
@@ -70,6 +70,7 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	ConfirmedDelete: {},
 	Saved: {},
 	PressedVersions: {},
+	PressedAssistant: {},
 	ClosedVersions: {},
 	PressedRestore: { version: Schema.Number },
 	ConfirmedRestore: {},
@@ -222,6 +223,7 @@ export const WorkflowScreen = Native.component({
 		},
 		Saved: ($) => $.model,
 		PressedVersions: ($) => $.evolve({ versions: true, restoring: null }),
+		PressedAssistant: ($) => $.run(Router.push(WorkflowRoute, assistantRoute($.props.id)).pipe(Command.asNoop)),
 		ClosedVersions: ($) => $.evolve({ versions: false, restoring: null }),
 		PressedRestore: ($, { version }) => {
 			const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
@@ -380,6 +382,11 @@ export const WorkflowScreen = Native.component({
 				meta: workflow.live === null ? "Never published" : `Version ${workflow.live} is live${workflow.changed ? " · the draft has changes" : ""}`,
 				onPress: WorkflowMessage.PressedVersions(),
 				testID: "versions",
+			}), Row(h, {
+				title: "Assistant",
+				meta: "Ask about this workflow, or have it propose changes",
+				onPress: WorkflowMessage.PressedAssistant(),
+				testID: "assistant",
 			})),
 			sheet,
 			Sheet(h, {

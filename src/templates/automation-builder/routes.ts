@@ -13,8 +13,8 @@ export type HistoryRange = typeof HistoryRange.Type
 export const WorkflowRoute = Route.union({
 	/** every workflow, or one folder's */
 	Workflows: Route.make("/", { search: { folder: Schema.optional(Schema.String) } }),
-	/** a workflow's editor: its steps and the selected step's setup; `step` opens one step */
-	Workflow: Route.make("/workflows/:id", { params: { id: Schema.String }, search: { step: Schema.optional(Schema.String) } }),
+	/** a workflow's editor: its steps and the selected step's setup; `step` opens one step, `assistant` the assistant */
+	Workflow: Route.make("/workflows/:id", { params: { id: Schema.String }, search: { step: Schema.optional(Schema.String), assistant: Schema.optional(Schema.Literals(["open"])) } }),
 	/** a workflow's run history, on its newest run */
 	Runs: Route.make("/workflows/:id/runs", { params: { id: Schema.String } }),
 	Run: Route.make("/workflows/:id/runs/:run", { params: { id: Schema.String, run: Schema.String } }),
@@ -40,6 +40,7 @@ export type WorkflowRoute = typeof WorkflowRoute.Type
 
 export const workflowHref = (id: string) => WorkflowRoute.print(WorkflowRoute.Workflow({ params: { id } }))
 export const stepRoute = (id: string, step: string) => WorkflowRoute.Workflow({ params: { id }, search: { step } })
+export const assistantRoute = (id: string) => WorkflowRoute.Workflow({ params: { id }, search: { assistant: "open" } })
 export const runsHref = (id: string) => WorkflowRoute.print(WorkflowRoute.Runs({ params: { id } }))
 export const runRoute = (id: string, run: string) => WorkflowRoute.Run({ params: { id, run } })
 export const folderHref = (folder?: string) => WorkflowRoute.print(WorkflowRoute.Workflows({ search: folder === undefined ? {} : { folder } }))

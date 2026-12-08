@@ -2995,6 +2995,7 @@ export const ja: Translation = {
 	"stepPanel.removeName": "{name} を削除",
 	"stepPanel.removeValue": "{value} を削除",
 	"stepPanel.rename": "名前を変更",
+	"stepPanel.saveName": "名前を保存",
 	"stepPanel.required": "（必須）",
 	"stepPanel.ruleN": "ルール {n}",
 	"stepPanel.sample": "サンプル：",

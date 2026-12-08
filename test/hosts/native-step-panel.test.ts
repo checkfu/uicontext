@@ -35,6 +35,23 @@ describe("step panel on native", () => {
 			}),
 		))
 
+	it("renames the step, and asks nothing when the name is blank or the same", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StepPanel, { ...props, can: ["rename"] })
+				yield* play.fire(Locator.testId("step-rename"), "press", press)
+				yield* play.fire(Locator.testId("step-name"), "input", { value: "   " })
+				yield* play.fire(Locator.testId("step-name"), "submit", {})
+				expect(play.root.emitted).toEqual([])
+				yield* play.fire(Locator.testId("step-rename"), "press", press)
+				yield* play.fire(Locator.testId("step-name"), "input", { value: " Add to CRM " })
+				yield* play.fire(Locator.testId("step-name-done"), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedRename({ id: "contact", title: "Add to CRM" }))
+				const locked = yield* Play.make(StepPanel, props)
+				yield* locked.expect(Locator.testId("step-rename")).toBeAbsent()
+			}),
+		))
+
 	it("inserts data from an earlier step and flips a switch", () =>
 		run(
 			Effect.gen(function* () {
