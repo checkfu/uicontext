@@ -129,7 +129,7 @@ export const Teams = Native.component(TeamsLogic).make({
 									...people.slice(0, 3).map((p, i) =>
 										h.view.key(p.id).style({ ...s.face, ...(i === 0 ? s.firstFace : {}) }).children(Avatar(h, { id: p.id, name: p.name, agent: p.kind !== "person", size: "xs", decorative: true }))),
 								),
-							Icon(h, open ? "down" : "forward", { size: 14, color: theme.color.muted }),
+							Icon(h, open ? "chevronDown" : "forward", { size: 14, color: theme.color.muted }),
 						),
 					open &&
 						h.view.style(s.panel).children(

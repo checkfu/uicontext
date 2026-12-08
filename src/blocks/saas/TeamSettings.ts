@@ -119,6 +119,8 @@ export const TeamSettings = /* @__PURE__ */ Html.component({
 							RequestedRemove: ({ person }) => TeamSettingsMessage.RequestedRemoveMembers({ person }),
 							RequestedResend: ({ invitation }) => TeamSettingsMessage.RequestedResendMembers({ invitation }),
 							RequestedRevoke: ({ invitation }) => TeamSettingsMessage.RequestedRevokeMembers({ invitation }),
+							RequestedSuspend: () => undefined,
+							RequestedRestore: () => undefined,
 						},
 					})],
 				}),
