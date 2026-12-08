@@ -69,6 +69,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	"email-sign-in": {
+		title: "Email Sign-In",
+		core: "src/EmailSignIn.core.ts",
+		views: { native: ["src/native/EmailSignIn.ts"] },
+		props: "EmailSignInProps",
+		skips: { native: { email: "the core starts the email field with it" } },
+	},
 	teams: {
 		title: "Teams",
 		core: "src/Teams.core.ts",

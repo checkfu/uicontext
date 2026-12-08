@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, UiSchema } from "effect/ui"
 import { Locator, type Play } from "effect/ui/testing"
-import { Cause, Effect, Redacted, Schema } from "effect"
+import { Cause, Effect, Layer, Redacted, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { CommandItem } from "../../src/CommandMenu.core.ts"
 import type { GalleryProps } from "../../src/Gallery.core.ts"
@@ -67,6 +67,7 @@ import { StatTile } from "../../src/native/StatTile.ts"
 import { Prose } from "../../src/native/Prose.ts"
 import { Detail } from "../../src/native/Detail.ts"
 import { Teams } from "../../src/native/Teams.ts"
+import { EmailSignIn, emailSignInLayer, sampleAuth } from "../../src/native/EmailSignIn.ts"
 import { Members } from "../../src/native/Members.ts"
 import { Appearance } from "../../src/native/Appearance.ts"
 import { ViewingNow } from "../../src/native/ViewingNow.ts"
@@ -235,6 +236,7 @@ const PreviewCopyButton = CopyButton.pipe(Component.provide(clipboardLayer(() =>
 
 // a picker over the sample files, already holding a photo and a note
 const PreviewFilePicker = FilePicker.pipe(Component.provide(sampleFilePicker()))
+const PreviewSignIn = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))
 const pickedAlready: ReadonlyArray<PickedFile> = [sampleFiles[5]!, sampleFiles[0]!].map((file, i) => ({ id: `sample-${i}`, name: file.name, type: file.type, size: file.size, uri: file.uri }))
 const PickDemo: Draw = (h, s) => {
 	const files = s.get<ReadonlyArray<PickedFile>>("picked", pickedAlready)
@@ -1080,6 +1082,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 	),
 	composer: scene((h) => ChatScreen(h, { thread: h.view, composer: Composer(h, { props: { label: "Message Scout", mentionables: [scout, ada] } }) })),
 	members: padded((h) => Members(h, { props: members })),
+	"email-sign-in": padded((h) => PreviewSignIn(h, { key: "sign-in", props: { app: "Northstar", invitation: { workspace: "Northstar", inviter: "Ana Lima", role: "Member", token: "sample" } } })),
 	teams: padded((h, s) => {
 		const teams = s.get<ReadonlyArray<Team>>("teams", teamsSample)
 		const change = (f: (t: Team) => Team, id: string) => s.to("teams", teams.map((t) => (t.id === id ? f(t) : t)))

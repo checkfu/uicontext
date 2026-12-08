@@ -39,6 +39,7 @@ import { DocumentScreen, DocumentsScreen } from "./screens/Documents.ts"
 import { InsightsScreen } from "./screens/Insights.ts"
 import { CustomerScreen, CustomersScreen } from "./screens/Customers.ts"
 import { SearchScreen } from "./screens/Search.ts"
+import { SignInScreen } from "./screens/SignIn.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
 import { TriageScreen } from "./screens/Triage.ts"
 
@@ -119,7 +120,7 @@ const titleOf = (route: IssueTrackerRoute): string => {
 		case "Customers": case "Customer": return "Customers"
 		case "Search": return "Search"
 		case "Settings": case "SettingsTab": return "Settings"
-		case "NotFound": return ""
+		case "NotFound": case "SignIn": case "Join": return ""
 		default: return "Issues"
 	}
 }
@@ -150,6 +151,8 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string) =>
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members" } }),
 		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab } }),
+		SignIn: ({ search }) => SignInScreen(s, { key: "sign-in", props: search.out === undefined ? {} : { signedOut: true } }),
+		Join: ({ params }) => SignInScreen(s, { key: "join", props: { invitation: { workspace: "Northstar", inviter: "Kwame Asare", role: "Member", token: params.token } } }),
 		NotFound: () => NotFound(s, { key: "missing" }),
 	})
 
