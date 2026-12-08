@@ -19,11 +19,12 @@ import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Timeline } from "../../../Timeline.ts"
 import { sx } from "../../../Sx.ts"
-import { Toaster } from "../../../Toast.ts"
+import { showToast, Toaster, ToastProvider } from "../../../Toast.ts"
+import { Change, changeOf, describeChange } from "../../../domain/EditHistory.ts"
 import { color, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../commands.ts"
-import { PageEvents, scopeIssues } from "../components/scope.ts"
+import { changeToast, PageEvents, scopeIssues } from "../components/scope.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag, withSla } from "../domain/Issue.ts"
 import { addDays, teamOf, type Workspace, emptyWorkspace } from "../domain/Workspace.ts"
@@ -67,6 +68,8 @@ export const IssuesPageMessage = UiSchema.TaggedEnum({
 	/** j or k with focus outside the issues: move into them */
 	PressedMoveKey: {},
 	ClickedRetry: {},
+	/** the edits one gesture asked for have all arrived */
+	GatheredChange: {},
 })
 type IssuesPageMessage = typeof IssuesPageMessage.Type
 
@@ -93,6 +96,9 @@ export class ReorderIssue extends Command.Service<ReorderIssue>()("issue-tracker
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, before }) => Effect.ignore(issues.reorder(id, before))))
 }
+
+/** Waits for the rest of one gesture's edits (a drop asks for a status and a priority), which arrive in the same turn. */
+const GatherChange = Command.make("IssuesPage/GatherChange", {}, () => Effect.as(Effect.yieldNow, IssuesPageMessage.GatheredChange()))
 
 export class SaveView extends Command.Service<SaveView>()("issue-tracker/SaveView", {
 	args: { id: Schema.NullOr(Schema.String), label: Schema.String, view: View },
@@ -209,6 +215,9 @@ const IssuesPageModel = Schema.Struct({
 	scale: Schema.Literals(["day", "week", "month"]),
 	/** counts move keys pressed outside the issues, each of which brings focus to the current one */
 	focusAsked: Schema.Number,
+	/** the change still gathering from one gesture, for the root's Undo, and its first request */
+	gathering: Change,
+	gatheredFrom: Schema.String,
 })
 type IssuesPageModel = typeof IssuesPageModel.Type
 
@@ -280,7 +289,7 @@ export const IssuesPageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, outcomes: [] }),
 }).make({
-	init: () => ({ config: null, query: "", outcomes: [], compact: false, range: null, scale: "week" as const, focusAsked: 0 }),
+	init: () => ({ config: null, query: "", outcomes: [], compact: false, range: null, scale: "week" as const, focusAsked: 0, gathering: [], gatheredFrom: "" }),
 	subscriptions: ($) => [
 		IssuesAgent($),
 		// j and k work from anywhere on the page, as in the list itself
@@ -310,9 +319,25 @@ export const IssuesPageNoDeps = Html.component({
 		},
 		SearchedIssues: ($, { query }) => $.evolve({ query }),
 		Resized: ($, { compact }) => $.evolve({ compact }),
-		RequestedEdit: ($, { request, item, key, value }) =>
-			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
-				.run(UpdateIssue.make({ request, id: item, key, value }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedEdit: ($, { request, item, key, value }) => {
+			// each value is read before it lands, so Undo can put it back
+			const change = changeOf([{ item, key, value }], AsyncResult.getOrElse($.queries.issues, () => []))
+			const first = $.model.gathering.length === 0 && change.length > 0
+			const step = $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)], gathering: (g) => [...g, ...change], gatheredFrom: (g) => (first ? request : g) })
+				.run(UpdateIssue.make({ request, id: item, key, value }).pipe(Command.afterRefetch("3 seconds")))
+			return first ? step.run(GatherChange.make({})) : step
+		},
+		GatheredChange: ($) => {
+			const change = $.model.gathering
+			if (change.length === 0) return $.model
+			// the root's toast offers Undo while this is the newest change
+			const id = changeToast($.model.gatheredFrom)
+			const all = AsyncResult.getOrElse($.queries.issues, () => [])
+			const fields = issueFieldsFor(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), all)
+			return $.evolve({ gathering: [] })
+				.emit(PageEvents.Changed({ change, toast: id }))
+				.send(ToastProvider, showToast({ id, title: describeChange(change, fields, all, { one: "issue", other: "issues" }) }))
+		},
 		RequestedReorder: ($, { item, before }) => $.run(ReorderIssue.make({ id: item, before }).pipe(Command.asNoop)),
 		SucceededUpdateIssue: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedUpdateIssue: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
