@@ -21,6 +21,8 @@ import { Members } from "../../src/native/Members.ts"
 import { type ReactionsOptions, Reactions } from "../../src/native/Reactions.ts"
 import { themeSource } from "../../src/native/Theme.ts"
 import type { ReactionsOptions as WebReactionsOptions } from "../../src/Reactions.ts"
+import type { ViewingNowOptions } from "../../src/native/ViewingNow.ts"
+import type { ViewingNowOptions as WebViewingNowOptions } from "../../src/ViewingNow.ts"
 import { role, run, type Accepts, parity } from "./native.ts"
 
 // Family F on a phone: the stateful pieces that share a core with the browser, driven by touch.
@@ -34,6 +36,7 @@ parity<Accepts<ReactionsOptions<never>, WebReactionsOptions<never>>>(true)
 parity<Accepts<ThreadEventOptions<never>, Omit<WebThreadEventOptions<never>, "href">>>(true)
 parity<Accepts<ReceiptOptions<never>, WebReceiptOptions<never>>>(true)
 parity<Accepts<SeenByOptions, WebSeenByOptions>>(true)
+parity<Accepts<ViewingNowOptions, Omit<WebViewingNowOptions, "style">>>(true)
 
 const ReactMessage = UiSchema.TaggedEnum({ Reacted: { emoji: Schema.String, on: Schema.Boolean }, ToggledPicker: { open: Schema.Boolean } })
 

@@ -4,6 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
+import { Viewer } from "../../../../domain/Viewers.ts"
+import { ViewingNow } from "../../../../ViewingNow.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { type Item, Value } from "../../../../domain/Record.ts"
@@ -62,6 +64,7 @@ import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
 // the list's previous and next issue ("3 / 40", or j and k).
 
 export const IssuePageMessage = UiSchema.TaggedEnum({
+	ChangedPresence: { viewers: Schema.Array(Viewer) },
 	RequestedEdit: Edit.fields,
 	SucceededEditIssue: { request: Schema.String },
 	FailedEditIssue: { request: Schema.String, reason: Schema.String },
@@ -211,6 +214,8 @@ const styles = stylex.create({
 
 const IssuePageModel = Schema.Struct({
 	outcomes: Schema.Array(Outcome),
+	/** who else has this issue open */
+	viewers: Schema.Array(Viewer),
 	reacting: Schema.Array(Reacting),
 	/** the description as the person is writing it; null until they change it */
 	description: Schema.NullOr(Schema.Array(Block)),
@@ -271,18 +276,22 @@ export const IssuePageNoDeps = Html.component({
 		agent: { query: GetAgentWork, args: ({ props }) => ({ id: props.id }) },
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], agentOutcome: null, linksOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {} }),
+	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], agentOutcome: null, linksOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
 }).make({
-	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null, linksOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {} }),
+	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null, linksOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
 	// autosave while the description has unsaved changes; `edits` in the key makes it a debounce
-	subscriptions: ({ model, queries }) => [
+	subscriptions: ({ model, props, queries }) => [
 		model.unsaved && Subscription.make("IssuePage/autosave", model.edits, () =>
 			Stream.fromEffect(Effect.as(Effect.sleep("1 second"), IssuePageMessage.BlurredDescription()))),
 		// the agent reports as it works: read its session every couple of seconds until it ends
 		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssuePage/agent", null, () =>
 			Stream.tick("2 seconds").pipe(Stream.drop(1), Stream.map(() => IssuePageMessage.TickedAgent()))),
+		// who else has this issue open, for as long as it's open
+		Subscription.make("IssuePage/presence", props.id, (id) =>
+			Stream.unwrap(Effect.map(Effect.service(Issues), (issues) => issues.presence(id))).pipe(Stream.map((viewers) => IssuePageMessage.ChangedPresence({ viewers })))),
 	],
 	update: {
+		ChangedPresence: ($, { viewers }) => $.evolve({ viewers }),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
 				.run(EditIssue.make({ id: item, key, value }).pipe(edited(request), Command.afterRefetch("3 seconds"))),
@@ -442,6 +451,7 @@ export const IssuePageNoDeps = Html.component({
 				},
 				slots: {
 					body: h.div.onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
+						ViewingNow(h, { viewers: model.viewers }),
 						sla !== null && h.div.attrs(sx(styles.sla)).children(SlaBadge(h, { clock: sla, now: h.props.now, long: true })),
 						Editor(h, {
 							key: `description:${issue.id}`,
@@ -650,5 +660,5 @@ const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item, states: ReadonlyA
 }
 
 export const IssuePage = IssuePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, GetAgentWork.layer, ChangeAgentWork.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, GetAgentWork.layer, ChangeAgentWork.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provideMerge(IssuesLive)),
 ))

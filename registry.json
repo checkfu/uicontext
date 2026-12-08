@@ -1635,6 +1635,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/videoPlayer.ts"
         },
         {
+          "path": "src/locale/en/viewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewingNow.ts"
+        },
+        {
           "path": "src/locale/en/viewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/viewport.ts"
@@ -2943,6 +2948,11 @@
           "path": "src/locale/en/videoPlayer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/videoPlayer.ts"
+        },
+        {
+          "path": "src/locale/en/viewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewingNow.ts"
         },
         {
           "path": "src/locale/en/viewport.ts",
@@ -4260,6 +4270,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/videoPlayer.ts"
         },
         {
+          "path": "src/locale/en/viewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewingNow.ts"
+        },
+        {
           "path": "src/locale/en/viewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/viewport.ts"
@@ -5573,6 +5588,11 @@
           "path": "src/locale/en/videoPlayer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/videoPlayer.ts"
+        },
+        {
+          "path": "src/locale/en/viewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewingNow.ts"
         },
         {
           "path": "src/locale/en/viewport.ts",
@@ -6893,6 +6913,11 @@
           "path": "src/locale/en/videoPlayer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/videoPlayer.ts"
+        },
+        {
+          "path": "src/locale/en/viewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewingNow.ts"
         },
         {
           "path": "src/locale/en/viewport.ts",
@@ -30186,6 +30211,96 @@
       ]
     },
     {
+      "name": "viewing-now",
+      "type": "registry:item",
+      "title": "Viewing Now",
+      "description": "Who else has a page or record open, as faces and a few words, and who is changing it.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/glyphs"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/ViewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewingNow.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Viewers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/viewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewingNow.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "status-and-presence",
       "type": "registry:item",
       "title": "Status and Presence",
@@ -39622,6 +39737,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/domain/Viewers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
+        },
+        {
           "path": "src/domain/Workflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Workflow.ts"
@@ -41367,6 +41487,11 @@
           "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
         },
         {
+          "path": "src/ViewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewingNow.ts"
+        },
+        {
           "path": "src/VirtualCardGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/VirtualCardGrid.ts"
@@ -42145,6 +42270,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/Viewers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
         },
         {
           "path": "src/domain/Workflow.ts",
@@ -43465,6 +43595,11 @@
           "path": "src/locale/en/videoPlayer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/videoPlayer.ts"
+        },
+        {
+          "path": "src/locale/en/viewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewingNow.ts"
         },
         {
           "path": "src/locale/en/viewport.ts",
@@ -45060,6 +45195,88 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "viewing-now-native",
+      "type": "registry:item",
+      "title": "Viewing Now for Effect UI Native",
+      "description": "The viewing now for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Viewers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/viewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewingNow.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/ViewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ViewingNow.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -67547,7 +67764,8 @@
         "checkfu/uicontext/tabs",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/toast",
-        "checkfu/uicontext/view-toolbar"
+        "checkfu/uicontext/view-toolbar",
+        "checkfu/uicontext/viewing-now"
       ],
       "files": [
         {
@@ -67809,6 +68027,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Viewers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
         },
         {
           "path": "src/domain/Workflow.ts",
@@ -71365,7 +71588,8 @@
         "checkfu/uicontext/tabs",
         "checkfu/uicontext/tag-input",
         "checkfu/uicontext/toast",
-        "checkfu/uicontext/usage"
+        "checkfu/uicontext/usage",
+        "checkfu/uicontext/viewing-now"
       ],
       "files": [
         {
@@ -71477,6 +71701,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Viewers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
         },
         {
           "path": "src/safeArea.stylex.ts",
@@ -75544,6 +75773,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Viewers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
         },
         {
           "path": "src/domain/Workflow.ts",
@@ -81892,6 +82126,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/Viewers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
         },
         {
           "path": "src/frame.ts",

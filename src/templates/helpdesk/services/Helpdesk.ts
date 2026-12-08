@@ -319,10 +319,10 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 			presence: (ticket) => Stream.unwrap(Effect.map(get, (s) => {
 				const here = s.viewers.filter((v) => v.ticket === ticket).map((v) => team.find((t) => t.id === v.agent)).filter((t) => t !== undefined)
 				if (here.length === 0) return Stream.succeed<ReadonlyArray<Viewer>>([])
-				const replying = here.map((t) => ({ id: t.id, name: t.name, replying: true }))
+				const replying = here.map((t) => ({ id: t.id, name: t.name, doing: "replying" as const }))
 				// the teammate writes for a while, stops, and later moves on
 				return Stream.succeed<ReadonlyArray<Viewer>>(replying).pipe(
-					Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(40)), replying.map((v): Viewer => ({ ...v, replying: false }))))),
+					Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(40)), replying.map((v): Viewer => ({ ...v, doing: "viewing" }))))),
 					Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(50)), [] as ReadonlyArray<Viewer>))),
 				)
 			})),

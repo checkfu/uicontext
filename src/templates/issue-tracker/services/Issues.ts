@@ -1,6 +1,7 @@
 import { Context, Duration, Effect, Layer, PubSub, Ref, Stream } from "effect"
 import type { TrackerEvent } from "../domain/Events.ts"
 import type { Actor } from "../../../domain/Actor.ts"
+import type { Viewer } from "../../../domain/Viewers.ts"
 import { mayChange, standingOfRole } from "../../../domain/ChangePolicy.ts"
 import type { Condition, Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
@@ -39,7 +40,7 @@ import {
 } from "../domain/Issue.ts"
 import type { SlaLength } from "../../../domain/Sla.ts"
 import { changeTemplates, defaultSlaRules, defaultTemplates, slaRulesOf, type TemplateChange } from "../domain/Team.ts"
-import { changeCycle, changeInitiative, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, statusCategory, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, statusCategory, teamOf, type Workspace } from "../domain/Workspace.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type Customers, requestProblem } from "../domain/Customers.ts"
@@ -122,6 +123,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly notifications: Effect.Effect<ReadonlyArray<Notification>, Unreachable>
 	/** what others do while the reader looks */
 	readonly events: Stream.Stream<TrackerEvent>
+	/** who else has an issue open, as they come and go; never the reader */
+	readonly presence: (issue: string) => Stream.Stream<ReadonlyArray<Viewer>>
 	readonly markRead: (ids: ReadonlyArray<string>, read: boolean) => Effect.Effect<void>
 	/** until an ISO time, or null to wake it now */
 	readonly snooze: (id: string, until: string | null) => Effect.Effect<void>
@@ -562,6 +565,18 @@ export class Issues extends Context.Service<Issues, {
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id !== id ? p : trashed ? { ...p, trashed: true } : (({ trashed: _, ...rest }) => rest)(p))) }))
 			})),
 			events: Stream.fromPubSub(hub),
+			presence: (issue) => {
+				// a teammate or two on some issues: one comments for a while, then only looks, then leaves
+				const others = people.filter((p) => p.id !== meActor.id)
+				const seed = [...issue].reduce((n, c) => n + c.charCodeAt(0), 0)
+				const here = others.slice(seed % others.length, (seed % others.length) + (seed % 3)).map((p): Viewer => ({ id: p.id, name: p.name }))
+				if (here.length === 0) return Stream.succeed<ReadonlyArray<Viewer>>([])
+				const busy = here.map((v, i): Viewer => (i === 0 ? { ...v, doing: "commenting" } : v))
+				return Stream.succeed<ReadonlyArray<Viewer>>(busy).pipe(
+					Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(30)), here))),
+					Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(60)), here.slice(1)))),
+				)
+			},
 			notifications: read(Effect.map(Ref.get(inbox), (all) => [...all].sort((a, b) => b.at.localeCompare(a.at)))),
 			markRead: (ids, read) => roundTrip(Ref.update(inbox, (all) => all.map((n) => (ids.includes(n.id) ? { ...n, read } : n)))),
 			snooze: (id, until) => roundTrip(Ref.update(inbox, (all) => all.map((n) => {

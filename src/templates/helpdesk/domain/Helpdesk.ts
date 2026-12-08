@@ -187,8 +187,7 @@ export const Suggestion = /* @__PURE__ */ Schema.Struct({
 export type Suggestion = typeof Suggestion.Type
 
 /** A teammate on the ticket right now. */
-export const Viewer = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, replying: Schema.Boolean })
-export type Viewer = typeof Viewer.Type
+export { Viewer } from "../../../domain/Viewers.ts"
 
 export const TicketDetail = /* @__PURE__ */ Schema.Struct({
 	ticket: Ticket,
