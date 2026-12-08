@@ -21,7 +21,7 @@ import { AccessRequest } from "../../../../AccessRequest.ts"
 import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { PublicLink } from "../../../../PublicLink.ts"
 import { QueryView } from "../../../../QueryView.ts"
-import { SkeletonList } from "../../../../Skeleton.ts"
+import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
@@ -377,7 +377,9 @@ const styles = stylex.create({
 		textDecorationLine: "underline", textUnderlineOffset: "0.2em", cursor: "pointer",
 	},
 	empty: { margin: 0, color: color.faint, fontSize: font.sm },
-	loading: { width: "100%", maxWidth: 720, marginInline: "auto", padding: space.xl },
+	// a page while it loads: its title and paragraphs where they will be
+	loading: { display: "grid", alignContent: "start", gap: space.xl, width: "100%", maxWidth: 720, marginInline: "auto", paddingInline: space.xl, paddingBlock: `calc(${space.xl} * 3)` },
+	loadingTitle: { inlineSize: "45%" },
 	templates: { display: "grid", gap: space.xs, marginTop: space.md },
 	templatesHint: { margin: 0, color: color.faint, fontSize: font.sm },
 	templateList: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
@@ -479,6 +481,15 @@ const PageAgent = Agent.contract({
 })
 
 const closedPanel = { panel: null, active: null, draft: null } as const
+
+/** A page while it loads, drawn at once: its title and a few paragraphs in the page's column. */
+export const pageSkeleton = <M>(h: Html.H<M>) =>
+	SkeletonGroup(h, { label: "Loading page", delay: false, style: styles.loading }).children(
+		Skeleton(h, { text: "xxl", style: styles.loadingTitle }),
+		Skeleton(h, { text: "base", lines: 3 }),
+		Skeleton(h, { text: "base", lines: 4 }),
+		Skeleton(h, { text: "base", lines: 2 }),
+	)
 
 
 export const PagePageNoDeps = Html.component({
@@ -710,7 +721,7 @@ export const PagePageNoDeps = Html.component({
 				: QueryView(h, detail, {
 					label: "Loading page",
 					fill: true,
-					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading page", shape: "text", count: 8 })),
+					loading: () => pageSkeleton(h),
 					copy: { Unreachable: "Couldn’t load this page." },
 					retry: PagePageMessage.ClickedRetry(),
 					ready: () => null,
