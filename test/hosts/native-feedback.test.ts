@@ -85,8 +85,8 @@ parity<Accepts<MeterBreakdownOptions, Omit<WebMeterBreakdownOptions, "style">>>(
 // a chip's `icon` is any content on either host, each its own kind
 parity<Accepts<ChipOptions<never>, Omit<WebChipOptions<never>, "style" | "icon">>>(true)
 // a panel's content is each host's own, and a phone has no heading levels
-parity<Accepts<AccordionOptions<never, AccordionItemData>, Omit<WebAccordionOptions<never, AccordionItemData>, "style" | "panel" | "headingLevel">>>(true)
-parity<Accepts<DisclosureOptions<never>, Omit<WebDisclosureOptions<never, never>, "style" | "children">>>(true)
+parity<Accepts<Omit<AccordionOptions<never, AccordionItemData>, "panel">, Omit<WebAccordionOptions<never, AccordionItemData>, "style" | "panel" | "headingLevel">>>(true)
+parity<Accepts<Omit<DisclosureOptions<never>, "children">, Omit<WebDisclosureOptions<never, never>, "style" | "children">>>(true)
 parity<Accepts<ChipListOptions, Omit<WebChipListOptions, "style">>>(true)
 parity<Accepts<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
 parity<Accepts<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)
