@@ -15,6 +15,8 @@ import { ChangeSummary } from "../../../../native/ChangeSummary.ts"
 import { TurnFooter } from "../../../../native/TurnFooter.ts"
 import { Terminal } from "../../../../native/Terminal.ts"
 import { Composer } from "../../../../native/Composer.ts"
+import { ConversationViewport } from "../../../../native/ConversationViewport.ts"
+import { Prose } from "../../../../native/Prose.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
@@ -79,7 +81,6 @@ const styles = themed((t) => ({
 	turn: { gap: t.space.md },
 	prompt: { alignSelf: "flex-end", maxWidth: "88%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 	promptText: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
-	answer: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	queued: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
 	composer: { paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
@@ -146,8 +147,8 @@ export const WorkspaceScreen = Native.component({
 		const turnView = (turn: Turn) =>
 			h.view.key(turn.id).style(s.turn).children(
 				h.view.style(s.prompt).children(h.text.style(s.promptText).prop("selectable", true).children(turn.prompt)),
-				...turn.items.map((item) => item._tag === "Text"
-					? h.text.key(item.id).style(s.answer).prop("selectable", true).children(item.body)
+				...turn.items.map((item, i) => item._tag === "Text"
+					? Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && i === turn.items.length - 1 ? { streaming: true } : {}) } })
 					// item ids repeat across turns: the key names the turn too
 					: ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls } })),
 				turn.plan !== undefined && PlanReview(h, {
@@ -185,7 +186,7 @@ export const WorkspaceScreen = Native.component({
 
 		const gate = w.gate
 		const chat = [
-			h.scroll.key("chat").style(s.body).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+			ConversationViewport(h, { key: `chat-${w.id}`, props: { label: "Chat with the agent", latest: `${w.turns.at(-1)?.id ?? ""}:${w.queued.length}` }, slots: { content: h.view.style(s.content).children(
 				w.turns.length === 0 && w.setup.length > 0 && h.view.key("setup").style(s.turn).children(
 					h.text.style(s.section).prop("role", "heading").children("Setting up"),
 					...w.setup.map((step, i) => h.text.key(`setup-${i}`).style(s.line).children(`${step.state === "done" ? "✓" : step.state === "failed" ? "✕" : "…"} ${step.command}`)),
@@ -204,7 +205,7 @@ export const WorkspaceScreen = Native.component({
 					onEmit: only({ RequestedPick: ({ choice }) => act({ _tag: "AnswerGate", approve: choice === "approve" }) }),
 				})),
 				...w.queued.map((text, i) => h.text.key(`q-${i}`).style(s.queued).children(`Queued: ${text}`)),
-			),
+			) } }),
 			h.view.key("composer").style(s.composer).children(Composer(h, {
 				key: `composer-${w.id}`,
 				props: {

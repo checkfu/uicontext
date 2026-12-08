@@ -105,8 +105,8 @@ const styles = themed((t) => ({
 		gap: t.space.xs,
 	},
 	boxBlocked: { backgroundColor: t.color.raised },
-	modes: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.sm },
-	mode: { minHeight: t.density.control, paddingHorizontal: t.space.lg, borderRadius: t.corner.pill, justifyContent: "center" },
+	modes: { flexDirection: "row", gap: t.space.xxs },
+	mode: { minHeight: t.density.control, paddingHorizontal: t.space.md, borderRadius: t.corner.pill, justifyContent: "center" },
 	modeOn: { backgroundColor: t.color.selected },
 	modeText: { ...t.type.control, color: t.color.muted },
 	modeTextOn: { color: t.color.fg, fontWeight: t.weight.semibold },
@@ -232,18 +232,6 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 					.prop("accessibilityLabel", ahead.kind === "mention" ? t(h, "composer.peopleAndAgents") : ahead.kind === "path" ? t(h, "composer.files") : HEADINGS[ahead.kind])
 					.children(h.text.style(s.heading).prop("importantForAccessibility", "no").children(HEADINGS[ahead.kind]), ...rows(ahead)),
 			h.view.key("box").style({ ...s.box, ...(blocked ? s.boxBlocked : {}) }).children(
-				modes.length > 1 && !blocked &&
-					h.view.style(s.modes).prop("role", "tablist").prop("accessibilityLabel", t(h, "composer.mode")).children(
-						...modes.map((m) => {
-							const on = model.mode === m.id
-							return Pressable(h, { ...(sending ? {} : { onPress: ComposerMessage.ChangedMode({ mode: m.id }) }), props: { disabled: sending, pressedStyle: s.pressed } })
-								.key(m.id)
-								.style({ ...s.mode, ...(on ? s.modeOn : {}) })
-								.prop("role", "tab")
-								.prop("accessibilityState", a11yState({ selected: on, disabled: sending }))
-								.children(h.text.style({ ...s.modeText, ...(on ? s.modeTextOn : {}) }).children(m.label))
-						}),
-					),
 				props.formatting === true && model.formatting === true && !blocked &&
 					h.view.style(s.formats).prop("role", "toolbar").prop("accessibilityLabel", t(h, "composer.formatting")).children(
 						...FORMATS.map(([format, glyph, label]) =>
@@ -341,6 +329,19 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 							},
 							onEmit: only({ RequestedPick: ({ value }) => ComposerMessage.PickedAttachSource({ value }) }),
 						}),
+					// the modes sit in the bar, beside the tools, so the box is one row shorter on a phone
+					modes.length > 1 && !blocked &&
+						h.view.style(s.modes).prop("role", "tablist").prop("accessibilityLabel", t(h, "composer.mode")).children(
+							...modes.map((m) => {
+								const on = model.mode === m.id
+								return Pressable(h, { ...(sending ? {} : { onPress: ComposerMessage.ChangedMode({ mode: m.id }) }), props: { disabled: sending, pressedStyle: s.pressed } })
+									.key(m.id)
+									.style({ ...s.mode, ...(on ? s.modeOn : {}) })
+									.prop("role", "tab")
+									.prop("accessibilityState", a11yState({ selected: on, disabled: sending }))
+									.children(h.text.style({ ...s.modeText, ...(on ? s.modeTextOn : {}) }).children(m.label))
+							}),
+						),
 					// the caller's own tools: a mode picker, a + menu of connectors and commands
 					!blocked && h.slots.tools,
 					props.formatting === true && !blocked &&

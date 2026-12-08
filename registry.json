@@ -53563,6 +53563,68 @@
       ]
     },
     {
+      "name": "conversation-viewport-native",
+      "type": "registry:item",
+      "title": "Conversation Viewport for Effect UI Native",
+      "description": "The conversation viewport for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/conversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/conversationViewport.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ConversationViewport.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
       "name": "ci-checks-core",
       "type": "registry:item",
       "title": "CI Checks core",
@@ -82297,6 +82359,11 @@
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
           "path": "src/ChangeSummary.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ChangeSummary.core.ts"
@@ -82452,6 +82519,16 @@
           "target": "~/src/ui/uicontext/components/domain/Plan.ts"
         },
         {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
@@ -82545,6 +82622,11 @@
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
+        },
+        {
+          "path": "src/locale/en/conversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/conversationViewport.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -82702,6 +82784,11 @@
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
         },
         {
+          "path": "src/native/ConversationViewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ConversationViewport.ts"
+        },
+        {
           "path": "src/native/CopyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
@@ -82760,6 +82847,11 @@
           "path": "src/native/PlanReview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/PlanReview.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
         },
         {
           "path": "src/native/PublicLink.ts",
