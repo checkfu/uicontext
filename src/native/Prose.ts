@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { type Block, fromMarkdown, type Inline, indentOf, numbering } from "../Blocks.ts"
 import { Icon } from "./Icon.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
+import { TextLink } from "./TextLink.ts"
 
 // Prose on a phone: Markdown from people and agents as native text. Bold, italics, code, links,
 // headings, lists, task lists, quotes, code blocks and tables each draw as the platform's own; a link
@@ -113,7 +114,7 @@ export const Prose = Native.component({
 				const style = Object.assign({}, ...marks.map((mark) => s[mark]), run.href === undefined ? {} : s.link)
 				const href = run.href
 				const words = h.text.key(`r${i}`).style(style).children(marks.includes("code") ? ` ${run.text} ` : run.text)
-				return href !== undefined && OPENS.test(href) ? words.prop("role", "link").on("press", () => ProseMessage.PressedLink({ url: href })) : words
+				return href !== undefined && OPENS.test(href) ? TextLink(h, words, () => ProseMessage.PressedLink({ url: href })) : words
 			})
 
 		const words = (block: Block, style: object, last: boolean) =>

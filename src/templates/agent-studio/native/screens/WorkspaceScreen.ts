@@ -308,8 +308,9 @@ export const WorkspaceScreen = Native.component({
 		return h.view.style(s.screen).prop("testID", `workspace-${w.id}`).children(
 			h.view.style(s.head).children(
 				h.view.style(s.meta).children(
-					// the badge keeps to the top of a column; here it centers on the row
-					h.view.children(StatusBadge(h, { tone: statusTone(status), label: statusWords[status] })),
+					// as on its row in the list, a workspace whose agent rests shows no badge; the badge keeps
+					// to the top of a column, so here a view centers it on the row
+					status !== "idle" && h.view.children(StatusBadge(h, { tone: statusTone(status), label: statusWords[status] })),
 					h.text.style(s.branch).prop("numberOfLines", 1).children([w.owner, w.branch, harnesses.length > 1 ? harnessOf(w)?.name : undefined].filter((x) => x !== undefined && x !== "").join(" · ")),
 					canShare && Button(h, { label: w.share != null ? "Shared" : "Share", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledShare(), testID: "share" }),
 					mayChange && Button(h, { label: w.archived ? "Restore" : "Archive", size: "sm", emphasis: "ghost", onPress: act({ _tag: "Archive", archived: !w.archived }) }),
