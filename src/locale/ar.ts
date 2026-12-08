@@ -3284,6 +3284,7 @@ export const ar: Translation = {
 	"stepPanel.removeName": "إزالة {name}",
 	"stepPanel.removeValue": "إزالة {value}",
 	"stepPanel.rename": "إعادة التسمية",
+	"stepPanel.saveName": "حفظ الاسم",
 	"stepPanel.required": " (مطلوب)",
 	"stepPanel.ruleN": "القاعدة {n}",
 	"stepPanel.sample": "العيّنة: ",

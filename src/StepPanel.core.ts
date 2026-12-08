@@ -148,6 +148,12 @@ export const StepPanelProps = /* @__PURE__ */ Schema.Struct({
 })
 export type StepPanelProps = typeof StepPanelProps.Type
 
+/** The new name to ask for when renaming ends with `draft`, or null when it's blank or unchanged. */
+export const renamedTo = (title: string, draft: string): string | null => {
+	const name = draft.trim()
+	return name === "" || name === title ? null : name
+}
+
 export const StepPanelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person picked an app for the step */
 	RequestedApp: { id: Schema.String, app: Schema.String },

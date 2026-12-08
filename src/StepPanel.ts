@@ -23,7 +23,7 @@ import { anchorName } from "./Anchor.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { stepPanelLabels } from "./locale/en/stepPanel.ts"
 import {
-	flatRules, joinSegments, mapRules, type MapperChoice, MapperField, ruleEdits, segmentsOf, setupDone, type Stage, stagesOf, StepPanelCapability, StepPanelEvents, StepPanelProps, TOKEN, tokenOf,
+	flatRules, joinSegments, mapRules, type MapperChoice, MapperField, renamedTo, ruleEdits, segmentsOf, setupDone, type Stage, stagesOf, StepPanelCapability, StepPanelEvents, StepPanelProps, TOKEN, tokenOf,
 } from "./StepPanel.core.ts"
 
 const english = stepPanelLabels
@@ -1084,11 +1084,9 @@ export const StepPanel = /* @__PURE__ */ Html.component({
 			}
 		}
 		function commitName() {
-			const name = (m.renaming ?? "").trim()
 			if (m.renaming === null) return m
-			return name === "" || name === p.title
-				? $.evolve({ renaming: null })
-				: $.evolve({ renaming: null }).emit(StepPanelEvents.RequestedRename({ id: p.id, title: name }))
+			const name = renamedTo(p.title, m.renaming)
+			return name === null ? $.evolve({ renaming: null }) : $.evolve({ renaming: null }).emit(StepPanelEvents.RequestedRename({ id: p.id, title: name }))
 		}
 	},
 	view: (h, model) => {

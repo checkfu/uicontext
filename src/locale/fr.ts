@@ -2995,6 +2995,7 @@ export const fr: Translation = {
 	"stepPanel.removeName": "Supprimer {name}",
 	"stepPanel.removeValue": "Supprimer {value}",
 	"stepPanel.rename": "Renommer",
+	"stepPanel.saveName": "Enregistrer le nom",
 	"stepPanel.required": " (obligatoire)",
 	"stepPanel.ruleN": "Règle {n}",
 	"stepPanel.sample": "Exemple : ",

@@ -9,7 +9,7 @@ import { stepPanelLabels } from "../locale/en/stepPanel.ts"
 import { localeSource } from "../locale/key.ts"
 import {
 	configureProblems, joinSegments, type MapperChoice, type MapperField, ruleEdits, ruleWords, segmentsOf, setupDone, type Stage, stagesOf, StepPanelEvents, StepPanelProps,
-	tokenInfo, tokenOf,
+	renamedTo, tokenInfo, tokenOf,
 } from "../StepPanel.core.ts"
 import { Button } from "./Button.ts"
 import { Callout } from "./Callout.ts"
@@ -20,6 +20,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { Sheet } from "./Sheet.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Switch } from "./Switch.ts"
+import { TextField } from "./TextField.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
 
 export { StepPanelEvents, StepPanelProps } from "../StepPanel.core.ts"
@@ -36,6 +37,9 @@ const { t } = labels(stepPanelLabels)
 //   StepPanel(h, { key: step.id, props: setupOf(step), onEmit: only({ RequestedField: ({ field, value }) => Msg.Updated({ field, value }) }) })
 
 const StepPanelMessage = UiSchema.TaggedEnum({
+	PressedRename: {},
+	UpdatedName: { name: Schema.String },
+	CommittedName: {},
 	PickedStage: { stage: Schema.String },
 	PickedApp: { value: Schema.String },
 	PickedEvent: { value: Schema.String },
@@ -67,6 +71,7 @@ const STAGES: ReadonlyArray<string> = ["setup", "configure", "test"]
 const styles = themed((t) => ({
 	panel: { gap: t.space.lg },
 	title: { ...t.type.cardTitle, color: t.color.fg },
+	titleRow: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm },
 	section: { gap: t.space.sm },
 	label: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted },
 	hint: { ...t.type.meta, color: t.color.muted },
@@ -129,13 +134,24 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 	name: "StepPanel",
 	props: StepPanelProps,
 	// `rule`: the rule whose data the sheet picks, when it picks for one
-	model: Schema.Struct({ stage: Schema.NullOr(Schema.String), picking: Schema.NullOr(Schema.String), rule: Schema.NullOr(Schema.Number), app: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({
+		stage: Schema.NullOr(Schema.String), picking: Schema.NullOr(Schema.String), rule: Schema.NullOr(Schema.Number), app: Schema.NullOr(Schema.String),
+		/** the step's new name while it's being renamed */
+		renaming: Schema.NullOr(Schema.String),
+	}),
 	message: StepPanelMessage,
 	events: StepPanelEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
-	init: () => ({ stage: null, picking: null, rule: null, app: null }),
+	init: () => ({ stage: null, picking: null, rule: null, app: null, renaming: null }),
 	update: {
+		PressedRename: ($) => (editableOf($.props) && $.props.can.includes("rename") ? $.evolve({ renaming: $.props.title }) : $.model),
+		UpdatedName: ($, { name }) => ($.model.renaming === null ? $.model : $.evolve({ renaming: name })),
+		CommittedName: ($) => {
+			if ($.model.renaming === null) return $.model
+			const name = renamedTo($.props.title, $.model.renaming)
+			return name === null ? $.evolve({ renaming: null }) : $.evolve({ renaming: null }).emit(StepPanelEvents.RequestedRename({ id: $.props.id, title: name }))
+		},
 		PickedStage: ($, { stage }) => (STAGES.includes(stage) && openOf($.props, stage as Stage) ? $.evolve({ stage }) : $.model),
 		PickedApp: ($, { value }) => {
 			if (!editableOf($.props)) return $.model
@@ -417,7 +433,18 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 
 		const picking = model.picking === null ? undefined : fieldOf(props, model.picking)
 		return h.view.style(s.panel).prop("testID", `step-panel-${props.id}`).children(
-			h.text.style(s.title).prop("role", "heading").children(props.title),
+			model.renaming === null
+				? h.view.key("title").style(s.titleRow).children(
+					h.text.style({ ...s.title, flex: 1, minWidth: 0 }).prop("role", "heading").children(props.title),
+					props.can.includes("rename") && editableOf(props) && Button(h, { label: t(h, "stepPanel.rename"), size: "sm", emphasis: "ghost", onPress: StepPanelMessage.PressedRename(), testID: "step-rename" }),
+				)
+				: h.view.key("rename").style(s.titleRow).children(
+					h.view.style({ flex: 1, minWidth: 0 }).children(TextField(h, {
+						key: "name", label: t(h, "stepPanel.stepName"), value: model.renaming, returnKey: "done", testID: "step-name",
+						onChange: (name) => StepPanelMessage.UpdatedName({ name }), onSubmit: StepPanelMessage.CommittedName(),
+					})),
+					Button(h, { label: t(h, "stepPanel.saveName"), size: "sm", emphasis: "soft", onPress: StepPanelMessage.CommittedName(), testID: "step-name-done" }),
+				),
 			props.readOnly !== undefined && Callout(h, { tone: "neutral" }, props.readOnly.text),
 			refusal !== null && Callout(h, { tone: "danger" }, refusal),
 			SegmentedControl(h, {
