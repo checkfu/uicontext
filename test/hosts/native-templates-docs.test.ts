@@ -209,6 +209,19 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("adds a bot to team chat and brings it into a channel", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/bots/sol/channels")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.fire(role("button", { name: "Add to Northfield" }), "press", press)
+				yield* play.expect(Locator.text("in no channels yet")).toExist()
+				yield* play.fire(Locator.testId("channel-orders"), "change", { checked: true })
+				yield* play.expect(Locator.text("In #orders. Answers when mentioned.")).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("searches past work and opens the conversation a hit came from", () =>
 		run(
 			Effect.gen(function* () {

@@ -43,7 +43,7 @@ export const BotsAppMessage = UiSchema.TaggedEnum({
 	Ticked: { now: Schema.String },
 	UpdatedSearch: { query: Schema.String },
 	/** an agent opens a bot, with its panel on its profile, memory or skills */
-	RequestedOpenBot: { bot: Schema.String, panel: Schema.optional(Schema.Literals(["Profile", "Memory", "Skills", "Team", "Secrets"])) },
+	RequestedOpenBot: { bot: Schema.String, panel: Schema.optional(Schema.Literals(["Profile", "Memory", "Skills", "Team", "Secrets", "Channels"])) },
 	RequestedOpenGroup: { group: Schema.String },
 	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections", "pages"]) },
 	ClickedRetry: {},
@@ -119,7 +119,7 @@ export const BotsAppNoDeps = Html.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		UpdatedSearch: ($, { query }) => $.evolve({ query }),
 		RequestedOpenBot: ($, { bot, panel }) => $.run(push(
-			panel === "Memory" ? BotsRoute.Memory({ params: { bot } }) : panel === "Skills" ? BotsRoute.Skills({ params: { bot } }) : panel === "Team" ? BotsRoute.Team({ params: { bot } }) : panel === "Secrets" ? BotsRoute.Secrets({ params: { bot } }) : BotsRoute.Bot({ params: { bot } }),
+			panel === "Memory" ? BotsRoute.Memory({ params: { bot } }) : panel === "Skills" ? BotsRoute.Skills({ params: { bot } }) : panel === "Team" ? BotsRoute.Team({ params: { bot } }) : panel === "Secrets" ? BotsRoute.Secrets({ params: { bot } }) : panel === "Channels" ? BotsRoute.Channels({ params: { bot } }) : BotsRoute.Bot({ params: { bot } }),
 		)),
 		RequestedOpenGroup: ($, { group }) => $.run(push(BotsRoute.Group({ params: { group } }))),
 		RequestedOpenPage: ($, { page }) => $.run(push(pages[page])),
