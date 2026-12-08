@@ -132,10 +132,17 @@ const styles = themed((t) => ({
 	reason: { ...t.type.meta, color: t.color.warning, paddingHorizontal: t.space.md },
 	refusal: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.md },
 	stop: { width: 10, height: 10, borderRadius: 2, backgroundColor: t.color.accentFg },
-	files: { gap: t.space.xs, paddingHorizontal: t.space.xs },
-	file: { flexDirection: "row", alignItems: "center", gap: t.space.sm, padding: t.space.xs, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
+	files: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.xs },
+	photoItem: { width: 72, gap: t.space.xxs },
+	photo: { width: 72, height: 72, borderRadius: t.corner.control, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
+	photoFailed: { borderColor: t.color.danger, opacity: 0.6 },
+	// a round mark on the picture's corner, inside a full touch target
+	photoRemove: { position: "absolute", top: 0, end: 0, width: t.density.control, height: t.density.control, alignItems: "flex-end", padding: t.space.xs },
+	mark: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.55)" },
+	markPressed: { opacity: 0.7 },
+	photoRetry: { position: "absolute", top: 18, start: 14 },
+	file: { flexDirection: "row", alignItems: "center", gap: t.space.sm, padding: t.space.xs, flexBasis: "100%", borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	fileFailed: { borderColor: t.color.danger },
-	thumb: { width: 40, height: 40, borderRadius: t.corner.control - 2 },
 	tile: { width: 40, height: 40, borderRadius: t.corner.control - 2, alignItems: "center", justifyContent: "center", backgroundColor: t.color.hover },
 	tileText: { fontSize: 9, fontWeight: t.weight.semibold, color: t.color.muted, letterSpacing: 0.3 },
 	fileText: { flex: 1, minWidth: 0 },
@@ -258,17 +265,31 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 					h.view.key("files").style(s.files).prop("role", "list").prop("accessibilityLabel", t(h, "composer.attachedFiles")).children(
 						...model.files.map((file) => {
 							const upload = fileUpload(file, props)
-							const state = upload._tag === "Failed" ? t(h, "composer.didntUpload") : upload._tag === "Uploading" ? `${Math.round(upload.fraction * 100)}%` : formatBytes(file.size, localeRead(h)?.locale)
-							return h.view.key(file.id).style({ ...s.file, ...(upload._tag === "Failed" ? s.fileFailed : {}) }).children(
-								file.preview !== null
-									? Image(h, { source: { uri: file.preview }, resizeMode: "cover" }).style(s.thumb).prop("importantForAccessibility", "no")
-									: h.view.style(s.tile).prop("importantForAccessibility", "no-hide-descendants").children(h.text.style(s.tileText).children(extensionOf(file.name))),
+							const failed = upload._tag === "Failed"
+							const state = failed ? t(h, "composer.didntUpload") : upload._tag === "Uploading" ? `${Math.round(upload.fraction * 100)}%` : formatBytes(file.size, localeRead(h)?.locale)
+							const remove = !sending && Button(h, { label: t(h, "composer.removeName", { name: file.name }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.PressedRemoveFile({ id: file.id }), icon: Icon(h, "close", { size: 14, color: theme.color.muted }) })
+							const retry = failed && !sending && Button(h, { label: t(h, "composer.retryName", { name: file.name }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.ClickedRetryFile({ id: file.id }), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("↻") })
+							// a photo is its picture: a small tile with its state under it, Remove in the corner
+							if (file.preview !== null) {
+								return h.view.key(file.id).style(s.photoItem).prop("accessibilityLabel", `${file.name}, ${state}`).children(
+									Image(h, { source: { uri: file.preview }, resizeMode: "cover" }).style({ ...s.photo, ...(failed ? s.photoFailed : {}) }).prop("importantForAccessibility", "no"),
+									upload._tag !== "Done" && h.text.style({ ...s.fileState, ...(failed ? s.fileStateFailed : {}) }).prop("numberOfLines", 1).children(state),
+									!sending && Pressable(h, { onPress: ComposerMessage.PressedRemoveFile({ id: file.id }), props: { pressedStyle: s.markPressed } })
+										.style(s.photoRemove)
+										.prop("role", "button")
+										.prop("accessibilityLabel", t(h, "composer.removeName", { name: file.name }))
+										.children(h.view.style(s.mark).children(Icon(h, "close", { size: 12, color: "#ffffff" }))),
+									retry && h.view.style(s.photoRetry).children(retry),
+								)
+							}
+							return h.view.key(file.id).style({ ...s.file, ...(failed ? s.fileFailed : {}) }).children(
+								h.view.style(s.tile).prop("importantForAccessibility", "no-hide-descendants").children(h.text.style(s.tileText).children(extensionOf(file.name))),
 								h.view.style(s.fileText).children(
 									h.text.style(s.fileName).prop("numberOfLines", 1).prop("ellipsizeMode", "middle").children(file.name),
-									file.size > 0 || upload._tag !== "Done" ? h.text.style({ ...s.fileState, ...(upload._tag === "Failed" ? s.fileStateFailed : {}) }).children(state) : null,
+									file.size > 0 || upload._tag !== "Done" ? h.text.style({ ...s.fileState, ...(failed ? s.fileStateFailed : {}) }).children(state) : null,
 								),
-								upload._tag === "Failed" && !sending && Button(h, { label: t(h, "composer.retryName", { name: file.name }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.ClickedRetryFile({ id: file.id }), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("↻") }),
-								!sending && Button(h, { label: t(h, "composer.removeName", { name: file.name }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.PressedRemoveFile({ id: file.id }), icon: Icon(h, "close", { size: 14, color: theme.color.muted }) }),
+								retry,
+								remove,
 							)
 						}),
 					),
