@@ -1,5 +1,6 @@
 import type { Item } from "../../../domain/Record.ts"
 import { type Block, fromMarkdown, type Inline, makeBlock, mentionRef } from "../../../Blocks.ts"
+import { whenLabel } from "../../../domain/DateWords.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import { type AccessRequest, type Collection, me, nameOf, type Page, type PageAnalytics, type PageVersion, people, type Sharing, type Teamspace } from "../domain/Doc.ts"
@@ -55,10 +56,18 @@ const boardSeed: SeedPage = {
 const all: ReadonlyArray<SeedPage> = [...seedPages.slice(0, seedPages.findIndex((s) => s.id === "p-product") + 1), specSeed, ...seedPages.slice(seedPages.findIndex((s) => s.id === "p-product") + 1)]
 const byId = new Map([...all, boardSeed].map((s) => [s.id, s]))
 
-const MENTION = /@\[(page|person):([\w-]+)\]/gu
+const MENTION = /@\[(page|person|date|reminder):([\w.:-]+)\]/gu
 
-/** A run of text with its `@[page:…]` and `@[person:…]` written out as mentions. */
-const withMentions = (inline: Inline): ReadonlyArray<Inline> => {
+/** A date or a reminder, at its sample time, labeled as the editor labels them. */
+const dated = (time: SampleTime, kind: "date" | "reminder", at: string): Inline => {
+	const id = kind === "date" ? time.day(at) : time.instant(at)
+	const when = { at: kind === "date" ? new Date(Number(id.slice(0, 4)), Number(id.slice(5, 7)) - 1, Number(id.slice(8, 10)), 9) : new Date(id), hasTime: kind === "reminder" }
+	const label = whenLabel(when, new Date(time.instant("2026-11-30T13:45:00.000Z")), "en-US")
+	return { text: label, mention: mentionRef(kind, id, label, undefined, kind === "date" ? "📅" : "⏰") }
+}
+
+/** A run of text with its `@[page:…]`, `@[person:…]`, `@[date:…]` and `@[reminder:…]` written out as mentions. */
+const withMentions = (time: SampleTime) => (inline: Inline): ReadonlyArray<Inline> => {
 	if (inline.mention !== undefined || !inline.text.includes("@[")) return [inline]
 	const out: Array<Inline> = []
 	let last = 0
@@ -66,21 +75,21 @@ const withMentions = (inline: Inline): ReadonlyArray<Inline> => {
 		if (match.index > last) out.push({ ...inline, text: inline.text.slice(last, match.index) })
 		const [, kind, id] = match
 		const target = byId.get(id!)
-		out.push(kind === "person" ? person(id!) : page(id!, target?.title ?? id!, target?.icon ?? "📄"))
+		out.push(kind === "person" ? person(id!) : kind === "date" || kind === "reminder" ? dated(time, kind, id!) : page(id!, target?.title ?? id!, target?.icon ?? "📄"))
 		last = match.index + match[0].length
 	}
 	if (last < inline.text.length) out.push({ ...inline, text: inline.text.slice(last) })
 	return out
 }
 
-const blocksOf = (seed: SeedPage): ReadonlyArray<Block> => {
+const blocksOf = (seed: SeedPage, time: SampleTime): ReadonlyArray<Block> => {
 	if (seed.id === "p-spec") return specBlocks
 	let n = 0
 	return fromMarkdown(seed.body.trim(), () => `${seed.id}-${++n}`).map((block): Block => {
 		if (seed.database !== undefined && block.content.length === 1 && block.content[0]!.text.trim() === "@[database]") {
 			return { id: block.id, type: "database", content: [], embed: { kind: "database", id: seed.database.id, title: seed.database.title } }
 		}
-		return { ...block, content: block.content.flatMap(withMentions) }
+		return { ...block, content: block.content.flatMap(withMentions(time)) }
 	})
 }
 
@@ -100,7 +109,7 @@ export const requestsSeed = (time: SampleTime): ReadonlyArray<AccessRequest> => 
 ]
 
 const pageOf = (time: SampleTime) => (seed: SeedPage): Page => ({
-	id: seed.id, title: seed.title, icon: seed.icon, blocks: blocksOf(seed),
+	id: seed.id, title: seed.title, icon: seed.icon, blocks: blocksOf(seed, time),
 	...(seed.parent === undefined ? { section: seed.section ?? "workspace" } : { parent: seed.parent }),
 	...(seed.cover === undefined ? {} : { cover: seed.cover }),
 	...(seed.kind === undefined ? {} : { kind: seed.kind }),

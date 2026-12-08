@@ -514,12 +514,17 @@ export class Docs extends Context.Service<Docs, {
 					b.content.some((i) => i.mention?.kind === "person" && i.mention.id === me.id)
 						? [{ id: `mention:${p.id}:${b.id}`, kind: "mention" as const, page: p.id, block: b.id, at: editedOf(s, p.id), excerpt: plainText(b.content), actor: p.author ?? me.id }]
 						: []))
+				// a reminder in a page comes in once its time has come
+				const due = s.pages.flatMap((p): ReadonlyArray<InboxItem> => p.blocks.flatMap((b) => b.content.flatMap((i) =>
+					i.mention?.kind === "reminder" && Date.parse(i.mention.id) <= at
+						? [{ id: `reminder:${p.id}:${b.id}:${i.mention.id}`, kind: "reminder" as const, page: p.id, block: b.id, at: i.mention.id, excerpt: plainText(b.content) }]
+						: [])))
 				const asks = s.requests.flatMap((r): ReadonlyArray<InboxItem> => s.pages.some((p) => p.id === r.page)
 					? [{ id: `access:${r.id}`, kind: "access", page: r.page, at: r.at, actor: r.person, access: { request: r.id, role: r.role }, ...(r.note === "" ? {} : { excerpt: r.note }) }]
 					: [])
 				// requests first: someone waits on them; then reminders, then mentions
-				const rank = (item: InboxItem) => (item.kind === "access" ? 0 : item.kind === "mention" ? 2 : 1)
-				return [...asks, ...reminders, ...mentions].sort((a, b) => rank(a) - rank(b) || b.at.localeCompare(a.at))
+				const rank = (item: InboxItem) => (item.kind === "access" ? 0 : item.kind === "reminder" ? 1 : item.kind === "mention" ? 3 : 2)
+				return [...asks, ...due, ...reminders, ...mentions].sort((a, b) => rank(a) - rank(b) || b.at.localeCompare(a.at))
 			})),
 			versions: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)

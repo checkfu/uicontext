@@ -1,7 +1,7 @@
 import { Image } from "@effect/ui-native/kit/Image"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { type Block, headingsOf, type Inline, indentOf, numbering, plainText } from "../../../Blocks.ts"
+import { type Block, headingsOf, type Inline, indentOf, mentionText, numbering, plainText } from "../../../Blocks.ts"
 import { filterItems, formatValue, sortItems } from "../../../domain/RecordQuery.ts"
 import { Checkbox } from "../../../native/Checkbox.ts"
 import { InlineDatabase } from "../../../native/InlineDatabase.ts"
@@ -85,7 +85,7 @@ const runs = <M>(h: Native.H<M>, s: Styles, content: ReadonlyArray<Inline>, open
 			...(marks.includes("code") ? s.inlineCode : {}),
 			...(inline.mention !== undefined || inline.href !== undefined ? s.link : {}),
 		}
-		const text = inline.mention === undefined ? inline.text : `${inline.mention.icon === undefined ? (inline.mention.kind === "person" ? "@" : "") : `${inline.mention.icon} `}${inline.mention.label}`
+		const text = inline.mention === undefined ? inline.text : mentionText(inline.mention)
 		const run = h.text.key(`r${i}`).style(style)
 		return inline.mention?.kind === "page" && inline.mention.href !== undefined
 			? run.prop("role", "link").on("press", open(inline.mention.id)).children(text)

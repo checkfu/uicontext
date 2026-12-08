@@ -744,6 +744,7 @@ export const PagePageNoDeps = Html.component({
 									blocks: page.blocks,
 									mentions: true,
 									mentionOptions: mentionOptions(tree),
+									dates: { now, reminders: true },
 									commands: [{ id: "database", label: "Database", description: "A table of records inside the page.", group: "Databases", glyph: "▦", keywords: ["table", "records", "inline"] }],
 									actions: [{ id: "comment", label: "Comment" }],
 									comments: shownAnchors,

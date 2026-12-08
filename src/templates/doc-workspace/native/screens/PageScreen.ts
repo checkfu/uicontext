@@ -288,7 +288,7 @@ export const PageScreen = Native.component({
 			),
 			Editor(h, {
 				key: `editor:${id}`,
-				props: { id: `page-${id}`, label: page.title || "Untitled", blocks: page.blocks, mentions: true, mentionOptions: mentionOptionsOf(tree), emptyPlaceholder: "Write something, or type / for blocks" },
+				props: { id: `page-${id}`, label: page.title || "Untitled", blocks: page.blocks, mentions: true, mentionOptions: mentionOptionsOf(tree), dates: { now, reminders: true }, emptyPlaceholder: "Write something, or type / for blocks" },
 				onEmit: only({ RequestedChange: ({ blocks }) => PageMessage.EditedBlocks({ blocks }) }),
 			}),
 		)
