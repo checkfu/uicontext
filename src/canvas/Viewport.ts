@@ -19,7 +19,7 @@ import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "./L
 import { dropGuide, guideOnScreen, markLabel, RULER, rulerMarks, rulerStep } from "./Rulers.ts"
 import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, type PathNode, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "./Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight, stickyTextHeight } from "./Sketch.ts"
-import { type Gap, type Guide, type Measure, measureBetween } from "./Snap.ts"
+import { formatSize, type Gap, type Guide, type Measure, measureBetween } from "./Snap.ts"
 import {
 	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, showsTextBar, visiblePaints, whole,
 } from "./Viewport.core.ts"
@@ -908,7 +908,6 @@ const SelectionBox = (h: H, camera: Camera, b: Box, rotation: number, options: {
 }
 
 // geometry is whole pixels; the pill says so even for a layer imported with fractions
-const formatSize = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(n))
 const formatAngle = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(n)
 
 /**

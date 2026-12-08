@@ -14,6 +14,9 @@ export interface Guide {
 	readonly to: number
 }
 
+/** A size as a guide's label shows it: whole, with thousands separated. */
+export const formatSize = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(n))
+
 /** An equal gap, marked on each side with its size. */
 export interface Gap {
 	readonly axis: "x" | "y"

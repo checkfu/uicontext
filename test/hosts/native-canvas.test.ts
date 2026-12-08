@@ -82,6 +82,22 @@ describe("canvas on native", () => {
 			}),
 		))
 
+	it("matches a neighbour's width on a resize, and labels both size lines", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, at, camera } = yield* start({ ...props, shapes: [props.shapes[0]!, rect("b", 300, 300, 120, 100)], selection: ["a"] })
+				const edge = at(100, 100)
+				const dx = Math.round(19 * camera.zoom)
+				yield* play.fire(canvas, "panStart", touch(edge.x, edge.y))
+				yield* play.fire(canvas, "pan", touch(edge.x, edge.y, dx, 0))
+				yield* play.expect(Locator.text("120", { exact: true })).toExist()
+				yield* play.fire(canvas, "panEnd", touch(edge.x, edge.y, dx, 0))
+				const change = play.root.emitted.find((e) => e._tag === "RequestedChange")
+				const patch = change?._tag === "RequestedChange" && change.changes[0]?._tag === "Patch" ? change.changes[0].patches[0]?.patch : undefined
+				expect(patch?.w).toBe(120)
+			}),
+		))
+
 	it("pans when a drag starts on empty canvas, and selects nothing", () =>
 		run(
 			Effect.gen(function* () {

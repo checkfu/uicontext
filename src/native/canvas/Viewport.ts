@@ -12,6 +12,7 @@ import { sortedStops } from "../../canvas/Paint.ts"
 import { pathData } from "../../canvas/Path.ts"
 import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "../../canvas/LayoutGrid.ts"
 import { dropGuide, guideOnScreen } from "../../canvas/Rulers.ts"
+import { formatSize } from "../../canvas/Snap.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "../../canvas/Sketch.ts"
@@ -89,6 +90,8 @@ const styles = themed((t) => ({
 	zoomButton: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center" },
 	zoomPressed: { backgroundColor: t.color.hover },
 	zoomText: { ...t.type.meta, minWidth: 44, textAlign: "center", color: t.color.fg, fontVariant: ["tabular-nums"] },
+	gapLabel: { position: "absolute", width: 56, marginStart: -28, marginTop: -9, alignItems: "center" },
+	gapText: { ...t.type.meta, fontVariant: ["tabular-nums"], paddingHorizontal: t.space.xxs, borderRadius: t.corner.tag, overflow: "hidden", color: "#ffffff", backgroundColor: t.color.danger },
 	cursorName: { ...t.type.meta, marginStart: 12, marginTop: -2, paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, color: "#ffffff", overflow: "hidden" },
 	review: {
 		position: "absolute", width: REVIEW_WIDTH, flexDirection: "row", gap: t.space.xxs, padding: t.space.xxs,
@@ -489,6 +492,12 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			// on a whiteboard's paper the name reads in a paper-side gray, whatever the theme
 			return h.text.key(`name-${f.id}`).style({ ...s.frameName, ...(sketch ? { color: PAPER_INK } : {}), left: p.x, top: p.y - 18, maxWidth: Math.max(40, f.w * camera.zoom) }).prop("numberOfLines", 1).children(f.name)
 		})
+		// each equal gap or matched size, with its number at the middle of its line
+		const gesture = model.gesture
+		const gapLabels = (gesture._tag === "Moving" || gesture._tag === "Resizing" ? gesture.gaps : []).map((gap, i) => {
+			const mid = toScreen(camera, gap.axis === "x" ? { x: (gap.from + gap.to) / 2, y: gap.at } : { x: gap.at, y: (gap.from + gap.to) / 2 })
+			return h.view.key(`gap-label-${i}`).style({ ...s.gapLabel, left: mid.x, top: mid.y }).children(h.text.style(s.gapText).children(formatSize(gap.size)))
+		})
 		const cursors = (props.peers ?? []).flatMap((peer) => {
 			if (peer.cursor === undefined || peer.cursor === null) return []
 			const p = toScreen(camera, peer.cursor)
@@ -560,7 +569,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			.prop("testID", "canvas")
 			.children(
 				h.view.key("world").style(cameraTransform(camera)).prop("pointerEvents", "none").prop("testID", "canvas-world").children(...shapes),
-				h.view.key("overlay").style(s.fill).prop("pointerEvents", "none").children(overlay(h, theme, props, model, index, live), ...names, ...cursors),
+				h.view.key("overlay").style(s.fill).prop("pointerEvents", "none").children(overlay(h, theme, props, model, index, live), ...names, ...gapLabels, ...cursors),
 				...pins,
 				...reviews,
 			)
