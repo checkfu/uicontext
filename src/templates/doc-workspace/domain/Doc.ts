@@ -341,10 +341,10 @@ export const PageAnalytics = /* @__PURE__ */ Schema.Struct({
 })
 export type PageAnalytics = typeof PageAnalytics.Type
 
-/** Something in the inbox: a page of yours whose verification runs out, a mention of you, or someone asking for access. */
+/** Something in the inbox: a page of yours whose verification runs out, a mention of you, a reminder that came due, or someone asking for access. */
 export const InboxItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
-	kind: Schema.Literals(["expiring", "expired", "mention", "access"]),
+	kind: Schema.Literals(["expiring", "expired", "mention", "access", "reminder"]),
 	page: Schema.String,
 	/** when it happened, or when the verification runs out */
 	at: Schema.String,

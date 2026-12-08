@@ -288,6 +288,14 @@ const hasMark = (inline: Inline, mark: Mark) => (inline.marks ?? []).includes(ma
 /** A mention of someone: a person or an agent, drawn as a chip; anything else is a link. */
 export const isPerson = (mention: MentionRef) => mention.kind === "person" || mention.kind === "agent" || mention.kind === "user"
 
+/** A mention as plain text reads: "@Ana Ruiz", "@Dec 11", "@Dec 9, 9:00 AM ⏰", "📄 Expense policy". */
+export const mentionText = (mention: MentionRef) =>
+	isPerson(mention) || mention.kind === "date"
+		? `@${mention.label}`
+		: mention.kind === "reminder"
+			? `@${mention.label} ⏰`
+			: `${mention.icon === undefined ? "" : `${mention.icon} `}${mention.label}`
+
 export const isTextBlock = (block: Block) =>
 	block.type !== "divider" && block.type !== "embed" && block.type !== "database" && block.type !== "toc"
 /** A heading as a table of contents lists it: 1 for the biggest. */

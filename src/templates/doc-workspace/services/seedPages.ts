@@ -1654,8 +1654,8 @@ Questions go to @[person:sam] or @[person:jonas].`,
 		created: "2026-06-01T08:00:00.000Z",
 		edited: "2026-11-30T13:10:00.000Z",
 		body: `## Week of November 30
-- Finish the 2027 strategy draft for the December all-hands.
-- Confirm the customer email for the SMS delay (@[page:p-pm-sms]).
+- Finish the 2027 strategy draft for the December all-hands @[date:2026-12-11].
+- Confirm the customer email for the SMS delay, @[page:p-pm-sms] @[reminder:2026-11-30T12:00:00.000Z]
 - Answer @[person:theo] on cross-location reports in @[page:p-rfc-tenancy].
 - Re-verify @[page:p-expenses] before it expires on Friday.
 

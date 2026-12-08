@@ -91,10 +91,10 @@ export const InboxPageNoDeps = Html.component({
 				h.a.attrs({ href: pageHref(item.page, item.block ?? null), ...sx(styles.row) }).children(
 					item.kind === "mention" && item.actor !== undefined
 						? Avatar(h, { id: item.actor, name: nameOf(item.actor), size: "sm", decorative: true })
-						: h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(page?.icon ?? "📄"),
-					h.span.attrs(sx(styles.title)).children(item.kind === "mention" ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : title),
-					h.span.attrs(sx(styles.when)).children(item.kind === "mention" ? since(item.at, now, localeOf(h, undefined) ?? "en-US") : day(item.at)),
-					h.span.attrs(sx(styles.detail)).children(item.kind === "mention"
+						: h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(item.kind === "reminder" ? "⏰" : (page?.icon ?? "📄")),
+					h.span.attrs(sx(styles.title)).children(item.kind === "mention" ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : item.kind === "reminder" ? `Reminder in ${title}` : title),
+					h.span.attrs(sx(styles.when)).children(item.kind === "mention" || item.kind === "reminder" ? since(item.at, now, localeOf(h, undefined) ?? "en-US") : day(item.at)),
+					h.span.attrs(sx(styles.detail)).children(item.kind === "mention" || item.kind === "reminder"
 						? (item.excerpt ?? "")
 						: [h.span.attrs(sx(styles.warn)).children(item.kind === "expired" ? `Verification ran out ${since(item.at, now, localeOf(h, undefined) ?? "en-US")}.` : `Verification runs out ${since(item.at, now, localeOf(h, undefined) ?? "en-US")}.`),
 							` Check it’s still right, then verify it again.${path === "" ? "" : ` In ${path}.`}`]),
@@ -128,15 +128,20 @@ export const InboxPageNoDeps = Html.component({
 				copy: { Unreachable: "Couldn’t load your inbox." },
 				retry: InboxPageMessage.ClickedRetry(),
 				isEmpty: (items) => items.length === 0,
-				empty: () => EmptyState(h, { headingLevel: 2, title: "Nothing waiting on you", hint: "Requests for access, reminders to verify your pages, and mentions of you show up here." }),
+				empty: () => EmptyState(h, { headingLevel: 2, title: "Nothing waiting on you", hint: "Requests for access, your reminders, pages to verify, and mentions of you show up here." }),
 				ready: (items) => {
 					const asks = items.filter((i) => i.kind === "access" && i.access !== undefined)
 					const reminders = items.filter((i) => i.kind === "expiring" || i.kind === "expired")
 					const mentions = items.filter((i) => i.kind === "mention")
+					const due = items.filter((i) => i.kind === "reminder")
 					return h.div.attrs(sx(styles.body)).children(
 						asks.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-access", ...sx(styles.group) }).children(
 							h.h2.attrs({ id: "inbox-access", ...sx(styles.heading) }).children("Access requests"),
 							h.ul.attrs(sx(styles.list)).children(asks.map(ask)),
+						),
+						due.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-reminders", ...sx(styles.group) }).children(
+							h.h2.attrs({ id: "inbox-reminders", ...sx(styles.heading) }).children("Reminders"),
+							h.ul.attrs(sx(styles.list)).children(due.map(row)),
 						),
 						reminders.length > 0 && h.section.attrs({ "aria-labelledby": "inbox-verify", ...sx(styles.group) }).children(
 							h.h2.attrs({ id: "inbox-verify", ...sx(styles.heading) }).children("Pages to verify"),

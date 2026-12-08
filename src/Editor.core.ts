@@ -30,6 +30,7 @@ import {
 	withChildren,
 } from "./Blocks.ts"
 import { EditorComment } from "./domain/Comment.ts"
+import { dateMentions } from "./domain/DateWords.ts"
 import { labels } from "./locale/labels.ts"
 import { editorLabels } from "./locale/en/editor.ts"
 
@@ -99,6 +100,12 @@ export type MentionOption = typeof MentionOption.Type
 
 export { EditorComment }
 
+/** Every option `@` can pick for what was typed: the app's, and the dates the words name. */
+export const mentionChoicesOf = (props: Pick<EditorProps, "mentionOptions" | "dates">, query: string): ReadonlyArray<MentionOption> => [
+	...(props.mentionOptions ?? []),
+	...(props.dates === undefined ? [] : dateMentions(query, new Date(props.dates.now), props.dates.reminders === true ? { reminders: true } : {})),
+]
+
 export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	/** this editor's id for agents, unique on the page; `editor:<id>` by default */
 	agentId: Schema.optional(Schema.String),
@@ -128,6 +135,12 @@ export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	mentions: Schema.optional(Schema.Boolean),
 	/** for `@` and `[[`: people, agents and pages (a page option's `detail` is its path) */
 	mentionOptions: Schema.optional(Schema.Array(MentionOption)),
+	/**
+	 * `@` also offers dates in plain words ("next friday", "in 3 days", "dec 25 3pm"), read against
+	 * `now` in the reader's zone, and with `reminders`, reminders ("remind me tomorrow 9am"). A date
+	 * mention's id is its day (or instant), a reminder's its instant.
+	 */
+	dates: Schema.optional(Schema.Struct({ now: Schema.String, reminders: Schema.optional(Schema.Boolean) })),
 	/** shows a loading row in the mention menu while results for the query arrive */
 	mentionsLoading: Schema.optional(Schema.Boolean),
 	/** the app's buttons on the selection toolbar, sent as `RequestedAction` */
@@ -264,6 +277,7 @@ const kindGroups: ReadonlyMap<string, string> = new Map([
 	["issue", "Issues"],
 	["project", "Projects"],
 	["date", "Dates"],
+	["reminder", "Reminders"],
 	["file", "Files"],
 ])
 
@@ -345,7 +359,13 @@ export const menuItems = (
 			.filter(({ score }) => score > 0)
 			.sort((a, b) => b.score - a.score)
 			.map(({ option }) => option)
-		return options.map((option) => ({
+		// dates come from the words themselves, so they skip the fuzzy match; first when the words name one
+		const dates: ReadonlyArray<MentionOption> =
+			trigger.kind === "mention" && props.dates !== undefined
+				? dateMentions(trigger.query, new Date(props.dates.now), props.dates.reminders === true ? { reminders: true } : {})
+				: []
+		const ordered = trigger.query.trim() !== "" && dates.length > 0 ? [...dates, ...options] : [...options, ...dates]
+		return ordered.map((option) => ({
 			_tag: "Mention",
 			key: `${option.kind}:${option.id}`,
 			option,
@@ -513,7 +533,9 @@ export const mentionRefsOf = (props: Pick<EditorProps, "mentionOptions">, blocks
 /** The `/` or `@` the caret is just after a word of: at the line's start or after a space. */
 export const fieldTrigger = (block: Block, text: string, caret: number, refs: ReadonlyArray<MentionRef>, mentions: boolean): Trigger | null => {
 	if (block.type === "code" || !isTextBlock(block)) return null
-	const match = /(^|\s)([/@])([^\s/@]*)$/u.exec(text.slice(0, caret))
+	// `@` takes a few words ("next friday 3pm"), as the browser's editor does; `/` takes one
+	const before = text.slice(0, caret)
+	const match = (mentions ? /(^|\s)(@)([^\s/@]*(?: [^\s/@]+){0,3} ?)$/u.exec(before) : null) ?? /(^|\s)([/@])([^\s/@]*)$/u.exec(before)
 	if (match === null || (match[2] === "@" && !mentions)) return null
 	const at = match.index + match[1]!.length
 	return { kind: match[2] === "/" ? "slash" : "mention", block: block.id, from: fieldOffset(block, text, at, refs), query: match[3]! }

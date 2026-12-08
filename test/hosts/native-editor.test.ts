@@ -144,6 +144,18 @@ describe("native editor", () => {
 			}),
 		))
 
+	it("offers the date a few words after '@' name, and puts it in the text", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { ...props, dates: { now: new Date(2026, 11, 8, 14, 30).toISOString() } })
+				const field = Locator.testId("block-b")
+				yield* play.fire(Locator.testId("text-b"), "press", press)
+				yield* play.fire(field, "input", { value: "Ship it on **Friday** @next fri" })
+				yield* play.fire(Locator.testId("mention-2026-12-18"), "press", press)
+				expect(latest(play).find((b) => b.id === "b")?.content.at(-2)?.mention).toMatchObject({ kind: "date", id: "2026-12-18" })
+			}),
+		))
+
 	it("offers people for '@' above the keyboard", () =>
 		run(
 			Effect.gen(function* () {

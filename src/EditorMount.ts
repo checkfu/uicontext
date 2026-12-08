@@ -69,6 +69,7 @@ import {
 	blockTag,
 	classOf,
 	isPerson,
+	isTime,
 	markerStyle,
 	markStyle,
 	mentionStyle,
@@ -240,10 +241,16 @@ const fillInline = (container: HTMLElement, content: ReadonlyArray<Inline>) => {
 			chip.dataset.id = m.id
 			chip.dataset.label = m.label
 			if (m.icon !== undefined) chip.dataset.icon = m.icon
-			if (isPerson(m)) {
+			if (isPerson(m) || isTime(m)) {
 				const at = el("span", classOf(blockStyles.mentionAt))
 				at.textContent = "@"
 				chip.append(at, m.label)
+				if (m.kind === "reminder") {
+					const clock = el("span", classOf(blockStyles.mentionAfter))
+					clock.setAttribute("aria-hidden", "true")
+					clock.textContent = "⏰"
+					chip.append(clock)
+				}
 			} else {
 				if (m.icon !== undefined) {
 					const icon = el("span", classOf(blockStyles.mentionIcon))

@@ -359,6 +359,8 @@ export const blockStyles = stylex.create({
 	},
 	mentionAgent: { color: color.agent, backgroundColor: { default: tint.agentSoft, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": tint.agentStrong } } },
 	mentionAt: { color: color.faint, fontWeight: weight.regular },
+	// a date or a reminder: plain words after an @, quieter than a person
+	mentionTime: { color: color.muted, fontWeight: weight.regular },
 	// a page or another object: a link with its icon
 	mentionObject: {
 		textDecorationLine: "underline",
@@ -373,6 +375,7 @@ export const blockStyles = stylex.create({
 		textDecorationLine: "none",
 		verticalAlign: "-0.05em",
 	},
+	mentionAfter: { display: "inline-block", marginInlineStart: "0.25em", fontSize: "0.85em", lineHeight: 1 },
 	mentionGlyph: { width: "0.95em", height: "0.95em", marginInlineEnd: "0.2em", verticalAlign: "-0.12em", color: color.muted },
 	// a picture with its caption under it
 	figure: { marginBlock: "6px", marginInline: 0 },
@@ -578,7 +581,11 @@ export const mentionStyle = (mention: MentionRef): ReadonlyArray<Style> => [
 	blockStyles.mention,
 	isPerson(mention) && blockStyles.mentionPerson,
 	mention.kind === "agent" && blockStyles.mentionAgent,
+	isTime(mention) && blockStyles.mentionTime,
 ]
+
+/** A mention of a day or an instant: a date, or a reminder (see domain/DateWords.ts). */
+export const isTime = (mention: MentionRef) => mention.kind === "date" || mention.kind === "reminder"
 
 /** The outline of a page, for a page mention without an icon of its own. */
 export const PAGE_GLYPH = "M4.5 1.75h4.25l3 3v9.5h-7.25zM8.5 1.75v3.25h3.25M6.5 8.5h3.5M6.5 11h3.5"
@@ -598,9 +605,8 @@ export const classOf = (...styles: ReadonlyArray<Style>) => sx(...styles).class 
 const inlineView = <M>(h: Html.H<M>, inline: Inline) => {
 	if (inline.mention !== undefined) {
 		const m = inline.mention
-		const person = isPerson(m)
-		const inner = person
-			? [h.span.attrs(sx(blockStyles.mentionAt)).children("@"), m.label]
+		const inner = isPerson(m) || isTime(m)
+			? [h.span.attrs(sx(blockStyles.mentionAt)).children("@"), m.label, m.kind === "reminder" && h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.mentionAfter) }).children("⏰")]
 			: [
 					m.icon !== undefined
 						? h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.mentionIcon) }).children(m.icon)

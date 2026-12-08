@@ -25,6 +25,7 @@ import {
 	setType,
 	slice,
 	updateBlock,
+	mentionText,
 } from "../Blocks.ts"
 import { applyFormat, type ComposerFormat } from "../Composer.core.ts"
 import {
@@ -39,6 +40,7 @@ import {
 	localBlockItems,
 	type MenuItem,
 	mentionRefsOf,
+	mentionChoicesOf,
 	menuItems,
 	mintIds,
 	recentKey,
@@ -372,7 +374,7 @@ export const Editor = Native.component({
 			},
 			PickedMention: ({ kind, id }) => {
 				const trigger = model.trigger
-				const option = (props.mentionOptions ?? []).find((o) => o.kind === kind && o.id === id)
+				const option = trigger === null ? undefined : mentionChoicesOf(props, trigger.query).find((o) => o.kind === kind && o.id === id)
 				if (trigger === null || option === undefined) return $.model
 				const edit = insertMention(blocks, triggerRange(trigger), mentionRef(option.kind, option.id, option.label, option.href, option.icon))
 				return change(edit.blocks, edit.caret)
@@ -475,7 +477,7 @@ export const Editor = Native.component({
 					...(marks.includes("code") ? s.inlineCode : {}),
 					...(inline.mention !== undefined || inline.href !== undefined ? s.link : {}),
 				}
-				const text = inline.mention === undefined ? inline.text : `${inline.mention.icon === undefined ? "@" : `${inline.mention.icon} `}${inline.mention.label}`
+				const text = inline.mention === undefined ? inline.text : mentionText(inline.mention)
 				return h.text.key(`r${i}`).style(style).children(text)
 			})
 
