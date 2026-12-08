@@ -4,7 +4,7 @@ import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { formatNumber } from "../domain/Format.ts"
-import type { Item, Property, Value } from "../domain/Record.ts"
+import { type Item, type Property, RecordViewEvents, type Value } from "../domain/Record.ts"
 import { Edit, fieldLocked, formatValue, isEmpty, optionOf, shownEdit } from "../domain/RecordQuery.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
@@ -13,6 +13,7 @@ import { createIn, type Entry, foldKey, groupKey, iconOnly, layoutOf, type Recor
 import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
 import { EmptyState } from "./EmptyState.ts"
+import { PullToRefresh } from "./PullToRefresh.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
@@ -44,7 +45,15 @@ const RecordListMessage = UiSchema.TaggedEnum({
 	PressedChip: { item: Schema.String, key: Schema.String },
 	PickedValue: { value: Schema.NullOr(Schema.Union([Schema.String, Schema.Boolean])) },
 	ClosedPicker: {},
+	PulledList: {},
 })
+
+/**
+ * The browser's props, and one a phone adds: `refreshing` turns on pull to refresh. A pull sends
+ * `RequestedRefresh`; keep `refreshing` true until the reload is done.
+ */
+export const RecordListNativeProps = /* @__PURE__ */ Schema.Struct({ ...RecordListProps.fields, refreshing: Schema.optional(Schema.Boolean) })
+export const RecordListNativeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...RecordViewEvents, RequestedRefresh: {} })
 
 const RecordListModel = Schema.Struct({
 	selected: Schema.Array(Schema.String),
@@ -137,10 +146,10 @@ const orderKey = (view: typeof RecordListProps.Type["view"]) => JSON.stringify([
 
 export const RecordList = Native.component({
 	name: "RecordList",
-	props: RecordListProps,
+	props: RecordListNativeProps,
 	model: RecordListModel,
 	message: RecordListMessage,
-	events: RecordListEvents,
+	events: RecordListNativeEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
 	init: () => ({ selected: [], selecting: false, collapsed: [], picking: null, pending: [], seq: 0 }),
@@ -151,7 +160,7 @@ export const RecordList = Native.component({
 		const selectable = props.selectable !== false
 		const select = (next: ReadonlyArray<string>) => {
 			const items = [...new Set(next)]
-			return $.evolve({ selected: items, selecting: items.length > 0 }).emit(RecordListEvents.Selected({ items }))
+			return $.evolve({ selected: items, selecting: items.length > 0 }).emit(RecordListNativeEvents.Selected({ items }))
 		}
 		/** Asks for `value` in `key` on each row that doesn't hold it already; the picker closes. */
 		const ask = (rows: ReadonlyArray<Item>, key: string, value: Value) => {
@@ -166,13 +175,13 @@ export const RecordList = Native.component({
 			// answered requests drop out of the pending list as their outcomes arrive
 			const open = model.pending.filter((p) => !(props.outcomes ?? []).some((o) => o.request === p.request && o._tag !== "Pending"))
 			let step = $.evolve({ picking: null, seq, pending: [...open, ...asks] })
-			for (const one of asks) step = step.emit(RecordListEvents.RequestedEdit(one))
+			for (const one of asks) step = step.emit(RecordListNativeEvents.RequestedEdit(one))
 			return step
 		}
 		return RecordListMessage.match(message, {
 			PressedRow: ({ item }) => {
 				if (!layout.byId.has(item)) return $.model
-				if (!model.selecting) return $.emit(RecordListEvents.RequestedOpen({ item }))
+				if (!model.selecting) return $.emit(RecordListNativeEvents.RequestedOpen({ item }))
 				return select(model.selected.includes(item) ? model.selected.filter((id) => id !== item) : [...model.selected, item])
 			},
 			LongPressedRow: ({ item }) => (!selectable || !layout.byId.has(item) || model.selected.includes(item) ? $.model : select([...model.selected, item])),
@@ -180,7 +189,7 @@ export const RecordList = Native.component({
 				$.evolve({ collapsed: model.collapsed.includes(group) ? model.collapsed.filter((g) => g !== group) : [...model.collapsed, group] }),
 			PressedAction: ({ action }) => {
 				const items = model.selected.filter((id) => layout.byId.has(id))
-				return items.length === 0 || !(props.actions ?? []).some((a) => a.id === action) ? $.model : $.emit(RecordListEvents.RequestedAction({ action, items }))
+				return items.length === 0 || !(props.actions ?? []).some((a) => a.id === action) ? $.model : $.emit(RecordListNativeEvents.RequestedAction({ action, items }))
 			},
 			PressedClear: () => (model.selected.length === 0 && !model.selecting ? $.model : select([])),
 			PressedCreate: ({ group }) => $.emit(createIn(layout, group)),
@@ -200,6 +209,7 @@ export const RecordList = Native.component({
 				return ask(rows, at.key, value)
 			},
 			ClosedPicker: () => $.evolve({ picking: null }),
+			PulledList: () => (props.refreshing === true ? $.model : $.emit(RecordListNativeEvents.RequestedRefresh())),
 		})
 	},
 	view: (h, model) => {
@@ -391,7 +401,10 @@ export const RecordList = Native.component({
 				view: (list) =>
 					list
 						.list(h.scroll.style(s.list).prop("accessibilityLabel", props.label))
-						.children(list.items.map((index) => list.item({ element: drawn(layout.entries[index]!), index }))),
+						.children(
+							props.refreshing === undefined ? null : PullToRefresh(h, { refreshing: props.refreshing, onRefresh: RecordListMessage.PulledList() }),
+							...list.items.map((index) => list.item({ element: drawn(layout.entries[index]!), index })),
+						),
 			}),
 			picker(),
 		)

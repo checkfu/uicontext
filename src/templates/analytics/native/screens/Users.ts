@@ -7,6 +7,7 @@ import { localeRead } from "../../../../locale/labels.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Chip } from "../../../../native/Chip.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -16,7 +17,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { addDays } from "../../../../dates/DateMath.ts"
 import { dateTime, localDate, money, number } from "../../components/format.ts"
-import type { User } from "../../domain/Analytics.ts"
+import { type User, UsersArgs } from "../../domain/Analytics.ts"
 import { GetUser } from "../../queries/GetUser.ts"
 import { ListUsers } from "../../queries/ListUsers.ts"
 import { ReloadReports } from "../../queries/ReloadReports.ts"
@@ -32,12 +33,23 @@ const pageSize = 25
 
 const UsersMessage = UiSchema.TaggedEnum({
 	Searched: { query: Schema.String },
+	PickedSort: { sort: UsersArgs.fields.sort },
 	PressedMore: {},
 	PressedUser: { id: Schema.String },
 	PressedRetry: {},
 })
 
+// the browser's sorts, by the words it uses
+const sorts = [
+	{ value: "lastSeen", label: "Last seen" },
+	{ value: "signedUp", label: "Newest" },
+	{ value: "revenue", label: "Revenue" },
+	{ value: "events", label: "Most active" },
+] as const
+
 const pieces = themed((t) => ({
+	tools: { gap: t.space.md },
+	sorts: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	content: { padding: t.space.lg, paddingBottom: t.space.xxl },
 	gap: { marginBottom: t.space.lg },
 	after: { marginTop: t.space.lg },
@@ -50,16 +62,17 @@ const pieces = themed((t) => ({
 export const UsersScreen = Native.component({
 	name: "AnalyticsUsers",
 	props: Schema.Struct({}),
-	model: Schema.Struct({ query: Schema.String, shown: Schema.Number }),
+	model: Schema.Struct({ query: Schema.String, shown: Schema.Number, sort: UsersArgs.fields.sort }),
 	message: UsersMessage,
 	reads: { theme: themeSource, report: reportSource },
 	queries: {
-		users: { query: ListUsers, debounce: "200 millis", args: ({ model, reads }) => ({ query: model.query, page: 1, pageSize: model.shown, segment: reads.report.segment, sort: "lastSeen" as const }) },
+		users: { query: ListUsers, debounce: "200 millis", args: ({ model, reads }) => ({ query: model.query, page: 1, pageSize: model.shown, segment: reads.report.segment, sort: model.sort }) },
 	},
 }).make({
-	init: () => ({ query: "", shown: pageSize }),
+	init: () => ({ query: "", shown: pageSize, sort: "lastSeen" as const }),
 	update: {
 		Searched: ($, { query }) => $.evolve({ query, shown: pageSize }),
+		PickedSort: ($, { sort }) => $.evolve({ sort, shown: pageSize }),
 		PressedMore: ($) => $.evolve({ shown: (n) => Math.min(100, n + pageSize) }),
 		PressedUser: ($, { id }) => $.run(Router.push(AnalyticsRoute, AnalyticsRoute.User({ params: { id } })).pipe(Command.asNoop)),
 		PressedRetry: ($) => $.run(ReloadReports.make()),
@@ -70,7 +83,12 @@ export const UsersScreen = Native.component({
 		const p = pieces(theme)
 		const locale = localeRead(h)?.locale ?? "en-US"
 		const result = h.queries.users
-		const search = TextField(h, { label: "Search people", value: model.query, placeholder: "Name or email", returnKey: "search", autoCapitalize: "none", onChange: (query) => UsersMessage.Searched({ query }), testID: "users-search" })
+		const search = h.view.style(p.tools).children(
+			TextField(h, { label: "Search people", value: model.query, placeholder: "Name or email", returnKey: "search", autoCapitalize: "none", onChange: (query) => UsersMessage.Searched({ query }), testID: "users-search" }),
+			h.view.style(p.sorts).prop("role", "radiogroup").prop("accessibilityLabel", "Sort by").children(
+				sorts.map((o) => h.view.key(o.value).children(Chip(h, { label: o.label, selected: model.sort === o.value, onPress: UsersMessage.PickedSort({ sort: o.value }), testID: `users-sort-${o.value}` }))),
+			),
+		)
 		const row = (user: User, i: number) => Row(h, {
 			key: user.id,
 			first: i === 0,

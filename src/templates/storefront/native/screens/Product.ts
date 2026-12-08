@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { Chip } from "../../../../native/Chip.ts"
+import { NumberInput } from "../../../../native/NumberInput.ts"
 import { layoutOf, layoutSource } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -25,6 +26,7 @@ const ProductMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedColor: { color: Schema.String },
 	PickedSize: { size: Schema.String },
+	ChangedQuantity: { quantity: Schema.Number },
 	PressedAdd: {},
 	SucceededAdd: { title: Schema.String, variant: Schema.String },
 	FailedAdd: { reason: Schema.String },
@@ -42,6 +44,8 @@ const ProductModel = Schema.Struct({
 	stars: Schema.NullOr(Schema.Number),
 	/** how many reviews show */
 	reviews: Schema.Number,
+	/** how many to add; a new pick starts again at one */
+	quantity: Schema.Number,
 })
 
 const REVIEWS = 5
@@ -60,12 +64,16 @@ const styles = themed((t) => ({
 	label: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	stock: { ...t.type.meta, color: t.color.warning },
+	quantity: { width: 150 },
 	error: { ...t.type.meta, color: t.color.danger },
 	body: { ...t.type.body, color: t.color.fg },
 	detail: { ...t.type.body, color: t.color.muted },
 	reviews: { gap: t.space.lg, width: "100%", maxWidth: 960, alignSelf: "center", paddingTop: t.space.lg, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	section: { ...t.type.section, color: t.color.fg },
 } as const))
+
+/** The most one add can take: what's in stock, and no more than ten, as in the browser. */
+const most = (stock: number) => Math.max(1, Math.min(stock, 10))
 
 /** What the shopper has picked, with the first variant in stock filling in what they haven't. */
 const picked = (product: ProductRecord, model: { readonly color: string | null; readonly size: string | null }) => {
@@ -83,18 +91,20 @@ export const ProductScreen = Native.component({
 	reads: { theme: themeSource, layout: layoutSource },
 	queries: { detail: { query: GetProduct, args: ({ props }) => ({ handle: props.handle }) } },
 }).make({
-	init: () => ({ color: null, size: null, busy: false, error: null, stars: null, reviews: REVIEWS }),
+	init: () => ({ color: null, size: null, busy: false, error: null, stars: null, reviews: REVIEWS, quantity: 1 }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadStore.make()),
-		PickedColor: ($, { color }) => $.evolve({ color, error: null }),
-		PickedSize: ($, { size }) => $.evolve({ size, error: null }),
+		PickedColor: ($, { color }) => $.evolve({ color, error: null, quantity: 1 }),
+		PickedSize: ($, { size }) => $.evolve({ size, error: null, quantity: 1 }),
+		ChangedQuantity: ($, { quantity }) => $.evolve({ quantity: Math.max(1, Math.round(quantity)) }),
 		PressedAdd: ($) => {
 			if ($.model.busy || !AsyncResult.isSuccess($.queries.detail)) return $.model
 			const { product } = $.queries.detail.value
 			const { variant } = picked(product, $.model)
 			if (variant === undefined || variant.stock === 0) return $.model
+			const quantity = Math.min($.model.quantity, most(variant.stock))
 			return $.evolve({ busy: true, error: null }).run(
-				EditCart.make({ edit: { _tag: "Add", variant: variant.id, quantity: 1 } }).pipe(Command.match({
+				EditCart.make({ edit: { _tag: "Add", variant: variant.id, quantity } }).pipe(Command.match({
 					onSuccess: () => ProductMessage.SucceededAdd({ title: product.title, variant: variant.id }),
 					onFailure: (e) => ProductMessage.FailedAdd({ reason: e.reason }),
 				})),
@@ -137,6 +147,10 @@ export const ProductScreen = Native.component({
 				),
 			),
 			variant !== undefined && variant.stock > 0 && variant.stock <= 3 && h.text.style(s.stock).children(`Only ${variant.stock} left`),
+			!action.disabled && variant !== undefined && h.view.style(s.quantity).children(NumberInput(h, {
+				key: "quantity", label: "Quantity", value: Math.min(model.quantity, most(variant.stock)), min: 1, max: most(variant.stock),
+				onChange: (quantity) => ProductMessage.ChangedQuantity({ quantity }),
+			})),
 			Button(h, { label: action.label, tone: "accent", disabled: action.disabled, busy: model.busy, busyLabel: "Adding…", onPress: ProductMessage.PressedAdd(), testID: "add-to-bag" }),
 			model.error !== null && h.text.style(s.error).prop("role", "alert").children(model.error),
 			h.text.style(s.body).children(product.description),

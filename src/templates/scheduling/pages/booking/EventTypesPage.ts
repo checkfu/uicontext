@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button, buttonStyle } from "../../../../Button.ts"
@@ -19,12 +19,13 @@ import { choice, color, corner, font, space, stroke, weight, family } from "../.
 import { SwatchPicker } from "../../../../SwatchPicker.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { QueryView } from "../../../../QueryView.ts"
-import { BookingTag, EventTypeRecord, me } from "../../domain/Scheduling.ts"
+import { EventTypeRecord, me } from "../../domain/Scheduling.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref, SchedulingRoute, SIDEBAR } from "../../routes.ts"
-import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
+import { SchedulingLive } from "../../services/Scheduling.ts"
+import { SaveEventType } from "../../writes.ts"
 import { localeSource } from "../../../../Locale.ts"
 
 // `/booking`: the booking pages people can open from a link, one per kind of meeting. Each says
@@ -47,17 +48,15 @@ export const EventTypesPageMessage = UiSchema.TaggedEnum({
 	FailedSaveType: { reason: Schema.String },
 })
 
-export class SaveType extends Command.Service<SaveType>()("scheduling/SaveType", {
-	args: { type: EventTypeRecord },
-	success: EventTypesPageMessage,
-	invalidates: () => [BookingTag],
-}) {
-	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ type }) =>
-		s.saveType(type).pipe(Effect.match({
+/** Saves a booking page and answers with the page's message. */
+const save = (type: EventTypeRecord) =>
+	SaveEventType.make({ type }).pipe(
+		Command.match({
 			onSuccess: (saved) => EventTypesPageMessage.SucceededSaveType({ title: saved.title }),
 			onFailure: ({ reason }) => EventTypesPageMessage.FailedSaveType({ reason }),
-		}))))
-}
+		}),
+		Command.afterRefetch("3 seconds"),
+	)
 
 const EventTypesPageModel = Schema.Struct({
 	editing: Schema.NullOr(Schema.Struct({ draft: EventTypeRecord, tried: Schema.Boolean, error: Schema.NullOr(Schema.String), busy: Schema.Boolean })),
@@ -124,7 +123,7 @@ export const EventTypesPageNoDeps = Html.component({
 		return EventTypesPageMessage.match(message, {
 			ToggledActive: ({ type, checked }) => {
 				const found = types.find((t) => t.id === type)
-				return found === undefined ? $.model : $.run(SaveType.make({ type: { ...found, active: checked } }).pipe(Command.afterRefetch("3 seconds")))
+				return found === undefined ? $.model : $.run(save({ ...found, active: checked }))
 			},
 			ClickedEdit: ({ type }) => {
 				const found = types.find((t) => t.id === type)
@@ -142,7 +141,7 @@ export const EventTypesPageNoDeps = Html.component({
 				if (editing === null) return $.model
 				const problems = problemsOf(editing.draft)
 				if (problems.title !== undefined || problems.slug !== undefined || problems.durations !== undefined) return $.evolve({ editing: { ...editing, tried: true } })
-				return $.evolve({ editing: { ...editing, tried: true, busy: true, error: null } }).run(SaveType.make({ type: editing.draft }).pipe(Command.afterRefetch("3 seconds")))
+				return $.evolve({ editing: { ...editing, tried: true, busy: true, error: null } }).run(save(editing.draft))
 			},
 			ClosedEditor: () => $.evolve({ editing: null }),
 			ClickedRetry: () => $.run(ReloadScheduling.make()),
@@ -234,5 +233,5 @@ export const EventTypesPageNoDeps = Html.component({
 })
 
 export const EventTypesPage = EventTypesPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListEventTypes.layer, ListPeople.layer, SaveType.layer).pipe(Layer.provide(SchedulingLive)),
+	Layer.mergeAll(ListEventTypes.layer, ListPeople.layer, SaveEventType.layer).pipe(Layer.provide(SchedulingLive)),
 ))

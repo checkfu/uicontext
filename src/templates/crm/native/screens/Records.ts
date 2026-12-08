@@ -9,6 +9,7 @@ import { View } from "../../../../domain/Record.ts"
 import { filterItems } from "../../../../domain/RecordQuery.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
+import { TextField } from "../../../../native/TextField.ts"
 import { companyFields, companyItem, dealFields, dealItem, personFields, personItem } from "../../domain/Crm.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
@@ -34,11 +35,18 @@ const RecordsMessage = UiSchema.TaggedEnum({
 	RequestedDeleteView: { view: Schema.String },
 	DeletedView: { id: Schema.String },
 	PressedRecord: { id: Schema.String },
+	Pulled: {},
+	Refreshed: {},
+	TypedSearch: { query: Schema.String },
 })
 
 const RecordsModel = Schema.Struct({
 	/** the deals' view as changed here, not saved yet, and the saved view it started from */
 	draft: Schema.NullOr(Schema.Struct({ view: Schema.NullOr(Schema.String), value: View })),
+	/** pulled down: the book reloads */
+	refreshing: Schema.Boolean,
+	/** the search over the list: names, and the company, email or domain with them */
+	query: Schema.String,
 })
 
 const RecordsProps = Schema.Struct({
@@ -56,7 +64,8 @@ const phoneColumns = {
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	list: { flex: 1, padding: t.space.lg },
+	list: { flex: 1, padding: t.space.lg, paddingTop: t.space.sm },
+	search: { paddingHorizontal: t.space.lg, paddingTop: t.space.md },
 } as const))
 
 const open = (kind: typeof RecordsKind.Type, id: string) =>
@@ -75,9 +84,12 @@ export const Records = Native.component({
 		views: { query: ListViews, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ draft: null }),
+	init: () => ({ draft: null, refreshing: false, query: "" }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadCrm.make()),
+		Pulled: ($) => ($.model.refreshing ? $.model : $.evolve({ refreshing: true }).run(ReloadCrm.make().pipe(Command.map(() => RecordsMessage.Refreshed())))),
+		Refreshed: ($) => $.evolve({ refreshing: false }),
+		TypedSearch: ($, { query }) => $.evolve({ query }),
 		// a view swaps in place, so Back leaves the list rather than walking its views
 		PickedView: ($, { view }) => {
 			const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id
@@ -119,7 +131,14 @@ export const Records = Native.component({
 		if (AsyncResult.isFailure(shownResult)) return h.view.style(s.screen).children(QueryView(h, shownResult, { label: "Loading records", fill: true, retry: RecordsMessage.PressedRetry(), ready: () => null }))
 
 		const fields = dealFields(companies)
-		const dealRecords = kind === "deal" ? deals.map((d) => dealItem(d, dealHref(d.id), null)) : []
+		// the browser's search: a deal by its name or company, a company by name, domain or industry,
+		// a person by name, email, title or company
+		const needle = model.query.trim().toLowerCase()
+		const found = (text: string) => needle === "" || text.toLowerCase().includes(needle)
+		const companyName = new Map(companies.map((c) => [c.id, c.name]))
+		const dealRecords = kind === "deal" ? deals.filter((d) => found(`${d.name} ${companyName.get(d.company) ?? ""}`)).map((d) => dealItem(d, dealHref(d.id), null)) : []
+		const noun = kind === "deal" ? "deals" : kind === "company" ? "companies" : "people"
+		const noMatch = { title: `No ${noun} match “${model.query.trim()}”`, hint: "Try a name, an email or a domain." }
 		const list = () =>
 			h.view.style(s.list).children(
 				kind === "deal"
@@ -132,36 +151,39 @@ export const Records = Native.component({
 							columns: phoneColumns.deal,
 							...(shownView === undefined ? {} : { view: shownView }),
 							loading,
-							empty: { title: "No deals here", hint: "Deals that match this view show here." },
+							refreshing: model.refreshing,
+							empty: needle === "" ? { title: "No deals here", hint: "Deals that match this view show here." } : noMatch,
 						},
-						onEmit: only({ RequestedOpen: ({ item }) => RecordsMessage.PressedRecord({ id: item }) }),
+						onEmit: only({ RequestedOpen: ({ item }) => RecordsMessage.PressedRecord({ id: item }), RequestedRefresh: () => RecordsMessage.Pulled() }),
 					})
 					: kind === "company"
 						? RecordList(h, {
 							key: "companies",
 							props: {
 								label: "Companies",
-								records: companies.map((c) => companyItem(c, companyHref(c.id), deals, people.filter((p) => p.company === c.id).length)),
+								records: companies.filter((c) => found(`${c.name} ${c.domain} ${c.industry}`)).map((c) => companyItem(c, companyHref(c.id), deals, people.filter((p) => p.company === c.id).length)),
 								fields: companyFields,
 								columns: phoneColumns.company,
 								view: { sort: [{ key: "title", direction: "asc" }] },
 								loading,
-								empty: { title: "No companies yet" },
+							refreshing: model.refreshing,
+								empty: needle === "" ? { title: "No companies yet" } : noMatch,
 							},
-							onEmit: only({ RequestedOpen: ({ item }) => RecordsMessage.PressedRecord({ id: item }) }),
+							onEmit: only({ RequestedOpen: ({ item }) => RecordsMessage.PressedRecord({ id: item }), RequestedRefresh: () => RecordsMessage.Pulled() }),
 						})
 						: RecordList(h, {
 							key: "people",
 							props: {
 								label: "People",
-								records: people.map((p) => personItem(p, personHref(p.id))),
+								records: people.filter((p) => found(`${p.name} ${p.email} ${p.title} ${companyName.get(p.company ?? "") ?? ""}`)).map((p) => personItem(p, personHref(p.id))),
 								fields: personFields(companies),
 								columns: phoneColumns.person,
 								view: { sort: [{ key: "title", direction: "asc" }] },
 								loading,
-								empty: { title: "No people yet" },
+							refreshing: model.refreshing,
+								empty: needle === "" ? { title: "No people yet" } : noMatch,
 							},
-							onEmit: only({ RequestedOpen: ({ item }) => RecordsMessage.PressedRecord({ id: item }) }),
+							onEmit: only({ RequestedOpen: ({ item }) => RecordsMessage.PressedRecord({ id: item }), RequestedRefresh: () => RecordsMessage.Pulled() }),
 						}),
 			)
 
@@ -188,6 +210,10 @@ export const Records = Native.component({
 					},
 				}),
 			}),
+			h.view.style(s.search).children(TextField(h, {
+				key: "search", label: `Search ${noun}`, value: model.query, placeholder: kind === "deal" ? "Deal or company" : kind === "company" ? "Name, domain or industry" : "Name, email or company",
+				onChange: (query) => RecordsMessage.TypedSearch({ query }), returnKey: "search", autoCapitalize: "none", size: "sm", testID: "records-search",
+			})),
 			list(),
 		)
 	},

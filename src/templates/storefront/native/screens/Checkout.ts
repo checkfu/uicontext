@@ -3,6 +3,7 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
+import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { Switch } from "../../../../native/Switch.ts"
@@ -26,6 +27,7 @@ const CheckoutMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	ChangedEmail: { value: Schema.String },
 	ChangedAddress: { field: Schema.String, value: Schema.String },
+	PickedSavedAddress: { id: Schema.String },
 	PickedDelivery: { id: Schema.String },
 	ToggledMarketing: { on: Schema.Boolean },
 	PressedPlace: {},
@@ -49,6 +51,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { padding: t.space.xl, gap: t.space.xl, paddingBottom: t.space.xxl * 2 },
 	section: { gap: t.space.md },
+	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	heading: { ...t.type.section, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
 	row: { flexDirection: "row", justifyContent: "space-between" },
@@ -87,6 +90,11 @@ export const Checkout = Native.component({
 	update: {
 		PressedRetry: ($) => $.run(ReloadStore.make()),
 		ChangedEmail: ($, { value }) => $.evolve({ email: value }),
+		// a saved address fills the form, and delivery starts again from standard, as in the browser
+		PickedSavedAddress: ($, { id }) => {
+			const saved = AsyncResult.getOrElse($.queries.addresses, () => []).find((a) => a.id === id)
+			return saved === undefined ? $.model : $.evolve({ address: saved.address, delivery: "standard" })
+		},
 		ChangedAddress: ($, { field, value }) => {
 			const saved = AsyncResult.getOrElse($.queries.addresses, () => []).find((a) => a.isDefault)?.address ?? emptyAddress()
 			return $.evolve({ address: (a) => ({ ...(a ?? saved), [field]: value }) })
@@ -115,7 +123,8 @@ export const Checkout = Native.component({
 		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading checkout", fill: true, retry: CheckoutMessage.PressedRetry(), ready: () => null }))
 		const cart = AsyncResult.getOrElse(h.queries.cart, () => ({ lines: [], promo: null }))
 		if (cart.lines.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "Your bag is empty", hint: "Add something to check out." }))
-		const address = model.address ?? AsyncResult.getOrElse(h.queries.addresses, () => []).find((a) => a.isDefault)?.address ?? emptyAddress()
+		const saved = AsyncResult.getOrElse(h.queries.addresses, () => [])
+		const address = model.address ?? saved.find((a) => a.isDefault)?.address ?? emptyAddress()
 		const problems = model.checked ? addressProblems(address) : {}
 		const emailError = model.checked ? emailProblem(model.email) : undefined
 		const subtotal = cart.lines.reduce((sum, l) => sum + l.price * l.quantity, 0)
@@ -133,6 +142,12 @@ export const Checkout = Native.component({
 			),
 			h.view.style(s.section).children(
 				h.text.style(s.heading).prop("role", "heading").children("Shipping"),
+				saved.length > 1 && h.view.style(s.chips).prop("role", "radiogroup").prop("accessibilityLabel", "Saved addresses").children(
+					saved.map((a) => h.view.key(a.id).children(Chip(h, {
+						label: a.label, selected: JSON.stringify(a.address) === JSON.stringify(address),
+						onPress: CheckoutMessage.PickedSavedAddress({ id: a.id }), testID: `checkout-saved-${a.id}`,
+					}))),
+				),
 				h.text.style(s.meta).children(`Ships to ${countryName(address.country)}`),
 				...fieldsFor(address.country).map((f) =>
 					TextField(h, {

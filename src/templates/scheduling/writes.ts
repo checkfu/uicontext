@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
 import { Availability } from "../../schedule/Availability.ts"
-import { Booking, BookingTag, CalendarTag, me, NewBooking, SchedulingNotFound, SchedulingRefused } from "./domain/Scheduling.ts"
+import { Booking, BookingTag, CalendarTag, EventTypeRecord, me, NewBooking, SchedulingNotFound, SchedulingRefused } from "./domain/Scheduling.ts"
 import { ScheduleEvent, SeriesScope } from "../../schedule/Events.ts"
 import { Scheduling } from "./services/Scheduling.ts"
 
@@ -88,4 +88,14 @@ export class SaveAvailability extends Command.Service<SaveAvailability>()("sched
 	invalidates: () => [BookingTag],
 }) {
 	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ value }) => s.setAvailability(me, value)))
+}
+
+/** Saves a booking page: a new one (no id yet), its settings, or whether it takes bookings. */
+export class SaveEventType extends Command.Service<SaveEventType>()("scheduling/SaveEventType", {
+	args: { type: EventTypeRecord },
+	success: EventTypeRecord,
+	error: SchedulingRefused,
+	invalidates: () => [BookingTag],
+}) {
+	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ type }) => s.saveType(type)))
 }
