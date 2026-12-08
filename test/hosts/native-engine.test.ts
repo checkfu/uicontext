@@ -1,0 +1,57 @@
+import * as NativeRouter from "@effect/ui-native/NativeRouter"
+import { TestDevice } from "@effect/ui-native/testing"
+import type { Component, Route } from "effect/ui"
+import * as RouterStack from "effect/ui/RouterStack"
+import { Locator, Play, TestHost } from "effect/ui/testing"
+import { Effect, Layer } from "effect"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import { describe, expect, it } from "vitest"
+import { SampleLatency } from "../../src/templates/shared/sample.ts"
+
+// Each template's native app as a phone's JavaScript engine loads it, which a browser or Node hides:
+// no plural rules, relative times, lists or locales in Intl, no File class, and no
+// `import.meta.env` under Metro. Every native entry has to load and draw its first screen anyway.
+
+for (const name of ["PluralRules", "RelativeTimeFormat", "ListFormat", "DisplayNames", "Segmenter", "Locale"] as const) {
+	Reflect.deleteProperty(Intl, name)
+}
+Reflect.deleteProperty(globalThis, "File")
+// what NativeApp.register talks to on a device
+Reflect.set(globalThis, "RN$registerCallableModule", () => undefined)
+
+const templates = readdirSync("src/templates").filter((dir) => existsSync(`src/templates/${dir}/native/main.ts`))
+
+const files = (dir: string): ReadonlyArray<string> =>
+	readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+		entry.isDirectory() ? files(join(dir, entry.name)) : entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") ? [join(dir, entry.name)] : [],
+	)
+
+describe("native apps on a phone's engine", () => {
+	it("no source reads import.meta.env without allowing for its absence", () => {
+		const unguarded = files("src").flatMap((file) =>
+			readFileSync(file, "utf8").split("\n").flatMap((line, i) => (/^\s*(\/\/|\*)/u.test(line) || !/import\.meta\.env\.\w/u.test(line) ? [] : [`${file}:${i + 1}`])),
+		)
+		expect(unguarded).toEqual([])
+	})
+
+	for (const dir of templates) {
+		it(`${dir} loads and draws its first screen`, async () => {
+			const entry = readFileSync(`src/templates/${dir}/native/main.ts`, "utf8")
+			const app = /import \{ (\w+) \} from "\.\/App\.ts"/u.exec(entry)?.[1]
+			const routes = /import \{ (\w+) \} from "\.\.\/routes\.ts"/u.exec(entry)?.[1]
+			expect(app && routes, dir).toBeTruthy()
+			await import(`../../src/templates/${dir}/native/main.ts`)
+			const App = (await import(`../../src/templates/${dir}/native/App.ts`))[app!] as Component.Any
+			const Routes = (await import(`../../src/templates/${dir}/routes.ts`))[routes!] as Route.AnyUnion
+			await Effect.gen(function* () {
+				const play = yield* Play.make(App, RouterStack.props(Routes))
+				expect(play.root.text().trim(), `${dir} draws no text`).not.toBe("")
+			}).pipe(
+				Effect.scoped,
+				Effect.provide(Layer.mergeAll(NativeRouter.layer({ routes: Routes }), Layer.succeed(SampleLatency, 0)).pipe(Layer.provideMerge(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))))),
+				Effect.runPromise,
+			)
+		}, 30_000)
+	}
+})

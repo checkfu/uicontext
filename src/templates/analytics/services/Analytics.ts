@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { ApiAccess } from "../../../domain/Saas.ts"
 import { sampleClock, sampleNow, timeZone } from "../../shared/clock.ts"
-import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	AnalyticsNotFound,
 	AnalyticsRefused,
@@ -56,7 +56,7 @@ export class Analytics extends Context.Service<Analytics, {
 	 */
 	static readonly sample = Layer.effect(Analytics, Effect.gen(function* () {
 		const time = yield* sampleTime
-		const fixture = wantsFixture() ?? (yield* Effect.service(AnalyticsFixture))
+		const fixture = sampleFixture() ?? (yield* Effect.service(AnalyticsFixture))
 		// the reader's today, not UTC's, so a report ending today ends where they are
 		const today = isoDay(yield* sampleClock, timeZone)
 		const live = fixture !== "empty"
@@ -165,12 +165,6 @@ export class Analytics extends Context.Service<Analytics, {
 			})),
 		})
 	}))
-}
-
-const wantsFixture = (): "worst" | "empty" | undefined => {
-	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
-	const fixture = new URLSearchParams(location.search).get("fixture")
-	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /** The implementation the app runs. Swap in your backend's Layer here. */

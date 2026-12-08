@@ -19,12 +19,23 @@ export const roundTrip = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effec
 /** The server didn't answer. Reads that can fail this way show it, rather than loading forever. */
 export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable", {}) {}
 
+// `?fixture=` in the page's URL, in development in the browser. Metro leaves `import.meta.env`
+// unset, so on a phone there's none.
+const fixtureParam = (): string | null =>
+	import.meta.env?.DEV === true && typeof location !== "undefined" ? new URLSearchParams(location.search).get("fixture") : null
+
+/** In development, `?fixture=worst` or `?fixture=empty` in the page's URL: the data a sample service starts from. */
+export const sampleFixture = (): "worst" | "empty" | undefined => {
+	const fixture = fixtureParam()
+	return fixture === "worst" || fixture === "empty" ? fixture : undefined
+}
+
 /**
  * When true, the reads that can fail with `Unreachable` do, so tests and demos can show it. In
  * development, `?fixture=offline` in the page's URL turns it on.
  */
 export const SampleOutage: Context.Reference<boolean> = Context.Reference<boolean>("templates/SampleOutage", {
-	defaultValue: () => import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).get("fixture") === "offline",
+	defaultValue: () => fixtureParam() === "offline",
 })
 
 /** A read over `roundTrip` that fails with `Unreachable` during a sample outage. */

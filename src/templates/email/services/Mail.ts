@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import { toMarkdown } from "../../../Blocks.ts"
-import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	type Address,
 	type ChangeReceipt,
@@ -80,7 +80,7 @@ export class Mail extends Context.Service<Mail, {
 	 */
 	static readonly sample = Layer.effect(Mail, Effect.gen(function* () {
 		const time = yield* sampleTime
-		const fixture = wantsFixture() ?? (yield* Effect.service(MailFixture))
+		const fixture = sampleFixture() ?? (yield* Effect.service(MailFixture))
 		const state = yield* Ref.make<MailState>(fixture === "worst" ? worstState(time) : fixture === "empty" ? emptyState(time) : seedState(time))
 		const journal = yield* Ref.make<ReadonlyMap<string, { readonly before: ReadonlyArray<Thread>; readonly blocked: ReadonlyArray<string> }>>(new Map())
 		const ids = yield* Ref.make(0)
@@ -306,12 +306,6 @@ const contactsOf = (s: MailState): ReadonlyArray<Contact> => {
 		}
 	}
 	return [...scores.values()].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-}
-
-const wantsFixture = (): "worst" | "empty" | undefined => {
-	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
-	const fixture = new URLSearchParams(location.search).get("fixture")
-	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /** The implementation the app runs. Swap in your backend's Layer here. */

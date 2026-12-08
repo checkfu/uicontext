@@ -44361,7 +44361,8 @@
       "description": "The command menu for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -44582,7 +44583,8 @@
       "description": "The inbox for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -44828,7 +44830,8 @@
       "description": "The composer for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -45204,7 +45207,8 @@
       "description": "The teams for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -45382,7 +45386,8 @@
       "description": "The members for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -45570,7 +45575,8 @@
       "description": "The appearance for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -45667,7 +45673,8 @@
       "description": "The reactions for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -45799,7 +45806,8 @@
       "description": "The messaging for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -45856,7 +45864,8 @@
       "description": "The read receipts for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -45938,7 +45947,8 @@
       "description": "The viewing now for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -46071,7 +46081,8 @@
       "description": "The board for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -46279,7 +46290,8 @@
       "description": "The calendar for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -46406,7 +46418,8 @@
       "description": "The time grid for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -46579,7 +46592,8 @@
       "description": "The conversation for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -46865,7 +46879,8 @@
       "description": "The channel for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -47151,7 +47166,8 @@
       "description": "The comments for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -47749,7 +47765,8 @@
       "description": "The sla badge for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -47994,7 +48011,8 @@
       "description": "The checkbox for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -48046,7 +48064,8 @@
       "description": "The checkbox group for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -48128,7 +48147,8 @@
       "description": "The number input for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -48335,7 +48355,8 @@
       "description": "The tag input for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -48412,7 +48433,8 @@
       "description": "The avatar for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -48464,7 +48486,8 @@
       "description": "The persona avatar for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -48665,7 +48688,8 @@
       "description": "The date range picker for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -48848,7 +48872,8 @@
       "description": "The activity feed for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -49069,7 +49094,8 @@
       "description": "The call for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -49272,7 +49298,8 @@
       "description": "The avatar group for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -49389,7 +49416,8 @@
       "description": "The chip for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -49461,7 +49489,8 @@
       "description": "The accordion for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -49513,7 +49542,8 @@
       "description": "The review summary for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -49605,7 +49635,8 @@
       "description": "The permission sheet for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -49697,7 +49728,8 @@
       "description": "The deliverable viewer for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -49799,7 +49831,8 @@
       "description": "The work rail for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -49876,7 +49909,8 @@
       "description": "The plugin menu for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -50013,7 +50047,8 @@
       "description": "The mode picker for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -50187,7 +50222,8 @@
       "description": "The progress for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -50326,7 +50362,8 @@
       "description": "The stat for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -50565,7 +50602,8 @@
       "description": "The streaming text for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -50764,7 +50802,8 @@
       "description": "The stepper for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -50915,7 +50954,8 @@
       "description": "The fields for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -51326,7 +51366,8 @@
       "description": "The menu for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -51443,7 +51484,8 @@
       "description": "The context menu for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -51570,7 +51612,8 @@
       "description": "The toast for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -51734,7 +51777,8 @@
       "description": "The glyphs for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -51827,7 +51871,8 @@
       "description": "The combobox for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -52158,7 +52203,8 @@
       "description": "The inline database for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -52311,7 +52357,8 @@
       "description": "The run policy for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -52873,7 +52920,8 @@
       "description": "The step panel for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -53151,7 +53199,8 @@
       "description": "The connections for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -53352,7 +53401,8 @@
       "description": "The record chart for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -53594,7 +53644,8 @@
       "description": "The description list for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -53794,7 +53845,8 @@
       "description": "The setting list for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -53947,7 +53999,8 @@
       "description": "The swipe list for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -54075,7 +54128,8 @@
       "description": "The activity inbox for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -54223,7 +54277,8 @@
       "description": "The changed files for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -54422,7 +54477,8 @@
       "description": "The turn footer for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -54652,7 +54708,8 @@
       "description": "The ci checks for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -54840,7 +54897,8 @@
       "description": "The tool call group for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -55472,7 +55530,8 @@
       "description": "The approval for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -56244,7 +56303,8 @@
       "description": "The sharing for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -56432,7 +56492,8 @@
       "description": "The public link for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -56585,7 +56646,8 @@
       "description": "The access request for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -56758,7 +56820,8 @@
       "description": "The form builder for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -56936,7 +56999,8 @@
       "description": "The notification matrix for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -57084,7 +57148,8 @@
       "description": "The question for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -57252,7 +57317,8 @@
       "description": "The record links for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -57603,7 +57669,8 @@
       "description": "The delegation for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -57791,7 +57858,8 @@
       "description": "The suggestions for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -57959,7 +58027,8 @@
       "description": "The tree view for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -58087,7 +58156,8 @@
       "description": "The search list for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -58179,7 +58249,8 @@
       "description": "The app frame for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -58449,7 +58520,8 @@
       "description": "The record detail for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -58692,7 +58764,8 @@
       "description": "The sidebar for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -58870,7 +58943,8 @@
       "description": "The record list for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -59098,7 +59172,8 @@
       "description": "The timeline for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -59306,7 +59381,8 @@
       "description": "The form view for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -59579,7 +59655,8 @@
       "description": "The routines for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -59872,7 +59949,8 @@
       "description": "The search for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -60115,7 +60193,8 @@
       "description": "The field editor for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -60363,7 +60442,8 @@
       "description": "The view toolbar for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -60589,7 +60669,8 @@
       "description": "The layer tree for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -60785,7 +60866,8 @@
       "description": "The canvas for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -61003,7 +61085,8 @@
       "description": "The lightbox for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -61116,7 +61199,8 @@
       "description": "The date picker for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -61274,7 +61358,8 @@
       "description": "The time picker for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -61465,7 +61550,8 @@
       "description": "The editor for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -61684,7 +61770,8 @@
       "description": "The page header for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -61793,7 +61880,8 @@
       "description": "The line chart for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -61910,7 +61998,8 @@
       "description": "The area chart for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -62027,7 +62116,8 @@
       "description": "The bar chart for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -62144,7 +62234,8 @@
       "description": "The combo chart for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -62261,7 +62352,8 @@
       "description": "The donut chart for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -62388,7 +62480,8 @@
       "description": "The sparkline for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -62515,7 +62608,8 @@
       "description": "The markdown for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -62572,7 +62666,8 @@
       "description": "An app's main places along the bottom of a phone screen, each an icon over a name, with counts.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -62644,7 +62739,8 @@
       "description": "A canvas layer's position, size, turn, opacity, radius, gap and fill, to edit on a phone.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -62798,7 +62894,8 @@
       "description": "Choose files and photos on a phone, through the app's own pickers, and show what was chosen.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -62905,7 +63002,8 @@
       "description": "Let customers manage their plan, payment method and invoices, and cancel knowing what happens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -63082,7 +63180,8 @@
       "description": "Ask an assistant for changes beside the work, then accept or undo each one.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -63364,6 +63463,11 @@
       "description": "Metro set up for Effect UI in an Expo app, an entry that mounts without React, and a first screen in the theme.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
         "effect@4.2.0",
         "vite@8.3.8"
       ],
@@ -63472,6 +63576,11 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -75274,7 +75383,13 @@
       "description": "The saas dashboard template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -75693,6 +75808,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -75846,7 +75966,13 @@
       "description": "The chat template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -76185,6 +76311,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -76303,7 +76434,13 @@
       "description": "The issue tracker template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -77127,6 +77264,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -77440,7 +77582,13 @@
       "description": "The company brain template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -78214,6 +78362,11 @@
           "target": "~/src/ui/uicontext/components/native/ViewToolbar.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -78447,7 +78600,13 @@
       "description": "The workflow builder template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -79016,6 +79175,11 @@
           "target": "~/src/ui/uicontext/components/native/TriggerAddress.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -79244,7 +79408,13 @@
       "description": "The database template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -79833,6 +80003,11 @@
           "target": "~/src/ui/uicontext/components/native/ViewToolbar.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -79941,7 +80116,13 @@
       "description": "The crm template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -80430,6 +80611,11 @@
           "target": "~/src/ui/uicontext/components/native/ViewToolbar.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -80618,7 +80804,13 @@
       "description": "The analytics dashboard template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -81022,6 +81214,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -81170,7 +81367,13 @@
       "description": "The email template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -81444,6 +81647,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -81592,7 +81800,13 @@
       "description": "The scheduling template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -81931,6 +82145,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -82114,7 +82333,13 @@
       "description": "The storefront template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -82553,6 +82778,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -82821,7 +83051,13 @@
       "description": "The helpdesk template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -83365,6 +83601,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -83543,7 +83784,13 @@
       "description": "The agent studio template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -84142,6 +84389,11 @@
           "target": "~/src/ui/uicontext/components/native/TurnFooter.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -84315,7 +84567,13 @@
       "description": "The work template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -84779,6 +85037,11 @@
           "target": "~/src/ui/uicontext/components/native/WorkRail.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -84877,7 +85140,13 @@
       "description": "The team assistant template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -85221,6 +85490,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -85339,7 +85613,13 @@
       "description": "The team chat template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -85923,6 +86203,11 @@
           "target": "~/src/ui/uicontext/components/native/TimePicker.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -86176,7 +86461,13 @@
       "description": "The bots template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -86765,6 +87056,11 @@
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -87028,7 +87324,13 @@
       "description": "The design template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -87542,6 +87844,11 @@
           "target": "~/src/ui/uicontext/components/native/canvas/Viewport.ts"
         },
         {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -87660,7 +87967,13 @@
       "description": "The whiteboard template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "@formatjs/intl-getcanonicallocales@4.0.0",
+        "@formatjs/intl-listformat@9.1.3",
+        "@formatjs/intl-locale@5.5.3",
+        "@formatjs/intl-pluralrules@7.2.1",
+        "@formatjs/intl-relativetimeformat@13.0.6",
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -88047,6 +88360,11 @@
           "path": "src/native/canvas/Viewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/canvas/Viewport.ts"
+        },
+        {
+          "path": "src/native/polyfills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/polyfills.ts"
         },
         {
           "path": "src/native/tokens.ts",

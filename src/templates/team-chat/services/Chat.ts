@@ -4,7 +4,7 @@ import type { ActivityItem } from "../../../ActivityInbox.core.ts"
 import { type ChannelMessage, type NotifyLevel, type SidebarRow, type SidebarSection, type UserStatus, toggleReaction } from "../../../Channel.core.ts"
 import type { Reaction } from "../../../domain/Comment.ts"
 import { parseSearchQuery, type SearchResult } from "../../../Search.core.ts"
-import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, type Unreachable } from "../../shared/sample.ts"
 import type { Block } from "../../../Blocks.ts"
 import {
 	type Activity, type CallState, type ChatEvent, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
@@ -135,12 +135,9 @@ export class Chat extends Context.Service<Chat, {
 		const fixture = yield* Effect.service(ChatFixture)
 		const keeps = yield* Effect.service(ChatKeeps)
 		const hub = yield* PubSub.unbounded<ChatEvent>()
-		return fixture === "worst" || wantsWorstCase() ? make(worstState(), false, hub) : make(seedState(), keeps, hub)
+		return fixture === "worst" || sampleFixture() === "worst" ? make(worstState(), false, hub) : make(seedState(), keeps, hub)
 	}))
 }
-
-const wantsWorstCase = () =>
-	import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).get("fixture") === "worst"
 
 /** The implementation the app runs. Swap in your backend's Layer here. */
 export const ChatLive = Chat.sample

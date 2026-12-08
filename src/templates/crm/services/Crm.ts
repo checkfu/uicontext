@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Ref } from "effect"
 import type { SavedView, Value } from "../../../domain/Record.ts"
 import { addDays, epochDay } from "../../../dates/DateMath.ts"
 import { sampleClock, sampleNow, timeZone } from "../../shared/clock.ts"
-import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	type Company,
 	type CompanyDetail,
@@ -72,7 +72,7 @@ export class Crm extends Context.Service<Crm, {
 		// dates move to the reader's today, not UTC's, so "due today" is today where they are
 		const localToday = isoDay(yield* sampleClock, timeZone)
 		const time = { instant: sample.instant, day: (date: string) => addDays(localToday, epochDay(date.slice(0, 10)) - epochDay(sampleNow.slice(0, 10))) + date.slice(10) }
-		const fixture = wantsFixture() ?? (yield* Effect.service(CrmFixture))
+		const fixture = sampleFixture() ?? (yield* Effect.service(CrmFixture))
 		const state = yield* Ref.make<CrmState>(fixture === "worst" ? worstState(time) : fixture === "empty" ? emptyState() : seedState(time))
 		const ids = yield* Ref.make(0)
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
@@ -305,12 +305,6 @@ export class Crm extends Context.Service<Crm, {
 }
 
 const defaultSubject = { email: "Email", call: "Call", meeting: "Meeting", note: "Note" } as const
-
-const wantsFixture = (): "worst" | "empty" | undefined => {
-	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
-	const fixture = new URLSearchParams(location.search).get("fixture")
-	return fixture === "worst" || fixture === "empty" ? fixture : undefined
-}
 
 /** The implementation the app runs. Swap in your backend's Layer here. */
 export const CrmLive = Crm.sample
