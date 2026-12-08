@@ -3,6 +3,10 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { AssistantMode } from "../../../blocks/AssistantPanel.core.ts"
+import { accepted, Outcome, refused } from "../../../domain/Outcome.ts"
+import { only } from "../../../Emit.ts"
+import { AssistantPanel } from "../../../native/AssistantPanel.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
@@ -11,7 +15,9 @@ import { LayoutProvider, type ServicesOf, screenTransition } from "../../../nati
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
-import { crmMe, noun, TableName, tableOf, tableSlug } from "../domain/Base.ts"
+import { crmAssistant, crmMe, noun, TableName, tableOf, tableSlug } from "../domain/Base.ts"
+import { sampleNow } from "../../shared/clock.ts"
+import { GetAssistant } from "../queries/GetAssistant.ts"
 import { GetRecord } from "../queries/GetRecord.ts"
 import { ListFields } from "../queries/ListFields.ts"
 import { ListRecords } from "../queries/ListRecords.ts"
@@ -20,11 +26,13 @@ import { recordRoute, TablesRoute, viewRoute } from "../routes.ts"
 import { BaseLive } from "../services/Base.ts"
 import { RecordScreen } from "./screens/Record.ts"
 import { TableScreen } from "./screens/Table.ts"
-import { CreateRecord, DeleteField, DeleteView, EditRecord, RemoveRecords, SaveField, SaveView } from "../writes.ts"
+import { AnswerAssistant, AskAssistant, CreateRecord, DeleteField, DeleteView, EditRecord, LocateChange, RemoveRecords, SaveField, SaveView } from "../writes.ts"
 
 // The database on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. A table is the bottom screen and a record pushes over it; the tab bar holds the tables,
-// and the drawer the current table's saved views. The + on the bar adds a record and opens it.
+// and the drawer the current table's saved views. The + on the bar adds a record and opens it. The
+// assistant opens as a sheet over any screen, as the browser's docks beside the page: ask it about
+// the base, or have it propose edits to accept, undo or dismiss; a change's link opens its record.
 
 const TablesMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(TablesRoute) },
@@ -33,12 +41,23 @@ const TablesMessage = UiSchema.TaggedEnum({
 	Opened: { href: Schema.String },
 	PressedNew: {},
 	Created: { table: TableName, id: Schema.String },
+	PressedAssistant: {},
+	ClosedAssistant: {},
+	PickedAssistantMode: { mode: AssistantMode },
+	SentAssistant: { text: Schema.String },
+	CompletedAskAssistant: {},
+	AnsweredAssistant: { answer: Schema.Literals(["accept", "undo", "dismiss"]), changes: Schema.Array(Schema.String), request: Schema.String },
+	SucceededAssistantChange: { request: Schema.String },
+	FailedAssistantChange: { request: Schema.String, reason: Schema.String },
+	OpenedAssistantTarget: { change: Schema.String },
+	SucceededLocateChange: { target: Schema.NullOr(Schema.Struct({ table: TableName, id: Schema.String })) },
 })
 
 const TablesModel = Schema.Struct({
 	stack: RouterStack.Stack(TablesRoute),
 	drawer: Schema.Boolean,
 	adding: Schema.Boolean,
+	assistant: Schema.Struct({ open: Schema.Boolean, mode: AssistantMode, asking: Schema.Boolean, outcomes: Schema.Array(Outcome) }),
 })
 
 const push = pushTo(TablesRoute)
@@ -73,9 +92,10 @@ const TablesShell = Native.component({
 		companies: { query: ListRecords, args: () => ({ table: "Companies" as const }) },
 		contacts: { query: ListRecords, args: () => ({ table: "Contacts" as const }) },
 		views: { query: ListViews, args: ({ model }) => ({ table: tableAt(topOf(model.stack)) }) },
+		talk: { query: GetAssistant, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false, adding: false }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, adding: false, assistant: { open: false, mode: "build" as const, asking: false, outcomes: [] } }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(TablesRoute, stack, navigation), drawer: false }),
@@ -94,12 +114,34 @@ const TablesShell = Native.component({
 			)
 		},
 		Created: ($, { table, id }) => $.evolve({ adding: false }).run(push(recordRoute(table, id))),
+		PressedAssistant: ($) => $.evolve({ drawer: false, assistant: (a) => ({ ...a, open: true }) }),
+		ClosedAssistant: ($) => $.evolve({ assistant: (a) => ({ ...a, open: false }) }),
+		PickedAssistantMode: ($, { mode }) => $.evolve({ assistant: (a) => ({ ...a, mode }) }),
+		SentAssistant: ($, { text }) =>
+			$.evolve({ assistant: (a) => ({ ...a, asking: true }) })
+				.run(AskAssistant.make({ text, mode: $.model.assistant.mode, at: sampleNow }).pipe(Command.map(() => TablesMessage.CompletedAskAssistant()), Command.afterRefetch("3 seconds"))),
+		CompletedAskAssistant: ($) => $.evolve({ assistant: (a) => ({ ...a, asking: false }) }),
+		AnsweredAssistant: ($, { answer, changes, request }) =>
+			$.run(AnswerAssistant.make({ answer, changes, request }).pipe(
+				Command.match({
+					onSuccess: () => TablesMessage.SucceededAssistantChange({ request }),
+					onFailure: ({ reason }) => TablesMessage.FailedAssistantChange({ request, reason }),
+				}),
+				Command.afterRefetch("3 seconds"),
+			)),
+		SucceededAssistantChange: ($, { request }) => $.evolve({ assistant: (a) => ({ ...a, outcomes: [...a.outcomes.slice(-40), accepted(request)] }) }),
+		FailedAssistantChange: ($, { request, reason }) => $.evolve({ assistant: (a) => ({ ...a, outcomes: [...a.outcomes.slice(-40), refused(request, reason)] }) }),
+		OpenedAssistantTarget: ($, { change }) => $.run(LocateChange.make({ change }).pipe(Command.map((target) => TablesMessage.SucceededLocateChange({ target })))),
+		// the record opens over the list, with the sheet out of its way
+		SucceededLocateChange: ($, { target }) =>
+			target === null ? $.model : $.evolve({ assistant: (a) => ({ ...a, open: false }) }).run(push(recordRoute(target.table, target.id))),
 	},
 	subscriptions: ({ model }) => [RouterStack.subscription(TablesRoute, model.stack, (navigation) => TablesMessage.Navigated({ navigation }))],
 	view: (h, model) => {
 		const top = topOf(model.stack)
 		const table = tableAt(top)
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
+		const talk = h.queries.talk
 		const link = (route: TablesRoute) => TablesRoute.print(route)
 		const count = (result: typeof h.queries.companies) => (AsyncResult.isSuccess(result) ? result.value.length : undefined)
 		const tables: FrameSection = { label: "Tables", items: TableName.literals.map((name) => ({
@@ -125,10 +167,37 @@ const TablesShell = Native.component({
 			navigate: (href) => TablesMessage.Opened({ href }),
 			drawer: { open: model.drawer, onOpenChange: (open) => TablesMessage.ChangedDrawer({ open }) },
 			...(model.stack.length > 1 ? { back: { onPress: TablesMessage.PressedBack() } } : {}),
-			actions: Button(h, {
-				label: `New ${noun[table][0]}`, iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20),
-				busy: model.adding, busyLabel: "Adding", onPress: TablesMessage.PressedNew(), testID: "new-record",
-			}),
+			actions: [
+				Button(h, {
+					label: "Assistant", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 20), onPress: TablesMessage.PressedAssistant(), testID: "open-assistant",
+				}).key("assistant"),
+				Button(h, {
+					label: `New ${noun[table][0]}`, iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20),
+					busy: model.adding, busyLabel: "Adding", onPress: TablesMessage.PressedNew(), testID: "new-record",
+				}).key("new"),
+			],
+			panel: {
+				open: model.assistant.open,
+				label: "Assistant",
+				closed: TablesMessage.ClosedAssistant(),
+				content: AssistantPanel(h, {
+					key: "assistant",
+					props: {
+						agentId: "tables-assistant", agent: crmAssistant, me: crmMe.id, mode: model.assistant.mode, context: "Customer CRM",
+						messages: AsyncResult.isSuccess(talk) ? talk.value.messages : [], changes: AsyncResult.isSuccess(talk) ? talk.value.changes : [],
+						outcomes: model.assistant.outcomes, running: model.assistant.asking,
+					},
+					onEmit: only({
+						RequestedMode: ({ mode }) => TablesMessage.PickedAssistantMode({ mode }),
+						RequestedSend: ({ text }) => TablesMessage.SentAssistant({ text }),
+						RequestedAccept: ({ change, request }) => TablesMessage.AnsweredAssistant({ answer: "accept", changes: [change], request }),
+						RequestedAcceptAll: ({ changes, request }) => TablesMessage.AnsweredAssistant({ answer: "accept", changes, request }),
+						RequestedUndo: ({ change, request }) => TablesMessage.AnsweredAssistant({ answer: "undo", changes: [change], request }),
+						RequestedDismiss: ({ change, request }) => TablesMessage.AnsweredAssistant({ answer: "dismiss", changes: [change], request }),
+						RequestedOpenTarget: ({ change }) => TablesMessage.OpenedAssistantTarget({ change }),
+					}),
+				}),
+			},
 			main: Stack(h, {
 				transition: screenTransition(h),
 				entries: model.stack,
@@ -150,7 +219,7 @@ const TablesNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(ListRecords.layer, ListFields.layer, ListViews.layer, GetRecord.layer, EditRecord.layer, CreateRecord.layer, RemoveRecords.layer,
-	SaveView.layer, DeleteView.layer, SaveField.layer, DeleteField.layer)
+	SaveView.layer, DeleteView.layer, SaveField.layer, DeleteField.layer, GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, LocateChange.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const TablesNative = TablesNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(BaseLive))))

@@ -1,7 +1,8 @@
 import { Command } from "effect/ui"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
+import { AssistantMode } from "../../blocks/AssistantPanel.core.ts"
 import { Item, Property, SavedView, Value, View } from "../../domain/Record.ts"
-import { FieldsTag, RecordNotFound, RecordRefused, RecordsTag, TableName, ViewsTag } from "./domain/Base.ts"
+import { AssistantTag, FieldsTag, RecordNotFound, RecordRefused, RecordsTag, TableName, ViewsTag } from "./domain/Base.ts"
 import { Base } from "./services/Base.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -76,4 +77,33 @@ export class DeleteField extends Command.Service<DeleteField>()("tables/DeleteFi
 	invalidates: () => [FieldsTag],
 }) {
 	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, key }) => base.deleteField(table, key)))
+}
+
+/** Something said to the assistant; its reply is in the next read. */
+export class AskAssistant extends Command.Service<AskAssistant>()("tables/AskAssistant", {
+	args: { text: Schema.String, mode: AssistantMode, at: Schema.String },
+	success: Schema.Void,
+	invalidates: () => [AssistantTag],
+}) {
+	static readonly layer = this.toLayer(Base.useSync((base) => (ask) => base.ask(ask)))
+}
+
+/** Accepts, undoes or dismisses the assistant's proposals; accepting goes through the same rules as an edit. */
+export class AnswerAssistant extends Command.Service<AnswerAssistant>()("tables/AnswerAssistant", {
+	args: { answer: Schema.Literals(["accept", "undo", "dismiss"]), changes: Schema.Array(Schema.String), request: Schema.String },
+	success: Schema.Void,
+	error: RecordRefused,
+	mode: "queue",
+	invalidates: () => [AssistantTag, RecordsTag],
+}) {
+	static readonly layer = this.toLayer(Base.useSync((base) => ({ answer, changes }) =>
+		answer === "accept" ? base.accept(changes) : Effect.forEach(changes, (id) => (answer === "undo" ? base.undo(id) : base.dismiss(id)), { discard: true })))
+}
+
+/** The record a proposal changes, to open it; null when it's gone. */
+export class LocateChange extends Command.Service<LocateChange>()("tables/LocateChange", {
+	args: { change: Schema.String },
+	success: Schema.NullOr(Schema.Struct({ table: TableName, id: Schema.String })),
+}) {
+	static readonly layer = this.toLayer(Base.useSync((base) => ({ change }) => base.proposalTarget(change)))
 }

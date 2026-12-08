@@ -1,6 +1,6 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { AssistantMode, AssistantPanel } from "../../blocks/AssistantPanel.ts"
@@ -10,14 +10,15 @@ import { sx } from "../../Sx.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
-import { AssistantTag, crmAssistant, crmMe, RecordsTag, TableName, tableOf, tableSlug } from "./domain/Base.ts"
+import { crmAssistant, crmMe, TableName, tableOf, tableSlug } from "./domain/Base.ts"
 import { RecordPage } from "./pages/tables/records/RecordPage.ts"
 import { TablePage } from "./pages/tables/TablePage.ts"
 import { GetAssistant } from "./queries/GetAssistant.ts"
 import { ListRecords } from "./queries/ListRecords.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { recordRoute, SIDEBAR, TablesRoute, viewRoute } from "./routes.ts"
-import { Base, BaseLive } from "./services/Base.ts"
+import { BaseLive } from "./services/Base.ts"
+import { AnswerAssistant, AskAssistant, LocateChange } from "./writes.ts"
 import { only } from "../../Emit.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -52,36 +53,15 @@ export const TablesMessage = UiSchema.TaggedEnum({
 })
 type TablesMessage = typeof TablesMessage.Type
 
-export class AskAssistant extends Command.Service<AskAssistant>()("tables/AskAssistant", {
-	args: { text: Schema.String, mode: AssistantMode, at: Schema.String },
-	success: TablesMessage,
-	invalidates: () => [AssistantTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => (ask) => Effect.as(base.ask(ask), TablesMessage.CompletedAskAssistant())))
-}
-
-/** Accepts, undoes or dismisses the assistant's proposals; accepting goes through the same rules as an edit. */
-export class AnswerAssistant extends Command.Service<AnswerAssistant>()("tables/AnswerAssistant", {
-	args: { answer: Schema.Literals(["accept", "undo", "dismiss"]), changes: Schema.Array(Schema.String), request: Schema.String },
-	success: TablesMessage,
-	mode: "queue",
-	invalidates: () => [AssistantTag, RecordsTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ answer, changes, request }) =>
-		(answer === "accept" ? base.accept(changes) : Effect.forEach(changes, (id) => (answer === "undo" ? base.undo(id) : base.dismiss(id)), { discard: true }))
-			.pipe(Effect.match({
-				onSuccess: () => TablesMessage.SucceededAssistantChange({ request }),
-				onFailure: ({ reason }) => TablesMessage.FailedAssistantChange({ request, reason }),
-			}))))
-}
-
-export class LocateChange extends Command.Service<LocateChange>()("tables/LocateChange", {
-	args: { change: Schema.String },
-	success: TablesMessage,
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ change }) =>
-		Effect.map(base.proposalTarget(change), (target) => TablesMessage.SucceededLocateChange({ target }))))
-}
+/** An answer to the assistant's proposals, as the message that settles its request. */
+const answered = (command: ReturnType<typeof AnswerAssistant.make>, request: string) =>
+	command.pipe(
+		Command.match({
+			onSuccess: () => TablesMessage.SucceededAssistantChange({ request }),
+			onFailure: ({ reason }) => TablesMessage.FailedAssistantChange({ request, reason }),
+		}),
+		Command.afterRefetch("3 seconds"),
+	)
 
 const TablesModel = Schema.Struct({
 	route: TablesRoute,
@@ -150,15 +130,15 @@ export const TablesNoDeps = Html.component({
 		ClosedAssistant: ($) => $.evolve({ assistant: (a) => ({ ...a, open: false }) }),
 		PickedAssistantMode: ($, { mode }) => $.evolve({ assistant: (a) => ({ ...a, mode }) }),
 		SentAssistant: ($, { text }) => $.evolve({ assistant: (a) => ({ ...a, asking: true }) })
-			.run(AskAssistant.make({ text, mode: $.model.assistant.mode, at: $.model.now }).pipe(Command.afterRefetch("3 seconds"))),
+			.run(AskAssistant.make({ text, mode: $.model.assistant.mode, at: $.model.now }).pipe(Command.map(() => TablesMessage.CompletedAskAssistant()), Command.afterRefetch("3 seconds"))),
 		CompletedAskAssistant: ($) => $.evolve({ assistant: (a) => ({ ...a, asking: false }) }),
-		AcceptedAssistantChanges: ($, { changes, request }) => $.run(AnswerAssistant.make({ answer: "accept", changes, request }).pipe(Command.afterRefetch("3 seconds"))),
-		UndidAssistantChange: ($, { change, request }) => $.run(AnswerAssistant.make({ answer: "undo", changes: [change], request }).pipe(Command.afterRefetch("3 seconds"))),
-		DismissedAssistantChange: ($, { change, request }) => $.run(AnswerAssistant.make({ answer: "dismiss", changes: [change], request }).pipe(Command.afterRefetch("3 seconds"))),
+		AcceptedAssistantChanges: ($, { changes, request }) => $.run(answered(AnswerAssistant.make({ answer: "accept", changes, request }), request)),
+		UndidAssistantChange: ($, { change, request }) => $.run(answered(AnswerAssistant.make({ answer: "undo", changes: [change], request }), request)),
+		DismissedAssistantChange: ($, { change, request }) => $.run(answered(AnswerAssistant.make({ answer: "dismiss", changes: [change], request }), request)),
 		SucceededAssistantChange: ($, { request }) => $.evolve({ assistant: (a) => ({ ...a, outcomes: [...a.outcomes.slice(-40), accepted(request)] }) }),
 		FailedAssistantChange: ($, { request, reason }) => $.evolve({ assistant: (a) => ({ ...a, outcomes: [...a.outcomes.slice(-40), refused(request, reason)] }) }),
 		// following a change's link opens its record, in its own table
-		OpenedAssistantTarget: ($, { change }) => $.run(LocateChange.make({ change })),
+		OpenedAssistantTarget: ($, { change }) => $.run(LocateChange.make({ change }).pipe(Command.map((target) => TablesMessage.SucceededLocateChange({ target })))),
 		SucceededLocateChange: ($, { target }) => (target === null ? $.model : $.run(push(recordRoute(target.table, target.id)))),
 		RequestedOpenTable: ($, { table }) => $.run(push(TablesRoute.Table({ params: { table: tableSlug(table) } }))),
 		RequestedOpenView: ($, { table, view }) => $.run(push(TablesRoute.View({ params: { table: tableSlug(table), view } }))),
