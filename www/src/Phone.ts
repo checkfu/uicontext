@@ -305,7 +305,6 @@ const PhoneOnStage = Html.component({
 					template && devices ? h.div.attrs({ role: "group", "aria-label": "Device", ...sx(lineTabs.row, phoneScreen.sizes) }).children(pick("phone", "Phone"), pick("tablet", "Tablet")) : null,
 					template && devices ? h.span.attrs({ "aria-hidden": "true", ...sx(phoneScreen.divider) }) : null,
 					h.div.attrs({ role: "group", "aria-label": "Platform", ...sx(lineTabs.row, phoneScreen.sizes) }).onMount(WatchOs({})).children(platform("ios", "iOS"), platform("android", "Android")),
-					captured ? h.span.attrs({ "aria-hidden": "true", ...sx(phoneScreen.divider) }) : null,
 					captured ? h.div.attrs({ role: "group", "aria-label": "Showing", ...sx(lineTabs.row, phoneScreen.sizes) }).children(show("live", "Live"), show("device", "Real device")) : null,
 				),
 				scaled,
@@ -371,7 +370,7 @@ export const WithNative = <M>(h: Html.H<M>, web: View.Content<M>, slug: string, 
 			h.div.attrs(sx(pair.web)).children(web),
 			h.div.attrs({ "data-copy-skip": "", ...sx(pair.native, template ? pair.templateNative : pair.pieceNative) }).children(
 				PhoneStage(h, slug, template, true, template ? pairs.template.scale : pairs.piece.scale, template),
-				h.p.attrs(sx(pair.caption)).children("Real native code, running live"),
+				h.p.attrs(sx(pair.caption)).children(template ? "Real native code, live or on a device" : "Real native code, running live"),
 			),
 		),
 	)
