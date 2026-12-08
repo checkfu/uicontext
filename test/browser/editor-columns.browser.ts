@@ -119,13 +119,31 @@ describe("columns", () => {
 		const line = () => document.querySelector<HTMLElement>("[id$='-drop']")!
 		let pointer = { x: 0, y: 0, down: 0 }
 		const track = (event: PointerEvent) => (pointer = { x: event.clientX, y: event.clientY, down: event.buttons })
+		// what the press landed on, and whether any block was ever lifted
+		let pressed: unknown = null
+		let lifted: Array<string | undefined> = []
+		const name = (el: Element | null) => (el === null ? null : `${el.tagName.toLowerCase()}${el.id === "" ? "" : `#${el.id}`}${[...el.attributes].filter((a) => a.name.startsWith("data-") || a.name === "aria-label").map((a) => `[${a.name}=${a.value}]`).join("")}`)
+		const note = (event: PointerEvent) => {
+			const target = event.target as Element
+			pressed = { x: event.clientX, y: event.clientY, target: name(target), parent: name(target.parentElement), handle: target.closest("[data-block-handle]") !== null, inGutter: target.closest("[id$='-gutter']")?.id ?? null, primary: event.isPrimary, button: event.button, type: event.pointerType }
+		}
+		const watch = new MutationObserver(() => {
+			const now = [...mounted.root.querySelectorAll<HTMLElement>("[data-dragging]")].map((el) => el.dataset["block"])
+			if (now.length > 0) lifted = now
+		})
+		watch.observe(mounted.root, { subtree: true, attributes: true, attributeFilter: ["data-dragging"] })
 		document.addEventListener("pointermove", track)
+		document.addEventListener("pointerdown", note, { capture: true })
 		const stop = dispose
 		dispose = async () => {
 			document.removeEventListener("pointermove", track)
+			document.removeEventListener("pointerdown", note, { capture: true })
+			watch.disconnect()
 			await stop()
 		}
 		const drag = async (id: string, to: string, dx: number, check: () => boolean, what: string) => {
+			pressed = null
+			lifted = []
 			await commands.pointTo(`#live [data-block="${id}"] [data-text]`, 3)
 			await commands.pointTo("[data-block-handle] button", 3)
 			await commands.press(true)
@@ -136,6 +154,9 @@ describe("columns", () => {
 				const seen = {
 					drag: `${id} to ${to}`,
 					pointer,
+					pressed,
+					lifted,
+					hit: name(document.elementFromPoint(pointer.x, pointer.y)),
 					carried: [...mounted.root.querySelectorAll<HTMLElement>("[data-dragging]")].map((el) => el.dataset["block"]),
 					line: { shown: line().hasAttribute("data-shown"), style: line().getAttribute("style"), box: box(line()) },
 					target: box(mounted.root.querySelector(`#live [data-block="${to}"]`)),
