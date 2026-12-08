@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { Item, SavedView, Value } from "../../../domain/Record.ts"
 import { csvTable, parseCsv } from "../../../domain/Csv.ts"
-import { type Automation, runAutomations } from "../../../domain/Automation.ts"
+import { type Automation, type FieldSet, runAutomations, setValues } from "../../../domain/Automation.ts"
 import { type Block, type Embed, fromMarkdown, insertDatabase, plainText, syncedContents, syncedRuns, withSynced } from "../../../Blocks.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
@@ -124,7 +124,7 @@ export class Docs extends Context.Service<Docs, {
 	readonly database: (id: string) => Effect.Effect<DatabaseDetail, PageNotFound | Unreachable>
 	/** renames a database, shows another of its views, or saves its views */
 	readonly editCollection: (id: string, change: { readonly title?: string | undefined; readonly view?: string | undefined; readonly views?: ReadonlyArray<SavedView> | undefined; readonly automations?: ReadonlyArray<Automation> | undefined }) => Effect.Effect<void>
-	readonly addRecord: (collection: string) => Effect.Effect<Item>
+	readonly addRecord: (collection: string, set?: ReadonlyArray<FieldSet>) => Effect.Effect<Item>
 	readonly editRecord: (collection: string, item: string, key: string, value: Value) => Effect.Effect<void>
 	/** a database's form as anyone with its link fills it, never its records */
 	readonly publicForm: (collection: string, view: string | null) => Effect.Effect<PublicForm, PageNotFound | Unreachable>
@@ -475,13 +475,14 @@ export class Docs extends Context.Service<Docs, {
 				const own = { ...found, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }), ...(views === undefined ? {} : { views }) }
 				return { ...s, collections: { ...s.collections, [collection]: own, ...(automations === undefined ? {} : { [target]: { ...(target === collection ? own : source), automations } }) } }
 			})),
-			addRecord: (to) => roundTrip(Effect.gen(function* () {
+			addRecord: (to, set = []) => roundTrip(Effect.gen(function* () {
 				const s0 = yield* Ref.get(state)
 				const collection = home(s0, to)
 				const schema = schemaOf(s0.collections[collection] ?? {})
-				const made: Item = { id: yield* id("record"), title: schema.create, values: { ...schema.blank, owner: me.id } }
 				const today = (yield* now).slice(0, 10)
-				const item = runAutomations(s0.collections[collection]?.automations ?? [], fieldsOf(s0.collections[collection] ?? { title: "", items: [] }), null, made, { today, me: me.id }).item
+				const fields = fieldsOf(s0.collections[collection] ?? { title: "", items: [] })
+				const made: Item = { id: yield* id("record"), title: schema.create, values: { ...schema.blank, owner: me.id, ...setValues(fields, set, { today, me: me.id }) } }
+				const item = runAutomations(s0.collections[collection]?.automations ?? [], fields, null, made, { today, me: me.id }).item
 				yield* Ref.update(state, (s) => {
 					const found = s.collections[collection]
 					return found === undefined ? s : { ...s, collections: { ...s.collections, [collection]: { ...found, items: [...found.items, item] } } }

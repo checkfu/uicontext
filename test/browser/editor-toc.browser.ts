@@ -36,6 +36,7 @@ const Host = Html.component({ name: "TocHost", model: Schema.Struct({}), message
 						RequestedOpenComment: () => undefined,
 						Blurred: () => undefined,
 						RequestedUpload: () => undefined,
+						RequestedPressButton: () => undefined,
 						RequestedMoveBlocks: () => undefined,
 					},
 				}),

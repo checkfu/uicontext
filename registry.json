@@ -24123,8 +24123,11 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/inline-notice",
+        "checkfu/uicontext/input",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/menu"
       ],
@@ -24153,6 +24156,11 @@
           "path": "src/EditorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorBlocks.ts"
+        },
+        {
+          "path": "src/EditorButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorButton.ts"
         },
         {
           "path": "src/EditorMount.ts",
@@ -24210,6 +24218,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -24225,9 +24243,29 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -24345,14 +24383,39 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -39935,6 +39998,11 @@
           "target": "~/src/ui/uicontext/components/domain/Automation.ts"
         },
         {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Calculation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
@@ -40828,6 +40896,11 @@
           "path": "src/EditorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorBlocks.ts"
+        },
+        {
+          "path": "src/EditorButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EditorButton.ts"
         },
         {
           "path": "src/EditorMount.ts",
@@ -42533,6 +42606,11 @@
           "path": "src/domain/Automation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
           "path": "src/domain/Calculation.ts",
@@ -46048,6 +46126,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -46058,6 +46146,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -46066,6 +46159,16 @@
           "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -46977,6 +47080,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -46992,6 +47105,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -47005,6 +47123,16 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -47105,6 +47233,11 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -47269,6 +47402,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -47287,6 +47430,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Message.ts",
@@ -47312,6 +47460,16 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -47556,6 +47714,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -47564,6 +47732,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Message.ts",
@@ -47584,6 +47757,16 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -49484,6 +49667,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -49502,6 +49695,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Message.ts",
@@ -49527,6 +49725,16 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -50924,6 +51132,11 @@
           "target": "~/src/ui/uicontext/components/native/Cite.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -50977,6 +51190,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -50992,6 +51215,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -51005,6 +51233,16 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -51060,6 +51298,11 @@
           "path": "src/native/Stream.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Stream.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -61902,6 +62145,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -61917,9 +62170,29 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -61990,6 +62263,11 @@
           "target": "~/src/ui/uicontext/components/Mention.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -62003,6 +62281,16 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -62020,6 +62308,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -62033,6 +62326,16 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -63033,9 +63336,34 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -63051,6 +63379,11 @@
           "path": "src/native/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -63665,6 +63998,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -63703,6 +64046,16 @@
           "path": "src/domain/Proposal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -63848,6 +64201,11 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -69229,6 +69587,16 @@
           "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/ChangePolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
@@ -69944,6 +70312,11 @@
           "path": "src/domain/Automation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -71954,6 +72327,16 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -76665,6 +77048,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -76698,6 +77091,16 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -76938,6 +77341,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -77276,6 +77684,16 @@
           "path": "src/domain/Auth.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Auth.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
           "path": "src/domain/ChangePolicy.ts",
@@ -77903,6 +78321,11 @@
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -78439,6 +78862,11 @@
           "path": "src/domain/Automation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
           "path": "src/domain/Calculation.ts",
@@ -79021,6 +79449,11 @@
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -79457,6 +79890,16 @@
           "path": "src/domain/Audit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Audit.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -79969,6 +80412,11 @@
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -80375,6 +80823,16 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -80835,6 +81293,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -82326,6 +82789,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -82344,6 +82817,16 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -82564,6 +83047,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -84923,6 +85411,16 @@
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/ChangePolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
@@ -84971,6 +85469,16 @@
           "path": "src/domain/Plan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Plan.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -85376,6 +85884,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -86259,6 +86772,16 @@
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -86307,6 +86830,16 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -86522,6 +87055,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -86820,6 +87358,16 @@
           "path": "src/domain/Auth.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Auth.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
         },
         {
           "path": "src/domain/ChangePolicy.ts",
@@ -87377,6 +87925,11 @@
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -87825,6 +88378,16 @@
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/ChangePolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
@@ -87893,6 +88456,16 @@
           "path": "src/domain/Question.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Question.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -88273,6 +88846,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -88738,6 +89316,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -88781,6 +89369,16 @@
           "path": "src/domain/Proposal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -89366,6 +89964,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -89399,6 +90007,16 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",

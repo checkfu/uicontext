@@ -39,6 +39,7 @@ const Host = Html.component({ name: "ColumnsHost", model: Schema.Struct({ blocks
 						RequestedOpenComment: () => undefined,
 						Blurred: () => undefined,
 						RequestedUpload: () => undefined,
+						RequestedPressButton: () => undefined,
 						RequestedMoveBlocks: () => undefined,
 					},
 				}),

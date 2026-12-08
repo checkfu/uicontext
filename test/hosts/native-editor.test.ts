@@ -458,3 +458,25 @@ describe("block actions and a tablet's keyboard on native", () => {
 			}),
 		))
 })
+
+describe("a button block on native", () => {
+	it("is drawn as a button, and a press puts its blocks under it and asks for its rows", () =>
+		run(
+			Effect.gen(function* () {
+				const blocks: ReadonlyArray<Block> = [
+					{
+						id: "go",
+						type: "button",
+						content: [{ text: "Start standup" }],
+						button: { steps: [{ kind: "insert", markdown: "- [ ] Blockers" }, { kind: "add", collection: "tasks", set: [] }] },
+					},
+				]
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks })
+				yield* play.expect(role("button", { name: "Start standup" })).toHaveCount(1)
+				yield* play.fire(Locator.testId("button-go"), "press", press)
+				expect(latest(play).map((b) => `${b.type}:${plainTextOf(b)}`)).toEqual(["button:Start standup", "todo:Blockers"])
+				const asked = play.root.emitted.flatMap((e) => (e._tag === "RequestedPressButton" ? [e.steps] : []))
+				expect(asked).toEqual([[{ kind: "add", collection: "tasks", set: [] }]])
+			}),
+		))
+})

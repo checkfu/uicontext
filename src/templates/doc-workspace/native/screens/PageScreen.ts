@@ -33,6 +33,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
+import { ButtonStep } from "../../../../domain/BlockButton.ts"
 import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
@@ -49,6 +50,8 @@ const PageMessage = UiSchema.TaggedEnum({
 	RenamedDatabase: { collection: Schema.String, title: Schema.String },
 	PressedOpenDatabase: { collection: Schema.String },
 	PressedNewRecord: { collection: Schema.String },
+	/** a button block was pressed: the rows it adds */
+	PressedButton: { steps: Schema.Array(ButtonStep) },
 	PressedFavorite: { favorite: Schema.Boolean },
 	PressedEdit: {},
 	PressedDone: {},
@@ -164,6 +167,7 @@ export const PageScreen = Native.component({
 		RenamedDatabase: ($, { collection, title }) => $.run(EditCollection.make({ collection, title })),
 		PressedOpenDatabase: ($, { collection }) => $.run(Router.push(DocWorkspaceRoute, databaseRoute(collection)).pipe(Command.asNoop)),
 		PressedNewRecord: ($, { collection }) => $.run(AddRecord.make({ collection })),
+		PressedButton: ($, { steps }) => $.run(...steps.flatMap((step) => (step.kind === "add" ? [AddRecord.make({ collection: step.collection, set: step.set })] : []))),
 		PressedFavorite: ($, { favorite }) => $.run(FavoritePage.make({ page: $.props.id, favorite })),
 		PressedEdit: ($) => $.evolve({ editing: true }),
 		PressedDone: ($) => $.evolve({ editing: false, draft: null }),
@@ -299,6 +303,7 @@ export const PageScreen = Native.component({
 				onEmit: only({
 					RequestedChange: ({ blocks }) => PageMessage.EditedBlocks({ blocks }),
 					RequestedMoveBlocks: ({ to, blocks }) => PageMessage.MovedBlocks({ to, blocks }),
+					RequestedPressButton: ({ steps }) => PageMessage.PressedButton({ steps }),
 				}),
 			}),
 		)

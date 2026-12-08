@@ -1,5 +1,5 @@
 import { Command } from "effect/ui"
-import { Automation } from "../../domain/Automation.ts"
+import { Automation, FieldSet } from "../../domain/Automation.ts"
 import { Effect, Schema } from "effect"
 import { Block } from "../../Blocks.ts"
 import { ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
@@ -233,11 +233,12 @@ export class EditCollection extends Command.Service<EditCollection>()("doc-works
 }
 
 export class AddRecord extends Command.Service<AddRecord>()("doc-workspace/AddRecord", {
-	args: { collection: Schema.String },
+	/** `set`: fields a button fills in on the new record */
+	args: { collection: Schema.String, set: Schema.optional(Schema.Array(FieldSet)) },
 	mode: "queue",
 	invalidates: () => [PagesTag],
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection }) => Effect.asVoid(docs.addRecord(collection))))
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, set }) => Effect.asVoid(docs.addRecord(collection, set))))
 }
 
 /** One response to a database's form: a new record with its answers. */

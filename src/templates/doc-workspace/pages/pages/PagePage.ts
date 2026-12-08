@@ -54,7 +54,9 @@ import {
 	TreeTag,
 	MOVED_BLOCKS,
 	moveTargetsFor,
+	fieldsOf,
 } from "../../domain/Doc.ts"
+import { ButtonStep } from "../../../../domain/BlockButton.ts"
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { GetMyRequest } from "../../queries/GetMyRequest.ts"
@@ -96,6 +98,8 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	EditedBody: { blocks: Schema.Array(Block) },
 	/** "Move to" in the block menu: the blocks left this page for page `to` */
 	MovedBlocks: { to: Schema.String, blocks: Schema.Array(Block) },
+	/** a button block in the body was pressed: the rows it adds */
+	PressedButton: { steps: Schema.Array(ButtonStep) },
 	/** typing paused, or focus left the body: save what changed */
 	RequestedSave: {},
 	PickedEditorCommand: { command: Schema.String, block: Schema.String },
@@ -532,6 +536,7 @@ export const PagePageNoDeps = Html.component({
 			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
 			return $.evolve({ body: blocks, base: saved === null ? $.model.base : othersOf($.model, saved), unsaved: true, edits: (n) => n + 1 })
 		},
+		PressedButton: ($, { steps }) => $.run(...steps.flatMap((step) => (step.kind === "add" ? [AddRecord.make({ collection: step.collection, set: step.set })] : []))),
 		MovedBlocks: ($, { to, blocks }) => {
 			const target = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.pages.find((p) => p.id === to) : undefined
 			const title = target === undefined ? "another page" : `${target.icon === undefined ? "" : `${target.icon} `}${target.title || "Untitled"}`
@@ -807,6 +812,11 @@ export const PagePageNoDeps = Html.component({
 									held: model.draft?.range ?? null,
 									blockLink: pageLink(page.id),
 									moveTargets: moveTargetsFor(page.id, tree, workspace?.favorites ?? []),
+									// the page's own databases, which a button can add rows to
+									buttonTargets: databases.flatMap((block) => {
+										const found = collections[block.embed!.id]
+										return found === undefined ? [] : [{ id: block.embed!.id, title: found.title, fields: fieldsOf(found) }]
+									}),
 									syncs: true,
 									emptyPlaceholder: "Write something, press ‘/’ for blocks, or ‘@’ to mention…",
 								},
@@ -817,6 +827,7 @@ export const PagePageNoDeps = Html.component({
 									RequestedOpenMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
 									RequestedOpenComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
 									RequestedMoveBlocks: ({ to, blocks }) => PagePageMessage.MovedBlocks({ to, blocks }),
+									RequestedPressButton: ({ steps }) => PagePageMessage.PressedButton({ steps }),
 									Blurred: () => PagePageMessage.RequestedSave(),
 								}),
 								slots: {

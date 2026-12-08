@@ -247,6 +247,51 @@ export const blockStyles = stylex.create({
 	},
 	column: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, width: { default: null, "@media (max-width: 639px)": "100%" } },
 	tocBlock: { cursor: "default", paddingBlock: "2px" },
+	// a button block: a quiet button with its label, and a smaller one beside it that edits its steps
+	buttonBlock: { display: "flex", alignItems: "center", gap: space.xs, cursor: "default", paddingBlock: "2px" },
+	buttonFace: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		minHeight: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		paddingInline: space.md,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: corner.control,
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: weight.medium,
+		lineHeight: 1.4,
+		cursor: "pointer",
+		userSelect: "none",
+		boxShadow: elevation.raised,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+		transform: { default: null, ":active": "scale(0.97)" },
+		transitionProperty: "background-color, transform",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	buttonEdit: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.muted,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transitionProperty: "background-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
 	rule: {
 		height: 1,
 		margin: 0,
@@ -563,6 +608,7 @@ export const blockStyle = (block: Block, first: boolean, hidden: boolean): Reado
 		block.type === "image" && blockStyles.figure,
 		block.type === "database" && blockStyles.database,
 		block.type === "toc" && blockStyles.tocBlock,
+		block.type === "button" && blockStyles.buttonBlock,
 		colorStyle(block),
 		block.synced !== undefined && blockStyles.synced,
 		first && blockStyles.first,
@@ -832,6 +878,9 @@ export const BlocksView = <M>(
 		switch (block.type) {
 			case "divider":
 				return h.div.attrs(attrs).children(h.hr.attrs(sx(blockStyles.rule)))
+			case "button":
+				// read-only, it shows what it is without doing anything
+				return h.div.attrs(attrs).children(h.span.attrs(sx(blockStyles.buttonFace)).children(plainText(block.content) || t(h, "editorBlocks.button")))
 			case "toc": {
 				const headings = headingsOf(options.blocks)
 				return h.div.attrs(attrs).children(

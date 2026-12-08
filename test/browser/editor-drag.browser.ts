@@ -40,6 +40,7 @@ const Host = Html.component({ name: "DragHost", model: Schema.Struct({ blocks: S
 					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
+					RequestedPressButton: () => undefined,
 					RequestedMoveBlocks: () => undefined,
 				},
 			}),
