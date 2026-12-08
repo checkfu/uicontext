@@ -124,7 +124,7 @@ const layouts = new WeakMap<
  */
 export interface Moves {
 	readonly values: ReadonlyArray<{ readonly item: string; readonly key: string; readonly value: Value }>
-	readonly placed: ReadonlyArray<{ readonly item: string; readonly before: string | null }>
+	readonly placed: ReadonlyArray<{ readonly item: string; readonly before: string | null; readonly group: string }>
 }
 
 const noMoves: Moves = { values: [], placed: [] }
