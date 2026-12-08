@@ -99,7 +99,7 @@ export const SettingsPageNoDeps = Html.component({
 				switch (value) {
 					case "members": {
 						const others = w.members.filter((m) => m.id !== me.id).map((m) => m.id)
-						return SettingsBody(h, { title: "Members", headingLevel: 2, lead: `${w.members.length} people. Guests see only the teams they’re added to.`, children: Members(h, {
+						return SettingsBody(h, { title: "Members", headingLevel: 1, lead: `${w.members.length} people. Guests see only the teams they’re added to.`, children: Members(h, {
 							key: "members",
 							props: {
 								people: w.members, roles, me: me.id, editable: others, removable: others, invitations: w.invitations,
@@ -117,20 +117,20 @@ export const SettingsPageNoDeps = Html.component({
 							}),
 						}) })
 					}
-					case "notifications": return SettingsBody(h, { title: "Notifications", headingLevel: 2, lead: "What you hear about, and where. Changes save as you make them.", children: NotificationMatrix(h, {
+					case "notifications": return SettingsBody(h, { title: "Notifications", headingLevel: 1, lead: "What you hear about, and where. Changes save as you make them.", children: NotificationMatrix(h, {
 						key: "notify",
 						props: { label: "Events by channel", channels: notifyChannels, groups: notifyGroups, value: w.notify.value, cadence: w.notify.cadence },
 						onEmit: { RequestedChange: ({ value, cadence }) => ask("notify", { _tag: "Notify", value, cadence }) },
 					}) })
 					case "keys": return ApiKeys(h, {
-						props: { headingLevel: 2, keys: w.keys, created: model.created, outcome: model.outcome },
+						props: { headingLevel: 1, keys: w.keys, created: model.created, outcome: model.outcome },
 						onEmit: {
 							RequestedCreate: ({ name, access, expires }) => ask("create", { _tag: "CreateKey", name, access, expires }),
 							RequestedRevoke: ({ id }) => ask(`revoke:${id}`, { _tag: "RevokeKey", id }),
 							RequestedForgetCreated: () => SettingsPageMessage.ForgotKey(),
 						},
 					})
-					case "import": return SettingsBody(h, { title: "Import issues", headingLevel: 2, lead: "Bring issues in from a spreadsheet. They land in Triage unless a row says otherwise.", children: [
+					case "import": return SettingsBody(h, { title: "Import issues", headingLevel: 1, lead: "Bring issues in from a spreadsheet. They land in Triage unless a row says otherwise.", children: [
 						SettingsSection(h, {
 							title: "Into team",
 							aside: h.label.attrs(sx(styles.team)).children(
@@ -155,7 +155,7 @@ export const SettingsPageNoDeps = Html.component({
 			},
 		})
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Settings" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Settings" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,
