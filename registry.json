@@ -59575,6 +59575,43 @@
       ]
     },
     {
+      "name": "pull-to-refresh-native",
+      "type": "registry:item",
+      "title": "Pull to Refresh",
+      "description": "Pulling a list down from the top to fetch it again, with a spinner until it's back.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/native/PullToRefresh.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PullToRefresh.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
       "name": "billing-native",
       "type": "registry:item",
       "title": "Billing page for Effect UI Native",
