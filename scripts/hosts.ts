@@ -575,6 +575,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	"version-history": { title: "Version History", core: "src/canvas/VersionHistory.core.ts", views: { native: ["src/native/canvas/VersionHistory.ts"] } },
 	"layer-tree": {
 		title: "Layer Tree",
 		core: "src/canvas/LayerTree.core.ts",

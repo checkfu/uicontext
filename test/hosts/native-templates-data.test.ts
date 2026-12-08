@@ -115,6 +115,26 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("shows a saved version from the history and restores it as one edit", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/flows")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				const undoOff = () => (Locator.get(play.root.container, role("button", { name: "Undo" }))!.props!["accessibilityState"] as { disabled?: boolean } | undefined)?.disabled === true
+				expect(undoOff()).toBe(true)
+				yield* play.fire(role("button", { name: "History" }), "press", press)
+				yield* play.expect(Locator.text("Handoff — sprint 14")).toExist()
+				// autosaves between named versions fold until opened
+				yield* play.expect(Locator.text("2 autosaves")).toExist()
+				yield* play.fire(Locator.testId("version-v-crit"), "press", press)
+				yield* play.expect(Locator.text("Showing a saved version")).toExist()
+				yield* play.fire(role("button", { name: "Restore" }), "press", press)
+				yield* play.expect(Locator.text("Showing a saved version")).toBeAbsent()
+				expect(undoOff()).toBe(false)
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("critiques a page, fixes a finding and makes a repeated color a token", () =>
 		run(
 			Effect.gen(function* () {

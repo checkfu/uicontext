@@ -11,7 +11,7 @@ import { canvasMenuEntries, canvasMenuPick, canvasMenuTitle } from "../../../../
 import { canRedo, canUndo } from "../../../../canvas/History.ts"
 import { sceneToSvg, svgFileUrl } from "../../../../canvas/Export.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../native/ContextMenu.ts"
-import { applyChanges, boundsOf, type CanvasChange, create, indexScene, remove, selectionBounds, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
+import { applyChanges, boundsOf, type CanvasChange, CanvasChange as CanvasChangeSchema, create, indexScene, remove, selectionBounds, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
 import { designTools } from "../../../../canvas/tools.ts"
 import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.core.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -19,6 +19,7 @@ import { CanvasViewport } from "../../../../native/canvas/Viewport.ts"
 import { LayerTree } from "../../../../native/canvas/LayerTree.ts"
 import { Properties } from "../../../../native/canvas/Properties.ts"
 import { Toolbar } from "../../../../native/canvas/Toolbar.ts"
+import { VersionHistory } from "../../../../native/canvas/VersionHistory.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -48,7 +49,7 @@ import { only } from "../../../../Emit.ts"
 // one, edit, delete or resolve, and @ a collaborator. The spark asks the design agent for a screen: it
 // draws on the page as you watch, then each frame waits for Keep or Discard.
 
-const Sheets = Schema.Literals(["none", "layers", "inspect", "comments", "agent", "tokens"])
+const Sheets = Schema.Literals(["none", "layers", "inspect", "comments", "agent", "tokens", "history"])
 
 /** The design agent's latest run on this page, from the ask to every frame kept or discarded. */
 const AgentRun = Schema.Struct({
@@ -99,6 +100,11 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	DecidedFinding: { id: Schema.String, fix: Schema.Boolean },
 	/** Add token (or Dismiss) on a token suggestion */
 	DecidedTokenSuggestion: { id: Schema.String, accept: Schema.Boolean },
+	/** a saved version to show, read-only; the newest goes back to the live page */
+	PickedVersion: { id: Schema.String, latest: Schema.Boolean },
+	ToggledVersionRun: { first: Schema.String },
+	/** the page as the shown version had it comes back, as one edit */
+	PressedRestore: { changes: Schema.Array(CanvasChangeSchema), base: Schema.Array(Shape) },
 })
 type CanvasMessage = typeof CanvasMessage.Type
 
@@ -121,6 +127,10 @@ const CanvasModel = Schema.Struct({
 	clipboard: CanvasClipboard,
 	/** the page's last critique, and what's been done with its findings */
 	review: Schema.NullOr(Review),
+	/** the saved version shown in place of the live page */
+	viewing: Schema.optional(Schema.NullOr(Schema.String)),
+	/** runs of autosaves opened in the history */
+	runs: Schema.optional(Schema.Array(Schema.String)),
 })
 type CanvasModel = typeof CanvasModel.Type
 
@@ -236,6 +246,13 @@ export const CanvasScreen = Native.component({
 		Selected: ($, { id }) => $.evolve({ selected: id, canvas: (c) => (c === null ? c : { ...c, selection: id === null ? [] : [id] }) }),
 		Picked: ($, { id }) => $.evolve({ selected: id, canvas: (c) => (c === null ? c : { ...c, selection: [id] }), reveal: `${id}:${$.model.asks}`, asks: (n) => n + 1, sheet: "none" }),
 		Opened: ($, { sheet }) => $.evolve({ sheet }),
+		PickedVersion: ($, { id, latest }) => $.evolve({ viewing: latest ? null : id, selected: null }),
+		ToggledVersionRun: ($, { first }) => $.evolve({ runs: (runs) => [...(runs ?? []), first] }),
+		PressedRestore: ($, { changes, base }) => {
+			const before = stateOf($.model, base)
+			const canvas = changeCanvas(before, changes, { selection: [] })
+			return $.evolve({ canvas, viewing: null, selected: null, sheet: "none" }).run(save($.props, canvas.shapes))
+		},
 		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
 		PickedMode: ($, { mode }) => $.send(TokenModeKey, TokenModeMessage.PickedMode({ mode })),
 		PressedExport: ($, { ids }) => {
@@ -278,7 +295,8 @@ export const CanvasScreen = Native.component({
 				SaveTokens.make({ file: $.props.file, tokens: adopted.tokens }).pipe(Command.match({ onSuccess: () => CanvasMessage.SavedPage(), onFailure: () => CanvasMessage.SavedPage() })),
 			)
 		},
-		ClosedSheet: ($) => $.evolve({ sheet: "none" }),
+		// leaving the history goes back to the live page
+		ClosedSheet: ($) => $.evolve({ sheet: "none", viewing: null }),
 		SavedPage: ($) => $.model,
 		ChangedThread: ($, { request, thread }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-20), pending(request)] }).run(
@@ -376,6 +394,8 @@ export const CanvasScreen = Native.component({
 		const page = file.pages.find((p) => p.id === h.props.page) ?? file.pages[0]
 		if (page === undefined) return h.view.style(s.screen).children(EmptyState(h, { title: "This file has no pages" }))
 		const state = stateOf(model, page.shapes)
+		// a saved version shown in place of the page: read-only until it's restored or left
+		const version = model.viewing === null || model.viewing === undefined ? undefined : file.snapshots[model.viewing]?.find((p) => p.id === page.id)
 		const layers = state.shapes
 		const index = indexScene(layers)
 		const selected = model.selected === null ? undefined : index.byId.get(model.selected)
@@ -408,8 +428,9 @@ export const CanvasScreen = Native.component({
 			key: `canvas:${page.id}`,
 			props: {
 				label: page.name,
-				shapes: resolveTokens(layers, file.colors, h.reads.tokenMode.mode, file),
-				selection: state.selection,
+				shapes: resolveTokens(version?.shapes ?? layers, file.colors, h.reads.tokenMode.mode, file),
+				selection: version === undefined ? state.selection : [],
+				...(version !== undefined && { can: [] }),
 				tool: model.tool,
 				pins: threads.map((th) => ({ id: th.id, x: th.x, y: th.y, author: th.comments[0]?.actor.name ?? "", count: th.comments.length, preview: th.comments[0]?.body ?? "" })),
 				peers: file.collaborators.filter((c) => c.id !== file.me.id).map((c) => ({ id: c.id, name: c.name, color: c.color })),
@@ -430,6 +451,7 @@ export const CanvasScreen = Native.component({
 				Button(h, { label: "Layers", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "layers" }) }),
 				Button(h, { label: "Tokens", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "tokens" }) }),
 				Button(h, { label: `Comments${threads.length > 0 ? ` ${threads.length}` : ""}`, emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "comments" }) }),
+				Button(h, { label: "History", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "history" }) }),
 			),
 			// undo and redo stay in reach, and their edge shows where the tools scroll under
 			pinned: h.view.style({ flexDirection: "row" }).children(
@@ -604,6 +626,25 @@ export const CanvasScreen = Native.component({
 					h.view.style(s.section).children(Button(h, { label: "Export page as SVG", size: "sm", emphasis: "ghost", icon: Icon(h, "download", 16), disabled: layers.length === 0, onPress: CanvasMessage.PressedExport({ ids: [] }) })),
 					tree,
 				),
+			}),
+			Sheet(h, {
+				key: "history",
+				open: model.sheet === "history",
+				title: "History",
+				description: version === undefined ? "Tap a version to see it" : "Showing a saved version",
+				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
+				children: h.scroll.children(VersionHistory(h, {
+					versions: file.versions,
+					current: model.viewing ?? null,
+					open: model.runs ?? [],
+					now: h.props.now,
+					onCurrentChange: (id) => CanvasMessage.PickedVersion({ id, latest: id === file.versions[0]?.id }),
+					onToggleRun: (first) => CanvasMessage.ToggledVersionRun({ first }),
+					onRestore: (id) => {
+						const shapes = file.snapshots[id]?.find((p) => p.id === page.id)?.shapes ?? []
+						return CanvasMessage.PressedRestore({ changes: [remove(layers.map((l) => l.id)), create(shapes)], base: page.shapes })
+					},
+				})),
 			}),
 			Sheet(h, {
 				key: "tokens",

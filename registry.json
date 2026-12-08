@@ -36836,6 +36836,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/canvas/VersionHistory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VersionHistory.core.ts"
+        },
+        {
           "path": "src/canvas/VersionHistory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/VersionHistory.ts"
@@ -42346,6 +42351,11 @@
           "path": "src/canvas/Toolbar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Toolbar.ts"
+        },
+        {
+          "path": "src/canvas/VersionHistory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VersionHistory.core.ts"
         },
         {
           "path": "src/canvas/VersionHistory.ts",
@@ -61318,6 +61328,144 @@
           "path": "src/native/ViewToolbar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ViewToolbar.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "version-history-core",
+      "type": "registry:item",
+      "title": "Version History core",
+      "description": "The version history's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/canvas/VersionHistory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VersionHistory.core.ts"
+        },
+        {
+          "path": "src/domain/FileVersion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/versionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/versionHistory.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        }
+      ]
+    },
+    {
+      "name": "version-history-native",
+      "type": "registry:item",
+      "title": "Version History for Effect UI Native",
+      "description": "The version history for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/canvas/VersionHistory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VersionHistory.core.ts"
+        },
+        {
+          "path": "src/domain/FileVersion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/versionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/versionHistory.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/canvas/VersionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/VersionHistory.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -89614,6 +89762,11 @@
           "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
         },
         {
+          "path": "src/canvas/VersionHistory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/VersionHistory.core.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -89829,6 +89982,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/toolbar.ts"
         },
         {
+          "path": "src/locale/en/versionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/versionHistory.ts"
+        },
+        {
           "path": "src/locale/en/viewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/viewport.ts"
@@ -90007,6 +90165,11 @@
           "path": "src/native/canvas/Toolbar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/canvas/Toolbar.ts"
+        },
+        {
+          "path": "src/native/canvas/VersionHistory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/VersionHistory.ts"
         },
         {
           "path": "src/native/canvas/Viewport.ts",
