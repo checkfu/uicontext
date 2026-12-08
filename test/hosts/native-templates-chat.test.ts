@@ -160,6 +160,43 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("opens a channel's canvas, starts its list, adds an item and marks it done", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: /^channel design-crit/u }), "press", tap)
+				yield* play.fire(Locator.testId("channel-tabs-canvas"), "press", tap)
+				yield* play.expect(role("heading", { name: "How we crit" })).toExist()
+				yield* play.fire(Locator.testId("channel-tabs-list"), "press", tap)
+				yield* play.fire(Locator.testId("create-list"), "press", tap)
+				yield* play.expect(Locator.text("0 of 0 done")).toExist()
+				yield* play.fire(Locator.testId("new-item"), "input", { value: "  Ship the pricing page " })
+				yield* play.fire(Locator.testId("add-item"), "press", tap)
+				yield* play.expect(Locator.text("0 of 1 done")).toExist()
+				yield* play.fire(Locator.text("Ship the pricing page", { exact: true }), "press", tap)
+				yield* play.fire(Locator.testId("item-status-done"), "press", tap)
+				yield* play.fire(Locator.testId("item-save"), "press", tap)
+				yield* play.expect(Locator.text("1 of 1 done")).toExist()
+			}),
+		))
+
+	it("sends a message later from Send's menu, and opens what's waiting", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: /^channel design-crit/u }), "press", tap)
+				const channel = Locator.testId("conversation-design-crit")
+				yield* play.fire(field.pipe(Locator.inside(channel)), "input", { value: "Crit moves to 10" })
+				yield* play.fire(role("button", { name: "Schedule message" }), "press", tap)
+				yield* play.fire(role("menuitem", { name: /^Tomorrow at/u }), "press", tap)
+				yield* play.expect(Locator.text("Scheduled for tomorrow at")).toExist()
+				expect(play.root.get(field.pipe(Locator.inside(channel))).props?.value ?? "").toBe("")
+				yield* play.fire(Locator.testId("open-scheduled"), "press", tap)
+				yield* play.expect(role("heading", { name: "Scheduled" })).toExist()
+				yield* play.expect(Locator.text("Crit moves to 10")).toExist()
+			}),
+		))
+
 	it("joins the huddle from the strip, invites someone, opens it full screen and its chat", () =>
 		run(
 			Effect.gen(function* () {

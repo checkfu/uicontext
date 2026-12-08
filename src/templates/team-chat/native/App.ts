@@ -17,6 +17,7 @@ import { GetMe } from "../queries/GetMe.ts"
 import { GetSaved } from "../queries/GetSaved.ts"
 import { GetScheduled } from "../queries/GetScheduled.ts"
 import { GetThread } from "../queries/GetThread.ts"
+import { GetTools } from "../queries/GetTools.ts"
 import { GetUnreads } from "../queries/GetUnreads.ts"
 import { changesData } from "../domain/Chat.ts"
 import { chatEvents, Refetch } from "../queries/ChatEvents.ts"
@@ -27,7 +28,8 @@ import { ChatLive } from "../services/Chat.ts"
 import { ActivityScreen, MarkActivityRead } from "./screens/ActivityScreen.ts"
 import { ChangeMembership, ChannelsScreen, CreateChannel } from "./screens/ChannelsScreen.ts"
 import { NewMessageScreen, OpenDm } from "./screens/NewMessageScreen.ts"
-import { AskAgent, ChangeMessage, ChangeChannelMembers, ConversationScreen, conversationTitle, ForwardMessage, JoinConversation, PostMessage, ReactToMessage } from "./screens/ConversationScreen.ts"
+import { AskAgent, ChangeMessage, ChangeChannelMembers, ConversationScreen, conversationTitle, ForwardMessage, JoinConversation, PostMessage, ReactToMessage, ScheduleMessage } from "./screens/ConversationScreen.ts"
+import { CreateTool, EditList, SaveCanvas } from "./screens/ChannelTools.ts"
 import { ConversationsScreen } from "./screens/ConversationsScreen.ts"
 import { CancelScheduled, ScheduledScreen, SendScheduledNow } from "./screens/ScheduledScreen.ts"
 import { CompleteSaved, SavedScreen, Unsave } from "./screens/SavedScreen.ts"
@@ -228,6 +230,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
+			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer,
 		).pipe(Layer.provideMerge(ChatLive)),
 	),
 )

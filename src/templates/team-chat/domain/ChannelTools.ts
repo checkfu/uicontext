@@ -57,6 +57,10 @@ export const priorityLabel: Readonly<Record<ListPriority, string>> = { p0: "P0",
 export const groupByStatus = (items: ReadonlyArray<ListItem>): ReadonlyArray<{ readonly status: ListStatus; readonly items: ReadonlyArray<ListItem> }> =>
 	statuses.map((status) => ({ status, items: items.filter((i) => i.status === status) }))
 
+/** A new item at the end of a channel's list: not yet prioritized, owned by who added it. `n` keeps ids apart. */
+export const newListItem = (conversation: string, items: ReadonlyArray<ListItem>, n: number, title: string, status: ListStatus, owner: string | null): ListItem =>
+	({ id: `${conversation}-item-${items.length + 1}-${n}`, title: title.trim(), status, priority: "p2", owner, due: null })
+
 /** The calendar day of an ISO instant, in UTC: "2026-12-03". */
 export const dayOf = (iso: string) => iso.slice(0, 10)
 

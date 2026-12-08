@@ -81740,6 +81740,16 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/DatePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
+        },
+        {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -81950,6 +81960,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/datePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
+        },
+        {
+          "path": "src/locale/en/editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
@@ -82050,6 +82070,11 @@
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -82100,9 +82125,19 @@
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
         },
         {
+          "path": "src/native/DatePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DatePicker.ts"
+        },
+        {
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Editor.ts"
         },
         {
           "path": "src/native/EmptyState.ts",
@@ -82260,6 +82295,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Presence.ts"
         },
         {
+          "path": "src/templates/team-chat/domain/Schedule.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Schedule.ts"
+        },
+        {
           "path": "src/templates/team-chat/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/App.ts"
@@ -82288,6 +82328,11 @@
           "path": "src/templates/team-chat/native/screens/ActivityScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/ActivityScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/ChannelTools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/ChannelTools.ts"
         },
         {
           "path": "src/templates/team-chat/native/screens/ChannelsScreen.ts",

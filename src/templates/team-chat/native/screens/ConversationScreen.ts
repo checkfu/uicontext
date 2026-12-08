@@ -13,13 +13,18 @@ import { Button } from "../../../../native/Button.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
+import { DatePicker } from "../../../../native/DatePicker.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
+import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { TimePicker } from "../../../../native/TimePicker.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { Channel } from "../../../../native/Channel.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { typingIn, agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { typingIn, agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ScheduledTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
+import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
@@ -31,12 +36,14 @@ import { sharedFiles } from "../../domain/Files.ts"
 import { presenceLine } from "../../domain/Presence.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Loaded } from "../Loaded.ts"
+import { ChannelTools } from "./ChannelTools.ts"
 
 // A conversation on a phone, or a thread in one: the native Channel, newest at the bottom, with the
 // composer pinned above the keyboard. A message's replies open its thread as a screen of its own; a
 // long press offers reactions, save, pin, edit, mark unread and delete. What the reader sends shows at
 // once until it's stored; an agent named with "@" answers where it was asked. A conversation with an
-// agent reads as bubbles.
+// agent reads as bubbles. A channel has Canvas and List tabs beside its messages, and Send's menu
+// sends a message later.
 
 export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Sent: { text: Schema.String, broadcast: Schema.Boolean },
@@ -70,6 +77,16 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	FailedPost: { id: Schema.String, reason: Schema.String },
 	Answered: {},
 	ChangedTyping: { actor: Actor, on: Schema.Boolean },
+	PickedTab: { tab: Schema.String },
+	RequestedSchedule: { preset: Schema.String, text: Schema.String },
+	ChangedScheduleText: { text: Schema.String },
+	PickedScheduleDay: { day: Schema.NullOr(Schema.String) },
+	PickedScheduleTime: { time: Schema.NullOr(Schema.String) },
+	PressedConfirmSchedule: {},
+	ClosedSchedule: {},
+	Scheduled: { id: Schema.String, at: Schema.String },
+	FailedSchedule: { id: Schema.String, reason: Schema.String },
+	PressedScheduled: {},
 })
 type ConversationScreenMessage = typeof ConversationScreenMessage.Type
 
@@ -86,6 +103,19 @@ export class PostMessage extends Command.Service<PostMessage>()("team-chat/nativ
 		chat.post(post).pipe(Effect.match({
 			onSuccess: () => ConversationScreenMessage.Posted({ id: post.id }),
 			onFailure: ({ reason }) => ConversationScreenMessage.FailedPost({ id: post.id, reason }),
+		}))))
+}
+
+/** Puts a message in the queue to go out at `at`. */
+export class ScheduleMessage extends Command.Service<ScheduleMessage>()("team-chat/native/ScheduleMessage", {
+	args: { id: Schema.String, conversation: Schema.String, parent: Schema.NullOr(Schema.String), body: Schema.String, at: Schema.String },
+	success: ConversationScreenMessage,
+	invalidates: () => [ScheduledTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (message) =>
+		chat.schedule(message).pipe(Effect.match({
+			onSuccess: () => ConversationScreenMessage.Scheduled({ id: message.id, at: message.at }),
+			onFailure: ({ reason }) => ConversationScreenMessage.FailedSchedule({ id: message.id, reason }),
 		}))))
 }
 
@@ -179,6 +209,11 @@ const Toggle = Schema.Struct({ key: Schema.Number, message: Schema.String, emoji
 
 const Forwarding = Schema.Struct({ message: Schema.String, to: Schema.String, note: Schema.String, busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })
 
+const Tab = Schema.Literals(["messages", "canvas", "list"])
+
+/** A custom send time being picked: the message, and the day and time on the reader's clock. */
+const Scheduling = Schema.Struct({ text: Schema.String, day: Schema.NullOr(Schema.String), time: Schema.NullOr(Schema.String), tried: Schema.Boolean })
+
 const Post = Schema.Struct({ message: ChannelMessage, parent: Schema.NullOr(Schema.String), failed: Schema.NullOr(Schema.String) })
 
 const styles = themed((t) => ({
@@ -188,13 +223,24 @@ const styles = themed((t) => ({
 	detailsTopic: { ...t.type.meta, color: t.color.muted, flex: 1 },
 	detailsCount: { ...t.type.meta, color: t.color.muted },
 	detailsHeading: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold },
-	member: { ...t.type.body, paddingVertical: t.space.xs },
+	member: { ...t.type.body, color: t.color.fg },
+	memberRow: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.xs },
+	memberWho: { flex: 1, minWidth: 0 },
 	pressed: { opacity: 0.6 },
 	joinBar: { gap: t.space.sm, alignItems: "center", padding: t.space.lg, borderTopWidth: 1, borderColor: t.color.line },
 	joinText: { ...t.type.meta, color: t.color.muted, textAlign: "center" },
 	error: { ...t.type.meta, color: t.color.danger },
+	tabs: { paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
+	note: { ...t.type.meta, color: t.color.muted, flex: 1 },
+	link: { ...t.type.meta, color: t.color.accent, fontWeight: t.weight.medium },
 	actions: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },
 } as const))
+
+/** The picked day and time as an instant, or null until both are picked. */
+const scheduledAt = (x: typeof Scheduling.Type) => (x.day === null || x.time === null ? null : fromLocalInput(`${x.day}T${x.time}`))
+
+const scheduleMessage = (props: { readonly id: string; readonly now: string }, sent: number, text: string, at: string) =>
+	ScheduleMessage.make({ id: `${props.id}-scheduled-${Date.parse(props.now)}-${sent}`, conversation: props.id, parent: null, body: text.trim(), at })
 
 const isDm = (conversation: Conversation) => conversation.kind === "dm" || conversation.kind === "group"
 
@@ -212,7 +258,14 @@ export const ConversationScreen = Native.component({
 		now: Schema.String,
 	}),
 	model: Schema.Struct({ posts: Schema.Array(Post), typing: Schema.Array(Actor), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String), forwarding: Schema.NullOr(Forwarding), joining: Schema.Boolean, joinError: Schema.NullOr(Schema.String),
-		details: Schema.NullOr(Schema.Struct({ adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })) }),
+		details: Schema.NullOr(Schema.Struct({ adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
+		tab: Tab,
+		scheduling: Schema.NullOr(Scheduling),
+		/** text handed back to the composer (a custom time put off), and a count that remounts it */
+		draft: Schema.Struct({ text: Schema.String, version: Schema.Number }),
+		/** what was just scheduled, said above the composer; or why it couldn't be */
+		note: Schema.NullOr(Schema.String),
+		scheduleError: Schema.NullOr(Schema.String) }),
 	message: ConversationScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: {
@@ -220,9 +273,11 @@ export const ConversationScreen = Native.component({
 		thread: { query: GetThread, args: ($) => ($.props.thread === null ? undefined : { conversation: $.props.id, parent: $.props.thread }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		me: { query: GetMe, args: () => ({}) },
+		scheduled: { query: GetScheduled, args: ($) => ($.props.thread === null ? {} : undefined) },
 	},
 }).make({
-	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null }),
+	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null,
+		tab: "messages" as const, scheduling: null, draft: { text: "", version: 0 }, note: null, scheduleError: null }),
 	update: {
 		Sent: ($, { text, broadcast }) => {
 			const body = text.trim()
@@ -307,6 +362,33 @@ export const ConversationScreen = Native.component({
 		FailedForward: ($, { reason }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, busy: false, error: reason }) }),
 		PressedThread: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Thread({ params: { id: $.props.id, thread: id } })).pipe(Command.asNoop)),
 		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PickedTab: ($, { tab }) => (Schema.is(Tab)(tab) ? $.evolve({ tab }) : $.model),
+		RequestedSchedule: ($, { preset, text }) => {
+			if (text.trim() === "") return $.model
+			if (preset === "custom") {
+				const first = toLocalInput(sendLaterChoices($.props.now)[0]?.id ?? $.props.now)
+				return $.evolve({ scheduling: { text, day: first.slice(0, 10), time: first.slice(11, 16), tried: false } })
+			}
+			return $.evolve({ sent: (n) => n + 1, note: null, scheduleError: null }).run(scheduleMessage($.props, $.model.sent, text, preset))
+		},
+		ChangedScheduleText: ($, { text }) => $.evolve({ scheduling: (x) => (x === null ? null : { ...x, text }) }),
+		PickedScheduleDay: ($, { day }) => $.evolve({ scheduling: (x) => (x === null ? null : { ...x, day }) }),
+		PickedScheduleTime: ($, { time }) => $.evolve({ scheduling: (x) => (x === null ? null : { ...x, time }) }),
+		PressedConfirmSchedule: ($) => {
+			const x = $.model.scheduling
+			if (x === null) return $.model
+			const at = scheduledAt(x)
+			if (x.text.trim() === "" || at === null || timeProblem(at, $.props.now) !== null) return $.evolve({ scheduling: { ...x, tried: true } })
+			return $.evolve({ scheduling: null, sent: (n) => n + 1, note: null, scheduleError: null }).run(scheduleMessage($.props, $.model.sent, x.text, at))
+		},
+		// putting off a custom time keeps what was written: it goes back in the composer
+		ClosedSchedule: ($) => {
+			const x = $.model.scheduling
+			return x === null ? $.model : $.evolve({ scheduling: null, draft: (d) => ({ text: x.text, version: d.version + 1 }) })
+		},
+		Scheduled: ($, { at }) => $.evolve({ note: `Scheduled for ${whenPhrase(at, $.props.now)}.`, scheduleError: null }),
+		FailedSchedule: ($, { reason }) => $.evolve({ note: null, scheduleError: reason }),
+		PressedScheduled: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Scheduled()).pipe(Command.asNoop)),
 	},
 	// who's typing here, as others start and stop
 	subscriptions: ({ props }) => [
@@ -369,20 +451,61 @@ export const ConversationScreen = Native.component({
 				}),
 			})
 		}
-		const composer = (label: string) =>
-			Composer(h, {
-				key: thread === null ? "composer" : `reply-${thread}`,
+		const locale = localeRead(h)?.locale
+		// what waits to send from here, and what just went in the queue
+		const queued = AsyncResult.isSuccess(h.queries.scheduled) ? h.queries.scheduled.value.filter((x) => x.conversation === h.props.id && x.parent === null).length : 0
+		const strip = thread === null && (queued > 0 || model.note !== null || model.scheduleError !== null) && h.view.style(s.detailsRow).prop("testID", "scheduled-strip").children(
+			model.scheduleError !== null
+				? h.text.style({ ...s.error, flex: 1 }).prop("role", "alert").children(model.scheduleError)
+				: h.text.style(s.note).prop("role", "status").children(model.note ?? `${queued} scheduled to send here`),
+			queued > 0 && Pressable(h, { onPress: ConversationScreenMessage.PressedScheduled(), props: { pressedStyle: s.pressed } })
+				.prop("role", "link").prop("testID", "open-scheduled").children(h.text.style(s.link).children("View")),
+		)
+		const composer = (label: string) => {
+			const field = Composer(h, {
+				key: thread === null ? `composer-${model.draft.version}` : `reply-${thread}`,
 				props: {
 					label,
 					placeholder: label,
 					mentionables: people.map((p) => ({ id: p.id, name: p.name, kind: p.kind })),
 					emoji: true,
-					...(thread === null ? {} : { broadcast: "Also send to the conversation" }),
+					...(thread === null ? { schedule: sendLaterChoices(h.props.now, locale) } : { broadcast: "Also send to the conversation" }),
+					...(model.draft.version > 0 ? { initialDraft: model.draft.text } : {}),
 				},
 				onEmit: only({
 					RequestedSend: ({ text, broadcast }) => ConversationScreenMessage.Sent({ text, broadcast: broadcast === true }),
+					RequestedSchedule: ({ preset, text }) => ConversationScreenMessage.RequestedSchedule({ preset, text }),
 				}),
 			})
+			return strip === false ? field : h.view.children(strip, field)
+		}
+		const x = model.scheduling
+		const at = x === null ? null : scheduledAt(x)
+		const problem = x === null || !x.tried ? null : x.text.trim() === "" ? "Write a message to send." : timeProblem(at, h.props.now)
+		const scheduleSheet = Sheet(h, {
+			key: "schedule",
+			open: x !== null,
+			title: "Send later",
+			onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedSchedule()),
+			children: [h.view.style(s.sheet).children(
+				TextField(h, { label: "Message", value: x?.text ?? "", multiline: true, onChange: (text) => ConversationScreenMessage.ChangedScheduleText({ text }), testID: "schedule-text" }),
+				DatePicker(h, {
+					key: "schedule-day",
+					props: { label: "Day", value: x?.day ?? null, today: toLocalInput(h.props.now).slice(0, 10), min: toLocalInput(h.props.now).slice(0, 10) },
+					onEmit: only({ RequestedChange: ({ value }) => ConversationScreenMessage.PickedScheduleDay({ day: value }) }),
+				}),
+				TimePicker(h, {
+					key: "schedule-time",
+					props: { label: "Time", value: x?.time ?? null, step: 15, ...(locale === undefined ? {} : { locale }) },
+					onEmit: only({ RequestedChange: ({ value }) => ConversationScreenMessage.PickedScheduleTime({ time: value }) }),
+				}),
+				problem !== null && h.text.style(s.error).prop("role", "alert").children(problem),
+			)],
+			footer: h.view.style(s.actions).children(
+				Button(h, { label: "Cancel", emphasis: "ghost", onPress: ConversationScreenMessage.ClosedSchedule() }),
+				Button(h, { label: "Schedule", tone: "primary", onPress: ConversationScreenMessage.PressedConfirmSchedule(), testID: "schedule-confirm" }),
+			),
+		})
 		const conversations = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.conversations : []
 		const { channels, people: dms } = forwardTargets(conversations, me?.id ?? "")
 		const f = model.forwarding
@@ -418,6 +541,8 @@ export const ConversationScreen = Native.component({
 		const detailsSheet = (c: Conversation, files: number) => {
 			const everyone = c.id === "general"
 			const members = c.members.flatMap((id) => people.filter((p) => p.id === id))
+				.sort((a, b) => (a.id === me?.id ? -1 : b.id === me?.id ? 1 : a.name.localeCompare(b.name)))
+			const inCall = new Set(AsyncResult.isSuccess(h.queries.workspace) && h.queries.workspace.value.call?.conversation === c.id ? h.queries.workspace.value.call.participants.map((p) => p.id) : [])
 			const others = people.filter((p) => p.kind === "person" && !c.members.includes(p.id))
 			const unlisted = Math.max(0, c.memberCount - members.length)
 			return Sheet(h, {
@@ -430,7 +555,13 @@ export const ConversationScreen = Native.component({
 					Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "channel-files" }),
 					h.text.style(s.detailsHeading).prop("role", "heading").children(`${c.memberCount} members`),
 					h.view.children(
-						...members.map((p) => h.text.key(p.id).style(s.member).children(p.id === me?.id ? `${p.name} (you)` : p.title === undefined ? p.name : `${p.name} · ${p.title}`)),
+						...members.map((p) => h.view.key(p.id).style(s.memberRow).children(
+							Avatar(h, { id: p.id, name: p.name, size: "sm", presence: p.presence, inCall: inCall.has(p.id), decorative: true }),
+							h.view.style(s.memberWho).children(
+								h.text.style(s.member).prop("numberOfLines", 1).children(p.id === me?.id ? `${p.name} (you)` : p.name),
+								p.title !== undefined && h.text.style(s.detailsCount).prop("numberOfLines", 1).children(p.title),
+							),
+						)),
 						unlisted > 0 && h.text.key("more").style(s.detailsCount).children(`and ${unlisted} more`),
 					),
 					!everyone && others.length > 0 && CheckboxGroup(h, {
@@ -448,8 +579,28 @@ export const ConversationScreen = Native.component({
 				),
 			})
 		}
+		const loaded = AsyncResult.isSuccess(h.queries.detail) ? h.queries.detail.value.conversation : undefined
+		const channel = thread !== null || loaded === undefined || me === undefined || !loaded.members.includes(me.id)
+			|| (loaded.kind !== "public" && loaded.kind !== "private") ? undefined : loaded
+		const tool = channel === undefined || model.tab === "messages" ? null : model.tab
+		const head = channel !== undefined && h.view.children(
+			Pressable(h, { onPress: ConversationScreenMessage.PressedDetails(), props: { pressedStyle: s.pressed } })
+				.prop("role", "button").prop("testID", "channel-details").prop("aria-label", `${conversationTitle(channel)} details, ${channel.memberCount} members`)
+				.style(s.detailsRow)
+				.children(
+					h.text.style(s.detailsTopic).prop("numberOfLines", 1).children(channel.topic ?? conversationTitle(channel)),
+					h.text.style(s.detailsCount).children(`${channel.memberCount} members ›`),
+				),
+			h.view.style(s.tabs).children(SegmentedControl(h, {
+				label: "Show", value: model.tab, fullWidth: true, size: "sm", testID: "channel-tabs",
+				options: [{ value: "messages", label: "Messages" }, { value: "canvas", label: "Canvas" }, { value: "list", label: "List" }],
+				onChange: (tab) => ConversationScreenMessage.PickedTab({ tab }),
+			})),
+		)
 		return h.view.style(s.screen).prop("testID", thread === null ? `conversation-${h.props.id}` : `thread-${thread}`).children(
 			forwardSheet,
+			scheduleSheet,
+			head,
 			Loaded(h, h.queries.detail, {
 				label: "Loading messages",
 				failed: "Couldn't load this conversation.",
@@ -470,20 +621,18 @@ export const ConversationScreen = Native.component({
 						)
 					}
 					const channelLike = detail.conversation.kind === "public" || detail.conversation.kind === "private"
-					const detailsRow = () =>
-							Pressable(h, { onPress: ConversationScreenMessage.PressedDetails(), props: { pressedStyle: s.pressed } })
-								.prop("role", "button").prop("testID", "channel-details").prop("aria-label", `${name} details, ${detail.conversation.memberCount} members`)
-								.style(s.detailsRow)
-								.children(
-									h.text.style(s.detailsTopic).prop("numberOfLines", 1).children(detail.conversation.topic ?? name),
-									h.text.style(s.detailsCount).children(`${detail.conversation.memberCount} members ›`),
-								)
 					if (thread === null) {
 						const field = isDm(detail.conversation) || detail.conversation.kind === "app" ? `Message ${detail.conversation.name}` : `Message ${name}`
 						const body = readOnly
 							? timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers)
 							: ChatScreen(h, { thread: timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers), composer: composer(field) })
-						if (channelLike) return h.view.style(s.screen).children(detailsRow(), body, detailsSheet(detail.conversation, sharedFiles(detail.messages).length))
+						// the channel's details row and tabs show above, and its Canvas and List below, outside the messages' load
+						if (channelLike) {
+							return h.view.style(model.tab === "messages" ? s.screen : {}).children(
+								model.tab === "messages" ? body : null,
+								detailsSheet(detail.conversation, sharedFiles(detail.messages).length),
+							)
+						}
 						const ws = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : undefined
 						const other = detail.conversation.kind === "dm" ? ws?.people.find((p) => p.id !== me?.id && detail.conversation.members.includes(p.id)) : undefined
 						if (ws === undefined || other === undefined || other.kind !== "person") return body
@@ -503,6 +652,7 @@ export const ConversationScreen = Native.component({
 					})
 				},
 			}),
+			tool !== null && ChannelTools(h, { key: `${tool}-${h.props.id}`, props: { id: h.props.id, tool, now: h.props.now } }),
 		)
 	},
 })
