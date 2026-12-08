@@ -290,6 +290,17 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("lists an issue's pull requests, with what stops a merge", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.expect(role("link", { name: "Keep the pay button live after a failed retry, #482 · Open · 2 of 3 checks passed" })).toExist()
+				yield* play.expect(Locator.text("Required checks must pass first.")).toExist()
+				yield* play.expect(Locator.testId("merge-pr-482")).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute, url: "/issues/WEB-40" },
+		))
+
 	it("attaches a link to an issue from a sheet", () =>
 		run(
 			Effect.gen(function* () {

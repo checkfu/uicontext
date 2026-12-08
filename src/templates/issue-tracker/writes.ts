@@ -109,6 +109,21 @@ export class DecideSuggestion extends Command.Service<DecideSuggestion>()("issue
 }
 
 /** Attaches a link to an issue, or removes one: the issue's links, on either host. */
+/** Merges a pull request, runs a failed check again, or asks for a review. */
+export class ChangePullRequest extends Command.Service<ChangePullRequest>()("issue-tracker/ChangePullRequest", {
+	args: {
+		issue: Schema.String,
+		pr: Schema.String,
+		change: Schema.Union([Schema.TaggedStruct("Merge", {}), Schema.TaggedStruct("Rerun", { check: Schema.String }), Schema.TaggedStruct("Review", {})]),
+	},
+	error: Schema.Union([IssueRefused, IssueNotFound]),
+	mode: "queue",
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue, pr, change }) =>
+		change._tag === "Merge" ? issues.mergePullRequest(issue, pr) : change._tag === "Rerun" ? issues.rerunCheck(issue, pr, change.check) : issues.requestReview(issue, pr)))
+}
+
 export class ChangeLinks extends Command.Service<ChangeLinks>()("issue-tracker/ChangeLinks", {
 	args: {
 		issue: Schema.String,

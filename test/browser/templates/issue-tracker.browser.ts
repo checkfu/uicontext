@@ -175,6 +175,16 @@ describe("issue tracker template", () => {
 		await until(() => section()?.querySelector('a[href="https://github.com/northwind/web/pull/483"]') != null, "the new link shows")
 	})
 
+	it("re-runs a failed check and merges the pull request, which closes the issue", async () => {
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-40" } }))
+		const section = () => root.querySelector<HTMLElement>('section[aria-labelledby="issue-WEB-40-pulls"]')
+		await userEvent.click(await find<HTMLButtonElement>(root, 'button[aria-label="Re-run Unit tests"]'))
+		const merge = await found(() => [...(section()?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((b) => b.textContent?.startsWith("Squash and merge") === true && !b.disabled), "it can merge once the checks pass")
+		await userEvent.click(merge)
+		await until(() => (section()?.textContent ?? "").includes("Merged"), "it merges")
+		await until(() => text(root).includes("merged #482"), "the history says so")
+	})
+
 	it("delegates an issue to the agent, which reports its steps, takes a message and stops", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-41" } }))
 		const panel = () => root.querySelector<HTMLElement>('section[aria-labelledby="delegation-WEB-41"]')?.textContent ?? ""

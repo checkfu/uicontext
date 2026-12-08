@@ -15,16 +15,18 @@ import { Prose } from "../../../../native/Prose.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { type IssueDetail, issueFieldsFor, issuePanel, meActor, members, slaOf, withSla } from "../../domain/Issue.ts"
+import { type IssueDetail, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../native/SlaBadge.ts"
 import { teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeAgentWork, ChangeComment, ChangeLinks, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, ChangeLinks, ChangePullRequest, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../native/RecordLinks.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { Button } from "../../../../native/Button.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
@@ -52,6 +54,8 @@ const IssueMessage = UiSchema.TaggedEnum({
 	]) },
 	AnsweredLinks: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	PressedLink: { url: Schema.String },
+	PressedMerge: { pr: Schema.String },
+	AnsweredMerge: { pr: Schema.String, reason: Schema.NullOr(Schema.String) },
 	DecidedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
 	SucceededSuggestion: {},
 	FailedSuggestion: { id: Schema.String, reason: Schema.String },
@@ -79,6 +83,10 @@ const styles = themed((t) => ({
 	empty: { ...t.type.body, color: t.color.faint },
 	entry: { ...t.type.body, color: t.color.muted },
 	who: { color: t.color.fg, fontWeight: t.weight.medium },
+	pull: { gap: t.space.xs, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line, alignItems: "flex-start" },
+	pullTitle: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
+	pressed: { opacity: 0.6 },
+	error: { ...t.type.meta, color: t.color.danger },
 } as const))
 
 /** A comment's write, answering its request: accepted, or refused with the service's reason. */
@@ -91,7 +99,9 @@ const answer = (request: string, write: ReturnType<typeof ChangeComment.make>) =
 export const IssueScreen = Native.component({
 	name: "IssueScreen",
 	props: IssueProps,
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), agentOutcome: Schema.NullOr(Outcome), linksOutcome: Schema.NullOr(Outcome), notices: Schema.Record(Schema.String, Schema.String) }),
+	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), agentOutcome: Schema.NullOr(Outcome), linksOutcome: Schema.NullOr(Outcome),
+		/** the pull request merging, and the app's refusal */
+		merging: Schema.NullOr(Schema.String), mergeError: Schema.NullOr(Schema.String), notices: Schema.Record(Schema.String, Schema.String) }),
 	message: IssueMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -102,7 +112,7 @@ export const IssueScreen = Native.component({
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, linksOutcome: null, notices: {} }),
+	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, linksOutcome: null, merging: null, mergeError: null, notices: {} }),
 	// the agent reports as it works: read its session every couple of seconds until it ends
 	subscriptions: ({ queries }) => [
 		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssueScreen/agent", null, () =>
@@ -154,6 +164,13 @@ export const IssueScreen = Native.component({
 				),
 			),
 		AnsweredLinks: ($, { request, reason }) => $.evolve({ linksOutcome: reason === null ? accepted(request) : refused(request, reason) }),
+		PressedMerge: ($, { pr }) => ($.model.merging !== null ? $.model : $.evolve({ merging: pr, mergeError: null }).run(
+			ChangePullRequest.make({ issue: $.props.id, pr, change: { _tag: "Merge" } }).pipe(Command.match({
+				onSuccess: () => IssueMessage.AnsweredMerge({ pr, reason: null }),
+				onFailure: (error) => IssueMessage.AnsweredMerge({ pr, reason: reasonOf(error) }),
+			})),
+		)),
+		AnsweredMerge: ($, { reason }) => $.evolve({ merging: null, mergeError: reason }),
 		PressedLink: ($, { url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
 		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
 		RequestedDeleteComment: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
@@ -166,7 +183,7 @@ export const IssueScreen = Native.component({
 				QueryView(h, result, { label: "Loading the issue", fill: true, retry: IssueMessage.PressedRetry(), copy: { IssueNotFound: { sentence: "This issue is gone.", nextStep: "It may have been deleted or moved." } }, ready: () => null }),
 			)
 		}
-		const { issue, description, threads, activity, links }: IssueDetail = result.value
+		const { issue, description, threads, activity, links, pullRequests }: IssueDetail = result.value
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const fields = withSla(issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), issues), issues, h.props.now)
 		const text = toMarkdown(description).trim()
@@ -198,6 +215,18 @@ export const IssueScreen = Native.component({
 							notices: model.notices,
 							onDecide: (id, accept, value) => IssueMessage.DecidedSuggestion({ id, accept, value }),
 						}),
+						pullRequests.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Pull requests"),
+						...pullRequests.map((pr) => h.view.key(pr.id).style(s.pull).children(
+							Pressable(h, { onPress: IssueMessage.PressedLink({ url: pr.href }), props: { pressedStyle: s.pressed } })
+								.prop("role", "link").prop("accessibilityLabel", `${pr.title}, ${pullRequestLine(pr)}`).prop("testID", `pr-${pr.id}`)
+								.children(
+									h.text.style(s.pullTitle).children(pr.title),
+									h.text.style(s.entry).children(pullRequestLine(pr)),
+								),
+							pr.state === "open" && mergeProblem(pr) === null && Button(h, { label: "Squash and merge", size: "sm", tone: "success", emphasis: "solid", busy: model.merging === pr.id, onPress: IssueMessage.PressedMerge({ pr: pr.id }), testID: `merge-${pr.id}` }),
+							pr.state === "open" && mergeProblem(pr) !== null && h.text.style(s.empty).children(mergeProblem(pr)),
+						)),
+						model.mergeError !== null && h.text.style(s.error).prop("role", "alert").children(model.mergeError),
 						h.text.style(s.heading).prop("role", "heading").children("Links"),
 						RecordLinks(h, {
 							key: `links:${issue.id}`,

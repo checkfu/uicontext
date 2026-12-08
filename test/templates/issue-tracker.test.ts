@@ -330,3 +330,20 @@ describe("issue tracker: values read by name", () => {
 		expect(issueValues({ values: { status: "shipped" } })).toEqual({})
 	})
 })
+
+describe("issue tracker: pull requests", () => {
+	it("merges only what's ready, re-runs a failed check, and closes the issue with its last pull request", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const pr = () => Effect.map(issues.get("WEB-40"), (d) => d.pullRequests[0]!)
+			expect(yield* Effect.flip(issues.mergePullRequest("WEB-40", "pr-482"))).toMatchObject({ reason: "Required checks must pass first." })
+			yield* issues.rerunCheck("WEB-40", "pr-482", "Unit tests")
+			expect((yield* pr()).checks.every((c) => c.status === "passed")).toBe(true)
+			yield* issues.mergePullRequest("WEB-40", "pr-482")
+			const after = yield* issues.get("WEB-40")
+			expect(after.pullRequests[0]!.state).toBe("merged")
+			expect(after.issue.values["status"]).toBe("done")
+			expect(after.activity.map((a) => a.action)).toContain("merged #482")
+			expect(yield* Effect.flip(issues.mergePullRequest("PLT-44", "pr-1207"))).toMatchObject({ reason: "It needs an approving review." })
+		})))
+})

@@ -15,7 +15,9 @@ import {
 	IssueRefused,
 	labelOptions,
 	meActor,
+	type IssuePullRequest,
 	members,
+	mergeProblem,
 	type NewComment,
 	type NewIssue,
 	personOptions,
@@ -32,6 +34,7 @@ import { sampleClock } from "../../shared/clock.ts"
 import {
 	seedActivity,
 	seedLinks,
+	seedPullRequests,
 	seedCounters,
 	seedCycles,
 	seedDescriptions,
@@ -69,6 +72,12 @@ export class Issues extends Context.Service<Issues, {
 	readonly deleteComment: (issue: string, comment: string) => Effect.Effect<void, IssueNotFound>
 	/** adds the signed-in person's reaction to a comment (`on`), or takes it back */
 	/** attaches a link (an http(s) address, and a title that may be empty) to an issue */
+	/** merges an open, approved pull request whose required checks passed; the issue is Done once none is left open */
+	readonly mergePullRequest: (issue: string, pr: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
+	/** runs a failed check again */
+	readonly rerunCheck: (issue: string, pr: string, check: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
+	/** asks for a review */
+	readonly requestReview: (issue: string, pr: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	readonly attachLink: (issue: string, link: { readonly url: string; readonly title: string }) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	readonly detachLink: (issue: string, link: string) => Effect.Effect<void, IssueNotFound>
 	readonly reactToComment: (issue: string, comment: string, emoji: string, on: boolean) => Effect.Effect<void, IssueNotFound>
@@ -109,6 +118,13 @@ export class Issues extends Context.Service<Issues, {
 		const threads = yield* Ref.make(seedThreads(time))
 		const activity = yield* Ref.make(seedActivity(time))
 		const links = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RecordLink>>>>(seedLinks)
+		const pulls = yield* Ref.make<Readonly<Record<string, ReadonlyArray<IssuePullRequest>>>>(seedPullRequests)
+		const pullOf = (issue: string, pr: string) => Effect.gen(function* () {
+			const found = ((yield* Ref.get(pulls))[issue] ?? []).find((p) => p.id === pr)
+			return found === undefined ? yield* new IssueRefused({ reason: "That pull request isn’t on this issue." }) : found
+		})
+		const changePull = (issue: string, pr: string, f: (p: IssuePullRequest) => IssuePullRequest) =>
+			Ref.update(pulls, (all) => ({ ...all, [issue]: (all[issue] ?? []).map((p) => (p.id === pr ? f(p) : p)) }))
 		const views = yield* Ref.make(seedViews)
 		const workspace = yield* Ref.make<Workspace>({ cycles: seedCycles(time), projects: seedProjects(time) })
 		const inbox = yield* Ref.make(seedNotifications(time))
@@ -183,6 +199,7 @@ export class Issues extends Context.Service<Issues, {
 					threads: (yield* Ref.get(threads))[issue.id] ?? [],
 					activity: (yield* Ref.get(activity))[issue.id] ?? [],
 					links: (yield* Ref.get(links))[issue.id] ?? [],
+					pullRequests: (yield* Ref.get(pulls))[issue.id] ?? [],
 				}
 			})),
 			create: ({ title, values, description }) => roundTrip(Effect.gen(function* () {
@@ -297,6 +314,32 @@ export class Issues extends Context.Service<Issues, {
 				yield* changeThreads(found.id, (all) => all.map((t) => ({
 					...t, comments: t.comments.map((c) => (c.id === comment ? { ...c, body: body.trim(), edited: true } : c)),
 				})))
+			})),
+			mergePullRequest: (issue, pr) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(issue)
+				const pull = yield* pullOf(found.id, pr)
+				const problem = mergeProblem(pull)
+				if (problem !== null) return yield* new IssueRefused({ reason: problem })
+				yield* changePull(found.id, pr, (p) => ({ ...p, state: "merged" }))
+				yield* record(found.id, { action: `merged ${pull.number}` })
+				const open = ((yield* Ref.get(pulls))[found.id] ?? []).some((p) => p.state === "open" || p.state === "draft")
+				if (!open && issueValues(found).status !== "done") {
+					yield* setValues(found.id, { status: "done", completedAt: yield* now })
+					yield* record(found.id, { action: "moved to Done when its pull requests merged" })
+				}
+			})),
+			rerunCheck: (issue, pr, check) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(issue)
+				const pull = yield* pullOf(found.id, pr)
+				if (!pull.checks.some((c) => c.name === check && c.status === "failed")) return yield* new IssueRefused({ reason: `${check} hasn’t failed.` })
+				// the sample's runner is quick and the flaky test passes the second time
+				yield* changePull(found.id, pr, (p) => ({ ...p, checks: p.checks.map((c) => (c.name === check ? { name: c.name, status: "passed", ...(c.required === undefined ? {} : { required: c.required }) } : c)) }))
+			})),
+			requestReview: (issue, pr) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(issue)
+				const pull = yield* pullOf(found.id, pr)
+				if (pull.state !== "open" && pull.state !== "draft") return yield* new IssueRefused({ reason: `It’s already ${pull.state}.` })
+				yield* changePull(found.id, pr, (p) => ({ ...p, review: { state: "requested", text: "Review requested" } }))
 			})),
 			attachLink: (issue, { url, title }) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(issue)

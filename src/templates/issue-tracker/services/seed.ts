@@ -6,7 +6,7 @@ import { type Block, fromMarkdown } from "../../../Blocks.ts"
 import type { CommentThread } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
-import { members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
+import { type IssuePullRequest, members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
 import { addDays, type Cycle, type Project } from "../domain/Workspace.ts"
 
 // The sample workspace the in-memory service starts from: a product team of eight in three teams
@@ -371,6 +371,28 @@ export const seedThreads = (time: SampleTime): Readonly<Record<string, ReadonlyA
 		] },
 	],
 })
+
+/** The pull requests working on a few issues: one waiting on a failed check, one merged. */
+export const seedPullRequests: Readonly<Record<string, ReadonlyArray<IssuePullRequest>>> = {
+	"WEB-40": [{
+		id: "pr-482", number: "#482", title: "Keep the pay button live after a failed retry", href: "https://code.northwind.dev/web/pull/482",
+		repository: "northwind/web", head: "fix/pay-button-retry", base: "main", state: "open", author: "Opened by Elliot James",
+		diff: { additions: 64, deletions: 12, files: 4 },
+		checks: [
+			{ name: "Build", status: "passed", required: true },
+			{ name: "Unit tests", status: "failed", required: true, description: "2 tests failed in checkout.retry" },
+			{ name: "Lint", status: "passed" },
+		],
+		review: { state: "approved", text: "Kwame approved" },
+	}],
+	"PLT-44": [{
+		id: "pr-1207", number: "#1207", title: "Read Retry-After as a date or seconds", href: "https://code.northwind.dev/platform/pull/1207",
+		repository: "northwind/platform", head: "noor/retry-after-dates", base: "main", state: "open", author: "Opened by Noor Patel",
+		diff: { additions: 38, deletions: 6, files: 2 },
+		checks: [{ name: "Build", status: "passed", required: true }, { name: "Unit tests", status: "passed", required: true }],
+		review: { state: "requested", text: "Waiting for Kwame" },
+	}],
+}
 
 /** What a few issues point at: the fix's pull request, the design, the doc it came from. */
 export const seedLinks: Readonly<Record<string, ReadonlyArray<RecordLink>>> = {

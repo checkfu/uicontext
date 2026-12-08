@@ -1,6 +1,7 @@
 import { Query } from "effect/ui"
 import { RecordLink } from "../../../RecordLinks.core.ts"
 import { Schema } from "effect"
+import { PullRequestCheck } from "../../../domain/Checks.ts"
 import type { Actor } from "../../../domain/Actor.ts"
 import { Item, SavedView, Value, View, type FieldShortcut, type Property, type PropertyOption } from "../../../domain/Record.ts"
 import { ActivityEntry } from "../../../domain/Activity.ts"
@@ -21,6 +22,42 @@ export const Issue = Item
 export type Issue = Item
 
 /** An issue as its page shows it: the description's blocks, the discussion, and what changed. */
+/** A pull request that works on an issue, as the code host reports it. */
+export const IssuePullRequest = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** "#482" */
+	number: Schema.String,
+	title: Schema.String,
+	href: Schema.String,
+	repository: Schema.String,
+	head: Schema.String,
+	base: Schema.String,
+	state: Schema.Literals(["draft", "open", "merged", "closed"]),
+	diff: Schema.Struct({ additions: Schema.Number, deletions: Schema.Number, files: Schema.Number }),
+	checks: Schema.Array(PullRequestCheck),
+	review: Schema.Struct({ state: Schema.Literals(["none", "requested", "approved", "changes", "commented"]), text: Schema.optional(Schema.String) }),
+	/** who opened it: "Opened by Ines" */
+	author: Schema.String,
+})
+export type IssuePullRequest = typeof IssuePullRequest.Type
+
+/** What stops a pull request from merging, or null: it isn't open, a required check hasn't passed, or nobody approved it. */
+export const mergeProblem = (pr: IssuePullRequest) => {
+	if (pr.state === "draft") return "It’s still a draft."
+	if (pr.state !== "open") return `It’s already ${pr.state}.`
+	if (pr.checks.some((c) => c.required === true && c.status !== "passed")) return "Required checks must pass first."
+	if (pr.review.state !== "approved") return "It needs an approving review."
+	return null
+}
+
+/** A pull request in a line: "#482 · Open · 2 of 3 checks passed". */
+export const pullRequestLine = (pr: IssuePullRequest) => {
+	const ran = pr.checks.filter((c) => c.status !== "skipped")
+	const passed = ran.filter((c) => c.status === "passed").length
+	const state = { draft: "Draft", open: "Open", merged: "Merged", closed: "Closed" }[pr.state]
+	return [pr.number, state, ran.length === 0 ? null : `${passed} of ${ran.length} checks passed`].filter((x) => x !== null).join(" · ")
+}
+
 export const IssueDetail = /* @__PURE__ */ Schema.Struct({
 	issue: Item,
 	description: Schema.Array(Block),
@@ -30,6 +67,8 @@ export const IssueDetail = /* @__PURE__ */ Schema.Struct({
 	activity: Schema.Array(ActivityEntry),
 	/** the pull requests, designs and docs it points at */
 	links: Schema.Array(RecordLink),
+	/** the pull requests that work on it */
+	pullRequests: Schema.Array(IssuePullRequest),
 })
 export type IssueDetail = typeof IssueDetail.Type
 
