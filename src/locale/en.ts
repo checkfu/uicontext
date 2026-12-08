@@ -85,6 +85,7 @@ import { feedbackSurveyLabels } from "./en/feedbackSurvey.ts"
 import { fieldEditorLabels } from "./en/fieldEditor.ts"
 import { fileBrowserLabels } from "./en/fileBrowser.ts"
 import { fileFieldLabels } from "./en/fileField.ts"
+import { filePickerLabels } from "./en/filePicker.ts"
 import { fileListLabels } from "./en/fileList.ts"
 import { filterLabels } from "./en/filter.ts"
 import { flowDiagramLabels } from "./en/flowDiagram.ts"
@@ -338,6 +339,7 @@ export const en = {
 	...fieldEditorLabels,
 	...fileBrowserLabels,
 	...fileFieldLabels,
+	...filePickerLabels,
 	...fileListLabels,
 	...filterLabels,
 	...flowDiagramLabels,
