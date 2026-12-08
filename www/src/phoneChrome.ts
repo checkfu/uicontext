@@ -36,7 +36,7 @@ export const frameOs = stylex.create({
 })
 
 const bars = stylex.create({
-	root: { position: "absolute", inset: 0, zIndex: 25, pointerEvents: "none", color: { default: "#000", [DARK]: "#fff" }, fontFamily: "var(--native-sans)" },
+	root: { position: "absolute", inset: 0, zIndex: 25, pointerEvents: "none", color: { default: "var(--native-bar, #000)", [DARK]: "var(--native-bar, #fff)" }, fontFamily: "var(--native-sans)" },
 	status: {
 		position: "absolute",
 		top: 0,
