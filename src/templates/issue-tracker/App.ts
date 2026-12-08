@@ -29,6 +29,8 @@ import { IssuesPage } from "./pages/IssuesPage.ts"
 import { DocumentPage } from "./pages/documents/DocumentPage.ts"
 import { DocumentsPage } from "./pages/documents/DocumentsPage.ts"
 import { InsightsPage } from "./pages/insights/InsightsPage.ts"
+import { CustomerPage } from "./pages/customers/CustomerPage.ts"
+import { CustomersPage } from "./pages/customers/CustomersPage.ts"
 import { InitiativePage } from "./pages/initiatives/InitiativePage.ts"
 import { InitiativesPage } from "./pages/initiatives/InitiativesPage.ts"
 import { ProjectPage } from "./pages/projects/ProjectPage.ts"
@@ -285,6 +287,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Initiatives": case "Initiative": return "initiatives"
 				case "Documents": case "Document": return "documents"
 				case "Insights": return "insights"
+				case "Customers": case "Customer": return "customers"
 				case "Search": return "search"
 				default: return undefined
 			}
@@ -321,6 +324,8 @@ export const IssueTrackerNoDeps = Html.component({
 			Initiative: (r) => InitiativePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			Documents: (r) => DocumentsPage(h, { key: "documents", props: { team: r.search.team ?? null, now } }),
 			Document: (r) => DocumentPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
+			Customers: () => CustomersPage(h, { key: "customers", props: {} }),
+			Customer: (r) => CustomerPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Insights: (r) => InsightsPage(h, { key: "insights", props: { team: r.search.team ?? null, now } }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
 			NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
@@ -341,6 +346,7 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
 			{ id: "initiatives", label: "Initiatives", href: IssueTrackerRoute.print(IssueTrackerRoute.Initiatives()), icon: "flag" },
 			{ id: "documents", label: "Documents", href: IssueTrackerRoute.print(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
+			{ id: "customers", label: "Customers", href: IssueTrackerRoute.print(IssueTrackerRoute.Customers()), icon: "building" },
 			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
 		] }
 		const viewLinks: FrameSection = { label: "Views", items: teamViews.slice(1).map((saved) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })) }

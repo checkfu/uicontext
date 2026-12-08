@@ -5,6 +5,7 @@ import type { ActivityEntry } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown } from "../../../Blocks.ts"
 import type { CommentThread } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
+import type { Customers } from "../domain/Customers.ts"
 import type { DocumentDetail } from "../domain/Documents.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import { type IssuePullRequest, members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
@@ -518,3 +519,28 @@ export const seedDocuments = (time: SampleTime): ReadonlyArray<DocumentDetail> =
 		threads: [],
 	},
 ]
+
+/** Six customers, from a freight company on Enterprise to a two-person studio, and what they asked for. */
+export const seedCustomers = (time: SampleTime): Customers => {
+	const request = (id: string, customer: string, issue: string, author: string, at: string, body: string) => ({ id, customer, issue, author, at: time.instant(at), body })
+	return {
+		customers: [
+			{ id: "halden", name: "Halden Freight", domain: "halden.com", tier: "enterprise", revenue: 184_000, owner: "priya" },
+			{ id: "orbit", name: "Orbit Health", domain: "orbithealth.io", tier: "enterprise", revenue: 126_000, owner: "kwame" },
+			{ id: "lumen", name: "Lumen Bank", domain: "lumenbank.com", tier: "enterprise", revenue: 98_500, owner: "priya" },
+			{ id: "tallyho", name: "Tallyho Outdoor", domain: "tallyho.shop", tier: "growth", revenue: 24_000, owner: "leo" },
+			{ id: "fernway", name: "Fernway Books", domain: "fernway.co", tier: "growth", revenue: 12_600, owner: "leo" },
+			{ id: "nook", name: "Nook Studio", domain: "nook.studio", tier: "starter", revenue: 1_440, owner: "sam" },
+		],
+		requests: [
+			request("req-1", "halden", "PLT-42", "priya", "2026-11-26T15:00:00.000Z", "Our dispatch scripts back off blindly. They need to know how long to wait before the next call."),
+			request("req-2", "orbit", "PLT-42", "kwame", "2026-11-24T10:30:00.000Z", "Batch exports hit the limit at night and fail without saying when to retry."),
+			request("req-3", "lumen", "WEB-43", "priya", "2026-11-27T09:15:00.000Z", "Customers with expired cards get stuck at checkout and call support."),
+			request("req-4", "tallyho", "WEB-43", "leo", "2026-11-20T13:00:00.000Z", "Lost a few orders on Black Friday from expired cards. Can the form say what's wrong?"),
+			request("req-5", "fernway", "WEB-11", "leo", "2026-11-18T16:40:00.000Z", "Shops print invoices for their books. The header runs off the page."),
+			request("req-6", "orbit", "PLT-37", "kwame", "2026-11-25T11:00:00.000Z", "Their integration team wants every endpoint with an example before they sign the renewal."),
+			request("req-7", "halden", "MOB-42", "priya", "2026-11-29T08:20:00.000Z", "Drivers upload proof of delivery from bad signal. Failed uploads should retry on their own."),
+			request("req-8", "nook", "WEB-11", "sam", "2026-11-12T12:00:00.000Z", "Print view cuts the totals in half."),
+		],
+	}
+}

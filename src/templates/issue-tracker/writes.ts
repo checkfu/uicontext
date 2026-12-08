@@ -1,6 +1,7 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { AgentWorkTag } from "./domain/Agent.ts"
+import { CustomersTag } from "./domain/Customers.ts"
 import { DocumentCommentChange, DocumentHome, DocumentsTag } from "./domain/Documents.ts"
 import { InboxTag } from "./domain/Inbox.ts"
 import { Block } from "../../Blocks.ts"
@@ -216,4 +217,21 @@ export class ChangeDocumentComment extends Command.Service<ChangeDocumentComment
 	invalidates: () => [DocumentsTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, change }) => issues.changeDocumentComment(id, change)))
+}
+
+/** Logs what a customer asked for against an issue. */
+export class AddRequest extends Command.Service<AddRequest>()("issue-tracker/AddRequest", {
+	args: { issue: Schema.String, customer: Schema.String, body: Schema.String },
+	error: IssueRefused,
+	invalidates: () => [CustomersTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (add) => issues.addRequest(add)))
+}
+
+/** Takes a logged request back. */
+export class RemoveRequest extends Command.Service<RemoveRequest>()("issue-tracker/RemoveRequest", {
+	args: { id: Schema.String },
+	invalidates: () => [CustomersTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id }) => issues.removeRequest(id)))
 }

@@ -25,6 +25,10 @@ export const IssueTrackerRoute = Route.union({
 	/** the documents a team keeps on its own; the first team's when `team` is left out */
 	/** a team's numbers: closed per week, cycle time, workload; the first team's when `team` is left out */
 	Insights: Route.make("/insights", { search: { team: Schema.optional(Schema.String) } }),
+	/** the customers, with what they pay and how many requests they made */
+	Customers: Route.make("/customers"),
+	/** one customer: who looks after them and everything they asked for */
+	Customer: Route.make("/customers/:id", { params: { id: Schema.String } }),
 	Documents: Route.make("/documents", { search: { team: Schema.optional(Schema.String) } }),
 	Document: Route.make("/documents/:id", { params: { id: Schema.String } }),
 	/** issues whose words match `q`, narrowed by is:, team: and assignee: */
@@ -55,6 +59,7 @@ export const viewRoute = (scope: IssueScope, view: string, first: string | undef
 
 export const viewHref = (view: string, first: string | undefined, scope: IssueScope = { _tag: "All" }) => IssueTrackerRoute.print(viewRoute(scope, view, first))
 export const documentHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Document({ params: { id } }))
+export const customerHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Customer({ params: { id } }))
 export const issueHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id } }))
 export const searchRoute = (q: string) => IssueTrackerRoute.Search({ search: q.trim() === "" ? {} : { q } })
 

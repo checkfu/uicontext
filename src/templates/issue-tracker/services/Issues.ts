@@ -36,6 +36,7 @@ import {
 } from "../domain/Issue.ts"
 import { changeCycle, type Cycle, type CycleChange, cycleName, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, teamOf, type Workspace } from "../domain/Workspace.ts"
 import { sampleClock } from "../../shared/clock.ts"
+import { type Customers, requestProblem } from "../domain/Customers.ts"
 import {
 	seedActivity,
 	seedLinks,
@@ -43,6 +44,7 @@ import {
 	seedCounters,
 	seedCycles,
 	seedDescriptions,
+	seedCustomers,
 	seedDocuments,
 	seedIssues,
 	seedNotifications,
@@ -132,6 +134,11 @@ export class Issues extends Context.Service<Issues, {
 	/** moves a document to the trash, or brings it back */
 	readonly trashDocument: (trash: { readonly id: string; readonly trashed: boolean }) => Effect.Effect<void, IssueRefused>
 	readonly changeDocumentComment: (id: string, change: DocumentCommentChange) => Effect.Effect<void, IssueRefused>
+	/** the customers and every request they made */
+	readonly customers: Effect.Effect<Customers, Unreachable>
+	/** logs what a customer asked for against an issue */
+	readonly addRequest: (add: { readonly issue: string; readonly customer: string; readonly body: string }) => Effect.Effect<void, IssueRefused>
+	readonly removeRequest: (id: string) => Effect.Effect<void>
 }>()("issue-tracker/Issues") {
 	/**
 	 * An in-memory workspace with sample issues and a short delay on every call. It enforces the
@@ -159,6 +166,7 @@ export class Issues extends Context.Service<Issues, {
 		const counters = yield* Ref.make(seedCounters)
 		const ids = yield* Ref.make(0)
 		const documents = yield* Ref.make(seedDocuments(time))
+		const customers = yield* Ref.make(seedCustomers(time))
 		// WEB-40 was handed to the agent as the workspace opened, so its page shows the agent at work
 		const runs = yield* Ref.make<Readonly<Record<string, SampleRun>>>({
 			"WEB-40": { session: "run-web40", startedAt: yield* sampleClock, said: [], stoppedAt: null, pull: 312 },
@@ -589,6 +597,17 @@ export class Issues extends Context.Service<Issues, {
 				yield* Ref.update(runs, (all) => ({ ...all, [id]: { ...all[id]!, stoppedAt: at } }))
 				yield* record(id, { action: "stopped", to: { label: agent.name } })
 			})),
+			customers: read(Ref.get(customers)),
+			addRequest: ({ issue, customer, body }) => roundTrip(Effect.gen(function* () {
+				const problem = requestProblem(customer, body)
+				if (problem !== null) return yield* new IssueRefused({ reason: problem })
+				if (!(yield* Ref.get(issues)).some((i) => i.id === issue)) return yield* new IssueRefused({ reason: "This issue no longer exists." })
+				if (!(yield* Ref.get(customers)).customers.some((c) => c.id === customer)) return yield* new IssueRefused({ reason: "That customer isn’t in the workspace." })
+				const id = yield* freshId("req")
+				const at = yield* now
+				yield* Ref.update(customers, (all) => ({ ...all, requests: [...all.requests, { id, customer, issue, body: body.trim(), author: meActor.id, at }] }))
+			})),
+			removeRequest: (id) => roundTrip(Ref.update(customers, (all) => ({ ...all, requests: all.requests.filter((r) => r.id !== id) }))),
 		})
 	}))
 }
