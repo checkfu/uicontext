@@ -106,11 +106,13 @@ export {
 // render as plain elements with the same styles, so the page doesn't move when it goes live.
 //
 // Blocks have handles (on by default, off in a compact editor): hovering a block shows "+" and a
-// drag handle in the left gutter. Drag the handle to move the block (a line shows where it lands);
-// click it for the block menu: turn into, color, duplicate, copy link, move, delete. From the
-// keyboard: Escape chooses the blocks the caret is in (Up and Down move, Shift extends, Enter goes
-// back to the text), Shift+click adds blocks, Alt+Shift+Up and Down move them, Mod+/ opens the menu,
-// Mod+D duplicates, Backspace deletes. Escape then Tab reaches "+" and the handle.
+// drag handle in the left gutter. Drag the handle to move the block, or every chosen block (a line
+// shows where they land; across, they nest under the block above or step out); click it for the
+// block menu: turn into, color, duplicate, copy link, move, delete. A rectangle dragged from the
+// margin chooses the blocks it crosses. From the keyboard: Escape chooses the blocks the caret is in
+// (Up and Down move, Shift extends, Enter goes back to the text), Shift+click adds blocks, Mod+Shift
+// (or Alt+Shift) with Up and Down moves them, Tab nests them, Mod+/ opens the menu, Mod+D
+// duplicates, Backspace deletes. Escape then Tab reaches "+" and the handle.
 //
 // A `database` block is a view of the app's records: the app draws it in the `databases` slot, as
 // an element with `data-database-for` set to the block's id (InlineDatabase does), and the editor
@@ -694,7 +696,7 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 			],
 		},
 		{ _tag: "Separator" },
-		{ _tag: "Item", value: "duplicate", label: many ? "Duplicate blocks" : "Duplicate", shortcut: "mod+d" },
+		{ _tag: "Item", value: "duplicate", label: many ? "Duplicate blocks" : t(from, "editor.duplicate"), shortcut: "mod+d" },
 		// a synced block shows alike wherever it's placed; Unsync makes its blocks this page's own
 		...(props.syncs !== true
 			? []
@@ -704,8 +706,8 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 		...(props.blockLink === undefined || many
 			? []
 			: [{ _tag: "Item" as const, value: "copy-link", label: t(from, "editor.copyLinkToBlock") }]),
-		{ _tag: "Item", value: "move-up", label: t(from, "editor.moveUp"), shortcut: "alt+shift+up" },
-		{ _tag: "Item", value: "move-down", label: t(from, "editor.moveDown"), shortcut: "alt+shift+down" },
+		{ _tag: "Item", value: "move-up", label: t(from, "editor.moveUp"), shortcut: "mod+shift+up" },
+		{ _tag: "Item", value: "move-down", label: t(from, "editor.moveDown"), shortcut: "mod+shift+down" },
 		{ _tag: "Separator" },
 		{ _tag: "Item", value: "delete", label: many ? `Delete ${blocks.length} blocks` : "Delete", tone: "danger", shortcut: "backspace" },
 	]

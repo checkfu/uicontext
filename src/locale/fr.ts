@@ -1263,6 +1263,7 @@ export const fr: Translation = {
 	"editor.copyLinkToBlock": "Copier le lien du bloc",
 	"editor.default": "Par défaut",
 	"editor.delete": "Supprimer",
+	"editor.duplicate": "Dupliquer",
 	"editor.done": "Terminé",
 	"editor.dragToMoveClick": "Faire glisser pour déplacer, cliquer pour les actions",
 	"editor.edit": "Modifier",

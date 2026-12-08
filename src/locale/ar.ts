@@ -1552,6 +1552,7 @@ export const ar: Translation = {
 	"editor.copyLinkToBlock": "نسخ رابط الكتلة",
 	"editor.default": "افتراضي",
 	"editor.delete": "حذف",
+	"editor.duplicate": "تكرار",
 	"editor.done": "تم",
 	"editor.dragToMoveClick": "اسحب للنقل، وانقر لعرض الإجراءات",
 	"editor.edit": "تعديل",

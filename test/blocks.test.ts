@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseInline, backspaceAtStart, type Block, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, settleColumns, unstackColumns, textIn } from "../src/Blocks.ts"
+import { parseInline, backspaceAtStart, type Block, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, dropDepths, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, settleColumns, unstackColumns, textIn } from "../src/Blocks.ts"
 
 const ids = () => {
 	let n = 0
@@ -393,6 +393,25 @@ describe("columns", () => {
 		// dropped where it is, into another column: only its column changes
 		expect(layout(moveBlocksTo(blocks, ["b"], "d", 1))).toEqual(["a", "b@1", "d@1", "z"])
 		expect(layout(unstackColumns(blocks, "d"))).toEqual(["a", "b", "d", "z"])
+	})
+
+	it("drops blocks at a depth: into a toggle, out of one, and only as deep as the block above allows", () => {
+		const depths = (blocks: ReadonlyArray<Block>) => blocks.map((b) => `${b.id}${b.indent === undefined ? "" : `>${b.indent}`}`)
+		const t: Block = { id: "t", type: "toggle", content: [{ text: "T" }] }
+		const blocks: ReadonlyArray<Block> = [p("a", "A"), t, { ...p("k", "K"), indent: 1 }, p("d", "D")]
+		// after the toggle's child, one level in goes into the toggle
+		expect(dropDepths(blocks, ["a"], "d")).toEqual({ min: 0, max: 2 })
+		expect(depths(moveBlocksTo(blocks, ["a"], "d", undefined, 1))).toEqual(["t", "k>1", "a>1", "d"])
+		// past what the block above allows, it stops one level under it
+		expect(depths(moveBlocksTo(blocks, ["a"], "d", undefined, 5))).toEqual(["t", "k>1", "a>2", "d"])
+		// right where it is, only its depth changes; at the same depth nothing does
+		expect(depths(moveBlocksTo(blocks, ["d"], "d", undefined, 1))).toEqual(["a", "t", "k>1", "d>1"])
+		expect(moveBlocksTo(blocks, ["d"], "d", undefined, 0)).toBe(blocks)
+		// between a toggle and its child, it can't step out past the child
+		expect(dropDepths(blocks, ["d"], "k")).toEqual({ min: 0, max: 1 })
+		expect(depths(moveBlocksTo(blocks, ["k"], "k", undefined, 0))).toEqual(["a", "t", "k", "d"])
+		// a block moves with what's nested under it
+		expect(depths(moveBlocksTo(blocks, ["t"], null, undefined, 1))).toEqual(["a", "d", "t>1", "k>2"])
 	})
 
 	it("puts new blocks between two of a run into the column before them", () => {

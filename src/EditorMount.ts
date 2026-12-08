@@ -3,7 +3,7 @@ import { Positioning } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { tint } from "./tints.stylex.ts"
-import { color, corner } from "./tokens.stylex.ts"
+import { color, corner, weight } from "./tokens.stylex.ts"
 import {
 	backspaceAtStart,
 	Block,
@@ -34,6 +34,8 @@ import {
 	markTags,
 	MENTION_CHAR,
 	mentionRef,
+	dropDepths,
+	indentOf,
 	moveBlocks,
 	moveBlocksTo,
 	type MentionRef,
@@ -187,6 +189,44 @@ const styles = stylex.create({
 		backgroundColor: tint.cautionEdge,
 		boxShadow: `inset 0 -2px 0 ${color.caution}`,
 	},
+	// the blocks a drag carries, under the pointer: a see-through copy, under the drop line
+	ghost: {
+		position: "absolute",
+		top: 0,
+		zIndex: 2,
+		maxHeight: 180,
+		overflow: "hidden",
+		opacity: 0.45,
+		pointerEvents: "none",
+		maskImage: "linear-gradient(to bottom, black 80%, transparent)",
+		willChange: "transform",
+	},
+	// how many blocks a drag carries, when it's more than one
+	ghostCount: {
+		position: "absolute",
+		top: 4,
+		insetInlineEnd: 4,
+		minWidth: 18,
+		height: 18,
+		paddingInline: 5,
+		borderRadius: corner.pill,
+		backgroundColor: color.fg,
+		color: color.panel,
+		fontSize: 11,
+		fontWeight: weight.semibold,
+		lineHeight: "18px",
+		textAlign: "center",
+	},
+	// the rectangle dragged from the margin to choose blocks
+	marquee: {
+		position: "absolute",
+		top: 0,
+		zIndex: 4,
+		borderRadius: `calc(${corner.tag} - 4px)`,
+		backgroundColor: tint.infoSoft,
+		boxShadow: `inset 0 0 0 1px ${tint.infoStrong}`,
+		pointerEvents: "none",
+	},
 })
 
 const decodeBlocks = Schema.decodeUnknownSync(Schema.Array(Block))
@@ -334,6 +374,8 @@ const marker = (block: Block) => {
 interface Drop {
 	readonly before: string | null
 	readonly column: number | null
+	/** how deep the first block lands */
+	readonly depth: number
 	readonly line: { readonly y: number; readonly left: number; readonly width: number } | null
 }
 
@@ -686,8 +728,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		readonly y: number
 		readonly ids: ReadonlyArray<string>
 		readonly shift: boolean
+		readonly pointer: number
+		/** where the picked-up block's text starts at no nesting */
+		readonly base: number
+		/** where on the block it was picked up, so the lifted copy stays under the pointer there */
+		readonly grab: { readonly x: number; readonly y: number }
 		active: boolean
 		before: Drop | undefined
+		at: { readonly x: number; readonly y: number } | null
 	} | null = null
 	let layoutFrame = 0
 	const dbHeights = new Map<string, number>()
@@ -1713,13 +1761,16 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				tabOut = false
 				return true
 			}
-			rearrange(indentBlocks(doc, chosen, event.shiftKey ? -1 : 1), "indent")
+			// a block nests with everything under it
+			rearrange(indentBlocks(doc, withChildren(doc, chosen), event.shiftKey ? -1 : 1), "indent")
 			markSelected()
 			return stop()
 		}
 		tabOut = false
-		if (event.altKey && event.shiftKey && (key === "ArrowUp" || key === "ArrowDown")) {
+		if ((event.altKey || mod) && event.shiftKey && (key === "ArrowUp" || key === "ArrowDown")) {
+			const was = placesBefore()
 			rearrange(moveBlocks(doc, chosen, key === "ArrowUp" ? -1 : 1), "move")
+			slideFrom(was)
 			return stop()
 		}
 		if ((key === "ArrowUp" || key === "ArrowDown") && !mod && !event.altKey) {
@@ -1843,10 +1894,14 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			}
 			return
 		}
-		if (args.handles && event.altKey && event.shiftKey && !mod && (key === "ArrowUp" || key === "ArrowDown")) {
+		// Mod+Shift (or Alt+Shift) with Up or Down moves the blocks the caret is in, past their neighbour
+		if (args.handles && (event.altKey !== mod) && event.shiftKey && (key === "ArrowUp" || key === "ArrowDown")) {
 			event.preventDefault()
 			const sel = selection ?? read()
-			if (sel !== null) rearrange(moveBlocks(doc, idsIn(doc, sel), key === "ArrowUp" ? -1 : 1), "move")
+			if (sel === null) return
+			const was = placesBefore()
+			rearrange(moveBlocks(doc, idsIn(doc, sel), key === "ArrowUp" ? -1 : 1), "move")
+			slideFrom(was)
 			return
 		}
 		if (args.handles && mod && key === "/" && !event.altKey) {
@@ -1870,7 +1925,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const block = byId.get(sel.anchor.block)
 			if (block?.type === "code" && !event.shiftKey) return apply(insertText(doc, sel, "  "), "typing")
 			record("indent")
-			doc = indentBlocks(doc, idsIn(doc, sel), event.shiftKey ? -1 : 1)
+			doc = indentBlocks(doc, withChildren(doc, idsIn(doc, sel)), event.shiftKey ? -1 : 1)
 			draw()
 			write(sel)
 			emit()
@@ -2094,7 +2149,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// ---- the gutter: hover, drag, and the handle's menu ----
 
 	on<PointerEvent>(wrap, "pointermove", (event) => {
-		if (!args.handles || drag !== null || event.pointerType === "touch") return
+		if (!args.handles || drag !== null || marquee !== null || event.pointerType === "touch") return
 		const target = event.target as Node | null
 		const g = gutter()
 		if (g !== null && target !== null && g.contains(target)) return
@@ -2104,43 +2159,72 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		setHovered(id)
 		showGutter(true)
 	})
-	on<PointerEvent>(wrap, "pointerleave", () => {
+	// on a touch screen there's no hover: a tap in a block puts the gutter beside it
+	on<PointerEvent>(root, "pointerup", (event) => {
+		if (!args.handles || drag !== null || event.pointerType !== "touch") return
+		const id = blockAt(event.clientY)
+		if (id === null) return
+		setHovered(id)
+		showGutter(true)
+	})
+	on<PointerEvent>(wrap, "pointerleave", (event) => {
+		if (event.pointerType === "touch") return
 		if (drag === null && blockSel.length === 0 && !gutterBusy()) showGutter(false)
 	})
 
 	const dropLine = () => document.getElementById(args.dropId)
+	/** How far one level of nesting moves a block, in pixels. */
+	const indentStep = () => 1.625 * (parseFloat(getComputedStyle(root).fontSize) || 16)
+	/** Where a block's text would start at no nesting. */
+	const baseLeft = (node: HTMLElement) => node.getBoundingClientRect().left - (parseFloat(getComputedStyle(node).getPropertyValue("margin-inline-start")) || 0)
 	/**
 	 * Where a drag at (`x`, `y`) lands: before a block (or at the end, `null`), in the column under
-	 * the pointer (`null` outside columns), with where to draw the line. Undefined: where it is now.
+	 * the pointer (`null` outside columns), at a depth, with where to draw the line. Dragging right
+	 * nests under the block above (into a toggle or a list); dragging left steps out. Undefined:
+	 * where it is now.
 	 */
-	const dropAt = (x: number, y: number, moving: ReadonlySet<string>): Drop | undefined => {
+	const dropAt = (x: number, y: number, ids: ReadonlyArray<string>, start: { readonly x: number; readonly base: number }): Drop | undefined => {
+		const step = indentStep()
+		/** the slot before `before`, measured from the element `node` the line is drawn along */
+		const slot = (before: string | null, column: number | null, node: HTMLElement, lineY: number, right: number): Drop | undefined => {
+			const below = before === null ? undefined : byId.get(before)
+			const range = dropDepths(doc, ids, before)
+			// the slot takes the depth of the block below it; how far the pointer has moved across
+			// since the pickup, past where this text starts, nests it deeper or steps it out
+			const base = baseLeft(node)
+			const shift = Math.round((x - start.x - (base - start.base)) / step)
+			const level = Math.max(range.min, Math.min(range.max, (below === undefined ? 0 : indentOf(below)) + shift))
+			const left = base + level * step
+			const next = moveBlocksTo(doc, ids, before, column, level)
+			if (next === doc) return undefined
+			return { before, column, depth: level, line: { y: lineY, left, width: Math.max(24, right - left) } }
+		}
 		const visible = visibleBlocks()
 		for (let k = 0; k < visible.length; k++) {
 			const { block, el: node } = visible[k]!
 			const r = node.getBoundingClientRect()
-			const line = { y: r.top - 1, left: r.left, width: r.width }
+			// over the blocks being moved, the drop is where they are: only a change of depth moves them
 			if (block.column === undefined) {
-				if (y < r.top + r.height / 2) return moving.has(block.id) ? undefined : { before: block.id, column: null, line }
+				if (y < r.top + r.height / 2) return slot(block.id, null, node, r.top - 1, r.right)
 				continue
 			}
 			// a block in a column takes drops only under its own column
 			const column = node.parentElement
 			const box = column?.getBoundingClientRect()
 			if (column === null || box === undefined || x < box.left || x > box.right) continue
-			if (y < r.top + r.height / 2) return moving.has(block.id) ? undefined : { before: block.id, column: block.column, line }
+			if (y < r.top + r.height / 2) return slot(block.id, block.column, node, r.top - 1, r.right)
 			// below the column's last block, still beside the others: the end of this column
 			const last = visible[k + 1]?.el.parentElement !== column
 			const row = column.parentElement?.getBoundingClientRect()
 			if (last && row !== undefined && y < row.bottom) {
 				const after = doc[doc.findIndex((b) => b.id === block.id) + 1]
-				if (moving.has(block.id)) return undefined
-				return { before: after?.id ?? null, column: block.column, line: { y: r.bottom + 1, left: r.left, width: r.width } }
+				return slot(after?.id ?? null, block.column, node, r.bottom + 1, r.right)
 			}
 		}
-		const end = visible.at(-1)?.el.getBoundingClientRect()
 		const tail = visible.at(-1)
-		if (tail !== undefined && moving.has(tail.block.id) && tail.block.column === undefined) return undefined
-		return { before: null, column: null, line: end === undefined ? null : { y: end.bottom + 1, left: end.left, width: end.width } }
+		if (tail === undefined) return undefined
+		const end = tail.el.getBoundingClientRect()
+		return slot(null, null, tail.el, end.bottom + 1, end.right)
 	}
 	const scroller = (() => {
 		let at: HTMLElement | null = root.parentElement
@@ -2151,6 +2235,97 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 		return null
 	})
+	/** How fast the page scrolls with the pointer at `y`: faster the nearer it is to an edge. */
+	const edgeSpeed = (y: number) => {
+		const box = scroller()
+		const top = box === null ? 0 : Math.max(0, box.getBoundingClientRect().top)
+		const bottom = box === null ? innerHeight : Math.min(innerHeight, box.getBoundingClientRect().bottom)
+		const edge = Math.min(64, (bottom - top) / 4)
+		if (y < top + edge) return -Math.ceil(18 * Math.min(1, (top + edge - y) / edge))
+		if (y > bottom - edge) return Math.ceil(18 * Math.min(1, (y - (bottom - edge)) / edge))
+		return 0
+	}
+	/** While the pointer rests near an edge during a drag, the page keeps scrolling. */
+	let scrollFrame = 0
+	const keepScrolling = (pointer: () => { readonly x: number; readonly y: number } | null, moved: () => void) => {
+		if (scrollFrame !== 0) return
+		const tick = () => {
+			scrollFrame = 0
+			const at = pointer()
+			if (at === null) return
+			const speed = edgeSpeed(at.y)
+			if (speed === 0) return
+			const box = scroller() ?? document.scrollingElement
+			const before = box?.scrollTop ?? 0
+			box?.scrollBy({ top: speed })
+			if ((box?.scrollTop ?? 0) !== before) moved()
+			scrollFrame = requestAnimationFrame(tick)
+		}
+		scrollFrame = requestAnimationFrame(tick)
+	}
+	const stopScrolling = () => {
+		if (scrollFrame !== 0) cancelAnimationFrame(scrollFrame)
+		scrollFrame = 0
+	}
+
+	/** A lifted copy of the blocks a drag carries, which follows the pointer. */
+	let ghost: HTMLElement | null = null
+	const liftGhost = (ids: ReadonlyArray<string>) => {
+		const first = nodes.get(ids[0] ?? "")?.el
+		if (first === undefined) return
+		const box = el("div", classOf(styles.ghost))
+		box.setAttribute("aria-hidden", "true")
+		// placed by its transform, from the wrap's left edge in either reading direction
+		box.style.setProperty("left", "0px")
+		box.style.setProperty("width", `${first.getBoundingClientRect().width}px`)
+		box.style.setProperty("font-size", getComputedStyle(root).fontSize)
+		let shown = 0
+		for (const id of ids) {
+			const node = nodes.get(id)?.el
+			if (node === undefined || node.offsetParent === null || shown >= 4) continue
+			const copy = node.cloneNode(true) as HTMLElement
+			delete copy.dataset.dragging
+			delete copy.dataset.selected
+			copy.removeAttribute("id")
+			for (const part of Array.from(copy.querySelectorAll("[id]"))) part.removeAttribute("id")
+			for (const part of Array.from(copy.querySelectorAll("[contenteditable]"))) part.removeAttribute("contenteditable")
+			box.append(copy)
+			shown++
+		}
+		if (ids.length > 1) {
+			const count = el("span", classOf(styles.ghostCount))
+			count.textContent = String(ids.length)
+			box.append(count)
+		}
+		wrap.append(box)
+		ghost = box
+	}
+	const moveGhost = (x: number, y: number, grab: { readonly x: number; readonly y: number }) => {
+		if (ghost === null) return
+		const origin = wrap.getBoundingClientRect()
+		ghost.style.setProperty("transform", `translate3d(${Math.round(x - origin.left - grab.x)}px, ${Math.round(y - origin.top - grab.y)}px, 0)`)
+	}
+	const dropGhost = () => {
+		ghost?.remove()
+		ghost = null
+	}
+
+	/** Blocks that changed place slide from where they were, so a move reads as one. */
+	const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
+	const placesBefore = () => new Map(visibleBlocks().map(({ block, el: node }) => [block.id, node.getBoundingClientRect()] as const))
+	const slideFrom = (was: ReadonlyMap<string, DOMRect>) => {
+		if (reduced()) return
+		for (const { block, el: node } of visibleBlocks()) {
+			const old = was.get(block.id)
+			if (old === undefined) continue
+			const now = node.getBoundingClientRect()
+			const dx = old.left - now.left
+			const dy = old.top - now.top
+			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
+			node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
+		}
+	}
+
 	const endDrag = () => {
 		if (drag !== null) {
 			for (const id of drag.ids) {
@@ -2159,27 +2334,81 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			}
 		}
 		drag = null
-		dropLine()?.style.setProperty("display", "none")
+		stopScrolling()
+		dropGhost()
+		const line = dropLine()
+		if (line !== null) {
+			line.style.setProperty("display", "none")
+			delete line.dataset.shown
+		}
 		document.documentElement.style.removeProperty("cursor")
+	}
+
+	/** Shows the drop line where the drag lands now. */
+	const placeDrop = () => {
+		if (drag === null || drag.at === null) return
+		const drop = dropAt(drag.at.x, drag.at.y, drag.ids, { x: drag.x, base: drag.base })
+		drag.before = drop
+		const line = dropLine()
+		if (line === null) return
+		if (drop === undefined || drop.line === null) {
+			line.style.setProperty("display", "none")
+			delete line.dataset.shown
+			return
+		}
+		const origin = wrap.getBoundingClientRect()
+		const first = line.dataset.shown === undefined
+		line.style.setProperty("display", "block")
+		line.style.setProperty("top", "0px")
+		line.style.setProperty("left", "0px")
+		// the line glides from slot to slot; where it first appears, it just appears
+		line.style.setProperty("transition", first || reduced() ? "none" : "transform 90ms cubic-bezier(0.23, 1, 0.32, 1), width 90ms cubic-bezier(0.23, 1, 0.32, 1)")
+		line.style.setProperty("transform", `translate3d(${Math.round(drop.line.left - origin.left)}px, ${Math.round(drop.line.y - origin.top - 1)}px, 0)`)
+		line.style.setProperty("width", `${Math.round(drop.line.width)}px`)
+		line.dataset.shown = ""
 	}
 
 	on<MouseEvent>(
 		document,
 		"mousedown",
 		(event) => {
+			// a press on the handle keeps the caret and the text where they are
 			const target = event.target as Element | null
 			const g = gutter()
 			const handle = target?.closest?.("[data-block-handle]") ?? null
-			if (handle === null || g === null || !g.contains(handle) || event.button !== 0 || hovered === null) return
-			// the handle drags on a press; its menu opens on a click without a drag
-			event.preventDefault()
-			const ids = blockSel.includes(hovered) ? blockSel : [hovered]
-			drag = { x: event.clientX, y: event.clientY, ids: withChildren(doc, ids), shift: event.shiftKey, active: false, before: undefined }
+			if (handle !== null && g !== null && g.contains(handle) && event.button === 0) event.preventDefault()
 		},
 		{ capture: true },
 	)
-	on<MouseEvent>(document, "mousemove", (event) => {
-		if (drag === null) return
+	on<PointerEvent>(
+		document,
+		"pointerdown",
+		(event) => {
+			const target = event.target as Element | null
+			const g = gutter()
+			const handle = target?.closest?.("[data-block-handle]") ?? null
+			if (handle === null || g === null || !g.contains(handle) || event.button !== 0 || hovered === null || !event.isPrimary) return
+			// the handle drags on a press; its menu opens on a click without a drag
+			const ids = blockSel.includes(hovered) ? blockSel : [hovered]
+			const node = nodes.get(hovered)?.el
+			const box = node?.getBoundingClientRect()
+			drag = {
+				x: event.clientX,
+				y: event.clientY,
+				ids: withChildren(doc, ids),
+				shift: event.shiftKey,
+				active: false,
+				before: undefined,
+				pointer: event.pointerId,
+				base: node === undefined ? event.clientX : baseLeft(node),
+				at: null,
+				grab: { x: box === undefined ? 12 : Math.max(0, Math.min(40, event.clientX - box.left)), y: box === undefined ? 12 : Math.max(0, Math.min(24, event.clientY - box.top)) },
+			}
+		},
+		{ capture: true },
+	)
+	on<PointerEvent>(document, "pointermove", (event) => {
+		if (drag === null || event.pointerId !== drag.pointer) return
 		if (!drag.active) {
 			if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) return
 			drag.active = true
@@ -2188,39 +2417,24 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				if (node !== undefined) node.dataset.dragging = ""
 			}
 			document.documentElement.style.setProperty("cursor", "grabbing")
+			document.getSelection()?.removeAllRanges()
 			showGutter(false)
+			liftGhost(drag.ids)
 		}
 		event.preventDefault()
-		const moving = new Set(drag.ids)
-		const drop = dropAt(event.clientX, event.clientY, moving)
-		drag.before = drop
-		const line = dropLine()
-		if (line !== null) {
-			if (drop === undefined || drop.line === null) {
-				line.style.setProperty("display", "none")
-			} else {
-				const origin = wrap.getBoundingClientRect()
-				line.style.setProperty("display", "block")
-				line.style.setProperty("top", `${Math.round(drop.line.y - origin.top - 1)}px`)
-				line.style.setProperty("left", `${Math.round(drop.line.left - origin.left)}px`)
-				line.style.setProperty("width", `${Math.round(drop.line.width)}px`)
-			}
-		}
-		// near an edge, the page scrolls
-		const edge = 56
-		const box = scroller()
-		const top = box === null ? 0 : box.getBoundingClientRect().top
-		const bottom = box === null ? innerHeight : box.getBoundingClientRect().bottom
-		const step = event.clientY < top + edge ? -12 : event.clientY > bottom - edge ? 12 : 0
-		if (step !== 0) (box ?? document.scrollingElement)?.scrollBy({ top: step })
+		drag.at = { x: event.clientX, y: event.clientY }
+		moveGhost(event.clientX, event.clientY, drag.grab)
+		placeDrop()
+		// near an edge, the page scrolls, and keeps scrolling while the pointer rests there
+		keepScrolling(() => drag?.at ?? null, placeDrop)
 	})
-	on<MouseEvent>(document, "mouseup", (event) => {
-		if (drag === null) return
+	const finishDrag = (event: PointerEvent) => {
+		if (drag === null || event.pointerId !== drag.pointer) return
 		const { active, before, ids, shift } = drag
 		endDrag()
 		const id = hovered
 		if (!active) {
-			if (id === null) return
+			if (id === null || event.type === "pointercancel") return
 			if (shift && blockSel.length > 0 && blockAnchor !== null) {
 				selectBlocks(blocksBetween(blockAnchor, id), blockAnchor, id)
 				return
@@ -2230,12 +2444,124 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			return
 		}
 		event.preventDefault()
-		if (before === undefined) return
-		const top = ids.filter((x) => blockSel.includes(x) || x === id)
-		rearrange(moveBlocksTo(doc, top.length > 0 ? top : ids, before.before, before.column), "move")
-	})
+		if (before === undefined || event.type === "pointercancel") return
+		const was = placesBefore()
+		rearrange(moveBlocksTo(doc, ids, before.before, before.column, before.depth), "move")
+		slideFrom(was)
+		// what moved stays chosen, so the next key (a move, a delete, Escape) acts on it
+		const moved = ids.filter((x) => byId.has(x))
+		if (moved.length > 0) {
+			root.focus({ preventScroll: true })
+			document.getSelection()?.removeAllRanges()
+			selectBlocks(moved, moved[0] ?? null, moved.at(-1) ?? null)
+		}
+	}
+	on<PointerEvent>(document, "pointerup", finishDrag)
+	on<PointerEvent>(document, "pointercancel", finishDrag)
+	// the click a drag ends with doesn't open the menu as well
+	on<MouseEvent>(
+		document,
+		"click",
+		(event) => {
+			const target = event.target as Element | null
+			const g = gutter()
+			const handle = target?.closest?.("[data-block-handle]") ?? null
+			if (handle !== null && g !== null && g.contains(handle) && event.detail > 0) {
+				event.preventDefault()
+				event.stopPropagation()
+			}
+		},
+		{ capture: true },
+	)
 	on<KeyboardEvent>(document, "keydown", (event) => {
 		if (drag !== null && event.key === "Escape" && !event.defaultPrevented) endDrag()
+	})
+
+	// ---- choosing blocks with a rectangle dragged from the margin ----
+
+	let marquee: { readonly x: number; readonly y: number; readonly scrollY: number; readonly pointer: number; box: HTMLElement | null; at: { x: number; y: number } | null } | null = null
+	const scrollTopOf = () => (scroller() ?? document.scrollingElement)?.scrollTop ?? 0
+	const interactive =
+		"button, a, input, textarea, select, label, [role=button], [role=link], [role=menu], [role=menuitem], [role=dialog], [role=tab], [role=option], [role=textbox], [role=slider], [contenteditable='true'], [data-database-for], [data-comment-bubble]"
+	const drawMarquee = () => {
+		if (marquee === null || marquee.at === null) return
+		const origin = wrap.getBoundingClientRect()
+		// where it started, carried along as the page scrolls
+		const startY = marquee.y - (scrollTopOf() - marquee.scrollY)
+		const top = Math.min(startY, marquee.at.y)
+		const bottom = Math.max(startY, marquee.at.y)
+		const left = Math.min(marquee.x, marquee.at.x)
+		const right = Math.max(marquee.x, marquee.at.x)
+		if (marquee.box === null) {
+			marquee.box = el("div", classOf(styles.marquee))
+			marquee.box.setAttribute("aria-hidden", "true")
+			marquee.box.style.setProperty("left", "0px")
+			wrap.append(marquee.box)
+		}
+		marquee.box.style.setProperty("transform", `translate3d(${Math.round(left - origin.left)}px, ${Math.round(top - origin.top)}px, 0)`)
+		marquee.box.style.setProperty("width", `${Math.round(right - left)}px`)
+		marquee.box.style.setProperty("height", `${Math.round(bottom - top)}px`)
+		// every block the rectangle's rows cross, the way a column of text is chosen
+		const chosen = visibleBlocks()
+			.filter(({ el: node }) => {
+				const r = node.getBoundingClientRect()
+				return r.bottom > top && r.top < bottom
+			})
+			.map((v) => v.block.id)
+		if (chosen.join() !== blockSel.join()) {
+			if (chosen.length === 0) clearBlocks()
+			else {
+				blockSel = chosen
+				blockAnchor = chosen[0] ?? null
+				blockFocus = chosen.at(-1) ?? null
+				markSelected()
+				report({ _tag: "SelectedBlocks", blocks: chosen })
+			}
+		}
+	}
+	on<PointerEvent>(document, "pointerdown", (event) => {
+		if (!args.handles || event.button !== 0 || event.pointerType === "touch" || !event.isPrimary || drag !== null) return
+		const target = event.target as Element | null
+		if (target === null || target.closest?.(interactive) !== null || gutter()?.contains(target) === true) return
+		const page = root.getBoundingClientRect()
+		const area = scroller()?.getBoundingClientRect() ?? { left: 0, right: innerWidth }
+		// beside the text, in the page's margin (not as far as a panel beside it), within the rows the document spans
+		const inMargin = (event.clientX < page.left && event.clientX > page.left - 200) || (event.clientX > page.right && event.clientX < page.right + 200)
+		if (!inMargin || event.clientX < area.left || event.clientX > area.right || event.clientY < page.top - 24 || event.clientY > page.bottom + 48) return
+		marquee = { x: event.clientX, y: event.clientY, scrollY: scrollTopOf(), pointer: event.pointerId, box: null, at: null }
+	})
+	on<PointerEvent>(document, "pointermove", (event) => {
+		if (marquee === null || event.pointerId !== marquee.pointer) return
+		if (marquee.at === null && Math.hypot(event.clientX - marquee.x, event.clientY - marquee.y) < 4) return
+		event.preventDefault()
+		if (marquee.at === null) {
+			document.getSelection()?.removeAllRanges()
+			root.focus({ preventScroll: true })
+			showGutter(false)
+		}
+		marquee.at = { x: event.clientX, y: event.clientY }
+		drawMarquee()
+		keepScrolling(() => marquee?.at ?? null, drawMarquee)
+	})
+	const endMarquee = (event: PointerEvent) => {
+		if (marquee === null || event.pointerId !== marquee.pointer) return
+		const dragged = marquee.at !== null
+		marquee.box?.remove()
+		marquee = null
+		stopScrolling()
+		if (!dragged) return
+		document.getSelection()?.removeAllRanges()
+		const focus = blockFocus
+		if (focus !== null) {
+			setHovered(focus)
+			showGutter(true)
+		}
+	}
+	on<PointerEvent>(document, "pointerup", endMarquee)
+	on<PointerEvent>(document, "pointercancel", endMarquee)
+	// the text doesn't get chosen as well while the rectangle is drawn
+	on<Event>(document, "selectstart", (event) => {
+		if (marquee !== null || (drag !== null && drag.active)) event.preventDefault()
 	})
 	on<MouseEvent>(document, "mousedown", (event) => {
 		// a press outside the editor and its parts lets go of the chosen blocks

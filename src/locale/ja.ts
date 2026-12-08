@@ -1263,6 +1263,7 @@ export const ja: Translation = {
 	"editor.copyLinkToBlock": "ブロックへのリンクをコピー",
 	"editor.default": "デフォルト",
 	"editor.delete": "削除",
+	"editor.duplicate": "複製",
 	"editor.done": "完了",
 	"editor.dragToMoveClick": "ドラッグで移動、クリックで操作",
 	"editor.edit": "編集",
