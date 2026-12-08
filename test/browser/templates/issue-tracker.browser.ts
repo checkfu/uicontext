@@ -137,6 +137,13 @@ describe("issue tracker template", () => {
 		const review = await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="option"], [role="menuitem"]')].find((e) => e.textContent?.trim() === "In Review"), "the status picker opens")
 		await userEvent.click(review)
 		await until(() => (root.querySelector('section[aria-labelledby="issue-WEB-40-activity"]')?.textContent ?? "").includes("In Review"), "the change shows in the history")
+		const status = () => [...root.querySelectorAll("button")].find((b) => b.getAttribute("aria-label")?.startsWith("Status") === true)?.textContent ?? ""
+		await until(() => text(document.body).includes("WEB-40: Status In Review"), "a toast says what changed")
+		await until(() => status().includes("In Review"), "the panel shows it")
+		await userEvent.keyboard("{Meta>}z{/Meta}")
+		await until(() => !status().includes("In Review"), "Mod+Z puts the status back, once")
+		await new Promise((done) => setTimeout(done, 400))
+		expect(status()).not.toContain("In Review")
 	})
 
 	it("reacts to a comment, and the reaction stays after the refetch", async () => {

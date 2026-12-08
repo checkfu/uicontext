@@ -22,12 +22,13 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { ProgressCircle } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
-import { Toaster } from "../../../../Toast.ts"
+import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
+import { changeOf, describeChange } from "../../../../domain/EditHistory.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
-import { PageEvents } from "../../components/scope.ts"
+import { changeToast, PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { commentCount, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../SlaBadge.ts"
@@ -292,9 +293,18 @@ export const IssuePageNoDeps = Html.component({
 	],
 	update: {
 		ChangedPresence: ($, { viewers }) => $.evolve({ viewers }),
-		RequestedEdit: ($, { request, item, key, value }) =>
-			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
-				.run(EditIssue.make({ id: item, key, value }).pipe(edited(request), Command.afterRefetch("3 seconds"))),
+		RequestedEdit: ($, { request, item, key, value }) => {
+			const step = $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
+				.run(EditIssue.make({ id: item, key, value }).pipe(edited(request), Command.afterRefetch("3 seconds")))
+			// read before it lands, so the root's Undo can put it back
+			const all = AsyncResult.getOrElse($.queries.issues, () => [])
+			const change = changeOf([{ item, key, value }], all)
+			if (change.length === 0) return step
+			const id = changeToast(request)
+			const fields = issueFieldsFor(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), all)
+			return step.emit(PageEvents.Changed({ change, toast: id }))
+				.send(ToastProvider, showToast({ id, title: describeChange(change, fields, all, { one: "issue", other: "issues" }) }))
+		},
 		SucceededEditIssue: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEditIssue: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		EditedDescription: ($, { blocks }) => $.evolve({ description: blocks, unsaved: true, saveError: null, edits: (n) => n + 1 }),
@@ -445,7 +455,7 @@ export const IssuePageNoDeps = Html.component({
 			return Detail(h, {
 				key: issue.id,
 				props: {
-					record: issue, fields, panel: issuePanel(issue, states), outcomes, titleEditable: true, shortcuts: issueShortcuts, banner,
+					record: issue, fields, panel: issuePanel(issue, states), outcomes, titleEditable: true, undoKeys: false, shortcuts: issueShortcuts, banner,
 					agentId: `issue-tracker-issue:${issue.id}`, locale: localeOf(h, undefined) ?? "en-US",
 					...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
 				},
