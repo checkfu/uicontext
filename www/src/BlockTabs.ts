@@ -8,18 +8,18 @@ import { installCommand } from "./components.ts"
 import { CommandBlock, NativeLabel } from "./Docs.ts"
 import { blockNative } from "../../scripts/hosts.ts"
 import { Icon } from "./icons.ts"
+import { WithNative } from "./Phone.ts"
 import { PageActions } from "./PageActions.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { detail, heading } from "./blockStyles.ts"
 import { sx } from "../../src/Sx.ts"
 import { color } from "../../src/tokens.stylex.ts"
 
-export const BlockMode = Schema.Literals(["Preview", "Code", "Native"])
+export const BlockMode = Schema.Literals(["Preview", "Code"])
 type BlockMode = typeof BlockMode.Type
 const items = [
 	{ value: "Preview", label: "Preview", keepMounted: true },
 	{ value: "Code", label: "Code" },
-	{ value: "Native", label: "Native" },
 ] as const
 
 const styles = stylex.create({
@@ -45,14 +45,14 @@ export const BlockTabs = <M>(
 		readonly actions: View.Content<M>
 		readonly preview: View.Content<M>
 		readonly source: () => View.Content<M>
-		/** the native app, drawn on a phone, for a template that has one */
-		readonly native?: (() => View.Content<M>) | undefined
+		/** the template whose native app shows on a phone beside the preview, when it has one */
+		readonly native?: string | undefined
 	},
 ) => h.div.attrs(prerenderedPreviewAttrs).children(
 	Tabs(h, {
 		label: "Block view",
 		value: options.mode,
-		items: items.filter((item) => item.value !== "Native" || options.native !== undefined),
+		items,
 		onChange: options.select,
 		actions: options.actions,
 		style: styles.root,
@@ -60,7 +60,7 @@ export const BlockTabs = <M>(
 		listStyle: styles.list,
 		tabStyle: styles.tab,
 		currentStyle: styles.current,
-		panel: (value) => value === "Preview" ? options.preview : value === "Native" && options.native !== undefined ? options.native() : options.source(),
+		panel: (value) => value === "Code" ? options.source() : options.native === undefined ? options.preview : WithNative(h, options.preview, options.native, true),
 	}),
 )
 

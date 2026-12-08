@@ -8,7 +8,7 @@ import { componentOf, installCommand } from "./components.ts"
 import { fileSource } from "./ExampleSource.ts"
 import { insetFreeClass } from "./PreviewAttrs.ts"
 import { TrackIndicator } from "./Motion.ts"
-import { hasPhone, PhoneStage } from "./Phone.ts"
+import { hasPhone, WithNative } from "./Phone.ts"
 import { DataToggle } from "./Themes.ts"
 import { sx } from "../../src/Sx.ts"
 import { codeTab, example as frame, stage, waitAttrs } from "./stage.ts"
@@ -17,12 +17,13 @@ import { lineTabs } from "./controls.ts"
 
 // One example on a component page: Preview and Code tabs, the preview staged on a clean canvas in
 // any of the registry's themes, and the example's source with the sample data it imports. The
-// preview and the code come from the same file, so what you see is what you copy.
+// preview and the code come from the same file, so what you see is what you copy. The page's top
+// example shows the piece's native view beside the web one, when the build drew it.
 
 const pieces = new Intl.ListFormat("en", { type: "conjunction" })
 
-const Tab = Schema.Literals(["preview", "code", "phone"])
-const tabLabels = { preview: "Preview", code: "Code", phone: "Native" } as const
+const Tab = Schema.Literals(["preview", "code"])
+const tabLabels = { preview: "Preview", code: "Code" } as const
 const Data = Schema.Literals(["sample", "worst"])
 const Message = UiSchema.TaggedEnum({
 	ClickedData: { data: Data },
@@ -36,7 +37,7 @@ export const ExampleBlock = Html.component({
 		slug: Schema.String,
 		/** the example's file name without `.ts`: "demo", "sizes" */
 		name: Schema.String,
-		/** the page's top preview: it also has the Native tab */
+		/** the page's top preview: it also shows the native view */
 		tools: Schema.optional(Schema.Boolean),
 	}),
 	model: Schema.Struct({ tab: Tab, file: Schema.String, data: Data }),
@@ -71,12 +72,12 @@ export const ExampleBlock = Html.component({
 		// the items it needs beside this page's: its install line
 		const uses = example.uses?.split(" ") ?? []
 		const stageAttrs = sx(stage.root, tools && stage.top, example.stage === "fill" && stage.fill, stageMarker)
+		const paired = (web: View.Content<typeof Message.Type>) => (tools && hasPhone(slug) ? WithNative(h, web, slug) : web)
 		return h.div.attrs({ "data-example-name": name, ...sx(frame.root) }).children(
 			// the page's top example sits under the page title; the others under their own
 			h.div.attrs(sx(frame.bar, !tools && frame.barBelowTitle)).children(
 				h.div.attrs({ role: "tablist", "aria-label": `${example.title} example`, ...sx(lineTabs.row) }).onMount(TrackIndicator({})).children(
-					// the page's top example also shows the piece's native view, when the build drew it
-					Tab.literals.filter((option) => option !== "phone" || (tools && hasPhone(slug))).map((option) =>
+					Tab.literals.map((option) =>
 						h.button.key(option).attrs({
 							type: "button",
 							role: "tab",
@@ -89,11 +90,11 @@ export const ExampleBlock = Html.component({
 					),
 				),
 				h.div.attrs(sx(frame.tools)).children(
-					worst === undefined ? null : DataToggle(h, { current: data, options: Data.literals, choose: (data) => Message.ClickedData({ data }), hidden: tab === "phone" }),
+					worst === undefined ? null : DataToggle(h, { current: data, options: Data.literals, choose: (data) => Message.ClickedData({ data }) }),
 				),
 			),
 			h.div.attrs({ id: panelId("preview"), role: "tabpanel", "aria-labelledby": tabId("preview"), "data-example-panel": "", hidden: tab === "preview" ? undefined : "", ...sx(frame.panel) }).children(
-				h.div.attrs({
+				paired(h.div.attrs({
 					// an app frame drawn in the page, away from the screen's edges, leaves no room for a notch
 					class: slug === "app-shell" ? insetFreeClass(stageAttrs.class ?? "") : stageAttrs.class,
 					style: stageAttrs.style,
@@ -112,10 +113,7 @@ export const ExampleBlock = Html.component({
 								),
 							),
 					),
-				),
-			),
-			tab !== "phone" ? null : h.div.attrs({ id: panelId("phone"), role: "tabpanel", "aria-labelledby": tabId("phone"), "data-example-panel": "", ...sx(frame.panel) }).children(
-				PhoneStage(h, slug),
+				)),
 			),
 			h.div.attrs({ id: panelId("code"), role: "tabpanel", "aria-labelledby": tabId("code"), "data-example-panel": "", hidden: tab === "code" ? undefined : "", ...sx(frame.panel, frame.codePanel) }).children(
 				example.files.length === 1 ? null : h.div.attrs(sx(codeTab.head)).children(
