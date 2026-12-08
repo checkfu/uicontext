@@ -1116,8 +1116,10 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 				return parent === undefined ? [] : measureBetween(selBox, box(parent.x, parent.y, parent.w, parent.h))
 			})()
 			: []
-		const allMeasures = [...measures, ...parentMeasure]
 		const resizing = gesture._tag === "Resizing" ? gesture : null
+		// while a drag moves or resizes, the distances to what's nearest
+		const hints = gesture._tag === "Moving" && gesture.started ? gesture.hints : resizing?.hints ?? []
+		const allMeasures = [...measures, ...parentMeasure, ...hints]
 		const showHandles = mode === "design" && edit && gesture._tag !== "Moving" && gesture._tag !== "PathEditing" && selection.every((id) => !isLocked(index, index.byId.get(id)!))
 		const singleConnector = selectionShape !== undefined && isConnector(selectionShape)
 		const guides = gesture._tag === "Moving" ? gesture.guides : resizing?.guides ?? []

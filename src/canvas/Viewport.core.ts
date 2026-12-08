@@ -20,7 +20,7 @@ import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Sp
 import { dropGuide, guideAt, overRuler, RULER, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
 import { FlowSlot, flowChanges, flowSlot, flowStep } from "./FlowDrop.ts"
 import { gridSnapLines } from "./LayoutGrid.ts"
-import { type Gap, type Guide, type SnapLine, snapEdges, snapMove } from "./Snap.ts"
+import { type Gap, type Guide, nearestGaps, type SnapLine, snapEdges, snapMove } from "./Snap.ts"
 
 // The canvas's rules, for every host: its props, what it remembers, the messages a pointer, a finger,
 // the keys and an agent send, and what each one does to the camera, the gesture and the scene. A host
@@ -152,6 +152,8 @@ const P = /* @__PURE__ */ Schema.Struct({ x: Schema.Number, y: Schema.Number })
 const B = /* @__PURE__ */ Schema.Struct({ x: Schema.Number, y: Schema.Number, w: Schema.Number, h: Schema.Number })
 const GuideS = /* @__PURE__ */ Schema.Struct({ axis: Schema.Literals(["x", "y"]), at: Schema.Number, from: Schema.Number, to: Schema.Number })
 const GapS = /* @__PURE__ */ Schema.Struct({ axis: Schema.Literals(["x", "y"]), at: Schema.Number, from: Schema.Number, to: Schema.Number, size: Schema.Number })
+/** a distance from the dragged box to what's nearest it, measured while it moves */
+const HintS = GapS
 
 export const Gesture = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Idle", {}),
@@ -159,13 +161,13 @@ export const Gesture = /* @__PURE__ */ Schema.Union([
 	/** pressed on a shape; becomes a move past a few pixels */
 	Schema.TaggedStruct("Moving", {
 		ids: Schema.Array(Schema.String), start: P, current: P, started: Schema.Boolean, duplicate: Schema.Boolean,
-		dx: Schema.Number, dy: Schema.Number, guides: Schema.Array(GuideS), gaps: Schema.Array(GapS),
+		dx: Schema.Number, dy: Schema.Number, guides: Schema.Array(GuideS), gaps: Schema.Array(GapS), hints: Schema.Array(HintS),
 		/** a click on a selected shape narrows a multi-selection to it on release */
 		pick: Schema.NullOr(Schema.String), drop: Schema.NullOr(Schema.String),
 		/** where the layers go in their auto-layout frame, while the pointer is inside it */
 		slot: Schema.NullOr(FlowSlot),
 	}),
-	Schema.TaggedStruct("Resizing", { ids: Schema.Array(Schema.String), handle: HandleName, start: P, from: B, to: B, guides: Schema.Array(GuideS), gaps: Schema.Array(GapS) }),
+	Schema.TaggedStruct("Resizing", { ids: Schema.Array(Schema.String), handle: HandleName, start: P, from: B, to: B, guides: Schema.Array(GuideS), gaps: Schema.Array(GapS), hints: Schema.Array(HintS) }),
 	Schema.TaggedStruct("Rotating", { id: Schema.String, origin: P, startAngle: Schema.Number, from: Schema.Number, angle: Schema.Number }),
 	Schema.TaggedStruct("Marquee", { start: P, current: P, base: Schema.Array(Schema.String), scope: Schema.NullOr(Schema.String) }),
 	Schema.TaggedStruct("Creating", { kind: Schema.String, start: P, current: P, from: Schema.NullOr(Schema.String), to: Schema.NullOr(Schema.String) }),
@@ -646,7 +648,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				if (decoded._tag === "None") return out(pre)
 				const single = ids.length === 1 ? index.byId.get(ids[0]!)! : null
 				const from = single !== null && (single.rotation ?? 0) !== 0 && !isConnector(single) ? box(single.x, single.y, single.w, single.h) : selectionBounds(index, ids)!
-				return out({ ...pre, gesture: { _tag: "Resizing", ids, handle: decoded.value, start: p, from, to: from, guides: [], gaps: [] } })
+				return out({ ...pre, gesture: { _tag: "Resizing", ids, handle: decoded.value, start: p, from, to: from, guides: [], gaps: [], hints: [] } })
 			}
 			const deep = message.mod || mode === "inspect"
 			const pick = message.label && message.target !== null ? message.target : pickTarget(index, message.target, m.scope, deep)
@@ -689,7 +691,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			const ids = already ? props.selection : [pick]
 			const movable = edit && mode !== "inspect"
 			return out(
-				{ ...pre, scope, gesture: movable ? { _tag: "Moving", ids, start: p, current: p, started: false, duplicate: message.alt, dx: 0, dy: 0, guides: [], gaps: [], pick: already && props.selection.length > 1 ? pick : null, drop: null, slot: null } : idle },
+				{ ...pre, scope, gesture: movable ? { _tag: "Moving", ids, start: p, current: p, started: false, duplicate: message.alt, dx: 0, dy: 0, guides: [], gaps: [], hints: [], pick: already && props.selection.length > 1 ? pick : null, drop: null, slot: null } : idle },
 				already ? [] : [select([pick])],
 			)
 		}
@@ -725,7 +727,10 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					}
 					// land on whole pixels, as the inspector shows them
 					if (bounds !== null) { dx = Math.round(bounds.x + dx) - bounds.x; dy = Math.round(bounds.y + dy) - bounds.y }
-					return { model: { ...base, hover: null, gesture: { ...g, current: p, started: true, dx, dy, guides, gaps, drop, slot, duplicate: g.duplicate || message.alt } }, events: presence }
+					// the distances to what's nearest, on the axes an equal gap isn't already marking
+					const hints = slot !== null || bounds === null ? [] : nearestGaps({ ...bounds, x: bounds.x + dx, y: bounds.y + dy }, snapTargets(index, ids, view), ["left", "right", "top", "bottom"])
+						.filter((h) => !gaps.some((gap) => gap.axis === h.axis))
+					return { model: { ...base, hover: null, gesture: { ...g, current: p, started: true, dx, dy, guides, gaps, hints, drop, slot, duplicate: g.duplicate || message.alt } }, events: presence }
 				}
 				case "Resizing": {
 					const dx = p.x - g.start.x, dy = p.y - g.start.y
@@ -735,7 +740,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					const options = { keepRatio: single?.kind === "image" ? !message.shift : keepRatio, fromCenter: message.alt }
 					if (rotation !== 0 && single !== undefined && !isConnector(single)) {
 						const turned = resizeTurned(g.from, rotation, g.handle, dx, dy, options)
-						return { model: { ...base, gesture: { ...g, to: { x: Math.round(turned.x), y: Math.round(turned.y), w: Math.max(1, Math.round(turned.w)), h: Math.max(1, Math.round(turned.h)) }, guides: [], gaps: [] } }, events: presence }
+						return { model: { ...base, gesture: { ...g, to: { x: Math.round(turned.x), y: Math.round(turned.y), w: Math.max(1, Math.round(turned.w)), h: Math.max(1, Math.round(turned.h)) }, guides: [], gaps: [], hints: [] } }, events: presence }
 					}
 					let to = resizeBox(g.from, g.handle, dx, dy, options)
 					let guides: ReadonlyArray<Guide> = [], gaps: ReadonlyArray<Gap> = []
@@ -751,7 +756,10 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					}
 					const x0 = Math.round(to.x), y0 = Math.round(to.y)
 					to = { x: x0, y: y0, w: Math.round(to.x + to.w) - x0, h: Math.round(to.y + to.h) - y0 }
-					return { model: { ...base, gesture: { ...g, to, guides, gaps } }, events: presence }
+					// the distances from the sides being dragged to what's nearest them
+					const sides = [g.handle.includes("w") && "left", g.handle.includes("e") && "right", g.handle.includes("n") && "top", g.handle.includes("s") && "bottom"].filter((x): x is "left" | "right" | "top" | "bottom" => x !== false)
+					const hints = nearestGaps(to, snapTargets(index, g.ids, view), sides).filter((h) => !gaps.some((gap) => gap.axis === h.axis))
+					return { model: { ...base, gesture: { ...g, to, guides, gaps, hints } }, events: presence }
 				}
 				case "Rotating": {
 					const a = (Math.atan2(p.y - g.origin.y, p.x - g.origin.x) * 180) / Math.PI

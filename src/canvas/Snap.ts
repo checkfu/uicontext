@@ -215,3 +215,36 @@ export const measureBetween = (a: Box, b: Box): ReadonlyArray<Measure> => {
 	else if (a.y >= b.y + b.h) out.push({ axis: "y", from: b.y + b.h, to: a.y, at: cx, size: a.y - (b.y + b.h) })
 	return out
 }
+
+type Side = "left" | "right" | "top" | "bottom"
+
+/**
+ * The distance from each of `sides` of a box being moved or resized to the nearest edge beyond it:
+ * a neighbour's facing edge, or the inner edge of a frame around it. Only edges across from the box
+ * count, so a hint always measures empty space a person can see.
+ */
+export const nearestGaps = (b: Box, targets: ReadonlyArray<Box>, sides: ReadonlyArray<Side>): ReadonlyArray<Measure> => {
+	const out: Array<Measure> = []
+	for (const side of sides) {
+		const axis = side === "left" || side === "right" ? "x" : "y"
+		const forward = side === "right" || side === "bottom"
+		const edge = axis === "x" ? (forward ? b.x + b.w : b.x) : (forward ? b.y + b.h : b.y)
+		const cross = span(b, axis)
+		let best: { readonly at: number; readonly mid: number } | null = null
+		for (const t of targets) {
+			const tc = span(t, axis)
+			if (!overlaps(tc, cross)) continue
+			const [start, end] = axis === "x" ? [t.x, t.x + t.w] : [t.y, t.y + t.h]
+			// a neighbour's near edge beyond the side, or a frame's inner edge around it
+			const candidates = forward ? [start, end].filter((v) => v >= edge) : [start, end].filter((v) => v <= edge)
+			for (const at of candidates) {
+				if (best !== null && Math.abs(at - edge) >= Math.abs(best.at - edge)) continue
+				best = { at, mid: (Math.max(tc[0], cross[0]) + Math.min(tc[1], cross[1])) / 2 }
+			}
+		}
+		if (best === null || Math.abs(best.at - edge) < 0.5) continue
+		const [from, to] = forward ? [edge, best.at] : [best.at, edge]
+		out.push({ axis, from, to, at: best.mid, size: to - from })
+	}
+	return out
+}

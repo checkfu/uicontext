@@ -374,7 +374,8 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 	// where dragged layers land in their auto-layout frame
 	if (g._tag === "Moving" && g.started && g.slot !== null) paths.push(Path(h, { key: "slot", d: polyline([toScreen(camera, g.slot.from), toScreen(camera, g.slot.to)]), stroke: accent, strokeWidth: 2 }))
 	// equal gaps and matched sizes: a line with a tick at each end
-	const gaps = g._tag === "Moving" || g._tag === "Resizing" ? g.gaps : []
+	// and the distances to what's nearest
+	const gaps = g._tag === "Moving" || g._tag === "Resizing" ? [...g.gaps, ...g.hints] : []
 	gaps.forEach((gap, i) => {
 		const a = toScreen(camera, gap.axis === "x" ? { x: gap.from, y: gap.at } : { x: gap.at, y: gap.from })
 		const z = toScreen(camera, gap.axis === "x" ? { x: gap.to, y: gap.at } : { x: gap.at, y: gap.to })
@@ -494,7 +495,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		})
 		// each equal gap or matched size, with its number at the middle of its line
 		const gesture = model.gesture
-		const gapLabels = (gesture._tag === "Moving" || gesture._tag === "Resizing" ? gesture.gaps : []).map((gap, i) => {
+		const gapLabels = (gesture._tag === "Moving" || gesture._tag === "Resizing" ? [...gesture.gaps, ...gesture.hints] : []).map((gap, i) => {
 			const mid = toScreen(camera, gap.axis === "x" ? { x: (gap.from + gap.to) / 2, y: gap.at } : { x: gap.at, y: (gap.from + gap.to) / 2 })
 			return h.view.key(`gap-label-${i}`).style({ ...s.gapLabel, left: mid.x, top: mid.y }).children(h.text.style(s.gapText).children(formatSize(gap.size)))
 		})

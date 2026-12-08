@@ -13951,6 +13951,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -17518,6 +17523,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -18779,6 +18789,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -18965,6 +18980,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -19129,6 +19149,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -19264,6 +19289,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -19404,6 +19434,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -19734,6 +19769,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -20005,6 +20045,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -20133,6 +20178,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -20269,6 +20319,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -20506,6 +20561,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -20632,6 +20692,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -20771,6 +20836,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -20899,6 +20969,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -21022,6 +21097,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -24154,19 +24234,9 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
+          "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -39602,6 +39672,11 @@
           "target": "~/src/ui/uicontext/components/domain/Notice.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -42135,6 +42210,11 @@
           "path": "src/domain/Notice.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -44978,24 +45058,14 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
-          "path": "src/domain/Record.ts",
+          "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -45325,6 +45395,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -45385,6 +45460,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -45523,6 +45603,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -45578,6 +45663,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -45895,29 +45985,19 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -46201,11 +46281,6 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -46216,6 +46291,11 @@
           "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -46224,16 +46304,6 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -46487,14 +46557,14 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -46505,16 +46575,6 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -48425,11 +48485,6 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -48440,6 +48495,11 @@
           "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -48448,16 +48508,6 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -49911,29 +49961,19 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -50249,6 +50289,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -51279,6 +51324,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -51339,6 +51389,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -52606,6 +52661,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -52701,6 +52761,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -56007,6 +56072,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -56067,6 +56137,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -57698,6 +57773,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -57758,6 +57838,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -58104,6 +58189,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -58164,6 +58254,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -58327,6 +58422,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -58382,6 +58482,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -58515,6 +58620,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -58600,6 +58710,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -59304,6 +59419,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -59384,6 +59504,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -59557,6 +59682,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -59617,6 +59747,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -60751,29 +60886,19 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -61761,19 +61886,9 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
+          "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -62418,6 +62533,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -62426,16 +62546,6 @@
           "path": "src/domain/Proposal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -62787,6 +62897,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -67243,6 +67358,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -67989,6 +68109,11 @@
           "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -68664,6 +68789,11 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -69610,6 +69740,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -69854,6 +69989,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -70544,6 +70684,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -70885,6 +71030,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -71157,6 +71307,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -71682,6 +71837,11 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -75114,29 +75274,19 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -75729,6 +75879,11 @@
           "path": "src/domain/MessageCard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -76808,6 +76963,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -77745,6 +77905,11 @@
           "target": "~/src/ui/uicontext/components/domain/Notice.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -77758,16 +77923,6 @@
           "path": "src/domain/Proposal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -78527,6 +78682,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -79177,6 +79337,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -80343,24 +80508,14 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
+          "path": "src/domain/OptionTone.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -80788,6 +80943,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -82099,6 +82259,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -82826,6 +82991,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -82839,16 +83009,6 @@
           "path": "src/domain/Plan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Plan.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -84090,11 +84250,6 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -84105,6 +84260,11 @@
           "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -84113,16 +84273,6 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -84620,6 +84770,11 @@
           "path": "src/domain/MessageCard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -85474,6 +85629,11 @@
           "target": "~/src/ui/uicontext/components/domain/Notice.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -85492,16 +85652,6 @@
           "path": "src/domain/Question.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Question.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -86346,6 +86496,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -86359,16 +86514,6 @@
           "path": "src/domain/Proposal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -86938,14 +87083,14 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -86956,16 +87101,6 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordChartConfig.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",

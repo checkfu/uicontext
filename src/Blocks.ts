@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { OptionTone } from "./domain/Record.ts"
+import { OptionTone } from "./domain/OptionTone.ts"
 
 // The block model behind Editor: a page is a flat list of blocks, each with an id, a type, inline
 // content and an indent (nesting is the indent, as in an outline). Everything here is plain data and
