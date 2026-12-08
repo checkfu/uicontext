@@ -1285,6 +1285,8 @@ export const es: Translation = {
 	"editor.groupActions": "Acciones",
 	"editor.groupBasicBlocks": "Bloques básicos",
 	"editor.groupRecent": "Recientes",
+	"editor.groupMedia": "Multimedia",
+	"editor.groupAdvanced": "Avanzado",
 	"editor.indent": "Aumentar sangría",
 	"editor.insert": "Insertar",
 	"editor.italic": "Cursiva",

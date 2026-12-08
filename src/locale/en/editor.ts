@@ -52,6 +52,8 @@ export const editorLabels = {
 	"editor.groupActions": "Actions",
 	"editor.groupBasicBlocks": "Basic blocks",
 	"editor.groupRecent": "Recent",
+	"editor.groupMedia": "Media",
+	"editor.groupAdvanced": "Advanced",
 	"editor.indent": "Indent",
 	"editor.insert": "Insert",
 	"editor.italic": "Italic",

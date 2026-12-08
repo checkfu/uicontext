@@ -1285,6 +1285,8 @@ export const ja: Translation = {
 	"editor.groupActions": "アクション",
 	"editor.groupBasicBlocks": "基本ブロック",
 	"editor.groupRecent": "最近",
+	"editor.groupMedia": "メディア",
+	"editor.groupAdvanced": "高度なブロック",
 	"editor.indent": "インデント",
 	"editor.insert": "挿入",
 	"editor.italic": "斜体",
