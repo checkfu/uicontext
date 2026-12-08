@@ -234,7 +234,8 @@ export const DeliverableCard = <M>(h: Native.H<M>, options: DeliverableCardOptio
 		.prop("accessibilityState", a11yState({ disabled: making, selected: options.open === true }))
 		.prop("testID", options.testID)
 		.children(
-			h.view.style({ ...s.kind, backgroundColor: alpha(tone, 0.14) }).children(h.text.style({ ...s.kindText, color: tone }).children(format === "" ? deliverableKind(options.content).slice(0, 3).toUpperCase() : format)),
+			// the kind tile repeats the format the line under the name says
+			h.view.style({ ...s.kind, backgroundColor: alpha(tone, 0.14) }).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(h.text.style({ ...s.kindText, color: tone }).children(format === "" ? deliverableKind(options.content).slice(0, 3).toUpperCase() : format)),
 			h.view.style(s.cardText).children(
 				h.text.style(s.cardName).prop("numberOfLines", 1).prop("ellipsizeMode", "middle").children(options.name),
 				h.text.style(s.cardMeta).prop("numberOfLines", 1).children(meta),

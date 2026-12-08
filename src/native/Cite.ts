@@ -78,12 +78,13 @@ export const SourceList = <M>(h: Native.H<M>, options: SourceListOptions<M>) => 
 				.style({ ...s.item, ...(gone ? s.faded : {}) })
 				.prop("role", opens ? "link" : undefined)
 				.prop("accessible", true)
-				.prop("accessibilityLabel", [citationName(c), c.snippet].filter((x) => x !== undefined).join(". "))
+				// what the row shows, in its order: the number, the site, the title and the quote
+				.prop("accessibilityLabel", [[c.label, gone ? t(h, "cite.hostNoLongerAvailable", { host: host ?? "" }) : host, c.title].filter((x) => x !== undefined && x !== "").join(", "), c.snippet].filter((x) => x !== undefined).join(". "))
 				.children(
 					h.text.style(s.number).children(c.label),
 					h.view.style(s.body).children(
 						h.view.style(s.host).children(
-							h.view.style(s.mark).children(h.text.style(s.markText).children((host ?? c.title).slice(0, 1))),
+							h.view.style(s.mark).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(h.text.style(s.markText).children((host ?? c.title).slice(0, 1))),
 							h.text.style(s.hostName).prop("numberOfLines", 1).children(gone ? t(h, "cite.hostNoLongerAvailable", { host: host ?? "" }) : (host ?? "")),
 						),
 						h.text.style(s.title).prop("numberOfLines", 2).children(c.title),

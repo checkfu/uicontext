@@ -130,7 +130,12 @@ export const Gallery = Native.component(GalleryLogic).make({
 			return Pressable(h, { onPress: GalleryMessage.ActivatedRecord({ item: item.id }), props: { ...pressFeedback(s.pressed) } })
 				.style({ ...s.card, ...(compact ? s.cardCompact : {}) })
 				.prop("role", "button")
-				.prop("accessibilityLabel", titleOf(item))
+				// the card's words in the order it shows them: title, then each field and its value
+				.prop("accessibilityLabel", [titleOf(item), ...fields.map((p) => {
+					const value = item.values[p.key]
+					const text = p.kind === "url" && typeof value === "string" ? value.replace(/^https?:\/\//u, "") : formatValue(p, value, locale)
+					return `${p.label} ${text === "" ? "–" : text}`
+				})].join(", "))
 				.prop("testID", `gallery-card-${item.id}`)
 				.children(
 					cover !== undefined &&

@@ -555,7 +555,7 @@ describe("citations and streaming text", () => {
 		s.expect(Locator.text("Removed 0, toggled 1")).toExist()
 		// a source that's gone can't be opened, from the text or the list
 		s.expect(role("link", { name: /Old pricing/ })).toBeAbsent()
-		s.fire(role("link", { name: "Source 1: Q3 forecast (Drive). Revenue up 12%." }), "press", { x: 0, y: 0 })
+		s.fire(role("link", { name: "1, Drive, Q3 forecast. Revenue up 12%." }), "press", { x: 0, y: 0 })
 		s.expect(Locator.text("Removed 1, toggled 1")).toExist()
 		s.expect(Locator.text("Wiki · No longer available")).toExist()
 	})

@@ -87,7 +87,8 @@ export const TabBar = <M>(h: Native.H<M>, options: TabBarOptions<M>) => {
 				const content = [
 					item.count !== undefined || item.dot === true
 						// centered like a bare icon: the overlay's anchor hugs its icon at the start otherwise
-						? CountOverlay(h, { tone: "alert", ...(item.count === undefined ? {} : { count: item.count }), ...(item.dot === true ? { dot: true } : {}) }, icon).style({ alignSelf: "center" })
+						// the tab's label says the count, so the badge is drawn, not read
+						? CountOverlay(h, { tone: "alert", ...(item.count === undefined ? {} : { count: item.count }), ...(item.dot === true ? { dot: true } : {}) }, icon).style({ alignSelf: "center" }).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true)
 						: icon,
 					// a tab's name grows only a little with the reader's text size: five share the bar's width
 					h.text.style({ ...s.label, ...(current ? s.labelCurrent : {}) }).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", 1.3).children(item.label),

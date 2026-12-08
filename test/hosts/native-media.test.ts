@@ -196,7 +196,7 @@ describe("gallery core", () => {
 describe("gallery on native", () => {
 	it("draws the cards in the view's order with their fields; a press asks to open, the last card to create", () => {
 		const s = Scene.start(Gallery, projects)
-		expect(s.all(role("button")).map((n) => n.props?.accessibilityLabel)).toEqual(["Comet", "Beacon", "PRJ-1 Atlas", "New project"])
+		expect(s.all(role("button")).map((n) => n.props?.accessibilityLabel)).toEqual(["Comet, Status Live, Budget 300", "Beacon, Status Draft, Budget –", "PRJ-1 Atlas, Status Live, Budget 12,000", "New project"])
 		s.expect(Locator.text("Draft")).toExist()
 		// an empty value shows a dash, so fields line up
 		s.expect(Locator.text("–")).toExist()

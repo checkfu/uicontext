@@ -1095,11 +1095,14 @@ export const TimeGrid = /* @__PURE__ */ Html.component({
 					const on = day === props.date
 					return h.button.key(day).attrs({
 						type: "button",
-						"aria-label": withNotes(h, dayName(withLocale(h, props), day), [day === today && t(h, "timeGrid.today")]),
+						// the letter and date it shows, then the day in full
+						"aria-label": withNotes(h, `${dayFormat(withLocale(h, props), { weekday: "narrow" }).format(d)} ${dayFormat(withLocale(h, props), { day: "numeric" }).format(d)}, ${dayName(withLocale(h, props), day)}`, [day === today && t(h, "timeGrid.today")]),
 						"aria-pressed": on ? "true" : "false",
 						...sx(styles.stripDay),
 					}).on("click", TimeGridMessage.PickedDate({ date: day })).children(
 						h.span.attrs(sx(styles.weekdayName)).children(dayFormat(withLocale(h, props), { weekday: "narrow" }).format(d)),
+						// a space between, so the letter and the date read as two words
+						" ",
 						h.span.attrs(sx(styles.dateNumber, day === today && styles.todayNumber, on && day !== today && styles.pickedNumber)).children(dayFormat(withLocale(h, props), { day: "numeric" }).format(d)),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.stripDot, busyDays.has(day) && styles.stripDotOn) }),
 					)
