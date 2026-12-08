@@ -1612,8 +1612,8 @@ export const moveBlocksTo = (
 		const shift = Math.max(range.min, Math.min(range.max, depth)) - indentOf(group[0]!)
 		if (shift !== 0) group = group.map((b) => setIndent(b, indentOf(b) + shift))
 	}
-	const next = placeGroup(rest, group, at)
-	return next.every((b, i) => b === blocks[i]) ? blocks : next
+	const next = tidyColumns(placeGroup(unrunEmptied(blocks, rest, new Set(moved.map((b) => b.id))), group, at))
+	return next.length === blocks.length && next.every((b, i) => b === blocks[i]) ? blocks : next
 }
 
 // ---------------------------------------------------------------------------
@@ -1684,6 +1684,80 @@ export const insertColumns = (blocks: ReadonlyArray<Block>, at: string, count: n
 		blocks: [...blocks.slice(0, after), ...columns, ...tail, ...blocks.slice(rest)],
 		caret: { block: columns[0]!.id, offset: 0 },
 	}
+}
+
+/**
+ * Columns after blocks moved: a column whose last block left is gone, the rest close up (0, 1, 2…),
+ * and a run left with one column stacks again. Blocks that change nothing stay the same objects.
+ */
+export const tidyColumns = (blocks: ReadonlyArray<Block>): ReadonlyArray<Block> => {
+	const runs = columnRuns(blocks)
+	if (runs.length === 0) return blocks
+	const next = [...blocks]
+	for (const run of runs) {
+		run.columns.forEach((indexes, rank) => {
+			for (const index of indexes) {
+				const block = next[index]!
+				if (run.columns.length === 1) {
+					const { column: _, ...rest } = block
+					next[index] = rest
+				} else if (block.column !== rank) next[index] = { ...block, column: rank }
+			}
+		})
+	}
+	return next.every((b, i) => b === blocks[i]) ? blocks : next
+}
+
+/**
+ * Blocks left alone in their run's only column once `moved` went out of it stack again, before the
+ * run can run into the next one. `before` is the document as it was; `rest` is it without `moved`.
+ */
+const unrunEmptied = (before: ReadonlyArray<Block>, rest: ReadonlyArray<Block>, moved: ReadonlySet<string>, keep?: string): ReadonlyArray<Block> => {
+	const lone = new Set<string>()
+	for (const run of columnRuns(before)) {
+		const left = before.slice(run.start, run.end).filter((b) => !moved.has(b.id))
+		// the run a drop goes beside keeps its column: the drop makes it two again
+		if (keep !== undefined && left.some((b) => b.id === keep)) continue
+		if (left.length < run.end - run.start && new Set(left.map((b) => b.column)).size === 1) for (const b of left) lone.add(b.id)
+	}
+	if (lone.size === 0) return rest
+	return rest.map((b) => {
+		if (!lone.has(b.id)) return b
+		const { column: _, ...plain } = b
+		return plain
+	})
+}
+
+/**
+ * A drop on a block's left or right edge: the chosen blocks (with their children) become a column
+ * beside it. Beside a block in columns, a new column goes in there; beside any other top-level block,
+ * the two make a run of two columns. The blocks land at the top level of their column.
+ */
+export const dropBeside = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, target: string, side: "left" | "right"): ReadonlyArray<Block> => {
+	const moving = new Set(withChildren(blocks, ids))
+	if (moving.size === 0 || moving.has(target)) return blocks
+	const rest = unrunEmptied(blocks, blocks.filter((b) => !moving.has(b.id)), moving, target)
+	const base = blocks.find((b) => moving.has(b.id))
+	const lift = base === undefined ? 0 : indentOf(base)
+	const group = blocks.filter((b) => moving.has(b.id)).map((b) => setIndent(b, indentOf(b) - lift))
+	const at = indexOf(rest, target)
+	const aim = rest[at]
+	if (aim === undefined || indentOf(aim) > 0) return blocks
+	const run = aim.column === undefined ? undefined : columnRuns(rest).find((r) => at >= r.start && at < r.end)
+	if (run === undefined) {
+		// the block and what's nested under it make one column, the dropped blocks the other
+		const end = subtreeEnd(rest, at)
+		const span = rest.slice(at, end).map((b) => ({ ...b, column: side === "right" ? 0 : 1 }))
+		const placed = group.map((b) => ({ ...b, column: side === "right" ? 1 : 0 }))
+		const row = side === "right" ? [...span, ...placed] : [...placed, ...span]
+		return tidyColumns([...rest.slice(0, at), ...row, ...rest.slice(end)])
+	}
+	const column = aim.column!
+	const fresh = side === "right" ? column + 1 : column
+	const shifted = rest.map((b, i) => (i >= run.start && i < run.end && b.column !== undefined && b.column >= fresh ? { ...b, column: b.column + 1 } : b))
+	const own = run.columns.find((indexes) => indexes.includes(at)) ?? [at]
+	const where = side === "right" ? own.at(-1)! + 1 : own[0]!
+	return tidyColumns([...shifted.slice(0, where), ...group.map((b) => ({ ...b, column: fresh })), ...shifted.slice(where)])
 }
 
 /** Takes the run `id` is in out of columns: its blocks stack, first column first. */

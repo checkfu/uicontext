@@ -109,4 +109,48 @@ describe("columns", () => {
 		await userEvent.keyboard("First")
 		await until(() => held().endsWith("Below | First@0 | @1 | "), "two columns with a line below")
 	})
+
+	it("makes columns from a drop on a block's right or left edge, and drops the column its last block leaves", async () => {
+		const mounted = mount(Host, {}, { width: 900 })
+		dispose = mounted.dispose
+		const held = () => mounted.root.querySelector("output")!.textContent ?? ""
+		await find(mounted.root, `#live [data-block="z"]`)
+		const line = () => document.querySelector<HTMLElement>("[id$='-drop']")!
+		const drag = async (id: string, to: string, dx: number, check: () => boolean, what: string) => {
+			await commands.pointTo(`#live [data-block="${id}"] [data-text]`, 3)
+			await commands.pointTo("[data-block-handle] button", 3)
+			await commands.press(true)
+			await commands.pointTo(`#live [data-block="${to}"]`, 12, dx, 0)
+			// the line runs down the block's edge while the pointer waits there
+			await until(() => line().hasAttribute("data-shown") && line().getBoundingClientRect().height > 10, "the drop line runs down the edge")
+			await commands.press(false)
+			await until(check, what)
+		}
+		const width = left(mounted.root, `#live [data-block="t"]`).width
+
+		// Below, onto Above's right edge: the two sit side by side
+		await drag("z", "t", width / 2 - 20, () => held() === "Above@0 | Below@1 | Left one@0 | Left two@0 | Right one@1", "Below sits right of Above")
+		await until(() => {
+			const above = left(mounted.root, `#live [data-block="t"]`)
+			const below = left(mounted.root, `#live [data-block="z"]`)
+			return below.left > above.right - 1 && Math.abs(below.top - above.top) < 4
+		}, "the page draws them side by side")
+		// the handles wait beside Below where it came to rest, not where it slid from
+		await until(() => {
+			const g = document.querySelector("[id$='-gutter']")!.getBoundingClientRect()
+			const z = left(mounted.root, `#live [data-block="z"]`)
+			return g.right <= z.left + 1 && g.right >= z.left - 12 && Math.abs(g.top + g.height / 2 - (z.top + Math.min(z.height, 28) / 2)) < 6
+		}, "the gutter is beside Below")
+
+		// Right one, into the margin left of Left one: a new first column
+		await drag("r1", "l1", -(left(mounted.root, `#live [data-block="l1"]`).width / 2) - 56, () => held() === "Above@0 | Below@1 | Right one@0 | Left one@1 | Left two@1", "Right one is the first column")
+
+		// Below dragged out under the page: its column goes, and Above stacks again
+		await commands.pointTo(`#live [data-block="z"] [data-text]`, 3)
+		await commands.pointTo("[data-block-handle] button", 3)
+		await commands.press(true)
+		await commands.pointTo(`#live [data-block="l2"]`, 12, 0, 40)
+		await commands.press(false)
+		await until(() => held() === "Above | Right one@0 | Left one@1 | Left two@1 | Below", "Above's column is gone")
+	})
 })

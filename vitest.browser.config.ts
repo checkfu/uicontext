@@ -67,6 +67,12 @@ const pointTo: BrowserCommand<[selector: string, steps: number, dx?: number, dy?
 	if (click) await context.page.mouse.click(x, y)
 }
 
+/** Holds the pointer's button down, or lets it go, where the pointer is: a drag `pointTo` moves. */
+const press: BrowserCommand<[down: boolean]> = async (context, down) => {
+	if (down) await context.page.mouse.down()
+	else await context.page.mouse.up()
+}
+
 /** Slows the test page's CPU by `rate` (1 is full speed), as a busy runner would. */
 const throttled = new WeakMap<object, Promise<{ send: (method: "Emulation.setCPUThrottlingRate", params: { rate: number }) => Promise<unknown> }>>()
 const throttleCpu: BrowserCommand<[rate: number]> = async (context, rate) => {
@@ -91,7 +97,7 @@ export default defineConfig({
 			provider: playwright({ launchOptions: chrome ? { executablePath: chrome } : {} }),
 			instances: [{ browser: "chromium" }],
 			viewport: { width: 1200, height: 800 },
-			commands: { dragBy, pointTo, throttleCpu },
+			commands: { dragBy, pointTo, press, throttleCpu },
 		},
 	},
 })
