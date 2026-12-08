@@ -37,7 +37,7 @@ const QueueMessage = UiSchema.TaggedEnum({
 	PressedTicket: { id: Schema.String },
 	LongPressedTicket: { id: Schema.String },
 	TypedSearch: { query: Schema.String },
-	PickedSort: { sort: QueueSort },
+	PickedSort: { sort: Schema.String },
 	PressedBatch: { action: Schema.Literals(["solve", "assign-me"]) },
 	PressedClear: {},
 	...writeMessages,
@@ -104,7 +104,7 @@ export const Queue = Native.component({
 		},
 		LongPressedTicket: ($, { id }) => ($.model.selected.includes(id) ? $.model : $.evolve({ selected: [...$.model.selected, id] })),
 		TypedSearch: ($, { query }) => $.evolve({ query }),
-		PickedSort: ($, { sort }) => $.evolve({ sort }),
+		PickedSort: ($, { sort }) => $.evolve({ sort: Schema.is(QueueSort)(sort) ? sort : "sla" }),
 		PressedClear: ($) => $.evolve({ selected: [] }),
 		PressedBatch: ($, { action }) => {
 			const tickets = AsyncResult.getOrElse($.queries.tickets, () => [])
@@ -117,10 +117,10 @@ export const Queue = Native.component({
 		SettledBatch: ($, settled) => {
 			const seq = $.model.seq + 1
 			const toasts = batchToasts(settled, seq, localeRead($)?.locale ?? "en-US")
-			let step = $.evolve({ seq })
-			if (toasts.done !== undefined) step = step.send(ToastProvider, showToast(toasts.done))
-			if (toasts.refused !== undefined) step = step.send(ToastProvider, showToast(toasts.refused))
-			return step
+			const step = $.evolve({ seq })
+			if (toasts.done === undefined) return toasts.refused === undefined ? step : step.send(ToastProvider, showToast(toasts.refused))
+			const posted = step.send(ToastProvider, showToast(toasts.done))
+			return toasts.refused === undefined ? posted : posted.send(ToastProvider, showToast(toasts.refused))
 		},
 		SucceededWrite: ($) => $.model,
 		FailedWrite: ($) => $.model,

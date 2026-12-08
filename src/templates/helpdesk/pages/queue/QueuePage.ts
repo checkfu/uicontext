@@ -229,10 +229,10 @@ export const QueuePageNoDeps = Html.component({
 		SettledBatch: ($, settled) => {
 			const seq = $.model.seq + 1
 			const toasts = batchToasts(settled, seq, localeOf($, undefined) ?? "en-US")
-			let step = $.evolve({ seq })
-			if (toasts.done !== undefined) step = step.send(ToastProvider, showToast(toasts.done))
-			if (toasts.refused !== undefined) step = step.send(ToastProvider, showToast(toasts.refused))
-			return step
+			const step = $.evolve({ seq })
+			if (toasts.done === undefined) return toasts.refused === undefined ? step : step.send(ToastProvider, showToast(toasts.refused))
+			const posted = step.send(ToastProvider, showToast(toasts.done))
+			return toasts.refused === undefined ? posted : posted.send(ToastProvider, showToast(toasts.refused))
 		},
 	},
 	view: (h, model) => {
