@@ -199,7 +199,7 @@ describe("bots: sample service", () => {
 			const joined = yield* sol()
 			expect(joined.where).toEqual(["Direct messages", "#cafes", "#orders"])
 			expect(channelRowsOf(joined).filter((r) => r.joined).map((r) => `${r.name}:${r.answersAll}`)).toEqual(["orders:true", "cafes:false"])
-			expect(channelsSummary(joined)).toBe("In #orders and #cafes. Answers when mentioned, or every message where it's set to.")
+			expect(channelsSummary(joined)).toBe("In #orders and #cafes. Answers every message in #orders, and elsewhere when mentioned.")
 			yield* bots.changeChannels("sol", { _tag: "Disconnect" })
 			const out = yield* sol()
 			expect(out.where).toEqual(["Direct messages"])

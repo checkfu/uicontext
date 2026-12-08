@@ -20,7 +20,13 @@ export const channelsSummary = (bot: Bot) => {
 	if (!inWorkspace(bot)) return `Add ${bot.name} to ${workspace.name} so people can mention it and bring it into channels.`
 	const joined = channelRowsOf(bot).filter((r) => r.joined)
 	if (joined.length === 0) return `In ${workspace.name}, in no channels yet. People can still mention ${bot.name} in direct messages.`
-	const names = joined.map((r) => `#${r.name}`)
-	const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
-	return `In ${list}. Answers when mentioned${joined.some((r) => r.answersAll) ? ", or every message where it's set to" : ""}.`
+	const list = (rows: ReadonlyArray<ChannelRow>) => {
+		const names = rows.map((r) => `#${r.name}`)
+		return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+	}
+	const all = joined.filter((r) => r.answersAll)
+	const answers = all.length === 0 ? "Answers when mentioned."
+		: all.length === joined.length ? "Answers every message."
+		: `Answers every message in ${list(all)}, and elsewhere when mentioned.`
+	return `In ${list(joined)}. ${answers}`
 }
