@@ -67249,6 +67249,7 @@
         "checkfu/uicontext/routines",
         "checkfu/uicontext/search",
         "checkfu/uicontext/secrets",
+        "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/skills",
@@ -67285,6 +67286,11 @@
           "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
+          "path": "src/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Notifications.ts"
+        },
+        {
           "path": "src/Search.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Search.core.ts"
@@ -67313,6 +67319,11 @@
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
+          "path": "src/domain/Attention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -67408,6 +67419,11 @@
           "path": "src/templates/bot-console/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/agent.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/BotSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/BotSettings.ts"
         },
         {
           "path": "src/templates/bot-console/components/Conversation.ts",
@@ -67598,6 +67614,11 @@
           "path": "src/templates/bot-console/services/voices.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/voices.ts"
+        },
+        {
+          "path": "src/templates/bot-console/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/settings.ts"
         },
         {
           "path": "src/templates/bot-console/team.ts",
@@ -76700,6 +76721,11 @@
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
+          "path": "src/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Notifications.ts"
+        },
+        {
           "path": "src/PublicLink.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/PublicLink.core.ts"
@@ -76738,6 +76764,11 @@
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
+          "path": "src/domain/Attention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -77105,6 +77136,11 @@
           "target": "~/src/ui/uicontext/components/native/Search.ts"
         },
         {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -77230,6 +77266,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Secrets.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Settings.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/Team.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Team.ts"
@@ -77313,6 +77354,11 @@
           "path": "src/templates/bot-console/services/voices.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/voices.ts"
+        },
+        {
+          "path": "src/templates/bot-console/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/settings.ts"
         },
         {
           "path": "src/templates/bot-console/team.ts",
