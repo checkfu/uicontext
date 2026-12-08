@@ -47235,6 +47235,11 @@
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -51127,6 +51132,11 @@
           "target": "~/src/ui/uicontext/components/native/Cite.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -51288,6 +51298,11 @@
           "path": "src/native/Stream.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Stream.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -63366,6 +63381,11 @@
           "target": "~/src/ui/uicontext/components/native/Prose.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -64181,6 +64201,11 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -77318,6 +77343,11 @@
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -78289,6 +78319,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -79414,6 +79449,11 @@
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -80372,6 +80412,11 @@
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -81248,6 +81293,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -82997,6 +83047,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -85831,6 +85886,11 @@
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -86997,6 +87057,11 @@
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
@@ -87858,6 +87923,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -88776,6 +88846,11 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
