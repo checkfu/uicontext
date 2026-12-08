@@ -19,7 +19,11 @@ import { dollarsOf, EnvVar, promptNameProblem, RepoSettings, SavedPrompt, type S
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
-import { WorkspaceRefused } from "../../domain/Workspace.ts"
+import { type Workspace, WorkspaceNotFound, WorkspaceRefused } from "../../domain/Workspace.ts"
+import { GetCapabilities } from "../../queries/GetCapabilities.ts"
+import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
+import { sharedHref } from "../../routes.ts"
+import { PublicLink } from "../../../../PublicLink.ts"
 
 // `/settings`: how each repository's worktrees start (setup, the command that runs the app, its
 // environment) and what its agents may spend; the prompts saved as slash commands; and the apps
@@ -51,8 +55,9 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	ClickedDiscardPrompts: {},
 	RequestedConnection: { id: Schema.String, connected: Schema.Boolean },
 	ClickedRetry: {},
-	Saved: { what: Schema.Literals(["repo", "prompts", "connection"]) },
-	Refused: { what: Schema.Literals(["repo", "prompts", "connection"]), reason: Schema.String },
+	RequestedStopShare: { id: Schema.String },
+	Saved: { what: Schema.Literals(["repo", "prompts", "connection", "share"]) },
+	Refused: { what: Schema.Literals(["repo", "prompts", "connection", "share"]), reason: Schema.String },
 })
 type SettingsPageMessage = typeof SettingsPageMessage.Type
 
@@ -66,11 +71,11 @@ const SettingsPageModel = Schema.Struct({
 	/** the save on its way, and the connection being changed */
 	saving: Schema.NullOr(Schema.Literals(["repo", "prompts"])),
 	connecting: Schema.NullOr(Schema.String),
-	notice: Schema.NullOr(Schema.Struct({ what: Schema.Literals(["repo", "prompts", "connection"]), tone: Schema.Literals(["saved", "error"]), text: Schema.String })),
+	notice: Schema.NullOr(Schema.Struct({ what: Schema.Literals(["repo", "prompts", "connection", "share"]), tone: Schema.Literals(["saved", "error"]), text: Schema.String })),
 })
 type SettingsPageModel = typeof SettingsPageModel.Type
 
-const what = Schema.Literals(["repo", "prompts", "connection"])
+const what = Schema.Literals(["repo", "prompts", "connection", "share"])
 type What = typeof what.Type
 
 /** Writes a setting, then reads the settings again; answers Saved or Refused for `what`. */
@@ -80,20 +85,23 @@ class SaveSetting extends Command.Service<SaveSetting>()("agent-studio/SaveSetti
 		repo: Schema.optional(RepoSettings),
 		prompts: Schema.optional(Schema.Array(SavedPrompt)),
 		connection: Schema.optional(Schema.Struct({ id: Schema.String, connected: Schema.Boolean })),
+		/** the workspace whose shared link stops */
+		stopShare: Schema.optional(Schema.String),
 	},
 	success: SettingsPageMessage,
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => (input) => {
 		const missing = Effect.fail(new WorkspaceRefused({ reason: "This runner can’t save that." }))
-		const write: Effect.Effect<StudioSettings, WorkspaceRefused> = input.repo !== undefined ? (ws.saveRepoSettings?.(input.repo) ?? missing)
+		const write: Effect.Effect<unknown, WorkspaceRefused | WorkspaceNotFound> = input.repo !== undefined ? (ws.saveRepoSettings?.(input.repo) ?? missing)
 			: input.prompts !== undefined ? (ws.savePrompts?.(input.prompts) ?? missing)
 				: input.connection !== undefined ? (ws.setConnection?.(input.connection) ?? missing)
-					: missing
+					: input.stopShare !== undefined ? (ws.shareWorkspace?.({ id: input.stopShare, on: false }) ?? missing)
+						: missing
 		return write.pipe(
 			Effect.tap(() => GetSettings.invalidate()),
 			Effect.match({
 				onSuccess: () => SettingsPageMessage.Saved({ what: input.what }),
-				onFailure: (e) => SettingsPageMessage.Refused({ what: input.what, reason: e.reason }),
+				onFailure: (e) => SettingsPageMessage.Refused({ what: input.what, reason: e._tag === "WorkspaceNotFound" ? "That workspace no longer exists." : e.reason }),
 			}),
 		)
 	}))
@@ -102,7 +110,7 @@ class SaveSetting extends Command.Service<SaveSetting>()("agent-studio/SaveSetti
 const ReloadSettings = Command.make("agent-studio/ReloadSettings", { args: {} }, () => Effect.as(GetSettings.invalidate(), Component.noop))
 
 const styles = stylex.create({
-	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
+	page: { position: "relative", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 760, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
 	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	section: { display: "flex", flexDirection: "column", gap: space.lg },
@@ -141,6 +149,7 @@ const SettingsAgent = Agent.contract({
 		EditedPrompt: { description: "Edit a saved prompt's name, description or body; $ARGUMENTS stands for what follows the slash command" },
 		ClickedSavePrompts: { description: "Save the prompts", consequential: true, reversible: true },
 		RequestedConnection: { description: "Connect or disconnect an app agents can use", consequential: true, reversible: true },
+		RequestedStopShare: { description: "Turn off a workspace's shared link; a new link gets a new address", consequential: true, reversible: false },
 	},
 })
 
@@ -166,7 +175,12 @@ export const SettingsPageNoDeps = Html.component({
 	model: SettingsPageModel,
 	message: SettingsPageMessage,
 	reads: { locale: localeSource },
-	queries: { settings: { query: GetSettings, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) } },
+	queries: {
+		settings: { query: GetSettings, args: () => ({}) },
+		repos: { query: ListRepos, args: () => ({}) },
+		capabilities: { query: GetCapabilities, args: () => ({}) },
+		workspaces: { query: ListWorkspaces, args: () => ({}) },
+	},
 	restore: (model) => ({ ...model, saving: null, connecting: null, notice: null }),
 }).make({
 	init: () => ({ repo: null, draft: null, prompts: null, saving: null, connecting: null, notice: null }),
@@ -208,8 +222,10 @@ export const SettingsPageNoDeps = Html.component({
 			},
 			RequestedConnection: ({ id, connected }) => ($.model.connecting !== null ? $.model
 				: $.evolve({ connecting: id, notice: null }).run(SaveSetting.make({ what: "connection", connection: { id, connected } }))),
+			RequestedStopShare: ({ id }) => ($.model.connecting !== null ? $.model
+				: $.evolve({ connecting: id, notice: null }).run(SaveSetting.make({ what: "share", stopShare: id }))),
 			ClickedRetry: () => $.run(ReloadSettings.make({})),
-			Saved: ({ what: w }) => w === "connection" ? $.evolve({ connecting: null })
+			Saved: ({ what: w }) => w === "connection" || w === "share" ? $.evolve({ connecting: null })
 				: $.evolve({ saving: null, ...(w === "repo" ? { draft: null } : { prompts: null }), notice: { what: w, tone: "saved" as const, text: w === "repo" ? "Saved. New worktrees start with these." : "Saved. Type / in any message to use them." } }),
 			Refused: ({ what: w, reason }) => $.evolve({ saving: null, connecting: null, notice: { what: w, tone: "error" as const, text: reason } }),
 		})
@@ -227,6 +243,8 @@ export const SettingsPageNoDeps = Html.component({
 					.children(model.saving === w ? "Saving…" : "Save"),
 			)
 		}
+		const sharing = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.share
+		const shared: ReadonlyArray<Workspace> = AsyncResult.getOrElse(h.queries.workspaces, () => []).filter((w) => w.share != null)
 		const ready = (settings: StudioSettings) => {
 			const { repo, draft, prompts } = savedOf(model, settings)
 			const problems = promptProblems(prompts)
@@ -307,6 +325,27 @@ export const SettingsPageNoDeps = Html.component({
 					}))),
 					h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.status, styles.error) }).children(noticeFor("connection")?.tone === "error" ? noticeFor("connection")!.text : null),
 				),
+				sharing && h.section.attrs({ "aria-labelledby": "settings-shared", ...sx(styles.section) }).children(
+					h.div.attrs(sx(styles.sectionHead)).children(
+						h.h2.attrs({ id: "settings-shared", ...sx(styles.heading) }).children("Shared links"),
+						h.p.attrs(sx(styles.note)).children("Workspaces anyone with the link can read. Share one from its header."),
+					),
+					shared.length === 0
+						? h.p.attrs(sx(styles.note)).children("Nothing is shared.")
+						: h.div.attrs(sx(styles.connections)).children(shared.map((w) => PublicLink(h, {
+							key: `shared:${w.id}`,
+							props: {
+								id: w.id,
+								title: w.title,
+								url: `${typeof location === "undefined" ? "" : location.origin}${sharedHref(w.share!)}`,
+								scope: `${w.repo} · ${w.branch}`,
+								can: ["share"],
+								pending: model.connecting === w.id ? "stop" : null,
+							},
+							onEmit: only({ RequestedStop: () => SettingsPageMessage.RequestedStopShare({ id: w.id }) }),
+						}))),
+					h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.status, styles.error) }).children(noticeFor("share")?.tone === "error" ? noticeFor("share")!.text : null),
+				),
 			)
 		}
 		return h.div.attrs(sx(styles.page)).children(QueryView(h, h.queries.settings, {
@@ -320,4 +359,4 @@ export const SettingsPageNoDeps = Html.component({
 })
 
 /** The settings page, reading and writing through `Workspaces`. */
-export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ListRepos.layer, SaveSetting.layer).pipe(Layer.provide(WorkspacesLive))))
+export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ListRepos.layer, SaveSetting.layer, GetCapabilities.layer, ListWorkspaces.layer).pipe(Layer.provide(WorkspacesLive))))
