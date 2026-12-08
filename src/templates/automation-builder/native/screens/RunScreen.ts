@@ -21,6 +21,7 @@ import { appOf } from "../../domain/Apps.ts"
 import { assistant, findStep, fixFor } from "../../domain/Workflow.ts"
 import { fixChange, fixProps } from "../../fixCard.ts"
 import { Suggest } from "../../../../native/Suggest.ts"
+import type { SuggestEvents } from "../../../../Suggest.core.ts"
 import { ReplayInput } from "../../../../native/ReplayInput.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { RunBadge, runMeta, runTone, runWords, styles as shared } from "../parts.ts"
@@ -120,7 +121,7 @@ export const RunScreen = Native.component({
 				: h.view.style(s.fix).children(Suggest(h, {
 					key: `fix-${fix.id}`,
 					props: fixProps(fix, fix.remedy._tag === "Reconnect" ? appOf(findStep(found.steps, fix.remedy.step)?.app ?? "")?.name : undefined),
-					onEmit: only({
+					onEmit: only<typeof SuggestEvents.Type, typeof RunMessage.Type>({
 						RequestedAccept: () => RunMessage.AnsweredFix({ fix: fix.id, answer: "accept" }),
 						RequestedDismiss: () => RunMessage.AnsweredFix({ fix: fix.id, answer: "dismiss" }),
 					}),

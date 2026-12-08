@@ -455,11 +455,13 @@ export class Workflows extends Context.Service<Workflows, {
 			return workflow
 		})
 		// a fix's change and the fix move together: answering one answers the other
-		const setChange = (id: string, change: string, status: ProposedChange["status"]) =>
-			Ref.update(talk, (all) => ({ ...all, [id]: { ...all[id]!,
-				changes: all[id]!.changes.map((c) => (c.id === change ? { ...c, status } : c)),
-				fixes: all[id]!.fixes.map((f): RunFix => (f.remedy._tag === "Change" && f.remedy.change === change ? { ...f, status: status === "accepted" ? "accepted" : status === "dismissed" ? "dismissed" : "pending" } : f)),
+		const setChange = (id: string, change: string, status: ProposedChange["status"]) => {
+			const fixStatus: RunFix["status"] = status === "accepted" ? "accepted" : status === "dismissed" ? "dismissed" : "pending"
+			return Ref.update(talk, (all): Readonly<Record<string, AssistantState>> => ({ ...all, [id]: { ...all[id]!,
+				changes: all[id]!.changes.map((c): ProposedChange => (c.id === change ? { ...c, status } : c)),
+				fixes: all[id]!.fixes.map((f): RunFix => (f.remedy._tag === "Change" && f.remedy.change === change ? { ...f, status: fixStatus } : f)),
 			} }))
+		}
 		const saveSteps = (id: string, steps: ReadonlyArray<Step>) => Effect.gen(function* () {
 			const workflow = yield* find(id)
 			const live = yield* liveSteps(id, workflow.live)
@@ -818,9 +820,10 @@ export class Workflows extends Context.Service<Workflows, {
 					yield* Ref.update(connections, (all) => all.map((c) => (c.id === account ? { id: c.id, app: c.app, label: c.label, status: "connected" } : c)))
 				}
 				const status: RunFix["status"] = answer === "accept" && fix.remedy._tag !== "Elsewhere" ? "accepted" : "dismissed"
-				yield* Ref.update(talk, (all) => ({ ...all, [id]: { ...all[id]!,
-					fixes: all[id]!.fixes.map((f) => (f.id === fixId ? { ...f, status } : f)),
-					changes: all[id]!.changes.map((c) => (fix.remedy._tag === "Change" && c.id === fix.remedy.change ? { ...c, status } : c)),
+				const changeStatus: ProposedChange["status"] = status === "accepted" ? "accepted" : "dismissed"
+				yield* Ref.update(talk, (all): Readonly<Record<string, AssistantState>> => ({ ...all, [id]: { ...all[id]!,
+					fixes: all[id]!.fixes.map((f): RunFix => (f.id === fixId ? { ...f, status } : f)),
+					changes: all[id]!.changes.map((c): ProposedChange => (fix.remedy._tag === "Change" && c.id === fix.remedy.change ? { ...c, status: changeStatus } : c)),
 				} }))
 				return { fix: { ...fix, status }, run: replayed }
 			})),

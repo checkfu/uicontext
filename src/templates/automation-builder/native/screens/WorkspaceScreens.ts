@@ -67,7 +67,7 @@ export const TriggerList = Native.component({
 		const pause = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.paused : undefined
 		const triggers = AsyncResult.getOrElse(h.queries.triggers, () => [])
 		const card = pause === undefined ? null : pause !== null
-			? h.view.style([s.card, s.paused]).prop("testID", "paused").children(
+			? h.view.style({ ...s.card, ...s.paused }).prop("testID", "paused").children(
 				h.text.style(s.title).prop("role", "heading").children("Every workflow is paused"),
 				h.text.style(s.note).children(pause.reason),
 				h.text.style(s.meta).children(`${pause.by.name} paused them ${relativeTime(pause.at, now)}. Runs that arrive are refused, to replay later.`),
