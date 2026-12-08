@@ -426,8 +426,8 @@ export const installation: Guide = {
 				{ title: "Add pieces and run it", blocks: [
 					{ words: "Keep your screens out of a `src/app` folder: Expo Router takes that as its root." },
 					{ command: "npx shadcn@latest add https://uicontext.com/r/button-native.json https://uicontext.com/r/inbox-native.json", label: "Copy the native pieces command" },
-					{ command: "npx expo run:ios", label: "Copy the run command" },
-					{ words: "Pieces with icons bring `react-native-svg`, a native module. After adding the first one, build again with the run command." },
+					{ words: "The CLI installs packages with npm. Let Expo move native modules, such as the icons' `react-native-svg`, to the builds its SDK supports, then build and run. Build again after a piece brings a new native module." },
+					{ command: "npx expo install --fix && npx expo run:ios", label: "Copy the run command" },
 				] },
 			] },
 		] },

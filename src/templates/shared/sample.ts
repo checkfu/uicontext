@@ -19,10 +19,10 @@ export const roundTrip = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effec
 /** The server didn't answer. Reads that can fail this way show it, rather than loading forever. */
 export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable", {}) {}
 
-// `?fixture=` in the page's URL, in development in the browser. Metro leaves `import.meta.env`
-// unset, so on a phone there's none.
+// `?fixture=` in the page's URL, in development in the browser. A phone has no location, and Metro
+// leaves `import.meta` unset, so the check for a location comes first.
 const fixtureParam = (): string | null =>
-	import.meta.env?.DEV === true && typeof location !== "undefined" ? new URLSearchParams(location.search).get("fixture") : null
+	typeof location !== "undefined" && import.meta.env?.DEV === true ? new URLSearchParams(location.search).get("fixture") : null
 
 /** In development, `?fixture=worst` or `?fixture=empty` in the page's URL: the data a sample service starts from. */
 export const sampleFixture = (): "worst" | "empty" | undefined => {

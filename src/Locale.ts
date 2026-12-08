@@ -49,7 +49,8 @@ const LocaleOwner = /* @__PURE__ */ Html.component({
 	init: () => ({}),
 	update: ($) => $.model,
 	parts: (p) => {
-		markProvided(import.meta.env?.DEV === true)
+		// a phone has no location, and under Metro no import.meta to read
+		markProvided(typeof location !== "undefined" && import.meta.env?.DEV === true)
 		return valueOf(p.props)
 	},
 })

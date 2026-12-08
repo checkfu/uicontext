@@ -11,7 +11,7 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Each template's native app as a phone's JavaScript engine loads it, which a browser or Node hides:
 // no plural rules, relative times, lists or locales in Intl, no File class, and no
-// `import.meta.env` under Metro. Every native entry has to load and draw its first screen anyway.
+// `import.meta` under Metro. Every native entry has to load and draw its first screen anyway.
 
 for (const name of ["PluralRules", "RelativeTimeFormat", "ListFormat", "DisplayNames", "Segmenter", "Locale"] as const) {
 	Reflect.deleteProperty(Intl, name)
@@ -28,9 +28,12 @@ const files = (dir: string): ReadonlyArray<string> =>
 	)
 
 describe("native apps on a phone's engine", () => {
-	it("no source reads import.meta.env without allowing for its absence", () => {
+	// Metro leaves import.meta itself unset: read it only in a browser, behind a check for a location
+	it("no source reads import.meta outside a browser", () => {
 		const unguarded = files("src").flatMap((file) =>
-			readFileSync(file, "utf8").split("\n").flatMap((line, i) => (/^\s*(\/\/|\*)/u.test(line) || !/import\.meta\.env\.\w/u.test(line) ? [] : [`${file}:${i + 1}`])),
+			readFileSync(file, "utf8").split("\n").flatMap((line, i) =>
+				/^\s*(\/\/|\*)/u.test(line) || !line.includes("import.meta") || /typeof location !== "undefined" && import\.meta\.env\?\./u.test(line) ? [] : [`${file}:${i + 1}`],
+			),
 		)
 		expect(unguarded).toEqual([])
 	})
