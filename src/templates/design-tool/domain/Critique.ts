@@ -1,7 +1,7 @@
 import { Schema } from "effect"
-import { parseHex, toHex6 } from "../../../canvas/Color.ts"
+import { parseHex, rgbToHsl, toHex6 } from "../../../canvas/Color.ts"
 import { CanvasChange, indexScene, isHidden, type Paint, patch, type Shape, type ShapePatch } from "../../../canvas/Scene.ts"
-import { contrastRatio } from "../../../contrast.ts"
+import { contrastRatio, readableShade } from "../../../contrast.ts"
 import type { FileTokens } from "./Design.ts"
 
 // A critique of a page: what a reviewer would point out, each with the fix it suggests. Findings name
@@ -82,6 +82,21 @@ const behind = (index: ReturnType<typeof indexScene>, s: Shape): string => {
 	return "#FFFFFF"
 }
 
+const lightness = (hex: string) => rgbToHsl(parseHex(hex)!).l
+/** Two colors of one family: both gray, or both colorful and within 45° of hue. */
+const kin = (a: string, b: string) => {
+	const x = rgbToHsl(parseHex(a)!), y = rgbToHsl(parseHex(b)!)
+	const chroma = (c: typeof x) => c.s * (1 - Math.abs(2 * c.l - 1))
+	const hue = Math.min(Math.abs(x.h - y.h), 360 - Math.abs(x.h - y.h))
+	return chroma(x) < 0.15 ? chroma(y) < 0.15 : chroma(y) >= 0.15 && hue <= 45
+}
+
+/** The color token of `fg`'s family nearest it in lightness that reads on `bg`; undefined when none does. */
+const readableToken = (tokens: FileTokens, fg: string, bg: string, need: number) =>
+	tokens.colors
+		.filter((t) => hex6(t.light) !== null && kin(fg, hex6(t.light)!) && contrastRatio(hex6(t.light)!, bg) >= need)
+		.toSorted((a, b) => Math.abs(lightness(fg) - lightness(hex6(a.light)!)) - Math.abs(lightness(fg) - lightness(hex6(b.light)!)))[0]
+
 const slug = (name: string) => name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "color"
 
 /**
@@ -95,7 +110,6 @@ export const critiquePage = (shapes: ReadonlyArray<Shape>, tokens: FileTokens, p
 	// one finding per kind of problem: the same one on several layers (an instance's copies, a row of
 	// swatches) is one finding that fixes them all
 	const raw: Array<{ readonly key: string; readonly layer: Shape; readonly one: string; readonly many: (n: number) => string; readonly detail: string; readonly fix: ShapePatch | null; readonly fixLabel?: string }> = []
-	const ink = tokens.colors.find((t) => t.name.endsWith("/ink"))
 
 	for (const s of shown) {
 		if (s.kind !== "text" || s.font === undefined) continue
@@ -109,12 +123,15 @@ export const critiquePage = (shapes: ReadonlyArray<Shape>, tokens: FileTokens, p
 		const ratio = contrastRatio(fg, bg)
 		const need = s.font.size >= 24 || (s.font.size >= 18.5 && s.font.weight >= 700) ? 3 : 4.5
 		if (ratio >= need) continue
-		const better = ink !== undefined && hex6(ink.light) !== null && contrastRatio(hex6(ink.light)!, bg) >= need ? ink : undefined
+		const token = readableToken(tokens, fg, bg, need)
+		const shade = token === undefined ? readableShade(fg, bg, need) : null
+		const color = token === undefined ? shade : hex6(token.light)!
+		const { token: _token, ...untokened } = fill!
 		raw.push({
 			key: `contrast:${s.name}:${fg}:${bg}`, layer: s, one: `${s.name} is hard to read`, many: (n) => `${s.name} is hard to read, in ${n} places`,
-			detail: `Its contrast is ${fmt(ratio)} on what's behind it; text this size needs ${need}:1.${better === undefined ? "" : ` ${better.name} reads at ${fmt(contrastRatio(hex6(better.light)!, bg))}.`}`,
-			fix: better === undefined ? null : { fills: (s.fills ?? []).map((p) => (p === fill ? { ...p, color: better.light, token: better.name } : p)) },
-			...(better !== undefined && { fixLabel: `Use ${better.name}` }),
+			detail: `Its contrast is ${fmt(ratio)} on what's behind it; text this size needs ${need}:1.${color === null ? "" : ` ${token?.name ?? color} reads at ${fmt(contrastRatio(color, bg))}.`}`,
+			fix: color === null ? null : { fills: (s.fills ?? []).map((p) => (p !== fill ? p : token === undefined ? { ...untokened, color } : { ...p, color: token.light, token: token.name })) },
+			...(color !== null && { fixLabel: token !== undefined ? `Use ${token.name}` : `${lightness(color) < lightness(fg) ? "Darken" : "Lighten"} to ${color}` }),
 		})
 	}
 

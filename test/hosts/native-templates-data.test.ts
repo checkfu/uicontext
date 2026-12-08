@@ -85,7 +85,7 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
-	it("resets an instance's override, binds a field to a token and shows the tokens in dark mode", () =>
+	it("resets an instance's override, binds a field to a token and keeps dark mode from page to page", () =>
 		run(
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/pages/flows?node=home-dark-card-0")
@@ -107,6 +107,10 @@ describe("design tool on a phone", () => {
 				yield* play.expect(Locator.text("color/streak")).toExist()
 				yield* play.fire(role("radio", { name: "Dark" }), "press", press)
 				yield* play.expect(Locator.text("#8C9EFF")).toExist()
+				// another page keeps Dark
+				yield* (yield* Router.Router).navigate("/pages/components", { replace: true })
+				yield* play.fire(Locator.inside(Locator.testId("canvas-components"), role("button", { name: "Tokens" })), "press", press)
+				yield* play.expect(Locator.inside(Locator.testId("canvas-components"), Locator.text("#8C9EFF"))).toExist()
 			}),
 			{ routes: DesignRoute },
 		))
@@ -119,7 +123,7 @@ describe("design tool on a phone", () => {
 				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
 				yield* play.fire(role("button", { name: "Critique this page" }), "press", press)
 				yield* play.expect(Locator.text("Streak is hard to read, in 3 places")).toExist()
-				yield* play.fire(role("button", { name: "Use color/ink" }), "press", press)
+				yield* play.fire(role("button", { name: /^Darken to #/u }), "press", press)
 				yield* play.expect(Locator.text("Streak is hard to read, in 3 places")).toBeAbsent()
 				yield* play.fire(role("button", { name: "Add color/habit" }), "press", press)
 				yield* play.expect(Locator.text("Make #F3F4F6 a token")).toBeAbsent()

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { applyChanges, type Shape } from "../src/canvas/Scene.ts"
+import { contrastRatio, readableShade } from "../src/contrast.ts"
 import { adoptSuggestion, critiquePage, pendingOf, reviewPage, settle } from "../src/templates/design-tool/domain/Critique.ts"
 import type { FileTokens } from "../src/templates/design-tool/domain/Design.ts"
 
@@ -52,5 +53,16 @@ describe("a page's critique", () => {
 		const review = settle(settle(reviewPage("p", shapes, tokens, "r"), findings[0]!.id, "applied"), suggestions[0]!.id, "dismissed")
 		expect(pendingOf(review).findings).toHaveLength(4)
 		expect(pendingOf(review).suggestions).toHaveLength(0)
+	})
+	it("fixes faint text with the closest token that reads, else a darker shade of its own color", () => {
+		const link = (color: string): Shape => ({ id: "link", kind: "text", name: "Link", parent: "f", x: 0, y: 0, w: 100, h: 20, text: "Hi", font, fills: [{ id: "p", color }] })
+		const page = [shapes[0]!, link("#99AAFF")]
+		expect(critiquePage(page, tokens, "r").findings[0]).toMatchObject({ fixLabel: "Use color/accent" })
+		const alone = critiquePage(page, { ...tokens, colors: [] }, "r").findings[0]!
+		expect(alone.fixLabel).toMatch(/^Darken to #[0-9A-F]{6}$/u)
+		const shade = applyChanges(page, alone.fix).find((s) => s.id === "link")!.fills![0]!.color
+		expect(contrastRatio(shade, "#FFFFFF")).toBeGreaterThanOrEqual(4.5)
+		expect(readableShade("#666666", "#111111", 4.5)).toMatch(/^#[0-9A-F]{6}$/u)
+		expect(contrastRatio(readableShade("#666666", "#111111", 4.5)!, "#111111")).toBeGreaterThanOrEqual(4.5)
 	})
 })

@@ -17,6 +17,7 @@ import { SaveFollowers, SavePage, SavePageList, SaveSharing, SaveThread, SaveTok
 import { AskAgent, CanvasScreen } from "./screens/Canvas.ts"
 import { PagesSheet } from "./screens/Pages.ts"
 import { ShareSheet } from "./screens/ShareSheet.ts"
+import { TokenModeProvider } from "./tokenMode.ts"
 
 // The design file on a phone or a tablet: pan and zoom a page, select, move, resize and turn
 // layers, draw boxes, ellipses, text and ink, read a layer's properties, browse the layers, and read
@@ -98,7 +99,7 @@ const DesignNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => DesignShell(h, { props: { stack: h.props.stack } }) }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => TokenModeProvider(h, { view: () => DesignShell(h, { props: { stack: h.props.stack } }) }) }) }),
 })
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
