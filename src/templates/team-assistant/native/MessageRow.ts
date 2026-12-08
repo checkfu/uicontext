@@ -4,11 +4,13 @@ import type { ChannelMessage } from "../../../Channel.core.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Avatar } from "../../../native/Avatar.ts"
 import { Prose } from "../../../native/Prose.ts"
+import { Reactions } from "../../../native/Reactions.ts"
 import { Button } from "../../../native/Button.ts"
 import { themed, themeOf } from "../../../native/Theme.ts"
 
 // One message in a channel or a thread on a phone: who wrote it, when, what Scout did (its run's
-// status), the words, an approval it holds, and a button into its thread. A message only the reader
+// status), the words, an approval it holds, its reactions, and a button into its thread. A long
+// press (or a screen reader's action) opens the emoji to react with. A message only the reader
 // can see says so, with Dismiss. A run of messages from one author within five minutes shows the
 // name once.
 
@@ -39,6 +41,10 @@ const follows = (message: ChannelMessage, before: ChannelMessage | undefined) =>
 	before !== undefined && before.actor.id === message.actor.id && message.status === undefined &&
 	Date.parse(message.at) - Date.parse(before.at) < FIVE_MINUTES
 
+/** stable, so a row's accessibility actions don't change on every draw */
+const reactAction = [{ name: "react", label: "Add a reaction" }]
+const none: ReadonlyArray<{ readonly name: string; readonly label: string }> = []
+
 const marks = { running: "…", succeeded: "✓", failed: "✕", stopped: "■", queued: "…" } as const
 
 export interface MessageRowOptions<M, R = never> {
@@ -50,6 +56,10 @@ export interface MessageRowOptions<M, R = never> {
 	readonly sending?: ReadonlyMap<string, string | null> | undefined
 	/** what the message holds below its words: Scout's approval */
 	readonly extra?: ((message: ChannelMessage) => Native.NoTextInput<M, R> | undefined) | undefined
+	/** what a press on a reaction, or a pick in the sheet, sends; plain counts without it */
+	readonly onReact?: ((id: string, emoji: string, on: boolean) => M) | undefined
+	/** the message whose emoji sheet is open, and what opening or closing one sends */
+	readonly picker?: { readonly open: string | null; readonly onOpenChange: (id: string, open: boolean) => M } | undefined
 }
 
 export const MessageRow = <M, R = never>(h: Native.H<M>, message: ChannelMessage, before: ChannelMessage | undefined, options: MessageRowOptions<M, R>) => {
@@ -65,10 +75,17 @@ export const MessageRow = <M, R = never>(h: Native.H<M>, message: ChannelMessage
 	const extra = options.extra?.(message)
 	const body = message.body.trim()
 	const reactions = (message.reactions ?? []).filter((r) => r.count > 0)
-	return h.view
+	const react = options.onReact
+	const picker = options.picker
+	// a message still sending can't take reactions yet
+	const reactable = react !== undefined && state === undefined
+	const pick = reactable && picker !== undefined ? picker.onOpenChange(message.id, true) : undefined
+	return Pressable(h, { ...(pick === undefined ? {} : { onLongPress: pick }), props: { delayLongPress: 350 } })
 		.key(message.id)
 		.style({ ...s.row, ...(joined ? s.follow : {}), ...(state === null ? s.pending : {}) })
 		.prop("testID", `message-${message.id}`)
+		.prop("accessibilityActions", pick === undefined ? none : reactAction)
+		.on("accessibilityAction", ({ actionName }) => (actionName === "react" ? pick : undefined))
 		.children(
 			joined
 				? h.view.style(s.gutter)
@@ -85,7 +102,14 @@ export const MessageRow = <M, R = never>(h: Native.H<M>, message: ChannelMessage
 						.children(`${marks[status.status as keyof typeof marks] ?? "·"} ${status.label}${status.detail === undefined ? "" : ` · ${status.detail}`}`),
 				body !== "" && Prose(h, { key: `text:${message.id}`, props: { text: body } }),
 				extra ?? null,
-				reactions.length > 0 && h.text.style(s.reactions).children(reactions.map((r) => `${r.emoji} ${r.count}`).join("  ")),
+				reactable
+					? (reactions.length > 0 || picker?.open === message.id) && Reactions(h, {
+						reactions,
+						onToggle: (emoji, on) => react(message.id, emoji, on),
+						can: ["react"],
+						...(picker === undefined ? {} : { picker: { id: `react-${message.id}`, open: picker.open === message.id, onOpenChange: (open) => picker.onOpenChange(message.id, open) } }),
+					})
+					: reactions.length > 0 && h.text.style(s.reactions).children(reactions.map((r) => `${r.emoji} ${r.count}`).join("  ")),
 				message.ephemeral === true &&
 					h.view.style(s.privateRow).children(
 						h.text.style(s.private).children("Only you can see this"),

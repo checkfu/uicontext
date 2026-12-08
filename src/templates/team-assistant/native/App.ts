@@ -21,7 +21,7 @@ import { TeamLive } from "../services/Team.ts"
 import { AskScout, ChannelScreen } from "./screens/ChannelScreen.ts"
 import { ChannelsScreen } from "./screens/ChannelsScreen.ts"
 import { SettingsScreen } from "./screens/SettingsScreen.ts"
-import { AnswerApproval, DismissMessage, PostMessage, PostReply, SaveSettings } from "../writes.ts"
+import { AnswerApproval, DismissMessage, PostMessage, PostReply, React, SaveSettings } from "../writes.ts"
 
 // The team assistant on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The channels are the first screen; a channel and a thread push over it, and Back
@@ -135,7 +135,7 @@ const AssistantNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	ListChannels.layer, GetChannel.layer, GetThread.layer, GetSettings.layer,
-	PostMessage.layer, PostReply.layer, AskScout.layer, DismissMessage.layer, AnswerApproval.layer, SaveSettings.layer,
+	PostMessage.layer, PostReply.layer, AskScout.layer, React.layer, DismissMessage.layer, AnswerApproval.layer, SaveSettings.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

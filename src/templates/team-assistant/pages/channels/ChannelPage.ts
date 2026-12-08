@@ -26,7 +26,7 @@ import { homeHref, SIDEBAR, TeamAssistantRoute } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AnswerApproval, DismissMessage, PostArgs, PostMessage, PostReply } from "../../writes.ts"
+import { AnswerApproval, DismissMessage, PostArgs, PostMessage, PostReply, React } from "../../writes.ts"
 
 // `/`, `/channels/:channel` and `/channels/:channel/threads/:thread`: a channel where the team and
 // Scout work together. Mention @Scout and its message appears at once with its run status, then
@@ -68,13 +68,6 @@ export class AskScout extends Command.Service<AskScout>()("team-assistant/AskSco
 			Stream.map((text) => ChannelPageMessage.StreamedAskScout({ id: question.id, text })),
 			Stream.concat(Stream.succeed(ChannelPageMessage.CompletedAskScout({ id: question.id }))),
 		)))
-}
-
-export class React extends Command.Service<React>()("team-assistant/React", {
-	args: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean }, success: ChannelPageMessage, mode: "queue", invalidates: () => [MessagesTag],
-}) {
-	static readonly layer = this.toLayer(Team.useSync((team) => (reaction) =>
-		Effect.as(team.react(reaction), ChannelPageMessage.SettledReact({ message: reaction.message, emoji: reaction.emoji }))))
 }
 
 const Working = Schema.Struct({
@@ -211,7 +204,7 @@ export const ChannelPageNoDeps = Html.component({
 		},
 		SettledPostReply: ($, { id }) => $.evolve({ replies: (all) => all.filter((r) => r.message.id !== id) }),
 		RequestedReactionChannel: ($, reaction) => $.evolve({ reactions: (all) => [...all, reaction] })
-			.run(React.make(reaction).pipe(Command.afterRefetch("3 seconds"))),
+			.run(React.make(reaction).pipe(Command.map(() => ChannelPageMessage.SettledReact({ message: reaction.message, emoji: reaction.emoji })), Command.afterRefetch("3 seconds"))),
 		SettledReact: ($, { message, emoji }) => {
 			const index = $.model.reactions.findIndex((r) => r.message === message && r.emoji === emoji)
 			return index < 0 ? $.model : $.evolve({ reactions: (all) => all.filter((_, i) => i !== index) })
