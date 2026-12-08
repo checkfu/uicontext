@@ -1,3 +1,4 @@
+import { readPaste } from "./Clipboard.ts"
 import { Component, Mount, type View } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -261,8 +262,9 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 					if (e.shiftKey && /^[012]$/u.test(e.code.replace(/^Digit/u, ""))) return true
 					return false
 				}
-				// Mod+V waits a moment for the paste it starts: an image on the clipboard becomes a layer, and
-				// anything else pastes the canvas's own copy, also when no paste event comes
+				// Mod+V waits a moment for the paste it starts: an image on the clipboard becomes a layer,
+				// copied layers paste back, other text becomes a text layer, and anything else pastes the
+				// canvas's own copy, also when no paste event comes
 				let pasting = 0
 				const pasteKey = (e: KeyboardEvent) => CanvasViewportMessage.PressedKey({ key: e.key, repeat: false, ...mods(e) })
 				const keydown = (e: KeyboardEvent) => {
@@ -282,11 +284,13 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 				const paste = (e: ClipboardEvent) => {
 					if (pasting === 0) return
 					const images = imagesIn(e.clipboardData)
-					if (images.length === 0) return
+					const pasted = images.length > 0 || e.clipboardData === null ? null : readPaste({ html: e.clipboardData.getData("text/html"), text: e.clipboardData.getData("text/plain") })
+					if (images.length === 0 && pasted === null) return
 					clearTimeout(pasting)
 					pasting = 0
 					e.preventDefault()
-					images.forEach((file, i) => readImage(file, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, x: 0, y: 0, at: false, index: i }))))
+					if (pasted !== null) offer(pasted._tag === "Layers" ? CanvasViewportMessage.PastedLayers({ shapes: pasted.shapes }) : CanvasViewportMessage.PastedText({ text: pasted.text }))
+					else images.forEach((file, i) => readImage(file, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, x: 0, y: 0, at: false, index: i }))))
 				}
 				const dragover = (e: DragEvent) => {
 					if (![...(e.dataTransfer?.types ?? [])].includes("Files")) return

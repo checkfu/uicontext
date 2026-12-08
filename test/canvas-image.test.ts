@@ -29,4 +29,11 @@ describe("images dropped or pasted on the canvas", () => {
 	it("does nothing for a viewer", () => {
 		expect(reduce({ ...props, can: ["comment"] }, model, image()).events).toEqual([])
 	})
+
+	it("pastes text as a text layer in the middle of the view, and copied layers as a paste", () => {
+		const text = reduce(props, model, CanvasViewportMessage.PastedText({ text: "Hello" })).events
+		expect(text[0]).toMatchObject({ _tag: "RequestedChange", changes: [{ _tag: "Create", shapes: [{ kind: "text", text: "Hello" }] }] })
+		const layers = reduce(props, model, CanvasViewportMessage.PastedLayers({ shapes: [board] })).events
+		expect(layers).toEqual([{ _tag: "RequestedPaste", shapes: [board] }])
+	})
 })

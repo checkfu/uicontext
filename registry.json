@@ -35059,6 +35059,11 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
+        },
+        {
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
@@ -40961,6 +40966,11 @@
           "path": "src/canvas/CanvasMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
+        },
+        {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -70760,6 +70770,11 @@
           "path": "src/canvas/CanvasMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/CanvasMenu.ts"
+        },
+        {
+          "path": "src/canvas/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Clipboard.ts"
         },
         {
           "path": "src/canvas/Color.ts",

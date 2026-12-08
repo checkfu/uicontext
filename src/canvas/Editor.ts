@@ -78,6 +78,13 @@ export const pasteCanvas = (state: CanvasState, clipboard: CanvasClipboard, pref
 	}
 }
 
+/**
+ * What a paste of `shapes` from the system clipboard pastes: the canvas's own clipboard when it holds
+ * the same layers, so repeated pastes keep stepping, else those layers.
+ */
+export const clipboardWith = (clipboard: CanvasClipboard, shapes: ReadonlyArray<Shape> | undefined): CanvasClipboard =>
+	shapes === undefined || (shapes.length === clipboard.shapes.length && shapes.every((s, i) => s.id === clipboard.shapes[i]!.id)) ? clipboard : { shapes, pastes: 0 }
+
 export const undoCanvas = (state: CanvasState) => fromEdit(state, undo(asEdit(state)))
 export const redoCanvas = (state: CanvasState) => fromEdit(state, redo(asEdit(state)))
 

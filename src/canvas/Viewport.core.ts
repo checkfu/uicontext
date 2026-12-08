@@ -242,6 +242,10 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	 * into an address; `index` spreads several out
 	 */
 	DroppedImage: { name: Schema.String, src: Schema.String, w: Schema.Number, h: Schema.Number, x: Schema.Number, y: Schema.Number, at: Schema.Boolean, index: Schema.Number },
+	/** Mod+V found layers on the system clipboard (`readPaste` in Clipboard.ts) */
+	PastedLayers: { shapes: Schema.Array(Shape) },
+	/** Mod+V found text and no layers: it becomes a text layer in the middle of the view */
+	PastedText: { text: Schema.String },
 	/** a right-click, or a long press, over `target`: what it's over joins the selection the menu acts on */
 	OpenedMenu: { target: Schema.NullOr(Schema.String), mod: Schema.Boolean },
 	/** Keep or Discard on a proposed layer */
@@ -271,8 +275,8 @@ export const CanvasViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedCopy: { ids: Schema.Array(Schema.String) },
 	/** Mod+X: copy these shapes, then delete them */
 	RequestedCut: { ids: Schema.Array(Schema.String) },
-	/** Mod+V: paste what was copied (`pasteCanvas` in Editor.ts) */
-	RequestedPaste: {},
+	/** Mod+V: paste what was copied (`pasteCanvas` in Editor.ts); `shapes` when they came from the system clipboard */
+	RequestedPaste: { shapes: Schema.optional(Schema.Array(Shape)) },
 	/** start a comment thread at a world point, on the shape there if any */
 	RequestedComment: { x: Schema.Number, y: Schema.Number, shape: Schema.NullOr(Schema.String) },
 	RequestedOpenPin: { id: Schema.String },
@@ -962,7 +966,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				case "mod+shift+z": case "mod+y": return { model: m, events: edit ? [CanvasViewportEvents.RequestedRedo()] : [] }
 				case "mod+c": return ids.length === 0 ? none : { model: m, events: [CanvasViewportEvents.RequestedCopy({ ids })] }
 				case "mod+x": return ids.length === 0 || !edit ? none : { model: m, events: [CanvasViewportEvents.RequestedCut({ ids })] }
-				case "mod+v": return edit ? { model: m, events: [CanvasViewportEvents.RequestedPaste()] } : none
+				case "mod+v": return edit ? { model: m, events: [CanvasViewportEvents.RequestedPaste({})] } : none
 				case "mod+a": {
 					const all = marqueeCandidates(index, m.scope).map((s) => s.id)
 					// in a single board, Mod+A picks its contents
@@ -1072,6 +1076,20 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			const id = idAt(0)
 			const board = boardAt(index, p, new Set())
 			const shape = newShape(props, "image", id, { ...at, w, h }, { name: message.name, src: message.src, ...(board !== null && { parent: board }) })
+			return { model: { ...m, counter: m.counter + 1 }, events: [change([create([shape])]), select([id])] }
+		}
+		case "PastedLayers":
+			return edit ? { model: m, events: [CanvasViewportEvents.RequestedPaste({ shapes: message.shapes })] } : none
+		case "PastedText": {
+			if (!edit) return none
+			const size = 16
+			const lines = message.text.split("\n")
+			const w = Math.round(Math.min(480, Math.max(40, Math.max(...lines.map((l) => l.length)) * size * 0.55)))
+			const h = Math.round(lines.length * size * 1.4)
+			const p = { x: view.x + view.w / 2, y: view.y + view.h / 2 }
+			const id = idAt(0)
+			const board = boardAt(index, p, new Set())
+			const shape = newShape(props, "text", id, { x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2), w, h }, { text: message.text, ...(board !== null && { parent: board }) })
 			return { model: { ...m, counter: m.counter + 1 }, events: [change([create([shape])]), select([id])] }
 		}
 		case "OpenedMenu": {
