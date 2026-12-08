@@ -498,6 +498,19 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "SearchProps",
 		skips: { native: { agentId: "agents reach the browser's search; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
+	"field-editor": {
+		title: "Field Editor",
+		core: "src/FieldEditor.core.ts",
+		views: { native: ["src/native/FieldEditor.ts"] },
+		props: "FieldEditorProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's editor; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
+				outcome: "the shared logic settles a save from it; the sheet draws the busy state and the refusal from the model",
+				inline: "a phone always edits a field in a sheet",
+			},
+		},
+	},
 	"view-toolbar": {
 		title: "View Toolbar",
 		core: "src/ViewToolbar.core.ts",
@@ -507,7 +520,6 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			native: {
 				agentId: "agents reach the browser's toolbar; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				outcome: "a phone's name sheet closes as it asks for the new view, so it has no pending state to settle",
-				can: "editing fields and sharing views are the browser's for now",
 				display: "a phone always gathers the layout, grouping, order and fields in one sheet",
 			},
 		},

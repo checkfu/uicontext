@@ -2,16 +2,18 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Value } from "../../../../domain/Record.ts"
+import { Property, Value, View } from "../../../../domain/Record.ts"
+import { filterItems } from "../../../../domain/RecordQuery.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
+import { FieldEditor } from "../../../../native/FieldEditor.ts"
 import { FormView } from "../../../../native/FormView.ts"
 import { RecordList } from "../../../../native/RecordList.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { Tabs } from "../../../../native/Tabs.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
+import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { listColumns, noun, TableName } from "../../domain/Base.ts"
 import { ListFields } from "../../queries/ListFields.ts"
@@ -19,17 +21,28 @@ import { ListRecords } from "../../queries/ListRecords.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { recordRoute, TablesRoute, viewRoute } from "../../routes.ts"
 import { ReloadTables } from "../../queries/ReloadTables.ts"
-import { CreateRecord, EditRecord, RemoveRecords, responseRecord } from "../../writes.ts"
+import { CreateRecord, DeleteField, DeleteView, EditRecord, RemoveRecords, responseRecord, SaveField, SaveView } from "../../writes.ts"
 
-// A table on a phone: its saved views as tabs, and the view's records as a list, filtered, sorted and
-// grouped as the view says, and narrowed by a search. Only the rows on screen are drawn. A tap opens
-// the record over the list; a stage or an owner changes from its chip, and a long press picks rows to
-// change or delete together.
+// A table on a phone: its saved views in a toolbar, and the view's records as a list, filtered, sorted
+// and grouped as the view says, and narrowed by a search. Only the rows on screen are drawn. The
+// toolbar changes the view and saves it, or saves it as a new one; Display edits the table's fields.
+// A tap opens the record over the list; a stage or an owner changes from its chip, and a long press
+// picks rows to change or delete together.
 // A form view asks for a new record, one question at a time down the screen.
 
 const TableMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedView: { view: Schema.String },
+	ChangedView: { view: View },
+	RequestedSaveView: { view: Schema.NullOr(Schema.String), label: Schema.String, config: View },
+	SavedView: { id: Schema.String },
+	RequestedDeleteView: { view: Schema.String },
+	DeletedView: { id: Schema.String },
+	RequestedEditField: { key: Schema.NullOr(Schema.String) },
+	RequestedSaveField: { request: Schema.String, field: Property },
+	RequestedDeleteField: { request: Schema.String, key: Schema.String },
+	SettledField: { request: Schema.String },
+	ClosedFieldEditor: {},
 	PressedRecord: { id: Schema.String },
 	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
 	SucceededEdit: { request: Schema.String },
@@ -70,6 +83,11 @@ export const TableScreen = Native.component({
 		deleting: Schema.Array(Schema.String),
 		/** the answer to the form's latest response */
 		formOutcome: Schema.NullOr(Outcome),
+		/** the view as changed here, not saved yet, and the saved view it started from */
+		draft: Schema.NullOr(Schema.Struct({ view: Schema.NullOr(Schema.String), value: View })),
+		/** the field being edited: its key, "" for a new one; null while the editor is closed */
+		editingField: Schema.NullOr(Schema.String),
+		fieldOutcome: Schema.NullOr(Outcome),
 	}),
 	message: TableMessage,
 	reads: { theme: themeSource },
@@ -77,15 +95,44 @@ export const TableScreen = Native.component({
 		records: { query: ListRecords, args: ({ props }) => ({ table: props.table }) },
 		fields: { query: ListFields, args: ({ props }) => ({ table: props.table }) },
 		views: { query: ListViews, args: ({ props }) => ({ table: props.table }) },
+		/** the other table's fields, for a new relation's rollup */
+		otherFields: { query: ListFields, args: ({ props }) => ({ table: props.table === "Companies" ? "Contacts" as const : "Companies" as const }) },
 	},
 }).make({
-	init: () => ({ outcomes: [], query: "", deleting: [], formOutcome: null }),
+	init: () => ({ outcomes: [], query: "", deleting: [], formOutcome: null, draft: null, editingField: null, fieldOutcome: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadTables.make()),
 		PickedView: ($, { view }) => {
 			const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id
 			return $.run(Router.replace(TablesRoute, viewRoute($.props.table, view, first)).pipe(Command.asNoop))
 		},
+		ChangedView: ($, { view }) => $.evolve({ draft: { view: $.props.view, value: view } }),
+		RequestedSaveView: ($, { view, label, config }) =>
+			$.run(SaveView.make({ table: $.props.table, id: view, label, view: config }).pipe(Command.map(({ id }) => TableMessage.SavedView({ id })))),
+		// a new view opens; the shown one, saved, drops its changes
+		SavedView: ($, { id }) => {
+			const views = AsyncResult.getOrElse($.queries.views, () => [])
+			const showing = (views.find((v) => v.id === $.props.view) ?? views[0])?.id
+			const cleared = $.evolve({ draft: null })
+			return id === showing ? cleared : cleared.run(Router.replace(TablesRoute, viewRoute($.props.table, id, views[0]?.id)).pipe(Command.asNoop))
+		},
+		RequestedDeleteView: ($, { view }) =>
+			$.run(DeleteView.make({ table: $.props.table, id: view }).pipe(Command.map(() => TableMessage.DeletedView({ id: view })))),
+		// the shown view gone, the first one shows
+		DeletedView: ($, { id }) => {
+			const views = AsyncResult.getOrElse($.queries.views, () => [])
+			const showing = (views.find((v) => v.id === $.props.view) ?? views[0])?.id
+			return id === showing
+				? $.evolve({ draft: null }).run(Router.replace(TablesRoute, TablesRoute.Table({ params: { table: $.props.table.toLowerCase() } })).pipe(Command.asNoop))
+				: $.model
+		},
+		RequestedEditField: ($, { key }) => $.evolve({ editingField: key ?? "", fieldOutcome: null }),
+		RequestedSaveField: ($, { request, field }) =>
+			$.evolve({ fieldOutcome: pending(request) }).run(SaveField.make({ table: $.props.table, field }).pipe(Command.map(() => TableMessage.SettledField({ request })))),
+		RequestedDeleteField: ($, { request, key }) =>
+			$.evolve({ fieldOutcome: pending(request) }).run(DeleteField.make({ table: $.props.table, key }).pipe(Command.map(() => TableMessage.SettledField({ request })))),
+		SettledField: ($, { request }) => $.evolve({ fieldOutcome: accepted(request) }),
+		ClosedFieldEditor: ($) => $.evolve({ editingField: null }),
 		PressedRecord: ($, { id }) => $.run(Router.push(TablesRoute, recordRoute($.props.table, id)).pipe(Command.asNoop)),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
@@ -119,6 +166,10 @@ export const TableScreen = Native.component({
 		const { table } = h.props
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
+		const draft = model.draft !== null && model.draft.view === h.props.view ? model.draft.value : undefined
+		const view = draft ?? saved?.view
+		const fields = AsyncResult.getOrElse(h.queries.fields, () => [])
+		const editing = model.editingField === null || model.editingField === "" ? null : (fields.find((f) => f.key === model.editingField) ?? null)
 		const loaded = AsyncResult.all([h.queries.records, h.queries.fields, h.queries.views])
 		const failed = AsyncResult.isFailure(loaded)
 		const loading = !AsyncResult.isSuccess(h.queries.records) || !AsyncResult.isSuccess(h.queries.fields) || saved === undefined
@@ -128,11 +179,11 @@ export const TableScreen = Native.component({
 		const [one, many] = noun[table]
 		const asked = model.deleting.length
 
-		const asking = saved?.view.layout === "form"
+		const asking = view?.layout === "form"
 		const form = () =>
 			h.scroll.key(`form:${saved?.id ?? ""}`).style(s.list).contentContainerStyle(s.form).keyboardShouldPersistTaps("handled").children(FormView(h, {
 				key: `form:${saved?.id ?? ""}`,
-				props: { label: `New ${one}`, records: all, fields: AsyncResult.getOrElse(h.queries.fields, () => []), ...(saved === undefined ? {} : { view: saved.view }), outcome: model.formOutcome },
+				props: { label: `New ${one}`, records: all, fields, ...(view === undefined ? {} : { view }), outcome: model.formOutcome },
 				onEmit: only({ RequestedSubmit: ({ request, values }) => TableMessage.RequestedSubmit({ request, values }) }),
 			}))
 		const list = () =>
@@ -145,8 +196,8 @@ export const TableScreen = Native.component({
 						label: table,
 						records,
 						actions,
-						fields: AsyncResult.getOrElse(h.queries.fields, () => []),
-						...(saved === undefined ? {} : { view: saved.view }),
+						fields,
+						...(view === undefined ? {} : { view }),
 						// a few fields per row, as the browser's list shows: a grid view's every column doesn't fit a phone
 						columns: listColumns[table],
 						outcomes: model.outcomes,
@@ -174,16 +225,49 @@ export const TableScreen = Native.component({
 				autoCapitalize: "none",
 				testID: "table-search",
 			})),
-			views.length > 1 && saved !== undefined
-				? Tabs(h, {
-					label: "Views",
-					value: saved.id,
-					items: views.map((v) => ({ value: v.id, label: v.label })),
-					onChange: (view) => TableMessage.PickedView({ view }),
-					panelMode: "shared",
-					panel: list,
-				})
-				: list(),
+			!failed && view !== undefined && ViewToolbar(h, {
+				key: `views:${table}`,
+				props: {
+					label: table,
+					fields,
+					view,
+					views,
+					active: saved?.id ?? null,
+					// a phone draws every layout as a list, or a form: the layout stays the view's
+					layouts: [view.layout],
+					can: ["editFields"],
+					count: loading ? undefined : { shown: filterItems(records, view.filter, fields).length, total: all.length, noun: { one, other: many } },
+				},
+				onEmit: only({
+					RequestedView: ({ view }) => TableMessage.ChangedView({ view }),
+					RequestedSelectView: ({ view }) => TableMessage.PickedView({ view }),
+					RequestedSaveView: ({ view, label, config }) => TableMessage.RequestedSaveView({ view, label, config }),
+					RequestedDeleteView: ({ view }) => TableMessage.RequestedDeleteView({ view }),
+					// a rename saves the view under its new name, as it was saved
+					RequestedRenameView: ({ view: id, label }) => {
+						const renamed = views.find((v) => v.id === id)
+						return renamed === undefined ? undefined : TableMessage.RequestedSaveView({ view: id, label, config: renamed.view })
+					},
+					RequestedEditField: ({ key }) => TableMessage.RequestedEditField({ key }),
+				}),
+			}),
+			list(),
+			FieldEditor(h, {
+				key: `fields:${table}`,
+				props: {
+					open: model.editingField !== null,
+					field: editing,
+					fields,
+					outcome: model.fieldOutcome,
+					can: ["delete"],
+					targets: TableName.literals.map((name) => ({ value: name, label: name, fields: name === table ? fields : AsyncResult.getOrElse(h.queries.otherFields, () => []) })),
+				},
+				onEmit: {
+					RequestedSaveField: ({ request, field }) => TableMessage.RequestedSaveField({ request, field }),
+					RequestedDeleteField: ({ request, key }) => TableMessage.RequestedDeleteField({ request, key }),
+					RequestedClose: () => TableMessage.ClosedFieldEditor(),
+				},
+			}),
 			ConfirmDialog(h, {
 				key: "delete",
 				open: asked > 0,

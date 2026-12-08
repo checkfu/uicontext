@@ -25,7 +25,7 @@ import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
 import { color, corner, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
-import { FieldsTag, listColumns, noun, RecordsTag, shortcuts, TableName, ViewsTag } from "../../domain/Base.ts"
+import { listColumns, noun, RecordsTag, shortcuts, TableName } from "../../domain/Base.ts"
 import { ListFields } from "../../queries/ListFields.ts"
 import { ListRecords } from "../../queries/ListRecords.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -33,7 +33,7 @@ import { recordRoute, SIDEBAR, tableHref, TablesRoute, viewRoute } from "../../r
 import { Base, BaseLive } from "../../services/Base.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { CreateRecord, RemoveRecords, responseRecord } from "../../writes.ts"
+import { CreateRecord, DeleteField, DeleteView, RemoveRecords, responseRecord, SaveField, SaveView } from "../../writes.ts"
 
 // `/tables/:table` and `/tables/:table/views/:view`: one table through one saved view. The View
 // Toolbar holds the saved views, the layout switcher (table, board, list, calendar, form), Sort,
@@ -93,39 +93,6 @@ export class UpdateRecord extends Command.Service<UpdateRecord>()("tables/Update
 			onSuccess: () => TablePageMessage.SucceededUpdateRecord({ request }),
 			onFailure: (error) => TablePageMessage.FailedUpdateRecord({ request, reason: error._tag === "RecordRefused" ? error.reason : "This record no longer exists." }),
 		}))))
-}
-
-export class SaveView extends Command.Service<SaveView>()("tables/SaveView", {
-	args: { table: TableName, id: Schema.NullOr(Schema.String), label: Schema.String, view: View },
-	success: TablePageMessage,
-	invalidates: () => [ViewsTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, ...draft }) =>
-		Effect.map(base.saveView(table, draft), ({ id }) => TablePageMessage.SucceededSaveView({ id }))))
-}
-
-export class DeleteView extends Command.Service<DeleteView>()("tables/DeleteView", {
-	args: { table: TableName, id: Schema.String },
-	success: TablePageMessage,
-	invalidates: () => [ViewsTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, id }) => Effect.as(base.deleteView(table, id), TablePageMessage.SucceededDeleteView({ id }))))
-}
-
-export class SaveField extends Command.Service<SaveField>()("tables/SaveField", {
-	args: { table: TableName, request: Schema.String, field: Property },
-	success: TablePageMessage,
-	invalidates: () => [FieldsTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, request, field }) => Effect.as(base.saveField(table, field), TablePageMessage.SucceededSaveField({ request }))))
-}
-
-export class DeleteField extends Command.Service<DeleteField>()("tables/DeleteField", {
-	args: { table: TableName, request: Schema.String, key: Schema.String },
-	success: TablePageMessage,
-	invalidates: () => [FieldsTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, request, key }) => Effect.as(base.deleteField(table, key), TablePageMessage.SucceededSaveField({ request }))))
 }
 
 const stacked = "@container (max-width: 639px)"
@@ -219,21 +186,24 @@ export const TablePageNoDeps = Html.component({
 			return views.some((v) => v.id === view) ? $.evolve({ formOutcome: null }).run(push(viewRoute($.props.table, view, views[0]?.id))) : $.model
 		},
 		RequestedSaveView: ($, { view, label, config }) =>
-			$.run(SaveView.make({ table: $.props.table, id: view, label, view: config }).pipe(Command.afterRefetch("3 seconds"))),
+			$.run(SaveView.make({ table: $.props.table, id: view, label, view: config }).pipe(Command.map(({ id }) => TablePageMessage.SucceededSaveView({ id })), Command.afterRefetch("3 seconds"))),
 		SucceededSaveView: ($, { id }) => {
 			const views = AsyncResult.getOrElse($.queries.views, () => [])
 			const showing = savedView(views, $.props.view)?.id
 			const cleared = $.evolve({ config: null })
 			return id === showing ? cleared : cleared.run(push(viewRoute($.props.table, id, views[0]?.id)))
 		},
-		RequestedDeleteView: ($, { view }) => $.run(DeleteView.make({ table: $.props.table, id: view }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedDeleteView: ($, { view }) =>
+			$.run(DeleteView.make({ table: $.props.table, id: view }).pipe(Command.map(() => TablePageMessage.SucceededDeleteView({ id: view })), Command.afterRefetch("3 seconds"))),
 		SucceededDeleteView: ($, { id }) =>
 			id === $.props.view ? $.run(push(TablesRoute.Table({ params: { table: $.props.table.toLowerCase() } }))) : $.model,
 		RequestedEditField: ($, { key }) => $.evolve({ editingField: key ?? "", fieldOutcome: null }),
 		RequestedSaveField: ($, { request, field }) =>
-			$.evolve({ fieldOutcome: pending(request) }).run(SaveField.make({ table: $.props.table, request, field }).pipe(Command.afterRefetch("3 seconds"))),
+			$.evolve({ fieldOutcome: pending(request) })
+				.run(SaveField.make({ table: $.props.table, field }).pipe(Command.map(() => TablePageMessage.SucceededSaveField({ request })), Command.afterRefetch("3 seconds"))),
 		RequestedDeleteField: ($, { request, key }) =>
-			$.evolve({ fieldOutcome: pending(request) }).run(DeleteField.make({ table: $.props.table, request, key }).pipe(Command.afterRefetch("3 seconds"))),
+			$.evolve({ fieldOutcome: pending(request) })
+				.run(DeleteField.make({ table: $.props.table, key }).pipe(Command.map(() => TablePageMessage.SucceededSaveField({ request })), Command.afterRefetch("3 seconds"))),
 		SucceededSaveField: ($, { request }) => $.evolve({ fieldOutcome: accepted(request) }),
 		ClosedFieldEditor: ($) => $.evolve({ editingField: null }),
 		RequestedEdit: ($, { request, item, key, value }) =>

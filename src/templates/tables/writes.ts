@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { Item, Value } from "../../domain/Record.ts"
-import { RecordNotFound, RecordRefused, RecordsTag, TableName } from "./domain/Base.ts"
+import { Item, Property, SavedView, Value, View } from "../../domain/Record.ts"
+import { FieldsTag, RecordNotFound, RecordRefused, RecordsTag, TableName, ViewsTag } from "./domain/Base.ts"
 import { Base } from "./services/Base.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -40,4 +40,40 @@ export class RemoveRecords extends Command.Service<RemoveRecords>()("tables/Remo
 	invalidates: () => [RecordsTag],
 }) {
 	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, ids }) => base.remove(table, ids)))
+}
+
+/** A saved view of a table: a new one (id null), or the same id again to rename or change it. */
+export class SaveView extends Command.Service<SaveView>()("tables/SaveView", {
+	args: { table: TableName, id: Schema.NullOr(Schema.String), label: Schema.String, view: View },
+	success: SavedView,
+	invalidates: () => [ViewsTag],
+}) {
+	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, ...draft }) => base.saveView(table, draft)))
+}
+
+/** Deletes a saved view of a table. */
+export class DeleteView extends Command.Service<DeleteView>()("tables/DeleteView", {
+	args: { table: TableName, id: Schema.String },
+	success: Schema.Void,
+	invalidates: () => [ViewsTag],
+}) {
+	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, id }) => base.deleteView(table, id)))
+}
+
+/** A field of a table: a new one, or a changed one by its key. */
+export class SaveField extends Command.Service<SaveField>()("tables/SaveField", {
+	args: { table: TableName, field: Property },
+	success: Property,
+	invalidates: () => [FieldsTag],
+}) {
+	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, field }) => base.saveField(table, field)))
+}
+
+/** Deletes a field from a table, and every record's value in it. */
+export class DeleteField extends Command.Service<DeleteField>()("tables/DeleteField", {
+	args: { table: TableName, key: Schema.String },
+	success: Schema.Void,
+	invalidates: () => [FieldsTag],
+}) {
+	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, key }) => base.deleteField(table, key)))
 }

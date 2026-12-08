@@ -20448,6 +20448,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/FieldEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldEditor.core.ts"
+        },
+        {
           "path": "src/FieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FieldEditor.ts"
@@ -20508,6 +20513,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -20531,6 +20541,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tints.stylex.ts",
@@ -39763,6 +39778,11 @@
           "target": "~/src/ui/uicontext/components/FeedbackSurvey.ts"
         },
         {
+          "path": "src/FieldEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldEditor.core.ts"
+        },
+        {
           "path": "src/FieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FieldEditor.ts"
@@ -56799,6 +56819,269 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "field-editor-core",
+      "type": "registry:item",
+      "title": "Field Editor core",
+      "description": "The field editor's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FieldEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldEditor.core.ts"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/locale/en/fieldEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fieldEditor.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "field-editor-native",
+      "type": "registry:item",
+      "title": "Field Editor for Effect UI Native",
+      "description": "The field editor for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FieldEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldEditor.core.ts"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/fieldEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fieldEditor.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/FieldEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FieldEditor.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -74141,6 +74424,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/FieldEditor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldEditor.core.ts"
+        },
+        {
           "path": "src/FormView.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormView.core.ts"
@@ -74164,6 +74452,11 @@
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/ViewToolbar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
         },
         {
           "path": "src/dates/DateMath.ts",
@@ -74209,6 +74502,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
           "path": "src/domain/Proposal.ts",
@@ -74281,6 +74579,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
         },
         {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
@@ -74304,6 +74607,16 @@
           "path": "src/locale/en/dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/fieldEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fieldEditor.ts"
+        },
+        {
+          "path": "src/locale/en/filter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filter.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -74396,6 +74709,11 @@
           "target": "~/src/ui/uicontext/components/native/CheckboxGroup.ts"
         },
         {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
@@ -74424,6 +74742,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/FieldEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FieldEditor.ts"
         },
         {
           "path": "src/native/Fields.ts",
@@ -74471,6 +74794,11 @@
           "target": "~/src/ui/uicontext/components/native/RecordList.ts"
         },
         {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -74491,11 +74819,6 @@
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
         },
         {
-          "path": "src/native/Tabs.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Tabs.ts"
-        },
-        {
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
@@ -74509,6 +74832,11 @@
           "path": "src/native/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
+        },
+        {
+          "path": "src/native/ViewToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ViewToolbar.ts"
         },
         {
           "path": "src/native/tokens.ts",

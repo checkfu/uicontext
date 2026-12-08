@@ -492,6 +492,51 @@ describe("tables on native", () => {
 			}),
 			{ routes: TablesRoute },
 		))
+
+	it("adds a select field from Display, renames it, deletes it, and saves a sorted view as new", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
+				yield* play.expect(Locator.testId(`record-${base.company.id}`)).toExist()
+				yield* play.fire(role("button", { name: "Display" }), "press", press)
+				yield* play.fire(role("button", { name: "+ New field" }), "press", press)
+				yield* play.expect(Locator.text("New field")).toExist()
+				yield* play.fire(Locator.testId("field-save"), "press", press)
+				yield* play.expect(Locator.text("Give the field a name.")).toExist()
+				yield* play.fire(Locator.testId("field-name"), "input", { value: "Tier" })
+				yield* play.fire(role("button", { name: /Select$/u }), "press", press)
+				yield* play.fire(Locator.testId("field-choice-0"), "input", { value: "Gold" })
+				yield* play.fire(role("button", { name: "Color of Gold: Gray" }), "press", press)
+				yield* play.fire(role("radio", { name: "Blue" }), "press", press)
+				yield* play.expect(role("button", { name: "Color of Gold: Blue" })).toExist()
+				yield* play.fire(role("button", { name: "+ Add choice" }), "press", press)
+				yield* play.fire(Locator.testId("field-choice-1"), "input", { value: "Silver" })
+				yield* play.fire(Locator.testId("field-save"), "press", press)
+				yield* play.expect(Locator.text("New field")).toBeAbsent()
+
+				// the new field is in Display, with its own Edit
+				yield* play.fire(role("button", { name: "Display" }), "press", press)
+				yield* play.fire(role("button", { name: "Edit field: Tier" }), "press", press)
+				yield* play.expect(Locator.text("Edit Tier")).toExist()
+				yield* play.fire(Locator.testId("field-name"), "input", { value: "Plan tier" })
+				yield* play.fire(Locator.testId("field-save"), "press", press)
+				yield* play.fire(role("button", { name: "Display" }), "press", press)
+				yield* play.fire(role("button", { name: "Edit field: Plan tier" }), "press", press)
+				yield* play.fire(role("button", { name: "Delete field" }), "press", press)
+				yield* play.fire(Locator.testId("field-confirm-delete"), "press", press)
+				yield* play.expect(Locator.text("Edit Plan tier")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Display" }), "press", press)
+				yield* play.expect(role("button", { name: "Edit field: Plan tier" })).toBeAbsent()
+
+				yield* play.fire(role("radio", { name: "Title" }), "press", press)
+				yield* play.fire(role("button", { name: "Close" }), "press", press)
+				yield* play.fire(role("button", { name: "Save as new" }), "press", press)
+				yield* play.fire(Locator.testId("view-name"), "input", { value: "By name" })
+				yield* play.fire(role("button", { name: "Save view" }), "press", press)
+				yield* play.expect(role("button", { name: "By name" })).toExist()
+			}),
+			{ routes: TablesRoute },
+		))
 })
 
 /** The first open time on the sample's Intro call page. */

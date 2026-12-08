@@ -1,4 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
+import { TestDevice } from "@effect/ui-native/testing"
 import { UiSchema } from "effect/ui"
 import { Locator, Play, Scene } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
@@ -510,6 +511,21 @@ describe("native lists and records", () => {
 				expect(save?._tag === "RequestedSaveView" && save.view).toBe("all")
 				expect(edit?._tag === "RequestedView" && edit.view.filter.conditions[0]?.value).toEqual(["todo", "done"])
 				expect(group?._tag === "RequestedView" && group.view.groupBy).toBe("status")
+			}),
+		))
+
+	it("ViewToolbar: the shown view's chip, past the row's end, scrolls into sight", () =>
+		run(
+			Effect.gen(function* () {
+				const view = { layout: "list" as const, filter: { match: "all" as const, conditions: [] }, sort: [], groupBy: null, hidden: [] }
+				const views = ["Open", "Mine", "Bugs", "Later", "Shipped"].map((label) => ({ id: label.toLowerCase(), label, view }))
+				const play = yield* Play.make(ViewToolbar, { label: "Issues", fields, view, views, active: "shipped" })
+				const device = yield* TestDevice.TestDevice
+				yield* play.fire(role("toolbar", { name: "Issues views" }), "layout", { layout: { x: 0, y: 0, width: 300, height: 44 } })
+				yield* play.fire(role("button", { name: "Shipped" }), "layout", { layout: { x: 420, y: 0, width: 80, height: 44 } })
+				const scrolls = device.log().flatMap((e) => (e._tag === "Command" && e.name === "scrollTo" ? [e.args[0]] : []))
+				expect(scrolls.length).toBe(1)
+				expect(scrolls[0]).toBeGreaterThan(200)
 			}),
 		))
 })

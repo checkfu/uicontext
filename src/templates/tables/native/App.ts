@@ -20,7 +20,7 @@ import { recordRoute, TablesRoute, viewRoute } from "../routes.ts"
 import { BaseLive } from "../services/Base.ts"
 import { RecordScreen } from "./screens/Record.ts"
 import { TableScreen } from "./screens/Table.ts"
-import { CreateRecord, EditRecord, RemoveRecords } from "../writes.ts"
+import { CreateRecord, DeleteField, DeleteView, EditRecord, RemoveRecords, SaveField, SaveView } from "../writes.ts"
 
 // The database on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. A table is the bottom screen and a record pushes over it; the tab bar holds the tables,
@@ -149,7 +149,8 @@ const TablesNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => TablesShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(ListRecords.layer, ListFields.layer, ListViews.layer, GetRecord.layer, EditRecord.layer, CreateRecord.layer, RemoveRecords.layer)
+const services = Layer.mergeAll(ListRecords.layer, ListFields.layer, ListViews.layer, GetRecord.layer, EditRecord.layer, CreateRecord.layer, RemoveRecords.layer,
+	SaveView.layer, DeleteView.layer, SaveField.layer, DeleteField.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const TablesNative = TablesNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(BaseLive))))

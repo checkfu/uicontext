@@ -77,6 +77,7 @@ import { SwipeList } from "../../src/native/SwipeList.ts"
 import { TabBar } from "../../src/native/TabBar.ts"
 import { Tabs } from "../../src/native/Tabs.ts"
 import { ViewToolbar } from "../../src/native/ViewToolbar.ts"
+import { FieldEditor } from "../../src/native/FieldEditor.ts"
 import { Timeline } from "../../src/native/Timeline.ts"
 import { TreeView } from "../../src/native/TreeView.ts"
 import { Avatar } from "../../src/native/Avatar.ts"
@@ -952,6 +953,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 			},
 		})
 	}),
+	"field-editor": scene((h) => FieldEditor(h, { props: { open: true, field: fields[0]!, fields, can: ["delete"] } })),
 	"record-list": scene((h) => RecordList(h, { props: { label: "Issues", records: issues, fields, view: { groupBy: "status" }, create: "New issue" } })),
 	"record-detail": scene((h) => Detail(h, {
 		props: { record: { id: "t1", title: "Fix the login loop", values: { status: "todo", labels: ["bug"], points: 3, urgent: false } }, fields, position: { index: 2, count: 40, previous: "t0", next: "t2" } },

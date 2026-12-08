@@ -1,7 +1,8 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Command, Component, Renderer, UiSchema } from "effect/ui"
+import { Effect, Option, Schema } from "effect"
+import { allows } from "../domain/Permission.ts"
 import { type Condition, FilterOperator, type Property, type Value, type View, ViewLayout } from "../domain/Record.ts"
 import { choicesOf, isEmptyFilter, takesValue, valueKind } from "../domain/RecordQuery.ts"
 import { labels, localeRead } from "../locale/labels.ts"
@@ -71,6 +72,11 @@ const ViewToolbarMessage = UiSchema.TaggedEnum({
 	PickedSort: { key: Schema.NullOr(Schema.String) },
 	PickedDirection: { direction: Schema.Literals(["asc", "desc"]) },
 	ToggledField: { key: Schema.String, shown: Schema.Boolean },
+	/** the shown view's chip laid out, at `x` in the row, so the row can bring it into sight */
+	LaidOutActive: { x: Schema.Number, width: Schema.Number },
+	LaidOutRow: { width: Schema.Number },
+	/** a field to edit, or a new one (null): the sheet closes for the app's field editor */
+	PressedEditField: { key: Schema.NullOr(Schema.String) },
 	/** a field picked for a new condition */
 	PickedFilterField: { key: Schema.String },
 	RemovedCondition: { index: Schema.Number },
@@ -88,7 +94,21 @@ const ViewToolbarModel = Schema.Struct({
 	name: Schema.String,
 	/** the view sheet asks before a delete */
 	deleting: Schema.Boolean,
+	/** the views row's width, and where the shown view's chip ends in it: past the width, it's out of sight */
+	rowWidth: Schema.Number,
+	activeEnd: Schema.Number,
 })
+
+const ViewsRow = Native.ref("ViewToolbar.views")
+
+/** Scrolls the views row to `x`, where the shown view's chip ends in sight. */
+const RevealView = Command.make("ViewToolbar.revealView", { args: { x: Schema.Number } }, ({ x }) =>
+	Effect.gen(function* () {
+		const node = yield* Renderer.Refs.use((refs) => refs.lookup(ViewsRow))
+		const host = yield* Effect.serviceOption(Native.Host)
+		if (Option.isSome(node) && Option.isSome(host)) host.value.scrollTo(node.value, x, 0, true)
+		return Component.noop
+	}))
 
 const styles = themed((t) => ({
 	root: { gap: t.space.xs, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -117,6 +137,8 @@ const styles = themed((t) => ({
 	note: { ...t.type.body, color: t.color.muted },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingTop: t.space.md, paddingBottom: t.space.md },
 	footer: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },
+	fieldRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
+	fieldSwitch: { flex: 1, minWidth: 0 },
 } as const))
 
 const fieldOf = (fields: ReadonlyArray<Property>, key: string) => (key === TITLE_FIELD.key ? TITLE_FIELD : fields.find((f) => f.key === key))
@@ -140,7 +162,7 @@ export const ViewToolbar = Native.component({
 	events: ViewToolbarEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
-	init: () => ({ sheet: null, condition: null, name: "", deleting: false }),
+	init: () => ({ sheet: null, condition: null, name: "", deleting: false, rowWidth: 0, activeEnd: 0 }),
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
@@ -153,6 +175,12 @@ export const ViewToolbar = Native.component({
 		const setCondition = (next: Condition) =>
 			model.condition === null ? $.model : change({ ...view, filter: { ...view.filter, conditions: conditions.map((c, i) => (i === model.condition ? next : c)) } })
 
+		const theme = themeOf($)
+		// a chip past the row's end scrolls into sight, as when a view is saved as new at the end
+		const reveal = (rowWidth: number, activeEnd: number) => {
+			const next = $.evolve({ rowWidth, activeEnd })
+			return rowWidth === 0 || activeEnd <= rowWidth ? next : next.run(RevealView.make({ x: activeEnd - rowWidth + theme.space.lg }))
+		}
 		const editable = props.locked === undefined
 		const closed = () => $.evolve({ sheet: null, condition: null, name: "", deleting: false })
 
@@ -200,6 +228,12 @@ export const ViewToolbar = Native.component({
 				const primary = view.sort[0]
 				return primary === undefined ? $.model : change({ ...view, sort: [{ ...primary, direction }, ...view.sort.slice(1)] })
 			},
+			LaidOutRow: ({ width }) => reveal(width, model.activeEnd),
+			LaidOutActive: ({ x, width }) => reveal(model.rowWidth, x + width),
+			PressedEditField: ({ key }) =>
+				!allows(props.can, "editFields") || (key !== null && props.fields.every((f) => f.key !== key))
+					? $.model
+					: closed().emit(ViewToolbarEvents.RequestedEditField({ key })),
 			ToggledField: ({ key, shown }) =>
 				props.fields.every((f) => f.key !== key) ? $.model : change({ ...view, hidden: shown ? view.hidden.filter((k) => k !== key) : [...view.hidden.filter((k) => k !== key), key] }),
 			PickedFilterField: ({ key }) => {
@@ -245,14 +279,20 @@ export const ViewToolbar = Native.component({
 
 		const editable = props.locked === undefined
 		const active = activeViewOf(props)
+		const chip = (v: (typeof views)[number]) => {
+			const shown = v.id === props.active
+			const drawn = Chip(h, { label: shown && unsaved ? `${v.label} •` : v.label, selected: shown, onPress: ViewToolbarMessage.PressedView({ view: v.id }) })
+				.prop("accessibilityHint", shown && editable ? t(h, "filter.labelOptions", { label: v.label }) : undefined)
+			// the shown chip draws anew when it changes, so its layout says where it is
+			return shown ? drawn.key(`${v.id}:shown`).on("layout", ({ layout }) => ViewToolbarMessage.LaidOutActive({ x: layout.x, width: layout.width })) : drawn.key(v.id)
+		}
 		const viewRow =
 			views.length > 0 &&
-			hscroll(t(h, "filter.labelViews", { label: props.label })).children(
-				views.map((v) =>
-					Chip(h, { label: v.id === props.active && unsaved ? `${v.label} •` : v.label, selected: v.id === props.active, onPress: ViewToolbarMessage.PressedView({ view: v.id }) })
-						.key(v.id)
-						.prop("accessibilityHint", v.id === props.active && editable ? t(h, "filter.labelOptions", { label: v.label }) : undefined),
-				),
+			hscroll(t(h, "filter.labelViews", { label: props.label }))
+				.ref(ViewsRow)
+				.on("layout", ({ layout }) => ViewToolbarMessage.LaidOutRow({ width: layout.width }))
+				.children(
+				views.map(chip),
 				unsaved && Button(h, { label: t(h, "filter.reset"), size: "sm", emphasis: "ghost", onPress: ViewToolbarMessage.PressedReset() }),
 				unsaved && Button(h, { label: t(h, "filter.save"), size: "sm", emphasis: "outline", ...(editable ? { onPress: ViewToolbarMessage.PressedSave() } : { disabled: true }) }),
 				unsaved && editable && Button(h, { label: t(h, "filter.saveAsNew"), size: "sm", emphasis: "ghost", onPress: ViewToolbarMessage.PressedSaveAs() }),
@@ -283,6 +323,7 @@ export const ViewToolbar = Native.component({
 
 		// --- the Display sheet: layout, grouping, order and fields
 		const layouts = offeredLayouts(props)
+		const editFields = allows(props.can, "editFields")
 		const groupFields = props.fields.filter(groupable)
 		const sortFields = [TITLE_FIELD, ...props.fields.filter(sortable)]
 		const primary = view.sort[0]
@@ -321,12 +362,20 @@ export const ViewToolbar = Native.component({
 						onChange: (value) => ViewToolbarMessage.PickedDirection({ direction: value === "desc" ? "desc" : "asc" }),
 					}),
 			),
-			props.fields.length > 0 &&
+			(props.fields.length > 0 || editFields) &&
 				h.view.style(s.section).children(
 					h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.fields")),
-					props.fields.map((f) =>
-						Switch(h, { key: f.key, label: f.label, checked: !view.hidden.includes(f.key), onToggle: (on) => ViewToolbarMessage.ToggledField({ key: f.key, shown: on }) }),
-					),
+					props.fields.map((f) => {
+						const shown = Switch(h, { key: f.key, label: f.label, checked: !view.hidden.includes(f.key), onToggle: (on) => ViewToolbarMessage.ToggledField({ key: f.key, shown: on }) })
+						// where the app edits fields, each has its own Edit
+						return editFields
+							? h.view.key(f.key).style(s.fieldRow).children(
+									h.view.style(s.fieldSwitch).children(shown),
+									Button(h, { label: `${t(h, "filter.editField")}: ${f.label}`, iconOnly: true, size: "sm", emphasis: "ghost", icon: Icon(h, "pencil", 16), onPress: ViewToolbarMessage.PressedEditField({ key: f.key }) }),
+								)
+							: shown
+					}),
+					editFields && h.view.style(s.wrap).children(Button(h, { label: t(h, "filter.newField"), size: "sm", emphasis: "outline", onPress: ViewToolbarMessage.PressedEditField({ key: null }) })),
 				),
 		)
 
