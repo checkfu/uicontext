@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
 import { SavedView, Value, View } from "../../domain/Record.ts"
-import { CrmNotFound, CrmRefused, CrmTag, Deal, NewDeal, NewTouch, RecordKind, Stage, Touch, ViewsTag } from "./domain/Crm.ts"
+import { CrmNotFound, CrmRefused, CrmTag, Deal, ImportResult, ImportRow, NewDeal, NewTouch, RecordKind, Stage, Touch, ViewsTag } from "./domain/Crm.ts"
 import { Crm } from "./services/Crm.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -84,4 +84,14 @@ export class DeleteDealView extends Command.Service<DeleteDealView>()("crm/Delet
 	invalidates: () => [ViewsTag],
 }) {
 	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ id }) => crm.deleteView(id)))
+}
+
+/** People from an import, with companies for names not yet on file. */
+export class ImportPeople extends Command.Service<ImportPeople>()("crm/ImportPeople", {
+	args: { rows: Schema.Array(ImportRow) },
+	success: ImportResult,
+	error: CrmRefused,
+	invalidates: () => [CrmTag],
+}) {
+	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ rows }) => crm.importPeople(rows)))
 }

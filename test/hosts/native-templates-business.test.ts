@@ -341,8 +341,33 @@ describe("crm on native", () => {
 
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
 				yield* play.fire(role("link", { name: /^Import/u }), "press", press)
-				yield* play.expect(role("heading", { name: "Import contacts" })).toExist()
-				yield* play.expect(Locator.text("Open on the web")).toExist()
+				yield* play.expect(role("button", { name: "Choose a CSV file" })).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
+
+	it("imports people from a CSV: matches its columns, says which rows can't come in, and adds the rest", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/import")
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* play.fire(role("button", { name: "Choose a CSV file" }), "press", press)
+				yield* play.expect(Locator.text("contacts-export.csv · 8 rows")).toExist()
+
+				// each header picks its field; without a name column it can't go on
+				yield* play.fire(role("button", { name: "Name" }), "press", press)
+				yield* play.fire(role("radio", { name: "Don’t import" }), "press", press)
+				yield* play.fire(Locator.testId("import-continue"), "press", press)
+				yield* play.expect(Locator.text("Pick the column that holds each person’s name.")).toExist()
+				yield* play.fire(role("button", { name: "Don’t import" }), "press", press)
+				yield* play.fire(role("radio", { name: "Name" }), "press", press)
+				yield* play.fire(Locator.testId("import-continue"), "press", press)
+
+				yield* play.expect(Locator.text("5 ready · 2 can’t be imported · 1 skipped")).toExist()
+				yield* play.expect(Locator.text("“lars.pettersen@at-greenfield” isn’t an email address")).toExist()
+				yield* play.expect(Locator.text("Listed twice in the file")).toExist()
+				yield* play.fire(Locator.testId("import-confirm"), "press", press)
+				yield* play.expect(Locator.make("the summary", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).startsWith("Imported 5 people")))).toExist()
 			}),
 			{ routes: CrmRoute },
 		))

@@ -177,7 +177,8 @@ export interface SampleFile {
 	readonly height?: number
 }
 
-const textFile = (name: string, type: string, text: string): SampleFile => ({ name, type, size: new TextEncoder().encode(text).length, uri: `data:${type};charset=utf-8,${encodeURIComponent(text)}` })
+/** A sample file holding `text`, for `sampleFilePicker`. */
+export const sampleTextFile = (name: string, type: string, text: string): SampleFile => ({ name, type, size: new TextEncoder().encode(text).length, uri: `data:${type};charset=utf-8,${encodeURIComponent(text)}` })
 
 // a photo: a soft sky, a table and one object on it, in the given colors
 const photo = (name: string, sky: string, table: string, thing: string, shape: string): SampleFile => ({
@@ -193,9 +194,9 @@ const photo = (name: string, sky: string, table: string, thing: string, shape: s
 
 /** What `sampleFilePicker` offers by default: two notes, a table and three photos. */
 export const sampleFiles: ReadonlyArray<SampleFile> = [
-	textFile("Launch plan.md", "text/markdown", "# Launch plan\n\nShip the beta to the first ten teams on Monday.\n\n## Before launch\n\n- [x] Pricing page\n- [ ] Onboarding emails\n- [ ] Status page\n\n## After launch\n\nCall each team in the first week and write down what got in their way.\n"),
-	textFile("Tasks.csv", "text/csv", "Title,Status,Owner,Due\nWrite release notes,In progress,Ana,2026-12-12\nRecord the demo,Not started,Tariq,2026-12-15\nInvite beta teams,Done,Mei,2026-12-03\nFix sign-in redirect,In progress,Ana,2026-12-10\n"),
-	textFile("Meeting notes.md", "text/markdown", "# Weekly sync\n\n**Decided:** move the launch to Monday.\n\n- Ana writes the release notes\n- Tariq records the demo\n"),
+	sampleTextFile("Launch plan.md", "text/markdown", "# Launch plan\n\nShip the beta to the first ten teams on Monday.\n\n## Before launch\n\n- [x] Pricing page\n- [ ] Onboarding emails\n- [ ] Status page\n\n## After launch\n\nCall each team in the first week and write down what got in their way.\n"),
+	sampleTextFile("Tasks.csv", "text/csv", "Title,Status,Owner,Due\nWrite release notes,In progress,Ana,2026-12-12\nRecord the demo,Not started,Tariq,2026-12-15\nInvite beta teams,Done,Mei,2026-12-03\nFix sign-in redirect,In progress,Ana,2026-12-10\n"),
+	sampleTextFile("Meeting notes.md", "text/markdown", "# Weekly sync\n\n**Decided:** move the launch to Monday.\n\n- Ana writes the release notes\n- Tariq records the demo\n"),
 	photo("IMG_2041.jpg", "#e9e4dc", "#b8a58c", "#3d6b5a", `<rect x="48" y="34" width="24" height="30" rx="3"/><rect x="70" y="40" width="8" height="12" rx="4" fill="none" stroke="#3d6b5a" stroke-width="3"/>`),
 	photo("IMG_2042.jpg", "#dfe7ec", "#8f9ba6", "#c0583c", `<circle cx="60" cy="46" r="17"/><rect x="57" y="22" width="6" height="10" fill="#4f7a3a"/>`),
 	photo("IMG_2047.jpg", "#efe6d2", "#a6896a", "#2f4a6d", `<path d="M44 64 50 30h20l6 34Z"/><rect x="50" y="22" width="20" height="9" rx="2"/>`),
