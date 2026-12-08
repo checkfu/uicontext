@@ -1,8 +1,14 @@
+import { Image } from "@effect/ui-native/kit/Image"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { type ComposerFormat, ComposerLogic, ComposerMessage, canSubmit, hasContent, isSending, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
+import { Command, UiSchema } from "effect/ui"
+import { Effect, Option, Schema } from "effect"
+import { type ComposerFile, type ComposerFormat, ComposerEvents, ComposerLogic, ComposerMessageFields, canSubmit, fileUpload, hasContent, isSending, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
+import { isImage, PickedFile, PickFailure, PickFiles } from "../FilePicker.core.ts"
+import { formatBytes } from "../domain/Upload.ts"
+import { filePickerLabels } from "../locale/en/filePicker.ts"
 import { only } from "../Emit.ts"
-import { labels } from "../locale/labels.ts"
+import { labels, localeRead } from "../locale/labels.ts"
 import { composerLabels } from "../locale/en/composer.ts"
 import type { MenuEntry } from "../Menu.core.ts"
 import { Avatar } from "./Avatar.ts"
@@ -16,12 +22,43 @@ import { a11yState } from "./AccessibilityState.ts"
 export { ComposerEvents, ComposerProps } from "../Composer.core.ts"
 
 const { t } = labels(composerLabels)
+const picker = labels(filePickerLabels)
+
+/** What only a phone hears: where to attach from, what the app's picker answered, and Remove. */
+const ComposerPhoneFields = {
+	PickedAttachSource: { value: Schema.String },
+	AttachedPicked: { files: Schema.Array(PickedFile) },
+	FailedAttach: { reason: PickFailure, file: Schema.optional(Schema.String) },
+	PressedRemoveFile: { id: Schema.String },
+	PressedDismissAttach: {},
+}
+const ComposerPhoneMessage = /* @__PURE__ */ UiSchema.TaggedEnum(ComposerPhoneFields)
+const ComposerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ...ComposerMessageFields, ...ComposerPhoneFields })
+type ComposerMessage = typeof ComposerMessage.Type
+
+const PhoneModel = /* @__PURE__ */ Schema.Struct({ attachFailed: Schema.NullOr(Schema.Struct({ reason: PickFailure, file: Schema.optional(Schema.String) })) })
+
+// The app's picker when it provides one (`filePickerLayer`, see ../FilePicker.core.ts); without one,
+// Attach says picking isn't available, so a composer without attachments needs no picker at all.
+const PickAttachments = /* @__PURE__ */ Command.make("uicontext/ComposerPickAttachments", { args: { from: Schema.Literals(["files", "photos"]) }, mode: "switch" }, ({ from }) =>
+	Effect.serviceOption(PickFiles).pipe(
+		Effect.flatMap(Option.match({
+			onNone: () => Effect.succeed(ComposerPhoneMessage.FailedAttach({ reason: "unavailable" })),
+			onSome: (pick) => (pick({ from, multiple: true }) as Effect.Effect<ReadonlyArray<PickedFile>, { readonly reason: PickFailure; readonly file?: string }>).pipe(Effect.match({
+				onSuccess: (files) => ComposerPhoneMessage.AttachedPicked({ files }),
+				onFailure: ({ reason, file }) => ComposerPhoneMessage.FailedAttach(file === undefined ? { reason } : { reason, file }),
+			})),
+		})),
+	))
+
+const attachList = (files: ReadonlyArray<ComposerFile>) => ComposerEvents.RequestedAttach({ names: files.map((f) => f.name), files, added: [] })
 
 // The composer on a phone: the same draft, suggestions, formatting and sending as the browser's
 // (../Composer.core.ts). The field grows with what's written; Return starts a new line and the
 // Send button sends. "@", "#", ":" and "/" list people, files, channels, emoji or commands above
-// the field, to tap. While an agent runs and nothing is written, Send is Stop. Files attach in the
-// browser only, for now.
+// the field, to tap. While an agent runs and nothing is written, Send is Stop. With `attachments`,
+// Attach picks photos or files through the app's picker (`filePickerLayer`) and shows them above the
+// field, each with its upload and Remove.
 //
 //   Composer(h, { props: { label: "Message Scout", mentionables }, onEmit: { RequestedSend: ({ text }) => ... } })
 
@@ -95,9 +132,46 @@ const styles = themed((t) => ({
 	reason: { ...t.type.meta, color: t.color.warning, paddingHorizontal: t.space.md },
 	refusal: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.md },
 	stop: { width: 10, height: 10, borderRadius: 2, backgroundColor: t.color.accentFg },
+	files: { gap: t.space.xs, paddingHorizontal: t.space.xs },
+	file: { flexDirection: "row", alignItems: "center", gap: t.space.sm, padding: t.space.xs, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
+	fileFailed: { borderColor: t.color.danger },
+	thumb: { width: 40, height: 40, borderRadius: t.corner.control - 2 },
+	tile: { width: 40, height: 40, borderRadius: t.corner.control - 2, alignItems: "center", justifyContent: "center", backgroundColor: t.color.hover },
+	tileText: { fontSize: 9, fontWeight: t.weight.semibold, color: t.color.muted, letterSpacing: 0.3 },
+	fileText: { flex: 1, minWidth: 0 },
+	fileName: { ...t.type.body, color: t.color.fg },
+	fileState: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	fileStateFailed: { color: t.color.danger },
+	attachFailed: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingStart: t.space.md },
+	attachError: { ...t.type.meta, color: t.color.danger, flex: 1 },
 } as const))
 
-export const Composer = Native.component(ComposerLogic).make({
+const extensionOf = (name: string) => {
+	const dot = name.lastIndexOf(".")
+	return dot <= 0 ? "FILE" : name.slice(dot + 1, dot + 5).toUpperCase()
+}
+
+export const Composer = Native.component(ComposerLogic, { message: ComposerPhoneMessage, model: PhoneModel }).make({
+	init: () => ({ attachFailed: null }),
+	update: {
+		PickedAttachSource: ($, { value }) =>
+			isSending($.model) || $.props.attachments !== true || (value !== "photos" && value !== "files") ? $.model
+				: $.evolve({ attachFailed: () => null }).run(PickAttachments.make({ from: value })),
+		AttachedPicked: ($, { files: picked }) => {
+			if (isSending($.model) || $.props.attachments !== true || picked.length === 0) return $.model
+			const start = $.model.fileSequence ?? 0
+			const added = picked.map((file, i): ComposerFile => ({ id: `file-${start + i + 1}`, name: file.name, size: file.size, type: file.type, preview: isImage(file) ? file.uri : null, uri: file.uri }))
+			const files = [...$.model.files, ...added]
+			return $.evolve({ files: () => files, fileSequence: () => start + added.length }).emit(attachList(files))
+		},
+		FailedAttach: ($, failed) => $.evolve({ attachFailed: () => (failed.file === undefined ? { reason: failed.reason } : { reason: failed.reason, file: failed.file }) }),
+		PressedDismissAttach: ($) => $.evolve({ attachFailed: () => null }),
+		PressedRemoveFile: ($, { id }) => {
+			if (isSending($.model) || !$.model.files.some((f) => f.id === id)) return $.model
+			const files = $.model.files.filter((f) => f.id !== id)
+			return $.evolve({ files: () => files }).emit(attachList(files))
+		},
+	},
 	view: (h, model) => {
 		const props = h.props
 		const theme = themeOf(h)
@@ -180,6 +254,24 @@ export const Composer = Native.component(ComposerLogic).make({
 							}).key(format),
 						),
 					),
+				model.files.length > 0 &&
+					h.view.key("files").style(s.files).prop("role", "list").prop("accessibilityLabel", t(h, "composer.attachedFiles")).children(
+						...model.files.map((file) => {
+							const upload = fileUpload(file, props)
+							const state = upload._tag === "Failed" ? t(h, "composer.didntUpload") : upload._tag === "Uploading" ? `${Math.round(upload.fraction * 100)}%` : formatBytes(file.size, localeRead(h)?.locale)
+							return h.view.key(file.id).style({ ...s.file, ...(upload._tag === "Failed" ? s.fileFailed : {}) }).children(
+								file.preview !== null
+									? Image(h, { source: { uri: file.preview }, resizeMode: "cover" }).style(s.thumb).prop("importantForAccessibility", "no")
+									: h.view.style(s.tile).prop("importantForAccessibility", "no-hide-descendants").children(h.text.style(s.tileText).children(extensionOf(file.name))),
+								h.view.style(s.fileText).children(
+									h.text.style(s.fileName).prop("numberOfLines", 1).prop("ellipsizeMode", "middle").children(file.name),
+									file.size > 0 || upload._tag !== "Done" ? h.text.style({ ...s.fileState, ...(upload._tag === "Failed" ? s.fileStateFailed : {}) }).children(state) : null,
+								),
+								upload._tag === "Failed" && !sending && Button(h, { label: t(h, "composer.retryName", { name: file.name }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.ClickedRetryFile({ id: file.id }), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("↻") }),
+								!sending && Button(h, { label: t(h, "composer.removeName", { name: file.name }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.PressedRemoveFile({ id: file.id }), icon: Icon(h, "close", { size: 14, color: theme.color.muted }) }),
+							)
+						}),
+					),
 				h.input
 					.style(s.input)
 					.value(model.draft)
@@ -201,7 +293,33 @@ export const Composer = Native.component(ComposerLogic).make({
 					.on("selectionChange", ({ selection }) => ComposerMessage.MovedCaret({ caret: selection.start, end: selection.end })),
 				blocked && h.text.style(s.reason).prop("accessibilityLiveRegion", "polite").children(props.disabledReason ?? ""),
 				refusal !== null && !blocked && h.text.style(s.refusal).prop("accessibilityLiveRegion", "polite").children(refusal),
+				model.attachFailed !== null && h.view.style(s.attachFailed).children(
+					h.text.style(s.attachError).prop("role", "alert").prop("accessibilityLiveRegion", "polite").children(
+						model.attachFailed.reason === "denied" ? picker.t(h, "filePicker.deniedFiles")
+							: model.attachFailed.reason === "unavailable" ? picker.t(h, "filePicker.unavailable")
+								: model.attachFailed.reason === "unreadable" ? picker.t(h, "filePicker.unreadable", { name: model.attachFailed.file ?? "" })
+									: picker.t(h, "filePicker.refused", { name: model.attachFailed.file ?? "" }),
+					),
+					Button(h, { label: picker.t(h, "filePicker.dismiss"), size: "sm", emphasis: "ghost", onPress: ComposerMessage.PressedDismissAttach() }),
+				),
 				h.view.style(s.bar).children(
+					props.attachments === true && !blocked &&
+						Menu(h, {
+							key: "attach",
+							props: {
+								label: t(h, "composer.attachFiles"),
+								iconOnly: true,
+								icon: "attach",
+								emphasis: "ghost",
+								size: "sm",
+								disabled: sending,
+								entries: [
+									{ _tag: "Item", value: "photos", label: t(h, "composer.photos") },
+									{ _tag: "Item", value: "files", label: t(h, "composer.filesSource") },
+								],
+							},
+							onEmit: only({ RequestedPick: ({ value }) => ComposerMessage.PickedAttachSource({ value }) }),
+						}),
 					props.formatting === true && !blocked &&
 						Button(h, {
 							label: model.formatting === true ? t(h, "composer.hideFormatting") : t(h, "composer.showFormatting"),

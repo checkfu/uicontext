@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { Actor } from "../../../domain/Actor.ts"
 import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../domain/Approval.ts"
 import { ChannelMessage } from "../../../Channel.core.ts"
+import { MessageAttachment } from "../../../Conversation.core.ts"
 
 // The team assistant's nouns: a team's channels and threads, the people in them, Scout (the agent
 // they mention), the approvals Scout asks for in a channel, and Scout's settings.
@@ -56,7 +57,14 @@ export const SettingSwitch = /* @__PURE__ */ Schema.Literals(["mentionsOnly", "a
 export type SettingSwitch = typeof SettingSwitch.Type
 
 /** A post to a channel or a thread, under the id the page chose for it. */
-export const Post = /* @__PURE__ */ Schema.Struct({ channel: Schema.String, id: Schema.String, body: Schema.String, at: Schema.String })
+export const Post = /* @__PURE__ */ Schema.Struct({
+	channel: Schema.String,
+	id: Schema.String,
+	body: Schema.String,
+	at: Schema.String,
+	/** the files sent with it, already uploaded */
+	attachments: Schema.optional(Schema.Array(MessageAttachment)),
+})
 export type Post = typeof Post.Type
 
 export class ChannelNotFound extends Schema.TaggedError<ChannelNotFound>()("ChannelNotFound", { id: Schema.String }) {}

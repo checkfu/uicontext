@@ -1,3 +1,4 @@
+import { Image } from "@effect/ui-native/kit/Image"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import type { ChannelMessage } from "../../../Channel.core.ts"
@@ -6,6 +7,7 @@ import { Avatar } from "../../../native/Avatar.ts"
 import { Prose } from "../../../native/Prose.ts"
 import { Reactions } from "../../../native/Reactions.ts"
 import { Button } from "../../../native/Button.ts"
+import { Icon } from "../../../native/Icon.ts"
 import { themed, themeOf } from "../../../native/Theme.ts"
 
 // One message in a channel or a thread on a phone: who wrote it, when, what Scout did (its run's
@@ -33,6 +35,10 @@ const styles = themed((t) => ({
 	repliesText: { ...t.type.control, color: t.color.accent },
 	repliesMeta: { ...t.type.meta, color: t.color.faint },
 	reactions: { ...t.type.meta, color: t.color.muted },
+	files: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, marginTop: t.space.xxs },
+	photo: { width: 160, height: 120, borderRadius: t.corner.control, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
+	file: { flexDirection: "row", alignItems: "center", gap: t.space.xs, maxWidth: 240, minHeight: 32, paddingHorizontal: t.space.sm, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
+	fileName: { ...t.type.meta, color: t.color.fg, flexShrink: 1 },
 } as const))
 
 const FIVE_MINUTES = 5 * 60 * 1000
@@ -101,6 +107,14 @@ export const MessageRow = <M, R = never>(h: Native.H<M>, message: ChannelMessage
 						.prop("accessibilityLiveRegion", status.status === "running" ? "polite" : "none")
 						.children(`${marks[status.status as keyof typeof marks] ?? "·"} ${status.label}${status.detail === undefined ? "" : ` · ${status.detail}`}`),
 				body !== "" && Prose(h, { key: `text:${message.id}`, props: { text: body } }),
+				(message.attachments ?? []).length > 0 && h.view.style(s.files).prop("role", "list").prop("accessibilityLabel", "Attachments").children(
+					...(message.attachments ?? []).map((f) => f.preview !== undefined
+						? Image(h, { source: { uri: f.preview }, resizeMode: "cover" }).key(f.id).style(s.photo).prop("accessible", true).prop("accessibilityLabel", f.name)
+						: h.view.key(f.id).style(s.file).prop("accessible", true).prop("accessibilityLabel", f.name).children(
+							Icon(h, "files", { size: 16, color: themeOf(h).color.muted }),
+							h.text.style(s.fileName).prop("numberOfLines", 1).prop("ellipsizeMode", "middle").children(f.name),
+						)),
+				),
 				extra ?? null,
 				reactable
 					? (reactions.length > 0 || picker?.open === message.id) && Reactions(h, {

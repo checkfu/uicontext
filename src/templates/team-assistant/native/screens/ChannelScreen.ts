@@ -5,6 +5,8 @@ import { Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ChannelMessage, toggleReaction } from "../../../../Channel.core.ts"
 import { Actor } from "../../../../domain/Actor.ts"
+import { ComposerFile } from "../../../../Composer.core.ts"
+import type { MessageAttachment } from "../../../../Conversation.core.ts"
 import { Outcome } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
@@ -26,10 +28,11 @@ import { AnswerApproval, DismissMessage, PostMessage, PostReply, React } from ".
 // under them. Mention @Scout and its answer streams in under a run status; Stop ends it. Scout's
 // approvals sit in the message that asks, with the choices to answer. A message's replies open its
 // thread as a screen of its own. What the reader sends shows at once, faded until it's stored; a
-// reaction shows at once too, and settles from the channel.
+// reaction shows at once too, and settles from the channel. Attach adds photos or files from the
+// app's picker; they go with the message.
 
 export const ChannelScreenMessage = UiSchema.TaggedEnum({
-	Sent: { text: Schema.String, mentions: Schema.Array(Actor) },
+	Sent: { text: Schema.String, mentions: Schema.Array(Actor), files: Schema.Array(ComposerFile) },
 	PressedStop: {},
 	Streamed: { id: Schema.String, text: Schema.String },
 	Completed: { id: Schema.String },
@@ -109,14 +112,16 @@ export const ChannelScreen = Native.component({
 }).make({
 	init: () => ({ posts: [], working: null, dismissed: [], reactions: [], picking: null, answer: null, error: null, sent: 0 }),
 	update: {
-		Sent: ($, { text, mentions }) => {
+		Sent: ($, { text, mentions, files }) => {
 			const body = text.trim()
 			const detail = $.queries.detail
-			if (body === "" || !AsyncResult.isSuccess(detail)) return $.model
+			if ((body === "" && files.length === 0) || !AsyncResult.isSuccess(detail)) return $.model
 			const { channel, next } = detail.value
 			const at = $.props.now
 			const id = `${channel.id}-${next}-${$.model.sent}`
-			const message: ChannelMessage = { id, actor: me, at, body }
+			// the sample keeps the picked file where it is; your app uploads it and sends its address
+			const attachments = files.map((f): MessageAttachment => ({ id: f.id, name: f.name, size: f.size, type: f.type, ...(f.uri === undefined ? {} : { href: f.uri }), ...(f.preview === null ? {} : { preview: f.preview }) }))
+			const message: ChannelMessage = { id, actor: me, at, body, ...(attachments.length === 0 ? {} : { attachments }) }
 			const parent = $.props.thread
 			const post = { message, failed: null }
 			const settle = Command.match({
@@ -124,14 +129,14 @@ export const ChannelScreen = Native.component({
 				onFailure: () => ChannelScreenMessage.FailedPost({ id, reason: "This channel is gone." }),
 			})
 			// in a thread, the service has Scout answer when it's mentioned there
-			if (parent !== null) return $.evolve({ posts: (all) => [...all, post], sent: (n) => n + 1, error: null }).run(PostReply.make({ channel: channel.id, parent, id, body, at }).pipe(settle))
+			if (parent !== null) return $.evolve({ posts: (all) => [...all, post], sent: (n) => n + 1, error: null }).run(PostReply.make({ channel: channel.id, parent, id, body, at, attachments }).pipe(settle))
 			const settings = AsyncResult.getOrElse($.queries.settings, () => undefined)
 			const mentioned = mentions.some((a) => a.id === scout.id) || new RegExp(`@${settings?.name ?? scout.name}\\b`, "iu").test(body)
 			const asks = (mentioned || settings?.mentionsOnly === false) && $.model.working?.status !== "running"
-			if (!asks) return $.evolve({ posts: (all) => [...all, post], sent: (n) => n + 1, error: null }).run(PostMessage.make({ channel: channel.id, id, body, at }).pipe(settle))
+			if (!asks) return $.evolve({ posts: (all) => [...all, post], sent: (n) => n + 1, error: null }).run(PostMessage.make({ channel: channel.id, id, body, at, attachments }).pipe(settle))
 			const reply = `${channel.id}-${next}-${$.model.sent + 1}`
 			return $.evolve({ posts: (all) => [...all, post], sent: (n) => n + 2, error: null, working: { id: reply, at, body: "", status: "running" as const } }).run(
-				PostMessage.make({ channel: channel.id, id, body, at }).pipe(settle),
+				PostMessage.make({ channel: channel.id, id, body, at, attachments }).pipe(settle),
 				AskScout.make({ channel: channel.id, id: reply, body, at }),
 			)
 		},
@@ -215,9 +220,9 @@ export const ChannelScreen = Native.component({
 				model.error !== null && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
 				Composer(h, {
 					key: thread === null ? `composer-${id}` : `reply-${thread}`,
-					props: { label, placeholder, mentionables: members, running },
+					props: { label, placeholder, mentionables: members, running, attachments: true },
 					onEmit: only({
-						RequestedSend: ({ text, mentions }) => ChannelScreenMessage.Sent({ text, mentions: mentions ?? [] }),
+						RequestedSend: ({ text, mentions, files }) => ChannelScreenMessage.Sent({ text, mentions: mentions ?? [], files: files ?? [] }),
 						RequestedStop: () => ChannelScreenMessage.PressedStop(),
 					}),
 				}),

@@ -98,6 +98,8 @@ describe("native parity", () => {
 				removable: /\bremoveProblem\(props\b/u,
 				// the composer's typeahead reads what "@", "#", ":" and "/" offer
 				mentionables: /\btypeahead\(model, props\)/u,
+				// each attached file's upload is the composer core's rule
+				uploads: /\bfileUpload\(file, props\)/u,
 				paths: /\btypeahead\(model, props\)/u,
 				commands: /\b(?:typeahead\(model, props\)|fieldMenuItems\(props\b)/u,
 				// the editor's block menu offers the kinds the app allows

@@ -1,13 +1,13 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { AssistantSettings, ChannelNotFound, MessagesTag, SettingsTag, TeamRefused } from "./domain/Team.ts"
+import { AssistantSettings, ChannelNotFound, MessagesTag, Post, SettingsTag, TeamRefused } from "./domain/Team.ts"
 import { Team } from "./services/Team.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
 // result; a page or a screen maps it to its message with `Command.match` or `Command.map`.
 
-/** What a post carries: its channel, its id, its words and when. */
-export const PostArgs = { channel: Schema.String, id: Schema.String, body: Schema.String, at: Schema.String }
+/** What a post carries: its channel, its id, its words, when, and any files. */
+export const PostArgs = Post.fields
 
 /** Posts the person's message to a channel. */
 export class PostMessage extends Command.Service<PostMessage>()("team-assistant/PostMessage", {

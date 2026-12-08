@@ -23,6 +23,8 @@ export const ComposerFile = /* @__PURE__ */ Schema.Struct({
 	type: Schema.String,
 	/** an object URL for an image's thumbnail, or null */
 	preview: Schema.NullOr(Schema.String),
+	/** where the file is, on a host without the browser's `File`: a phone's picked file, to upload from */
+	uri: Schema.optional(Schema.String),
 })
 export type ComposerFile = typeof ComposerFile.Type
 
