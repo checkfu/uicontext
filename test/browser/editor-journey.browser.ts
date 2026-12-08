@@ -40,6 +40,7 @@ const Host = Html.component({
 					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
+					RequestedMoveBlocks: () => undefined,
 				},
 			}),
 			// what the app holds: each block's type, text, and its marks and links
@@ -142,6 +143,7 @@ const TitledHost = Html.component({
 					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
+					RequestedMoveBlocks: () => undefined,
 				},
 			}),
 		),

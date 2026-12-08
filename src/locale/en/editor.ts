@@ -61,6 +61,7 @@ export const editorLabels = {
 	"editor.linkModK": "Link (Mod+K)",
 	"editor.mention": "Mention",
 	"editor.moveDown": "Move down",
+	"editor.moveTo": "Move to",
 	"editor.moveUp": "Move up",
 	"editor.navigate": "Navigate",
 	"editor.noResults": "No results",

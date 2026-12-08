@@ -39,6 +39,7 @@ const Host = Html.component({ name: "DragHost", model: Schema.Struct({ blocks: S
 					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
+					RequestedMoveBlocks: () => undefined,
 				},
 			}),
 			// what the app holds: each block's text, and its depth when nested

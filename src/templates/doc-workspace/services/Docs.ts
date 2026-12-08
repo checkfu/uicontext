@@ -105,6 +105,8 @@ export class Docs extends Context.Service<Docs, {
 	/** saves what's unsaved as the person leaves: it can't wait for an answer, so a real service sends it with `keepalive` */
 	readonly keepPage: (id: string, patch: PagePatch) => Effect.Effect<void>
 	readonly movePage: (move: PageMove) => Effect.Effect<void>
+	/** puts blocks moved off another page at the end of page `to` */
+	readonly moveBlocks: (to: string, blocks: ReadonlyArray<Block>) => Effect.Effect<void, PageNotFound>
 	readonly favoritePage: (id: string, favorite: boolean) => Effect.Effect<void>
 	readonly duplicatePage: (id: string) => Effect.Effect<Page, PageNotFound>
 	/** moves a page and its subpages to the trash; answers the page to show instead */
@@ -401,6 +403,7 @@ export class Docs extends Context.Service<Docs, {
 			editPage: (page, patch) => roundTrip(Effect.andThen(edit(page, patched(patch)), patch.blocks === undefined && patch.title === undefined ? Effect.void : snapshot(page))),
 			// no round trip: the page that sends it may be gone before an answer would come
 			keepPage: (page, patch) => Effect.ignore(Effect.andThen(edit(page, patched(patch)), snapshot(page))),
+			moveBlocks: (to, blocks) => roundTrip(Effect.andThen(edit(to, (p) => ({ ...p, blocks: [...p.blocks, ...blocks] })), snapshot(to))),
 			movePage: (move) => roundTrip(Ref.update(state, (s) => ({ ...s, pages: movePage(s.pages, move) as ReadonlyArray<Page> }))),
 			favoritePage: (page, favorite) => roundTrip(Ref.update(state, (s) => ({
 				...s, favorites: favorite ? [...s.favorites.filter((f) => f !== page), page] : s.favorites.filter((f) => f !== page),

@@ -1,6 +1,7 @@
 import { Command } from "effect/ui"
 import { Automation } from "../../domain/Automation.ts"
 import { Effect, Schema } from "effect"
+import { Block } from "../../Blocks.ts"
 import { ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { SavedView, Value } from "../../domain/Record.ts"
@@ -86,6 +87,16 @@ export class EditPage extends Command.Service<EditPage>()("doc-workspace/EditPag
 }) {
 	// a save outlives the page: leaving right after typing (the blur saves) mustn't cancel it
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id, patch }) => Effect.uninterruptible(Effect.ignore(docs.editPage(id, patch)))))
+}
+
+/** Puts blocks moved off a page ("Move to" in the block menu) at the end of another. */
+export class MoveBlocks extends Command.Service<MoveBlocks>()("doc-workspace/MoveBlocks", {
+	args: { to: Schema.String, blocks: Schema.Array(Block) },
+	mode: "queue",
+	invalidates: () => [PagesTag],
+	optimistic: ({ to, blocks }) => [GetPage.patch({ id: to }, (detail) => ({ ...detail, page: { ...detail.page, blocks: [...detail.page.blocks, ...blocks] } }))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ to, blocks }) => Effect.ignore(docs.moveBlocks(to, blocks))))
 }
 
 /** Verifies the page until a time, with no end (null), or removes its verification (`remove`). */

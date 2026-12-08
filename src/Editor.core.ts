@@ -153,6 +153,8 @@ export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	handles: Schema.optional(Schema.Boolean),
 	/** the page's address: "Copy link to block" copies it with `#` and the block's id */
 	blockLink: Schema.optional(Schema.String),
+	/** pages the block menu's "Move to" offers; a pick sends `RequestedMoveBlocks` */
+	moveTargets: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String, icon: Schema.optional(Schema.String) }))),
 	/**
 	 * the block menu offers Sync, which makes the chosen blocks a synced block (`Block.synced`), and
 	 * Unsync. The app keeps a synced block alike on every page that holds it
@@ -186,6 +188,11 @@ export const EditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Blurred: { id: Schema.String },
 	/** a comment's highlight or bubble was clicked: show its thread */
 	RequestedOpenComment: { id: Schema.String, comment: Schema.String },
+	/**
+	 * "Move to" in the block menu: put `blocks` (the chosen ones, with what's nested under them) at
+	 * the end of page `to`. They're already gone from this page, with a `RequestedChange`
+	 */
+	RequestedMoveBlocks: { id: Schema.String, to: Schema.String, blocks: Schema.Array(Block) },
 	/**
 	 * A picture was pasted, dropped or chosen. Its block shows the local `preview` while uploading;
 	 * store the file (fetch it from `preview`), then send the block back with its address and without

@@ -45,6 +45,7 @@ const Host = Html.component({
 					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
+					RequestedMoveBlocks: () => undefined,
 				},
 			}),
 			// what the app holds: each block's type and text
@@ -138,6 +139,7 @@ const RevisionsHost = Html.component({
 					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
+					RequestedMoveBlocks: () => undefined,
 				},
 			}),
 			h.output.attrs({

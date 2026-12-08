@@ -244,6 +244,22 @@ describe("moving blocks on native", () => {
 			}),
 		))
 
+	it("moves a block to another page from its actions", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: rows, moveTargets: [{ id: "p-plan", label: "Plan", icon: "🗺️" }] })
+				yield* play.fire(Locator.testId("text-b"), "longPress", press)
+				yield* play.fire(Locator.testId("text-b"), "pressOut", press)
+				yield* Effect.sleep("200 millis")
+				yield* play.fire(Locator.testId("block-action-moveTo"), "press", press)
+				yield* play.fire(Locator.testId("move-to-p-plan"), "press", press)
+				// it leaves with what's nested under it
+				expect(latest(play).map((b) => b.id)).toEqual(["a", "d", "e"])
+				const moved = play.root.emitted.filter((e): e is { readonly _tag: "RequestedMoveBlocks"; readonly to: string; readonly blocks: ReadonlyArray<Block> } => (e as { readonly _tag: string })._tag === "RequestedMoveBlocks")
+				expect(moved.map((e) => [e.to, e.blocks.map((b) => b.id)])).toEqual([["p-plan", ["b", "c"]]])
+			}),
+		))
+
 	it("a long press that carries the block doesn't open its actions", () =>
 		run(
 			Effect.gen(function* () {

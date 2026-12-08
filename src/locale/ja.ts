@@ -1291,6 +1291,7 @@ export const ja: Translation = {
 	"editor.linkModK": "リンク（Mod+K）",
 	"editor.mention": "メンション",
 	"editor.moveDown": "下へ移動",
+	"editor.moveTo": "移動先",
 	"editor.moveUp": "上へ移動",
 	"editor.navigate": "移動",
 	"editor.noResults": "結果はありません",

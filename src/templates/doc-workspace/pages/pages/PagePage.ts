@@ -15,6 +15,7 @@ import { Editor, type MentionOption } from "../../../../Editor.ts"
 import { unsentBlocks } from "../../../../EditorMount.ts"
 import { pageColumn, PageTitle } from "../../../../PageTitle.ts"
 import { trailOf, type TreePage } from "../../../../PageTree.ts"
+import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { Share } from "../../../../Share.ts"
 import { AccessRequest } from "../../../../AccessRequest.ts"
 import { Dialog, DialogBody } from "../../../../Dialog.ts"
@@ -51,6 +52,8 @@ import {
 	people,
 	roles,
 	TreeTag,
+	MOVED_BLOCKS,
+	moveTargetsFor,
 } from "../../domain/Doc.ts"
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
@@ -67,7 +70,7 @@ import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -91,6 +94,8 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	PickedIcon: { icon: Schema.NullOr(Schema.String) },
 	PickedCover: { cover: Schema.NullOr(Schema.String) },
 	EditedBody: { blocks: Schema.Array(Block) },
+	/** "Move to" in the block menu: the blocks left this page for page `to` */
+	MovedBlocks: { to: Schema.String, blocks: Schema.Array(Block) },
 	/** typing paused, or focus left the body: save what changed */
 	RequestedSave: {},
 	PickedEditorCommand: { command: Schema.String, block: Schema.String },
@@ -475,12 +480,13 @@ const PageAgent = Agent.contract({
 
 const closedPanel = { panel: null, active: null, draft: null } as const
 
+
 export const PagePageNoDeps = Html.component({
 	name: "DocPage",
 	props: PagePageProps,
 	model: PagePageModel,
 	message: PagePageMessage,
-	reads: { locale: localeSource },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	queries: {
 		detail: { query: GetPage, args: ({ props }) => ({ id: props.id }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
@@ -514,6 +520,12 @@ export const PagePageNoDeps = Html.component({
 			// the editor wrote on the merged page, so what others saved is in `blocks` now
 			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
 			return $.evolve({ body: blocks, base: saved === null ? $.model.base : othersOf($.model, saved), unsaved: true, edits: (n) => n + 1 })
+		},
+		MovedBlocks: ($, { to, blocks }) => {
+			const target = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.pages.find((p) => p.id === to) : undefined
+			const title = target === undefined ? "another page" : `${target.icon === undefined ? "" : `${target.icon} `}${target.title || "Untitled"}`
+			const count = blocks.length === 1 ? "Block" : `${blocks.length} blocks`
+			return $.run(MoveBlocks.make({ to, blocks })).send(ToastProvider, showToast({ id: `${MOVED_BLOCKS}${to}:${$.model.edits}`, title: `${count} moved to ${title}`, variant: "success" }))
 		},
 		PickedEditorCommand: ($, { command, block }) =>
 			command === "database" ? $.run(CreateCollection.make({ block, source: null }))
@@ -783,6 +795,7 @@ export const PagePageNoDeps = Html.component({
 									activeComment: model.active,
 									held: model.draft?.range ?? null,
 									blockLink: pageLink(page.id),
+									moveTargets: moveTargetsFor(page.id, tree, workspace?.favorites ?? []),
 									syncs: true,
 									emptyPlaceholder: "Write something, press ‘/’ for blocks, or ‘@’ to mention…",
 								},
@@ -792,6 +805,7 @@ export const PagePageNoDeps = Html.component({
 									RequestedAction: ({ action, range, text }) => (action === "comment" ? PagePageMessage.AskedToComment({ range, text }) : undefined),
 									RequestedOpenMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
 									RequestedOpenComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
+									RequestedMoveBlocks: ({ to, blocks }) => PagePageMessage.MovedBlocks({ to, blocks }),
 									Blurred: () => PagePageMessage.RequestedSave(),
 								}),
 								slots: {
@@ -925,7 +939,7 @@ export const PagePageNoDeps = Html.component({
 /** The page with its queries and Commands, over the root's `Docs`. */
 export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetPage.layer, GetWorkspace.layer, EditPage.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SubmitForm.layer, GetDatabase.layer,
+		GetPage.layer, GetWorkspace.layer, EditPage.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SubmitForm.layer, GetDatabase.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer,
 		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, TrashPage.layer,
 		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,

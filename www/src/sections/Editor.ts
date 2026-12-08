@@ -135,6 +135,7 @@ export const EditorSection = Html.component({
 			RequestedOpenComment: () => undefined,
 			Blurred: () => undefined,
 			RequestedUpload: () => undefined,
+			RequestedMoveBlocks: () => undefined,
 		}
 		return Section(h, {
 			title: "Block editor",

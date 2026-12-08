@@ -21,11 +21,12 @@ import { pageTreeLabels } from "../../locale/en/pageTree.ts"
 import { AskPanel } from "./components/AskPanel.ts"
 import { PagesSidebar } from "./components/PagesSidebar.ts"
 import { SearchModal } from "./components/SearchModal.ts"
-import { company, homePage, me, outsidePages } from "./domain/Doc.ts"
+import { company, homePage, me, MOVED_BLOCKS, outsidePages } from "./domain/Doc.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
 import { NotificationsPage } from "./pages/settings/NotificationsPage.ts"
 import { DatabasePage } from "./pages/databases/DatabasePage.ts"
 import { PagePage } from "./pages/pages/PagePage.ts"
+import { Toaster } from "../../Toast.ts"
 import { PublicPage } from "./pages/public/PublicPage.ts"
 import { FormPage } from "./pages/forms/FormPage.ts"
 import { TeamspacePage } from "./pages/teamspaces/TeamspacePage.ts"
@@ -283,88 +284,93 @@ export const DocWorkspaceNoDeps = Html.component({
 		const trashed = (tree?.trashed ?? 0) || undefined
 		const daily = route._tag === "Today" || (route._tag === "Page" && route.params.id.startsWith("daily-"))
 		const search = DocWorkspaceMessage.ClickedSearch()
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(
-			SearchModal(h, {
-				props: { open: searchOpen, now },
-				onEmit: {
-					RequestedClose: () => DocWorkspaceMessage.RequestedCloseSearch(),
-					RequestedAsk: ({ question }) => DocWorkspaceMessage.RequestedAskSearch({ question }),
-				},
-			}),
-			h.props.frame === "host"
-				? HostFrame(h, {
-					label: t(h, "hostFrame.pages"),
-					tabs: [
-						{ id: "home", label: t(h, "hostFrame.home"), href: homeHref() },
-						{ id: "inbox", label: t(h, "hostFrame.inbox"), href: inboxHref(), count: inbox > 0 ? inbox : undefined },
-						{ id: "today", label: t(h, "hostFrame.today"), href: todayHref() },
-						{ id: "trash", label: t(h, "hostFrame.trash"), href: trashHref(), count: trashed },
-					],
-					more: pageGroups(h, joined, tree?.favorites ?? []),
-					// a page shows as its top-level page, the one the menu lists
-					current: route._tag === "Home" ? "home" : route._tag === "Inbox" ? "inbox" : route._tag === "Trash" ? "trash" : daily ? "today"
-						: route._tag === "Page" ? (ancestorsOf(tree?.pages ?? [], route.params.id).at(-1) ?? route.params.id) : undefined,
-					open: (href) => DocWorkspaceMessage.FollowedLink({ href }),
-					actions: [
-						Button(h, { emphasis: "ghost", size: "sm" }).key("search").attrs({ "aria-label": t(h, "hostFrame.search"), "aria-keyshortcuts": "Control+K Meta+K" }).on("click", search)
-							.children(FrameIcon(h, "search", 16)),
-						Button(h, { emphasis: "ghost", size: "sm", style: styles.ask }).key("ask").attrs({ "aria-pressed": `${askOpen || askHere}`, "aria-keyshortcuts": "Control+J Meta+J" })
-							.on("click", DocWorkspaceMessage.ClickedAsk()).children(FrameIcon(h, "spark", 16), h.span.attrs(sx(styles.wideOnly)).children(t(h, "hostFrame.askAi"))),
-						// the sidebar's tree made a page in a section or inside another; this menu offers the same places
-						Menu(h, {
-							key: "new",
-							props: {
-								label: t(h, "hostFrame.newPage"), emphasis: "outline", size: "sm", align: "end", disabled: h.isRunning(CreatePage),
-								entries: [
-									{ _tag: "Item", value: "workspace", label: t(h, "hostFrame.inTeamspaces") },
-									{ _tag: "Item", value: "private", label: t(h, "hostFrame.inPrivate") },
-									...(inside === undefined ? [] : [{ _tag: "Item", value: "inside", label: t(h, "hostFrame.inside", { title: inside.title || t(h, "pageTree.untitled") }) } as const]),
-								],
-							},
-							onEmit: {
-								RequestedPick: ({ value }) => value === "inside" && inside !== undefined
-									? DocWorkspaceMessage.ClickedNewPage({ parent: inside.id, section: sectionOf(tree?.pages ?? [], inside.id) })
-									: DocWorkspaceMessage.ClickedNewPage({ parent: null, section: value === "private" ? "private" : "workspace" }),
-								RequestedToggle: () => undefined,
-								RequestedPickRadio: () => undefined,
-							},
-						}),
-					],
-					main,
-					panel: { open: askOpen && !askHere, label: t(h, "hostFrame.askAi"), content: askPanel("panel") },
-				})
-				: AppFrame(h, {
-					app: { name: company, mark: "O", href: homeHref() },
-					agentId: "doc-workspace-shell",
-					sidebarId: SIDEBAR,
-					account: h.props.account ?? { name: me.name, meta: "Head of Product" },
-					current: route._tag === "Trash" ? "trash" : route._tag === "Import" ? "import" : daily ? "today" : route._tag === "Teamspaces" ? "teamspaces" : route._tag === "Notifications" ? "notifications" : undefined,
-					sidebarTop: [
-						h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
-							h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", search)
-								.children(FrameIcon(h, "search", 16), label("Search"), keys("mod+k")),
-							h.button.key("ask").attrs({ type: "button", "aria-keyshortcuts": "Control+J Meta+J", "aria-pressed": `${askOpen || askHere}`, ...sx(styles.item, styles.ask, (askOpen || askHere) && styles.current) })
-								.on("click", DocWorkspaceMessage.ClickedAsk()).children(FrameIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
-							link("home", homeHref(), route._tag === "Home").children(FrameIcon(h, "doc", 16), label("Home")),
-							link("inbox", inboxHref(), route._tag === "Inbox").children(FrameIcon(h, "inbox", 16), label("Inbox"),
-								// red asks for you by name: only a mention gets it; the rest is a quiet number
-								mentions > 0
-									? h.span.attrs({ "aria-label": `${inbox} waiting, ${formatCount(mentions, "mention")}`, ...sx(styles.count, styles.mention) }).children(String(mentions))
-									: inbox > 0 && h.span.attrs({ "aria-label": `${inbox} waiting`, ...sx(styles.count) }).children(String(inbox))),
-						),
-						PagesSidebar(h, { key: "tree", props: { current } }),
-					],
-					sections: [{ items: [
-						{ id: "teamspaces", label: "Browse teamspaces", href: teamspacesHref(), icon: "people" },
-						{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
-						{ id: "import", label: "Import", href: importHref(), icon: "upload" },
-						{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: trashed },
-						{ id: "notifications", label: "Notifications", href: notificationsHref(), icon: "bell" },
-					] }],
-					main,
-					panel: { open: askOpen && !askHere, label: "Ask AI", header: false, closed: DocWorkspaceMessage.RequestedCloseAsk(), content: askPanel("panel") },
+		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
+			style: frame.root,
+			// "Move to" on a block says where it went, with a way there
+			action: (toast) => (toast.id.startsWith(MOVED_BLOCKS) ? { label: "Open", message: DocWorkspaceMessage.RequestedOpenPage({ id: toast.id.slice(MOVED_BLOCKS.length).split(":")[0]! }) } : undefined),
+			children: [
+				SearchModal(h, {
+					props: { open: searchOpen, now },
+					onEmit: {
+						RequestedClose: () => DocWorkspaceMessage.RequestedCloseSearch(),
+						RequestedAsk: ({ question }) => DocWorkspaceMessage.RequestedAskSearch({ question }),
+					},
 				}),
-		)
+				h.props.frame === "host"
+					? HostFrame(h, {
+						label: t(h, "hostFrame.pages"),
+						tabs: [
+							{ id: "home", label: t(h, "hostFrame.home"), href: homeHref() },
+							{ id: "inbox", label: t(h, "hostFrame.inbox"), href: inboxHref(), count: inbox > 0 ? inbox : undefined },
+							{ id: "today", label: t(h, "hostFrame.today"), href: todayHref() },
+							{ id: "trash", label: t(h, "hostFrame.trash"), href: trashHref(), count: trashed },
+						],
+						more: pageGroups(h, joined, tree?.favorites ?? []),
+						// a page shows as its top-level page, the one the menu lists
+						current: route._tag === "Home" ? "home" : route._tag === "Inbox" ? "inbox" : route._tag === "Trash" ? "trash" : daily ? "today"
+							: route._tag === "Page" ? (ancestorsOf(tree?.pages ?? [], route.params.id).at(-1) ?? route.params.id) : undefined,
+						open: (href) => DocWorkspaceMessage.FollowedLink({ href }),
+						actions: [
+							Button(h, { emphasis: "ghost", size: "sm" }).key("search").attrs({ "aria-label": t(h, "hostFrame.search"), "aria-keyshortcuts": "Control+K Meta+K" }).on("click", search)
+								.children(FrameIcon(h, "search", 16)),
+							Button(h, { emphasis: "ghost", size: "sm", style: styles.ask }).key("ask").attrs({ "aria-pressed": `${askOpen || askHere}`, "aria-keyshortcuts": "Control+J Meta+J" })
+								.on("click", DocWorkspaceMessage.ClickedAsk()).children(FrameIcon(h, "spark", 16), h.span.attrs(sx(styles.wideOnly)).children(t(h, "hostFrame.askAi"))),
+							// the sidebar's tree made a page in a section or inside another; this menu offers the same places
+							Menu(h, {
+								key: "new",
+								props: {
+									label: t(h, "hostFrame.newPage"), emphasis: "outline", size: "sm", align: "end", disabled: h.isRunning(CreatePage),
+									entries: [
+										{ _tag: "Item", value: "workspace", label: t(h, "hostFrame.inTeamspaces") },
+										{ _tag: "Item", value: "private", label: t(h, "hostFrame.inPrivate") },
+										...(inside === undefined ? [] : [{ _tag: "Item", value: "inside", label: t(h, "hostFrame.inside", { title: inside.title || t(h, "pageTree.untitled") }) } as const]),
+									],
+								},
+								onEmit: {
+									RequestedPick: ({ value }) => value === "inside" && inside !== undefined
+										? DocWorkspaceMessage.ClickedNewPage({ parent: inside.id, section: sectionOf(tree?.pages ?? [], inside.id) })
+										: DocWorkspaceMessage.ClickedNewPage({ parent: null, section: value === "private" ? "private" : "workspace" }),
+									RequestedToggle: () => undefined,
+									RequestedPickRadio: () => undefined,
+								},
+							}),
+						],
+						main,
+						panel: { open: askOpen && !askHere, label: t(h, "hostFrame.askAi"), content: askPanel("panel") },
+					})
+					: AppFrame(h, {
+						app: { name: company, mark: "O", href: homeHref() },
+						agentId: "doc-workspace-shell",
+						sidebarId: SIDEBAR,
+						account: h.props.account ?? { name: me.name, meta: "Head of Product" },
+						current: route._tag === "Trash" ? "trash" : route._tag === "Import" ? "import" : daily ? "today" : route._tag === "Teamspaces" ? "teamspaces" : route._tag === "Notifications" ? "notifications" : undefined,
+						sidebarTop: [
+							h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
+								h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", search)
+									.children(FrameIcon(h, "search", 16), label("Search"), keys("mod+k")),
+								h.button.key("ask").attrs({ type: "button", "aria-keyshortcuts": "Control+J Meta+J", "aria-pressed": `${askOpen || askHere}`, ...sx(styles.item, styles.ask, (askOpen || askHere) && styles.current) })
+									.on("click", DocWorkspaceMessage.ClickedAsk()).children(FrameIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
+								link("home", homeHref(), route._tag === "Home").children(FrameIcon(h, "doc", 16), label("Home")),
+								link("inbox", inboxHref(), route._tag === "Inbox").children(FrameIcon(h, "inbox", 16), label("Inbox"),
+									// red asks for you by name: only a mention gets it; the rest is a quiet number
+									mentions > 0
+										? h.span.attrs({ "aria-label": `${inbox} waiting, ${formatCount(mentions, "mention")}`, ...sx(styles.count, styles.mention) }).children(String(mentions))
+										: inbox > 0 && h.span.attrs({ "aria-label": `${inbox} waiting`, ...sx(styles.count) }).children(String(inbox))),
+							),
+							PagesSidebar(h, { key: "tree", props: { current } }),
+						],
+						sections: [{ items: [
+							{ id: "teamspaces", label: "Browse teamspaces", href: teamspacesHref(), icon: "people" },
+							{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
+							{ id: "import", label: "Import", href: importHref(), icon: "upload" },
+							{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: trashed },
+							{ id: "notifications", label: "Notifications", href: notificationsHref(), icon: "bell" },
+						] }],
+						main,
+						panel: { open: askOpen && !askHere, label: "Ask AI", header: false, closed: DocWorkspaceMessage.RequestedCloseAsk(), content: askPanel("panel") },
+					}),
+			],
+		}))
 	},
 })
 
