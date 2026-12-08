@@ -1,6 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
+// every core imports these: loaded with the file, the first case doesn't pay for them in its own time
+import "effect"
+import "effect/ui"
 import { catalog } from "../../scripts/catalog.ts"
 import { blocks } from "../../scripts/blocks.ts"
 import { blockNative, multiHost, nativeOnly, nativeShared, webOnly } from "../../scripts/hosts.ts"
