@@ -45,7 +45,9 @@ export const Switch = <M>(h: Native.H<M>, options: SwitchOptions<M>) => {
 			checked: options.checked,
 			disabled: locked,
 			trackColor: { true: theme.color.accent, false: theme.color.lineStrong },
-			thumbColor: theme.color.panel,
+			// Android paints its thumb this one color in both states, so it follows the state to stand
+			// out on either track: the accent's ink when on, and a light thumb on the dark scheme's track
+			thumbColor: options.checked ? theme.color.accentFg : theme.scheme === "dark" ? theme.color.muted : theme.color.panel,
 			iosBackgroundColor: theme.color.lineStrong,
 		},
 		onToggle: ({ checked }) => options.onToggle(checked),
