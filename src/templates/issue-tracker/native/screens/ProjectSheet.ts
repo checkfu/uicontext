@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
-import { Command, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Layer, Schema } from "effect"
 import { only } from "../../../../Emit.ts"
 import { Button } from "../../../../native/Button.ts"
 import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
@@ -10,6 +10,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, projectStatusLabel, teams } from "../../domain/Workspace.ts"
+import { IssuesLive } from "../../services/Issues.ts"
 import { SaveProject, TrashProject } from "../../writes.ts"
 
 // The project form in a sheet: a new project from Projects, or an existing one's fields from its
@@ -40,7 +41,7 @@ const styles = themed((t) => ({
 
 const noGlyph = { _tag: "Text", text: "" } as const
 
-export const ProjectSheet = Native.component({
+export const ProjectSheetNoDeps = Native.component({
 	name: "ProjectSheet",
 	props: Schema.Struct({
 		/** null for a new project */
@@ -86,7 +87,7 @@ export const ProjectSheet = Native.component({
 		const existing = h.props.project
 		const edit = (field: typeof Field.Type) => (value: string) => ProjectSheetMessage.Edited({ field, value })
 		const today = h.props.now.slice(0, 10)
-		return Sheet(h, {
+		return h.view.children(Sheet(h, {
 			key: "project",
 			open: true,
 			title: existing === null ? "New project" : `Edit ${existing.name}`,
@@ -110,9 +111,11 @@ export const ProjectSheet = Native.component({
 				problem !== null && h.text.key("problem").style(s.problem).prop("role", "alert").children(problem),
 			],
 			footer: [
-				existing !== null && Button(h, { key: "trash", label: "Move to trash", tone: "danger", emphasis: "ghost", busy: busy === "trash", busyLabel: "Moving…", onPress: ProjectSheetMessage.PressedTrash(), testID: "trash-project" }),
-				Button(h, { key: "save", label: existing === null ? "Create project" : "Save", tone: "accent", busy: busy === "save", busyLabel: "Saving…", onPress: ProjectSheetMessage.PressedSave(), testID: "save-project" }),
+				existing !== null && Button(h, { label: "Move to trash", tone: "danger", emphasis: "ghost", busy: busy === "trash", busyLabel: "Moving…", onPress: ProjectSheetMessage.PressedTrash(), testID: "trash-project" }),
+				Button(h, { label: existing === null ? "Create project" : "Save", tone: "accent", busy: busy === "save", busyLabel: "Saving…", onPress: ProjectSheetMessage.PressedSave(), testID: "save-project" }),
 			],
-		})
+		}))
 	},
 })
+
+export const ProjectSheet = ProjectSheetNoDeps.pipe(Component.provide(Layer.mergeAll(SaveProject.layer, TrashProject.layer).pipe(Layer.provide(IssuesLive))))
