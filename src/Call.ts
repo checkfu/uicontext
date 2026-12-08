@@ -10,9 +10,9 @@ import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource, withNotes } from "./Locale.ts"
 import { callLabels } from "./locale/en/call.ts"
-import { CallParticipant } from "./Channel.core.ts"
+import { BAR_FACES, CallEvents, CallLayout, CallProps, callLength, CallParticipant, nounOf, speakingLine } from "./Call.core.ts"
 
-export { CallParticipant }
+export { CallEvents, CallLayout, CallParticipant, CallProps, callLength }
 
 const { t } = labels(callLabels)
 
@@ -23,28 +23,9 @@ const { t } = labels(callLabels)
 //
 //   Call(h, { props: { layout: "bar", title: "#design-crit", participants, muted, video, sharing, startedAt, now },
 //     onEmit: { RequestedMute: ..., RequestedVideo: ..., RequestedShare: ..., RequestedLeave: ..., RequestedLayout: ... } })
-
-export const CallLayout = /* @__PURE__ */ Schema.Literals(["bar", "stage"])
-export type CallLayout = typeof CallLayout.Type
-
-export const CallProps = /* @__PURE__ */ Schema.Struct({
-	layout: CallLayout,
-	/** where the call is: "#design-crit", "Mira Patel" */
-	title: Schema.String,
-	/** what the app calls a call, lowercase: "huddle"; "call" by default */
-	noun: Schema.optional(Schema.String),
-	/** everyone in the call, the reader included */
-	participants: Schema.Array(CallParticipant),
-	/** the reader's own controls */
-	muted: Schema.Boolean,
-	video: Schema.Boolean,
-	sharing: Schema.Boolean,
-	/** when the call started and the time now, both ISO: how long it's run */
-	startedAt: Schema.String,
-	now: Schema.String,
-	agentId: Schema.optional(Schema.String),
-})
-export type CallProps = typeof CallProps.Type
+//
+// `invited` adds ringing faces for people asked in, `invite` an Invite button, and `chat` a button to
+// the call's own chat with its message count.
 
 const CallMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedMute: {},
@@ -52,31 +33,9 @@ const CallMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedShare: {},
 	ClickedLeave: {},
 	ClickedLayout: {},
+	ClickedInvite: {},
+	ClickedChat: {},
 })
-
-export const CallEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	RequestedMute: { muted: Schema.Boolean },
-	RequestedVideo: { on: Schema.Boolean },
-	RequestedShare: { on: Schema.Boolean },
-	RequestedLeave: {},
-	/** open the call full size, or dock it back into a bar */
-	RequestedLayout: { layout: CallLayout },
-})
-export type CallEvents = typeof CallEvents.Type
-
-/** The app's word for a call, lowercase or capitalized. */
-const nounOf = (props: { readonly noun?: string | undefined }, capital = false) => {
-	const noun = props.noun ?? "call"
-	return capital ? noun.charAt(0).toUpperCase() + noun.slice(1) : noun
-}
-
-/** "12 min", "1 hr 4 min": how long a call has run. */
-export const callLength = (startedAt: string, now: string) => {
-	const minutes = Math.max(0, Math.floor((Date.parse(now) - Date.parse(startedAt)) / 60_000))
-	if (minutes < 1) return "Just started"
-	const hours = Math.floor(minutes / 60)
-	return hours === 0 ? `${minutes} min` : `${hours} hr ${minutes % 60} min`
-}
 
 const CallAgent = Agent.contract({
 	component: "Call",
@@ -250,9 +209,29 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 	},
-	stageControls: { display: "flex", justifyContent: "center", gap: space.md },
+	stageControls: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.md },
 	stageLeave: { marginInlineStart: 0 },
 	icon: { display: "block" },
+	// someone asked in who hasn't picked up: faded, breathing
+	ringing: { display: "grid", opacity: 0.5, animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "1.6s", animationIterationCount: "infinite", animationTimingFunction: motion.ease },
+	chat: { position: "relative" },
+	chatCount: {
+		position: "absolute",
+		insetBlockStart: -2,
+		insetInlineEnd: -2,
+		minInlineSize: 16,
+		blockSize: 16,
+		paddingInline: 4,
+		boxSizing: "border-box",
+		borderRadius: corner.pill,
+		backgroundColor: color.fg,
+		color: color.panel,
+		fontSize: 10,
+		fontWeight: weight.semibold,
+		lineHeight: "16px",
+		textAlign: "center",
+		fontVariantNumeric: "tabular-nums",
+	},
 })
 
 const icons = {
@@ -264,13 +243,13 @@ const icons = {
 	leave: "M4 15.5c4.5-4 11.5-4 16 0l-2.5 2-3-1v-2.5a9 9 0 0 0-5 0V16l-3 1z",
 	expand: "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7",
 	collapse: "M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7",
+	invite: "M15 19a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10-3v6m3-3h-6",
+	chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
 }
 
 const Icon = <M>(h: Html.H<M>, d: string, size = 18) =>
 	h.svg.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8",
 		"stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(styles.icon) }).children(h.path.attrs({ d }))
-
-const BAR_FACES = 6
 
 export const Call = /* @__PURE__ */ Html.component({
 	name: "Call",
@@ -288,12 +267,14 @@ export const Call = /* @__PURE__ */ Html.component({
 		ClickedShare: ($) => $.emit(CallEvents.RequestedShare({ on: !$.props.sharing })),
 		ClickedLeave: ($) => $.emit(CallEvents.RequestedLeave()),
 		ClickedLayout: ($) => $.emit(CallEvents.RequestedLayout({ layout: $.props.layout === "bar" ? "stage" : "bar" })),
+		ClickedInvite: ($) => $.emit(CallEvents.RequestedInvite()),
+		ClickedChat: ($) => $.emit(CallEvents.RequestedChat()),
 	},
 	view: (h) => {
 		const props = h.props
 		const people = props.participants
 		const length = callLength(props.startedAt, props.now)
-		const speaking = people.filter((p) => p.speaking === true && p.muted !== true)
+		const invited = props.invited ?? []
 		const controls = [
 			h.button.key("mute").attrs({ type: "button", "aria-label": props.muted ? t(h, "call.unmute") : t(h, "call.mute"), "aria-pressed": `${props.muted}`, title: props.muted ? t(h, "call.unmute") : t(h, "call.mute"),
 				...sx(styles.control, props.muted && styles.controlOff) }).on("click", CallMessage.ClickedMute()).children(Icon(h, props.muted ? icons.micOff : icons.mic)),
@@ -301,20 +282,30 @@ export const Call = /* @__PURE__ */ Html.component({
 				...sx(styles.control, props.video && styles.controlOn) }).on("click", CallMessage.ClickedVideo()).children(Icon(h, props.video ? icons.video : icons.videoOff)),
 			h.button.key("share").attrs({ type: "button", "aria-label": props.sharing ? t(h, "call.stopSharing") : t(h, "call.shareYourScreen"), "aria-pressed": `${props.sharing}`, title: t(h, "call.shareScreen"),
 				...sx(styles.control, props.sharing && styles.controlOn) }).on("click", CallMessage.ClickedShare()).children(Icon(h, icons.share)),
+		]
+		// the bar is narrow: Invite and Chat sit in its head, and in the row with the rest on the stage
+		const extras = [
+			props.invite === true && h.button.key("invite").attrs({ type: "button", "aria-label": t(h, "call.invitePeople"), title: t(h, "call.invitePeople"), ...sx(styles.control) })
+				.on("click", CallMessage.ClickedInvite()).children(Icon(h, icons.invite)),
+			props.chat !== undefined && h.button.key("chat").attrs({ type: "button", "aria-label": withNotes(h, t(h, "call.chat"), [countLabel(h, props.chat, "message")]), title: t(h, "call.chat"), ...sx(styles.control, styles.chat) })
+				.on("click", CallMessage.ClickedChat()).children(Icon(h, icons.chat), props.chat > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.chatCount) }).children(String(props.chat))),
+		]
+		const rest = [
 			h.button.key("layout").attrs({ type: "button", "aria-label": props.layout === "bar" ? t(h, "call.openTheNounof", { nounOf: nounOf(props) }) : t(h, "call.dockTheNounof", { nounOf: nounOf(props) }), title: props.layout === "bar" ? t(h, "call.open") : t(h, "call.dock"),
 				...sx(styles.control) }).on("click", CallMessage.ClickedLayout()).children(Icon(h, props.layout === "bar" ? icons.expand : icons.collapse)),
 			h.button.key("leave").attrs({ type: "button", "aria-label": t(h, "call.leaveTheNounof", { nounOf: nounOf(props) }), title: t(h, "call.leave"), ...sx(styles.control, styles.leave, props.layout === "stage" && styles.stageLeave) })
 				.on("click", CallMessage.ClickedLeave()).children(Icon(h, icons.leave)),
 		]
-		const announcement = speaking.length === 0 ? "" : `${speaking.map((p) => p.name).join(" and ")} speaking`
+		const announcement = speakingLine(people, t(h, "call.speaking"))
 		if (props.layout === "bar") {
 			return h.section.attrs({ "aria-label": t(h, "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title }), ...sx(styles.bar) }).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }),
 					h.button.attrs({ type: "button", ...sx(styles.title) }).on("click", CallMessage.ClickedLayout()).children(
 						h.span.attrs(sx(styles.titleName)).children(props.title),
-						h.span.attrs(sx(styles.titleMeta)).children(`${countLabel(h, people.length, "person")} · ${length}`),
+						h.span.attrs(sx(styles.titleMeta)).children([`${countLabel(h, people.length, "person")} · ${length}`, announcement].filter((x) => x !== "").join(" · ")),
 					),
+					...extras,
 				),
 				h.ul.attrs({ "aria-label": t(h, "call.inTheNounof", { nounOf: nounOf(props) }), ...sx(styles.faces) }).children(
 					...people.slice(0, BAR_FACES).map((p) => h.li.key(p.id).attrs({
@@ -324,9 +315,13 @@ export const Call = /* @__PURE__ */ Html.component({
 						Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 28),
 						p.muted === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.mutedMark) }).children(Icon(h, icons.micOff, 9)),
 					)),
+					...invited.slice(0, Math.max(0, BAR_FACES - people.length)).map((p) => h.li.key(`invited:${p.id}`).attrs({
+						"aria-label": withNotes(h, p.name, [t(h, "call.ringing")]),
+						...sx(styles.face, styles.ringing),
+					}).children(Avatar(h, { id: p.id, name: p.name }, 28))),
 					people.length > BAR_FACES && h.li.key("more").attrs(sx(styles.more)).children(`+${people.length - BAR_FACES}`),
 				),
-				h.div.attrs({ role: "group", "aria-label": t(h, "call.nounofControls", { nounOf: nounOf(props, true) }), ...sx(styles.controls) }).children(...controls),
+				h.div.attrs({ role: "group", "aria-label": t(h, "call.nounofControls", { nounOf: nounOf(props, true) }), ...sx(styles.controls) }).children(...controls, ...rest),
 			)
 		}
 		const sharer = people.find((p) => p.sharing === true)
@@ -349,8 +344,12 @@ export const Call = /* @__PURE__ */ Html.component({
 					Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 64),
 					h.span.attrs(sx(styles.tileName)).children(p.muted === true && Icon(h, icons.micOff, 12), p.name),
 				)),
+				...invited.map((p) => h.li.key(`invited:${p.id}`).attrs({ "aria-label": withNotes(h, p.name, [t(h, "call.ringing")]), ...sx(styles.tile, styles.tileStage) }).children(
+					h.span.attrs(sx(styles.ringing)).children(Avatar(h, { id: p.id, name: p.name }, 64)),
+					h.span.attrs(sx(styles.tileName)).children(withNotes(h, p.name, [t(h, "call.ringing")])),
+				)),
 			),
-			h.div.attrs({ role: "group", "aria-label": t(h, "call.nounofControls", { nounOf: nounOf(props, true) }), ...sx(styles.stageControls) }).children(...controls),
+			h.div.attrs({ role: "group", "aria-label": t(h, "call.nounofControls", { nounOf: nounOf(props, true) }), ...sx(styles.stageControls) }).children(...controls, ...extras, ...rest),
 		)
 	},
 })

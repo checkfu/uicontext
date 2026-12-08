@@ -183,6 +183,7 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 		msg("design-crit-6", calendar, "2026-11-30T13:35:00.000Z", "", {
 			card: { title: "Design review starts in 10 min", text: "Pricing page v4 · Mira, Dana, Theo, you", tone: "info", actions: [{ id: "join-call", label: "Join", primary: true }] },
 		}),
+		msg("design-crit-huddle", mira, "2026-11-30T13:41:00.000Z", "Started a huddle"),
 	],
 	"eng-platform": [
 		msg("eng-platform-1", ci, "2026-11-27T18:20:00.000Z", "", {
@@ -287,6 +288,10 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 
 /** Each thread's replies, by the message that started it. */
 export const threads: Readonly<Record<string, ReadonlyArray<Seed>>> = {
+	"design-crit-huddle": [
+		msg("design-crit-huddle-r1", dana, "2026-11-30T13:42:00.000Z", "The table we're looking at: https://design.northwind.dev/files/pricing-v4"),
+		msg("design-crit-huddle-r2", priya, "2026-11-30T13:44:00.000Z", "Noting it: plan names stick on scroll, prices stay in the cells."),
+	],
 	"design-crit-2": [
 		msg("design-crit-2-r1", mira, "2026-11-27T16:00:00.000Z", "Looks good. One nit: “per seat” → “per person”."),
 		msg("design-crit-2-r2", me, "2026-11-27T16:12:00.000Z", "Agreed, “per person” reads warmer."),
@@ -361,6 +366,8 @@ export const call: CallState = {
 		{ id: dana.id, name: dana.name, muted: true },
 		{ id: priya.id, name: priya.name },
 	],
+	invited: [theo.id],
+	chat: "design-crit-huddle",
 }
 
 /** What other people answer in a DM, so a conversation with the sample feels alive. */

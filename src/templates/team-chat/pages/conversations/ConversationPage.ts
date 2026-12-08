@@ -1,4 +1,5 @@
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
+import { JoinCall } from "../../queries/Calls.ts"
 import { Html, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Duration, Effect, Layer, Option, Schema, Stream } from "effect"
@@ -232,12 +233,6 @@ export class SetMuted extends Command.Service<SetMuted>()("team-chat/SetMuted", 
 	args: { conversation: Schema.String, muted: Schema.Boolean }, invalidates: () => [MessagesTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (mute) => chat.setMuted(mute)))
-}
-
-export class JoinCall extends Command.Service<JoinCall>()("team-chat/JoinCall", {
-	args: { conversation: Schema.String, at: Schema.String }, invalidates: () => [WorkspaceTag, MeTag],
-}) {
-	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ conversation, at }) => chat.joinCall(conversation, at)))
 }
 
 export class ActOnCard extends Command.Service<ActOnCard>()("team-chat/ActOnCard", {
