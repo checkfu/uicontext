@@ -196,6 +196,7 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 						return
 					}
 					if (ui(e) || pressed !== null) return
+					if (e.button === 2) { offer(CanvasViewportMessage.OpenedMenu({ target: targetOf(e), mod: e.metaKey || e.ctrlKey })); return }
 					if (e.button !== 0 && e.button !== 1) return
 					e.preventDefault()
 					node.focus({ preventScroll: true })

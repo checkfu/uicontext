@@ -69810,6 +69810,7 @@
         "checkfu/uicontext/canvas-model",
         "checkfu/uicontext/color-picker",
         "checkfu/uicontext/comments",
+        "checkfu/uicontext/context-menu",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/glyphs",

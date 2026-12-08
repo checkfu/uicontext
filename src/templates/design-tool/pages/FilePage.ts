@@ -5,7 +5,7 @@ import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { canvasColor } from "../../../canvas/canvas.stylex.ts"
-import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, copyShapes, pasteCanvas } from "../../../canvas/Editor.ts"
+import { answerCanvas, CanvasClipboard, CanvasCommand, CanvasState, canvasState, changeCanvas, copyShapes, pasteCanvas } from "../../../canvas/Editor.ts"
 import { canRedo, canUndo } from "../../../canvas/History.ts"
 import { InspectPanel } from "../../../canvas/InspectPanel.ts"
 import { LayerTree } from "../../../canvas/LayerTree.ts"
@@ -23,7 +23,8 @@ import { Badge } from "../../../Badge.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { Comments, CommentsEvents } from "../../../Comments.ts"
 import { makeRequestNonce } from "../../../RequestNonce.ts"
-import { Menu } from "../../../Menu.ts"
+import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../ContextMenu.ts"
+import { Menu, type MenuEntry } from "../../../Menu.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { SortableList as KitSortableList } from "effect/ui/kit"
 import { moveItem } from "../../../SortableList.ts"
@@ -132,6 +133,8 @@ const FilePageModel = Schema.Struct({
 	/** how many times its size a PNG export is, and what the last export said */
 	exportScale: Schema.Literals([1, 2, 3]),
 	exported: Schema.NullOr(Schema.String),
+	/** the canvas's right-click menu */
+	canvasMenu: ContextMenuState,
 })
 type FilePageModel = typeof FilePageModel.Type
 
@@ -165,6 +168,7 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	FinishedPageRename: {},
 	CancelledPageRename: {},
 	ClickedCreateComponent: {},
+	ChangedCanvasMenu: { menu: ContextMenuState },
 	// agent
 	UpdatedPrompt: { prompt: Schema.String },
 	/** a person pressed Enter in the prompt bar, or an agent asked for a design */
@@ -376,6 +380,46 @@ const MeasureWidth = Mount.makeStream("FilePage.MeasureWidth", {}, (node: HTMLEl
 const layoutOf = (width: number): Layout => (width < 700 ? "phone" : width < 1100 ? "tablet" : "desktop")
 
 // --- scene edits ----------------------------------------------------------------------------------
+
+/** What a right-click on the canvas offers: for the selection, or for the page when nothing is selected. */
+const canvasMenuEntries = (m: FilePageModel): ReadonlyArray<MenuEntry> => {
+	const sel = selected(m)
+	const item = (value: string, label: string, shortcut?: string, disabled = false): MenuEntry => ({ _tag: "Item", value, label, ...(shortcut !== undefined && { shortcut }), ...(disabled && { disabled }) })
+	const line: MenuEntry = { _tag: "Separator" }
+	const paste = item("paste", "Paste", "mod+v", m.clipboard.shapes.length === 0)
+	if (sel.length === 0) return [paste, item("select-all", "Select all", "mod+a", m.canvas.shapes.length === 0)]
+	const hidden = sel.every((s) => s.hidden === true), locked = sel.every((s) => s.locked === true)
+	return [
+		item("copy", "Copy", "mod+c"), item("cut", "Cut", "mod+x"), paste, item("duplicate", "Duplicate", "mod+d"),
+		line,
+		item("front", "Bring to front", "]"), item("forward", "Bring forward", "mod+]"), item("backward", "Send backward", "mod+["), item("back", "Send to back", "["),
+		line,
+		item("group", "Group", "mod+g"), item("ungroup", "Ungroup", "mod+shift+g", !sel.some((s) => s.kind === "group")), item("frame", "Frame selection", "mod+alt+g"),
+		item("component", "Create component", undefined, sel.every((s) => s.kind === "component" || s.kind === "instance")),
+		line,
+		item("flip-x", "Flip horizontal", "shift+h"), item("flip-y", "Flip vertical", "shift+v"),
+		item("hide", hidden ? "Show" : "Hide", "mod+shift+h"), item("lock", locked ? "Unlock" : "Lock", "mod+shift+l"),
+		line,
+		{ _tag: "Item", value: "delete", label: "Delete", shortcut: "backspace", tone: "danger" },
+	]
+}
+
+/** The message a canvas menu item sends: the same one its shortcut sends. */
+const canvasMenuPick = (m: FilePageModel, value: string) => {
+	const ids = m.canvas.selection
+	const canvas = (event: typeof CanvasViewportEvents.Type) => FilePageMessage.RequestedCanvas({ event })
+	switch (value) {
+		case "copy": return canvas(CanvasViewportEvents.RequestedCopy({ ids }))
+		case "cut": return canvas(CanvasViewportEvents.RequestedCut({ ids }))
+		case "paste": return canvas(CanvasViewportEvents.RequestedPaste())
+		case "select-all": return canvas(CanvasViewportEvents.RequestedSelect({ ids: m.canvas.shapes.filter((s) => (s.parent ?? null) === null).map((s) => s.id) }))
+		case "component": return FilePageMessage.ClickedCreateComponent()
+		default: {
+			const command = Schema.decodeUnknownOption(CanvasCommand)(value)
+			return command._tag === "None" ? undefined : canvas(CanvasViewportEvents.RequestedCommand({ command: command.value }))
+		}
+	}
+}
 
 const selected = (m: FilePageModel) => {
 	const index = indexScene(m.canvas.shapes)
@@ -595,6 +639,7 @@ const styles = stylex.create({
 	chip: { width: 14, height: 14, borderRadius: `calc(${corner.tag} - 2px)`, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)" },
 	tokenValue: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	stage: { position: "relative", minWidth: 0, minHeight: 0 },
+	canvasArea: { width: "100%", height: "100%" },
 	dock: { position: "absolute", insetInline: 0, bottom: space.lg, display: "flex", justifyContent: "center", paddingInline: space.lg, pointerEvents: "none", zIndex: 2 },
 	// below the toolbar on a computer, and below the zoom on a phone
 	banner: {
@@ -749,7 +794,7 @@ export const FilePageNoDeps = Html.component({
 	message: FilePageMessage,
 	reads: { locale: localeSource },
 	restore: (model) => ({
-		...model, openPaint: null, paintStop: 0, presenting: null, trail: [], naming: null, renamingPage: null, draftPin: null, save: "saved" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
+		...model, openPaint: null, paintStop: 0, presenting: null, trail: [], naming: null, renamingPage: null, draftPin: null, save: "saved" as const, tick: 0, moved: 0, nonce: makeRequestNonce(), canvasMenu: contextMenuClosed,
 		runs: model.runs.map((r) => (r.status === "working" ? { ...r, status: "stopped" as const, building: null, cursor: null, ended: r.started } : r)),
 	}),
 }).make({
@@ -764,7 +809,7 @@ export const FilePageNoDeps = Html.component({
 			prompt: "", runs: [], trail: [], versions: file.versions, viewing: null,
 			openRuns: [], naming: null, renamingPage: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
 			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
-			exportScale: 2 as const, exported: null,
+			exportScale: 2 as const, exported: null, canvasMenu: contextMenuClosed,
 		}
 	},
 	subscriptions: ($) => [
@@ -966,6 +1011,8 @@ export const FilePageNoDeps = Html.component({
 				const pages = [...withPages(m), { id, name: `Page ${m.pages.length + 1}`, shapes: [] }]
 				return save({ ...m, pages, edit: m.edit + 1 }).run(Router.push(DesignRoute, DesignRoute.Page({ params: { page: id } })).pipe(Command.asNoop))
 			}
+			case "ChangedCanvasMenu":
+				return $.set({ ...m, canvasMenu: message.menu })
 			case "ClickedCreateComponent": {
 				const ids = m.canvas.selection
 				if (ids.length === 0) return $.set(m)
@@ -1573,28 +1620,38 @@ export const FilePageNoDeps = Html.component({
 			h.div.attrs(sx(styles.body, m.layout === "tablet" && styles.bodyTablet, phone && styles.bodyPhone)).children(
 				!phone && showLeft && leftPanel,
 				h.main.key("stage").attrs({ "aria-label": "Canvas", ...sx(styles.stage) }).children(
-					CanvasViewport(h, {
-						key: `canvas-${m.page}`,
-						props: {
-							label: `${file.name}, ${page?.name ?? ""}`,
-							shapes,
-							selection: viewing === null ? m.canvas.selection : [],
-							tool: viewing === null ? tool : "select",
-							mode: viewing !== null ? "inspect" : m.mode,
-							can: canEdit ? ["edit", "comment"] : ["comment"],
-							peers: [...peers, ...agentPeer],
-							generating,
-							proposals,
-							pins: pageThreads.filter((t) => t.resolved !== true).map((t) => ({ id: t.id, x: t.x, y: t.y, author: t.comments[0]?.actor.name ?? "", color: file.collaborators.find((c) => c.id === t.comments[0]?.actor.id)?.color ?? file.me.color, count: t.comments.length, preview: t.comments[0]?.body ?? "" })),
-							activePin: m.activeThread,
-							wires: m.wires,
-							reveal: m.reveal,
-							rulers: !phone,
-							guides: page?.guides ?? [],
-							idPrefix: `${file.id}-${m.nonce.slice(0, 4)}`,
-							agentId: "design-canvas",
-						},
-						onEmit: (event) => FilePageMessage.RequestedCanvas({ event }),
+					ContextMenu(h, {
+						key: "canvas-menu",
+						state: m.canvasMenu,
+						onStateChange: (menu) => FilePageMessage.ChangedCanvasMenu({ menu }),
+						entries: canvasMenuEntries(m),
+						onSelect: (event) => (event._tag === "RequestedPick" ? canvasMenuPick(m, event.value) : undefined),
+						disabled: !canEdit || m.mode !== "design",
+						view: (area) => area(h.div, undefined, styles.canvasArea).children(
+							CanvasViewport(h, {
+								key: `canvas-${m.page}`,
+								props: {
+									label: `${file.name}, ${page?.name ?? ""}`,
+									shapes,
+									selection: viewing === null ? m.canvas.selection : [],
+									tool: viewing === null ? tool : "select",
+									mode: viewing !== null ? "inspect" : m.mode,
+									can: canEdit ? ["edit", "comment"] : ["comment"],
+									peers: [...peers, ...agentPeer],
+									generating,
+									proposals,
+									pins: pageThreads.filter((t) => t.resolved !== true).map((t) => ({ id: t.id, x: t.x, y: t.y, author: t.comments[0]?.actor.name ?? "", color: file.collaborators.find((c) => c.id === t.comments[0]?.actor.id)?.color ?? file.me.color, count: t.comments.length, preview: t.comments[0]?.body ?? "" })),
+									activePin: m.activeThread,
+									wires: m.wires,
+									reveal: m.reveal,
+									rulers: !phone,
+									guides: page?.guides ?? [],
+									idPrefix: `${file.id}-${m.nonce.slice(0, 4)}`,
+									agentId: "design-canvas",
+								},
+								onEmit: (event) => FilePageMessage.RequestedCanvas({ event }),
+							})
+						),
 					}),
 					h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.banner) }).children(
 						viewing !== null ? [`Viewing ${m.versions.find((v) => v.id === m.viewing)?.name ?? "an earlier version"}`,

@@ -239,6 +239,8 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	 * into an address; `index` spreads several out
 	 */
 	DroppedImage: { name: Schema.String, src: Schema.String, w: Schema.Number, h: Schema.Number, x: Schema.Number, y: Schema.Number, at: Schema.Boolean, index: Schema.Number },
+	/** a right-click, or a long press, over `target`: what it's over joins the selection the menu acts on */
+	OpenedMenu: { target: Schema.NullOr(Schema.String), mod: Schema.Boolean },
 	/** Keep or Discard on a proposed layer */
 	ReviewedProposal: { id: Schema.String, keep: Schema.Boolean },
 	PressedMinimap: { x: Schema.Number, y: Schema.Number },
@@ -1044,6 +1046,13 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			const board = boardAt(index, p, new Set())
 			const shape = newShape(props, "image", id, { ...at, w, h }, { name: message.name, src: message.src, ...(board !== null && { parent: board }) })
 			return { model: { ...m, counter: m.counter + 1 }, events: [change([create([shape])]), select([id])] }
+		}
+		case "OpenedMenu": {
+			if (m.gesture._tag !== "Idle" || props.tool !== "select") return none
+			// a layer outside the selection becomes it; one inside keeps the whole selection; the page clears it
+			const pick = pickTarget(index, message.target, m.scope, message.mod || mode === "inspect")
+			if (pick === null) return props.selection.length === 0 ? none : { model: m, events: [select([])] }
+			return props.selection.includes(pick) ? none : { model: m, events: [select([pick])] }
 		}
 		case "ReviewedProposal":
 			return (props.proposals ?? []).includes(message.id) && edit ? { model: m, events: [CanvasViewportEvents.RequestedReview({ id: message.id, keep: message.keep })] } : none
