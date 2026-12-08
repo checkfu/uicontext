@@ -3,10 +3,10 @@ import type { CommandItem } from "../../../CommandMenu.core.ts"
 import type { Item } from "../../../domain/Record.ts"
 import { parseSearchQuery, type SearchResult, type SearchScope } from "../../../Search.core.ts"
 import { issueHref } from "../routes.ts"
-import { categoryOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
+import { categoryOf, stateOptions } from "../../../domain/Workflow.ts"
 import { me } from "./Issue.ts"
 import { issueValues } from "./IssueValues.ts"
-import { people, teams } from "./Workspace.ts"
+import { activeTeams, type LiveTeam, people, type Workspace } from "./Workspace.ts"
 
 // What the command menu finds past the page's own commands: issues whose title, description or
 // comments say what was typed. A hit opens its issue, and takes the place of the page's own command
@@ -53,10 +53,12 @@ export const withHits = (commands: ReadonlyArray<CommandItem>, hits: ReadonlyArr
 // Words go to the same search as the command menu; is:, team: and assignee: narrow what it finds.
 // Scopes alone list every issue they allow: "is:started assignee:me".
 
-/** is: takes a state, or a category ("is:started" finds every started state); team: and assignee: as named. */
-export const searchScopes = (states: ReadonlyArray<WorkflowState>): ReadonlyArray<SearchScope> => [
+type Live = Pick<Workspace, "states" | "teams">
+
+/** is: takes a state, or a category ("is:started" finds every started state); team: offers the teams work goes to, by key; assignee: as named. */
+export const searchScopes = ({ states, teams }: Live): ReadonlyArray<SearchScope> => [
 	{ token: "is:", label: "Status", values: stateOptions(states).map((o) => ({ value: o.value, label: o.label })) },
-	{ token: "team:", label: "Team", values: teams.map((t) => ({ value: t.key.toLowerCase(), label: t.name })) },
+	{ token: "team:", label: "Team", values: activeTeams({ teams }).map((t) => ({ value: t.key.toLowerCase(), label: t.name })) },
 	{ token: "assignee:", label: "Assignee", values: [{ value: "me", label: "Me" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
 ]
 
@@ -66,14 +68,15 @@ export const searchWords = (query: string): string | undefined => {
 	return text.length < 2 ? undefined : text
 }
 
-const teamFor = (word: string) => teams.find((t) => t.key.toLowerCase() === word.toLowerCase() || t.id === word.toLowerCase())
+// an archived team still finds its issues, though it isn't offered
+const teamFor = (teams: ReadonlyArray<LiveTeam>, word: string) => teams.find((t) => t.key.toLowerCase() === word.toLowerCase() || t.id === word.toLowerCase())
 
-const allowed = (issue: Item, scopes: Readonly<Record<string, ReadonlyArray<string>>>, states: ReadonlyArray<WorkflowState>) => {
+const allowed = (issue: Item, scopes: Readonly<Record<string, ReadonlyArray<string>>>, { states, teams }: Live) => {
 	const values = issueValues(issue)
 	const is = scopes["is:"]
 	if (is !== undefined && !is.includes(values.status ?? "") && !is.includes(categoryOf(states, values.status) ?? "")) return false
 	const team = scopes["team:"]
-	if (team !== undefined && !team.some((word) => teamFor(word)?.id === values.team)) return false
+	if (team !== undefined && !team.some((word) => teamFor(teams, word)?.id === values.team)) return false
 	const who = scopes["assignee:"]
 	if (who !== undefined && !who.map((w) => (w === "me" ? me.id : w)).includes(String(issue.values["assignee"] ?? ""))) return false
 	return true
@@ -83,13 +86,14 @@ const allowed = (issue: Item, scopes: Readonly<Record<string, ReadonlyArray<stri
  * The search screen's results for `query`: the service's hits for its words, or with only scopes
  * every issue they allow, narrowed by the scopes. Each opens its issue.
  */
-export const searchResults = (query: string, hits: ReadonlyArray<SearchHit>, issues: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>): ReadonlyArray<SearchResult> => {
+export const searchResults = (query: string, hits: ReadonlyArray<SearchHit>, issues: ReadonlyArray<Item>, workspace: Live): ReadonlyArray<SearchResult> => {
+	const { states, teams } = workspace
 	const { text, scopes } = parseSearchQuery(query)
 	const byId = new Map(issues.map((i) => [i.id, i]))
 	const rows: ReadonlyArray<{ readonly issue: Item; readonly hit?: SearchHit }> = text.length >= 2
 		? hits.flatMap((hit) => { const issue = byId.get(hit.issue); return issue === undefined ? [] : [{ issue, hit }] })
 		: text === "" && Object.keys(scopes).length > 0 ? issues.map((issue) => ({ issue })) : []
-	return rows.filter(({ issue }) => allowed(issue, scopes, states)).map(({ issue, hit }) => {
+	return rows.filter(({ issue }) => allowed(issue, scopes, workspace)).map(({ issue, hit }) => {
 		const values = issueValues(issue)
 		const status = stateOptions(states).find((o) => o.value === values.status)
 		const team = teams.find((t) => t.id === values.team)

@@ -253,11 +253,30 @@ export type Workspace = typeof Workspace.Type
 /** Before the workspace loads: nothing, not even a workflow. */
 export const emptyWorkspace: Workspace = { teams: startingTeams, states: [], slaRules: {}, templates: [], cycles: [], projects: [], initiatives: [] }
 
+/**
+ * The teams as the settings keep them, with what issues need: a key for their numbers and a color.
+ * A first team keeps its own; a new one takes its name's first letters, made unique ("QA", "QA2").
+ */
+export const liveTeams = (kept: ReadonlyArray<{ readonly id: string; readonly name: string; readonly archived?: boolean | undefined }>): ReadonlyArray<LiveTeam> => {
+	const taken = new Set<string>(kept.flatMap((t) => { const first = teamOf(t.id); return first === undefined ? [] : [first.key] }))
+	return kept.map((t) => {
+		const first = teamOf(t.id)
+		let key: string = first?.key ?? ""
+		if (first === undefined) {
+			const stem = t.name.replace(/[^a-z]/giu, "").slice(0, 3).toUpperCase() || "TM"
+			key = stem
+			for (let n = 2; taken.has(key); n++) key = `${stem}${n}`
+			taken.add(key)
+		}
+		return { id: t.id, key, name: t.name, color: first?.color ?? "#94a3b8", ...(t.archived === true ? { archived: true } : {}) }
+	})
+}
+
 /** A team by id, by its current name; archived ones too, since their issues still name them. */
 export const teamIn = (workspace: Workspace, id: string): LiveTeam | undefined => workspace.teams.find((t) => t.id === id)
 
 /** The teams work goes to: every one not archived. */
-export const activeTeams = (workspace: Workspace): ReadonlyArray<LiveTeam> => workspace.teams.filter((t) => t.archived !== true)
+export const activeTeams = (workspace: Pick<Workspace, "teams">): ReadonlyArray<LiveTeam> => workspace.teams.filter((t) => t.archived !== true)
 
 /** A project update to post. */
 export const NewUpdate = /* @__PURE__ */ Schema.Struct({ project: Schema.String, health: Health, body: Schema.String })

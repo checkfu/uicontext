@@ -73,7 +73,7 @@ export const SearchPageNoDeps = Html.component({
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const hits = h.queries.hits
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const results = searchResults(query, AsyncResult.getOrElse(hits, () => []), issues, workspace.states)
+		const results = searchResults(query, AsyncResult.getOrElse(hits, () => []), issues, workspace)
 		const waiting = AsyncResult.isInitial(h.queries.issues) || (words !== undefined && (AsyncResult.isInitial(hits) || AsyncResult.isWaiting(hits)))
 		// the search couldn't run: say so where the results go, with a way to run it again
 		const failed = words !== undefined && AsyncResult.isFailure(hits)
@@ -91,7 +91,7 @@ export const SearchPageNoDeps = Html.component({
 						autoFocus: true,
 						hint: "Titles, descriptions and comments. Narrow it with is:, team: or assignee:.",
 						recent: model.recent,
-						scopes: searchScopes(workspace.states),
+						scopes: searchScopes(workspace),
 						agentId: "issue-tracker-search",
 					},
 					onEmit: only({

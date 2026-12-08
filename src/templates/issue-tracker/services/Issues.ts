@@ -41,7 +41,7 @@ import {
 } from "../domain/Issue.ts"
 import type { SlaLength } from "../../../domain/Sla.ts"
 import { changeTemplates, defaultSlaRules, defaultTemplates, slaRulesOf, type TemplateChange } from "../domain/Team.ts"
-import { changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, type Workspace } from "../domain/Workspace.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type Customers, requestProblem } from "../domain/Customers.ts"
@@ -303,7 +303,10 @@ export class Issues extends Context.Service<Issues, {
 			create: ({ title, values, description }) => roundTrip(Effect.gen(function* () {
 				const trimmed = title.trim()
 				if (trimmed === "") return yield* new IssueRefused({ reason: "An issue needs a title." })
-				const team = teamOf(String(values["team"] ?? "web")) ?? teamOf("web")!
+				// numbered with the team's key, a team made in the settings too; an archived team takes no new work
+				const live = activeTeams({ teams: liveTeams((yield* Ref.get(settings)).teams) })
+				const team = live.find((t) => t.id === values["team"]) ?? live.find((t) => t.id === "web") ?? live[0]
+				if (team === undefined) return yield* new IssueRefused({ reason: "There's no team to file this under." })
 				const number = (yield* Ref.get(counters))[team.key] ?? 1
 				yield* Ref.update(counters, (all) => ({ ...all, [team.key]: number + 1 }))
 				const at = yield* now
@@ -532,11 +535,7 @@ export class Issues extends Context.Service<Issues, {
 				const w = yield* Ref.get(workspace)
 				const { teams: kept } = yield* Ref.get(settings)
 				// names and archiving come from the settings; a team made there gets a key and a grey dot
-				const live = kept.map((t) => {
-					const first = teamOf(t.id)
-					return { id: t.id, key: first?.key ?? t.name.replace(/[^a-z]/giu, "").slice(0, 3).toUpperCase(), name: t.name, color: first?.color ?? "#94a3b8", ...(t.archived === true ? { archived: true } : {}) }
-				})
-				return { ...w, teams: live, projects: liveProjects(w.projects) }
+				return { ...w, teams: liveTeams(kept), projects: liveProjects(w.projects) }
 			})),
 			postUpdate: ({ project, health, body }) => roundTrip(Effect.gen(function* () {
 				if (body.trim() === "") return yield* new IssueRefused({ reason: "Say how the project is going before you post." })
