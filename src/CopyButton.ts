@@ -20,7 +20,7 @@ const styles = stylex.create({
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.75 / 1.5)`, strokeLinecap: "round", strokeLinejoin: "round" },
 	failed: { color: color.danger, fontSize: font.sm },
 	// among other facts it takes their size and color, and inks on hover
-	quiet: { height: { default: 22, "@media (pointer: coarse)": 32 }, paddingInline: space.xs, fontSize: font.xs, color: { default: color.muted, ":hover": color.fg } },
+	quiet: { height: { default: 22, "@media (pointer: coarse)": 32 }, paddingInline: space.xs, fontSize: font.xs, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 })
 
 export const CopyButton = /* @__PURE__ */ Html.component(CopyButtonLogic).make({
