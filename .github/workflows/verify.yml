@@ -2,6 +2,7 @@ name: Verify
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -15,8 +16,9 @@ concurrency:
   group: verify-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# A pull request from this repository runs Typecheck and Checks, which auto-merge waits on; main runs
-# every check on the batch. A pull request from a fork runs everything.
+# A pull request from this repository runs Typecheck and Checks, which auto-merge waits on, and so
+# does the merge queue on the merged result; main runs every check on the batch. A pull request from
+# a fork runs everything.
 # Every check runs side by side where it can: the site is built once, from the pieces' sizes measured in
 # three jobs, and the jobs that load it share that build.
 jobs:
@@ -66,7 +68,7 @@ jobs:
 
   install:
     name: Install tests
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -82,7 +84,7 @@ jobs:
 
   fresh:
     name: Fresh installs (${{ matrix.shard }}/6)
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
     # every app template and two pieces of each catalog group, into a new app as the installation guide makes it;
     # and the guide itself, step by step, with npm
     runs-on: ubuntu-24.04
@@ -106,7 +108,7 @@ jobs:
 
   pieces:
     name: Measure pieces (${{ matrix.shard }}/3)
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
     # each piece built alone, for its size; the site build reads the sizes
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -256,7 +258,7 @@ jobs:
 
   browser:
     name: Browser tests (${{ matrix.shard }}/3)
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
     runs-on: ubuntu-24.04
     # files run one at a time within a shard; three shards run side by side
     timeout-minutes: 20
