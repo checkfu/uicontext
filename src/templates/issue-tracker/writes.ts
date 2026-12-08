@@ -195,6 +195,16 @@ export class TrashProject extends Command.Service<TrashProject>()("issue-tracker
 	static readonly layer = this.toLayer(Issues.useSync((issues) => (trash) => issues.trashProject(trash)))
 }
 
+/** Sets issues' values again, in order: Undo and Redo. One the service refuses is skipped. */
+export class SetIssueValues extends Command.Service<SetIssueValues>()("issue-tracker/SetIssueValues", {
+	args: { edits: Schema.Array(Schema.Struct({ item: Schema.String, key: Schema.String, value: Value })) },
+	success: Schema.Void,
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ edits }) =>
+		Effect.forEach(edits, (e) => Effect.ignore(issues.update({ id: e.item, key: e.key, value: e.value })), { discard: true })))
+}
+
 /** A new document in a project, an issue or a team; its id comes back. */
 export class CreateDocument extends Command.Service<CreateDocument>()("issue-tracker/CreateDocument", {
 	args: { home: DocumentHome, title: Schema.String },

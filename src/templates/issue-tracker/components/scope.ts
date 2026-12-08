@@ -1,5 +1,6 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { Change } from "../../../domain/EditHistory.ts"
 import { type Item, type Property, Value, type View } from "../../../domain/Record.ts"
 import { filterItems, groupItems, sortItems } from "../../../domain/RecordQuery.ts"
 import type { IssueScope } from "../routes.ts"
@@ -16,7 +17,12 @@ export const PageEvents = UiSchema.TaggedEnum({
 	RequestedCreate: { values: Schema.Record(Schema.String, Value) },
 	/** show the keyboard shortcuts */
 	RequestedShortcuts: {},
+	/** issues changed by one gesture, read before the change landed, and the toast that says so: the root keeps them for Undo */
+	Changed: { change: Change, toast: Schema.String },
 })
+
+/** The id of the toast that says what a change did, by the change's first request. */
+export const changeToast = (request: string) => `issues-changed:${request}`
 export type PageEvents = typeof PageEvents.Type
 
 /** The issues a scope holds: never the ones waiting in triage, which have a page of their own. */

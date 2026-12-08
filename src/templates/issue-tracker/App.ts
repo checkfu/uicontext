@@ -8,6 +8,7 @@ import { appearanceAttrs } from "../../Appearance.ts"
 import { Button } from "../../Button.ts"
 import { defaultAppearance, defaultPersonal, resolveAppearance } from "../../domain/Appearance.ts"
 import { Dialog, DialogBody } from "../../Dialog.ts"
+import { Change, EditHistory, emptyHistory, pushChange, redoChange, undoChange } from "../../domain/EditHistory.ts"
 import { type SavedView, Value } from "../../domain/Record.ts"
 import { Kbd } from "../../Kbd.ts"
 import { EmptyState } from "../../States.ts"
@@ -53,7 +54,7 @@ import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHre
 import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
-import { CreateIssue, TrashProject } from "./writes.ts"
+import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
 
 // The issue tracker's root: it holds the route and the clock, draws the app frame (Inbox, My issues
@@ -92,6 +93,12 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	ClosedShortcuts: {},
 	/** g then a letter: go to a screen */
 	PressedGoKeys: { to: Schema.String },
+	/** a page changed issues with one gesture, read before it landed */
+	ChangedIssues: { change: Change, toast: Schema.String },
+	/** Mod+Z, or Undo on the change's toast */
+	RequestedUndo: {},
+	/** Mod+Shift+Z */
+	RequestedRedo: {},
 })
 type IssueTrackerMessage = typeof IssueTrackerMessage.Type
 
@@ -121,6 +128,9 @@ const IssueTrackerModel = Schema.Struct({
 	fresh: Schema.NullOr(Schema.String),
 	/** the list the open issue came from, in its order: the issue page steps through it */
 	origin: Schema.NullOr(Origin),
+	/** the changes Mod+Z puts back, and the toast about the newest, whose Undo button works */
+	history: EditHistory,
+	undoable: Schema.NullOr(Schema.String),
 })
 type IssueTrackerModel = typeof IssueTrackerModel.Type
 
@@ -223,7 +233,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, overlay: null, fresh: null }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, overlay: null, opened: 0, fresh: null, origin: null }),
+	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, overlay: null, opened: 0, fresh: null, origin: null, history: emptyHistory, undoable: null }),
 	subscriptions: ($) => [
 		Router.subscription(IssueTrackerRoute, $.model.route, (route) => IssueTrackerMessage.ChangedRoute({ route })),
 		clock((now) => IssueTrackerMessage.Ticked({ now })),
@@ -235,6 +245,8 @@ export const IssueTrackerNoDeps = Html.component({
 			{ key: "c", message: IssueTrackerMessage.RequestedCreate({ values: {} }) },
 			{ key: "?", shift: true, message: IssueTrackerMessage.RequestedShortcuts() },
 			...goKeys.map(([key]) => ({ keys: ["g", key] as const, message: IssueTrackerMessage.PressedGoKeys({ to: key }) })),
+			{ key: "z", mod: true, shift: false, message: IssueTrackerMessage.RequestedUndo() },
+			{ key: "z", mod: true, shift: true, message: IssueTrackerMessage.RequestedRedo() },
 		]),
 		$.model.fresh !== null && Subscription.make("IssueTracker/fade", $.model.fresh, () =>
 			Stream.fromEffect(Effect.as(Effect.sleep("1600 millis"), IssueTrackerMessage.FadedFresh()))),
@@ -288,6 +300,16 @@ export const IssueTrackerNoDeps = Html.component({
 			}
 		},
 		ClosedShortcuts: ($) => $.evolve({ overlay: null }),
+		ChangedIssues: ($, { change, toast }) => $.evolve({ history: pushChange($.model.history, change), undoable: toast }),
+		// a page's toast says what changed; the root can't post to its own Toaster, so undo is silent
+		RequestedUndo: ($) => {
+			const { edits, history } = undoChange($.model.history)
+			return edits.length === 0 ? $.model : $.evolve({ history, undoable: null }).run(SetIssueValues.make({ edits }).pipe(Command.asNoop))
+		},
+		RequestedRedo: ($) => {
+			const { edits, history } = redoChange($.model.history)
+			return edits.length === 0 ? $.model : $.evolve({ history, undoable: null }).run(SetIssueValues.make({ edits }).pipe(Command.asNoop))
+		},
 		PressedGoKeys: ($, { to }) => {
 			const target = goKeys.find(([key]) => key === to)?.[2]
 			return target === undefined ? $.model : $.run(push(target))
@@ -324,7 +346,11 @@ export const IssueTrackerNoDeps = Html.component({
 			}
 		})()
 		const icon = (saved: SavedView): FrameIconName => saved.view.layout === "board" ? "board" : saved.view.layout === "timeline" ? "chart" : "issues"
-		const onCreate = { RequestedCreate: ({ values }: { readonly values: Readonly<Record<string, Value>> }) => IssueTrackerMessage.RequestedCreate({ values }), RequestedShortcuts: () => IssueTrackerMessage.RequestedShortcuts() }
+		const onCreate = {
+			RequestedCreate: ({ values }: { readonly values: Readonly<Record<string, Value>> }) => IssueTrackerMessage.RequestedCreate({ values }),
+			RequestedShortcuts: () => IssueTrackerMessage.RequestedShortcuts(),
+			Changed: ({ change, toast }: { readonly change: Change; readonly toast: string }) => IssueTrackerMessage.ChangedIssues({ change, toast }),
+		}
 		const listRoutes = new Set<IssueTrackerRoute["_tag"]>(["Issues", "View", "Team", "TeamView", "MyIssues", "MyView"])
 		const list = (scope: IssueScope, view: string | null) =>
 			IssuesPage(h, { key: "issues", props: { scope, view, now, fresh: model.fresh }, onEmit: onCreate })
@@ -389,7 +415,9 @@ export const IssueTrackerNoDeps = Html.component({
 		const look = AsyncResult.getOrElse(h.queries.settings, () => ({ appearance: defaultAppearance, personal: defaultPersonal }))
 		return h.div.attrs(appearanceAttrs(resolveAppearance(look.appearance, look.personal), frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
-			action: (toast) => toast.id.startsWith("created:")
+			action: (toast) => toast.id === model.undoable
+				? { label: "Undo", message: IssueTrackerMessage.RequestedUndo() }
+				: toast.id.startsWith("created:")
 				? { label: "Open", message: IssueTrackerMessage.RequestedOpenIssue({ id: toast.id.slice("created:".length) }) }
 				: toast.id.startsWith("trashed-project:")
 				? { label: "Undo", message: IssueTrackerMessage.RequestedRestoreProject({ id: toast.id.slice("trashed-project:".length) }) }
@@ -451,7 +479,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, CreateIssue.layer, TrashProject.layer).pipe(Layer.provideMerge(IssuesLive))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(IssuesLive))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))

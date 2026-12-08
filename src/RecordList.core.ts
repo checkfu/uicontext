@@ -135,10 +135,10 @@ export const placingKeys = (props: RecordListProps): ReadonlyArray<string> => {
 	return [...(view.groupBy == null ? [] : [view.groupBy]), ...(view.subGroupBy == null ? [] : [view.subGroupBy]), ...view.sort.map((s) => s.key)]
 }
 
-/** Puts `item` before `before` among `items` (last for null), when it's there. */
+/** Puts `item` before `before` among `items` (last for null), when both are there. */
 const placeIn = (items: ReadonlyArray<Item>, item: string, before: string | null): ReadonlyArray<Item> => {
 	const from = items.findIndex((i) => i.id === item)
-	if (from < 0) return items
+	if (from < 0 || (before !== null && !items.some((i) => i.id === before))) return items
 	const rest = items.filter((i) => i.id !== item)
 	const to = before === null ? -1 : rest.findIndex((i) => i.id === before)
 	return to < 0 ? [...rest, items[from]!] : [...rest.slice(0, to), items[from]!, ...rest.slice(to)]

@@ -120,7 +120,7 @@ export const RecordListModel = /* @__PURE__ */ Schema.Struct({
 	scroll: Schema.NullOr(VirtualListScrollTo),
 	dragging: Schema.NullOr(Schema.String),
 	/** where rows dropped here sit until the app's order shows them there */
-	placed: Schema.Array(Schema.Struct({ item: Schema.String, before: Schema.NullOr(Schema.String) })),
+	placed: Schema.Array(Schema.Struct({ item: Schema.String, before: Schema.NullOr(Schema.String), group: Schema.String })),
 	/** the record the Peek sheet shows */
 	peek: Schema.NullOr(Schema.String),
 })
@@ -207,11 +207,12 @@ const movesOf = (model: RecordListModel, props: RecordListProps): Moves => {
 	if (values.length === 0 && model.placed.length === 0) return { values: [], placed: [] }
 	const groupBy = viewOf(props.view, "list").groupBy
 	const groupOf = (item: Item) => groupBy == null ? "" : groupValue(values.findLast((v) => v.item === item.id && v.key === groupBy)?.value ?? readValue(item, groupBy))
-	// a drop holds until the app's own order has the row just before the one it was dropped above
-	const placed = model.placed.filter(({ item, before }) => {
+	// a drop holds while the row stays in the group it was dropped in, until the app's own order has
+	// it just above the row it was dropped above
+	const placed = model.placed.filter(({ item, before, group }) => {
 		const record = props.records.find((i) => i.id === item)
-		if (record === undefined) return false
-		const same = props.records.filter((i) => groupOf(i) === groupOf(record))
+		if (record === undefined || groupOf(record) !== group) return false
+		const same = props.records.filter((i) => groupOf(i) === group)
 		return (same[same.findIndex((i) => i.id === item) + 1]?.id ?? null) !== before
 	})
 	return { values, placed }
@@ -1110,7 +1111,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				asks.push({ request: `${model.nonce}.${seq}`, item: itemId, key, value })
 				seq += 1
 			}
-			const placed = [...moves.placed.filter((p) => p.item !== itemId), { item: itemId, before }].slice(-20)
+			const placed = [...moves.placed.filter((p) => p.item !== itemId), { item: itemId, before, group: into ?? "" }].slice(-20)
 			const step = asks.reduce(
 				(st, ask) => st.emit(RecordListEvents.RequestedEdit(ask)),
 				$.evolve({ dragging: null, seq, pending: [...pending, ...asks], placed }).emit(RecordListEvents.RequestedReorder({ item: itemId, before })),
