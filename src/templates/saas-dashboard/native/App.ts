@@ -25,7 +25,7 @@ import { CustomerScreen } from "./screens/Customer.ts"
 import { Customers } from "./screens/Customers.ts"
 import { HelpScreen } from "./screens/Help.ts"
 import { Notifications } from "./screens/Notifications.ts"
-import { Overview } from "./screens/Overview.ts"
+import { Overview, SyncOverview } from "./screens/Overview.ts"
 import { SearchScreen } from "./screens/Search.ts"
 import { BillingScreen } from "./screens/Billing.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
@@ -165,7 +165,7 @@ const DashboardNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => DashboardShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(GetOverview.layer, ListCustomers.layer, GetCustomer.layer, ListNotices.layer, GetSettings.layer, AddNote.layer, MarkRead.layer, RetryPayments.layer, ChangeSettings.layer, SetCancelled.layer)
+const services = Layer.mergeAll(GetOverview.layer, ListCustomers.layer, GetCustomer.layer, ListNotices.layer, GetSettings.layer, AddNote.layer, MarkRead.layer, RetryPayments.layer, ChangeSettings.layer, SetCancelled.layer, SyncOverview.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const DashboardNative = DashboardNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(DashboardLive))))

@@ -69,7 +69,8 @@ const kindOf = (viewName: string): Kind => {
 }
 
 // the views this surface draws besides the core ones, for the kit's checks of what the app registered
-const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGPath"])
+// a pull-to-refresh draws nothing here: a mouse has no pull, and the screens keep their own reload
+const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGPath", "PullToRefreshView"])
 
 // ---- accessibility: the native props a screen reader reads, as ARIA ---------------------------------
 

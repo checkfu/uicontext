@@ -614,6 +614,12 @@ export const nativeOnly: Readonly<Record<string, { readonly title: string; reado
 		description: "A canvas layer's position, size, turn, opacity, radius, gap and fill, to edit on a phone.",
 		views: ["src/native/canvas/Properties.ts"],
 	},
+	// a mouse has no pull: the browser reloads with a button
+	"pull-to-refresh": {
+		title: "Pull to Refresh",
+		description: "Pulling a list down from the top to fetch it again, with a spinner until it's back.",
+		views: ["src/native/PullToRefresh.ts"],
+	},
 }
 
 /** Blocks with a phone counterpart, keyed by the block's name: each installs as `<block>-native`. */
