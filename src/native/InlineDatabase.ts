@@ -152,7 +152,7 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 							? h.view.style(s.empty).children(h.text.style(s.emptyText).children(props.empty))
 							: h.slots.view,
 				),
-			may(props, "create") && h.view.style({ alignItems: "flex-start" }).children(create(`+ ${props.create ?? t(h, "inlineDatabase.new")}`)),
+			may(props, "create") && h.view.style({ alignItems: "flex-start" }).children(create(props.create ?? t(h, "inlineDatabase.new"))),
 		)
 	},
 })
