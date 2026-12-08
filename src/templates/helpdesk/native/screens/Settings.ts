@@ -15,6 +15,7 @@ import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TagInput } from "../../../../native/TagInput.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -76,8 +77,7 @@ const styles = themed((t) => ({
 	slaField: { flex: 1, minWidth: 0 },
 	slaFoot: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: t.space.md },
 	error: { ...t.type.body, color: t.color.danger, flex: 1 },
-	macro: { gap: t.space.xxs, paddingVertical: t.space.md, paddingHorizontal: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	first: { borderTopWidth: 0 },
+	macro: { gap: t.space.xxs, paddingVertical: t.space.md, paddingHorizontal: t.space.md },
 	pressed: { backgroundColor: t.color.hover },
 	macroName: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg },
 	macroBody: { ...t.type.body, color: t.color.muted },
@@ -230,7 +230,7 @@ export const SettingsScreen = Native.component({
 								: h.view.children(settings.macros.map((m, i) =>
 									Pressable(h, { onPress: SettingsMessage.OpenedMacro({ id: m.id }), props: { ...pressFeedback(s.pressed) } })
 										.key(m.id)
-										.style({ ...s.macro, ...(i === 0 ? s.first : {}) })
+										.style(s.macro)
 										.prop("role", "button")
 										.prop("accessibilityLabel", `Edit ${m.name}`)
 										.prop("testID", `macro-${m.id}`)
@@ -238,6 +238,7 @@ export const SettingsScreen = Native.component({
 											h.text.style(s.macroName).prop("numberOfLines", 1).children(m.name),
 											h.text.style(s.macroBody).prop("numberOfLines", 1).children(m.body.replace(/\s+/gu, " ")),
 											h.text.style(s.macroMeta).children([m.status === null ? "Keeps the status" : `Sets ${statusLabel(m.status)}`, ...(m.tags.length === 0 ? [] : [`tags ${m.tags.join(", ")}`])].join(" · ")),
+											i < settings.macros.length - 1 && RowSeparator(h, { inset: themeOf(h).space.md }),
 										))),
 						}),
 					],

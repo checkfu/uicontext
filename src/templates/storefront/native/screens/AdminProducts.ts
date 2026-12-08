@@ -15,6 +15,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { inStatus, kindLabels, matchesProduct, productStatuses, statusChanged, statusLabel, statusUndoId } from "../../domain/Products.ts"
@@ -57,7 +58,7 @@ const styles = themed((t) => ({
 	tabRow: { gap: t.space.xs, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold },
@@ -132,7 +133,7 @@ export const AdminProductsScreen = Native.component({
 		const typed = model.q.trim()
 		const selecting = model.selected.length > 0
 
-		const row = (p: Product) => {
+		const row = (p: Product, last: boolean) => {
 			const st = statusLabel(p.status)
 			const stock = stockOf(p)
 			const variants = count(p.variants.filter((v) => v.offered).length, "variant", "variants", locale)
@@ -157,6 +158,8 @@ export const AdminProductsScreen = Native.component({
 						h.text.style(left === "Sold out" ? { ...s.meta, ...s.out } : s.meta).prop("numberOfLines", 1).children(`${kindLabels[p.kind]} · ${variants} · ${left}`),
 					),
 					h.view.style(s.end).children(Badge(h, { label: st.label, tone: st.tone, size: "sm" }), h.text.style(s.price).children(money(price, locale))),
+					// from the title's edge: the check and the picture hang in the margin
+					!last && RowSeparator(h, { inset: theme.space.xl + (selecting ? 18 + theme.space.md : 0) + 44 + theme.space.md }),
 				)
 		}
 
@@ -196,7 +199,7 @@ export const AdminProductsScreen = Native.component({
 				header,
 				none(),
 				counted,
-				...v.items.map((index) => v.item({ element: row(shown[index]!), index })),
+				...v.items.map((index) => v.item({ element: row(shown[index]!, index === shown.length - 1), index })),
 			),
 		})
 

@@ -10,6 +10,7 @@ import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { Switch } from "../../../../native/Switch.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type BotSecret, timeZone } from "../../domain/Bot.ts"
 import { ListAccounts } from "../../queries/ListAccounts.ts"
@@ -41,7 +42,7 @@ const styles = themed((t) => ({
 	hint: { ...t.type.meta, color: t.color.muted },
 	heading: { ...t.type.cardTitle, color: t.color.fg },
 	section: { gap: t.space.sm },
-	row: { gap: t.space.xs, paddingVertical: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { gap: t.space.xs, paddingVertical: t.space.md },
 	rowHead: { flexDirection: "row", alignItems: "center", gap: t.space.sm, flexWrap: "wrap" },
 	name: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg, flexShrink: 1 },
 	code: { ...t.type.code, fontSize: t.font.xs, color: t.color.fg },
@@ -105,7 +106,7 @@ export const SecretsScreen = Native.component({
 			h.view.style(s.section).children(
 				h.text.style(s.heading).prop("role", "heading").children("Website logins"),
 				logins.length === 0 && h.text.style(s.hint).children(`${name} has no logins.`),
-				...logins.map((login) => {
+				...logins.map((login, i) => {
 					const request = `signin:${login.id}`
 					const refusal = refusalFor(request)
 					return h.view.key(login.id).style(s.row).prop("testID", `login-${login.id}`).children(
@@ -117,6 +118,7 @@ export const SecretsScreen = Native.component({
 							login.needsPerson && Button(h, { label: "Take over", size: "sm", tone: "primary", onPress: SecretsMessage.PressedTakeOver() }),
 						),
 						refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
+						i < logins.length - 1 && RowSeparator(h, { inset: 0 }),
 					)
 				}),
 			),
@@ -124,7 +126,7 @@ export const SecretsScreen = Native.component({
 				h.text.style(s.heading).prop("role", "heading").children("Shared accounts"),
 				h.text.style(s.hint).children(`Share one account so everyone who works with ${name} uses it, or leave each person to sign in with their own.`),
 				h.queries.accounts.value.length === 0 && h.text.style(s.hint).children(`${name} uses no apps yet.`),
-				...h.queries.accounts.value.map((a) => {
+				...h.queries.accounts.value.map((a, i, accounts) => {
 					const refusal = refusalFor(`share:${a.app}`)
 					return h.view.key(a.app).style(s.row).children(
 						Switch(h, {
@@ -133,13 +135,14 @@ export const SecretsScreen = Native.component({
 							onToggle: (shared) => SecretsMessage.ToggledShare({ app: a.app, shared }),
 						}),
 						refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
+						i < accounts.length - 1 && RowSeparator(h, { inset: 0 }),
 					)
 				}),
 			),
 			h.view.style(s.section).children(
 				h.text.style(s.heading).prop("role", "heading").children("Vault"),
 				secrets.length === 0 && h.text.style(s.hint).children("Nothing saved yet."),
-				...secrets.map((x) => {
+				...secrets.map((x, i) => {
 					const refusal = refusalFor(x.id)
 					return h.view.key(x.id).style(s.row).prop("testID", `secret-${x.id}`).children(
 						h.view.style(s.rowHead).children(h.text.style(s.code).children(x.name), h.text.style(s.meta).children(x.kind === "key" ? "Key" : "Login")),
@@ -147,6 +150,7 @@ export const SecretsScreen = Native.component({
 						h.text.style(s.meta).children(saved(x)),
 						locked === undefined && h.view.style(s.actions).children(Button(h, { label: "Remove", size: "sm", emphasis: "ghost", busy: inFlight === x.id, busyLabel: "Removing…", disabled: inFlight !== null, onPress: SecretsMessage.PressedRemove({ secret: x.id }) })),
 						refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
+						i < secrets.length - 1 && RowSeparator(h, { inset: 0 }),
 					)
 				}),
 			),

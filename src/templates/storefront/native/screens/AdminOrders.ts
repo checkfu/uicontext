@@ -11,6 +11,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { fulfillmentStatus, inTab, matchesOrder, orderTabs, paymentStatus } from "../../domain/Orders.ts"
 import { count, moneyExact } from "../../domain/Shop.ts"
@@ -41,7 +42,7 @@ const styles = themed((t) => ({
 	tabRow: { gap: t.space.xs, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	number: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"] },
@@ -76,7 +77,7 @@ export const AdminOrdersScreen = Native.component({
 		const rows = searched.filter((o) => inTab(o, status))
 		const typed = model.q.trim()
 
-		const row = (order: Order) => {
+		const row = (order: Order, last: boolean) => {
 			const f = fulfillmentStatus(order.fulfillment)
 			const p = paymentStatus(order.payment)
 			const items = count(order.lines.reduce((n, l) => n + l.quantity, 0), "item", "items")
@@ -95,6 +96,7 @@ export const AdminOrdersScreen = Native.component({
 						Badge(h, { label: f.label, tone: f.tone, size: "sm" }),
 						h.text.style(s.total).children(moneyExact(order.total)),
 					),
+					!last && RowSeparator(h),
 				)
 		}
 
@@ -139,7 +141,7 @@ export const AdminOrdersScreen = Native.component({
 					header,
 					none(),
 					counted,
-					...v.items.map((index) => v.item({ element: row(shown[index]!), index })),
+					...v.items.map((index) => v.item({ element: row(shown[index]!, index === shown.length - 1), index })),
 				),
 			}),
 		))

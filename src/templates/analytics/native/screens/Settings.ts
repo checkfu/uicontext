@@ -17,6 +17,7 @@ import { PageProp } from "../../../../native/LargeTitle.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -75,8 +76,7 @@ const SettingsMessage = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	row: { gap: t.space.xs, padding: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	first: { borderTopWidth: 0 },
+	row: { gap: t.space.xs, padding: t.space.md },
 	line: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	name: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
 	mono: { ...t.type.code, color: t.color.muted },
@@ -220,7 +220,7 @@ export const SettingsScreen = Native.component({
 								: h.view.children(w.keys.map((k, i) => {
 									const request = `revoke:${k.id}`
 									const error = refusal(request)
-									return h.view.key(k.id).style({ ...s.row, ...(i === 0 ? s.first : {}) }).children(
+									return h.view.key(k.id).style(s.row).children(
 										h.view.style(s.line).children(
 											h.text.style(s.name).prop("numberOfLines", 1).children(k.name),
 											Badge(h, { label: accessOptions.find((a) => a.value === k.access)?.label ?? k.access, size: "sm" }),
@@ -234,6 +234,7 @@ export const SettingsScreen = Native.component({
 											Button(h, { label: "Revoke", size: "sm", emphasis: "ghost", tone: "danger", busy: isPending(outcome, request), onPress: SettingsMessage.PressedRevokeKey({ id: k.id, name: k.name }), testID: `revoke-key-${k.id}` }),
 										),
 										error !== null && h.text.style(s.error).prop("role", "alert").children(error),
+										i < w.keys.length - 1 && RowSeparator(h, { inset: themeOf(h).space.md }),
 									)
 								})),
 						}),

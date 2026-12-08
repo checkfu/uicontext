@@ -12,6 +12,7 @@ import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.
 import { QueryView } from "../../../../native/QueryView.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { customerSorts, matchesCustomer, sortCustomers } from "../../domain/Customers.ts"
@@ -46,7 +47,7 @@ const styles = themed((t) => ({
 	sortRow: { gap: t.space.xs, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold },
@@ -59,7 +60,7 @@ const styles = themed((t) => ({
 	fact: { width: "50%", gap: t.space.xxs, paddingEnd: t.space.md },
 	factValue: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	subtitle: { ...t.type.cardTitle, color: t.color.fg },
-	order: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.xs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	order: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.xs },
 } as const))
 
 export const AdminCustomersScreen = Native.component({
@@ -89,7 +90,7 @@ export const AdminCustomersScreen = Native.component({
 		const open = all.find((c) => c.id === model.open)
 		const theirs = open === undefined ? [] : AsyncResult.getOrElse(h.queries.orders, () => [] as ReadonlyArray<Order>).filter((o) => o.customer === open.id)
 
-		const row = (c: Customer) => {
+		const row = (c: Customer, lastRow: boolean) => {
 			const last = c.lastOrder === null ? "No orders yet" : `Last order ${since(c.lastOrder, h.props.now, locale)}`
 			return Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(c.id)
@@ -106,6 +107,7 @@ export const AdminCustomersScreen = Native.component({
 						h.text.style(s.value).children(moneyExact(c.spent, locale)),
 						h.text.style(s.meta).children(count(c.orders, "order", "orders", locale)),
 					),
+					!lastRow && RowSeparator(h),
 				)
 		}
 
@@ -143,7 +145,7 @@ export const AdminCustomersScreen = Native.component({
 				header,
 				none(),
 				counted,
-				...v.items.map((index) => v.item({ element: row(shown[index]!), index })),
+				...v.items.map((index) => v.item({ element: row(shown[index]!, index === shown.length - 1), index })),
 			),
 		})
 
@@ -167,7 +169,7 @@ export const AdminCustomersScreen = Native.component({
 						fact("Email updates", open.marketing ? "Subscribed" : "Not subscribed"),
 					),
 					h.text.style(s.subtitle).prop("role", "heading").children("Orders"),
-					theirs.length === 0 ? h.text.style(s.meta).children("No orders yet.") : h.view.children(...theirs.map((o) => {
+					theirs.length === 0 ? h.text.style(s.meta).children("No orders yet.") : h.view.children(...theirs.map((o, i) => {
 						const f = fulfillmentStatus(o.fulfillment)
 						return Pressable(h, { onPress: CustomersMessage.PressedOrder({ id: o.id }), props: { ...pressFeedback(s.rowPressed) } })
 							.key(o.id).style(s.order).prop("role", "link")
@@ -177,6 +179,7 @@ export const AdminCustomersScreen = Native.component({
 								h.view.style(s.text).children(h.text.style(s.name).children(o.number), h.text.style(s.meta).children(day(o.placedAt, locale))),
 								Badge(h, { label: f.label, tone: f.tone, size: "sm" }),
 								h.text.style(s.value).children(moneyExact(o.total, locale)),
+								i < theirs.length - 1 && RowSeparator(h, { inset: 0 }),
 							)
 					})),
 				),

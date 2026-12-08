@@ -6,6 +6,7 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
@@ -27,7 +28,7 @@ const InboxMessage = UiSchema.TaggedEnum({
 })
 
 const styles = themed((t) => ({
-	ask: { gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	ask: { gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	askTop: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md },
 	askText: { flex: 1, minWidth: 0, gap: 2 },
 	askTitle: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
@@ -55,7 +56,8 @@ export const InboxScreen = Native.component({
 	},
 	view: (h) => {
 		const s = listStyles(themeOf(h))
-		const a = styles(themeOf(h))
+		const theme = themeOf(h)
+		const a = styles(theme)
 		const { now, page } = h.props
 		const result = h.queries.inbox
 		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, result, { label: "Loading your inbox", fill: true, retry: InboxMessage.PressedRetry(), ready: () => null }))
@@ -76,7 +78,7 @@ export const InboxScreen = Native.component({
 				testID: `inbox-${item.id}`,
 			})
 		}
-		const ask = (item: InboxItem) => {
+		const ask = (item: InboxItem, last: boolean) => {
 			const page = tree.find((p) => p.id === item.page)
 			const access = item.access!
 			const who = nameOf(item.actor ?? "")
@@ -94,6 +96,7 @@ export const InboxScreen = Native.component({
 					Button(h, { label: "Decline", size: "sm", emphasis: "ghost", onPress: InboxMessage.PressedAnswer({ request: access.request, role: null }) }),
 					Button(h, { label: "Open page", size: "sm", emphasis: "ghost", onPress: InboxMessage.PressedItem({ page: item.page, block: null }) }),
 				),
+				!last && RowSeparator(h, { inset: theme.space.xl + 24 + theme.space.md }),
 			)
 		}
 		const asks = items.filter((i) => i.kind === "access" && i.access !== undefined)
@@ -103,7 +106,7 @@ export const InboxScreen = Native.component({
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
 			LargeTitle(h, page),
 			asks.length > 0 && h.text.key("access").style(s.group).prop("role", "heading").children("Access requests"),
-			...asks.map(ask),
+			...asks.map((i, n) => ask(i, n === asks.length - 1)),
 			due.length > 0 && h.text.key("reminders").style(s.group).prop("role", "heading").children("Reminders"),
 			...due.map(row),
 			reminders.length > 0 && h.text.key("verify").style(s.group).prop("role", "heading").children("Pages to verify"),

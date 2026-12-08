@@ -12,6 +12,7 @@ import { SettingList } from "../../../../native/SettingList.ts"
 import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -74,8 +75,7 @@ const SettingsMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	fields: { gap: t.space.md, padding: t.space.md },
-	filter: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	filterFirst: { borderTopWidth: 0 },
+	filter: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
 	filterPressed: { backgroundColor: t.color.hover },
 	filterText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	add: { padding: t.space.md, alignItems: "flex-start" },
@@ -230,7 +230,7 @@ export const SettingsScreen = Native.component({
 							...settings.filters.map((f, i) =>
 								Pressable(h, { onPress: SettingsMessage.PressedFilter({ id: f.id }), props: { ...pressFeedback(s.filterPressed) } })
 									.key(f.id)
-									.style({ ...s.filter, ...(i === 0 ? s.filterFirst : {}) })
+									.style(s.filter)
 									.prop("role", "button")
 									.prop("accessibilityLabel", `${f.query || "New filter"}, ${actionText(f)}`)
 									.prop("testID", `filter-${f.id}`)
@@ -240,6 +240,7 @@ export const SettingsScreen = Native.component({
 											h.text.style(s.filterAction).prop("numberOfLines", 1).children(actionText(f)),
 										),
 										Icon(h, "forward", { size: 16, color: theme.color.faint }),
+										i < settings.filters.length - 1 && RowSeparator(h, { inset: theme.space.md }),
 									)),
 							h.view.key("add").style(s.add).children(Button(h, { label: "Add a filter", size: "sm", icon: Icon(h, "plus", 16), onPress: SettingsMessage.PressedAddFilter(), testID: "add-filter" })),
 						),

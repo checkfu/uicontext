@@ -9,6 +9,7 @@ import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../n
 import { Icon } from "../../../../native/Icon.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import type { IconName } from "../../../../icons/paths.ts"
 import { count, perMonth } from "../../components/format.ts"
@@ -39,8 +40,7 @@ const styles = themed((t) => ({
 	group: { gap: t.space.xs },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	list: { borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.card, overflow: "hidden", backgroundColor: t.color.panel },
-	hit: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	first: { borderTopWidth: 0 },
+	hit: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
 	pressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	label: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
@@ -71,14 +71,19 @@ export const SearchScreen = Native.component({
 		const unreachable = AsyncResult.isFailure(h.queries.customers)
 		const accounts = matchAccounts(AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>), model.query)
 		const screens = matchScreens(screenHits, model.query)
-		const hit = (key: string, i: number, href: string, label: string, hint: string, glyph: Native.NoTextInput<typeof SearchMessage.Type, never>) =>
+		// `lead` is the glyph's width, so the hairline starts under the words
+		const hit = (key: string, last: boolean, href: string, label: string, hint: string, glyph: Native.NoTextInput<typeof SearchMessage.Type, never>, lead: number) =>
 			Pressable(h, { onPress: SearchMessage.PressedHit({ href }), props: { ...pressFeedback(s.pressed) } })
 				.key(key)
-				.style(i === 0 ? { ...s.hit, ...s.first } : s.hit)
+				.style(s.hit)
 				.prop("role", "link")
 				.prop("accessibilityLabel", `${label}, ${hint}`)
 				.prop("testID", `hit-${key}`)
-				.children(glyph, h.view.style(s.text).children(h.text.style(s.label).prop("numberOfLines", 1).children(label), h.text.style(s.hint).prop("numberOfLines", 1).children(hint)))
+				.children(
+					glyph,
+					h.view.style(s.text).children(h.text.style(s.label).prop("numberOfLines", 1).children(label), h.text.style(s.hint).prop("numberOfLines", 1).children(hint)),
+					!last && RowSeparator(h, { inset: theme.space.lg + lead + theme.space.md }),
+				)
 		const page = h.props.page
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page)).children(
 			LargeTitle(h, page),
@@ -93,13 +98,13 @@ export const SearchScreen = Native.component({
 				accounts.length > 0 && h.view.style(s.group).children(
 					h.text.style(s.heading).prop("role", "heading").children("Accounts"),
 					h.view.style(s.list).children(accounts.map((c, i) =>
-						hit(c.id, i, customerHref(c.id), c.name, `${c.plan} · ${c.status === "trial" ? statusLabel.trial : perMonth(c.mrr)} · ${c.contact.email}`,
-							Avatar(h, { id: c.id, name: c.name, size: "sm", decorative: true })))),
+						hit(c.id, i === accounts.length - 1, customerHref(c.id), c.name, `${c.plan} · ${c.status === "trial" ? statusLabel.trial : perMonth(c.mrr)} · ${c.contact.email}`,
+							Avatar(h, { id: c.id, name: c.name, size: "sm", decorative: true }), 24))),
 				),
 				screens.length > 0 && h.view.style(s.group).children(
 					h.text.style(s.heading).prop("role", "heading").children(typed === "" ? "Go to" : "Pages"),
 					h.view.style(s.list).children(screens.map((p, i) =>
-						hit(p.id, i, p.href, p.label, p.hint, h.view.style(s.glyph).children(Icon(h, icons[p.id] ?? "doc", { size: 18, color: theme.color.muted }))))),
+						hit(p.id, i === screens.length - 1, p.href, p.label, p.hint, h.view.style(s.glyph).children(Icon(h, icons[p.id] ?? "doc", { size: 18, color: theme.color.muted })), 28))),
 				),
 			),
 		)

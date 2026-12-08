@@ -8,6 +8,7 @@ import { localeRead } from "../../../../locale/labels.ts"
 import { Chip, ChipList } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Lightbox } from "../../../../native/Lightbox.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { anyFile, fileKind, FileFilter, FileKind, filterFiles, imageItems, kindChoices, kindLabels, noFilesText, sharedFiles, sharerChoices } from "../../domain/Files.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
@@ -27,7 +28,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	body: { padding: t.space.lg, gap: t.space.lg },
 	heading: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm },
 	tile: { width: 36, height: 36, borderRadius: t.corner.control, backgroundColor: t.color.hover, alignItems: "center", justifyContent: "center" },
 	tileText: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted },
 	text: { flex: 1, minWidth: 0, gap: 2 },
@@ -83,7 +84,7 @@ export const FilesScreen = Native.component({
 					),
 					rest.length > 0 && h.view.key("files").children(
 						images.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Files"),
-						...rest.map((f) => h.view.key(`${f.message}:${f.file.id}`).style(s.row).prop("accessible", true)
+						...rest.map((f, i) => h.view.key(`${f.message}:${f.file.id}`).style(s.row).prop("accessible", true)
 							.prop("accessibilityLabel", `${f.file.name}, shared by ${f.actor.name}`)
 							.children(
 								h.view.style(s.tile).children(h.text.style(s.tileText).children(extension(f.file.name).slice(0, 4) || "FILE")),
@@ -95,6 +96,7 @@ export const FilesScreen = Native.component({
 										formatTime(f.at, { locale: localeRead(h)?.locale ?? "en-US" }, { month: "short", day: "numeric" }),
 									].filter((p) => p !== null).join(" · ")),
 								),
+								i < rest.length - 1 && RowSeparator(h, { inset: 36 + themeOf(h).space.md }),
 							)),
 					),
 				)

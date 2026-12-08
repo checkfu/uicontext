@@ -10,6 +10,7 @@ import { Checkbox } from "../../../../native/Checkbox.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -67,8 +68,7 @@ const styles = themed((t) => ({
 	late: { color: t.color.danger },
 	groupCount: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	list: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row + 12, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderTopColor: t.color.line },
-	first: { borderTopWidth: 0 },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row + 12, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
 	done: { opacity: 0.6 },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.body, color: t.color.fg },
@@ -146,12 +146,12 @@ export const TasksScreen = Native.component({
 				.prop("accessibilityLabel", label)
 				.children(h.text.style(s.link).prop("numberOfLines", 1).children(label))
 
-		const row = (t: Task, first: boolean) => {
+		const row = (t: Task, last: boolean) => {
 			const done = doneOf(t)
 			const deal = t.deal === null ? undefined : deals.get(t.deal)
 			const person = t.person === null ? undefined : people.get(t.person)
 			const late = !done && t.due < today
-			return h.view.key(t.id).style({ ...s.row, ...(first ? s.first : {}), ...(done ? s.done : {}) }).children(
+			return h.view.key(t.id).style({ ...s.row, ...(done ? s.done : {}) }).children(
 				Checkbox(h, { key: t.id, checked: done, ariaLabel: done ? `Mark ${t.title} not done` : `Mark ${t.title} done`, onToggle: (checked) => TasksMessage.ToggledTask({ id: t.id, done: checked }), testID: `task-${t.id}` }),
 				h.view.style(s.text).children(
 					h.text.style({ ...s.title, ...(done ? s.struck : {}) }).children(t.title),
@@ -162,6 +162,8 @@ export const TasksScreen = Native.component({
 				),
 				model.scope === "everyone" && Avatar(h, { id: t.owner, name: teammateName(t.owner), size: "sm" }),
 				h.text.style({ ...s.when, ...(late ? s.whenLate : {}) }).children(due(t.due, today)),
+				// from the title's edge: the check hangs in the margin
+				!last && RowSeparator(h, { inset: theme.space.md + theme.density.control + theme.space.md }),
 			)
 		}
 
@@ -175,7 +177,7 @@ export const TasksScreen = Native.component({
 							h.text.style({ ...s.groupLabel, ...(g.late ? s.late : {}) }).children(g.label),
 							h.text.style(s.groupCount).children(String(g.tasks.length)),
 						),
-						h.view.style(s.list).children(g.tasks.map((t, i) => row(t, i === 0))),
+						h.view.style(s.list).children(g.tasks.map((t, i) => row(t, i === g.tasks.length - 1))),
 					)))
 
 		const page = h.props.page

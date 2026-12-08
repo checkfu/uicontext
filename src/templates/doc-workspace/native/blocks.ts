@@ -6,6 +6,7 @@ import { filterItems, formatValue, sortItems } from "../../../domain/RecordQuery
 import { Checkbox } from "../../../native/Checkbox.ts"
 import { InlineDatabase } from "../../../native/InlineDatabase.ts"
 import { RecordChart } from "../../../native/RecordChart.ts"
+import { RowSeparator } from "../../../native/Separator.ts"
 import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 import { type Collection, schemaOf, shownView, tabsOf, viewsOf } from "../domain/Doc.ts"
 import { a11yState } from "../../../native/AccessibilityState.ts"
@@ -63,7 +64,7 @@ const styles = themed((t) => ({
 	card: { gap: t.space.xxs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	cardTitle: { ...t.type.body, fontWeight: t.weight.medium, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
-	record: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingVertical: t.space.xs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	record: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingVertical: t.space.xs },
 	pressed: { backgroundColor: t.color.hover },
 	link: { color: t.color.accent },
 	bold: { fontWeight: t.weight.semibold },
@@ -198,13 +199,14 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 							saved.view.form?.description !== undefined && h.text.style(s.meta).prop("numberOfLines", 2).children(saved.view.form.description),
 							saved.view.form?.closed !== undefined && h.text.style(s.meta).children("Not taking responses"),
 						) : saved.view.layout === "chart" ? RecordChart(h, { key: `${block.id}:chart`, props: { label: `${collection.title} · ${saved.label}`, properties: schema.fields, items: rows, ...(saved.view.chart === undefined ? {} : { config: saved.view.chart }), editable: false, height: 160 } }) : h.view.children(
-							...rows.slice(0, PREVIEW).map((item) => {
+							...rows.slice(0, PREVIEW).map((item, i, preview) => {
 								const detail = shown.map((field) => formatValue(field, item.values[field.key])).filter((v) => v !== "").join(" · ")
 								return h.view.key(item.id).style(s.record).children(
 									h.view.style(s.flex).children(
 										h.text.style(s.body).prop("numberOfLines", 1).children(item.title || "Untitled"),
 										detail !== "" && h.text.style(s.meta).prop("numberOfLines", 1).children(detail),
 									),
+									i < preview.length - 1 && RowSeparator(h, { inset: 0 }),
 								)
 							}),
 							rows.length > PREVIEW && h.text.style(s.meta).children(`${rows.length - PREVIEW} more`),

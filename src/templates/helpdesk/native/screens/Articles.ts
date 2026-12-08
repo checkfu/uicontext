@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -23,7 +24,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { paddingBottom: t.space.xxl },
 	group: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.xs },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 56, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 56, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
@@ -57,7 +58,7 @@ export const Articles = Native.component({
 		if (!AsyncResult.isSuccess(h.queries.articles)) return h.view.style(s.screen).children(LargeTitle(h, page), QueryView(h, h.queries.articles, { label: "Loading articles", fill: true, retry: ArticlesMessage.PressedRetry(), ready: () => null }))
 		const all = AsyncResult.getOrElse(h.queries.articles, () => [])
 		if (all.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No articles yet", hint: "Write one on the web." }))
-		const row = (a: Article) =>
+		const row = (a: Article, last: boolean) =>
 			Pressable(h, { onPress: ArticlesMessage.PressedArticle({ id: a.id }), props: { ...pressFeedback(s.rowPressed) } })
 				.key(a.id)
 				.style(s.row)
@@ -70,12 +71,13 @@ export const Articles = Native.component({
 						h.text.style(s.meta).children(views(a.views)),
 					),
 					a.status === "draft" && Badge(h, { label: "Draft" }),
+					!last && RowSeparator(h),
 				)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Articles").pipe(pageScroll(h, page)).children(
 			LargeTitle(h, page),
 			...sections.flatMap((section) => {
 				const inSection = all.filter((a) => a.section === section)
-				return inSection.length === 0 ? [] : [h.text.key(`g:${section}`).style(s.group).prop("role", "heading").children(section), ...inSection.map(row)]
+				return inSection.length === 0 ? [] : [h.text.key(`g:${section}`).style(s.group).prop("role", "heading").children(section), ...inSection.map((a, i) => row(a, i === inSection.length - 1))]
 			}),
 		)
 	},

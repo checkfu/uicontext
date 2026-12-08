@@ -76863,6 +76863,11 @@
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
           "path": "src/native/SettingList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SettingList.ts"
@@ -81418,6 +81423,11 @@
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -82051,6 +82061,11 @@
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -82679,6 +82694,11 @@
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
           "path": "src/native/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Settings.ts"
@@ -83175,6 +83195,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/SettingList.ts",
@@ -83708,6 +83733,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -84351,6 +84381,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -85189,6 +85224,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/SettingList.ts",
@@ -86732,6 +86772,11 @@
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -87238,6 +87283,11 @@
           "path": "src/native/Reactions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Reactions.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -88101,6 +88151,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/Settings.ts",
@@ -90455,6 +90510,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
           "path": "src/native/Sheet.ts",

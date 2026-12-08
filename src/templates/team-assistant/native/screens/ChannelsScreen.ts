@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Icon } from "../../../../native/Icon.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { ListChannels } from "../../queries/ListChannels.ts"
 import { ReloadTeam } from "../../queries/ReloadTeam.ts"
@@ -22,7 +23,7 @@ const ChannelsMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { paddingVertical: t.space.sm },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	pressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg },
@@ -57,7 +58,7 @@ export const ChannelsScreen = Native.component({
 					// the large title sits right under the bar
 					h.scroll.style(s.screen).contentContainerStyle({ ...s.content, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).pipe(pageScroll(h, page)).children(
 						LargeTitle(h, page),
-						...channels.map((c) =>
+						...channels.map((c, i) =>
 							Pressable(h, { onPress: ChannelsMessage.PressedChannel({ channel: c.id }), props: { ...pressFeedback(s.pressed) } })
 								.key(c.id)
 								.style(s.row)
@@ -70,6 +71,7 @@ export const ChannelsScreen = Native.component({
 										h.text.style(s.name).children(`#${c.name}`),
 										h.text.style(s.topic).prop("numberOfLines", 1).children(c.topic),
 									),
+									i < channels.length - 1 && RowSeparator(h, { inset: t.space.xl + 18 + t.space.md }),
 								)),
 					),
 			}),

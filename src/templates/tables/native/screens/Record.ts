@@ -8,6 +8,7 @@ import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { noun, TableName } from "../../domain/Base.ts"
@@ -43,8 +44,7 @@ const styles = themed((t) => ({
 	section: { gap: t.space.sm },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	links: { borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.card, overflow: "hidden", backgroundColor: t.color.panel },
-	link: { gap: 2, minHeight: t.density.control + t.space.md, justifyContent: "center", paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	first: { borderTopWidth: 0 },
+	link: { gap: 2, minHeight: t.density.control + t.space.md, justifyContent: "center", paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
 	pressed: { backgroundColor: t.color.hover },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	meta: { ...t.type.meta, color: t.color.muted },
@@ -111,11 +111,15 @@ export const RecordScreen = Native.component({
 								const meta = String((companies ? r.values["role"] : r.values["industry"]) ?? "")
 								return Pressable(h, { onPress: RecordMessage.PressedLink({ id: r.id }), props: { ...pressFeedback(s.pressed) } })
 									.key(r.id)
-									.style({ ...s.link, ...(i === 0 ? s.first : {}) })
+									.style(s.link)
 									.prop("role", "link")
 									.prop("accessibilityLabel", meta === "" ? r.title : `${r.title}, ${meta}`)
 									.prop("testID", `link-${r.id}`)
-									.children(h.text.style(s.name).children(r.title), meta !== "" && h.text.style(s.meta).children(meta))
+									.children(
+										h.text.style(s.name).children(r.title),
+										meta !== "" && h.text.style(s.meta).children(meta),
+										i < links.length - 1 && RowSeparator(h, { inset: themeOf(h).space.lg }),
+									)
 							})),
 					),
 				},

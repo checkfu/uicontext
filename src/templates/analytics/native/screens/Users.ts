@@ -91,7 +91,8 @@ export const UsersScreen = Native.component({
 		)
 		const row = (user: User, i: number) => Row(h, {
 			key: user.id,
-			first: i === 0,
+			last: i === rows.length - 1,
+			inset: 24 + themeOf(h).space.md,
 			title: user.name,
 			meta: `${user.plan} · ${user.country} · seen ${since(user.lastSeen, h.reads.report.now, locale)}`,
 			value: user.revenue === 0 ? "—" : money(user.revenue, locale),
@@ -192,7 +193,7 @@ export const UserScreen = Native.component({
 				})], "activity"),
 				Card(h, "Lately", recent.length === 0
 					? [h.text.style(s.hint).children("Nothing in the last four weeks.")]
-					: recent.map((o, i) => Row(h, { key: o.id, first: i === 0, title: o.event, meta: `${dateTime(o.at, locale)}${o.detail === "" ? "" : ` · ${o.detail}`}`, onPress: UserMessage.PressedEvent({ name: o.event }) })), "recent"),
+					: recent.map((o, i) => Row(h, { key: o.id, last: i === recent.length - 1, title: o.event, meta: `${dateTime(o.at, locale)}${o.detail === "" ? "" : ` · ${o.detail}`}`, onPress: UserMessage.PressedEvent({ name: o.event }) })), "recent"),
 			),
 		)
 	},

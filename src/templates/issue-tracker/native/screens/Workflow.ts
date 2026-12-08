@@ -10,6 +10,7 @@ import { Menu } from "../../../../native/Menu.ts"
 import { SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf } from "../../../../native/Theme.ts"
 import { emptyWorkspace } from "../../domain/Workspace.ts"
 import { intoChoices, issueCount, issueCounts, stateMenu, WorkflowLogic, WorkflowMessage, workflowGroups } from "../../workflow.ts"
@@ -20,8 +21,7 @@ import { intoChoices, issueCount, issueCounts, stateMenu, WorkflowLogic, Workflo
 
 const styles = themed((t) => ({
 	sections: { gap: t.space.xl },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	first: { borderTopWidth: 0 },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md },
 	name: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
 	count: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	problem: { ...t.type.body, color: t.color.danger },
@@ -47,7 +47,7 @@ export const WorkflowStates = Native.component(WorkflowLogic).make({
 				}),
 				card: "flush",
 				children: h.view.children(group.states.map((state, i) =>
-					h.view.key(state.id).style({ ...s.row, ...(i === 0 ? s.first : {}) }).prop("testID", `state-${state.id}`).children(
+					h.view.key(state.id).style(s.row).prop("testID", `state-${state.id}`).children(
 						ColorDot(h, { color: state.color, size: "md" }),
 						h.text.style(s.name).prop("numberOfLines", 1).children(state.name),
 						h.text.style(s.count).children(issueCount(counts[state.id] ?? 0)),
@@ -59,6 +59,7 @@ export const WorkflowStates = Native.component(WorkflowLogic).make({
 								RequestedPickRadio: ({ value }) => WorkflowMessage.PickedColor({ state: state.id, color: value }),
 							}),
 						}),
+						i < group.states.length - 1 && RowSeparator(h, { inset: themeOf(h).space.md + 10 + themeOf(h).space.md }),
 					))),
 			}))),
 			Sheet(h, {

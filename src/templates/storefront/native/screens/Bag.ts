@@ -8,6 +8,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { NumberInput } from "../../../../native/NumberInput.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -51,7 +52,7 @@ const BagModel = Schema.Struct({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { paddingBottom: t.space.xxl * 2 },
-	line: { flexDirection: "row", gap: t.space.lg, padding: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	line: { flexDirection: "row", gap: t.space.lg, padding: t.space.xl, backgroundColor: t.color.panel },
 	text: { flex: 1, minWidth: 0, gap: t.space.xs },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
@@ -141,7 +142,7 @@ export const Bag = Native.component({
 		const subtotal = subtotalOf(cart.lines)
 		const applied = cart.promo
 		const discount = applied === null || applied.problem !== null ? 0 : totalsOf(cart.lines, applied, null, null).discount
-		const line = (l: CartLine) => {
+		const line = (l: CartLine, last: boolean) => {
 			const label = variantLabel(l)
 			return h.view.key(l.variant).style(s.line).prop("testID", `bag-line-${l.variant}`).children(
 				Tile(h, theme, { kind: l.kind, color: l.color }, 64),
@@ -163,11 +164,12 @@ export const Bag = Native.component({
 						Button(h, { label: "Remove", size: "sm", emphasis: "ghost", onPress: BagMessage.PressedRemove({ variant: l.variant }), testID: `bag-remove-${l.variant}` }),
 					),
 				),
+				!last && RowSeparator(h, { inset: theme.space.xl + 64 + theme.space.lg }),
 			)
 		}
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
 			LargeTitle(h, page),
-			...cart.lines.map(line),
+			...cart.lines.map((l, i) => line(l, i === cart.lines.length - 1)),
 			h.view.key("summary").style(s.summary).children(
 				h.view.style(s.total).prop("accessible", true).prop("accessibilityLabel", `Subtotal, ${count(itemCount(cart), "item")}, ${money(subtotal)}`).children(
 					h.text.style(s.totalLabel).children(`Subtotal · ${count(itemCount(cart), "item")}`),

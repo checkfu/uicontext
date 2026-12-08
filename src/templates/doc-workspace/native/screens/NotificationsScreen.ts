@@ -12,6 +12,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { digestOn, hourLabel, notifyChannels, notifyGroups, WatchLevel, watchChoices } from "../../domain/Notify.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
@@ -39,7 +40,6 @@ const styles = themed((t) => ({
 	digest: { gap: t.space.xs },
 	digestLabel: { ...t.type.control, color: t.color.fg },
 	row: { gap: t.space.sm, paddingVertical: t.space.md, paddingHorizontal: t.space.md },
-	ruled: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	link: { flex: 1, minWidth: 0, minHeight: t.density.control, justifyContent: "center" },
 	pressed: { opacity: 0.6 },
@@ -126,7 +126,7 @@ export const NotificationsScreen = Native.component({
 					children: n.pages.length === 0
 						? h.text.style(s.empty).children("None yet. Every page follows the workspace.")
 						: h.view.children(n.pages.map((p, i) =>
-							h.view.key(p.page).style({ ...s.row, ...(i === 0 ? {} : s.ruled) }).prop("testID", `notify-page-${p.page}`).children(
+							h.view.key(p.page).style(s.row).prop("testID", `notify-page-${p.page}`).children(
 								h.view.style(s.head).children(
 									Pressable(h, { onPress: NotificationsMessage.PressedPage({ page: p.page }), props: { ...pressFeedback(s.pressed) } }).style(s.link)
 										.prop("role", "link").prop("accessibilityLabel", p.title)
@@ -143,6 +143,7 @@ export const NotificationsScreen = Native.component({
 									onChange: (level) => NotificationsMessage.PickedPageLevel({ page: p.page, level }),
 									testID: `level-${p.page}`,
 								}),
+								i < n.pages.length - 1 && RowSeparator(h, { inset: themeOf(h).space.md }),
 							))),
 				}),
 			),
