@@ -9,6 +9,7 @@ import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
+import { TokenMode } from "../domain/Design.ts"
 import { GetFile } from "../queries/GetFile.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { DesignLive } from "../services/Design.ts"
@@ -32,9 +33,10 @@ const DesignMessage = UiSchema.TaggedEnum({
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
+	PickedMode: { mode: TokenMode },
 })
 
-const DesignModel = Schema.Struct({ stack: RouterStack.Stack(DesignRoute), now: Schema.String, drawer: Schema.Boolean })
+const DesignModel = Schema.Struct({ stack: RouterStack.Stack(DesignRoute), now: Schema.String, drawer: Schema.Boolean, mode: TokenMode })
 
 
 const pageOf = (route: DesignRoute, first: string): string => (route._tag === "Page" ? route.params.page : first)
@@ -47,13 +49,14 @@ const DesignShell = Native.component({
 	reads: { theme: themeSource, locale: localeSource },
 	queries: { file: { query: GetFile, args: () => ({ id: FILE }) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, mode: "light" }),
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(DesignRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		Opened: ($, { href }) => Option.match(DesignRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.replace(DesignRoute, route).pipe(Command.asNoop)) }),
+		PickedMode: ($, { mode }) => $.evolve({ mode }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(DesignRoute, model.stack, (navigation) => DesignMessage.Navigated({ navigation })),
@@ -83,7 +86,7 @@ const DesignShell = Native.component({
 				screen: (s, { route }) => {
 					const page = pageOf(route, first)
 					const node = route._tag === "Page" ? (route.search.node ?? null) : null
-					return CanvasScreen(s, { key: `page:${page}:${node ?? ""}`, props: { file: FILE, page, node, now: model.now } })
+					return CanvasScreen(s, { key: `page:${page}:${node ?? ""}`, props: { file: FILE, page, node, now: model.now, mode: model.mode }, onEmit: { RequestedMode: ({ mode }) => DesignMessage.PickedMode({ mode }) } })
 				},
 			}),
 		})
