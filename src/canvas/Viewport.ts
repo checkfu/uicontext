@@ -1122,7 +1122,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 		const showHandles = mode === "design" && edit && gesture._tag !== "Moving" && gesture._tag !== "PathEditing" && selection.every((id) => !isLocked(index, index.byId.get(id)!))
 		const singleConnector = selectionShape !== undefined && isConnector(selectionShape)
 		const guides = gesture._tag === "Moving" ? gesture.guides : resizing?.guides ?? []
-		const gaps = gesture._tag === "Moving" ? gesture.gaps : []
+		const gaps = gesture._tag === "Moving" ? gesture.gaps : resizing?.gaps ?? []
 		const guiding = gesture._tag === "Guiding" ? gesture : null
 		// an auto-layout frame on its own shows its gaps and paddings to drag
 		const spacingFrame = (() => {

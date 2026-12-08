@@ -3,7 +3,7 @@ import { fitBounds, gridSpacing, panBy, stepZoom, toScreen, toWorld, zoomAt, zoo
 import { parseHex, rgbToHsl, rgbToHsv, hslToRgb, hsvToRgb, toHex } from "../src/canvas/Color.ts"
 import { commit, type Edit, emptyHistory, redo, undo } from "../src/canvas/History.ts"
 import { alignChanges, applyChanges, distributeChanges, indexScene, moveChanges, resizeBox, runCommand, type Shape } from "../src/canvas/Scene.ts"
-import { measureBetween, snapMove } from "../src/canvas/Snap.ts"
+import { measureBetween, snapEdges, snapMove } from "../src/canvas/Snap.ts"
 
 const rect = (id: string, x: number, y: number, w = 100, h = 50, parent: string | null = null): Shape =>
 	({ id, kind: "rect", name: id, parent, x, y, w, h })
@@ -124,6 +124,17 @@ describe("snapping", () => {
 		const result = snapMove({ x: 152, y: 0, w: 50, h: 50 }, [{ x: 0, y: 0, w: 100, h: 50 }, { x: 300, y: 300, w: 100, h: 50 }, { x: 250, y: 0, w: 100, h: 50 }], 4)
 		expect(result.dx).toBe(-2)
 		expect(result.gaps.map((g) => g.size)).toEqual([50, 50])
+	})
+
+	it("matches a neighbour's size on a resize when no edge lines up, and marks both", () => {
+		// the right edge pulled to 118 wide; the neighbour, far off, is 120
+		const r = snapEdges({ x: 0, y: 0, w: 118, h: 40 }, [{ x: 500, y: 300, w: 120, h: 80 }], 4, { x: "end", y: null })
+		expect(r.box).toEqual({ x: 0, y: 0, w: 120, h: 40 })
+		expect(r.gaps.map((g) => [g.from, g.to, g.size])).toEqual([[0, 120, 120], [500, 620, 120]])
+		// from the left edge the right one stays put
+		expect(snapEdges({ x: 2, y: 0, w: 118, h: 40 }, [{ x: 500, y: 300, w: 120, h: 80 }], 4, { x: "start", y: null }).box).toEqual({ x: 0, y: 0, w: 120, h: 40 })
+		// an edge that lines up wins
+		expect(snapEdges({ x: 0, y: 0, w: 118, h: 40 }, [{ x: 120, y: 300, w: 300, h: 80 }, { x: 500, y: 300, w: 119, h: 80 }], 4, { x: "end", y: null }).gaps).toEqual([])
 	})
 
 	it("measures to a container's inner edges", () => {

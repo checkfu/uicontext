@@ -165,7 +165,7 @@ export const Gesture = /* @__PURE__ */ Schema.Union([
 		/** where the layers go in their auto-layout frame, while the pointer is inside it */
 		slot: Schema.NullOr(FlowSlot),
 	}),
-	Schema.TaggedStruct("Resizing", { ids: Schema.Array(Schema.String), handle: HandleName, start: P, from: B, to: B, guides: Schema.Array(GuideS) }),
+	Schema.TaggedStruct("Resizing", { ids: Schema.Array(Schema.String), handle: HandleName, start: P, from: B, to: B, guides: Schema.Array(GuideS), gaps: Schema.Array(GapS) }),
 	Schema.TaggedStruct("Rotating", { id: Schema.String, origin: P, startAngle: Schema.Number, from: Schema.Number, angle: Schema.Number }),
 	Schema.TaggedStruct("Marquee", { start: P, current: P, base: Schema.Array(Schema.String), scope: Schema.NullOr(Schema.String) }),
 	Schema.TaggedStruct("Creating", { kind: Schema.String, start: P, current: P, from: Schema.NullOr(Schema.String), to: Schema.NullOr(Schema.String) }),
@@ -646,7 +646,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				if (decoded._tag === "None") return out(pre)
 				const single = ids.length === 1 ? index.byId.get(ids[0]!)! : null
 				const from = single !== null && (single.rotation ?? 0) !== 0 && !isConnector(single) ? box(single.x, single.y, single.w, single.h) : selectionBounds(index, ids)!
-				return out({ ...pre, gesture: { _tag: "Resizing", ids, handle: decoded.value, start: p, from, to: from, guides: [] } })
+				return out({ ...pre, gesture: { _tag: "Resizing", ids, handle: decoded.value, start: p, from, to: from, guides: [], gaps: [] } })
 			}
 			const deep = message.mod || mode === "inspect"
 			const pick = message.label && message.target !== null ? message.target : pickTarget(index, message.target, m.scope, deep)
@@ -735,10 +735,10 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					const options = { keepRatio: single?.kind === "image" ? !message.shift : keepRatio, fromCenter: message.alt }
 					if (rotation !== 0 && single !== undefined && !isConnector(single)) {
 						const turned = resizeTurned(g.from, rotation, g.handle, dx, dy, options)
-						return { model: { ...base, gesture: { ...g, to: { x: Math.round(turned.x), y: Math.round(turned.y), w: Math.max(1, Math.round(turned.w)), h: Math.max(1, Math.round(turned.h)) }, guides: [] } }, events: presence }
+						return { model: { ...base, gesture: { ...g, to: { x: Math.round(turned.x), y: Math.round(turned.y), w: Math.max(1, Math.round(turned.w)), h: Math.max(1, Math.round(turned.h)) }, guides: [], gaps: [] } }, events: presence }
 					}
 					let to = resizeBox(g.from, g.handle, dx, dy, options)
-					let guides: ReadonlyArray<Guide> = []
+					let guides: ReadonlyArray<Guide> = [], gaps: ReadonlyArray<Gap> = []
 					if (props.snap !== false && !options.keepRatio && !options.fromCenter && !message.mod) {
 						const flippedX = (g.handle.includes("e") && to.x < g.from.x) || (g.handle.includes("w") && to.x + to.w > g.from.x + g.from.w)
 						const flippedY = (g.handle.includes("s") && to.y < g.from.y) || (g.handle.includes("n") && to.y + to.h > g.from.y + g.from.h)
@@ -747,10 +747,11 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 						const snapped = snapEdges(to, snapTargets(index, g.ids, view), SNAP_PX / m.camera.zoom, { x: sideX, y: sideY }, snapLines(index, props, g.ids.map((id) => index.byId.get(id)?.parent ?? null)))
 						to = snapped.box
 						guides = snapped.guides
+						gaps = snapped.gaps
 					}
 					const x0 = Math.round(to.x), y0 = Math.round(to.y)
 					to = { x: x0, y: y0, w: Math.round(to.x + to.w) - x0, h: Math.round(to.y + to.h) - y0 }
-					return { model: { ...base, gesture: { ...g, to, guides } }, events: presence }
+					return { model: { ...base, gesture: { ...g, to, guides, gaps } }, events: presence }
 				}
 				case "Rotating": {
 					const a = (Math.atan2(p.y - g.origin.y, p.x - g.origin.x) * 180) / Math.PI
