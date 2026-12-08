@@ -25,12 +25,15 @@ import {
 	type ComposerModel,
 	type ComposerProps,
 	formatApplies,
+	fileUpload,
+	type FileUpload,
 	formatKey,
 	hasContent,
 	isSending,
 	showsStop,
 	pathActor,
 	typeahead,
+	waitingFiles,
 } from "./Composer.core.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
 
@@ -59,6 +62,7 @@ export {
 	ComposerFormat,
 	ComposerSchedule,
 	ComposerShortcut,
+	ComposerUpload,
 } from "./Composer.core.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -306,7 +310,21 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted, fontSize: 10, fontWeight: weight.semibold, letterSpacing: "0.02em" },
 	fileText: { display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.3 },
 	fileName: { fontSize: font.xs, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	fileMeta: { fontSize: font.xs, color: color.faint },
+	fileMeta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
+	fileFailed: { borderColor: `color-mix(in srgb, ${color.danger} 45%, ${color.line})` },
+	failedMeta: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.xs, color: color.danger },
+	failedReason: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	retry: {
+		flexShrink: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.accent, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.semibold,
+		cursor: "pointer", textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+	},
+	// a hairline along the card's foot fills as the file goes up
+	track: { position: "absolute", insetInline: space.sm, insetBlockEnd: 3, blockSize: 2, borderRadius: corner.pill, backgroundColor: color.line, overflow: "hidden" },
+	fill: { blockSize: "100%", borderRadius: corner.pill, backgroundColor: color.accent, transformOrigin: "left", transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
+	scale: (fraction: number) => ({ transform: `scaleX(${fraction})` }),
+	// a file that didn't upload keeps its Remove showing
+	removeShown: { opacity: 1 },
 	remove: {
 		position: "absolute",
 		insetBlockStart: -6,
@@ -426,7 +444,9 @@ const ReleasePreview = /* @__PURE__ */ Mount.makeStream("Composer.ReleasePreview
 	),
 )
 
-const fileSize =(bytes: number) => formatBytes(bytes)
+const fileSize = (bytes: number) => formatBytes(bytes)
+const fractionOf = (upload: FileUpload) => (upload._tag === "Uploading" ? upload.fraction : 1)
+const failureOf = (upload: FileUpload) => (upload._tag === "Failed" ? upload.reason : null)
 const extensionOf = (name: string) => {
 	const dot = name.lastIndexOf(".")
 	return dot <= 0 ? "FILE" : name.slice(dot + 1, dot + 5).toUpperCase()
@@ -606,6 +626,21 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 		const suggests = mentionables.length > 0 || paths.length > 0 || (h.props.commands ?? []).length > 0 || (h.props.channels ?? []).length > 0 || h.props.emoji === true
 		const heading = ahead === null ? "" : { command: "Commands", mention: "Mention", path: "Files", channel: "Channels", emoji: "Emoji" }[ahead.kind]
 		const accepts = h.props.attachments === true && !blocked
+		const uploads = model.files.map((file) => fileUpload(file, h.props))
+		const waiting = waitingFiles(model, h.props)
+		const failed = waiting.some((w) => w.upload._tag === "Failed")
+		const fileState = (file: (typeof model.files)[number], upload: (typeof uploads)[number]) =>
+			upload._tag === "Failed"
+				? h.span.attrs(sx(styles.failedMeta)).children(
+					h.span.attrs(sx(styles.failedReason)).children(upload.reason === "" ? t(h, "composer.didntUpload") : upload.reason),
+					!sending && h.button
+						.attrs({ type: "button", "aria-label": t(h, "composer.retryName", { name: file.name }), ...sx(styles.retry) })
+						.on("click", ComposerMessage.ClickedRetryFile({ id: file.id }))
+						.children(t(h, "composer.retry")),
+				)
+				: h.span.attrs(sx(styles.fileMeta)).children(
+					upload._tag === "Uploading" ? `${Math.floor(upload.fraction * 100)}% · ${fileSize(file.size)}` : fileSize(file.size),
+				)
 		const option = (key: string, i: number) =>
 			h.button.key(key).attrs({
 				type: "button",
@@ -680,7 +715,7 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 				model.files.length > 0 &&
 					h.ul.key("files").attrs({ "aria-label": t(h, "composer.attachedFiles"), ...sx(styles.files) }).children(
 						...model.files.map((file, i) =>
-							h.li.key(file.id).attrs({ title: file.name, ...sx(styles.fileCard, stylex.defaultMarker()) }).children(
+							h.li.key(file.id).attrs({ title: failureOf(uploads[i]!) === null ? file.name : `${file.name}: ${failureOf(uploads[i]!)}`, ...sx(styles.fileCard, uploads[i]!._tag === "Failed" && styles.fileFailed, stylex.defaultMarker()) }).children(
 								file.preview !== null
 									? h.img
 										.attrs({ src: file.preview, alt: "", width: "40", height: "40", ...sx(styles.thumb) })
@@ -689,10 +724,13 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 									: h.span.attrs({ "aria-hidden": "true", ...sx(styles.fileTile) }).children(extensionOf(file.name)),
 								h.span.attrs(sx(styles.fileText)).children(
 									FileName(h, file.name, styles.fileName),
-									h.span.attrs(sx(styles.fileMeta)).children(fileSize(file.size)),
+									fileState(file, uploads[i]!),
+								),
+								uploads[i]!._tag === "Uploading" && h.span.attrs({ "aria-hidden": "true", ...sx(styles.track) }).children(
+									h.span.attrs(sx(styles.fill, styles.scale(fractionOf(uploads[i]!)))),
 								),
 								!sending && h.button
-									.attrs({ type: "button", "aria-label": t(h, "composer.removeName", { name: file.name }), title: t(h, "composer.remove"), ...sx(styles.remove) })
+									.attrs({ type: "button", "aria-label": t(h, "composer.removeName", { name: file.name }), title: t(h, "composer.remove"), ...sx(styles.remove, uploads[i]!._tag === "Failed" && styles.removeShown) })
 									.on("click", ComposerMessage.ClickedRemoveFile({ index: i }))
 									.children(h.svg.attrs({ viewBox: "0 0 10 10", width: "10", height: "10", "aria-hidden": "true" }).children(
 										h.path.attrs({ d: "M2.5 2.5l5 5M7.5 2.5l-5 5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
@@ -843,7 +881,7 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 						),
 					h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.reason) }).children(blocked ? h.props.disabledReason ?? "" : null),
 					h.span.key("progress").attrs({ role: "status", ...sx(liveRegion.quiet, styles.progress) })
-						.children(sending ? h.props.busy === true ? t(h, "composer.queuing") : t(h, "composer.sending") : null),
+						.children(sending ? h.props.busy === true ? t(h, "composer.queuing") : t(h, "composer.sending") : failed ? t(h, "composer.retryOrRemove") : waiting.length > 0 ? t(h, "composer.uploading") : null),
 					h.span.attrs(sx(styles.spacer)),
 					h.props.hints !== false && !blocked && !sending &&
 						KeyHint(h).key("hints").children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.hints) }).children(
@@ -866,7 +904,7 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 								"aria-disabled": sending ? "true" : undefined,
 								...sx(...buttonStyle({ tone: "primary", style: h.props.submitLabel === undefined ? styles.send : styles.sendWords })),
 							})
-							.disabled(blocked || !hasContent(model))
+							.disabled(blocked || !hasContent(model) || waiting.length > 0)
 							.children(
 								h.props.submitLabel !== undefined ? h.props.submitLabel : h.svg
 									.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.icon16) })

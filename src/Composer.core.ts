@@ -26,6 +26,17 @@ export const ComposerFile = /* @__PURE__ */ Schema.Struct({
 })
 export type ComposerFile = typeof ComposerFile.Type
 
+/**
+ * How an attached file's upload stands, by the id `Attached.added` gave it: bytes sent, and the
+ * app's answer (Pending while it goes, Accepted once stored, Refused with the reason).
+ */
+export const ComposerUpload = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	loaded: Schema.optional(Schema.Number),
+	outcome: Schema.optional(Outcome),
+})
+export type ComposerUpload = typeof ComposerUpload.Type
+
 /** A channel "#" offers: its id, and the name people type. */
 export const ComposerChannel = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String })
 export type ComposerChannel = typeof ComposerChannel.Type
@@ -63,6 +74,8 @@ export const ComposerMessageFields = {
 	ToggledBroadcast: { checked: Schema.Boolean },
 	PickedCommand: { name: Schema.String },
 	ClickedStop: {},
+	/** Retry on a file that didn't upload */
+	ClickedRetryFile: { id: Schema.String },
 	/** Escape in an empty field while the agent runs */
 	PressedStopKey: {},
 } as const
@@ -98,6 +111,8 @@ export const ComposerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 		files: Schema.optional(Schema.Array(ComposerFile)),
 		added: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, file: BrowserFile }))),
 	},
+	/** with `uploads`: try a file that didn't upload again, by its id */
+	RequestedRetryUpload: { id: Schema.String },
 	/** the person pressed Stop while the agent was running */
 	RequestedStop: {},
 	/** Up in an empty field: open the person's last message for editing */
@@ -205,7 +220,30 @@ export const isSending = (model: ComposerModel) => model.submission?.request != 
 /** Something to send: words, or files on their own. */
 export const hasContent = (model: ComposerModel) => model.draft.trim() !== "" || model.files.length > 0
 export const canSubmit = (model: ComposerModel, props: ComposerProps) =>
-	(props.disabledReason ?? null) === null && !isSending(model) && hasContent(model)
+	(props.disabledReason ?? null) === null && !isSending(model) && hasContent(model) && waitingFiles(model, props).length === 0
+
+/** Where an attached file's upload stands: stored, on its way (how far, 0 to 1), or failed and why. */
+export type FileUpload =
+	| { readonly _tag: "Done" }
+	| { readonly _tag: "Uploading"; readonly fraction: number }
+	| { readonly _tag: "Failed"; readonly reason: string }
+
+/** A file's upload from `uploads`; every file is done when the app passes none. */
+export const fileUpload = (file: ComposerFile, props: ComposerProps): FileUpload => {
+	if (props.uploads === undefined) return { _tag: "Done" }
+	const upload = props.uploads.find((u) => u.id === file.id)
+	const outcome = upload?.outcome
+	if (outcome?._tag === "Accepted") return { _tag: "Done" }
+	if (outcome?._tag === "Refused") return { _tag: "Failed", reason: refusalOf(outcome) ?? "" }
+	return { _tag: "Uploading", fraction: file.size <= 0 ? 0 : Math.min(1, Math.max(0, (upload?.loaded ?? 0) / file.size)) }
+}
+
+/** The files Send waits for: still uploading, or failed. */
+export const waitingFiles = (model: ComposerModel, props: ComposerProps) =>
+	model.files.flatMap((file) => {
+		const upload = fileUpload(file, props)
+		return upload._tag === "Done" ? [] : [{ file, upload }]
+	})
 /** Stop shows in the send button's place while the agent runs and there's nothing to send. */
 export const showsStop = (model: ComposerModel, props: ComposerProps) =>
 	props.running === true && !hasContent(model) && !isSending(model)
@@ -349,6 +387,12 @@ export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	attachments: Schema.optional(Schema.Boolean),
 	/** with `attachments`: files dropped or pasted anywhere on the page attach here, as in a chat that is the whole page */
 	dropAnywhere: Schema.optional(Schema.Boolean),
+	/**
+	 * with `attachments`: each file's upload, by the id `Attached.added` gave it. Send waits until
+	 * every file is stored; one that failed shows why, with Retry (`RequestedRetryUpload`) and Remove.
+	 * Leave out when files go with the message.
+	 */
+	uploads: Schema.optional(Schema.Array(ComposerUpload)),
 	/** who "@" offers: the channel's members and agents */
 	mentionables: Schema.optional(Schema.Array(Actor)),
 	/** files "@" offers too, by path ("src/app/routes.ts"): a coding agent's repository; `Sent.paths` names the ones used */
@@ -510,6 +554,10 @@ export const ComposerLogic = ComposerDefinition.logic({
 			if (who === undefined || isSending($.model)) return $.model
 			const next = insertMention($.model.draft, $.model.caret, who)
 			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
+		},
+		ClickedRetryFile: ($, { id }) => {
+			const file = $.model.files.find((f) => f.id === id)
+			return file !== undefined && fileUpload(file, $.props)._tag === "Failed" ? $.emit(ComposerEvents.RequestedRetryUpload({ id })) : $.model
 		},
 		ClickedStop: ($) => $.props.running === true ? $.emit(ComposerEvents.RequestedStop()) : $.model,
 		// The field is controlled and messages arrive in order, so every key typed before Enter or Send

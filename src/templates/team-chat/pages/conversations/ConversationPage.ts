@@ -27,6 +27,7 @@ import { ChannelList } from "../../components/ChannelList.ts"
 import { ChannelDetailsDialog } from "../../components/ChannelDetailsDialog.ts"
 import { ForwardDialog } from "../../components/ForwardDialog.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
+import { AddUploads, ChangeUpload, simulatedTransport, uploadsLayer, WatchUploads } from "../../../../upload/Uploads.ts"
 import { agentsIn, Conversation, conversationLabel, typingIn, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { ListItem, ListStatus, ListView } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
@@ -63,6 +64,8 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 	LoadedConversation: {},
 	SentComposer: { text: Schema.String, files: Schema.Array(ComposerFile) },
+	AttachedComposer: { files: Schema.Array(ComposerFile), added: Schema.Array(Schema.Struct({ id: Schema.String, file: Schema.instanceOf(File) })) },
+	RequestedRetryUploadComposer: { id: Schema.String },
 	SentReplyComposer: { text: Schema.String, broadcast: Schema.Boolean },
 	DraftedComposer: { text: Schema.String },
 	RequestedEditLastComposer: {},
@@ -498,6 +501,9 @@ const schedule = ($: Step, text: string, at: string) => {
 	}
 }
 
+/** A composer file's id on the upload list: the composer's ids start over when it does (a new conversation or draft). */
+const uploadId = ($: Pick<Step, "model" | "props">, file: string) => `${$.props.id}:${$.model.draft?.version ?? 0}:${file}`
+
 /** Posts the reader's message (or thread reply): it shows at once, and settles when the server has it. */
 const post = ($: Step, text: string, options: { readonly parent: string | null; readonly broadcast: boolean; readonly files: ReadonlyArray<ComposerFile> }) => {
 	const body = text.trim()
@@ -551,6 +557,7 @@ export const ConversationPageNoDeps = Html.component({
 		thread: { query: GetThread, args: ({ props }) => (props.thread === null ? undefined : { conversation: props.id, parent: props.thread }) },
 		tools: { query: GetTools, args: ({ props }) => ({ conversation: props.id }) },
 		scheduled: { query: GetScheduled, args: () => ({}) },
+		uploads: { query: WatchUploads, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false, details: null }),
 }).make({
@@ -595,8 +602,19 @@ export const ConversationPageNoDeps = Html.component({
 			AsyncResult.isSuccess($.queries.detail) && $.queries.detail.value.more ? $.evolve({ limit: (n) => n + PAGE }) : $.model,
 		SentComposer: ($, { text, files }) => {
 			const next = post($, text, { parent: null, broadcast: false, files })
-			return next === undefined ? $.model : $.set(next.model).run(...next.commands)
+			// the files are the message's now: off the upload list
+			return next === undefined ? $.model : $.set(next.model).run(...next.commands, ...files.map((f) => ChangeUpload.make({ id: uploadId($, f.id), action: "remove" })))
 		},
+		// new files go up at once; a file taken off the composer stops
+		AttachedComposer: ($, { files, added }) => {
+			const kept = new Set(files.map((f) => uploadId($, f.id)))
+			const dropped = AsyncResult.getOrElse($.queries.uploads, () => []).filter((u) => u.id.startsWith(uploadId($, "")) && !kept.has(u.id))
+			return $.run(
+				...(added.length === 0 ? [] : [AddUploads.make({ files: added.map((a) => a.file), ids: added.map((a) => uploadId($, a.id)) })]),
+				...dropped.map((u) => ChangeUpload.make({ id: u.id, action: "remove" })),
+			)
+		},
+		RequestedRetryUploadComposer: ($, { id }) => $.run(ChangeUpload.make({ id: uploadId($, id), action: "retry" })),
 		RequestedPost: ($, { text }) => {
 			const next = post($, text, { parent: null, broadcast: false, files: [] })
 			return next === undefined ? $.model : $.set(next.model).run(...next.commands)
@@ -793,6 +811,11 @@ export const ConversationPageNoDeps = Html.component({
 		const detail = AsyncResult.getOrElse(result, () => undefined)
 		const olderFailed = AsyncResult.isFailure(result) && detail !== undefined
 		const retry = ConversationPageMessage.ClickedRetry()
+		// this composer's files on the upload list, by the composer's own ids
+		const prefix = uploadId({ model, props }, "")
+		const composerUploads = AsyncResult.getOrElse(h.queries.uploads, () => [])
+			.filter((u) => u.id.startsWith(prefix))
+			.map(({ id, loaded, outcome }) => ({ id: id.slice(prefix.length), ...(loaded === undefined ? {} : { loaded }), ...(outcome === undefined ? {} : { outcome }) }))
 		// drawn with the first messages, before the page keeps it: no render without it
 		const unreadFrom = model.unreadFrom !== undefined ? model.unreadFrom : detail === undefined ? null : unreadLineOf(detail, props.me.id)
 		const conversation = detail?.conversation ?? summary
@@ -1039,6 +1062,7 @@ export const ConversationPageNoDeps = Html.component({
 										emoji: true,
 										editLast: true,
 										attachments: true,
+										uploads: composerUploads,
 										formatting: true,
 										schedule: sendLaterChoices(props.now, localeOf(h, undefined) ?? "en-US"),
 										shortcuts,
@@ -1046,6 +1070,8 @@ export const ConversationPageNoDeps = Html.component({
 									},
 									onEmit: only({
 										RequestedSend: ({ text, files }) => ConversationPageMessage.SentComposer({ text, files: files ?? [] }),
+										RequestedAttach: ({ files, added }) => ConversationPageMessage.AttachedComposer({ files: files ?? [], added: added ?? [] }),
+										RequestedRetryUpload: ({ id }) => ConversationPageMessage.RequestedRetryUploadComposer({ id }),
 										RequestedEditLast: () => ConversationPageMessage.RequestedEditLastComposer(),
 										RequestedDraft: ({ text }) => ConversationPageMessage.DraftedComposer({ text }),
 										RequestedSchedule: ({ preset, text }) => ConversationPageMessage.RequestedScheduleComposer({ preset, text }),
@@ -1173,10 +1199,16 @@ const HeadphonesIcon = <M>(h: Html.H<M>) => Svg(h, "M4 13v-1a8 8 0 0 1 16 0v1M4 
 const ClockIcon = <M>(h: Html.H<M>) => Svg(h, "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", 14)
 const SparkIcon = <M>(h: Html.H<M>) => Svg(h, "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6", 14)
 
+/** A stand-in file server: a megabyte a second, and a file over 5 MB drops halfway on its first try. */
+const chatTransport = simulatedTransport({
+	bytesPerSecond: 1_000_000,
+	fail: (file, attempt) => (file.size > 5_000_000 && attempt === 1 ? { at: 0.5, reason: "The connection dropped." } : undefined),
+})
+
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer,
 		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SaveDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
-	).pipe(Layer.provide(ChatLive)),
+	).pipe(Layer.provide(ChatLive), Layer.merge(uploadsLayer(chatTransport))),
 ))

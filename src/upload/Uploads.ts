@@ -30,8 +30,11 @@ export type UploadAction = "pause" | "resume" | "cancel" | "retry" | "remove"
 export class Uploads extends Context.Service<Uploads, {
 	/** every file, in the order added, live */
 	readonly items: Stream.Stream<ReadonlyArray<UploadItem>>
-	/** adds files to the end of the line, and gives their ids */
-	readonly add: (files: ReadonlyArray<File>) => Effect.Effect<ReadonlyArray<string>>
+	/**
+	 * adds files to the end of the line, and gives their ids: `ids` when given, one per file (a
+	 * composer's own file ids), else new ones. A file added under an id already on the list starts over.
+	 */
+	readonly add: (files: ReadonlyArray<File>, ids?: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<string>>
 	readonly change: (id: string, action: UploadAction) => Effect.Effect<void>
 	/** takes every finished file off the list */
 	readonly clearDone: Effect.Effect<void>
@@ -143,11 +146,13 @@ export const makeUploads = (transport: Transport, options: UploadsOptions = {}) 
 				yield* pump
 			})
 
-		const add = (files: ReadonlyArray<File>) =>
+		const add = (files: ReadonlyArray<File>, ids?: ReadonlyArray<string>) =>
 			Effect.gen(function* () {
 				const prefix = options.idPrefix ?? "upload"
-				const added = files.map((file): UploadItem => ({ id: `${prefix}-${++next}`, name: file.name, size: file.size, type: file.type, loaded: 0, file }))
-				yield* SubscriptionRef.update(state, (items) => [...items, ...added])
+				const added = files.map((file, i): UploadItem => ({ id: ids?.[i] ?? `${prefix}-${++next}`, name: file.name, size: file.size, type: file.type, loaded: 0, file }))
+				const taken = new Set(added.map((item) => item.id))
+				for (const id of taken) yield* stop(id)
+				yield* SubscriptionRef.update(state, (items) => [...items.filter((item) => !taken.has(item.id)), ...added])
 				yield* pump
 				return added.map((item) => item.id)
 			})
@@ -174,9 +179,9 @@ export class WatchUploads extends Query.StreamService<WatchUploads>()("upload/Wa
 
 /** Hands files to the uploads service, from a Dropzone's or a File Field's `Picked`. */
 export class AddUploads extends Command.Service<AddUploads>()("upload/AddUploads", {
-	args: { files: Schema.Array(Schema.instanceOf(File)) },
+	args: { files: Schema.Array(Schema.instanceOf(File)), ids: Schema.optional(Schema.Array(Schema.String)) },
 }) {
-	static readonly layer = this.toLayer(Uploads.useSync((uploads) => ({ files }) => uploads.add(files)))
+	static readonly layer = this.toLayer(Uploads.useSync((uploads) => ({ files, ids }) => uploads.add(files, ids)))
 }
 
 /** Pauses, resumes, cancels, retries or removes one file, from an Upload Queue's requests. */

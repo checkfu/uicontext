@@ -157,4 +157,16 @@ describe("Uploads service", () => {
 		}), (f, attempt) => (f === capture && attempt === 1 ? { at: 0.6, reason: "The connection dropped." } : undefined))
 		expect(uploadStatus(items[0]!)).toBe("done")
 	})
+
+	it("takes the caller's ids, and starts a file over when its id comes back", async () => {
+		const items = await run(Effect.gen(function* () {
+			const uploads = yield* Effect.service(Uploads)
+			const ids = yield* uploads.add([file("a.png", 30_000), file("b.png", 30_000)], ["c1:file-1", "c1:file-2"])
+			expect(ids).toEqual(["c1:file-1", "c1:file-2"])
+			yield* uploads.add([file("again.png", 10_000)], ["c1:file-1"])
+			yield* until((all) => all.length === 2 && all.every((i) => i.outcome?._tag === "Accepted"))
+			return yield* latest
+		}))
+		expect(items.map((i) => [i.id, i.name])).toEqual([["c1:file-2", "b.png"], ["c1:file-1", "again.png"]])
+	})
 })

@@ -4,7 +4,7 @@ import { Locator, Play, Story } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../../src/domain/Actor.ts"
-import { ComposerEvents, ComposerLogic, ComposerMessage } from "../../src/Composer.core.ts"
+import { canSubmit, ComposerEvents, ComposerLogic, ComposerMessage, type ComposerModel, fileUpload, waitingFiles } from "../../src/Composer.core.ts"
 import { Composer as NativeComposer } from "../../src/native/Composer.ts"
 import { Composer } from "../../src/tui/Composer.ts"
 import { role, run } from "./native.ts"
@@ -26,6 +26,23 @@ describe("composer core", () => {
 			ComposerEvents.RequestedDraft({ text: "" }),
 		)
 		expect(s.model.draft).toBe("")
+	})
+
+	it("waits for every attached file to upload before Send, and says why one failed", () => {
+		const file = (id: string) => ({ id, name: `${id}.png`, size: 1000, type: "image/png", preview: null })
+		const model: ComposerModel = { draft: "Here", mode: null, files: [file("file-1"), file("file-2")] }
+		const props = (uploads: ReadonlyArray<{ readonly id: string; readonly loaded?: number; readonly outcome?: { readonly _tag: "Accepted"; readonly request: string } | { readonly _tag: "Refused"; readonly request: string; readonly reason: string } }>) => ({ ...composer, attachments: true, uploads })
+		// no `uploads`: files go with the message
+		expect(canSubmit(model, { ...composer, attachments: true })).toBe(true)
+		const going = props([{ id: "file-1", loaded: 250 }, { id: "file-2", outcome: { _tag: "Accepted", request: "file-2" } }])
+		expect(fileUpload(model.files[0]!, going)).toEqual({ _tag: "Uploading", fraction: 0.25 })
+		expect(waitingFiles(model, going).map((w) => w.file.id)).toEqual(["file-1"])
+		expect(canSubmit(model, going)).toBe(false)
+		const failed = props([{ id: "file-1", outcome: { _tag: "Refused", request: "file-1", reason: "The connection dropped." } }, { id: "file-2", outcome: { _tag: "Accepted", request: "file-2" } }])
+		expect(fileUpload(model.files[0]!, failed)).toEqual({ _tag: "Failed", reason: "The connection dropped." })
+		expect(canSubmit(model, failed)).toBe(false)
+		const done = props([{ id: "file-1", outcome: { _tag: "Accepted", request: "file-1" } }, { id: "file-2", outcome: { _tag: "Accepted", request: "file-2" } }])
+		expect(canSubmit(model, done)).toBe(true)
 	})
 })
 
