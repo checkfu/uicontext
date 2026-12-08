@@ -27,6 +27,9 @@ export interface BadgeOptions {
 	readonly testID?: string
 }
 
+/** How far a badge's label grows with the reader's text size. */
+export const BADGE_TEXT_MAX = 1.4
+
 const styles = themed((t) => ({
 	root: {
 		flexDirection: "row",
@@ -39,8 +42,9 @@ const styles = themed((t) => ({
 		borderColor: "transparent",
 		borderRadius: t.corner.tag,
 	},
-	md: { height: 22, paddingHorizontal: t.space.sm },
-	sm: { height: 18, paddingHorizontal: 5, borderRadius: t.corner.tag - 2 },
+	// a floor, not a height: the box grows with the reader's text size instead of clipping it
+	md: { minHeight: 22, paddingHorizontal: t.space.sm },
+	sm: { minHeight: 18, paddingHorizontal: 5, borderRadius: t.corner.tag - 2 },
 	pill: { borderRadius: t.corner.pill },
 	text: { fontSize: t.font.xs, fontWeight: t.weight.medium, letterSpacing: 0.05, fontVariant: ["tabular-nums"] },
 	dot: { width: 6, height: 6, borderRadius: 3 },
@@ -76,6 +80,7 @@ export const Badge = <M>(h: Native.H<M>, options: BadgeOptions) => {
 		.prop("testID", options.testID)
 		.children(
 			options.dot === true && h.view.style({ ...s.dot, backgroundColor: ink }),
-			h.text.style({ ...s.text, color: ink }).prop("numberOfLines", 1).children(options.label),
+			// a label, not prose: it grows with the text size, but less, so a row keeps room for its title
+			h.text.style({ ...s.text, color: ink }).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BADGE_TEXT_MAX).children(options.label),
 		)
 }

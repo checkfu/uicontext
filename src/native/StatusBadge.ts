@@ -1,3 +1,4 @@
+import { BADGE_TEXT_MAX } from "./Badge.ts"
 import type * as Native from "@effect/ui-native/Native"
 import type { Tone } from "../variants.ts"
 import { themed, themeOf } from "./Theme.ts"
@@ -23,7 +24,7 @@ const styles = themed((t) => ({
 		alignSelf: "flex-start",
 		gap: t.space.xs,
 		flexShrink: 0,
-		height: 20,
+		minHeight: 20,
 		paddingHorizontal: t.space.sm,
 		borderRadius: t.corner.pill,
 		borderWidth: t.stroke.hairline,
@@ -45,6 +46,6 @@ export const StatusBadge = <M>(h: Native.H<M>, options: StatusBadgeOptions) => {
 		.prop("testID", options.testID)
 		.children(
 			h.view.style({ ...s.dot, backgroundColor: neutral ? c.muted : c[options.tone] }),
-			h.text.style({ ...s.text, color: neutral ? c.muted : c.fg }).prop("numberOfLines", 1).children(options.label),
+			h.text.style({ ...s.text, color: neutral ? c.muted : c.fg }).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BADGE_TEXT_MAX).children(options.label),
 		)
 }
