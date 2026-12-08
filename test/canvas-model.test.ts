@@ -3,7 +3,7 @@ import { fitBounds, gridSpacing, panBy, stepZoom, toScreen, toWorld, zoomAt, zoo
 import { parseHex, rgbToHsl, rgbToHsv, hslToRgb, hsvToRgb, toHex } from "../src/canvas/Color.ts"
 import { commit, type Edit, emptyHistory, redo, undo } from "../src/canvas/History.ts"
 import { alignChanges, applyChanges, distributeChanges, indexScene, moveChanges, resizeBox, runCommand, type Shape } from "../src/canvas/Scene.ts"
-import { measureBetween, snapEdges, snapMove } from "../src/canvas/Snap.ts"
+import { measureBetween, nearestGaps, snapEdges, snapMove } from "../src/canvas/Snap.ts"
 
 const rect = (id: string, x: number, y: number, w = 100, h = 50, parent: string | null = null): Shape =>
 	({ id, kind: "rect", name: id, parent, x, y, w, h })
@@ -135,6 +135,15 @@ describe("snapping", () => {
 		expect(snapEdges({ x: 2, y: 0, w: 118, h: 40 }, [{ x: 500, y: 300, w: 120, h: 80 }], 4, { x: "start", y: null }).box).toEqual({ x: 0, y: 0, w: 120, h: 40 })
 		// an edge that lines up wins
 		expect(snapEdges({ x: 0, y: 0, w: 118, h: 40 }, [{ x: 120, y: 300, w: 300, h: 80 }, { x: 500, y: 300, w: 119, h: 80 }], 4, { x: "end", y: null }).gaps).toEqual([])
+	})
+
+	it("measures from a dragged box to the nearest edge on each side", () => {
+		const frame = { x: 0, y: 0, w: 400, h: 400 }
+		const right = { x: 200, y: 50, w: 50, h: 50 }
+		const below = { x: 300, y: 300, w: 50, h: 50 }
+		const hints = nearestGaps({ x: 100, y: 60, w: 60, h: 30 }, [frame, right, below], ["left", "right", "top", "bottom"])
+		// a neighbour beside it, the frame's inner edges elsewhere; the one off to the side doesn't count
+		expect(hints.map((m) => [m.axis, m.from, m.to])).toEqual([["x", 0, 100], ["x", 160, 200], ["y", 0, 60], ["y", 90, 400]])
 	})
 
 	it("measures to a container's inner edges", () => {
