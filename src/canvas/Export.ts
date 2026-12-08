@@ -1,6 +1,7 @@
 import { defaultInk, defaultSticky, inkOn, toCss } from "./Color.ts"
 import { type Box, union } from "./Geometry.ts"
 import { gradientLine, sortedStops } from "./Paint.ts"
+import { pathData } from "./Path.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type Paint, type SceneIndex, type Shape } from "./Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchFonts, sketchRoute, stickyHeight } from "./Sketch.ts"
 
@@ -181,6 +182,14 @@ const shapeSvg = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context): str
 				return `<g ${at}${opacity}><path d="${d}" fill="none" stroke="${color}" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"/></g>`
 			}
 			return `<g ${at}${opacity}><path d="${inkOutline(s.points ?? [], inkSize(width))}" fill="${color}"/></g>`
+		}
+		case "path": {
+			if (s.path === undefined) return kids
+			const paint = s.path.closed ? (s.fills ?? []).filter((f) => f.visible !== false).at(-1) : undefined
+			const line = (s.strokes ?? []).filter((f) => f.visible !== false).at(-1)
+			const w = s.strokeWidth ?? (line === undefined ? 0 : 1)
+			const stroke = line === undefined || w <= 0 ? "" : ` stroke="${toCss(line.color, line.opacity ?? 1)}" stroke-width="${n(w)}" stroke-linecap="round" stroke-linejoin="round"`
+			return `<g ${at}${opacity}><path d="${pathData(s.path)}" fill="${paint === undefined ? "none" : toCss(paint.color, paint.opacity ?? 1)}"${stroke}/></g>`
 		}
 		case "image":
 			return s.src === undefined ? "" : `<g ${at}${opacity}><image href="${esc(s.src)}" width="${n(s.w)}" height="${n(s.h)}" preserveAspectRatio="xMidYMid slice"/></g>`

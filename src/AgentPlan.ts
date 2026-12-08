@@ -22,7 +22,7 @@ type LabelKey = keyof typeof english
 
 export interface Step {
 	readonly id: string
-	/** what ran, in words: "Searched Gmail", "Ran tests" */
+	/** what ran, in words: "Searched the inbox", "Ran tests" */
 	readonly title: string
 	/** the domain's run status: a step is one execution */
 	readonly status: RunStatus

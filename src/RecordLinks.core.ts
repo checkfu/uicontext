@@ -73,7 +73,7 @@ export const RecordLinksEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 })
 export type RecordLinksEvents = typeof RecordLinksEvents.Type
 
-/** A full http(s) address from what the reader typed ("github.com/x" gets https://), or null. */
+/** A full http(s) address from what the reader typed ("code.example/x" gets https://), or null. */
 export const normalizeUrl = (text: string): string | null => {
 	const trimmed = text.trim()
 	if (trimmed === "" || /\s/u.test(trimmed)) return null
@@ -86,7 +86,7 @@ export const normalizeUrl = (text: string): string | null => {
 	}
 }
 
-/** The site a link is on, without "www.": "github.com". */
+/** The site a link is on, without "www.": "code.example". */
 export const siteOf = (url: string) => {
 	try {
 		return new URL(url).hostname.replace(/^www\./u, "")

@@ -12,9 +12,22 @@ import { type Box, box, boxFromPoints, center, edgePoint, type Point, rotatedBou
 // operation here is pure.
 
 export const ShapeKind = /* @__PURE__ */ Schema.Literals([
-	"frame", "group", "rect", "ellipse", "text", "sticky", "line", "arrow", "draw", "image", "component", "instance", "diamond",
+	"frame", "group", "rect", "ellipse", "text", "sticky", "line", "arrow", "draw", "image", "component", "instance", "diamond", "path",
 ])
 export type ShapeKind = typeof ShapeKind.Type
+
+/** A point of a vector path, from the shape's corner, with its curve handles as offsets from it. */
+export const PathNode = /* @__PURE__ */ Schema.Struct({
+	x: Schema.Number,
+	y: Schema.Number,
+	in: Schema.optional(Schema.Struct({ x: Schema.Number, y: Schema.Number })),
+	out: Schema.optional(Schema.Struct({ x: Schema.Number, y: Schema.Number })),
+})
+export type PathNode = typeof PathNode.Type
+
+/** A vector path: its nodes in order, and whether the last joins back to the first. */
+export const VectorPath = /* @__PURE__ */ Schema.Struct({ nodes: Schema.Array(PathNode), closed: Schema.Boolean })
+export type VectorPath = typeof VectorPath.Type
 
 /** A linear gradient: its angle as CSS reads it (0 up, 90 right), and its stops from 0 to 1. */
 export const Gradient = /* @__PURE__ */ Schema.Struct({
@@ -135,6 +148,8 @@ const shapeFields = {
 	font: Schema.optional(TextStyle),
 	/** a freehand stroke's points, relative to x and y */
 	points: Schema.optional(Schema.Array(Schema.Tuple([Schema.Number, Schema.Number]))),
+	/** a `path` layer's nodes and curves */
+	path: Schema.optional(VectorPath),
 	/** a highlighter stroke: wide and translucent, drawn under ink */
 	highlight: Schema.optional(Schema.Boolean),
 	/** a line or arrow's ends in world units, and the shapes they're attached to */
@@ -540,6 +555,7 @@ export const resizeChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<s
 			patch: {
 				...b,
 				...(s.points && { points: s.points.map(([px, py]) => [px * kx, py * ky] as const) }),
+				...(s.path && { path: scalePath(s.path, kx, ky) }),
 				...(s.from && { from: end(s.from)! }),
 				...(s.to && { to: end(s.to)! }),
 			},
@@ -773,8 +789,19 @@ export const inFrame = (frame: Shape, children: ReadonlyArray<Shape>): ReadonlyA
 
 const kindNames: Record<ShapeKind, string> = {
 	frame: "Frame", group: "Group", rect: "Rectangle", ellipse: "Ellipse", text: "Text", sticky: "Sticky", line: "Line",
-	arrow: "Arrow", draw: "Drawing", image: "Image", component: "Component", instance: "Instance", diamond: "Diamond",
+	arrow: "Arrow", draw: "Drawing", image: "Image", component: "Component", instance: "Instance", diamond: "Diamond", path: "Vector",
 }
+
+/** A path stretched by `kx` across and `ky` down, handles with it. */
+export const scalePath = (path: VectorPath, kx: number, ky: number): VectorPath => ({
+	...path,
+	nodes: path.nodes.map((n) => ({
+		x: n.x * kx,
+		y: n.y * ky,
+		...(n.in && { in: { x: n.in.x * kx, y: n.in.y * ky } }),
+		...(n.out && { out: { x: n.out.x * kx, y: n.out.y * ky } }),
+	})),
+})
 export const kindName = (kind: ShapeKind) => kindNames[kind]
 
 /** "Rectangle 4": the next free numbered name for a kind. */

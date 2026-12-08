@@ -158,7 +158,7 @@ export const SettingsPageNoDeps = Html.component({
 					})
 					case "billing": return Billing(h, {
 						props: {
-							currency: "USD", plan: w.plan, card: { brand: "Visa", last4: "4242", expires: "08/28" }, billingEmail: "billing@larkspur.studio", invoices: w.invoices,
+							currency: "USD", plan: w.plan, card: { brand: "Card", last4: "4242", expires: "08/28" }, billingEmail: "billing@larkspur.studio", invoices: w.invoices,
 							usage: [
 								{ id: "events", label: "Events this month", used: w.eventsThisMonth, limit: 10_000_000, unit: "events", resets: "Resets Dec 1" },
 								{ id: "seats", label: "Seats", used: w.members.filter((m) => m.role !== "viewer").length, limit: w.plan.seats, unit: "seats" },

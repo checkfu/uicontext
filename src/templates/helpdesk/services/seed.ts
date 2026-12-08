@@ -55,7 +55,7 @@ const at = (shift: Shift, minutesAgo: number) => shift.instant(new Date(Date.par
 const orgRows: ReadonlyArray<readonly [string, string, string, Org["plan"], number, number, string, string]> = [
 	["o1", "Juniper Dental Studio", "juniperdental.example", "business", 18, 21480, "2023-03-14", "Two locations. Front desk handles most tickets; the owner joins for billing."],
 	["o2", "Brightwater Physio", "brightwaterphysio.example", "team", 9, 6840, "2024-01-09", ""],
-	["o3", "Copper & Comb Barbers", "copperandcomb.example", "starter", 3, 1188, "2024-06-21", "Walk-ins heavy; uses chat from the shop iPad."],
+	["o3", "Copper & Comb Barbers", "copperandcomb.example", "starter", 3, 1188, "2024-06-21", "Walk-ins heavy; uses chat from the shop tablet."],
 	["o4", "Northfield Veterinary", "northfieldvet.example", "business", 24, 31200, "2022-09-02", "Renewal in February. Asked about SSO twice."],
 	["o5", "Little Oak Music School", "littleoakmusic.example", "team", 6, 3960, "2024-02-17", ""],
 	["o6", "Saltmarsh Yoga", "saltmarshyoga.example", "starter", 2, 576, "2025-04-03", ""],
@@ -231,8 +231,8 @@ const ticketRows: ReadonlyArray<TicketRow> = [
 		["r", "ana", 12 * H, "Hi Bridget, you can limit that today: under **Settings → Staff → Roles**, untick “View payouts” for the Instructor role. They’ll still see their own earnings on their profile. I’ve also asked our product team why it was on by default for your account."],
 		["c", "c35", 2 * H, "Kwame here, owner. I unticked it but one instructor can still see the report. Could it be cached on her phone?"],
 	] },
-	{ id: "4803", customer: "c29", subject: "Card reader won’t pair with the new iPad", channel: "chat", priority: "normal", status: "new", assignee: null, group: "support", tags: ["card-reader", "hardware"], lines: [
-		["c", "c29", 7 * H + 30, "New iPad, latest app version. The card reader shows a blinking blue light and never appears in the app. Tried restarting both."],
+	{ id: "4803", customer: "c29", subject: "Card reader won’t pair with the new tablet", channel: "chat", priority: "normal", status: "new", assignee: null, group: "support", tags: ["card-reader", "hardware"], lines: [
+		["c", "c29", 7 * H + 30, "New tablet, latest app version. The card reader shows a blinking blue light and never appears in the app. Tried restarting both."],
 	] },
 	{ id: "4802", customer: "c13", subject: "Can students book two sessions back to back?", channel: "form", priority: "low", status: "solved", assignee: "marcus", group: "support", tags: ["how-to", "booking-rules"], lines: [
 		["c", "c13", 3 * D, "Some students want a double session. Right now the booking page only lets them pick one hour."],

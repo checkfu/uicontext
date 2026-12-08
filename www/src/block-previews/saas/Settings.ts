@@ -91,7 +91,7 @@ export const ProfileSettingsPreview = Html.component({ name: "ProfileSettingsPre
 const sessionsFor = (many: boolean): ReadonlyArray<Session> => {
 	const base: ReadonlyArray<Session> = [
 		{ id: "s1", device: "laptop", name: "Safari on macOS", where: "Lisbon, Portugal · 85.240.12.4", lastActive: "Active now", current: true },
-		{ id: "s2", device: "phone", name: "Tidewater for iPhone", where: "Lisbon, Portugal · 85.240.12.9", lastActive: "2 hours ago" },
+		{ id: "s2", device: "phone", name: "Tidewater on a phone", where: "Lisbon, Portugal · 85.240.12.9", lastActive: "2 hours ago" },
 		{ id: "s3", device: "laptop", name: "Chrome on Windows", where: "Porto, Portugal · 94.61.3.120", lastActive: "Yesterday" },
 	]
 	if (!many) return base

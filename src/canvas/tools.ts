@@ -36,6 +36,7 @@ export const toolIconPaths: Record<CanvasTool, string> = {
 	laser: "M12 12h.01M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1",
 	diamond: "M12 3l9 9-9 9-9-9z",
 	image: "M4 5h16v14H4zm0 11 5-5 4 4 3-3 4 4M15 9h.01",
+	path: "M12 19l7-7 3 3-7 7zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18zM2 2l7.6 7.6M11 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4",
 }
 
 /** The usual tools of a design editor. */
@@ -43,7 +44,7 @@ export const designTools: ReadonlyArray<ToolbarGroup> = [
 	{ id: "pointer", tools: [{ tool: "select", label: "toolbar.move", shortcut: "v" }, { tool: "hand", label: "toolbar.hand", shortcut: "h" }] },
 	{ id: "frame", tools: [{ tool: "frame", label: "toolbar.frame", shortcut: "f" }] },
 	{ id: "shape", tools: [{ tool: "rect", label: "toolbar.rectangle", shortcut: "r" }, { tool: "ellipse", label: "toolbar.ellipse", shortcut: "o" }, { tool: "line", label: "toolbar.line", shortcut: "l" }, { tool: "arrow", label: "toolbar.arrow", shortcut: "shift+l" }] },
-	{ id: "pen", tools: [{ tool: "pen", label: "toolbar.pencil", shortcut: "p" }] },
+	{ id: "pen", tools: [{ tool: "path", label: "toolbar.pen", shortcut: "p" }, { tool: "pen", label: "toolbar.pencil", shortcut: "shift+p" }] },
 	{ id: "text", tools: [{ tool: "text", label: "toolbar.text", shortcut: "t" }] },
 	{ id: "comment", tools: [{ tool: "comment", label: "toolbar.comment", shortcut: "c" }] },
 ]

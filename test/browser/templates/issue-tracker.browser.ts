@@ -165,14 +165,14 @@ describe("issue tracker template", () => {
 		await until(() => (section()?.textContent ?? "").includes("Checkout states"), "the links load")
 		const add = () => [...section()!.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Add link")!
 		await userEvent.click(add())
-		await userEvent.keyboard("github.com/northwind/web/pull/482{Enter}")
+		await userEvent.keyboard("code.example/northwind/web/pull/482{Enter}")
 		await until(() => (section()?.textContent ?? "").includes("That link is already on WEB-40."), "the same link is refused")
 		await userEvent.click([...section()!.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Edit and try again")!)
 		const url = section()!.querySelector<HTMLInputElement>('input[inputmode="url"]')!
 		await until(() => document.activeElement === url && url.value.endsWith("/pull/482"), "the address comes back, with focus")
 		await userEvent.clear(url)
-		await userEvent.keyboard("github.com/northwind/web/pull/483{Enter}")
-		await until(() => section()?.querySelector('a[href="https://github.com/northwind/web/pull/483"]') != null, "the new link shows")
+		await userEvent.keyboard("code.example/northwind/web/pull/483{Enter}")
+		await until(() => section()?.querySelector('a[href="https://code.example/northwind/web/pull/483"]') != null, "the new link shows")
 	})
 
 	it("re-runs a failed check and merges the pull request, which closes the issue", async () => {

@@ -745,7 +745,7 @@ export const VaultItem = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	/** "API key", "Login", "Card" */
 	kind: Schema.optional(Schema.String),
-	/** what the name doesn't say: "github.com · ana@example.com", "Visa ending 4242" */
+	/** what the name doesn't say: "code.example · ana@example.com", "Card ending 4242" */
 	detail: Schema.optional(Schema.String),
 	saved: SavedSecret,
 	/** "Used by 2 preflight scripts" */

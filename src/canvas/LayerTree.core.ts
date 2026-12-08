@@ -161,6 +161,7 @@ export const kindIcons: Record<ShapeKind | "auto" | "set", string> = {
 	instance: "M12 3l9 9-9 9-9-9z",
 	set: "M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM7 8l4 4-4 4-4-4zM17 8l4 4-4 4-4-4z",
 	diamond: "M12 3l9 9-9 9-9-9z",
+	path: "M4 18C8 8 16 16 20 6M3 17h2v2H3zM19 5h2v2h-2z",
 }
 
 export const iconOf = (shape: Shape) =>

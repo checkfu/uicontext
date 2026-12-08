@@ -1021,7 +1021,7 @@ const inlineMarkdown = (content: ReadonlyArray<Inline>) =>
 		})
 		.join("")
 
-/** The document as Markdown (GitHub flavor: task lists, strikethrough, alerts for callouts). */
+/** The document as Markdown (with task lists, strikethrough, and alerts for callouts). */
 export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 	const numbers = numbering(blocks)
 	const lines: Array<string> = []

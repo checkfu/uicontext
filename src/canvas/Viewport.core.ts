@@ -10,9 +10,10 @@ import { type Box, box, boxFromPoints, center, containsPoint, intersects, type P
 import { isBoard, marqueeCandidates, pickTarget } from "./Hit.ts"
 import {
 	ancestorsOf, applyChanges, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, create, Dash, descendantsOf, FillStyle,
-	HandleName, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, reparent,
+	HandleName, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, PathNode, reparent,
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, type TextStyle, topmost,
 } from "./Scene.ts"
+import { nodeAt, placePath, smoothNode } from "./Path.ts"
 import { stickyHeight } from "./Sketch.ts"
 import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
 import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
@@ -27,7 +28,7 @@ import { type Gap, type Guide, snapEdges, snapMove } from "./Snap.ts"
 
 export const CanvasTool = /* @__PURE__ */ Schema.Literals([
 	"select", "hand", "frame", "rect", "ellipse", "line", "arrow", "text", "sticky", "pen", "highlighter", "eraser", "comment", "laser",
-	"diamond", "image",
+	"diamond", "image", "path",
 ])
 export type CanvasTool = typeof CanvasTool.Type
 
@@ -159,6 +160,8 @@ export const Gesture = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Marquee", { start: P, current: P, base: Schema.Array(Schema.String), scope: Schema.NullOr(Schema.String) }),
 	Schema.TaggedStruct("Creating", { kind: Schema.String, start: P, current: P, from: Schema.NullOr(Schema.String), to: Schema.NullOr(Schema.String) }),
 	Schema.TaggedStruct("Drawing", { points: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])) }),
+	/** the pen tool's path so far, in world units: a press adds a node, a drag pulls out its curve */
+	Schema.TaggedStruct("Penning", { nodes: Schema.Array(PathNode), dragging: Schema.Boolean }),
 	Schema.TaggedStruct("Erasing", { ids: Schema.Array(Schema.String) }),
 	Schema.TaggedStruct("Linking", { from: Schema.String, current: P, to: Schema.NullOr(Schema.String) }),
 	Schema.TaggedStruct("Lasering", { points: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])) }),
@@ -272,7 +275,10 @@ const toolKeys: Record<string, CanvasTool> = {
 	v: "select", h: "hand", f: "frame", a: "frame", r: "rect", o: "ellipse", l: "line", "shift+l": "arrow", t: "text", s: "sticky",
 	p: "pen", "shift+p": "highlighter", e: "eraser", c: "comment", k: "laser",
 }
-const editTools: ReadonlySet<CanvasTool> = new Set(["frame", "rect", "ellipse", "diamond", "image", "line", "arrow", "text", "sticky", "pen", "highlighter", "eraser"])
+/** On a design canvas P is the vector pen and Shift+P the pencil; a whiteboard has no vector pen. */
+const designToolKeys: Record<string, CanvasTool> = { ...toolKeys, p: "path", "shift+p": "pen" }
+const keysFor = (props: CanvasViewportProps) => (props.sketch === undefined ? designToolKeys : toolKeys)
+const editTools: ReadonlySet<CanvasTool> = new Set(["frame", "rect", "ellipse", "diamond", "image", "line", "arrow", "text", "sticky", "pen", "highlighter", "eraser", "path"])
 /** Tools that stay picked after use: drawing again shouldn't take a trip to the toolbar. */
 const stickyTools: ReadonlySet<CanvasTool> = new Set(["hand", "pen", "highlighter", "eraser", "comment", "laser"])
 
@@ -289,6 +295,8 @@ export const minimapFrame = (all: Box): Box => {
 
 export const SNAP_PX = 5
 export const DRAG_PX = 3
+/** how near the first node, in screen pixels, a press closes the pen's path */
+export const PEN_CLOSE_PX = 8
 /** A world point on the pixel grid: everything drawn lands on whole pixels. */
 export const whole = (p: Point): Point => ({ x: Math.round(p.x), y: Math.round(p.y) })
 
@@ -385,6 +393,22 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 	const change = (changes: ReadonlyArray<CanvasChange>, group?: string): ViewportEvent =>
 		CanvasViewportEvents.RequestedChange(group === undefined ? { changes } : { changes, group })
 	const idAt = (n: number) => `${props.idPrefix ?? "shape"}-${m.nonce.slice(0, 6)}-${m.counter + n}`
+	/** The pen's path as a new layer, selected, and the pen back to the select tool; fewer than two nodes make nothing. */
+	const finishPath = (nodes: ReadonlyArray<PathNode>, closed: boolean): Result => {
+		const done = { ...m, gesture: idle }
+		if (nodes.length < 2) return { model: done, events: [] }
+		const placed = placePath({ nodes, closed })
+		const id = idAt(0)
+		const shape = newShape(props, "path", id, { x: placed.x, y: placed.y, w: placed.w, h: placed.h }, {
+			path: placed.path,
+			...(closed && { fills: [{ id: `${id}-f`, color: props.drawStyle?.fill ?? "#D9D9D9" }] }),
+		})
+		const board = boardAt(index, { x: nodes[0]!.x, y: nodes[0]!.y }, new Set())
+		return {
+			model: { ...done, counter: m.counter + 1 },
+			events: [change([create([board === null ? shape : { ...shape, parent: board }])]), select([id]), CanvasViewportEvents.RequestedTool({ tool: "select" })],
+		}
+	}
 	const world = (x: number, y: number) => toWorld(m.camera, { x, y })
 	const view = visibleBounds(m.camera, m.size)
 	const finishDraft = (): Result => {
@@ -494,6 +518,15 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				return out(pre, [CanvasViewportEvents.RequestedComment({ x: round(p.x), y: round(p.y), shape: leaf?.id ?? null })])
 			}
 			if (tool === "laser") return out({ ...pre, gesture: { _tag: "Lasering", points: [[p.x, p.y]] }, trail: [] })
+			if (edit && tool === "path") {
+				const g = m.gesture._tag === "Penning" ? m.gesture : null
+				if (g === null) return out({ ...pre, gesture: { _tag: "Penning", nodes: [{ x: round(p.x), y: round(p.y) }], dragging: true } })
+				// a press on the first node closes the path
+				if (g.nodes.length >= 2 && nodeAt(g.nodes.slice(0, 1), p, PEN_CLOSE_PX / m.camera.zoom) === 0) return finishPath(g.nodes, true)
+				// so does a double-click, or a press on the last node: what a finger has in place of Enter
+				if (message.clicks >= 2 || (g.nodes.length >= 2 && nodeAt(g.nodes.slice(-1), p, PEN_CLOSE_PX / m.camera.zoom) === 0)) return finishPath(g.nodes, false)
+				return out({ ...pre, gesture: { _tag: "Penning", nodes: [...g.nodes, { x: round(p.x), y: round(p.y) }], dragging: true } })
+			}
 			if (edit && (tool === "pen" || tool === "highlighter")) return out({ ...pre, gesture: { _tag: "Drawing", points: [[p.x, p.y]] } })
 			if (edit && tool === "eraser") {
 				const hit = pickTarget(index, message.target, null, true)
@@ -656,6 +689,11 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				}
 				case "Drawing":
 					return { model: { ...base, gesture: { ...g, points: thinPoints([...g.points, [p.x, p.y]], 1.5 / m.camera.zoom) } }, events: presence }
+				case "Penning": {
+					if (!g.dragging) return { model: base, events: presence }
+					const last = g.nodes[g.nodes.length - 1]!
+					return { model: { ...base, gesture: { ...g, nodes: [...g.nodes.slice(0, -1), smoothNode(last, { x: round(p.x), y: round(p.y) })] } }, events: presence }
+				}
 				case "Erasing": {
 					const hit = pickTarget(index, message.target, null, true)
 					const root = hit === null ? null : topmost(index, [hit])[0] ?? hit
@@ -690,6 +728,8 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			switch (g._tag) {
 				case "Idle":
 					return none
+				case "Penning":
+					return { model: { ...m, gesture: { ...g, dragging: false } }, events: [] }
 				case "Panning":
 					return { model: done, events: [CanvasViewportEvents.RequestedMoveCamera({ camera: m.camera })] }
 				case "Spacing": {
@@ -811,6 +851,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			if (m.editing !== null) return none
 			const ids = props.selection
 			const shortcut = `${message.mod ? "mod+" : ""}${message.alt ? "alt+" : ""}${message.shift ? "shift+" : ""}${k.toLowerCase()}`
+			if (g._tag === "Penning" && (k === "Escape" || k === "Enter")) return finishPath(g.nodes, false)
 			if (k === "Escape") {
 				if (g._tag !== "Idle") return { model: { ...m, gesture: idle }, events: [] }
 				if (props.tool !== "select") return { model: m, events: [CanvasViewportEvents.RequestedTool({ tool: "select" })] }
@@ -855,8 +896,8 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			}
 			if (k === "Tab" && ids.length > 0) return none
 			if (!edit) {
-				if (!message.mod && !message.alt && toolKeys[shortcut] !== undefined) {
-					const tool = toolKeys[shortcut]!
+				if (!message.mod && !message.alt && keysFor(props)[shortcut] !== undefined) {
+					const tool = keysFor(props)[shortcut]!
 					if (tool === "select" || tool === "hand" || (tool === "comment" && canComment(props)) || tool === "laser") return { model: m, events: [CanvasViewportEvents.RequestedTool({ tool })] }
 				}
 				return none
@@ -876,7 +917,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			const command = commands[shortcut]
 			if (command !== undefined) return ids.length === 0 ? none : { model: m, events: [CanvasViewportEvents.RequestedCommand({ command })] }
 			if (!message.mod && !message.alt && !message.repeat) {
-				const tool = toolKeys[shortcut]
+				const tool = keysFor(props)[shortcut]
 				if (tool !== undefined) return { model: m, events: [CanvasViewportEvents.RequestedTool({ tool })] }
 			}
 			return none

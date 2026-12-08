@@ -49,7 +49,7 @@ const items: ReadonlyArray<VaultItem> = [
 		id: "card",
 		name: "Team card",
 		kind: "Card",
-		detail: "Visa ending 4242",
+		detail: "Card ending 4242",
 		saved: { at: "2026-09-12T12:00:00Z", actor: { id: "ben", name: "Ben", kind: "person" } },
 		lockedReason: "Shared by Ben",
 	},

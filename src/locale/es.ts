@@ -2288,7 +2288,7 @@ export const es: Translation = {
 	"recordLinks.https": "https://",
 	"recordLinks.links": "Enlaces",
 	"recordLinks.none": "Aún no hay enlaces.",
-	"recordLinks.notAnAddress": "Escribe una dirección web, como github.com/acme/app/pull/12.",
+	"recordLinks.notAnAddress": "Escribe una dirección web, como code.example/acme/app/pull/12.",
 	"recordLinks.remove": "Quitar",
 	"recordLinks.removeTitle": "Quitar {title}",
 	"recordLinks.title": "Título",

@@ -154,7 +154,7 @@ const firstNames = ["Adaeze", "Marcus", "Priya", "Lena", "Tomás", "Hiro", "Nadi
 	"Chloé", "Arjun", "Freya", "Mateus", "Yuki", "Elif", "Noah", "Zara", "Lucas", "Amira", "Felix", "Ruth", "Sami", "Iris"]
 const lastNames = ["Okafor", "Chen", "Raman", "Fischer", "Ibáñez", "Tanaka", "Haddad", "Mensah", "Moreau", "Price", "Lin", "Costa", "Virtanen", "Weiss",
 	"Bello", "Lund", "Martin", "Shah", "Nilsen", "Souza", "Mori", "Kaya", "Brooks", "Qureshi", "Petit", "Farouk", "Hoffmann", "Adler", "Rahman", "Vos"]
-const domains = ["northwind.example", "lumenlabs.example", "fieldwork.example", "harbor.example", "copperline.example", "brightside.example", "gmail.example", "outpost.example"]
+const domains = ["northwind.example", "lumenlabs.example", "fieldwork.example", "harbor.example", "copperline.example", "brightside.example", "mail.example", "outpost.example"]
 
 const weighted = (table: Readonly<Record<string, number>>, r: number) => {
 	let acc = 0
@@ -217,7 +217,7 @@ export const eventsOf = (range: DateRange, today: string, segment: Segment, live
 
 const details: Readonly<Record<string, (n: number) => string>> = {
 	page_view: (n) => pages[n % pages.length]![0],
-	signed_up: (n) => ["Google sign-in", "Email", "Invitation"][n % 3]!,
+	signed_up: (n) => ["Single sign-on", "Email", "Invitation"][n % 3]!,
 	project_created: (n) => ["Retro board", "Roadmap", "Blank board", "Weekly planning"][n % 4]!,
 	invite_sent: (n) => `${1 + (n % 4)} ${(n % 4) === 0 ? "person" : "people"}`,
 	comment_added: (n) => ["on a sticky note", "in a thread", "on a frame"][n % 3]!,

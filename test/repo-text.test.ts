@@ -15,4 +15,19 @@ describe("repository text", () => {
 		const instructions = /(^|\/)(AGENTS|CLAUDE|GEMINI)(\.\w+)?$|(^|\/)\.(cursor|claude|windsurf)\/|(^|\/)\.cursorrules$|copilot-instructions/
 		expect(tracked.filter((file) => instructions.test(file))).toEqual([])
 	})
+
+	it("names no real company or product in sample data, examples or copy", () => {
+		// made-up hosts and names instead: code.example, design.example, acme.test. The site's own repository
+		// link is the one real code host, and generated files only echo the source.
+		const names = "(github\\.com|gitlab\\.com|bitbucket\\.org|figma\\.com|slack\\.com|notion\\.so|gmail|openrouter|anthropic|openai|atlassian|dropbox|salesforce|hubspot|zendesk)"
+		const allowed = ["www/src/pages.ts", "www/src/components.ts", "test/repo-text.test.ts"]
+		let found = ""
+		try {
+			found = execFileSync("git", ["grep", "-n", "-I", "-i", "-E", names, "--", "src", "www/src", "test", "scripts", ":!**/generated/**", ...allowed.map((f) => `:!${f}`)], { encoding: "utf8" })
+		} catch {
+			// git grep exits 1 when nothing matches
+		}
+		const offenders = found.split("\n").filter(Boolean).map((line) => line.slice(0, 120))
+		expect(offenders).toEqual([])
+	})
 })

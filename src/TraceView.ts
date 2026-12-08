@@ -34,7 +34,7 @@ export const Span = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the step it ran inside, or null for the top */
 	parent: Schema.NullOr(Schema.String),
-	/** "search_docs", "gpt call", "GET /v1/issues" */
+	/** "search_docs", "model call", "GET /v1/issues" */
 	name: Schema.String,
 	kind: SpanKind,
 	/** when it started, in ms from the trace's start */

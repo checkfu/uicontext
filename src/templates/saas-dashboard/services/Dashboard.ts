@@ -128,7 +128,7 @@ export class Dashboard extends Context.Service<Dashboard, {
 						...(c.status === "cancelling" ? { cancelsOn: long(renews) } : {}),
 					},
 					invoices,
-					card: c.status === "trial" ? null : { brand: "Visa", last4: String(4000 + ((id.length * 373) % 5999)).slice(-4), expires: "08/28" },
+					card: c.status === "trial" ? null : { brand: "Card", last4: String(4000 + ((id.length * 373) % 5999)).slice(-4), expires: "08/28" },
 				}
 			})),
 			overview: (range) => read(Effect.gen(function* () {

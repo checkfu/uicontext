@@ -107,7 +107,7 @@ const mob: ReadonlyArray<Row> = [
 	["Sync stalls after the app is backgrounded", "offline", "bug"],
 	["Storage limit warning for offline data", "offline", "improvement"],
 	["Native card scanner in checkout", "checkout", "feature"],
-	["Apple and Google Pay sheets", "checkout", "feature"],
+	["Wallet pay sheets", "checkout", "feature"],
 	["Checkout keyboard covers the pay button", "checkout", "bug"],
 	["One-page checkout on tablets", "checkout", "design"],
 	["Push notification for mentions", "", "feature"],
@@ -144,7 +144,7 @@ const incoming: ReadonlyArray<readonly [string, string, string, string]> = [
 	["Webhook retries flood our endpoint", "plat", "Ada Okoye", "2026-11-30T09:20:00.000Z"],
 	["Can't open settings after switching workspaces", "web", "Leo Martins", "2026-11-29T16:05:00.000Z"],
 	["Upload fails for files over 25 MB", "plat", "Support inbox", "2026-11-29T11:30:00.000Z"],
-	["Images look blurry on the iPad app", "mob", "Sam Rivera", "2026-11-28T15:00:00.000Z"],
+	["Images look blurry on the tablet app", "mob", "Sam Rivera", "2026-11-28T15:00:00.000Z"],
 	["Timeout: GET /v1/records took 31s", "plat", "Error tracker", "2026-11-28T08:10:00.000Z"],
 	["Checkout total doesn't update after removing an item", "web", "Support inbox", "2026-11-27T14:40:00.000Z"],
 ]
@@ -397,8 +397,8 @@ export const seedPullRequests: Readonly<Record<string, ReadonlyArray<IssuePullRe
 /** What a few issues point at: the fix's pull request, the design, the doc it came from. */
 export const seedLinks: Readonly<Record<string, ReadonlyArray<RecordLink>>> = {
 	"WEB-40": [
-		{ id: "link-web40-1", url: "https://github.com/northwind/web/pull/482", title: "Keep the pay button live after a failed retry" },
-		{ id: "link-web40-2", url: "https://www.figma.com/file/n7Kx2/checkout-states", title: "Checkout states" },
+		{ id: "link-web40-1", url: "https://code.example/northwind/web/pull/482", title: "Keep the pay button live after a failed retry" },
+		{ id: "link-web40-2", url: "https://www.design.example/file/n7Kx2/checkout-states", title: "Checkout states" },
 	],
 	"PLT-44": [{ id: "link-plt44-1", url: "https://docs.northwind.dev/webhooks/retries" }],
 }

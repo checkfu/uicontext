@@ -439,10 +439,10 @@ describe("agent studio: words and rows", () => {
 		try {
 			setModels([])
 			expect(models).toEqual(sample)
-			setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])
-			expect(modelOptions()).toEqual([{ value: "openrouter/anthropic/claude-sonnet-4.5", label: "Claude Sonnet 4.5" }])
-			expect(modelName("openrouter/anthropic/claude-sonnet-4.5")).toBe("Claude Sonnet 4.5")
-			expect(Schema.is(Model)("openrouter/anthropic/claude-sonnet-4.5")).toBe(true)
+			setModels([{ id: "relay/acme/quill-5", name: "Quill 5", price: { input: 3, output: 15 } }])
+			expect(modelOptions()).toEqual([{ value: "relay/acme/quill-5", label: "Quill 5" }])
+			expect(modelName("relay/acme/quill-5")).toBe("Quill 5")
+			expect(Schema.is(Model)("relay/acme/quill-5")).toBe(true)
 		} finally {
 			setModels(sample)
 		}

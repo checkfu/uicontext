@@ -7,7 +7,7 @@ export const recordLinksLabels = {
 	"recordLinks.https": "https://",
 	"recordLinks.links": "Links",
 	"recordLinks.none": "No links yet.",
-	"recordLinks.notAnAddress": "Enter a web address, like github.com/acme/app/pull/12.",
+	"recordLinks.notAnAddress": "Enter a web address, like code.example/acme/app/pull/12.",
 	"recordLinks.remove": "Remove",
 	"recordLinks.removeTitle": "Remove {title}",
 	"recordLinks.title": "Title",

@@ -60,7 +60,7 @@ export const setHarnesses = (next: ReadonlyArray<HarnessInfo>) => {
 export const harnessOf = (w: { readonly harness?: string | undefined }): HarnessInfo | undefined =>
 	harnesses.find((x) => x.id === (w.harness ?? harnesses[0]?.id)) ?? (w.harness === undefined ? undefined : { id: w.harness, name: w.harness })
 
-/** A model's id, as the provider names it: "quill-4", "openrouter/anthropic/claude-sonnet-4.5". */
+/** A model's id, as the provider names it: "quill-4", "relay/acme/quill-5". */
 export const Model = /* @__PURE__ */ Schema.String
 export type Model = typeof Model.Type
 export const modelName = (id: string) => models.find((m) => m.id === id)?.name ?? id

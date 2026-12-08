@@ -28,8 +28,8 @@ export const RecordLinksDemo = Html.component({
 }).make({
 	init: () => ({
 		links: [
-			{ id: "l1", url: "https://github.com/acme/checkout/pull/311", title: "Round each line before the sum" },
-			{ id: "l2", url: "https://www.figma.com/file/k2/checkout-totals" },
+			{ id: "l1", url: "https://code.example/acme/checkout/pull/311", title: "Round each line before the sum" },
+			{ id: "l2", url: "https://www.design.example/file/k2/checkout-totals" },
 		],
 		outcome: null,
 	}),

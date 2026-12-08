@@ -17,6 +17,7 @@ import { followLinks, inMemory } from "../shared/links.ts"
 import { Sidebar, type SidebarPage } from "./components/Sidebar.ts"
 import { BotPage } from "./pages/bots/BotPage.ts"
 import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
+import { UsagePage } from "./pages/usage/UsagePage.ts"
 import { DirectoryPage } from "./pages/directory/DirectoryPage.ts"
 import { GroupPage } from "./pages/groups/GroupPage.ts"
 import { NewGroupPage } from "./pages/groups/NewGroupPage.ts"
@@ -45,7 +46,7 @@ export const BotsAppMessage = UiSchema.TaggedEnum({
 	/** an agent opens a bot, with its panel on its profile, memory or skills */
 	RequestedOpenBot: { bot: Schema.String, panel: Schema.optional(Schema.Literals(["Profile", "Memory", "Skills", "Team", "Secrets", "Channels"])) },
 	RequestedOpenGroup: { group: Schema.String },
-	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections", "pages"]) },
+	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections", "usage", "pages"]) },
 	ClickedRetry: {},
 })
 
@@ -79,12 +80,12 @@ const BotsAgent = Agent.contract({
 })
 
 const pages = {
-	today: BotsRoute.Today(), bots: BotsRoute.Directory(), routines: BotsRoute.Schedule(), new: BotsRoute.New(), "new-group": BotsRoute.NewGroup(), connections: BotsRoute.Connections(), pages: BotsRoute.Pages(),
+	today: BotsRoute.Today(), bots: BotsRoute.Directory(), routines: BotsRoute.Schedule(), new: BotsRoute.New(), "new-group": BotsRoute.NewGroup(), connections: BotsRoute.Connections(), usage: BotsRoute.Usage(), pages: BotsRoute.Pages(),
 } as const
 
 const sidebarPage = (route: BotsRoute): SidebarPage =>
 	route._tag === "Today" ? "today" : route._tag === "Directory" ? "directory" : route._tag === "Schedule" ? "schedule"
-		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : route._tag === "Pages" || route._tag === "Page" ? "pages" : route._tag === "Search" ? "search" : "other"
+		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : route._tag === "Usage" ? "usage" : route._tag === "Pages" || route._tag === "Page" ? "pages" : route._tag === "Search" ? "search" : "other"
 
 const styles = stylex.create({
 	shell: { height: "100%", minHeight: 0 },
@@ -147,6 +148,7 @@ export const BotsAppNoDeps = Html.component({
 				case "New": return NewBotPage(h, { key: "new", props: { sidebarId: SIDEBAR } })
 				case "NewGroup": return NewGroupPage(h, { key: "new-group", props: { bots, sidebarId: SIDEBAR } })
 				case "Connections": return ConnectionsPage(h, { key: "connections", props: { bots, sidebarId: SIDEBAR } })
+				case "Usage": return UsagePage(h, { key: "usage", props: { bots, sidebarId: SIDEBAR } })
 				case "Search": return SearchPage(h, { key: "search", props: { query: route.search.q ?? "", bots, groups, now, sidebarId: SIDEBAR } })
 				case "Pages": case "Page": return PagesPage(h, { key: "pages", props: { page: route._tag === "Page" ? route.params.page : null, bots, now, sidebarId: SIDEBAR } })
 				case "Group": return group === undefined

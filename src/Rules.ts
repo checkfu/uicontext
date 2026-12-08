@@ -61,9 +61,9 @@ export const ToolRule = /* @__PURE__ */ Schema.Struct({
 export type ToolRule = typeof ToolRule.Type
 
 export const ToolRulesProps = /* @__PURE__ */ Schema.Struct({
-	/** this editor's id for agents, unique on the page: "rules-github" */
+	/** this editor's id for agents, unique on the page: "rules-code" */
 	agentId: Schema.optional(Schema.String),
-	/** "Tools", "GitHub server" */
+	/** "Tools", "Code host server" */
 	label: Schema.String,
 	/** a line under the heading: what these rules control */
 	description: Schema.optional(Schema.String),

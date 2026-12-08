@@ -11,7 +11,7 @@ import { reactionsLabels } from "./locale/en/reactions.ts"
 import type { Reaction } from "./domain/Comment.ts"
 import { type CustomEmoji, customEmojiOf } from "./Emoji.core.ts"
 import { CustomEmojiImage } from "./Emoji.ts"
-import { REACTION_CHOICES, toggleReaction, compactCount } from "./Channel.core.ts"
+import { REACTION_CHOICES, toggleReaction, compactCount } from "./domain/Comment.ts"
 
 export { REACTION_CHOICES, toggleReaction, compactCount }
 

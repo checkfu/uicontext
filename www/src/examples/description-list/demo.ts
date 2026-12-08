@@ -15,7 +15,7 @@ export const OrderDetails = <M>(h: Html.H<M>) =>
 				items: [
 					{ term: "Order", value: "#10482", copy: "10482" },
 					{ term: "Status", value: Badge(h, { tone: "success", dot: true }).children("Shipped") },
-					{ term: "Total", value: "$1,284.00", hint: "Paid with Visa ending 4242" },
+					{ term: "Total", value: "$1,284.00", hint: "Paid with card ending 4242" },
 					{ term: "Ship to", value: "Đặng Thị Ngọc Hân, 18 Rue des Écoles, 75005 Paris, France" },
 					{ term: "Tracking", value: "1Z 999 AA1 01 2345 6784", copy: "1Z999AA10123456784" },
 				],

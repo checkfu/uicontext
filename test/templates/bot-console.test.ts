@@ -6,13 +6,14 @@ import { draftFrom, type GroupSession, sectionOf, mentionedIn, parseSchedule, po
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
-import { addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
+import { accountLine, addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
 import { channelRowsOf, channelsSummary } from "../../src/templates/bot-console/channels.ts"
 import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
 import { alertsState, checkInHint } from "../../src/templates/bot-console/settings.ts"
 import { notesFrom } from "../../src/templates/bot-console/memoryImport.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
+import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templates/bot-console/usage.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
@@ -252,6 +253,41 @@ describe("bots: sample service", () => {
 			expect(text).toContain("Juno and Sol can't use it until you connect it.")
 			expect(text).toContain("Its sign-in expired. Pip can't use it until you reconnect.")
 			expect(text).toContain("Reconnect")
+		})))
+
+	it("shares an app's account with the bot's team, and hands it back to each person", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const mae = yield* bots.accounts("mae")
+			// team chat is the workspace, not an account
+			expect(mae.map((a) => a.app)).toEqual(["helpdesk", "mail", "store"])
+			const helpdesk = mae.find((a) => a.app === "helpdesk")!
+			expect(accountLine("Mae", helpdesk)).toBe("Everyone on Mae's team uses help.northfield.example. Shared by Tomás Lind.")
+			yield* bots.shareAccount("mae", "helpdesk", false)
+			yield* bots.shareAccount("mae", "mail", true)
+			const after = yield* bots.accounts("mae")
+			expect(accountLine("Mae", after.find((a) => a.app === "helpdesk")!)).toBe("Each person signs in with their own account.")
+			expect(after.find((a) => a.app === "mail")?.sharedBy).toBe("Bea Navarro")
+			expect((yield* Effect.flip(bots.shareAccount("mae", "social", true))).reason).toBe("Mae doesn't use that app anymore.")
+		})))
+
+	it("adds up what the bots cost, apart from requests with no price, and says when a month is partial", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const week = yield* bots.usage("7d")
+			expect(week.truncated).toBe(false)
+			expect(week.scope).toBe("everyone")
+			const byBot = totalsBy(week.rows, "bot")
+			expect(byBot.map((t) => t.cost)).toEqual([...byBot.map((t) => t.cost)].sort((a, b) => b - a))
+			// only Wren's research calls a model with no price
+			expect(byBot.filter((t) => t.unpriced > 0).map((t) => t.id)).toEqual(["wren"])
+			expect(totalsBy(week.rows, "person").map((t) => t.id).sort()).toEqual(["Ana Ruiz", "Bea Navarro", "Tomás Lind"])
+			const month = yield* bots.usage("30d")
+			expect(month.truncated).toBe(true)
+			expect(totalOf(month.rows).sessions).toBeGreaterThanOrEqual(sessionLimit)
+			expect(totalOf(month.rows).sessions).toBeLessThan(sessionLimit + 10)
+			expect(unpricedNote(0)).toBeUndefined()
+			expect(unpricedNote(1)).toBe("1 request used a model with no known price, so the cost leaves it out.")
 		})))
 
 	it("prints and reads the pages' addresses", () => {

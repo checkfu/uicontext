@@ -1010,8 +1010,8 @@ export const demos: Readonly<Record<string, Demo>> = {
 			id: "ENG-42",
 			can: ["attach", "detach"],
 			links: [
-				{ id: "l1", url: "https://github.com/acme/checkout/pull/311", title: "Round each line before the sum" },
-				{ id: "l2", url: "https://www.figma.com/file/k2/checkout-totals" },
+				{ id: "l1", url: "https://code.example/acme/checkout/pull/311", title: "Round each line before the sum" },
+				{ id: "l2", url: "https://www.design.example/file/k2/checkout-totals" },
 				{ id: "l3", url: "https://docs.example.com/checkout/rounding", title: "How totals are rounded" },
 			],
 		},

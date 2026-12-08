@@ -16358,6 +16358,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -24563,11 +24568,6 @@
           "target": "~/src/ui/uicontext/components/Cite.ts"
         },
         {
-          "path": "src/Conversation.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
-        },
-        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -24598,34 +24598,14 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
-          "path": "src/domain/Actor.ts",
+          "path": "src/domain/Citation.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Chat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/domain/Message.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Message.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Run.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/locale/en/cite.ts",
@@ -24656,11 +24636,6 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -25876,6 +25851,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -26274,6 +26254,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -26638,6 +26623,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -27317,6 +27307,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -27525,16 +27520,6 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/Channel.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Channel.core.ts"
-        },
-        {
-          "path": "src/Conversation.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
-        },
-        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -27575,11 +27560,6 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
-          "path": "src/domain/Chat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
-        },
-        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -27593,26 +27573,6 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
-          "path": "src/domain/Run.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Run.ts"
-        },
-        {
-          "path": "src/domain/Time.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -27648,11 +27608,6 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -28832,6 +28787,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -29322,6 +29282,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -29602,6 +29567,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -29876,6 +29846,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -30026,6 +30001,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -34885,6 +34865,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
           "path": "src/canvas/Sketch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
@@ -35114,6 +35099,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
         },
         {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
           "path": "src/canvas/Properties.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Properties.ts"
@@ -35220,6 +35210,11 @@
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Sketch.ts",
@@ -38709,6 +38704,11 @@
           "target": "~/src/ui/uicontext/components/domain/Checks.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -40754,6 +40754,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
           "path": "src/canvas/Properties.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Properties.ts"
@@ -41077,6 +41082,11 @@
           "path": "src/domain/Checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -43747,21 +43757,6 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
-          "path": "src/Channel.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Channel.core.ts"
-        },
-        {
-          "path": "src/Conversation.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
-        },
-        {
-          "path": "src/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
-        },
-        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -43770,11 +43765,6 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Chat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -43797,16 +43787,6 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Permission.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
-        },
-        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -43815,16 +43795,6 @@
           "path": "src/domain/RecordChartConfig.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
-        },
-        {
-          "path": "src/domain/Run.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Run.ts"
-        },
-        {
-          "path": "src/domain/Time.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -43905,11 +43875,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -44448,6 +44413,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -44518,6 +44488,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -44714,6 +44689,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -44804,6 +44784,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -45062,24 +45047,9 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
-          "path": "src/Channel.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Channel.core.ts"
-        },
-        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
-        },
-        {
-          "path": "src/Conversation.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
-        },
-        {
-          "path": "src/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -45100,11 +45070,6 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Chat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -45145,11 +45110,6 @@
           "path": "src/domain/RecordChartConfig.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
-        },
-        {
-          "path": "src/domain/Run.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -47521,6 +47481,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -47621,6 +47586,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -55909,6 +55879,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -55989,6 +55964,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -56504,6 +56484,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
         },
         {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
           "path": "src/canvas/Sketch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
@@ -56584,6 +56569,11 @@
           "path": "src/canvas/Paint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Rulers.ts",
@@ -63543,6 +63533,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -63876,6 +63871,11 @@
           "path": "src/domain/Checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -64797,6 +64797,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Conditions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Conditions.ts"
@@ -65168,6 +65173,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -67203,6 +67213,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -68220,6 +68235,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -68485,6 +68505,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -68795,11 +68820,13 @@
       "registryDependencies": [
         "checkfu/uicontext/agent-list",
         "checkfu/uicontext/agent-tools",
+        "checkfu/uicontext/alert",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/approval",
         "checkfu/uicontext/avatar",
+        "checkfu/uicontext/bar-list",
         "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/composer",
@@ -68811,6 +68838,7 @@
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/fact-grid",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/locale",
@@ -68920,6 +68948,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -69167,6 +69200,21 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/today/TodayPage.ts"
         },
         {
+          "path": "src/templates/bot-console/pages/usage/UsagePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/usage/UsagePage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/GetUsage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/GetUsage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/ListAccounts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListAccounts.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/ListMemory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListMemory.ts"
@@ -69250,6 +69298,11 @@
           "path": "src/templates/bot-console/team.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/team.ts"
+        },
+        {
+          "path": "src/templates/bot-console/usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/usage.ts"
         },
         {
           "path": "src/templates/bot-console/writes.ts",
@@ -69392,6 +69445,11 @@
           "path": "src/canvas/Paint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Sketch.ts",
@@ -69622,6 +69680,11 @@
           "path": "src/canvas/Paint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Sketch.ts",
@@ -70473,6 +70536,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -70938,6 +71006,11 @@
           "path": "src/domain/Checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -71502,11 +71575,6 @@
           "target": "~/src/ui/uicontext/components/Calendar.core.ts"
         },
         {
-          "path": "src/Channel.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Channel.core.ts"
-        },
-        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
@@ -71515,11 +71583,6 @@
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
-        },
-        {
-          "path": "src/Conversation.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
           "path": "src/Editor.core.ts",
@@ -71622,11 +71685,6 @@
           "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
         },
         {
-          "path": "src/domain/Chat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
-        },
-        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -71690,11 +71748,6 @@
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
-        },
-        {
-          "path": "src/domain/Run.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/domain/Share.ts",
@@ -72297,6 +72350,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Conditions.ts",
@@ -72904,6 +72962,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -76093,6 +76156,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -77879,6 +77947,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -78324,6 +78397,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -78963,6 +79041,11 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -78986,6 +79069,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
           "path": "src/domain/Computer.ts",
@@ -79248,6 +79336,11 @@
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
+          "path": "src/native/BarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarList.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -79301,6 +79394,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/FactGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FactGrid.ts"
         },
         {
           "path": "src/native/Glyph.ts",
@@ -79518,6 +79616,21 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Today.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Usage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/GetUsage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/GetUsage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/ListAccounts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListAccounts.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/ListMemory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListMemory.ts"
@@ -79603,6 +79716,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/team.ts"
         },
         {
+          "path": "src/templates/bot-console/usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/usage.ts"
+        },
+        {
           "path": "src/templates/bot-console/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/writes.ts"
@@ -79660,24 +79778,9 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
-          "path": "src/Channel.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Channel.core.ts"
-        },
-        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
-        },
-        {
-          "path": "src/Conversation.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
-        },
-        {
-          "path": "src/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -79728,6 +79831,11 @@
           "path": "src/canvas/Paint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Properties.ts",
@@ -79785,11 +79893,6 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
-          "path": "src/domain/Chat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
-        },
-        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -79838,11 +79941,6 @@
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
-        },
-        {
-          "path": "src/domain/Run.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -80167,24 +80265,9 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
-          "path": "src/Channel.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Channel.core.ts"
-        },
-        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
-        },
-        {
-          "path": "src/Conversation.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
-        },
-        {
-          "path": "src/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -80230,6 +80313,11 @@
           "path": "src/canvas/Paint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Rulers.ts",
@@ -80282,11 +80370,6 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
-          "path": "src/domain/Chat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
-        },
-        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -80330,11 +80413,6 @@
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
-        },
-        {
-          "path": "src/domain/Run.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/domain/Time.ts",

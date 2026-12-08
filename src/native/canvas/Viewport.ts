@@ -8,6 +8,7 @@ import { type Camera, toScreen, toWorld, zoomLabel } from "../../canvas/Camera.t
 import { defaultInk, defaultSticky, inkOn, parseHex } from "../../canvas/Color.ts"
 import { type Box, boxFromPoints, type Point, union } from "../../canvas/Geometry.ts"
 import { sortedStops } from "../../canvas/Paint.ts"
+import { pathData } from "../../canvas/Path.ts"
 import { dropGuide, guideOnScreen } from "../../canvas/Rulers.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
@@ -184,6 +185,16 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 				]),
 			)]
 		}
+		case "path": {
+			if (s.path === undefined) break
+			const pad = width + PAD
+			const area = s.path.closed ? fill : null
+			return [h.view.key(s.id).style(place({ x: s.x - pad, y: s.y - pad, w: s.w + pad * 2, h: s.h + pad * 2 }, turn)).prop("testID", `shape-${s.id}`).children(
+				Drawing(h, { width: s.w + pad * 2, height: s.h + pad * 2, origin: { x: -pad, y: -pad } }, [
+					Path(h, { key: "vector", d: pathData(s.path), ...(area === null ? {} : { fill: area }), ...(ink === null || width <= 0 ? {} : { stroke: ink, strokeWidth: width }) }),
+				]),
+			)]
+		}
 		case "rect":
 		case "ellipse":
 		case "diamond": {
@@ -284,6 +295,18 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 	if (g._tag === "Drawing" || g._tag === "Lasering") {
 		const color = g._tag === "Lasering" ? theme.color.danger : (props.drawStyle?.stroke ?? defaultInk)
 		paths.push(Path(h, { key: "ink", d: polyline(g.points.map(([x, y]) => toScreen(camera, { x, y }))), stroke: color, strokeWidth: Math.max(2, (props.drawStyle?.strokeWidth ?? 2) * camera.zoom) }))
+	}
+	if (g._tag === "Penning") {
+		// the path so far, each node as a square; the first is larger, as a tap there closes the path
+		const nodes = g.nodes.map((n) => {
+			const at = toScreen(camera, n)
+			return { x: at.x, y: at.y, ...(n.in && { in: { x: n.in.x * camera.zoom, y: n.in.y * camera.zoom } }), ...(n.out && { out: { x: n.out.x * camera.zoom, y: n.out.y * camera.zoom } }) }
+		})
+		paths.push(Path(h, { key: "pen", d: pathData({ nodes, closed: false }), stroke: accent, strokeWidth: 1.5 }))
+		nodes.forEach((n, i) => {
+			const r = i === 0 && nodes.length >= 2 ? 6 : 4.5
+			paths.push(Path(h, { key: `pen-node-${i}`, d: `M${n.x - r},${n.y - r}h${r * 2}v${r * 2}h${-r * 2}Z`, fill: theme.color.panel, stroke: accent, strokeWidth: 1.5 }))
+		})
 	}
 	const guides = g._tag === "Moving" || g._tag === "Resizing" ? g.guides : []
 	guides.forEach((guide, i) => {

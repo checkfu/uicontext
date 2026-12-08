@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { compactCount, REACTION_CHOICES } from "../Channel.core.ts"
+import { compactCount, REACTION_CHOICES } from "../domain/Comment.ts"
 import type { Reaction } from "../domain/Comment.ts"
 import { labels } from "../locale/labels.ts"
 import { reactionsLabels } from "../locale/en/reactions.ts"

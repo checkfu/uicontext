@@ -3,10 +3,11 @@ import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, Subscription
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
-	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type SentFile, type ChannelChange, workspace, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
+	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type SentFile, type ChannelChange, workspace, type WorkHit, type AppAccount, type BotSecret, type BotTeam, connections, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, possessive, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
-import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
+import { jobs, researchReport, runNow, seed, type State, usageSample } from "./seed.ts"
+import { sessionLimit, type UsagePeriod, usagePeriods, type UsageReport, type UsageRow } from "../usage.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, Unreachable } from "../../shared/sample.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -199,6 +200,12 @@ export class Bots extends Context.Service<Bots, {
 	/** the secrets a bot uses, by name and site; never their values */
 	readonly secrets: (bot: string) => Effect.Effect<ReadonlyArray<BotSecret>, Unreachable>
 	readonly changeSecret: (bot: string, change: SecretChange) => Effect.Effect<void, BotRefused>
+	/** each app the bot uses, and whether its team shares one account for it */
+	readonly accounts: (bot: string) => Effect.Effect<ReadonlyArray<AppAccount>, Unreachable>
+	/** shares an app's account with everyone on the bot's team, or hands it back to each person; owners and managers only */
+	readonly shareAccount: (bot: string, app: string, shared: boolean) => Effect.Effect<void, BotRefused>
+	/** what the bots cost over the period: everyone's for the owner, otherwise only the person's own */
+	readonly usage: (period: UsagePeriod) => Effect.Effect<UsageReport, Unreachable>
 	/** adds it to team chat or takes it out, and picks its channels; the bots stream carries the change */
 	readonly changeChannels: (bot: string, change: ChannelChange) => Effect.Effect<void, BotRefused>
 }>()("bot-console/Bots") {
@@ -620,6 +627,21 @@ export class Bots extends Context.Service<Bots, {
 				}))
 				return bot
 			})),
+			usage: (period) => sampleRead(Effect.sync(() => {
+				const days = usagePeriods.find((p) => p.value === period)?.days ?? 7
+				const since = new Date(start - (days - 1) * 86_400_000).toISOString().slice(0, 10)
+				// the newest sessions first, up to the limit a report reads
+				const all = usageSample(start).filter((r) => r.day >= since).sort((a, b) => b.day.localeCompare(a.day))
+				const rows: Array<UsageRow> = []
+				let counted = 0
+				for (const row of all) {
+					if (counted >= sessionLimit) break
+					rows.push(row)
+					counted += row.sessions
+				}
+				// Bea owns the workspace, so she sees everyone's; a backend sends anyone else only their own, with scope "mine"
+				return { period, rows, truncated: rows.length < all.length, scope: "everyone" as const }
+			})),
 			search: (query) => sampleRead(Effect.map(read, (s) => {
 				const { text, scopes } = parseSearchQuery(query)
 				const words = text.toLowerCase().split(/\s+/u).filter((w) => w !== "")
@@ -855,6 +877,19 @@ export class Bots extends Context.Service<Bots, {
 					}
 				}
 			})),
+			accounts: (bot) => sampleRead(Effect.map(read, (s) => accountsOf(s, bot))),
+			shareAccount: (bot, app, shared) => roundTrip(Effect.gen(function* () {
+				const s = yield* read
+				const found = s.bots.find((b) => b.id === bot)
+				if (found === undefined) return yield* new BotRefused({ reason: "This bot is gone." })
+				const account = accountsOf(s, bot).find((a) => a.app === app)
+				if (account === undefined) return yield* new BotRefused({ reason: `${found.name} doesn't use that app anymore.` })
+				const role = teamOf(s, bot).seats.find((x) => x.id === me.id)?.role
+				if (role !== "owner" && role !== "manager") return yield* new BotRefused({ reason: "Only an owner or manager can change this." })
+				if ((account.sharedBy !== null) === shared) return
+				const { [app]: _, ...rest } = s.sharing[bot] ?? {}
+				yield* update((x) => ({ ...x, sharing: { ...x.sharing, [bot]: shared ? { ...rest, [app]: me.name } : rest } }))
+			})),
 			pages: sampleRead(Effect.map(read, (s) => [...s.pages].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))),
 			changePage: (page, change) => roundTrip(Effect.gen(function* () {
 				const found = (yield* read).pages.find((p) => p.id === page)
@@ -869,6 +904,13 @@ export class Bots extends Context.Service<Bots, {
 		})
 	}))
 }
+
+/** The apps a bot signs in to, with whether each is shared; team chat is the workspace, not an account. */
+const accountsOf = (s: State, bot: string): ReadonlyArray<AppAccount> =>
+	(s.bots.find((b) => b.id === bot)?.connections ?? []).flatMap((id) => {
+		const c = connections.find((x) => x.id === id)
+		return c === undefined || c.id === "chat" ? [] : [{ app: c.id, name: c.name, account: c.account, sharedBy: s.sharing[bot]?.[c.id] ?? null }]
+	})
 
 /** A bot's team; one nobody shared has only its maker, as owner. */
 const teamOf = (s: State, bot: string): BotTeam =>

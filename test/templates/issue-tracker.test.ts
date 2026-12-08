@@ -209,11 +209,11 @@ describe("issue tracker: links", () => {
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
 			expect((yield* issues.get("WEB-40")).links.length).toBe(2)
-			yield* issues.attachLink("WEB-41", { url: "https://github.com/northwind/web/pull/490", title: "" })
+			yield* issues.attachLink("WEB-41", { url: "https://code.example/northwind/web/pull/490", title: "" })
 			const after = yield* issues.get("WEB-41")
-			expect(after.links).toEqual([expect.objectContaining({ url: "https://github.com/northwind/web/pull/490" })])
-			expect(after.activity.at(-1)?.action).toBe("linked github.com/northwind/web/pull/490")
-			expect(yield* Effect.flip(issues.attachLink("WEB-41", { url: "https://github.com/northwind/web/pull/490", title: "Again" }))).toMatchObject({ reason: "That link is already on WEB-41." })
+			expect(after.links).toEqual([expect.objectContaining({ url: "https://code.example/northwind/web/pull/490" })])
+			expect(after.activity.at(-1)?.action).toBe("linked code.example/northwind/web/pull/490")
+			expect(yield* Effect.flip(issues.attachLink("WEB-41", { url: "https://code.example/northwind/web/pull/490", title: "Again" }))).toMatchObject({ reason: "That link is already on WEB-41." })
 			expect(yield* Effect.flip(issues.attachLink("WEB-41", { url: "javascript:alert(1)", title: "" }))).toMatchObject({ reason: "That isn’t a web address." })
 			yield* issues.detachLink("WEB-41", after.links[0]!.id)
 			expect((yield* issues.get("WEB-41")).links).toEqual([])
