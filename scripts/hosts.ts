@@ -594,6 +594,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				aside: "a phone's field has no range to hold an aside under",
 				handles: "a phone picks a block up with a long press, and turns or deletes it from the toolbar",
 				blockLink: "copying a link to a block is the browser's block menu",
+				syncs: "making blocks a synced block is the browser's block menu",
 				comments: "a phone reads and writes comments in the page's comment sheet",
 				activeComment: "a phone reads and writes comments in the page's comment sheet",
 				pageTitle: "a phone has no arrow keys to move into the title",

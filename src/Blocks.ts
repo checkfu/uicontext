@@ -111,6 +111,11 @@ export const Block = /* @__PURE__ */ Schema.Struct({
 	 * their columns, is laid out as columns (`columnRuns`); the next block without one goes below.
 	 */
 	column: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+	/**
+	 * the synced block it belongs to: a run of blocks with the same id is one synced block, alike on
+	 * every page that holds it (`syncedRuns`, `withSynced`). A line down its side marks it.
+	 */
+	synced: Schema.optional(Schema.String),
 })
 export type Block = typeof Block.Type
 
@@ -1688,6 +1693,56 @@ export const setTypes = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string
 		return block !== undefined && isTextBlock(block) ? setType(acc, id, type) : acc
 	}, blocks)
 
+/** A synced block in a page: its id and where its run of blocks starts and ends (exclusive). */
+export interface SyncedRun {
+	readonly id: string
+	readonly start: number
+	readonly end: number
+}
+
+/** The synced blocks in a page, in order; a synced block split in two counts by its first run. */
+export const syncedRuns = (blocks: ReadonlyArray<Block>): ReadonlyArray<SyncedRun> => {
+	const runs: Array<SyncedRun> = []
+	blocks.forEach((b, i) => {
+		if (b.synced === undefined || blocks[i - 1]?.synced === b.synced) return
+		if (runs.some((r) => r.id === b.synced)) return
+		let end = i + 1
+		while (blocks[end]?.synced === b.synced) end++
+		runs.push({ id: b.synced, start: i, end })
+	})
+	return runs
+}
+
+/** Each synced block's own blocks, by its id: what a page saves of them. */
+export const syncedContents = (blocks: ReadonlyArray<Block>): Readonly<Record<string, ReadonlyArray<Block>>> =>
+	Object.fromEntries(syncedRuns(blocks).map((r) => [r.id, blocks.slice(r.start, r.end)]))
+
+/** A page with each synced block it holds as `contents` has it now; one `contents` lacks stays as it is. */
+export const withSynced = (blocks: ReadonlyArray<Block>, contents: Readonly<Record<string, ReadonlyArray<Block>>>): ReadonlyArray<Block> => {
+	const runs = syncedRuns(blocks).filter((r) => contents[r.id] !== undefined && contents[r.id]!.length > 0)
+	if (runs.length === 0) return blocks
+	const out: Array<Block> = []
+	let at = 0
+	for (const run of runs) {
+		out.push(...blocks.slice(at, run.start), ...contents[run.id]!.map((b) => ({ ...b, synced: run.id })))
+		at = run.end
+	}
+	return [...out, ...blocks.slice(at)]
+}
+
+/**
+ * Makes the chosen blocks (with their children) one synced block with the id `synced`, or with
+ * undefined, plain blocks again: the whole synced block of each one chosen.
+ */
+export const syncBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, synced: string | undefined): ReadonlyArray<Block> => {
+	if (synced === undefined) {
+		const gone = new Set(blocks.filter((b) => ids.includes(b.id) && b.synced !== undefined).map((b) => b.synced))
+		return blocks.map((b) => (b.synced !== undefined && gone.has(b.synced) ? (({ synced: _, ...rest }) => rest)(b) : b))
+	}
+	const chosen = new Set(withChildren(blocks, ids))
+	return blocks.map((b) => (chosen.has(b.id) ? { ...b, synced } : b))
+}
+
 /** Colors the chosen blocks, or takes their color off with undefined. */
 export const colorBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, color: BlockColor | undefined) =>
 	ids.reduce((acc, id) => updateBlock(acc, id, { color }), blocks)
@@ -1709,6 +1764,20 @@ export const insertDatabase = (
  */
 export const insertEmbed = (blocks: ReadonlyArray<Block>, at: string, embed: Embed, makeId: MakeId = newBlockId): Edit =>
 	insertCard(blocks, at, "embed", embed, makeId)
+
+/**
+ * Puts copies of `inserted` (a synced block, a template's lines) at `at`, with new ids: in place of
+ * an empty line, or just after it, and a line after them for the caret.
+ */
+export const insertBlocks = (blocks: ReadonlyArray<Block>, at: string, inserted: ReadonlyArray<Block>, makeId: MakeId = newBlockId): Edit => {
+	const index = indexOf(blocks, at)
+	const block = blocks[index]
+	const copies = inserted.map((b) => ({ ...b, id: makeId() }))
+	const after = inColumnOf(block, paragraph(makeId()))
+	const empty = block !== undefined && isTextBlock(block) && contentLength(block.content) === 0
+	const cut = block === undefined ? blocks.length : empty ? index : index + 1
+	return { blocks: [...blocks.slice(0, cut), ...copies, after, ...blocks.slice(block === undefined ? blocks.length : index + 1)], caret: { block: after.id, offset: 0 } }
+}
 
 const insertCard = (
 	blocks: ReadonlyArray<Block>,

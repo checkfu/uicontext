@@ -7,7 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
-import { Block, blockPrint, Embed, insertDatabase, mergeBlocks, othersIn, plainText, Range } from "../../../../Blocks.ts"
+import { Block, blockPrint, Embed, insertBlocks, insertDatabase, mergeBlocks, othersIn, plainText, Range } from "../../../../Blocks.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { Breadcrumbs } from "../../../../Breadcrumbs.ts"
 import { Comments } from "../../../../Comments.ts"
@@ -242,6 +242,8 @@ const RevealBlock = Mount.makeStream("DocPage/RevealBlock", { args: { block: Sch
 
 /** The `/` command that makes a linked view of a database, before its id. */
 const LINKED = "linked:"
+/** The `/` command that places a synced block, before its id. */
+const SYNCED = "synced:"
 
 export class CreateCollection extends Command.Service<CreateCollection>()("doc-workspace/CreateCollection", {
 	/** `source`: a linked view of that database */
@@ -431,6 +433,12 @@ type PagePageModel = typeof PagePageModel.Type
 const unsavedPatch = ({ title, body }: PagePageModel): PagePatch => ({ ...(title === null ? {} : { title }), ...(body === null ? {} : { blocks: body }) })
 
 /** What others saved since the person started writing, without this page's own saves. */
+/** A synced block's name in the `/` menu: its first words. */
+const syncedName = (blocks: ReadonlyArray<Block>) => {
+	const text = blocks.map((b) => plainText(b.content)).find((t) => t.trim() !== "")?.trim() ?? "Empty block"
+	return text.length > 40 ? `${text.slice(0, 40).trimEnd()}…` : text
+}
+
 const othersOf = (model: PagePageModel, saved: ReadonlyArray<Block>) =>
 	model.body === null ? saved : othersIn(saved, model.body, model.base ?? saved, new Set(model.sent))
 
@@ -510,7 +518,16 @@ export const PagePageNoDeps = Html.component({
 		PickedEditorCommand: ($, { command, block }) =>
 			command === "database" ? $.run(CreateCollection.make({ block, source: null }))
 				: command.startsWith(LINKED) ? $.run(CreateCollection.make({ block, source: command.slice(LINKED.length) }))
-					: $.model,
+					: command.startsWith(SYNCED) ? (() => {
+						const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
+						const found = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.synced.find((b) => b.id === command.slice(SYNCED.length)) : undefined
+						if (saved === null || found === undefined) return $.model
+						// ids from the block's and the edit count, so the update stays pure
+						let n = 0
+						const { blocks } = insertBlocks(writing($.model, saved), block, found.blocks, () => `${block}-${$.model.edits}-${n++}`)
+						return $.evolve({ body: blocks, base: othersOf($.model, saved), unsaved: true, edits: (e) => e + 1 })
+					})()
+						: $.model,
 		CreatedCollection: ($, { block, embed }) => {
 			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
 			if (saved === null) return $.model
@@ -597,6 +614,7 @@ export const PagePageNoDeps = Html.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const tree = workspace?.pages ?? []
 		const sources = workspace?.databases ?? []
+		const syncedBlocks = workspace?.synced ?? []
 		const favorite = workspace?.favorites.includes(id) === true
 		const detail = h.queries.detail
 		const loaded = AsyncResult.isSuccess(detail) ? detail.value : null
@@ -756,6 +774,8 @@ export const PagePageNoDeps = Html.component({
 									commands: [
 										{ id: "database", label: "Database", description: "A table of records inside the page.", group: "Databases", glyph: "▦", keywords: ["table", "records", "inline"] },
 										// a linked view of each database: its records, through views of this page's own
+										// each synced block, to show here too: it stays alike on every page that holds it
+										...syncedBlocks.filter((b) => !page.blocks.some((x) => x.synced === b.id)).map((b) => ({ id: `${SYNCED}${b.id}`, label: `Synced: ${syncedName(b.blocks)}`, description: `Alike here and in ${tree.find((p) => p.id === b.page)?.title || "Untitled"}.`, group: "Synced blocks", glyph: "⟳", keywords: ["synced", "block", "copy"] })),
 										...sources.map((d) => ({ id: `${LINKED}${d.id}`, label: `Linked view of ${d.title}`, description: "Its records, with views of this page’s own.", group: "Databases", glyph: "↗", keywords: ["linked", "view", "database", d.title] })),
 									],
 									actions: [{ id: "comment", label: "Comment" }],
@@ -763,6 +783,7 @@ export const PagePageNoDeps = Html.component({
 									activeComment: model.active,
 									held: model.draft?.range ?? null,
 									blockLink: pageLink(page.id),
+									syncs: true,
 									emptyPlaceholder: "Write something, press ‘/’ for blocks, or ‘@’ to mention…",
 								},
 								onEmit: only({

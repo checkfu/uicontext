@@ -80,6 +80,21 @@ export const blockStyles = stylex.create({
 	h2: { fontSize: editor.h2, fontWeight: weight.semibold, lineHeight: 1.3, marginTop: "0.8em", letterSpacing: "-0.01em" },
 	h3: { fontSize: editor.h3, fontWeight: weight.semibold, lineHeight: 1.3, marginTop: "0.6em", letterSpacing: "-0.01em" },
 	first: { marginTop: 0 },
+	// a synced block's line down its side: it reaches into the gaps, so a run of blocks reads as one
+	synced: {
+		position: "relative",
+		"::after": {
+			content: '""',
+			position: "absolute",
+			insetInlineStart: `calc(-1 * ${space.sm})`,
+			insetBlock: `calc(-0.5 * ${editor.gap})`,
+			width: 2,
+			borderRadius: corner.pill,
+			backgroundColor: color.warning,
+			opacity: 0.6,
+			pointerEvents: "none",
+		},
+	},
 	listItem: { paddingInlineStart: editor.marker },
 	// the ul or ol around a run of list blocks in the read-only view: lays its items out as the page does
 	listGroup: { display: "flex", flexDirection: "column", gap: editor.gap, margin: 0, padding: 0, listStyleType: "none" },
@@ -513,6 +528,7 @@ export const blockStyle = (block: Block, first: boolean, hidden: boolean): Reado
 		block.type === "database" && blockStyles.database,
 		block.type === "toc" && blockStyles.tocBlock,
 		colorStyle(block),
+		block.synced !== undefined && blockStyles.synced,
 		first && blockStyles.first,
 		hidden && blockStyles.hidden,
 	]

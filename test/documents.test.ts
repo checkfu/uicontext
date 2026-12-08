@@ -7,15 +7,19 @@ import {
 	colorBlocks,
 	deleteBlocks,
 	duplicateBlocks,
+	insertBlocks,
 	insertDatabase,
 	insertEmbed,
 	mediaSrc,
 	moveBlocks,
 	moveBlocksTo,
 	setTypes,
+	syncBlocks,
+	syncedRuns,
 	toMarkdown,
 	updateBlock,
 	withChildren,
+	withSynced,
 } from "../src/Blocks.ts"
 import { foldTrail } from "../src/Breadcrumbs.ts"
 import { blockMenuEntries, Editor, EditorEvents, EditorMessage, type EditorProps, fuzzyIndexes, fuzzyScore, menuItems, SeedBlockIds } from "../src/Editor.ts"
@@ -267,5 +271,27 @@ describe("page title", () => {
 		expect(coverOf("gradient:nope")).toBeNull()
 		expect(coverOf("https://example.com/a.jpg")).toEqual({ src: "https://example.com/a.jpg" })
 		expect(coverOf("javascript:alert(1)")).toBeNull()
+	})
+})
+
+describe("synced blocks", () => {
+	const line = (id: string, text: string, synced?: string) => ({ id, type: "paragraph" as const, content: [{ text }], ...(synced === undefined ? {} : { synced }) })
+
+	it("finds each synced block's run, takes its content from elsewhere, and syncs or unsyncs whole runs", () => {
+		const page = [line("a", "intro"), line("b", "one", "s"), line("c", "two", "s"), line("d", "after")]
+		expect(syncedRuns(page)).toEqual([{ id: "s", start: 1, end: 3 }])
+		expect(withSynced(page, { s: [line("x", "new", "s")] }).map((b) => b.content[0]!.text)).toEqual(["intro", "new", "after"])
+		expect(syncBlocks(page, ["b"], undefined).some((b) => b.synced !== undefined)).toBe(false)
+		expect(syncBlocks(page, ["d"], "t").at(-1)?.synced).toBe("t")
+		const placed = insertBlocks([line("e", "")], "e", [line("b", "one", "s")], (() => { let n = 0; return () => `n${n++}` })())
+		expect(placed.blocks.map((b) => [b.id, b.synced])).toEqual([["n0", "s"], ["n1", undefined]])
+	})
+
+	it("offers Sync, or Unsync on a synced block, when the app keeps them", () => {
+		const blocks = [line("a", "one"), line("b", "two", "s")]
+		const values = (targets: ReadonlyArray<string>) => blockMenuEntries({ id: "e", label: "Body", blocks, syncs: true }, targets).flatMap((e) => ("value" in e ? [e.value] : []))
+		expect(values(["a"])).toContain("sync")
+		expect(values(["b"])).toContain("unsync")
+		expect(blockMenuEntries({ id: "e", label: "Body", blocks }, ["a"]).some((e) => "value" in e && e.value === "sync")).toBe(false)
 	})
 })

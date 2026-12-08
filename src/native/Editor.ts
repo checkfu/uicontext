@@ -187,6 +187,8 @@ const styles = themed((t) => ({
 	h2: { ...t.type.section, fontSize: t.font.xl, lineHeight: undefined, color: t.color.fg },
 	h3: { ...t.type.cardTitle, fontSize: t.font.lg, lineHeight: undefined, color: t.color.fg },
 	quote: { borderStartWidth: 3, borderColor: t.color.lineStrong, paddingStart: t.space.md },
+	// a synced block's line down its side
+	synced: { borderStartWidth: 2, borderColor: t.color.warning, paddingStart: t.space.sm },
 	callout: { paddingHorizontal: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.raised },
 	code: { fontFamily: "Menlo", fontSize: t.font.sm, paddingHorizontal: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	divider: { flex: 1, height: t.stroke.hairline, backgroundColor: t.color.line, marginVertical: t.space.lg },
@@ -445,7 +447,7 @@ export const Editor = Native.component({
 		const placed = (block: Block, landing: string | null | undefined, target: string | null | undefined) => {
 			const carried = drag?.block === block.id
 			const body = h.view
-				.style(carried && drag !== null ? { ...s.lifted, transform: [{ translateY: drag.dy }, { scale: 1.02 }] } : {})
+				.style({ ...(block.synced === undefined ? {} : s.synced), ...(carried && drag !== null ? { ...s.lifted, transform: [{ translateY: drag.dy }, { scale: 1.02 }] } : {}) })
 				.prop("testID", `drag-${block.id}`)
 				.children(row(block))
 			return h.view

@@ -273,6 +273,19 @@ describe("company brain: sample Docs service", () => {
 			expect(made.items.length).toBe((yield* docs.database("roadmap")).collection.items.length)
 		})))
 
+	it("keeps a synced block alike on every page that holds it", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const deploy = (yield* docs.page("p-deploy")).page
+			const run0 = deploy.blocks.filter((b) => b.synced === "freeze")
+			expect(run0.length).toBe(1)
+			expect((yield* docs.workspace).synced.map((b) => b.id)).toEqual(["freeze"])
+			const blocks = deploy.blocks.map((b) => (b.synced === "freeze" ? { ...b, content: [{ text: "Freeze moved to December 22." }] } : b))
+			yield* docs.editPage("p-deploy", { blocks })
+			const other = (yield* docs.page("p-1on1")).page.blocks.filter((b) => b.synced === "freeze")
+			expect(other.map((b) => b.content[0]?.text)).toEqual(["Freeze moved to December 22."])
+		})))
+
 	it("keeps notification settings: the workspace level, a page's own level, channels and the digest hour", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

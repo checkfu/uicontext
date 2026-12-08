@@ -85,11 +85,19 @@ const withMentions = (time: SampleTime) => (inline: Inline): ReadonlyArray<Inlin
 const blocksOf = (seed: SeedPage, time: SampleTime): ReadonlyArray<Block> => {
 	if (seed.id === "p-spec") return specBlocks
 	let n = 0
-	return fromMarkdown(seed.body.trim(), () => `${seed.id}-${++n}`).map((block): Block => {
-		if (seed.database !== undefined && block.content.length === 1 && block.content[0]!.text.trim() === "@[database]") {
-			return { id: block.id, type: "database", content: [], embed: { kind: "database", id: seed.database.id, title: seed.database.title } }
+	// a synced block's blocks sit between "@[synced:<id>]" and "@[/synced]" lines
+	let synced: string | undefined
+	return fromMarkdown(seed.body.trim(), () => `${seed.id}-${++n}`).flatMap((block): ReadonlyArray<Block> => {
+		const line = block.content.length === 1 ? block.content[0]!.text.trim() : ""
+		const opens = /^@\[synced:([\w-]+)\]$/u.exec(line)
+		if (opens !== null || line === "@[/synced]") {
+			synced = opens?.[1]
+			return []
 		}
-		return { ...block, content: block.content.flatMap(withMentions(time)) }
+		if (seed.database !== undefined && line === "@[database]") {
+			return [{ id: block.id, type: "database", content: [], embed: { kind: "database", id: seed.database.id, title: seed.database.title } }]
+		}
+		return [{ ...block, content: block.content.flatMap(withMentions(time)), ...(synced === undefined ? {} : { synced }) }]
 	})
 }
 
