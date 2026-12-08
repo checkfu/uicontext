@@ -370,6 +370,17 @@ describe("depth and columns on native", () => {
 			}),
 		)
 
+	it("puts in 2 columns from the / menu", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: [{ id: "p", type: "paragraph", content: [] }] })
+				yield* play.fire(Locator.testId("block-p"), "focus", {})
+				yield* play.fire(Locator.testId("block-p"), "input", { value: "/" })
+				yield* play.fire(Locator.testId("menu-t:columns-2"), "press", press)
+				expect(latest(play).map((b) => b.column ?? null)).toEqual([0, 1, null])
+			}),
+		))
+
 	it("sets columns side by side on a tablet and stacks them on a phone", async () => {
 		await at({ width: 1180, height: 820 }, (play) => play.expect(Locator.testId("columns-l1")).toHaveCount(1))
 		await at({ width: 390, height: 844 }, (play) => play.expect(Locator.testId("columns-l1")).toBeAbsent())

@@ -30,7 +30,9 @@ import {
 	withChildren,
 	BlockColor,
 	columnRuns,
+	deleteRange,
 	dropDepths,
+	insertColumns,
 	blocksIn,
 	colorBlocks,
 	contentLength,
@@ -336,6 +338,13 @@ export const Editor = Native.component({
 			if (item._tag !== "Type") return $.model
 			const type = item.item.type
 			if (sheet.mode === "turn") return change(setType(blocks, sheet.block, type), sheet.block, { sheet: null, recent })
+			// columns are a layout: empty lines side by side, where the "/" was or under this block
+			const columns = item.item.columns
+			if (columns !== undefined) {
+				const cleared = sheet.mode === "slash" ? deleteRange(blocks, triggerRange(trigger)).blocks : blocks
+				const edit = insertColumns(cleared, sheet.block, columns, ids.make)
+				return change(edit.blocks, edit.caret, { sheet: null, recent })
+			}
 			const edit = sheet.mode === "slash" ? applyBlockType(blocks, trigger, type, ids.make) : insertBlockAfter(blocks, sheet.block, type, ids.make)
 			return change(edit.blocks, edit.caret, { sheet: null, recent })
 		}
