@@ -34,6 +34,8 @@ const ios = {
 		} catch {
 			// it wasn't running
 		}
+		sh("xcrun", ["simctl", "launch", "booted", bundleId])
+		sh("sleep", ["3"])
 		sh("xcrun", ["simctl", "openurl", "booted", `${scheme}://${template}`])
 	},
 	shoot: (file: string) => sh("xcrun", ["simctl", "io", "booted", "screenshot", "--type=png", file]),
