@@ -198,7 +198,7 @@ export const Teams = /* @__PURE__ */ Html.component(TeamsLogic).make({
 							autocomplete: "off",
 							"aria-label": options.label,
 							"aria-invalid": options.problem === undefined ? undefined : "true",
-							maxlength: 80,
+							maxlength: "80",
 							...sx(field.input, styles.input),
 						})
 						.value(options.value)

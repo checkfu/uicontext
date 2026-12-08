@@ -152,7 +152,7 @@ export const Members = Native.component(MembersLogic, {
 			const suspended = p.suspended === true && !gone
 			const canEdit = props.editable?.includes(p.id) === true && !gone && !suspended
 			const canRemove = removeProblem(props, p.id) === undefined && !gone
-			const canSuspend = suspendProblem(props, p.id, suspended) === undefined
+			const canSuspend = props.suspendable?.includes(p.id) === true && suspendProblem(props, p.id, suspended) === undefined
 			const name = you ? t(h, "members.nameYou", { name: p.name }) : p.name
 			return h.view
 				.key(p.id)

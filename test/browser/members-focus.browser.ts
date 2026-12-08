@@ -39,6 +39,8 @@ const Host = Html.component({
 				RequestedInvite: () => undefined,
 				RequestedResend: () => undefined,
 				RequestedRevoke: ({ invitation }) => Message.RevokedInvitation({ invitation }),
+				RequestedSuspend: () => undefined,
+				RequestedRestore: () => undefined,
 			},
 		}),
 })
