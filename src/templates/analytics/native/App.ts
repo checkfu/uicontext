@@ -8,12 +8,15 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { Chip, ChipList } from "../../../native/Chip.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, pageWidth, screenTransition } from "../../../native/Layout.ts"
-import { SegmentedControl } from "../../../native/SegmentedControl.ts"
+import { Button } from "../../../native/Button.ts"
+import { CheckboxGroup } from "../../../native/CheckboxGroup.ts"
+import { DateRangePicker } from "../../../native/DateRangePicker.ts"
+import { Sheet } from "../../../native/Sheet.ts"
 import { ThemeProvider, themed, themeOf, themeSource } from "../../../native/Theme.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { localDate } from "../components/format.ts"
-import { Dimension, dimensionLabel, me, project, Segment } from "../domain/Analytics.ts"
+import { Dimension, dimensionLabel, dimensions, me, project, Segment, segmentOf } from "../domain/Analytics.ts"
 import { GetEvent } from "../queries/GetEvent.ts"
 import { GetFunnels } from "../queries/GetFunnels.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
@@ -33,23 +36,26 @@ import { ChangeWorkspace } from "../writes.ts"
 
 // The analytics app on a phone: Overview, Funnels, Users and Events in the tab bar, a person or an
 // event pushed over its list, over the same routes, queries and service as the browser's. The shell
-// keeps what every report is narrowed to (the last 7, 30 or 90 days, or one day picked on a chart,
-// and the segment), so moving between reports keeps it.
-
-const presets = [7, 30, 90] as const
+// keeps what every report is narrowed to (a period and whether to compare it with the one before, or
+// one day picked on a chart, and the segment), so moving between reports keeps it.
 
 const AnalyticsMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(AnalyticsRoute) },
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
-	PressedPeriod: { days: Schema.String },
+	PickedRange: { range: DateRange, compare: Schema.Boolean },
+	PressedBackToPeriod: {},
 	PressedRemoveFilter: { dimension: Dimension },
+	OpenedSegment: { open: Schema.Boolean },
+	PickedValues: { dimension: Dimension, values: Schema.Array(Schema.String) },
 })
 
 const AnalyticsModel = Schema.Struct({
 	stack: RouterStack.Stack(AnalyticsRoute),
 	drawer: Schema.Boolean,
+	/** the segment sheet is open */
+	segmenting: Schema.Boolean,
 })
 
 const ReportsMessage = UiSchema.TaggedEnum({
@@ -59,8 +65,9 @@ const ReportsMessage = UiSchema.TaggedEnum({
 
 const ReportsModel = Schema.Struct({
 	now: Schema.String,
-	/** the last this many days, today included */
-	days: Schema.Number,
+	/** the period picked; null for the last 30 days to today */
+	range: Schema.NullOr(DateRange),
+	compare: Schema.Boolean,
 	/** one day picked on a chart, in place of the period */
 	day: Schema.NullOr(Schema.String),
 	segment: Segment,
@@ -68,11 +75,14 @@ const ReportsModel = Schema.Struct({
 
 const push = pushTo(AnalyticsRoute)
 
-/** The period a report reads: the day picked, else the last `days` days to today. */
-export const periodOf = (days: number, day: string | null, now: string): DateRange => {
+/** The period a report reads: the day picked, else the period picked, else the last 30 days to today. */
+export const periodOf = (range: DateRange | null, day: string | null, now: string): DateRange => {
 	const today = localDate(now)
-	return day === null ? { start: addDays(today, -(days - 1)), end: today } : { start: day, end: day }
+	return day !== null ? { start: day, end: day } : range ?? { start: addDays(today, -29), end: today }
 }
+
+/** The days a period spans, both ends included. */
+const lengthOf = (range: DateRange) => Math.round((Date.parse(`${range.end}T00:00:00Z`) - Date.parse(`${range.start}T00:00:00Z`)) / 86_400_000) + 1
 
 const currentLink = (route: AnalyticsRoute): string | undefined => {
 	switch (route._tag) {
@@ -98,15 +108,18 @@ const titleOf = (route: AnalyticsRoute): string => {
 
 const styles = themed((t) => ({
 	main: { flex: 1 },
+	tools: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	period: { flex: 1, minWidth: 0 },
+	sheet: { gap: t.space.xl },
 	bar: { gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 } as const))
 
 /** What the reports read, from the owner's model. */
 const reportOf = (model: typeof ReportsModel.Type, width: number): ReportValue => ({
-	days: model.days,
+	days: lengthOf(periodOf(model.range, null, model.now)),
 	day: model.day,
-	range: periodOf(model.days, model.day, model.now),
-	compare: model.day === null,
+	range: periodOf(model.range, model.day, model.now),
+	compare: model.day === null && model.compare,
 	segment: model.segment,
 	now: model.now,
 	// a phone is never narrower than this
@@ -136,12 +149,14 @@ const ReportsOwner = Native.component({
 	props: Schema.Struct({ width: Schema.Number }),
 	model: ReportsModel,
 	message: ReportsMessage,
-	shares: { key: ReportKey, value: ({ props, model }) => reportOf(model, props.width), schema: ReportValue, receives: ["PickedPeriod", "DrilledToDay", "DrilledToValue", "RemovedFilter"] },
+	shares: { key: ReportKey, value: ({ props, model }) => reportOf(model, props.width), schema: ReportValue, receives: ["PickedRange", "PickedValues", "PressedBackToPeriod", "DrilledToDay", "DrilledToValue", "RemovedFilter"] },
 }).make({
-	init: () => ({ now: sampleNow, days: 30, day: null, segment: [] }),
+	init: () => ({ now: sampleNow, range: null, compare: true, day: null, segment: [] }),
 	update: {
 		Ticked: ($, { now }) => $.evolve({ now }),
-		PickedPeriod: ($, { days }) => $.evolve({ days: Number(days), day: null }),
+		PickedRange: ($, { range, compare }) => $.evolve({ range, compare, day: null }),
+		PickedValues: ($, { dimension, values }) => $.evolve({ segment: (s) => segmentOf(s, dimension, values) }),
+		PressedBackToPeriod: ($) => $.evolve({ day: null }),
 		DrilledToDay: ($, { date }) => $.evolve({ day: date }),
 		DrilledToValue: ($, { dimension, value }) => $.evolve({ segment: (s) => [...s.filter((f) => f.dimension !== dimension), { dimension, values: [value] }] }),
 		RemovedFilter: ($, { dimension }) => $.evolve({ segment: (s) => s.filter((f) => f.dimension !== dimension) }),
@@ -159,13 +174,16 @@ const AnalyticsShell = Native.component({
 	message: AnalyticsMessage,
 	reads: { theme: themeSource, locale: localeSource, report: reportSource, layout: layoutSource },
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, segmenting: false }),
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(AnalyticsRoute, stack, navigation), drawer: false }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		Opened: ($, { href }) => Option.match(AnalyticsRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
-		PressedPeriod: ($, { days }) => $.send(ReportKey, ReportMessage.PickedPeriod({ days })),
+		PickedRange: ($, { range, compare }) => $.send(ReportKey, ReportMessage.PickedRange({ range, compare })),
+		PressedBackToPeriod: ($) => $.send(ReportKey, ReportMessage.PressedBackToPeriod()),
+		OpenedSegment: ($, { open }) => $.evolve({ segmenting: open }),
+		PickedValues: ($, { dimension, values }) => $.send(ReportKey, ReportMessage.PickedValues({ dimension, values })),
 		PressedRemoveFilter: ($, { dimension }) => $.send(ReportKey, ReportMessage.RemovedFilter({ dimension })),
 	},
 	subscriptions: ({ model }) => [
@@ -183,23 +201,24 @@ const AnalyticsShell = Native.component({
 		] }
 		const report = h.reads.report
 		const { range } = report
+		const today = localDate(report.now)
 		// the period and the segment, over every report but a person's page and the settings
 		const narrowed = report.day !== null || report.segment.length > 0
 		const bar = top._tag === "User" || top._tag === "Settings" || top._tag === "SettingsTab"
 			? null
 			: h.view.style(s.bar).children(
-				SegmentedControl(h, {
-					label: "Period",
-					size: "sm",
-					fullWidth: true,
-					value: report.day === null ? String(report.days) : null,
-					options: presets.map((d) => ({ value: String(d), label: `${d} days` })),
-					onChange: (days) => AnalyticsMessage.PressedPeriod({ days }),
-					testID: "period",
-				}),
+				h.view.style(s.tools).children(
+					h.view.style(s.period).children(DateRangePicker(h, {
+						key: "period",
+						props: { label: "Period", hideLabel: true, value: range, today, max: today, offerCompare: true, compare: report.compare,
+							presets: ["today", "last-7", "last-30", "this-month", "last-month", "this-quarter", "last-quarter"] },
+						onEmit: { RequestedChange: ({ value, compare }) => AnalyticsMessage.PickedRange({ range: value, compare: compare !== null }) },
+					})),
+					Button(h, { label: report.segment.length === 0 ? "Segment" : `Segment (${report.segment.length})`, size: "sm", onPress: AnalyticsMessage.OpenedSegment({ open: true }), testID: "segment" }),
+				),
 				narrowed
 					? ChipList(h, { label: "Narrowed to" }, [
-						...(report.day === null ? [] : [Chip(h, { label: formatRange(range), onRemove: AnalyticsMessage.PressedPeriod({ days: String(report.days) }), removeLabel: "Back to the period" })]),
+						...(report.day === null ? [] : [Chip(h, { label: formatRange(range), onRemove: AnalyticsMessage.PressedBackToPeriod(), removeLabel: "Back to the period" })]),
 						...report.segment.map((f) => Chip(h, { label: `${dimensionLabel(f.dimension)}: ${f.values.join(", ")}`, onRemove: AnalyticsMessage.PressedRemoveFilter({ dimension: f.dimension }) })),
 					])
 					: null,
@@ -216,6 +235,25 @@ const AnalyticsShell = Native.component({
 			...(model.stack.length > 1 ? { back: { onPress: AnalyticsMessage.PressedBack() } } : {}),
 			main: h.view.style(s.main).children(
 				bar,
+				Sheet(h, {
+					key: "segment",
+					open: model.segmenting,
+					title: "Segment",
+					description: "People who match every dimension, and any value ticked in each.",
+					onOpenChange: (open) => AnalyticsMessage.OpenedSegment({ open }),
+					children: h.view.style(s.sheet).children(
+						...dimensions.map((d) => CheckboxGroup(h, {
+							key: d.id,
+							legend: d.label,
+							options: d.values.map((v) => ({ value: v, label: v })),
+							value: report.segment.find((f) => f.dimension === d.id)?.values ?? [],
+							onChange: (values) => AnalyticsMessage.PickedValues({ dimension: d.id, values }),
+							columns: true,
+							testID: `segment-${d.id}`,
+						})),
+					),
+					footer: Button(h, { label: "Done", tone: "primary", onPress: AnalyticsMessage.OpenedSegment({ open: false }) }),
+				}),
 				Stack(h, {
 					transition: screenTransition(h),
 					entries: model.stack,

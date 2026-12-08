@@ -15,7 +15,7 @@ import { frame, PageBar, AppFrame } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { localDate } from "./components/format.ts"
 import { SegmentBar } from "./components/SegmentBar.ts"
-import { Dimension, me, project, Segment } from "./domain/Analytics.ts"
+import { Dimension, me, project, Segment, segmentWith } from "./domain/Analytics.ts"
 import { EventsPage } from "./pages/events/EventsPage.ts"
 import { FunnelsPage } from "./pages/funnels/FunnelsPage.ts"
 import { OverviewPage } from "./pages/OverviewPage.ts"
@@ -88,12 +88,6 @@ const AnalyticsAgent = Agent.contract({
 /** The last 30 days, today included. */
 export const defaultRange = (today: string): DateRange => ({ start: addDays(today, -29), end: today })
 
-const withValue = (segment: Segment, dimension: Dimension, value: string, on: boolean): Segment => {
-	const current = segment.find((f) => f.dimension === dimension)
-	const values = on ? [...new Set([...(current?.values ?? []), value])] : (current?.values ?? []).filter((v) => v !== value)
-	const rest = segment.filter((f) => f.dimension !== dimension)
-	return values.length === 0 ? rest : current === undefined ? [...rest, { dimension, values }] : segment.map((f) => (f.dimension === dimension ? { dimension, values } : f))
-}
 
 const styles = stylex.create({
 	segment: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.lg, rowGap: space.sm, paddingBlock: space.sm,
@@ -126,7 +120,7 @@ export const AnalyticsNoDeps = Html.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		FollowedLink: ($, { href }) => Option.match(AnalyticsRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		PickedRange: ($, { range, compare }) => $.evolve({ range, compare, before: null }),
-		ToggledSegmentValue: ($, { dimension, value, on }) => $.evolve({ segment: (s) => withValue(s, dimension, value, on) }),
+		ToggledSegmentValue: ($, { dimension, value, on }) => $.evolve({ segment: (s) => segmentWith(s, dimension, value, on) }),
 		RemovedFilter: ($, { dimension }) => $.evolve({ segment: (s) => s.filter((f) => f.dimension !== dimension) }),
 		ClearedSegment: ($) => $.evolve({ segment: [] }),
 		DrilledToDay: ($, { date }) => $.evolve({ range: { start: date, end: date }, before: (b) => b ?? { range: $.model.range } }),

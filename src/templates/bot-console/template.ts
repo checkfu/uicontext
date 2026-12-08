@@ -16,6 +16,7 @@ export const template = {
 		{ path: "/bots/:bot/memory", title: "Memory", description: "What the bot remembers, to correct, forget or approve." },
 		{ path: "/bots/:bot/skills", title: "Skills", description: "What the bot knows how to do." },
 		{ path: "/bots/:bot/settings", title: "Settings", description: "Pin the bot, its alerts, and how often it checks in." },
+		{ path: "/bots/:bot/channels", title: "Channels", description: "Bring a bot to team chat: add it to the workspace, pick its channels, and where it answers every message." },
 		{ path: "/bots/:bot/secrets", title: "Secrets", description: "The keys and website logins a bot uses without seeing them, and where each sign-in stands." },
 		{ path: "/bots/:bot/team", title: "Team", description: "Who has a seat on the bot, their roles, and whether the company can find it." },
 		{ path: "/groups/:group", title: "Group", description: "Several bots and you in one conversation. Mention a bot to bring it in." },

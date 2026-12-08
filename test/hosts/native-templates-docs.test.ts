@@ -118,6 +118,27 @@ describe("team assistant on a phone", () => {
 			}),
 			{ routes: TeamAssistantRoute },
 		))
+
+	it("joins a reaction, adds one from the sheet, and takes it back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamAssistantNative, RouterStack.props(TeamAssistantRoute))
+				yield* play.fire(Locator.testId("channel-row-triage"), "press", press)
+				yield* play.fire(Locator.tag("scroll").pipe(Locator.inside(Locator.testId("channel-triage"))), "layout", { layout: { x: 0, y: 0, width: 390, height: 2000 } })
+				const message = Locator.testId("message-t1")
+				yield* play.fire(role("button", { name: /^👀 2: /u }), "press", press)
+				yield* play.expect(role("button", { name: /^👀 3: .*including you$/u })).toExist()
+				// a message without reactions offers them on a long press
+				yield* play.expect(role("button", { name: "Add a reaction" }).pipe(Locator.inside(message))).toBeAbsent()
+				yield* play.fire(message, "longPress", press)
+				yield* play.fire(role("button", { name: "React with 🚀" }), "press", press)
+				const mine = role("button", { name: /^🚀 1: .*including you$/u })
+				yield* play.expect(mine).toExist()
+				yield* play.fire(mine, "press", press)
+				yield* play.expect(mine).toBeAbsent()
+			}),
+			{ routes: TeamAssistantRoute },
+		))
 })
 
 describe("bot console on a phone", () => {
@@ -205,6 +226,19 @@ describe("bot console on a phone", () => {
 				yield* play.expect(Locator.text("Remove PORTLINE_API_KEY?")).toExist()
 				yield* play.fire(role("button", { name: "Remove key" }), "press", press)
 				yield* play.expect(portline).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
+
+	it("adds a bot to team chat and brings it into a channel", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/bots/sol/channels")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.fire(role("button", { name: "Add to Northfield" }), "press", press)
+				yield* play.expect(Locator.text("in no channels yet")).toExist()
+				yield* play.fire(Locator.testId("channel-orders"), "change", { checked: true })
+				yield* play.expect(Locator.text("In #orders. Answers when mentioned.")).toExist()
 			}),
 			{ routes: BotsRoute },
 		))

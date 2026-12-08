@@ -2,7 +2,7 @@ import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, Subscription
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
-	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
+	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type ChannelChange, workspace, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
@@ -195,6 +195,8 @@ export class Bots extends Context.Service<Bots, {
 	/** the secrets a bot uses, by name and site; never their values */
 	readonly secrets: (bot: string) => Effect.Effect<ReadonlyArray<BotSecret>, Unreachable>
 	readonly changeSecret: (bot: string, change: SecretChange) => Effect.Effect<void, BotRefused>
+	/** adds it to team chat or takes it out, and picks its channels; the bots stream carries the change */
+	readonly changeChannels: (bot: string, change: ChannelChange) => Effect.Effect<void, BotRefused>
 }>()("bot-console/Bots") {
 	/**
 	 * An in-memory company of six bots with a short delay on every call. A message runs a script: the
@@ -726,6 +728,32 @@ export class Bots extends Context.Service<Bots, {
 			})),
 			deleteRoutine: (routine) => roundTrip(update((s) => ({ ...s, routines: s.routines.filter((r) => r.id !== routine) }))),
 			memory: (bot) => sampleRead(Effect.map(read, (s) => s.memory[bot] ?? [])),
+			changeChannels: (bot, change) => roundTrip(Effect.gen(function* () {
+				const found = yield* Effect.mapError(find(bot), () => new BotRefused({ reason: "This bot is gone." }))
+				const inChat = found.connections.includes("chat")
+				const named = change._tag === "Join" || change._tag === "AnswerAll" ? workspace.channels.find((c) => c.name === change.channel) : undefined
+				if ((change._tag === "Join" || change._tag === "AnswerAll") && named === undefined) return yield* new BotRefused({ reason: `#${change.channel} is gone from ${workspace.name}.` })
+				if (change._tag !== "Connect" && !inChat) return yield* new BotRefused({ reason: `Add ${found.name} to ${workspace.name} first.` })
+				if (change._tag === "Join" && change.on && named?.private === true) return yield* new BotRefused({ reason: `#${change.channel} is private. Invite ${found.name} from inside it.` })
+				const channels = (b: Bot) => b.where.filter((w) => w.startsWith("#"))
+				yield* patchBot(bot, (b): Bot => {
+					switch (change._tag) {
+						case "Connect": return { ...b, connections: [...b.connections, "chat"] }
+						case "Disconnect": return { ...b, connections: b.connections.filter((c) => c !== "chat"), where: b.where.filter((w) => !w.startsWith("#")), answersAll: [] }
+						case "Join": {
+							const tag = `#${change.channel}`
+							const rest = b.where.filter((w) => w !== tag)
+							return change.on
+								? { ...b, where: [...rest.filter((w) => !w.startsWith("#")), ...[...channels(b).filter((w) => w !== tag), tag].sort()] }
+								: { ...b, where: rest, answersAll: (b.answersAll ?? []).filter((c) => c !== change.channel) }
+						}
+						case "AnswerAll": {
+							const rest = (b.answersAll ?? []).filter((c) => c !== change.channel)
+							return { ...b, answersAll: change.on ? [...rest, change.channel] : rest }
+						}
+					}
+				})
+			})),
 			changeMemory: (bot, change) => roundTrip(Effect.gen(function* () {
 				if (change._tag === "Correct" && change.text.trim() === "") return yield* new BotRefused({ reason: "A memory can't be empty. Forget it instead." })
 				yield* update((s) => {

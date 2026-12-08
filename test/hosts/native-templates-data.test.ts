@@ -227,6 +227,29 @@ describe("analytics on a phone", () => {
 			{ routes: AnalyticsRoute },
 		))
 
+	it("picks a period without the period before, and segments by two countries and a device", () =>
+		clocked(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
+				yield* play.expect(Locator.text("Period before")).toExist()
+				yield* play.fire(role("button", { name: /^Period, /u }), "press", press)
+				yield* play.fire(role("switch", { name: "Compare with the period before" }), "change", { checked: false })
+				// a preset applies at once
+				yield* play.fire(role("button", { name: "Last 7 days" }), "press", press)
+				yield* play.expect(Locator.text("Period before")).toBeAbsent()
+
+				yield* play.fire(Locator.testId("segment"), "press", press)
+				yield* play.fire(role("checkbox", { name: "Germany" }), "press", press)
+				yield* play.fire(role("checkbox", { name: "France" }), "press", press)
+				yield* play.fire(role("checkbox", { name: "Mobile" }), "press", press)
+				yield* play.fire(role("button", { name: "Done" }), "press", press)
+				yield* play.expect(Locator.text("Country: Germany, France")).toExist()
+				yield* play.expect(Locator.text("Device: Mobile")).toExist()
+				yield* play.expect(role("button", { name: "Segment (2)" })).toExist()
+			}),
+			{ routes: AnalyticsRoute },
+		))
+
 	it("narrows to a source, then opens an event and its breakdown", () =>
 		clocked(
 			Effect.gen(function* () {

@@ -7,6 +7,7 @@ import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
 import { addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
+import { channelRowsOf, channelsSummary } from "../../src/templates/bot-console/channels.ts"
 import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
 import { alertsState, checkInHint } from "../../src/templates/bot-console/settings.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -183,6 +184,26 @@ describe("bots: sample service", () => {
 			yield* bots.changeSettings("otto", { _tag: "CheckIn", rhythm: "off" })
 			expect(checkInHint((yield* otto())!)).toBe("Otto writes only when it has something for you.")
 			expect((yield* Effect.flip(bots.changeSettings("nobody", { _tag: "Pin", on: true }))).reason).toBe("This bot is gone.")
+		})))
+
+	it("adds a bot to team chat, picks its channels, and takes it out again", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const sol = () => Effect.map(first(bots.bots), (list) => list!.find((b) => b.id === "sol")!)
+			expect((yield* Effect.flip(bots.changeChannels("sol", { _tag: "Join", channel: "orders", on: true }))).reason).toBe("Add Sol to Northfield first.")
+			yield* bots.changeChannels("sol", { _tag: "Connect" })
+			yield* bots.changeChannels("sol", { _tag: "Join", channel: "orders", on: true })
+			yield* bots.changeChannels("sol", { _tag: "Join", channel: "cafes", on: true })
+			yield* bots.changeChannels("sol", { _tag: "AnswerAll", channel: "orders", on: true })
+			expect((yield* Effect.flip(bots.changeChannels("sol", { _tag: "Join", channel: "leadership", on: true }))).reason).toBe("#leadership is private. Invite Sol from inside it.")
+			const joined = yield* sol()
+			expect(joined.where).toEqual(["Direct messages", "#cafes", "#orders"])
+			expect(channelRowsOf(joined).filter((r) => r.joined).map((r) => `${r.name}:${r.answersAll}`)).toEqual(["orders:true", "cafes:false"])
+			expect(channelsSummary(joined)).toBe("In #orders and #cafes. Answers when mentioned, or every message where it's set to.")
+			yield* bots.changeChannels("sol", { _tag: "Disconnect" })
+			const out = yield* sol()
+			expect(out.where).toEqual(["Direct messages"])
+			expect(out.connections).not.toContain("chat")
 		})))
 
 	it("prints and reads the pages' addresses", () => {

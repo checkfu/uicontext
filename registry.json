@@ -67955,9 +67955,19 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/agent.ts"
         },
         {
+          "path": "src/templates/bot-console/channels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/channels.ts"
+        },
+        {
           "path": "src/templates/bot-console/components/BotSettings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/BotSettings.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/ChannelsPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/ChannelsPanel.ts"
         },
         {
           "path": "src/templates/bot-console/components/Conversation.ts",
@@ -72587,6 +72597,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/DateRangePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -72707,6 +72722,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
         },
         {
+          "path": "src/locale/en/checkboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -72715,6 +72735,11 @@
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/dateRangePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dateRangePicker.ts"
         },
         {
           "path": "src/locale/en/descriptionList.ts",
@@ -72832,6 +72857,16 @@
           "target": "~/src/ui/uicontext/components/native/Chart.ts"
         },
         {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/CheckboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CheckboxGroup.ts"
+        },
+        {
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
@@ -72840,6 +72875,11 @@
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/DateRangePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DateRangePicker.ts"
         },
         {
           "path": "src/native/DescriptionList.ts",
@@ -72920,6 +72960,11 @@
           "path": "src/native/StatTile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/StatTile.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
         },
         {
           "path": "src/native/TabBar.ts",
@@ -76391,6 +76436,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
         },
         {
+          "path": "src/locale/en/reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reactions.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
@@ -76484,6 +76534,11 @@
           "path": "src/native/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
+          "path": "src/native/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Reactions.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -77760,6 +77815,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/bot-console/channels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/channels.ts"
+        },
+        {
           "path": "src/templates/bot-console/domain/Bot.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/domain/Bot.ts"
@@ -77793,6 +77853,11 @@
           "path": "src/templates/bot-console/native/screens/BotScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/BotScreen.ts"
+        },
+        {
+          "path": "src/templates/bot-console/native/screens/Channels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Channels.ts"
         },
         {
           "path": "src/templates/bot-console/native/screens/Directory.ts",

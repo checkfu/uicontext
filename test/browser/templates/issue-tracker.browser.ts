@@ -153,7 +153,9 @@ describe("issue tracker template", () => {
 	it("shows an urgent issue's SLA clock on its page, and in the list", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "MOB-41" } }))
 		await until(() => root.querySelector('[role="img"][aria-label^="SLA: Due in"]') !== null, "the page shows the clock")
-		const list = start(IssueTrackerRoute.Issues())
+		await dispose()
+		// urgent and high bugs only: rows with a clock, whatever earlier tests left in the full list
+		const list = start(IssueTrackerRoute.View({ params: { view: "urgent-bugs" } }))
 		await until(() => [...list.querySelectorAll("span")].some((chip) => /^−?\d+[dhm]( \d+[hm])?$/u.test(chip.textContent ?? "")), "a row's chip shows the time left")
 	})
 
