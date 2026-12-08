@@ -17,8 +17,8 @@ import { iconPaths } from "./icons/paths.ts"
 import { countLabel, labels } from "./Locale.ts"
 import { channelBrowserLabels } from "./locale/en/channelBrowser.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { sx, visuallyHidden } from "./Sx.ts"
-import { color, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { liveRegion, sx, visuallyHidden } from "./Sx.ts"
+import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 const { t } = labels(channelBrowserLabels)
 
@@ -50,8 +50,8 @@ const styles = stylex.create({
 	open: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, justifySelf: "start", maxWidth: "100%",
 		padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit",
-		fontSize: font.sm, fontWeight: weight.semibold, cursor: "pointer", textAlign: "start", borderRadius: 4,
-		textDecoration: { default: "none", ":hover": "underline" },
+		fontSize: font.sm, fontWeight: weight.semibold, cursor: "pointer", textAlign: "start", borderRadius: corner.tag,
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	name: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -143,11 +143,12 @@ export const ChannelBrowser = /* @__PURE__ */ Html.component(ChannelBrowserLogic
 				props.can.includes("create") && Button(h, { size: "sm", emphasis: "outline" }).on("click", ChannelBrowserMessage.ClickedCreate()).children(t(h, "channelBrowser.create")),
 			),
 			refused !== null && h.p.attrs({ role: "alert", ...sx(styles.alert) }).children(refused.reason),
+			// in the page while empty, so the first "no match" is announced too
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(
+				channels.length === 0 ? query === "" ? t(h, "channelBrowser.none") : t(h, "channelBrowser.noMatch", { query }) : null,
+			),
 			channels.length === 0
-				? h.div.attrs({ role: "status", ...sx(styles.empty) }).children(
-					query === "" ? t(h, "channelBrowser.none") : t(h, "channelBrowser.noMatch", { query }),
-					query !== "" && props.can.includes("create") && Button(h, { size: "sm", emphasis: "outline" }).on("click", ChannelBrowserMessage.ClickedCreate()).children(t(h, "channelBrowser.createNamed", { name: query })),
-				)
+				? query !== "" && props.can.includes("create") && Button(h, { size: "sm", emphasis: "outline" }).on("click", ChannelBrowserMessage.ClickedCreate()).children(t(h, "channelBrowser.createNamed", { name: query }))
 				: h.ul.attrs({ "aria-label": t(h, "channelBrowser.channels"), ...sx(styles.list) }).children(
 					...channels.map((c) =>
 						h.li.key(c.id).attrs({ "aria-busy": c.pending === true ? "true" : undefined, ...sx(styles.row, c.pending === true && styles.pending) }).children(

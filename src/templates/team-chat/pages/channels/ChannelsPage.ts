@@ -60,7 +60,7 @@ const open = (id: string) => Router.push(TeamChatRoute, TeamChatRoute.Conversati
 const Creating = Schema.Struct({ name: Schema.String, private: Schema.Boolean, topic: Schema.String, tried: Schema.Boolean, busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })
 
 const styles = stylex.create({
-	page: { display: "grid", alignContent: "start", gap: space.lg, padding: { default: space.xl, "@container (max-width: 639px)": space.md }, minWidth: 0, overflowY: "auto", flexGrow: 1 },
+	page: { display: "grid", alignContent: "start", gap: space.lg, padding: { default: space.xl, "@container (max-width: 639px)": space.md }, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain", flexGrow: 1 },
 	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold },
 })
 
