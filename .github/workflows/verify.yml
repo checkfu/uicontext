@@ -1,8 +1,8 @@
 name: Verify
 
+# Pull requests merge as soon as they're pushed, so CI runs on main only: each run checks the batch of
+# merges behind it, deploys the site, and failures are fixed forward.
 on:
-  pull_request:
-  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -16,9 +16,6 @@ concurrency:
   group: verify-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# A pull request from this repository runs Typecheck and Checks, which auto-merge waits on, and so
-# does the merge queue on the merged result; main runs every check on the batch. A pull request from
-# a fork runs everything.
 # Every check runs side by side where it can: the site is built once, from the pieces' sizes measured in
 # three jobs, and the jobs that load it share that build.
 jobs:
