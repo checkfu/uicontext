@@ -85,15 +85,18 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
-	it("keeps a channel's draft when the reader leaves mid-word", () =>
-		run(
+	// on a held clock the save's pause never ends: leaving cuts it short
+	it("keeps a channel's draft when the reader leaves mid-word, and Home shows it", () =>
+		on(TeamChatRoute, 0, true)(
 			Effect.gen(function* () {
 				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
-				yield* play.fire(role("link", { name: /^channel design-crit/u }), "press", tap)
-				const channel = Locator.testId("conversation-design-crit")
+				// a channel already read, so nothing else refreshes Home on the way back
+				yield* play.fire(role("link", { name: "channel sales-deals" }), "press", tap)
+				const channel = Locator.testId("conversation-sales-deals")
 				yield* play.fire(field.pipe(Locator.inside(channel)), "input", { value: "Half a thou" })
 				yield* play.fire(role("button", { name: "Back to Northwind Labs" }), "press", tap)
-				yield* play.fire(role("link", { name: /^channel design-crit/u }), "press", tap)
+				yield* play.expect(role("link", { name: "channel sales-deals, draft" })).toExist()
+				yield* play.fire(role("link", { name: "channel sales-deals, draft" }), "press", tap)
 				yield* play.expect(channel).toExist()
 				expect(play.root.get(field.pipe(Locator.inside(channel))).props?.value).toBe("Half a thou")
 			}),
