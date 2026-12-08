@@ -32,6 +32,7 @@ import { IssueList } from "./screens/IssueList.ts"
 import { NewIssue } from "./screens/NewIssue.ts"
 import { CycleScreen, CyclesScreen, InitiativeScreen, InitiativesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
 import { DocumentScreen, DocumentsScreen } from "./screens/Documents.ts"
+import { InsightsScreen } from "./screens/Insights.ts"
 import { SearchScreen } from "./screens/Search.ts"
 import { TriageScreen } from "./screens/Triage.ts"
 
@@ -87,6 +88,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Projects": case "Project": return "projects"
 		case "Initiatives": case "Initiative": return "initiatives"
 		case "Documents": case "Document": return "documents"
+		case "Insights": return "insights"
 		case "Search": return "search"
 		default: return undefined
 	}
@@ -103,6 +105,7 @@ const titleOf = (route: IssueTrackerRoute): string => {
 		case "Projects": case "Project": return "Projects"
 		case "Initiatives": case "Initiative": return "Initiatives"
 		case "Documents": case "Document": return "Documents"
+		case "Insights": return "Insights"
 		case "Search": return "Search"
 		case "NotFound": return ""
 		default: return "Issues"
@@ -129,6 +132,7 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string) =>
 		Initiative: ({ params }) => InitiativeScreen(s, { key: `initiative:${params.id}`, props: { id: params.id, now } }),
 		Documents: ({ search }) => DocumentsScreen(s, { key: "documents", props: { team: search.team ?? null, now } }),
 		Document: ({ params }) => DocumentScreen(s, { key: `document:${params.id}`, props: { id: params.id, now } }),
+		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 		NotFound: () => NotFound(s, { key: "missing" }),
 	})
@@ -214,6 +218,7 @@ const TrackerShell = Native.component({
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
 				{ id: "initiatives", label: "Initiatives", href: link(IssueTrackerRoute.Initiatives()), icon: "flag" },
 				{ id: "documents", label: "Documents", href: link(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
+				{ id: "insights", label: "Insights", href: link(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
 			] },
 			{ label: "Views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: "grid" })) },
 			{ label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: link(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },

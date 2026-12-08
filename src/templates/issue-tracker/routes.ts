@@ -23,6 +23,8 @@ export const IssueTrackerRoute = Route.union({
 	Initiatives: Route.make("/initiatives"),
 	Initiative: Route.make("/initiatives/:id", { params: { id: Schema.String } }),
 	/** the documents a team keeps on its own; the first team's when `team` is left out */
+	/** a team's numbers: closed per week, cycle time, workload; the first team's when `team` is left out */
+	Insights: Route.make("/insights", { search: { team: Schema.optional(Schema.String) } }),
 	Documents: Route.make("/documents", { search: { team: Schema.optional(Schema.String) } }),
 	Document: Route.make("/documents/:id", { params: { id: Schema.String } }),
 	/** issues whose words match `q`, narrowed by is:, team: and assignee: */

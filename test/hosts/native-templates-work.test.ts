@@ -405,6 +405,19 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("shows a team's insights and switches teams", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/insights?team=plat")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.expect(Locator.text("Median cycle time")).toExist()
+				yield* play.expect(Locator.text("Platform's issues in it. 5 weekdays left.")).toExist()
+				yield* play.fire(Locator.testId("insights-team-mob"), "press", press)
+				yield* play.expect(Locator.text("Mobile's issues in it. 5 weekdays left.")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("creates a project, renames it from its screen, and moves it to the trash", () =>
 		run(
 			Effect.gen(function* () {
