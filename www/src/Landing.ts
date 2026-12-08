@@ -9,7 +9,7 @@ import { CopyIcon } from "./Copy.ts"
 import { highlight } from "./Highlight.ts"
 import { Icon } from "./icons.ts"
 import { installCommandFor } from "./Install.ts"
-import { hasTemplatePhone, NativeMark, PhoneStage } from "./Phone.ts"
+import { hasTemplatePhone, NativeMark, SmallPhone } from "./Phone.ts"
 import { deferredStill, flagships, type LandingApp, moreApps, piecesOf, previewHref, stillHref } from "./landing/apps.ts"
 import { AppIsland, preloadWhenIdle, type Wake } from "./landing/AppIsland.ts"
 import { nestAppHeadings } from "./landing/headings.ts"
@@ -353,9 +353,6 @@ const stage = stylex.create({
 		backgroundColor: color.raised,
 	},
 	nativeAway: { display: { default: "none", [WIDE]: "grid" } },
-	// the phone at four fifths of its size in points, holding that room in the layout
-	phone: { width: "288px", height: "512px", marginBlock: "8px" },
-	phoneScale: { width: "360px", scale: "0.8", transformOrigin: { default: "0 0", ":dir(rtl)": "100% 0" } },
 	caption: { color: color.muted, fontSize: "0.75rem", textAlign: "center" },
 	platform: { display: { default: "inline-flex", [WIDE]: "none" }, gap: "0.125rem", padding: "0.125rem", marginInlineEnd: "0.25rem", borderRadius: "0.5rem", backgroundColor: color.selected },
 	platformOption: {
@@ -687,7 +684,7 @@ export const Landing = Html.component({
 							),
 						),
 						hasNative && h.div.attrs(sx(stage.native, !onNative && stage.nativeAway)).children(
-							h.div.attrs(sx(stage.phone)).children(h.div.attrs(sx(stage.phoneScale)).children(PhoneStage(h, app.slug, true, true))),
+							SmallPhone(h, app.slug, true),
 							h.p.attrs(sx(stage.caption)).children("Native on iOS and Android"),
 						),
 					),

@@ -1,4 +1,4 @@
-import { Component, Mount, UiSchema } from "effect/ui"
+import { Component, Mount, UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema, Stream } from "effect"
 import { sx } from "../../src/Sx.ts"
@@ -36,8 +36,8 @@ const mark = stylex.create({
 	},
 })
 
-/** "Native" on a card whose piece or template also has an Effect UI Native view. */
-export const NativeMark = <M>(h: Html.H<M>) => h.span.attrs({ title: "Has an Effect UI Native view", ...sx(mark.root) }).children("Native")
+/** On a card whose piece or template ships for the web and also has an Effect UI Native view. */
+export const NativeMark = <M>(h: Html.H<M>) => h.span.attrs({ title: "Ships for the web, and natively for iOS and Android", ...sx(mark.root) }).children("Web + Native")
 
 // A piece's native view on a phone. The site build draws each one (scripts/phones.ts) to a static
 // file holding its light and dark screen: the first paint, and what shows if the app can't run.
@@ -184,3 +184,52 @@ const PhoneOnStage = Html.component({
  */
 export const PhoneStage = <M>(h: Html.H<M>, slug: string, template = false, bare = false) =>
 	PhoneOnStage(h, { key: `phone:${template ? "template" : "piece"}:${bare ? "bare:" : ""}${slug}`, props: { slug, template, bare } })
+
+// the pair is wide enough for the phone beside the web view and room to spare: a template's page,
+// not a component page's column, where the phone goes under the preview
+const SIDE = "@container (min-width: 50rem)"
+
+const pair = stylex.create({
+	frame: { containerType: "inline-size", minWidth: 0 },
+	grid: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [SIDE]: "minmax(0, 1fr) 20rem" }, minWidth: 0 },
+	web: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 },
+	native: {
+		display: "grid",
+		alignContent: "center",
+		justifyItems: "center",
+		gap: "0.75rem",
+		minWidth: 0,
+		paddingBlock: "1.5rem",
+		paddingInline: "1rem",
+		borderTopWidth: { default: 1, [SIDE]: 0 },
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		borderInlineStartWidth: { default: 0, [SIDE]: 1 },
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.line,
+		backgroundColor: color.raised,
+	},
+	caption: { color: color.muted, fontSize: "0.75rem", textAlign: "center" },
+})
+
+const small = stylex.create({
+	// the phone at four fifths of its size in points, holding that room in the layout
+	phone: { width: "288px", height: "512px", marginBlock: "8px" },
+	scale: { width: "360px", scale: "0.8", transformOrigin: { default: "0 0", ":dir(rtl)": "100% 0" } },
+})
+
+/** `slug`'s native view on a phone at four fifths of its size, with no stage around it. */
+export const SmallPhone = <M>(h: Html.H<M>, slug: string, template = false) =>
+	h.div.attrs(sx(small.phone)).children(h.div.attrs(sx(small.scale)).children(PhoneStage(h, slug, template, true)))
+
+/** The web view and, beside it or under it when there's no room, the same piece's native view on a phone. */
+export const WithNative = <M>(h: Html.H<M>, web: View.Content<M>, slug: string, template = false) =>
+	h.div.attrs(sx(pair.frame)).children(
+		h.div.attrs(sx(pair.grid)).children(
+			h.div.attrs(sx(pair.web)).children(web),
+			h.div.attrs({ "data-copy-skip": "", ...sx(pair.native) }).children(
+				SmallPhone(h, slug, template),
+				h.p.attrs(sx(pair.caption)).children("Native on iOS and Android"),
+			),
+		),
+	)

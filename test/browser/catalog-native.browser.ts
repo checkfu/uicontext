@@ -10,7 +10,7 @@ let dispose = async () => {}
 afterEach(() => dispose())
 
 const cards = (root: HTMLElement) => [...root.querySelectorAll<HTMLAnchorElement>("a[href^='/docs/components/']")]
-const marked = (card: HTMLElement) => [...card.querySelectorAll("span")].some((span) => span.textContent === "Native")
+const marked = (card: HTMLElement) => [...card.querySelectorAll("span")].some((span) => span.textContent === "Web + Native")
 
 it("filters the index to the pieces with a native view", async () => {
 	const mounted = mount(Catalog, {}, { width: 1000, height: 800 })

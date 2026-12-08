@@ -8,15 +8,13 @@ import { Dialog } from "../../src/Dialog.ts"
 import { sx } from "../../src/Sx.ts"
 import { preview } from "./previewLayout.ts"
 import { insetFreeClass } from "./PreviewAttrs.ts"
-import { TrackIndicator } from "./Motion.ts"
-import { hasPhone, PhoneStage } from "./Phone.ts"
+import { hasPhone, PhoneStage, WithNative } from "./Phone.ts"
 import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
 import { example as frame, stage, waitAttrs } from "./stage.ts"
 import { stageMarker } from "./site.stylex.ts"
 import { lineTabs } from "./controls.ts"
 
 const Message = UiSchema.TaggedEnum({
-	PickedPhone: { phone: Schema.Boolean },
 	Toggled: {},
 	DialogChanged: { open: Schema.Boolean },
 })
@@ -54,17 +52,16 @@ export const Preview = Html.component({
 	name: "ComponentPreview",
 	/** `nativeOnly`: the piece has no browser view, so the phone is the only preview */
 	props: Schema.Struct({ slug: Schema.String, item: Schema.String, nativeOnly: Schema.optional(Schema.Boolean) }),
-	model: Schema.Struct({ phone: Schema.Boolean, toggled: Schema.Boolean, dialog: Schema.Boolean }),
+	model: Schema.Struct({ toggled: Schema.Boolean, dialog: Schema.Boolean }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ phone: false, toggled: false, dialog: false }),
+	init: () => ({ toggled: false, dialog: false }),
 	update: {
-		PickedPhone: ($, { phone }) => $.evolve({ phone }),
 		Toggled: ($) => $.evolve({ toggled: !$.model.toggled }),
 		DialogChanged: ($, { open }) => $.evolve({ dialog: open }),
 	},
-	view: (h, { phone, toggled, dialog }): View.Content<typeof Message.Type> => {
+	view: (h, { toggled, dialog }): View.Content<typeof Message.Type> => {
 		const { slug, item } = h.props
 		const row = (children: View.Children<typeof Message.Type, never>) =>
 			h.div.attrs(sx(preview.row)).children(children)
@@ -123,23 +120,19 @@ export const Preview = Html.component({
 		// The preview follows the page's color-scheme, which `<html data-appearance>` sets.
 		const section = isSectionSlug(slug)
 		const nativeOnly = h.props.nativeOnly === true
-		const phoned = hasPhone(slug) && !nativeOnly
-		const onPhone = nativeOnly || (phoned && phone)
+		// the piece's native view beside it, when the build drew it
+		const paired = (web: View.Content<typeof Message.Type>) => (hasPhone(slug) ? WithNative(h, web, slug) : web)
 		const stageAttrs = sx(stage.root, stage.top, section && stage.section, stageMarker)
-		const tab = (option: boolean, label: string) =>
-			h.button.key(label).attrs({ type: "button", "aria-pressed": `${option === onPhone}`, ...sx(lineTabs.tab) }).on("click", Message.PickedPhone({ phone: option })).children(label)
 		return h.div.attrs(sx(frame.root)).children(
 			h.div.attrs(sx(frame.bar)).children(
-				phoned
-					? h.div.attrs({ role: "group", "aria-label": "Show on", "data-copy-skip": "", ...sx(lineTabs.row) }).onMount(TrackIndicator({})).children(tab(false, "Preview"), tab(true, "Native"))
-					: h.div.attrs({ "data-copy-skip": "", ...sx(lineTabs.row) }).children(
-						h.span.attrs({ "aria-current": "true", ...sx(lineTabs.tab, lineTabs.current) }).children(nativeOnly ? "Native" : "Preview"),
-					),
+				h.div.attrs({ "data-copy-skip": "", ...sx(lineTabs.row) }).children(
+					h.span.attrs({ "aria-current": "true", ...sx(lineTabs.tab, lineTabs.current) }).children(nativeOnly ? "Native" : "Preview"),
+				),
 			),
 			h.div.attrs({ "data-example-panel": "", ...sx(frame.panel) }).children(
-				onPhone
+				nativeOnly
 					? PhoneStage(h, slug)
-					: h.div
+					: paired(h.div
 						.attrs({
 							id: "active-preview",
 							"data-preview": slug,
@@ -149,7 +142,7 @@ export const Preview = Html.component({
 							class: slug === "app-shell" ? insetFreeClass(stageAttrs.class ?? "") : stageAttrs.class,
 							style: stageAttrs.style,
 						})
-						.children(h.div.attrs(sx(stage.inner, section && stage.innerSection)).children(example())),
+						.children(h.div.attrs(sx(stage.inner, section && stage.innerSection)).children(example()))),
 			),
 		)
 	},
