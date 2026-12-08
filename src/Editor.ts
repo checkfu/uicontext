@@ -4,7 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Random, Schema } from "effect"
 import { contract } from "./agent/Agent.ts"
 import { formatKeys, KeyHint } from "./Kbd.ts"
-import { Menu, type MenuEntry } from "./Menu.ts"
+import { Menu as KitMenu } from "effect/ui/kit"
+import { eventOf, itemsOf, Menu, type MenuEntry, menuPopupStyle, menuRows } from "./Menu.ts"
+import { motionStyles } from "./Motion.ts"
 import { type Style, sx, varName } from "./Sx.ts"
 import { toolbarFade } from "./editor.stylex.ts"
 import { tint } from "./tints.stylex.ts"
@@ -15,6 +17,8 @@ import {
 	BlockType,
 	blocksIn,
 	colorBlocks,
+	colorText,
+	rangeColor,
 	syncBlocks,
 	deleteBlocks,
 	duplicateBlocks,
@@ -120,7 +124,7 @@ export {
 // places it over the block. Comments on a range (`comments`) are highlighted, each with a bubble in
 // the right margin; clicking either reports `RequestedOpenComment`.
 
-const Toolbar = /* @__PURE__ */ Schema.Literals(["auto", "link", "hidden"])
+const Toolbar = /* @__PURE__ */ Schema.Literals(["auto", "link", "color", "hidden"])
 
 const EditorModel = /* @__PURE__ */ Schema.Struct({
 	live: Schema.Boolean,
@@ -171,6 +175,10 @@ export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	HeldSelection: {},
 	ClickedMark: { mark: Mark },
 	ClickedLinkButton: {},
+	/** the toolbar's Color menu opened or closed */
+	ToggledColorMenu: { open: Schema.Boolean },
+	/** a color for the selected text, or behind it; "default" takes it off */
+	PickedTextColor: { kind: Schema.Literals(["color", "highlight"]), value: Schema.String },
 	UpdatedLinkDraft: { value: Schema.String },
 	SubmittedLink: {},
 	ClickedRemoveLink: {},
@@ -428,6 +436,10 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 	},
 	toolPressed: { color: color.fg, backgroundColor: color.selected },
+	// the Color button's "A", in the selection's color, over its highlight when it has one
+	colorGlyph: { fontWeight: weight.semibold, paddingInline: 2, borderRadius: 3, lineHeight: 1.3 },
+	colorBehind: { backgroundColor: tint.fgSoft },
+	colorChevron: { width: 10, height: 10, color: color.faint, marginInlineStart: -2 },
 	toolAgent: { color: color.agent, fontWeight: weight.medium },
 	b: { fontWeight: weight.bold },
 	i: { fontStyle: "italic" },
@@ -1134,6 +1146,15 @@ export const Editor = /* @__PURE__ */ Html.component({
 				if (range === null || isCollapsed(range) || !editable(p)) return $.model
 				return formatted(toggleMark(p.blocks, range, message.mark), range)
 			}
+			case "ToggledColorMenu":
+				if (!message.open) return $.model.toolbar === "color" ? $.evolve({ toolbar: "auto" }) : $.model
+				return $.model.selection === null || isCollapsed($.model.selection) || !editable(p) ? $.model : $.evolve({ toolbar: "color" })
+			case "PickedTextColor": {
+				const range = $.model.selection
+				if (range === null || isCollapsed(range) || !editable(p)) return $.evolve({ toolbar: "auto" })
+				const tone = Schema.is(BlockColor)(message.value) ? message.value : undefined
+				return formatted(colorText(p.blocks, range, message.kind, tone), range)
+			}
 			case "ClickedLinkButton":
 			case "ClickedEditLink":
 				return openLinkForm()
@@ -1254,6 +1275,17 @@ export const Editor = /* @__PURE__ */ Html.component({
 		const range = model.selection
 		const pressed = (mark: Mark) => range !== null && !isCollapsed(range) && rangeHasMark(p.blocks, range, mark)
 		const keep = { preventDefault: true } as const
+		const appActions = (agent: boolean) =>
+			(p.actions ?? [])
+				.filter((action) => (action.agent === true) === agent)
+				.map((action) =>
+					h.button
+						.key(action.id)
+						.attrs({ type: "button", ...sx(styles.tool, action.agent && styles.toolAgent) })
+						.on("mousedown", () => EditorMessage.HeldSelection(), keep)
+						.on("click", EditorMessage.ClickedAction({ action: action.id }))
+						.children(action.agent === true ? `✦ ${action.label}` : action.label),
+				)
 		const tool = (label: string, mark: Mark, glyph: string, style: Style) =>
 			h.button
 				.attrs({
@@ -1306,7 +1338,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 							mentions: p.mentions === true,
 							select: model.select,
 							// the text being linked stays marked while focus is in the link form
-							held: p.held ?? (model.toolbar === "link" ? model.linkRange : null),
+							held: p.held ?? (model.toolbar === "link" ? model.linkRange : model.toolbar === "color" ? model.selection : null),
 							menuId: ids.menu,
 							toolbarId: ids.toolbar,
 							asideId: ids.aside,
@@ -1537,15 +1569,9 @@ export const Editor = /* @__PURE__ */ Html.component({
 											.children(t(h, "editor.remove")),
 									)
 								: h.div.attrs(sx(styles.toolbar)).onMount(FadeHiddenEdges({})).children(
-									...(p.actions ?? []).map((action) =>
-										h.button
-											.key(action.id)
-											.attrs({ type: "button", ...sx(styles.tool, action.agent && styles.toolAgent) })
-											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
-											.on("click", EditorMessage.ClickedAction({ action: action.id }))
-											.children(action.agent === true ? `✦ ${action.label}` : action.label),
-									),
-									(p.actions ?? []).length > 0 && h.span.attrs({ role: "separator", ...sx(styles.sep) }),
+									// the app's AI actions lead; its other actions (Comment) close the row
+									...appActions(true),
+									appActions(true).length > 0 && h.span.attrs({ role: "separator", ...sx(styles.sep) }),
 									h.select
 										.ref(TurnSelect)
 										.attrs({ "aria-label": t(h, "editor.turnInto"), title: t(h, "editor.turnInto"), ...sx(styles.turn) })
@@ -1558,6 +1584,11 @@ export const Editor = /* @__PURE__ */ Html.component({
 											),
 										),
 									h.span.attrs({ role: "separator", ...sx(styles.sep) }),
+									tool("Bold", "bold", "B", styles.b),
+									tool("Italic", "italic", "i", styles.i),
+									tool("Underline", "underline", "U", styles.u),
+									tool("Strikethrough", "strike", "S", styles.s),
+									tool("Code", "code", "<>", styles.mono),
 									h.button
 										.attrs({
 											type: "button",
@@ -1569,12 +1600,9 @@ export const Editor = /* @__PURE__ */ Html.component({
 										.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 										.on("click", EditorMessage.ClickedLinkButton())
 										.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.u) }).children(t(h, "editor.link"))),
-									h.span.attrs({ role: "separator", ...sx(styles.sep) }),
-									tool("Bold", "bold", "B", styles.b),
-									tool("Italic", "italic", "i", styles.i),
-									tool("Underline", "underline", "U", styles.u),
-									tool("Strikethrough", "strike", "S", styles.s),
-									tool("Code", "code", "<>", styles.mono),
+									ColorMenu(h, model, range === null ? undefined : rangeColor(p.blocks, range, "color"), range === null ? undefined : rangeColor(p.blocks, range, "highlight")),
+									appActions(false).length > 0 && h.span.attrs({ role: "separator", ...sx(styles.sep) }),
+									...appActions(false),
 								),
 					),
 				// the app's aside (an AI prompt), under the held range
@@ -1586,6 +1614,54 @@ export const Editor = /* @__PURE__ */ Html.component({
 			)
 	},
 })
+
+/** The toolbar's Color menu: the text's color, and the color behind it. */
+const ColorMenu = <M>(h: Html.H<M>, model: EditorModel, text: BlockColor | undefined, behind: BlockColor | undefined) => {
+	const options = [{ value: "default", label: t(h, "editor.default") }, ...BlockColor.literals.map((tone) => ({ value: tone, label: colorLabels[tone] }))]
+	const entries: ReadonlyArray<MenuEntry> = [
+		{ _tag: "Radio", group: "color", label: t(h, "editor.textColor"), value: text ?? "default", options },
+		{ _tag: "Radio", group: "highlight", label: t(h, "editor.background"), value: behind ?? "default", options },
+	]
+	const pick = (value: string, checked: boolean | undefined) => {
+		const event = eventOf(entries, value, checked)
+		return event?._tag === "RequestedPickRadio" ? EditorMessage.PickedTextColor({ kind: event.group === "highlight" ? "highlight" : "color", value: event.value }) : EditorMessage.ToggledColorMenu({ open: false })
+	}
+	return KitMenu(h, {
+		key: "color",
+		props: { open: model.toolbar === "color", items: itemsOf(entries), side: "bottom", align: "start", sideOffset: 4 },
+		onEmit: {
+			RequestedOpen: () => EditorMessage.ToggledColorMenu({ open: true }),
+			RequestedClose: () => EditorMessage.ToggledColorMenu({ open: false }),
+			Picked: ({ value, checked }) => pick(value, checked),
+			Highlighted: () => undefined,
+			RequestedQuery: () => undefined,
+			Settled: () => undefined,
+		},
+		view: (menu) =>
+			h.span.children(
+				menu
+					.trigger({ element: h.button })
+					.attrs({ "aria-label": t(h, "editor.color"), title: t(h, "editor.color"), ...sx(styles.tool, model.toolbar === "color" && styles.toolPressed) })
+					.children(
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.colorGlyph, text !== undefined && blockStyles[text], behind !== undefined && styles.colorBehind) }).children("A"),
+						h.svg.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.colorChevron) }).children(h.path.attrs({ d: "M3 4.75l3 3 3-3", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" })),
+					),
+				menu
+					.positioner(h.div)
+					.attrs(sx(menuPopupStyle.positioner))
+					.children(
+						menu
+							.popup(h.div)
+							.attrs(sx(motionStyles.popup, menuPopupStyle.popup))
+							.children(
+								...(menu.mounted || model.toolbar === "color"
+									? menuRows(h, menu, entries, { submenu: null, pick, openSubmenu: () => EditorMessage.ToggledColorMenu({ open: true }), closeSubmenu: () => EditorMessage.ToggledColorMenu({ open: true }) })
+									: []),
+							),
+					),
+			),
+	})
+}
 
 /** A label with the letters the query matched drawn stronger. */
 const Matched = <M>(h: Html.H<M>, label: string, match: ReadonlyArray<number> | undefined) => {

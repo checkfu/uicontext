@@ -481,6 +481,9 @@ export const Editor = Native.component({
 		const props = h.props
 		const theme = themeOf(h)
 		const s = styles(theme)
+		// a text color, as the palette names it
+		const toneOf = (tone: NonNullable<Block["color"]>) =>
+			({ gray: theme.color.neutral, red: theme.color.danger, orange: theme.color.warning, yellow: theme.color.caution, green: theme.color.success, blue: theme.color.info, indigo: theme.color.done, purple: theme.color.agent })[tone]
 		const blocks = blocksOf(props, model)
 		const numbers = numbering(blocks)
 		const editable = props.readOnly !== true
@@ -551,6 +554,8 @@ export const Editor = Native.component({
 					...(marks.includes("underline") ? s.underline : {}),
 					...(marks.includes("code") ? s.inlineCode : {}),
 					...(inline.mention !== undefined || inline.href !== undefined ? s.link : {}),
+					...(inline.color === undefined ? {} : { color: toneOf(inline.color) }),
+					...(inline.highlight === undefined ? {} : { backgroundColor: alpha(toneOf(inline.highlight), 0.22) }),
 				}
 				const text = inline.mention === undefined ? inline.text : mentionText(inline.mention)
 				return h.text.key(`r${i}`).style(style).children(text)

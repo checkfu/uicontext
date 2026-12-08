@@ -54,8 +54,15 @@ export const Inline = /* @__PURE__ */ Schema.Struct({
 	marks: Schema.optional(Schema.Array(Mark)),
 	href: Schema.optional(Schema.String),
 	mention: Schema.optional(MentionRef),
+	/** the text's color */
+	color: Schema.optional(OptionTone),
+	/** a color behind the text, as a highlighter's */
+	highlight: Schema.optional(OptionTone),
 })
 export type Inline = typeof Inline.Type
+
+/** The two ways text takes a color: its own, or behind it. */
+export type TextColor = "color" | "highlight"
 
 /** How an embed's file shows in the page: played (video, audio) or read (a PDF) in place. */
 export const EmbedMedia = /* @__PURE__ */ Schema.Literals(["video", "audio", "pdf"])
@@ -226,13 +233,15 @@ export const offsetText = (content: ReadonlyArray<Inline>) =>
 const sameMarks = (a: Inline, b: Inline) => {
 	const am = [...(a.marks ?? [])].sort().join()
 	const bm = [...(b.marks ?? [])].sort().join()
-	return am === bm && a.href === b.href
+	return am === bm && a.href === b.href && a.color === b.color && a.highlight === b.highlight
 }
 
 const tidy = (inline: Inline): Inline => {
 	const marks = inline.marks === undefined ? [] : [...new Set(inline.marks)].sort()
 	const out: Draft<Inline> = { ...run(inline.text, marks, inline.href) }
 	if (inline.mention !== undefined) out.mention = inline.mention
+	if (inline.color !== undefined) out.color = inline.color
+	if (inline.highlight !== undefined) out.highlight = inline.highlight
 	return out
 }
 
@@ -767,6 +776,28 @@ export const toggleMark = (blocks: ReadonlyArray<Block>, range: Range, mark: Mar
 		marks: on ? [...(inline.marks ?? []), mark] : (inline.marks ?? []).filter((m) => m !== mark),
 	}))
 }
+
+/** The color all of a range's text has, of one kind; undefined when it has none or several. */
+export const rangeColor = (blocks: ReadonlyArray<Block>, range: Range, kind: TextColor) => {
+	const { from, to } = ordered(blocks, range)
+	const ids = new Set(idsIn(blocks, range))
+	const runs = blocks.flatMap((block) =>
+		ids.has(block.id) && isTextBlock(block)
+			? slice(block.content, block.id === from.block ? from.offset : 0, block.id === to.block ? to.offset : Number.POSITIVE_INFINITY)
+			: [],
+	)
+	const first = runs[0]?.[kind]
+	return first !== undefined && runs.every((i) => i[kind] === first) ? first : undefined
+}
+
+/** Colors a range's text, or behind it; `undefined` takes that color off. */
+export const colorText = (blocks: ReadonlyArray<Block>, range: Range, kind: TextColor, tone: BlockColor | undefined): ReadonlyArray<Block> =>
+	isCollapsed(range)
+		? blocks
+		: formatRange(blocks, range, (inline) => {
+				const { [kind]: _, ...rest } = inline
+				return tone === undefined ? rest : { ...rest, [kind]: tone }
+			})
 
 /** Only web and mail links, and links within the app. */
 export const safeHref = (href: string): string | undefined => {
