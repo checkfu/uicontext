@@ -36,7 +36,9 @@ export const frameOs = stylex.create({
 })
 
 const bars = stylex.create({
-	root: { position: "absolute", inset: 0, zIndex: 25, pointerEvents: "none", color: { default: "var(--native-bar, #000)", [DARK]: "var(--native-bar, #fff)" }, fontFamily: "var(--native-sans)" },
+	// fixed to the frame, which contains it, as an open modal on the screen is fixed to the screen: a contrast
+	// check then weighs the bar's text against the modal under it, not against the screen's own canvas
+	root: { position: "fixed", inset: 0, zIndex: 25, pointerEvents: "none", color: { default: "var(--native-bar, #000)", [DARK]: "var(--native-bar, #fff)" }, fontFamily: "var(--native-sans)" },
 	status: {
 		position: "absolute",
 		top: 0,

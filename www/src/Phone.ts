@@ -11,6 +11,8 @@ import { shotName, shotsBase, shotsReady } from "./deviceCaptures.ts"
 import { color, weight } from "../../src/tokens.stylex.ts"
 
 const phoneScreen = stylex.create({
+	// the frame holds the system bars, which are fixed to it
+	bars: { contain: "layout paint" },
 	half: { position: "absolute", inset: 0 },
 	// the live app over the drawing, once it runs
 	live: { position: "absolute", inset: 0 },
@@ -286,7 +288,7 @@ const PhoneOnStage = Html.component({
 			h.div.attrs(sx(stage.phoneFrame, frameOs.root, phoneScreen.device)).children(shot("ios", "light"), shot("ios", "dark"), shot("android", "light"), shot("android", "dark")),
 		)
 		const box = real ? device : h.div.key(`phone:${slug}`).attrs(sx(phoneScreen.box)).onMount(ShowPhone({ src, slug, template, size })).children(
-			h.div.attrs({ role: "img", "aria-label": "The native app on a phone", ...sx(stage.phoneFrame, frameOs.root, size === "tablet" && phoneScreen.tablet) }).children(
+			h.div.attrs({ role: "img", "aria-label": "The native app on a phone", ...sx(stage.phoneFrame, frameOs.root, phoneScreen.bars, size === "tablet" && phoneScreen.tablet) }).children(
 				h.div.attrs(sx(whenAppearance.light, phoneScreen.half)),
 				h.div.attrs(sx(whenAppearance.dark, phoneScreen.half)),
 				h.div.attrs(sx(phoneScreen.live)),
