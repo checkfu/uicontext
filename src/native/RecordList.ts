@@ -301,7 +301,7 @@ export const RecordList = Native.component({
 							: Pressable(h, { onPress: RecordListMessage.ToggledGroup({ group: foldKey(item.id) }), props: { pressedStyle: s.chipPressed } })
 								.style(s.fold)
 								.prop("role", "button")
-								.prop("hitSlop", 10)
+								.prop("hitSlop", { top: 10, bottom: 10, left: 10, right: 10 })
 								.prop("accessibilityLabel", t(h, entry.folded === true ? "recordList.showSubItems" : "recordList.hideSubItems", { count: formatNumber(entry.children, locale) }))
 								.prop("accessibilityState", a11yState({ expanded: entry.folded !== true }))
 								.prop("testID", `fold-${item.id}`)
