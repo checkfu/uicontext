@@ -122,6 +122,7 @@ const describe = (el: Element, p: Props, pressable: boolean) => {
 	const state = (p["accessibilityState"] ?? {}) as Readonly<Record<string, unknown>>
 	setAttr(el, "aria-disabled", state["disabled"] === true ? "true" : undefined)
 	setAttr(el, "aria-selected", typeof state["selected"] === "boolean" && role !== undefined && /^(tab|option|row|gridcell)$/u.test(roles[role] ?? "") ? `${state["selected"]}` : undefined)
+	setAttr(el, "data-selected", typeof state["selected"] === "boolean" ? `${state["selected"]}` : undefined)
 	setAttr(el, "aria-checked", state["checked"] === "mixed" ? "mixed" : typeof state["checked"] === "boolean" ? `${state["checked"]}` : undefined)
 	setAttr(el, "aria-expanded", typeof state["expanded"] === "boolean" ? `${state["expanded"]}` : undefined)
 	setAttr(el, "aria-busy", state["busy"] === true ? "true" : undefined)
@@ -137,7 +138,8 @@ const describe = (el: Element, p: Props, pressable: boolean) => {
 
 /**
  * What ARIA asks of a whole tree, which a phone's screen reader doesn't: a pressable inside a hidden
- * view stays out of the Tab order, a list's rows are its items, and menu items sit in a menu.
+ * view stays out of the Tab order, a list's rows are its items, a tab bar's buttons are its tabs,
+ * and menu items sit in a menu.
  */
 const structure = (root: Element) => {
 	for (const el of root.querySelectorAll("[data-tabbable]")) setAttr(el, "tabindex", el.closest("[aria-hidden=true]") ? "-1" : "0")
@@ -151,6 +153,14 @@ const structure = (root: Element) => {
 		setAttr(list, "role", plain ? "list" : "group")
 		setAttr(list, "data-list", plain ? undefined : "")
 		if (plain) for (const row of rows) row.setAttribute("role", "listitem")
+	}
+	// iOS reads a tab as a button, and the tab bar around it tells VoiceOver it's one of a set of tabs
+	for (const list of root.querySelectorAll("[role=tablist]")) {
+		for (const tab of list.querySelectorAll("[role=button][data-selected]")) {
+			if (tab.closest("[role=tablist]") !== list) continue
+			tab.setAttribute("role", "tab")
+			tab.setAttribute("aria-selected", tab.getAttribute("data-selected")!)
+		}
 	}
 	for (const item of root.querySelectorAll("[role=menuitem]")) {
 		const menu = item.parentElement
