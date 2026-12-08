@@ -328,6 +328,8 @@ export const blockStyles = stylex.create({
 	blue: { color: color.info },
 	indigo: { color: color.done },
 	purple: { color: color.agent },
+	// text with a color behind it: the color wraps with each line
+	highlighted: { borderRadius: 3, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", paddingInline: 1, marginInline: -1 },
 	// inline marks
 	bold: { fontWeight: weight.semibold },
 	italic: { fontStyle: "italic" },
@@ -560,6 +562,25 @@ export const textStyle = (block: Block): ReadonlyArray<Style> => [
 	block.type === "image" && blockStyles.caption,
 ]
 
+// a color behind text, as a highlighter leaves it
+const highlights = stylex.create({
+	gray: { backgroundColor: `color-mix(in srgb, ${color.neutral} 22%, transparent)` },
+	red: { backgroundColor: `color-mix(in srgb, ${color.danger} 22%, transparent)` },
+	orange: { backgroundColor: `color-mix(in srgb, ${color.warning} 22%, transparent)` },
+	yellow: { backgroundColor: `color-mix(in srgb, ${color.caution} 28%, transparent)` },
+	green: { backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)` },
+	blue: { backgroundColor: `color-mix(in srgb, ${color.info} 22%, transparent)` },
+	indigo: { backgroundColor: `color-mix(in srgb, ${color.done} 22%, transparent)` },
+	purple: { backgroundColor: `color-mix(in srgb, ${color.agent} 22%, transparent)` },
+})
+
+/** A run's text color and the color behind it, as styles. */
+export const textColorStyle = (inline: Inline): ReadonlyArray<Style> => [
+	inline.color !== undefined && blockStyles[inline.color],
+	inline.highlight !== undefined && blockStyles.highlighted,
+	inline.highlight !== undefined && highlights[inline.highlight],
+]
+
 export const markStyle: Record<Mark, Style> = {
 	bold: blockStyles.bold,
 	italic: blockStyles.italic,
@@ -647,8 +668,13 @@ const inlineView = <M>(h: Html.H<M>, inline: Inline) => {
 				: marks.length > 0
 					? h.span
 					: null
-	const run =
+	const marked =
 		tag === null ? text : [tag.attrs({ "data-marks": marks.join(" "), ...sx(...marks.map((m) => markStyle[m])) }).children(...text)]
+	// a color wraps the run, as the live editor writes it
+	const run =
+		inline.color === undefined && inline.highlight === undefined
+			? marked
+			: [h.span.attrs({ "data-color": inline.color, "data-highlight": inline.highlight, ...sx(...textColorStyle(inline)) }).children(...marked)]
 	const href = inline.href === undefined ? undefined : safeHref(inline.href)
 	if (href !== undefined) return h.a.attrs({ href, rel: "noopener noreferrer", ...sx(blockStyles.link) }).children(...run)
 	return run.length === 1 ? run[0]! : h.span.children(...run)

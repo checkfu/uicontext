@@ -7,6 +7,7 @@ import { color, corner, weight } from "./tokens.stylex.ts"
 import {
 	backspaceAtStart,
 	Block,
+	BlockColor,
 	blockShortcut,
 	blocksIn,
 	contentLength,
@@ -76,6 +77,7 @@ import {
 	markStyle,
 	mentionStyle,
 	PAGE_GLYPH,
+	textColorStyle,
 	headingAnchor,
 	textDirection,
 	textStyle,
@@ -313,6 +315,13 @@ const fillInline = (container: HTMLElement, content: ReadonlyArray<Inline>) => {
 			run.dataset.marks = marks.join(" ")
 			run.append(node)
 			node = run
+		}
+		if (inline.color !== undefined || inline.highlight !== undefined) {
+			const tone = el("span", classOf(...textColorStyle(inline)))
+			if (inline.color !== undefined) tone.dataset.color = inline.color
+			if (inline.highlight !== undefined) tone.dataset.highlight = inline.highlight
+			tone.append(node)
+			node = tone
 		}
 		const href = inline.href === undefined ? undefined : safeHref(inline.href)
 		if (href !== undefined) {
@@ -580,11 +589,11 @@ const isText = (node: Node): node is Text => node.nodeType === 3
 /** Reads a text container's inline content: text, marks, links and mentions. */
 const readInline = (container: HTMLElement): ReadonlyArray<Inline> => {
 	const out: Array<Inline & { br?: true }> = []
-	const walk = (node: Node, marks: ReadonlyArray<Mark>, href: string | undefined) => {
+	const walk = (node: Node, marks: ReadonlyArray<Mark>, href: string | undefined, tone: Pick<Inline, "color" | "highlight">) => {
 		for (const child of Array.from(node.childNodes)) {
 			if (isText(child)) {
 				const text = child.data.replaceAll("\u200B", "")
-				if (text !== "") out.push(run(text, marks, href))
+				if (text !== "") out.push({ ...run(text, marks, href), ...tone })
 			} else if (isElement(child)) {
 				if (child.dataset.mention !== undefined) {
 					const label = child.dataset.label ?? child.textContent ?? ""
@@ -600,12 +609,18 @@ const readInline = (container: HTMLElement): ReadonlyArray<Inline> => {
 					const added: ReadonlyArray<Mark> =
 						own !== undefined ? (own.split(" ").filter(Boolean) as ReadonlyArray<Mark>) : [markTags.get(child.tagName)].filter((m) => m !== undefined)
 					const link = child.tagName === "A" ? (safeHref(child.getAttribute("href") ?? "") ?? href) : href
-					walk(child, [...marks, ...added], link)
+					const color = child.dataset.color
+					const highlight = child.dataset.highlight
+					walk(child, [...marks, ...added], link, {
+						...tone,
+						...(color !== undefined && Schema.is(BlockColor)(color) ? { color } : {}),
+						...(highlight !== undefined && Schema.is(BlockColor)(highlight) ? { highlight } : {}),
+					})
 				}
 			}
 		}
 	}
-	walk(container, [], undefined)
+	walk(container, [], undefined, {})
 	// the last break only holds the line open
 	if (out.at(-1)?.br === true) out.pop()
 	return out.map(({ br: _, ...inline }) => inline)
@@ -1196,7 +1211,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (container === null || block === undefined) continue
 			let text: string | undefined
 			if (contentLength(block.content) === 0) {
-				if (empty) text = args.emptyPlaceholder
+				// a page's empty body is quiet until the caret is in it; a field's (a comment box) always says what goes there
+				if (empty) text = !args.handles || id === caret ? args.emptyPlaceholder : undefined
 				else if (block.type === "paragraph") text = id === caret ? args.placeholder : undefined
 				else if (block.type === "image") text = id === caret && block.image !== undefined ? "Add a caption" : undefined
 				else text = typePlaceholder[block.type]

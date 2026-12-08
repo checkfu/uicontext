@@ -40,6 +40,8 @@ export const editorLabels = {
 	"editor.close": "Close",
 	"editor.code": "Code",
 	"editor.color": "Color",
+	"editor.textColor": "Text",
+	"editor.background": "Background",
 	"editor.copyLinkToBlock": "Copy link to block",
 	"editor.default": "Default",
 	"editor.delete": "Delete",
@@ -79,7 +81,7 @@ export const editorLabels = {
 	"editor.strikethrough": "Strikethrough",
 	"editor.sync": "Sync",
 	"editor.turnInto": "Turn into",
-	"editor.typeForCommands": "Type '/' for commands",
+	"editor.typeForCommands": "Press '/' for commands",
 	"editor.unsync": "Unsync",
 	"editor.writeSomethingOrPress": "Write something, or press '/' for commands…",
 } as const
