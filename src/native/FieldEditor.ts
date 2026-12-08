@@ -108,7 +108,7 @@ export const FieldEditor = Native.component(FieldEditorLogic).make({
 		const notes = conversionNotes(draft, props.field)
 
 		const heading = (text: string) => h.text.style(s.heading).prop("role", "heading").children(text)
-		const section = (key: string, title: string | null, ...children: ReadonlyArray<Native.NoTextInput<typeof FieldEditorMessage.Type>>) =>
+		const section = (key: string, title: string | null, ...children: ReadonlyArray<Native.NoTextInput<typeof FieldEditorMessage.Type, unknown>>) =>
 			h.view.key(key).style(s.section).children(title === null ? null : heading(title), ...children)
 		/** one pick among a few, as chips that wrap */
 		const chips = (label: string, options: ReadonlyArray<{ readonly value: string; readonly label: string }>, value: string, pick: (value: string) => typeof FieldEditorMessage.Type) =>
