@@ -1,6 +1,7 @@
 import { Context, Duration, Effect, Layer, PubSub, Ref, Stream } from "effect"
 import type { TrackerEvent } from "../domain/Events.ts"
 import type { Actor } from "../../../domain/Actor.ts"
+import { mayChange, standingOfRole } from "../../../domain/ChangePolicy.ts"
 import type { Condition, Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown, toMarkdown } from "../../../Blocks.ts"
@@ -714,6 +715,15 @@ export class Issues extends Context.Service<Issues, {
 						return null
 					case "Notify":
 						yield* set({ notify: { value: change.value, cadence: change.cadence } })
+						return null
+					case "Appearance": {
+						const role = current.members.find((m) => m.id === meActor.id)?.role ?? "member"
+						if (!mayChange("managers", standingOfRole(role))) return yield* refuse("Only owners and admins can change the workspace's look.")
+						yield* set({ appearance: change.appearance })
+						return null
+					}
+					case "PersonalAppearance":
+						yield* set({ personal: change.personal })
 						return null
 				}
 			})),

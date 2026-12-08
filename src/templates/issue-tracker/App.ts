@@ -4,7 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
+import { appearanceAttrs } from "../../Appearance.ts"
 import { Button } from "../../Button.ts"
+import { defaultAppearance, defaultPersonal, resolveAppearance } from "../../domain/Appearance.ts"
 import { Dialog, DialogBody } from "../../Dialog.ts"
 import { type SavedView, Value } from "../../domain/Record.ts"
 import { Kbd } from "../../Kbd.ts"
@@ -46,6 +48,7 @@ import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { ListIssues } from "./queries/ListIssues.ts"
 import { ListNotifications } from "./queries/ListNotifications.ts"
 import { ListViews } from "./queries/ListViews.ts"
+import { GetSettings } from "./queries/Settings.ts"
 import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
 import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
@@ -216,6 +219,7 @@ export const IssueTrackerNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		inbox: { query: ListNotifications, args: () => ({}) },
+		settings: { query: GetSettings, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, overlay: null, fresh: null }),
 }).make({
@@ -382,7 +386,8 @@ export const IssueTrackerNoDeps = Html.component({
 		const viewLinks: FrameSection = { label: "Views", items: teamViews.slice(1).map((saved) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })) }
 		const teamLinks: FrameSection = { label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) }
 		// toasts the root posts about the whole app, such as a new issue with a way to open it
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
+		const look = AsyncResult.getOrElse(h.queries.settings, () => ({ appearance: defaultAppearance, personal: defaultPersonal }))
+		return h.div.attrs(appearanceAttrs(resolveAppearance(look.appearance, look.personal), frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
 			action: (toast) => toast.id.startsWith("created:")
 				? { label: "Open", message: IssueTrackerMessage.RequestedOpenIssue({ id: toast.id.slice("created:".length) }) }
@@ -446,7 +451,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, CreateIssue.layer, TrashProject.layer).pipe(Layer.provideMerge(IssuesLive))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, CreateIssue.layer, TrashProject.layer).pipe(Layer.provideMerge(IssuesLive))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))

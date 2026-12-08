@@ -475,6 +475,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appShell.ts"
         },
         {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
+        },
+        {
           "path": "src/locale/en/approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
@@ -1778,6 +1783,11 @@
           "path": "src/locale/en/appShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appShell.ts"
+        },
+        {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
         },
         {
           "path": "src/locale/en/approval.ts",
@@ -3090,6 +3100,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appShell.ts"
         },
         {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
+        },
+        {
           "path": "src/locale/en/approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
@@ -4398,6 +4413,11 @@
           "path": "src/locale/en/appShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appShell.ts"
+        },
+        {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
         },
         {
           "path": "src/locale/en/approval.ts",
@@ -5713,6 +5733,11 @@
           "path": "src/locale/en/appShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appShell.ts"
+        },
+        {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
         },
         {
           "path": "src/locale/en/approval.ts",
@@ -37431,6 +37456,112 @@
       ]
     },
     {
+      "name": "appearance",
+      "type": "registry:item",
+      "title": "Appearance",
+      "description": "A workspace's theme, light or dark and density, with each person's own picks.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/segmented-control",
+        "checkfu/uicontext/themes"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Appearance.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Appearance.core.ts"
+        },
+        {
+          "path": "src/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Appearance.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "connections",
       "type": "registry:item",
       "title": "Connections",
@@ -39191,6 +39322,11 @@
           "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
         },
         {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
@@ -39589,6 +39725,16 @@
           "path": "src/AppTheme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
+          "path": "src/Appearance.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Appearance.core.ts"
+        },
+        {
+          "path": "src/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Appearance.ts"
         },
         {
           "path": "src/Approval.core.ts",
@@ -41691,6 +41837,11 @@
           "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
         },
         {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
@@ -42124,6 +42275,11 @@
           "path": "src/locale/en/appShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appShell.ts"
+        },
+        {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
         },
         {
           "path": "src/locale/en/approval.ts",
@@ -44460,6 +44616,144 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "appearance-core",
+      "type": "registry:item",
+      "title": "Appearance core",
+      "description": "The appearance's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Appearance.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Appearance.core.ts"
+        },
+        {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "appearance-native",
+      "type": "registry:item",
+      "title": "Appearance for Effect UI Native",
+      "description": "The appearance for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Appearance.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Appearance.core.ts"
+        },
+        {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Appearance.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -67086,6 +67380,7 @@
         "checkfu/uicontext/ai-summary",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
+        "checkfu/uicontext/appearance",
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/badge",
         "checkfu/uicontext/bar-list",
@@ -67287,6 +67582,16 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -74827,6 +75132,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Appearance.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Appearance.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -74987,6 +75297,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -75120,6 +75440,11 @@
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
         },
         {
           "path": "src/locale/en/chart.ts",
@@ -75300,6 +75625,11 @@
           "path": "src/native/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Appearance.ts"
         },
         {
           "path": "src/native/Avatar.ts",

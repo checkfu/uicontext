@@ -76,6 +76,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "MembersProps",
 		skips: { native: { agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
+	appearance: { title: "Appearance", core: "src/Appearance.core.ts", views: { native: ["src/native/Appearance.ts"] }, props: "AppearanceProps" },
 	reactions: { title: "Reactions", views: { native: ["src/native/Reactions.ts"] } },
 	messaging: { title: "Messaging", views: { native: ["src/native/Messaging.ts"] } },
 	"read-receipts": { title: "Read Receipts", views: { native: ["src/native/ReadReceipts.ts"] } },

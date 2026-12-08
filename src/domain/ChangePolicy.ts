@@ -14,6 +14,9 @@ export const isChangePolicy = (value: string): value is ChangePolicy => value ==
 /** Where the viewer stands on the thing: its owner, a manager of it, or someone it's shared with. */
 export type Standing = "owner" | "manager" | "member"
 
+/** A workspace role's standing: its owner, admins as managers, and everyone else a member. */
+export const standingOfRole = (role: string): Standing => (role === "owner" ? "owner" : role === "admin" ? "manager" : "member")
+
 export const changePolicies: ReadonlyArray<{ readonly value: ChangePolicy; readonly label: string }> = [
 	{ value: "owner", label: "Only the owner" },
 	{ value: "managers", label: "Owner and managers" },

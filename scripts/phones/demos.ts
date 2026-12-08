@@ -65,6 +65,8 @@ import { StatTile } from "../../src/native/StatTile.ts"
 import { Prose } from "../../src/native/Prose.ts"
 import { Detail } from "../../src/native/Detail.ts"
 import { Members } from "../../src/native/Members.ts"
+import { Appearance } from "../../src/native/Appearance.ts"
+import { defaultPersonal, type WorkspaceAppearance } from "../../src/domain/Appearance.ts"
 import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../src/native/Messaging.ts"
 import { Nav } from "../../src/native/Nav.ts"
 import { PageHeader } from "../../src/native/PageHeader.ts"
@@ -376,6 +378,8 @@ const calendar: CalendarProps = {
 		{ id: "c", title: "Ship it", values: { due: "2026-12-10" } },
 	],
 }
+
+const lookSample: WorkspaceAppearance = { theme: "paper", scheme: "system", density: "comfortable" }
 
 const members: MembersProps = {
 	people: [
@@ -1059,6 +1063,10 @@ export const demos: Readonly<Record<string, Demo>> = {
 	),
 	composer: scene((h) => ChatScreen(h, { thread: h.view, composer: Composer(h, { props: { label: "Message Scout", mentionables: [scout, ada] } }) })),
 	members: padded((h) => Members(h, { props: members })),
+	appearance: padded((h, s) => Appearance(h, {
+		props: { workspace: s.get("workspace", lookSample), personal: s.get("personal", defaultPersonal), themes: ["default", "paper", "slate", "midnight"] },
+		onEmit: { RequestedWorkspace: ({ appearance }) => s.to("workspace", appearance), RequestedPersonal: ({ personal }) => s.to("personal", personal) },
+	})),
 	conversation: scene((h) => ChatScreen(h, {
 		thread: ConversationView(h, { props: { messages: chat, me: ada.id, label: "Scout", locale: "en-US", timeZone: "UTC" } }),
 		composer: Composer(h, { props: { label: "Message Scout", mentionables: [scout, alan] } }),

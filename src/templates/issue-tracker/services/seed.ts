@@ -1,4 +1,5 @@
 import type { Actor } from "../../../domain/Actor.ts"
+import { defaultAppearance, defaultPersonal } from "../../../domain/Appearance.ts"
 import type { RecordLink } from "../../../RecordLinks.core.ts"
 import { defaultView, type Item, type SavedView, type Value } from "../../../domain/Record.ts"
 import type { ActivityEntry } from "../../../domain/Activity.ts"
@@ -578,4 +579,6 @@ export const seedSettings: WorkspaceSettings = {
 		{ id: "key-dash", name: "Status dashboard", prefix: "nst_c41d", access: "read", created: "Created Jun 18 by Kwame Asare", lastUsed: "Used 3 days ago", expires: "Expires in 9 days" },
 	],
 	notify: defaultNotify,
+	appearance: defaultAppearance,
+	personal: defaultPersonal,
 }
