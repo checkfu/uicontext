@@ -135,7 +135,6 @@ const hero = stylex.create({
 	title: { maxWidth: "52rem", fontSize: "clamp(2rem, 4.2vw, 2.875rem)", lineHeight: 1.04, letterSpacing: "-0.04em", fontWeight: weight.semibold, textWrap: "balance" },
 	sub: { maxWidth: "44rem", marginTop: "1rem", color: color.muted, fontSize: "clamp(1rem, 1.6vw, 1.0625rem)", lineHeight: 1.6, textWrap: "pretty" },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem", minWidth: 0, maxWidth: "100%", marginTop: "2rem" },
-	installs: { display: "grid", gap: "0.5rem", minWidth: 0, maxWidth: "100%" },
 	install: {
 		display: "flex",
 		alignItems: "center",
@@ -145,17 +144,39 @@ const hero = stylex.create({
 		paddingTop: "0.1875rem",
 		paddingRight: "0.1875rem",
 		paddingBottom: "0.1875rem",
-		paddingLeft: "0.875rem",
+		paddingLeft: { default: "0.875rem", ":has(> [role=group])": "0.1875rem" },
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: "999px",
 		backgroundColor: color.raised,
 	},
-	command: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: tone.text, fontSize: "0.8125rem" },
+	// both commands share one cell, so the pill keeps the longer one's width as the switch swaps them
+	commands: { display: "grid", minWidth: 0, marginInlineStart: { default: null, ":not(:first-child)": "0.5rem" } },
+	command: { gridRow: "1", gridColumn: "1", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: tone.text, fontSize: "0.8125rem" },
+	away: { visibility: "hidden" },
+	hosts: { display: "inline-flex", flexShrink: 0, gap: "0.125rem", padding: "0.125rem", borderRadius: "999px", backgroundColor: color.selected },
+	host: {
+		height: { default: "1.75rem", [COARSE]: "2.25rem" },
+		paddingInline: "0.625rem",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: "transparent",
+		borderRadius: "999px",
+		backgroundColor: "transparent",
+		color: { default: color.muted, [HOVER]: { default: color.muted, ":hover": color.fg } },
+		fontFamily: family.sans,
+		fontSize: "0.75rem",
+		fontWeight: weight.medium,
+		cursor: "pointer",
+		touchAction: "manipulation",
+		scale: { default: null, ":active": motion.press },
+		transitionProperty: "background-color, color, scale",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: `${motion.ease}, ${motion.ease}, ${motion.easeOut}`,
+	},
+	hostOn: { borderColor: color.line, backgroundColor: color.panel, color: color.fg },
 	prompt: { marginInlineEnd: "0.5rem", color: color.faint, userSelect: "none" },
-	// which host the line installs for
-	host: { flexShrink: 0, width: "3.25rem", color: color.muted, fontSize: "0.75rem", fontWeight: weight.medium },
 	// a fingertip gets a 44px target
 	start: { minHeight: { default: "2.25rem", [COARSE]: "2.75rem" } },
 })
@@ -606,12 +627,11 @@ export const Landing = Html.component({
 				.on("click", Message.PickedNative({ native: value })).children(label)
 		const install = installCommandFor("npm", app.slug)
 		const nativeInstall = installCommandFor("npm", `${app.slug}-native`)
-		const installLine = (host: string, command: string) =>
-			h.div.key(host).attrs(sx(hero.install)).children(
-				h.span.attrs(sx(hero.host)).children(host),
-				h.code.attrs({ translate: "no", ...sx(hero.command) }).children(h.span.attrs(sx(hero.prompt)).children("$"), command),
-				CopyIcon(h, { key: `hero:${host}`, props: { value: command, label: `Copy the ${host.toLowerCase()} install command`, round: true } }),
-			)
+		const host = (value: boolean, label: string) =>
+			h.button.key(label).attrs({ type: "button", "aria-pressed": `${value === onNative}`, ...sx(hero.host, value === onNative && hero.hostOn) })
+				.on("click", Message.PickedNative({ native: value })).children(label)
+		const command = (value: string, shown: boolean) =>
+			h.code.attrs({ translate: "no", "aria-hidden": shown ? undefined : "true", ...sx(hero.command, !shown && hero.away) }).children(h.span.attrs(sx(hero.prompt)).children("$"), value)
 		const parts = piecesOf(app.template)
 		return h.div.attrs(sx(hero.page)).onMount(NestHeadings({})).children(
 			h.section.attrs({ "aria-labelledby": "hero-title", "data-landing": "hero", ...sx(hero.root) }).children(
@@ -620,9 +640,10 @@ export const Landing = Html.component({
 					"Each one is a responsive web app on Effect UI and a native app on Effect UI Native: real native views through Fabric, not a webview. Both run on one shared core.",
 				),
 				h.div.attrs({ "data-landing": "actions", ...sx(hero.actions) }).children(
-					h.div.attrs(sx(hero.installs)).children(
-						installLine("Web", install),
-						hasNative && installLine("Native", nativeInstall),
+					h.div.attrs(sx(hero.install)).children(
+						hasNative && h.div.attrs({ role: "group", "aria-label": "Install for", ...sx(hero.hosts) }).children(host(false, "Web"), host(true, "Native")),
+						h.div.attrs(sx(hero.commands)).children(command(install, !onNative), hasNative && command(nativeInstall, onNative)),
+						CopyIcon(h, { key: "hero", props: { value: onNative ? nativeInstall : install, label: onNative ? "Copy the native install command" : "Copy the install command", round: true } }),
 					),
 					h.a.attrs({ href: "/docs", ...sx(pill.root, pill.primary, hero.start) }).children("Get started", Icon(h, "arrow", 15)),
 				),
