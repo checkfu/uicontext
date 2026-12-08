@@ -38,7 +38,8 @@ const brush = (value: unknown, host: Native.ViewHost): Brush =>
 	value === undefined || value === null || value === "none" ? null : value === "currentColor" ? { type: 2 } : { type: 0, payload: host.color(value) }
 
 const svg = Native.defineView(() => new Native.ViewElement<any, never, Native.ViewEvents, "svgIcon">("svgIcon"), {
-	viewName: "RNSVGSvgView",
+	// react-native-svg registers its root under another name on Android
+	viewName: (_, host) => (host.os === "android" ? "RNSVGSvgViewAndroid" : "RNSVGSvgView"),
 	defaults: { align: "xMidYMid", meetOrSlice: 0, minX: 0, minY: 0 },
 })
 
