@@ -15,7 +15,7 @@ import { type Box, box, boxFromPoints, center, inkPath, intersects, type Point, 
 import { cornersOnScreen, handlePoints, marqueeCandidates } from "./Hit.ts"
 import { spacingZones } from "./Spacing.ts"
 import { dropGuide, guideOnScreen, markLabel, RULER, rulerMarks, rulerStep } from "./Rulers.ts"
-import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "./Scene.ts"
+import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, type PathNode, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "./Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween } from "./Snap.ts"
 import {
@@ -23,6 +23,7 @@ import {
 } from "./Viewport.core.ts"
 import { TextBar } from "./TextBar.ts"
 import { paintImage } from "./Paint.ts"
+import { pathData } from "./Path.ts"
 import { countLabel, labels, withNotes } from "../Locale.ts"
 import { viewportLabels } from "../locale/en/viewport.ts"
 
@@ -329,6 +330,7 @@ const styles = stylex.create({
 	sticky: { boxSizing: "border-box", padding: 16, boxShadow: "0 1px 2px rgb(0 0 0 / 0.12), 0 6px 16px -6px rgb(0 0 0 / 0.25)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" },
 	svg: { position: "absolute", overflow: "visible", pointerEvents: "none" },
 	hit: { pointerEvents: "stroke" },
+	hitFill: { pointerEvents: "fill" },
 	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
 	shapeSvg: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" },
 	labelHalo: { fill: canvasColor.stage, pointerEvents: "all" },
@@ -685,6 +687,19 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 				: h.path.attrs({ d, fill: "none", stroke: ink, "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }),
 		)
 	}
+	if (s.kind === "path" && s.path !== undefined) {
+		const d = pathData(s.path)
+		const fill = s.path.closed ? visiblePaints(s.fills).at(-1) : undefined
+		const stroke = visiblePaints(s.strokes).at(-1)
+		const width = s.strokeWidth ?? (stroke === undefined ? 0 : 1)
+		return h.svg.key(s.id).attrs({ ...attrs, ...sx(styles.svg, place, turn), viewBox: `0 0 ${Math.max(1, s.w)} ${Math.max(1, s.h)}`, preserveAspectRatio: "none", ...(s.opacity !== undefined && s.opacity < 1 && { opacity: String(s.opacity) }) }).children(
+			h.path.attrs({ d, fill: "none", stroke: "transparent", "stroke-width": String(Math.max(12, width + 8)), "vector-effect": "non-scaling-stroke", ...sx(styles.hit) }),
+			h.path.attrs({
+				d, fill: fill === undefined ? "none" : css(fill.color, fill.opacity ?? 1), stroke: stroke === undefined || width <= 0 ? "none" : css(stroke.color, stroke.opacity ?? 1),
+				"stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke", ...(fill !== undefined && sx(styles.hitFill)),
+			}),
+		)
+	}
 	// a whiteboard draws boxes, ellipses and diamonds as paths: hand-drawn, hatched or both
 	if ((s.kind === "rect" || s.kind === "ellipse" || s.kind === "diamond") && (board || s.kind === "diamond" || (s.fillStyle ?? "solid") !== "solid")) {
 		const paths = shapePaths(s, sketch === true)
@@ -788,6 +803,34 @@ const SelectionBox = (h: H, camera: Camera, b: Box, rotation: number, options: {
 // geometry is whole pixels; the pill says so even for a layer imported with fractions
 const formatSize = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(n))
 const formatAngle = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(n)
+
+/**
+ * The pen's path while it's drawn, in screen units: the curve so far, a line on to the pointer, each
+ * node as a square, and the handles of the node being pulled.
+ */
+const PenPreview = (h: H, camera: Camera, nodes: ReadonlyArray<PathNode>, pointer: Point | null, dragging: boolean) => {
+	const screen = nodes.map((n) => {
+		const at = toScreen(camera, n)
+		const scale = (v: { readonly x: number; readonly y: number } | undefined) => v === undefined ? undefined : { x: v.x * camera.zoom, y: v.y * camera.zoom }
+		return { x: at.x, y: at.y, ...(n.in && { in: scale(n.in)! }), ...(n.out && { out: scale(n.out)! }) }
+	})
+	const last = screen[screen.length - 1]
+	const to = pointer === null ? null : toScreen(camera, pointer)
+	const square = (key: string, x: number, y: number, size: number) =>
+		h.rect.key(key).attrs({ x: String(x - size / 2), y: String(y - size / 2), width: String(size), height: String(size), fill: "white", stroke: "currentColor", "stroke-width": "1.5" })
+	return h.g.key("pen").attrs(sx(overlayTone.selection)).children(
+		h.path.key("curve").attrs({ d: pathData({ nodes: screen, closed: false }), fill: "none", stroke: "currentColor", "stroke-width": "1.5" }),
+		!dragging && last !== undefined && to !== null && h.line.key("next").attrs({ x1: String(last.x), y1: String(last.y), x2: String(to.x), y2: String(to.y), stroke: "currentColor", "stroke-width": "1", "stroke-dasharray": "4 3" }),
+		...(dragging && last?.out !== undefined
+			? [
+				h.line.key("h-in").attrs({ x1: String(last.x - last.out.x), y1: String(last.y - last.out.y), x2: String(last.x + last.out.x), y2: String(last.y + last.out.y), stroke: "currentColor", "stroke-width": "1" }),
+				h.circle.key("h-a").attrs({ cx: String(last.x - last.out.x), cy: String(last.y - last.out.y), r: "3", fill: "currentColor" }),
+				h.circle.key("h-b").attrs({ cx: String(last.x + last.out.x), cy: String(last.y + last.out.y), r: "3", fill: "currentColor" }),
+			]
+			: []),
+		...screen.map((n, i) => square(`n${i}`, n.x, n.y, i === 0 && screen.length >= 2 ? 9 : 7)),
+	)
+}
 
 const GuideLines = (h: H, camera: Camera, guides: ReadonlyArray<Guide>, gaps: ReadonlyArray<Gap>) => [
 	...guides.map((g, i) => {
@@ -1105,6 +1148,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 				})(),
 				h.g.key("guides").attrs(sx(overlayTone.guide)).children(GuideLines(h, camera, guides, gaps)),
 				h.g.key("measures").attrs(sx(overlayTone.measure)).children(MeasureLines(h, camera, allMeasures)),
+				gesture._tag === "Penning" && PenPreview(h, camera, gesture.nodes, model.pointer, gesture.dragging),
 				(gesture._tag === "Lasering" || model.trail.length > 0) && h.path.key("laser").attrs({
 					d: inkPath((gesture._tag === "Lasering" ? gesture.points : model.trail).map(([x, y]) => { const s = toScreen(camera, { x, y }); return [s.x, s.y] as const })),
 					fill: "none", stroke: "#ff3b30", "stroke-width": "4", "stroke-linecap": "round", "stroke-linejoin": "round", opacity: gesture._tag === "Lasering" ? "0.9" : "0",
