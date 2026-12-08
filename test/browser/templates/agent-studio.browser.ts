@@ -273,6 +273,10 @@ describe("agent studio template: Conductor parity", () => {
 		const repos = [...root.querySelectorAll('ul[aria-label="Usage by repository"] li')].map((li) => li.querySelector("[title]")?.textContent)
 		expect(repos).toEqual(expect.arrayContaining(["fieldwork/web", "fieldwork/api"]))
 		expect(root.querySelector('ul[aria-label="Usage by model"] li')).not.toBeNull()
+		// the sample's web repository has a monthly limit, and teammates started some workspaces
+		await until(() => text(root).includes("Repository limits"), "the repository limits load")
+		expect(root.querySelectorAll("meter").length).toBeGreaterThan(1)
+		expect(root.querySelector('ul[aria-label="Usage by person"] li')).not.toBeNull()
 	})
 
 	it("points an empty studio at connecting a repository", async () => {
@@ -327,12 +331,14 @@ describe("agent studio template: inside an app", () => {
 		await until(() => text(root).includes("Page not found"), "the studio's not-found page shows")
 	})
 
-	it("on a runner with no budget and no rename, hides the meter and the rename control", async () => {
-		const plain = Layer.effect(Workspaces, Effect.map(Effect.service(Workspaces), ({ budget: _budget, renameWorkspace: _rename, ...rest }) => Workspaces.of(rest))).pipe(Layer.provide(Workspaces.sample))
+	it("on a runner with no budget, no settings and no rename, hides the meters and the rename control", async () => {
+		// repository limits come from settings, so a runner without them shows no meter either
+		const plain = Layer.effect(Workspaces, Effect.map(Effect.service(Workspaces), ({ budget: _budget, settings: _settings, renameWorkspace: _rename, ...rest }) => Workspaces.of(rest))).pipe(Layer.provide(Workspaces.sample))
 		const root = mountWith({ route: StudioRoute.Usage() }, Layer.succeed(WorkspacesBackend, plain))
 		await until(() => root.querySelector('ul[aria-label="Usage by repository"] li') !== null, "the usage loads")
 		expect(root.querySelector("meter")).toBeNull()
 		expect(text(root)).not.toContain("Budget")
+		expect(text(root)).not.toContain("Repository limits")
 		await dispose()
 		const page = mountWith({ route: workspaceRoute("webhook-retries") }, Layer.succeed(WorkspacesBackend, plain))
 		await until(() => heading(page) !== "", "the workspace opens")
