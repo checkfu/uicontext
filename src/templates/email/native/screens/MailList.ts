@@ -8,7 +8,7 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { menuRows } from "../../../../native/Menu.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Icon } from "../../../../native/Icon.ts"
+import { Icon, type IconName } from "../../../../native/Icon.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -17,8 +17,9 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { snoozeActions, type ThreadAction, threadActions } from "../../components/actions.ts"
 import { laterTime, listTime } from "../../components/format.ts"
 import { isImportant, listMail, Split } from "../../components/listing.ts"
-import { newDraft } from "../../components/drafts.ts"
-import { ChangeReceipt, changeSentence, displayName, Draft, Outgoing, type ThreadSummary } from "../../domain/Mail.ts"
+import { defaultSignature, newDraft } from "../../components/drafts.ts"
+import { GetSettings } from "../../queries/GetSettings.ts"
+import { ChangeReceipt, changeSentence, displayName, Draft, Outgoing, ThreadChange, type ThreadSummary } from "../../domain/Mail.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
 import { MailRoute, threadRoute } from "../../routes.ts"
@@ -29,7 +30,9 @@ import { Compose } from "./Compose.ts"
 
 // A mailbox on a phone: the inbox split into Important and Other, any other box or label, or search
 // results, under a heading per day. A row opens its conversation over the list; the frame's drawer
-// switches box; Compose writes a new message in a sheet. Only the rows on screen are drawn.
+// switches box; Compose writes a new message in a sheet. A long press offers a row's actions, and
+// Select there picks several conversations to archive, delete or mark read together. Only the rows
+// on screen are drawn.
 
 const MailListMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -44,6 +47,9 @@ const MailListMessage = UiSchema.TaggedEnum({
 	LongPressedRow: { id: Schema.String },
 	ClosedRowActions: {},
 	PickedRowAction: { id: Schema.String, action: Schema.String },
+	PressedBulk: { change: ThreadChange },
+	PressedSelectAll: {},
+	PressedClearSelection: {},
 	SucceededChange: { receipt: ChangeReceipt, title: Schema.String },
 	FailedChange: { reason: Schema.String },
 	PressedCancelSend: { id: Schema.String },
@@ -66,6 +72,8 @@ const MailListModel = Schema.Struct({
 	seq: Schema.Number,
 	/** the conversation whose actions are open */
 	acting: Schema.NullOr(Schema.String),
+	/** the conversations picked to change together; while any are, a tap picks rather than opens */
+	selected: Schema.Array(Schema.String),
 })
 
 // the screen reader's actions for a row: one array per kind of row, so a render doesn't resend them
@@ -103,6 +111,11 @@ const styles = themed((t) => ({
 	group: { ...t.type.meta, color: t.color.muted, height: GROUP, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, backgroundColor: t.color.app },
 	row: { flexDirection: "row", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	rowPressed: { backgroundColor: t.color.hover },
+	rowSelected: { backgroundColor: t.color.selected },
+	check: { width: 16, height: 16, marginTop: 3, borderRadius: 8, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
+	checkOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
+	selection: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.md, paddingBottom: t.space.sm },
+	selectionText: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, flexGrow: 1 },
 	dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
 	dotOn: { backgroundColor: t.color.accent },
 	text: { flex: 1, minWidth: 0, gap: 2 },
@@ -126,16 +139,21 @@ export const MailList = Native.component({
 		threads: { query: ListThreads, args: () => ({}) },
 		labels: { query: ListLabels, args: () => ({}) },
 		outbox: { query: ListOutbox, args: () => ({}) },
+		settings: { query: GetSettings, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ split: "important", search: $.props.query ?? "", composing: null, seq: 0, acting: null }),
+	init: ($) => ({ split: "important", search: $.props.query ?? "", composing: null, seq: 0, acting: null, selected: [] }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadMail.make()),
 		PickedSplit: ($, { split }) => $.evolve({ split }),
-		PressedRow: ($, { id }) => $.run(go(threadRoute($.props.box, id, $.props.query))),
+		PressedRow: ($, { id }) => {
+			const { selected } = $.model
+			if (selected.length > 0) return $.evolve({ selected: selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] })
+			return $.run(go(threadRoute($.props.box, id, $.props.query)))
+		},
 		TypedSearch: ($, { text }) => $.evolve({ search: text }),
 		SubmittedSearch: ($) => $.run(Router.replace(MailRoute, MailRoute.Search({ search: { q: $.model.search.trim() } })).pipe(Command.asNoop)),
-		PressedCompose: ($) => $.evolve({ composing: newDraft(`d-${$.props.now}-${$.model.seq}`, $.props.now, null), seq: (n) => n + 1 }),
+		PressedCompose: ($) => $.evolve({ composing: newDraft(`d-${$.props.now}-${$.model.seq}`, $.props.now, defaultSignature($.queries.settings)), seq: (n) => n + 1 }),
 		SentMessage: ($, { outgoing, title }) =>
 			$.evolve({ composing: null }).send(ToastProvider, showToast({ id: `send:${outgoing.id}`, title, variant: "success" })),
 		ClosedCompose: ($) => $.evolve({ composing: null }),
@@ -145,11 +163,30 @@ export const MailList = Native.component({
 		}))),
 		CanceledSend: ($, { draft }) => $.send(ToastProvider, showToast({ id: `unscheduled:${draft.id}`, title: "Send canceled", description: "It's a draft again." })),
 		FailedCancelSend: ($, { reason }) => $.send(ToastProvider, showToast({ id: "unscheduled-failed", title: "Couldn't cancel the send", description: reason, variant: "danger" })),
-		LongPressedRow: ($, { id }) => $.evolve({ acting: id }),
+		// while picking, a long press picks too
+		LongPressedRow: ($, { id }) => ($.model.selected.length > 0 ? $.evolve({ selected: (s) => (s.includes(id) ? s : [...s, id]) }) : $.evolve({ acting: id })),
+		PressedSelectAll: ($) => {
+			const { box, query, now } = $.props
+			const labels = AsyncResult.getOrElse($.queries.labels, () => [])
+			const { groups } = listMail(AsyncResult.getOrElse($.queries.threads, () => []), { box, query: query === "" ? null : query, split: $.model.split, now, labels })
+			return $.evolve({ selected: groups.flatMap((g) => g.rows.map((t) => t.id)) })
+		},
+		PressedClearSelection: ($) => $.evolve({ selected: [] }),
+		PressedBulk: ($, { change }) => {
+			const ids = $.model.selected
+			if (ids.length === 0) return $.model
+			const labels = AsyncResult.getOrElse($.queries.labels, () => [])
+			const title = changeSentence(change, ids.length, (l) => labels.find((x) => x.id === l)?.name ?? l, (iso) => laterTime(iso, $.props.now))
+			return $.evolve({ selected: [] }).run(ChangeThreads.make({ ids, change }).pipe(Command.match({
+				onSuccess: (receipt) => MailListMessage.SucceededChange({ receipt, title }),
+				onFailure: (e) => MailListMessage.FailedChange({ reason: e.reason }),
+			})))
+		},
 		ClosedRowActions: ($) => $.evolve({ acting: null }),
 		PickedRowAction: ($, { id, action }) => {
 			const thread = AsyncResult.getOrElse($.queries.threads, () => []).find((t) => t.id === id)
 			const picked = thread === undefined ? undefined : rowActions(thread, $.props.now).find((a) => a.id === action)
+			if (action === "select") return $.evolve({ acting: null, selected: [id] })
 			if (picked === undefined) return $.evolve({ acting: null })
 			const labels = AsyncResult.getOrElse($.queries.labels, () => [])
 			const title = changeSentence(picked.change, 1, (l) => labels.find((x) => x.id === l)?.name ?? l, (iso) => laterTime(iso, $.props.now))
@@ -173,17 +210,22 @@ export const MailList = Native.component({
 		const searching = query !== null
 		const unread = (important: boolean) => all.filter((t) => t.unread && t.inbox && !t.trash && !t.spam && isImportant(t) === important).length
 
-		const row = (t: ThreadSummary) =>
-			Pressable(h, { onPress: MailListMessage.PressedRow({ id: t.id }), onLongPress: MailListMessage.LongPressedRow({ id: t.id }), props: { pressedStyle: s.rowPressed } })
-				.style(s.row)
-				.prop("role", "button")
+		const selecting = model.selected.length > 0
+		const row = (t: ThreadSummary) => {
+			const on = model.selected.includes(t.id)
+			return Pressable(h, { onPress: MailListMessage.PressedRow({ id: t.id }), onLongPress: MailListMessage.LongPressedRow({ id: t.id }), props: { pressedStyle: s.rowPressed } })
+				.style(on ? { ...s.row, ...s.rowSelected } : s.row)
+				.prop("role", selecting ? "checkbox" : "button")
+				.prop("accessibilityState", selecting ? { checked: on } : undefined)
 				// a screen reader offers the same actions as the long press
 				.prop("accessibilityActions", actionsFor(t))
 				.on("accessibilityAction", ({ actionName }) => MailListMessage.PickedRowAction({ id: t.id, action: actionName }))
 				.prop("accessibilityLabel", [t.unread ? "Unread" : undefined, senderLine(t), t.subject, t.snippet, listTime(t.at, now)].filter((x) => x !== undefined && x !== "").join(". "))
 				.prop("testID", `mail-row-${t.id}`)
 				.children(
-					h.view.style({ ...s.dot, ...(t.unread ? s.dotOn : {}) }),
+					selecting
+						? h.view.style(on ? { ...s.check, ...s.checkOn } : s.check).children(on && Icon(h, "check", { size: 12, color: theme.color.accentFg }))
+						: h.view.style({ ...s.dot, ...(t.unread ? s.dotOn : {}) }),
 					h.view.style(s.text).children(
 						h.view.style(s.top).children(
 							h.text.style({ ...s.from, ...(t.unread ? s.strong : {}) }).prop("numberOfLines", 1).children(senderLine(t)),
@@ -194,6 +236,7 @@ export const MailList = Native.component({
 						h.text.style(s.snippet).prop("numberOfLines", 2).children(t.snippet),
 					),
 				)
+		}
 
 		const acting = model.acting === null ? undefined : all.find((t) => t.id === model.acting)
 		const actions = acting === undefined ? [] : rowActions(acting, now)
@@ -243,8 +286,23 @@ export const MailList = Native.component({
 						),
 				})
 
+		// trash and spam move back to the inbox where the rest archive
+		const away = box === "trash" || box === "spam"
+		const picked = all.filter((t) => model.selected.includes(t.id))
+		const tool = (label: string, icon: IconName, change: ThreadChange) =>
+			Button(h, { label, iconOnly: true, emphasis: "ghost", icon: Icon(h, icon, { size: 20, color: theme.color.fg }), onPress: MailListMessage.PressedBulk({ change }) })
+		const selectionBar = () =>
+			h.view.style(s.selection).prop("role", "toolbar").prop("accessibilityLabel", "Selected conversations").children(
+				Button(h, { label: "Clear selection", iconOnly: true, emphasis: "ghost", icon: Icon(h, "close", { size: 20, color: theme.color.fg }), onPress: MailListMessage.PressedClearSelection() }),
+				h.text.style(s.selectionText).prop("accessibilityLiveRegion", "polite").children(`${model.selected.length} selected`),
+				Button(h, { label: "All", size: "sm", emphasis: "ghost", onPress: MailListMessage.PressedSelectAll() }),
+				away ? tool("Move to Inbox", "inbox", { _tag: "MoveToInbox" }) : tool("Archive", "archive", { _tag: "Archive" }),
+				box !== "trash" && tool("Delete", "trash", { _tag: "Trash" }),
+				picked.some((t) => t.unread) ? tool("Mark as read", "mail", { _tag: "Read", on: true }) : tool("Mark as unread", "mail", { _tag: "Read", on: false }),
+			)
+
 		return h.view.style(s.screen).children(
-			h.view.style(s.bar).children(
+			selecting ? selectionBar() : h.view.style(s.bar).children(
 				searching && TextField(h, { key: "search", label: "Search mail", value: model.search, placeholder: "from:priya has:attachment", onChange: (text) => MailListMessage.TypedSearch({ text }), onSubmit: MailListMessage.SubmittedSearch(), returnKey: "search", autoCapitalize: "none", testID: "mail-search" }),
 				box === "inbox" && !searching && SegmentedControl(h, {
 					value: model.split,
@@ -258,7 +316,7 @@ export const MailList = Native.component({
 				}),
 			),
 			body,
-			h.view.style(s.compose).children(
+			!selecting && h.view.style(s.compose).children(
 				Button(h, { label: "Compose", tone: "primary", size: "lg", icon: Icon(h, "pencil", { size: 16, color: theme.color.accentFg }), onPress: MailListMessage.PressedCompose() }),
 			),
 			Sheet(h, {
@@ -267,6 +325,7 @@ export const MailList = Native.component({
 				title: acting?.subject ?? "",
 				onOpenChange: (open) => (open ? undefined : MailListMessage.ClosedRowActions()),
 				children: [menuRows(h, [
+					{ _tag: "Item" as const, value: "select", label: "Select" },
 					...actions.filter((a) => a.change._tag !== "Snooze").map((a) => ({ _tag: "Item" as const, value: a.id, label: a.label, ...(a.danger === true ? { tone: "danger" as const } : {}) })),
 					{ _tag: "Label" as const, label: "Snooze until" },
 					...actions.filter((a) => a.change._tag === "Snooze").map((a) => ({ _tag: "Item" as const, value: a.id, label: a.label })),

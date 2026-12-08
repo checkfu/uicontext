@@ -1,5 +1,6 @@
 import { Schema } from "effect"
-import { Address, type Draft, isMe, replySubject } from "../domain/Mail.ts"
+import { AsyncResult } from "effect/reactivity"
+import { Address, type Draft, isMe, replySubject, type Settings } from "../domain/Mail.ts"
 import { fullTime } from "./format.ts"
 
 // Replies and forwards start from the message they answer: who it goes to, the subject with one
@@ -26,6 +27,10 @@ const unique = (list: ReadonlyArray<Address>) => {
 }
 
 /** A new, empty message. */
+/** The signature new messages start with, once settings have loaded. */
+export const defaultSignature = (settings: AsyncResult.AsyncResult<Settings, unknown>): string | null =>
+	AsyncResult.isSuccess(settings) ? settings.value.defaultSignature : null
+
 export const newDraft = (id: string, now: string, signature: string | null): Draft =>
 	({ id, thread: null, to: [], cc: [], bcc: [], subject: "", body: [], quoted: null, attachments: [], signature, updatedAt: now })
 

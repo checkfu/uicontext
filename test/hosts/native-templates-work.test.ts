@@ -101,6 +101,32 @@ describe("email on native", () => {
 			{ routes: MailRoute },
 		))
 
+	it("selects two conversations from a long press, archives them together, and puts them back with Undo", async () => {
+		const [one, two] = await Effect.gen(function* () {
+			const mail = yield* Mail
+			const now = new Date(yield* sampleClock).toISOString()
+			const rows = (yield* mail.threads).filter((t) => inBox(t, "inbox", now) && isImportant(t))
+			return [...rows].sort((a, b) => sortTime(b, now).localeCompare(sortTime(a, now)))
+		}).pipe(Effect.provide(Mail.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+		await run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* play.fire(Locator.testId(`mail-row-${one!.id}`), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Select" }), "press", press)
+				yield* play.fire(Locator.testId(`mail-row-${two!.id}`), "press", press)
+				yield* play.expect(Locator.text("2 selected")).toExist()
+				yield* play.fire(role("button", { name: "Archive" }), "press", press)
+				yield* play.expect(Locator.text("2 conversations archived")).toExist()
+				yield* play.expect(Locator.testId(`mail-row-${one!.id}`)).toBeAbsent()
+				yield* play.expect(Locator.testId(`mail-row-${two!.id}`)).toBeAbsent()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.expect(Locator.testId(`mail-row-${one!.id}`)).toExist()
+				yield* play.expect(Locator.testId(`mail-row-${two!.id}`)).toExist()
+			}),
+			{ routes: MailRoute },
+		)
+	})
+
 	it("labels an open conversation, then marks it unread and goes back", () =>
 		run(
 			Effect.gen(function* () {
@@ -185,7 +211,7 @@ describe("email on native", () => {
 			{ routes: MailRoute },
 		))
 
-	it("writes a new message: asks for an address, then sends it with Undo", () =>
+	it("writes a new message: asks for an address, adds a Cc, picks a signature, then sends it with Undo", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
@@ -195,6 +221,16 @@ describe("email on native", () => {
 				yield* play.fire(Locator.testId("compose-to"), "input", { value: "ada@example.com" })
 				yield* play.fire(Locator.testId("compose-subject"), "input", { value: "Lunch" })
 				yield* play.fire(Locator.testId("compose-body"), "input", { value: "Thursday at noon?" })
+				// copies, and the short signature in place of the default one
+				yield* play.fire(role("button", { name: "Cc" }), "press", press)
+				yield* play.fire(Locator.testId("compose-cc"), "input", { value: "not an address" })
+				yield* play.fire(Locator.testId("compose-send"), "press", press)
+				yield* play.expect(Locator.text("not an address isn't an email address.")).toExist()
+				yield* play.fire(Locator.testId("compose-cc"), "input", { value: "grace@example.com" })
+				yield* play.expect(Locator.make("work signature", (root) => Locator.elements(root).filter((n) => String(n.props?.accessibilityLabel ?? "").startsWith("Signature: ") && n.props?.accessibilityLabel !== "Signature: Chioma"))).toExist()
+				yield* play.fire(role("button", { name: "Signature" }), "press", press)
+				yield* play.fire(role("radio", { name: "Short" }), "press", press)
+				yield* play.expect(Locator.make("short signature", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Signature: Chioma"))).toExist()
 				yield* play.fire(Locator.testId("compose-send"), "press", press)
 				yield* play.expect(Locator.text("Sending…")).toExist()
 				yield* play.expect(Locator.testId("compose-to")).toBeAbsent()

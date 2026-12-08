@@ -12,7 +12,8 @@ import { Icon } from "../../../../native/Icon.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { replyDraft, ReplyMode } from "../../components/drafts.ts"
+import { defaultSignature, replyDraft, ReplyMode } from "../../components/drafts.ts"
+import { GetSettings } from "../../queries/GetSettings.ts"
 import { snoozeActions, threadActions } from "../../components/actions.ts"
 import { bytes, eventSpan, fullTime, laterTime } from "../../components/format.ts"
 import { type Address, ChangeReceipt, changeSentence, count, displayName, Draft, InviteResponse, isMe, Label, type Message, Outgoing, snippetOf, type Thread, ThreadChange } from "../../domain/Mail.ts"
@@ -142,11 +143,11 @@ const changeOf = (id: string, change: ThreadChange, title: string, leaves: boole
 	}))
 
 /** A reply, reply to all or forward of the newest message. */
-const replyTo = (thread: Thread, mode: ReplyMode, seq: number, now: string) => {
+const replyTo = (thread: Thread, mode: ReplyMode, seq: number, now: string, signature: string | null) => {
 	const last = thread.messages[thread.messages.length - 1]
 	if (last === undefined) return null
 	const source = { thread: thread.id, subject: thread.subject, from: last.from, to: last.to, cc: last.cc, at: last.at, body: last.body }
-	return replyDraft(mode, source, `r-${thread.id}-${seq}`, now, null)
+	return replyDraft(mode, source, `r-${thread.id}-${seq}`, now, signature)
 }
 
 export const ThreadScreen = Native.component({
@@ -155,7 +156,7 @@ export const ThreadScreen = Native.component({
 	model: ThreadModel,
 	message: ThreadMessage,
 	reads: { theme: themeSource },
-	queries: { thread: { query: GetThread, args: ({ props }) => ({ id: props.id }) }, labels: { query: ListLabels, args: () => ({}) } },
+	queries: { thread: { query: GetThread, args: ({ props }) => ({ id: props.id }) }, labels: { query: ListLabels, args: () => ({}) }, settings: { query: GetSettings, args: () => ({}) } },
 }).make({
 	init: ($) => $.set({ toggled: [], replying: null, seq: 0, busy: false, labeling: null, newLabel: "", labelError: null, responses: {}, unsubscribed: false, confirm: null }).run(MarkRead.make({ id: $.props.id })),
 	update: {
@@ -178,7 +179,7 @@ export const ThreadScreen = Native.component({
 				const sender = senders(thread).find((a) => `block:${a.email}` === value)
 				return sender === undefined ? $.model : $.evolve({ confirm: { _tag: "Block", email: sender.email, name: displayName(sender) } })
 			}
-			if (value === "replyAll" || value === "forward") return $.evolve({ replying: replyTo(thread, value, $.model.seq, $.props.now), seq: (n) => n + 1 })
+			if (value === "replyAll" || value === "forward") return $.evolve({ replying: replyTo(thread, value, $.model.seq, $.props.now, defaultSignature($.queries.settings)), seq: (n) => n + 1 })
 			const action = [...threadActions(thread), ...snoozeActions($.props.now)].find((a) => a.id === value)
 			if (action === undefined) return $.model
 			const labels = AsyncResult.getOrElse($.queries.labels, () => [])
@@ -243,7 +244,7 @@ export const ThreadScreen = Native.component({
 			.run(back),
 		PressedReply: ($, { mode }) => {
 			const thread = AsyncResult.getOrElse($.queries.thread, () => null)
-			return thread === null ? $.model : $.evolve({ replying: replyTo(thread, mode, $.model.seq, $.props.now), seq: (n) => n + 1 })
+			return thread === null ? $.model : $.evolve({ replying: replyTo(thread, mode, $.model.seq, $.props.now, defaultSignature($.queries.settings)), seq: (n) => n + 1 })
 		},
 		SentReply: ($, { outgoing, title }) =>
 			$.evolve({ replying: null }).send(ToastProvider, showToast({ id: `send:${outgoing.id}`, title, variant: "success" })),
