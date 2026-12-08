@@ -156,6 +156,36 @@ describe("the gutter's handles", () => {
 		expect(off).toEqual([])
 	})
 
+	it("match each other in size and weight, with a clear gap before the text", async () => {
+		const mounted = mount(Host, {}, { width: 1000 })
+		dispose = mounted.dispose
+		await find(mounted.root, `[data-block="h"] [data-text]`)
+		await commands.pointTo(`[data-block="h"] [data-text]`, 4)
+		await until(gutterShown, "the gutter shows beside the heading")
+		const add = document.querySelector<HTMLElement>("[data-block-add]")!
+		const grip = document.querySelector<HTMLElement>("[data-block-handle] button")!
+		const a = add.getBoundingClientRect()
+		const b = grip.getBoundingClientRect()
+		// the same box, on the same line
+		expect([b.width, b.height, b.top]).toEqual([a.width, a.height, a.top])
+		// the drawn icons reach as far up and down as each other, within a pixel
+		const ink = (el: HTMLElement) =>
+			[...el.querySelectorAll<SVGGraphicsElement>("path, circle")].reduce(
+			(r, s) => {
+				const box = s.getBoundingClientRect()
+				return { top: Math.min(r.top, box.top), bottom: Math.max(r.bottom, box.bottom) }
+			},
+			{ top: Infinity, bottom: -Infinity },
+		)
+		const plusInk = ink(add)
+		const gripInk = ink(grip)
+		// a stroked plus's box leaves out its stroke: its line is about 1.4px wide
+		expect(Math.abs(gripInk.bottom - gripInk.top - (plusInk.bottom - plusInk.top + 1.4))).toBeLessThan(1)
+		// and the handle's hover stops well short of the heading's first letter
+		const text = document.querySelector(`[data-block="h"] [data-text]`)!.getBoundingClientRect()
+		expect(text.left - b.right).toBeGreaterThanOrEqual(6)
+	})
+
 	it("give the keys back to the editor when Escape closes the block menu", async () => {
 		const mounted = mount(Host, {}, { width: 1000 })
 		dispose = mounted.dispose
