@@ -6,4 +6,4 @@ export const slaLabels = {
 	"sla.missedBy": "Missed by {time}",
 	"sla.overdueBy": "Overdue by {time}",
 	"sla.sla": "SLA",
-}
+} as const
