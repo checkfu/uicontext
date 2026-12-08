@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import {
-	changesBetween, changesNote, describeConditions, readWorkflowFile, resolveReadable, workflowFile, earlierSteps, editStep, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
+	changesBetween, changesNote, describeConditions, readWorkflowFile, resolveReadable, workflowFile, earlierSteps, editStep, flatten, titleOf, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
 } from "../../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 import { clockReading } from "../../src/templates/automation-builder/stepSetup.ts"
@@ -66,6 +66,13 @@ describe("workflow builder: domain", () => {
 		expect(changesBetween(digest, edited)).toEqual(["Changed Channel in 2. Send channel message", "Turned off 2. Send channel message", "Moved 3. Wait 5 minutes", "Removed Find the week’s top contact"])
 		expect(changesNote(changesBetween(digest, edited))).toBe("Changed Channel in 2. Send channel message, and 3 more changes")
 		expect(changesBetween(removeStep(digest, "wait")!.steps, digest)).toEqual(["Added 3. Wait 5 minutes"])
+	})
+
+	it("titles a filter by its rule wherever the workflow's steps are known", () => {
+		const invoice = seedWorkflows.find((w) => w.id === "deal-invoice")!
+		const filter = flatten(invoice.steps).find((s) => s.app === "filter")!
+		expect(titleOf(filter)).toBe("Only continue if…")
+		expect(titleOf(filter, invoice.steps)).toMatch(/^Only continue if Stage is Won and /u)
 	})
 
 	it("reads a number with its separators in text people read", () => {

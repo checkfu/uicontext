@@ -56,12 +56,12 @@ export const dataFor = (steps: ReadonlyArray<Step>, id: string, numbers: Readonl
 		const app = appOf(s.app)
 		// inside its error handler, the step that failed gives its error, not its outputs
 		if (flatten(handlerOf(s)?.steps ?? []).some((x) => x.id === id)) {
-			return [{ step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`, app: app?.name, fields: [{ path: ERROR_OUTPUT, label: "Error", type: "text" as const, sample: s.test?.error ?? errorSample }] }]
+			return [{ step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s, steps)}`, app: app?.name, fields: [{ path: ERROR_OUTPUT, label: "Error", type: "text" as const, sample: s.test?.error ?? errorSample }] }]
 		}
 		if (event === undefined || event.outputs.length === 0) return []
 		const output = outputOf(s)
 		return [{
-			step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`, app: app?.name,
+			step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s, steps)}`, app: app?.name,
 						fields: event.outputs.map((o) => ({ path: o.path, label: o.label, type: o.type, sample: output[o.path] ?? o.sample })),
 		}]
 	})
@@ -92,7 +92,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 	return {
 		id: step.id,
 		agentId: `step:${workflowId}:${step.id}`,
-		title: `${numbers.get(step.id) ?? ""}. ${titleOf(step)}`,
+		title: `${numbers.get(step.id) ?? ""}. ${titleOf(step, steps)}`,
 		app: { value: step.app === "" ? null : step.app, options: [] },
 		event: { value: step.event === "" ? null : step.event, options: [] },
 		catalog: { apps: pickerApps, for: step.kind === "trigger" ? "trigger" : "action", recent: state.recent },

@@ -258,13 +258,6 @@ const WorkflowPageAgent = Agent.contract({
 	},
 })
 
-/** A filter says its rule: "Only continue if Email exists". */
-const canvasTitle = (s: Step, all: ReadonlyArray<Step>) => {
-	if (s.kind !== "filter" || s.title !== null) return titleOf(s)
-	const rule = describeConditions(s.fields.conditions ?? "", earlierSteps(all, s.id) ?? [])
-	return rule === undefined ? titleOf(s) : `Only continue if ${rule}`
-}
-
 /** The flow diagram's view of the steps: numbers, names, and what needs setup. */
 const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, connections: ReadonlyArray<Connection>): ReadonlyArray<FlowStep> =>
 	steps.map((s) => {
@@ -272,7 +265,7 @@ const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers:
 		const problem = setup ?? testProblemOf(s)
 		const app = appOf(s.app)
 		return {
-			id: s.id, kind: s.kind, number: numbers.get(s.id), title: canvasTitle(s, all), app: app?.name, disabled: s.disabled,
+			id: s.id, kind: s.kind, number: numbers.get(s.id), title: titleOf(s, all), app: app?.name, disabled: s.disabled,
 						status: problem === undefined ? "ready" as const : setup === "Reconnect the account" || setup === "App not allowed" || problem === "Its last test failed" ? "error" as const : "attention" as const,
 			...(problem === undefined ? {} : { statusText: problem }),
 			...(setup === undefined && problem !== undefined ? { statusLabel: problem === "Its last test failed" ? "Test failed" : "Not tested" } : {}),
@@ -699,7 +692,7 @@ export const WorkflowPageNoDeps = Html.component({
 								h.ul.attrs({ "aria-label": "Steps to finish", ...sx(styles.problems) }).children(
 									...publishing.problems.map((p) => {
 										const s = findStep(steps, p.step)
-										const label = s !== undefined ? `${numbers.get(s.id) ?? ""}. ${titleOf(s)}` : (findPath(steps, p.step)?.label ?? p.step)
+										const label = s !== undefined ? `${numbers.get(s.id) ?? ""}. ${titleOf(s, steps)}` : (findPath(steps, p.step)?.label ?? p.step)
 										return h.li.key(p.step).attrs(sx(styles.problem)).children(
 											h.span.children(h.strong.children(label), ` · ${p.text}`),
 											Button(h, { size: "sm" }).on("click", s === undefined ? WorkflowPageMessage.SelectedPath({ path: p.step }) : WorkflowPageMessage.Selected({ step: p.step })).children("Open"),

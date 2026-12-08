@@ -337,11 +337,16 @@ export const ERROR_OUTPUT = "error"
 export const errorSample = "The app refused the request: rate limit reached."
 
 /** The step's name: what the builder called it, or what it does. */
-export const titleOf = (step: Step) =>
-	step.title ?? setupTitle(step) ?? eventOf(step.app, step.event)?.label ?? (step.kind === "trigger" ? "Choose a trigger" : "Choose an app and event")
+/** A step's title. Given the workflow's steps, a filter says its rule: "Only continue if Stage is Won". */
+export const titleOf = (step: Step, all?: ReadonlyArray<Step>) =>
+	step.title ?? setupTitle(step, all) ?? eventOf(step.app, step.event)?.label ?? (step.kind === "trigger" ? "Choose a trigger" : "Choose an app and event")
 
 /** A title from a step's setup, where it says more than its event: "Every Monday at 9:00 AM", "Wait 5 minutes". */
-const setupTitle = (step: Step): string | undefined => {
+const setupTitle = (step: Step, all: ReadonlyArray<Step> | undefined): string | undefined => {
+	if (step.app === "filter" && all !== undefined) {
+		const rule = describeConditions(step.fields["conditions"] ?? "", flatten(all))
+		if (rule !== undefined) return `Only continue if ${rule}`
+	}
 	const schedule = scheduleOf(step)
 	const time = schedule === undefined ? undefined : parseClock(schedule.time)
 	if (schedule !== undefined && time !== undefined) return scheduleSentence({ ...schedule, time })
@@ -534,7 +539,7 @@ export const changesBetween = (before: ReadonlyArray<Step>, after: ReadonlyArray
 	}
 	const numbers = numbering(after)
 	const now = flatten(after)
-	const named = (s: Step, n: ReadonlyMap<string, string>) => `${n.get(s.id) ?? ""}. ${titleOf(s)}`
+	const named = (s: Step, n: ReadonlyMap<string, string>) => `${n.get(s.id) ?? ""}. ${titleOf(s, n === numbers ? after : before)}`
 	const out: Array<string> = []
 	for (const s of now) {
 		const was = old.get(s.id)
