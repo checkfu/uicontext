@@ -13,6 +13,9 @@ import { frame, AppFrame } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { builder } from "./domain/Workflow.ts"
 import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
+import { AuditPage } from "./pages/workspace/AuditPage.ts"
+import { TriggersPage } from "./pages/workspace/TriggersPage.ts"
+import { GetWorkspace } from "./queries/Workspace.ts"
 import { HistoryPage, resetsAfter } from "./pages/history/HistoryPage.ts"
 import { TemplatesPage } from "./pages/templates/TemplatesPage.ts"
 import { ApprovalsPage } from "./pages/approvals/ApprovalsPage.ts"
@@ -86,6 +89,7 @@ export const AutomationBuilderNoDeps = Html.component({
 		folders: { query: ListFolders, args: () => ({}) },
 		usage: { query: GetUsage, args: () => ({}) },
 		approvals: { query: ListApprovals, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ route: $.props.route ?? WorkflowRoute.Workflows(), now: sampleNow }),
@@ -115,7 +119,9 @@ export const AutomationBuilderNoDeps = Html.component({
 			: route._tag === "Workflow" ? "editor"
 				: route._tag === "Runs" || route._tag === "Run" ? "runs"
 					: route._tag === "History" ? (route.search.status === "failed" ? "failed" : "history")
-						: route._tag === "Approvals" ? "approvals" : route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections" : undefined
+						: route._tag === "Approvals" ? "approvals" : route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections"
+							: route._tag === "Triggers" ? "triggers" : route._tag === "Audit" ? "audit" : undefined
+		const paused = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.paused : null
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			app: { name: "Relay", mark: "R", href: homeHref() },
 			agentId: "automation-builder-shell",
@@ -139,6 +145,10 @@ export const AutomationBuilderNoDeps = Html.component({
 				{ label: "Folders", items: folders.map((f) => ({
 					id: `folder:${f.id}`, label: f.name, href: folderHref(f.id), icon: "folder" as const, count: workflows.filter((w) => w.folder === f.id).length,
 				})) },
+				{ label: "Workspace", items: [
+					{ id: "triggers", label: "Triggers", href: WorkflowRoute.print(WorkflowRoute.Triggers()), icon: "spark" as const },
+					{ id: "audit", label: "Audit log", href: WorkflowRoute.print(WorkflowRoute.Audit()), icon: "activity" as const },
+				] },
 			],
 			status: StatusBar(h, {
 				start: h.span.attrs(sx(styles.bits)).children(
@@ -149,6 +159,7 @@ export const AutomationBuilderNoDeps = Html.component({
 							tone: usage.used >= usage.limit ? "bad" : usage.used >= usage.limit * 0.8 ? "busy" : "good",
 							title: `${usage.plan}. Resets ${resetsAfter(now, localeOf(h, undefined) ?? "en-US")}.`,
 						}),
+					paused !== null && StatusItem(h, { label: "Every workflow is paused", tone: "bad", title: paused.reason }),
 					failing > 0 && StatusItem(h, { label: count(failing, "failed run to look at", "failed runs to look at", localeOf(h, undefined) ?? "en-US"), tone: "bad" }),
 				),
 				end: h.span.attrs(sx(styles.bits)).children(HelpButton(h, { label: "⌘/ Shortcuts" })),
@@ -163,6 +174,8 @@ export const AutomationBuilderNoDeps = Html.component({
 				Approvals: () => ApprovalsPage(h, { key: "approvals", props: { now } }),
 				Templates: () => TemplatesPage(h, { key: "templates", props: {} }),
 				Connections: () => ConnectionsPage(h, { key: "connections", props: {} }),
+				Triggers: () => TriggersPage(h, { key: "triggers", props: { now } }),
+				Audit: () => AuditPage(h, { key: "audit", props: {} }),
 				NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match a workflow or a run.",
 					actions: [h.a.attrs({ href: homeHref() }).children("All workflows")],
@@ -174,7 +187,7 @@ export const AutomationBuilderNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const AutomationBuilderApp = AutomationBuilderNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, GetUsage.layer, ListApprovals.layer).pipe(Layer.provideMerge(WorkflowsLive)),
+	Layer.mergeAll(ListWorkflows.layer, ListFolders.layer, GetUsage.layer, ListApprovals.layer, GetWorkspace.layer).pipe(Layer.provideMerge(WorkflowsLive)),
 ))
 
 /** The whole app on its own in-memory Router, starting at `route` (the workflow list by default). */

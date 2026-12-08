@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ApprovalGone, ApprovalRequest, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
+import { ApprovalGone, ApprovalRequest, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag, Workspace, WorkspaceTag } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
 import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
@@ -87,6 +87,24 @@ export class DisconnectAccount extends Command.Service<DisconnectAccount>()("aut
 	invalidates: () => [ConnectionsTag, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ account }) => workflows.disconnect(account)))
+}
+
+/** Pauses every workflow: nothing new starts until someone resumes them. */
+export class PauseAll extends Command.Service<PauseAll>()("automation-builder/PauseAll", {
+	args: { reason: Schema.String, at: Schema.String },
+	success: Workspace,
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ reason, at }) => workflows.pauseAll(reason, at)))
+}
+
+/** Resumes every workflow, each to its own on or off. */
+export class ResumeAll extends Command.Service<ResumeAll>()("automation-builder/ResumeAll", {
+	args: { at: Schema.String },
+	success: Workspace,
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ at }) => workflows.resumeAll(at)))
 }
 
 /** Answers an approval; its run continues from the step, or stops when declined. */

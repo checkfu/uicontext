@@ -3,6 +3,8 @@ import { Context, Effect, Layer, Ref } from "effect"
 import type { ProposedChange } from "../../../domain/Proposal.ts"
 import type { RunStep, RunSummary } from "../../../domain/Run.ts"
 import type { Actor } from "../../../domain/Actor.ts"
+import type { AuditEntry } from "../../../Audit.ts"
+import { sampleNow } from "../../shared/clock.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
@@ -10,6 +12,7 @@ import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
 	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, readableValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
+	pausedReason, type TriggerEntry, type Workspace, triggerAddressOf,
 } from "../domain/Workflow.ts"
 import {
 	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
@@ -109,6 +112,16 @@ export class Workflows extends Context.Service<Workflows, {
 	/** runs one again from a step, reusing what the steps before it returned */
 	readonly replayFromStep: (id: string, run: string, step: string, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
 	readonly deleteRuns: (id: string, runs: ReadonlyArray<string>) => Effect.Effect<void>
+	/** whether every workflow is paused, by whom and why */
+	readonly workspace: Effect.Effect<Workspace, Unreachable>
+	/** pause every workflow: nothing new starts; runs that arrive are refused, to replay later */
+	readonly pauseAll: (reason: string, at: string) => Effect.Effect<Workspace>
+	/** resume them: each workflow goes back to its own on or off */
+	readonly resumeAll: (at: string) => Effect.Effect<Workspace>
+	/** every published workflow's trigger, where it listens and when it last fired */
+	readonly triggers: Effect.Effect<ReadonlyArray<TriggerEntry>, Unreachable>
+	/** who changed what in the workspace, newest first. Never a trigger's data */
+	readonly audit: Effect.Effect<ReadonlyArray<AuditEntry>, Unreachable>
 	readonly assistant: (id: string) => Effect.Effect<AssistantState, Unreachable>
 	readonly ask: (id: string, ask: { readonly text: string; readonly mode: "build" | "ask"; readonly at: string }) => Effect.Effect<void, WorkflowNotFound>
 	/** accepts, undoes or dismisses proposals; accepting and undoing change the steps */
@@ -143,6 +156,17 @@ export class Workflows extends Context.Service<Workflows, {
 		const fieldEdits = yield* Ref.make<Readonly<Record<string, { readonly step: string; readonly field: string; readonly before: string; readonly after: string }>>>(
 			Object.fromEntries(Object.values(seedProposals).flat().flatMap(({ field, change }) => change.change._tag === "Diff" ? [[change.id, { step: change.target.id, field, before: change.change.before, after: change.change.after }]] : [])))
 		const next = yield* Ref.make(1)
+		const workspace = yield* Ref.make<Workspace>({ paused: null })
+		// what people did in the workspace, newest first; publishing is read from the versions
+		const log = yield* Ref.make<ReadonlyArray<AuditEntry>>([])
+		const logged = yield* Ref.make(0)
+		const record = (entry: Omit<AuditEntry, "id" | "at" | "actor" | "result"> & { readonly at?: string; readonly actor?: Actor; readonly result?: AuditEntry["result"] }) => Effect.gen(function* () {
+			const n = yield* Ref.getAndUpdate(logged, (x) => x + 1)
+			// writes that don't say when happen a minute apart after the sample's now
+			const at = entry.at ?? new Date(Date.parse(sampleNow) + (n + 1) * 60_000).toISOString()
+			yield* Ref.update(log, (all) => [{ ...entry, id: `audit-${n}`, at, actor: entry.actor ?? builder, result: entry.result ?? { status: "succeeded" } }, ...all])
+		})
+		const targetOf = (w: { readonly id: string; readonly title: string }) => ({ label: w.title, href: `/workflows/${w.id}` })
 		// the steps the assistant proposed to add, by change id, and where
 		const adds = yield* Ref.make<Readonly<Record<string, { readonly path: string; readonly step: Step }>>>({})
 		const find = (id: string) => Effect.flatMap(Ref.get(workflows), (all) => {
@@ -219,6 +243,17 @@ export class Workflows extends Context.Service<Workflows, {
 			/** the run this one continues, after an approval: it keeps that run's id and place */
 			readonly continues?: string }) => Effect.gen(function* () {
 			const id = options.continues ?? `run-${workflow.id}-${yield* Ref.getAndUpdate(next, (x) => x + 1)}`
+			// while every workflow is paused, nothing new runs: the run is refused, to replay later
+			const stopped = (yield* Ref.get(workspace)).paused
+			if (stopped !== null && !options.test && options.seeded !== true) {
+				const refused: RunSummary = {
+					id, title: workflow.title, trigger, startedAt: at, durationMs: 0, status: "refused", statusLabel: "Paused", reason: pausedReason(stopped),
+					...(workflow.live === null ? {} : { version: `v${workflow.live}` }), cost: tasks(0), can: ["replay", "delete"],
+				}
+				yield* Ref.update(runs, (r) => ({ ...r, [workflow.id]: [refused, ...(r[workflow.id] ?? []).filter((x) => x.id !== id)] }))
+				yield* Ref.update(runSteps, (r) => ({ ...r, [id]: [] }))
+				return refused
+			}
 			const accounts = yield* Ref.get(connections)
 			const first = workflow.steps[0]
 			// data the trigger received in place of its sample: a replay with changes, or a held event
@@ -492,7 +527,11 @@ export class Workflows extends Context.Service<Workflows, {
 					.toSorted((a, b) => b.tasks - a.tasks)
 				return { used: byWorkflow.reduce((n, w) => n + w.tasks, 0), limit: 100, plan: "Free plan", byWorkflow }
 			})),
-			disconnect: (account) => roundTrip(Ref.update(connections, (all) => all.filter((c) => c.id !== account))),
+			disconnect: (account) => roundTrip(Effect.gen(function* () {
+				const gone = (yield* Ref.get(connections)).find((c) => c.id === account)
+				yield* Ref.update(connections, (all) => all.filter((c) => c.id !== account))
+				if (gone !== undefined) yield* record({ action: `Disconnected ${appOf(gone.app)?.name ?? gone.app}`, kind: "connection", place: gone.label })
+			})),
 			update: (id, change) => roundTrip(Effect.gen(function* () {
 				const before = yield* find(id)
 				yield* setWorkflow(id, (w) => ({
@@ -503,6 +542,7 @@ export class Workflows extends Context.Service<Workflows, {
 					...(change.policy === undefined || policyProblem(change.policy) !== undefined ? {} : { policy: change.policy }),
 				}))
 				const after = yield* find(id)
+				if (change.policy !== undefined && JSON.stringify(before.policy) !== JSON.stringify(after.policy)) yield* record({ action: "Changed what happens when runs fail", kind: "workflow", target: targetOf(after) })
 				// turned on, it looks at the newest failed run nobody has replayed
 				if (before.policy.watch !== true && after.policy.watch === true) {
 					const newest = ((yield* Ref.get(runs))[id] ?? []).find(needsLook)
@@ -554,6 +594,7 @@ export class Workflows extends Context.Service<Workflows, {
 				const workflow = yield* find(id)
 				if (workflow.live === null) return yield* Effect.fail(new NeverPublished())
 				yield* setWorkflow(id, (w) => ({ ...w, status: on ? "on" : "off", paused: null }))
+				yield* record({ action: on ? "Turned on" : "Turned off", kind: "workflow", target: targetOf(workflow) })
 				return yield* find(id)
 			})),
 			versions: (id) => read(Effect.gen(function* () {
@@ -563,7 +604,9 @@ export class Workflows extends Context.Service<Workflows, {
 			restore: (id, number) => roundTrip(Effect.gen(function* () {
 				const version = ((yield* Ref.get(versions))[id] ?? []).find((v) => v.number === number)
 				if (version === undefined) return yield* find(id)
-				return yield* saveSteps(id, version.steps)
+				const restored = yield* saveSteps(id, version.steps)
+				yield* record({ action: `Restored v${number} to the draft`, kind: "workflow", target: targetOf(restored) })
+				return restored
 			})),
 			connections: read(Effect.gen(function* () {
 				const all = yield* Ref.get(workflows)
@@ -574,11 +617,13 @@ export class Workflows extends Context.Service<Workflows, {
 				if (existing !== undefined) {
 					const fresh: Connection = { id: existing.id, app: existing.app, label: existing.label, status: "connected" }
 					yield* Ref.update(connections, (all) => all.map((c) => (c.id === existing.id ? fresh : c)))
+					yield* record({ action: `Reconnected ${appOf(existing.app)?.name ?? existing.app}`, kind: "connection", place: existing.label })
 					return fresh
 				}
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
 				const made: Connection = { id: `${app}-${n}`, app, label: `${appOf(app)?.name ?? app} · tariq@northwind.example`, status: "connected" }
 				yield* Ref.update(connections, (all) => [...all, made])
+				yield* record({ action: `Connected ${appOf(app)?.name ?? app}`, kind: "connection", place: made.label })
 				return made
 			})),
 			test: (id, at) => roundTrip(Effect.flatMap(find(id), (workflow) => execute(workflow, at, "Test", { test: true }))),
@@ -649,7 +694,44 @@ export class Workflows extends Context.Service<Workflows, {
 				yield* Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).map((r) => (r.id === runId ? { ...r, replayCount: (r.replayCount ?? 0) + 1 } : r)) }))
 				return replayed
 			})),
-			deleteRuns: (id, ids) => roundTrip(Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).filter((r) => !ids.includes(r.id)) }))),
+			deleteRuns: (id, ids) => roundTrip(Effect.gen(function* () {
+				yield* Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).filter((r) => !ids.includes(r.id)) }))
+				const workflow = (yield* Ref.get(workflows)).find((w) => w.id === id)
+				yield* record({ action: ids.length === 1 ? "Deleted a run" : `Deleted ${ids.length} runs`, kind: "run", ...(workflow === undefined ? {} : { target: targetOf(workflow) }) })
+			})),
+			workspace: read(Ref.get(workspace)),
+			pauseAll: (reason, at) => roundTrip(Effect.gen(function* () {
+				const said = reason.trim() === "" ? "No reason given." : reason.trim()
+				yield* Ref.set(workspace, { paused: { by: builder, at, reason: said } })
+				yield* record({ at, action: "Paused every workflow", kind: "workspace", result: { status: "info" }, detail: said })
+				return yield* Ref.get(workspace)
+			})),
+			resumeAll: (at) => roundTrip(Effect.gen(function* () {
+				yield* Ref.set(workspace, { paused: null })
+				yield* record({ at, action: "Resumed every workflow", kind: "workspace", result: { status: "info" } })
+				return yield* Ref.get(workspace)
+			})),
+			triggers: read(Effect.gen(function* () {
+				const all = yield* Ref.get(runs)
+				return (yield* Ref.get(workflows)).flatMap((w): ReadonlyArray<TriggerEntry> => {
+					const trigger = w.steps[0]
+					if (trigger === undefined || trigger.app === "") return []
+					const last = (all[w.id] ?? []).find((r) => r.test !== true)
+					return [{
+						workflow: w.id, title: w.title, status: w.status, app: trigger.app, summary: titleOf(trigger, w.steps),
+						address: triggerAddressOf(w, trigger), lastFired: last?.startedAt ?? null, paused: w.paused,
+					}]
+				})
+			})),
+			audit: read(Effect.gen(function* () {
+				const titles = new Map((yield* Ref.get(workflows)).map((w) => [w.id, w.title]))
+				const published = Object.entries(yield* Ref.get(versions)).flatMap(([id, list]) => list.map((v): AuditEntry => ({
+					id: `version-${id}-${v.number}`, at: v.at,
+					actor: v.by === builder.name ? builder : { id: v.by.toLowerCase().replace(/\W+/gu, "-"), name: v.by, kind: "person" },
+					action: `Published v${v.number}`, kind: "workflow", target: targetOf({ id, title: titles.get(id) ?? id }), detail: v.note, result: { status: "succeeded" },
+				})))
+				return [...(yield* Ref.get(log)), ...published].toSorted((a, b) => b.at.localeCompare(a.at))
+			})),
 			assistant: (id) => read(Effect.map(Ref.get(talk), (all) => all[id] ?? { messages: [], changes: [], fixes: [] })),
 			ask: (id, { text, mode, at }) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)

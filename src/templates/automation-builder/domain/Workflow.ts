@@ -157,6 +157,34 @@ export const RunSettings = /* @__PURE__ */ Schema.Struct({
 })
 export type RunSettings = typeof RunSettings.Type
 
+/** Every workflow paused at once: nothing new starts until someone resumes them. Each workflow keeps its own on or off. */
+export const WorkspacePause = /* @__PURE__ */ Schema.Struct({ by: Actor, at: Schema.String, reason: Schema.String })
+export type WorkspacePause = typeof WorkspacePause.Type
+
+export const Workspace = /* @__PURE__ */ Schema.Struct({ paused: Schema.NullOr(WorkspacePause) })
+export type Workspace = typeof Workspace.Type
+
+/** The refusal a run gets while every workflow is paused. */
+export const pausedReason = (pause: WorkspacePause) => `Every workflow is paused: ${pause.reason}`
+
+/** What can start a workflow: its trigger, where it listens, and when it last fired. */
+export const TriggerEntry = /* @__PURE__ */ Schema.Struct({
+	workflow: Schema.String,
+	title: Schema.String,
+	status: WorkflowStatus,
+	/** the trigger's app id, for its mark */
+	app: Schema.String,
+	/** the trigger in words: "New form response", "Every weekday at 9:00 AM" */
+	summary: Schema.String,
+	/** the webhook URL or email address it listens at, if it has one */
+	address: Schema.NullOr(Schema.Struct({ kind: Schema.Literals(["webhook", "email"]), address: Schema.String })),
+	/** its newest run that wasn't a test */
+	lastFired: Schema.NullOr(Schema.String),
+	/** why the run policy turned it off, until someone turns it on */
+	paused: Schema.NullOr(Schema.String),
+})
+export type TriggerEntry = typeof TriggerEntry.Type
+
 /** A run in the workspace's history, with the workflow it belongs to. */
 export const HistoryEntry = /* @__PURE__ */ Schema.Struct({
 	workflow: Schema.String,
@@ -282,6 +310,7 @@ export const AssistantTag = Query.Tag("automation-builder/assistant")
 export const ConnectionsTag = Query.Tag("automation-builder/connections")
 export const FoldersTag = Query.Tag("automation-builder/folders")
 export const SettingsTag = Query.Tag("automation-builder/settings")
+export const WorkspaceTag = Query.Tag("automation-builder/workspace")
 
 /** The person building, and the builder's assistant. With sign-in, `builder` comes from the session. */
 export const builder: Actor = { id: "tariq", name: "Tariq Hassan", kind: "person" }
