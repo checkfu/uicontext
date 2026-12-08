@@ -5,6 +5,7 @@ import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Block } from "../../../../Blocks.ts"
 import { accepted, Outcome, refused } from "../../../../domain/Outcome.ts"
+import { only } from "../../../../Emit.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Comments } from "../../../../native/Comments.ts"
@@ -261,7 +262,7 @@ const DocumentScreenNoDeps = Native.component({
 					mentions: true, mentionOptions: members.map((m) => ({ id: m.id, kind: "person" as const, label: m.name })),
 					emptyPlaceholder: "Start writing…",
 				},
-				onEmit: { RequestedChange: ({ blocks }) => DocumentMessage.EditedContent({ blocks }) },
+				onEmit: only({ RequestedChange: ({ blocks }) => DocumentMessage.EditedContent({ blocks }) }),
 			}),
 			h.text.style(s.heading).prop("role", "heading").children("Discussion"),
 			Comments(h, {
