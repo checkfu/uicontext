@@ -70581,6 +70581,11 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/components/Grid.ts"
         },
         {
+          "path": "src/templates/storefront/components/ProductArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/components/ProductArt.core.ts"
+        },
+        {
           "path": "src/templates/storefront/components/ProductArt.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/components/ProductArt.ts"
@@ -80906,6 +80911,11 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/templates/storefront/components/ProductArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/components/ProductArt.core.ts"
         },
         {
           "path": "src/templates/storefront/domain/Customers.ts",
