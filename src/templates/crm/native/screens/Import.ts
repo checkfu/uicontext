@@ -59,6 +59,7 @@ const styles = themed((t) => ({
 	counts: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	big: { ...t.type.section, color: t.color.fg },
 	actions: { flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: t.space.sm },
+	start: { justifyContent: "flex-start" },
 } as const))
 
 const ACCEPT = [".csv", "text/csv"]
@@ -163,9 +164,11 @@ export const ImportScreen = Native.component({
 							h.view.style(s.text).children(
 								h.text.style(s.name).prop("numberOfLines", 1).children(c.row.name || `Row ${c.line}`),
 								h.text.style(s.sample).prop("numberOfLines", 1).children([c.row.email, c.row.company].filter((v) => v !== "").join(" · ") || "—"),
+								// why it won't come in
+								(c.problem ?? c.skip) !== null && h.text.style(c.problem !== null ? s.error : s.sample).children(c.problem ?? c.skip ?? ""),
 							),
-							c.problem !== null ? Badge(h, { label: c.problem, tone: "danger" })
-								: c.skip !== null ? Badge(h, { label: c.skip })
+							c.problem !== null ? Badge(h, { label: "Can’t import", tone: "danger" })
+								: c.skip !== null ? Badge(h, { label: "Skipped" })
 								: Badge(h, { label: "Ready", tone: "success" }),
 						))),
 					error,
@@ -189,7 +192,7 @@ export const ImportScreen = Native.component({
 							r === null ? "Imported." : `Imported ${count(r.created, "person", "people")}${r.companies > 0 ? ` and ${count(r.companies, "new company", "new companies")}` : ""}.`,
 						),
 						r !== null && r.left > 0 && h.text.key("left").style(s.intro).children(`Left out ${count(r.left, "row")}.`),
-						h.view.key("actions").style(s.actions).children(
+						h.view.key("actions").style({ ...s.actions, ...s.start }).children(
 							Button(h, { label: "Import another file", emphasis: "outline", onPress: ImportMessage.PressedStartOver() }),
 							Button(h, { label: "See your people", tone: "accent", onPress: ImportMessage.PressedPeople() }),
 						),
