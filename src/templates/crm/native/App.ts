@@ -117,12 +117,12 @@ const titleOf = (route: CrmRoute): string => {
 const screen = (s: Native.H<never>, route: CrmRoute, now: string, width: number) =>
 	CrmRoute.match(route, {
 		Pipeline: () => PipelineScreen(s, { key: "pipeline", props: { now } }),
-		Deals: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-		DealsView: ({ params }) => Records(s, { key: "deals", props: { kind: "deal", view: params.view } }),
+		Deals: () => Records(s, { key: "deals", props: { kind: "deal", view: null, now } }),
+		DealsView: ({ params }) => Records(s, { key: "deals", props: { kind: "deal", view: params.view, now } }),
 		Deal: ({ params }) => DealScreen(s, { key: `deal:${params.id}`, props: { id: params.id, now } }),
-		Companies: () => Records(s, { key: "companies", props: { kind: "company", view: null } }),
+		Companies: () => Records(s, { key: "companies", props: { kind: "company", view: null, now } }),
 		Company: ({ params }) => CompanyScreen(s, { key: `company:${params.id}`, props: { id: params.id, now } }),
-		People: () => Records(s, { key: "people", props: { kind: "person", view: null } }),
+		People: () => Records(s, { key: "people", props: { kind: "person", view: null, now } }),
 		Person: ({ params }) => PersonScreen(s, { key: `person:${params.id}`, props: { id: params.id, now } }),
 		Inbox: () => InboxScreen(s, { key: "inbox", props: { now } }),
 		Email: ({ params }) => EmailScreen(s, { key: `email:${params.id}`, props: { id: params.id, now } }),

@@ -436,6 +436,37 @@ describe("crm on native", () => {
 			{ routes: CrmRoute },
 		))
 
+	it("narrows the deals to a close-date period, and clears it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* (yield* Router.Router).navigate("/deals")
+				yield* play.fire(role("button", { name: /^Close date, /u }), "press", press)
+				yield* play.fire(role("button", { name: "Last month" }), "press", press)
+				yield* play.expect(Locator.testId("records-range-clear")).toExist()
+				yield* play.fire(Locator.testId("records-range-clear"), "press", press)
+				yield* play.expect(Locator.testId("records-range-clear")).toBeAbsent()
+			}),
+			{ routes: CrmRoute },
+		))
+
+	it("creates a deal for a teammate", () =>
+		run(
+			Effect.gen(function* () {
+				const { company } = book
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* play.fire(role("button", { name: "New deal" }), "press", press)
+				yield* play.fire(Locator.testId("new-deal-name"), "input", { value: "Harbor renewal" })
+				yield* play.fire(Locator.testId("new-deal-company"), "input", { value: company.name })
+				yield* play.fire(Locator.testId("new-deal-owner-priya"), "press", press)
+				yield* play.fire(Locator.testId("new-deal-create"), "press", press)
+				yield* play.expect(Locator.text("Created Harbor renewal")).toExist()
+				yield* play.fire(role("button", { name: "Open" }), "press", press)
+				yield* play.expect(role("button", { name: /^Owner: Priya Raman/u })).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
+
 	it("pulls the inbox down to fetch it again, and keeps its rows", () =>
 		run(
 			Effect.gen(function* () {
