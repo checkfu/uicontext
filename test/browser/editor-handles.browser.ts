@@ -186,6 +186,40 @@ describe("the gutter's handles", () => {
 		expect(text.left - b.right).toBeGreaterThanOrEqual(6)
 	})
 
+	it("sit right beside a nested line or a page link, not out in the page's margin", async () => {
+		const link = (id: string, label: string, indent?: number): Block => ({ id, type: "bulleted", indent, content: [{ text: label, mention: { kind: "page", id, label, icon: "📘" } }] })
+		const lines: ReadonlyArray<Block> = [
+			{ id: "p", type: "paragraph", content: [{ text: "Policies" }] },
+			link("l1", "Handbook"),
+			link("l2", "Time off", 1),
+			{ id: "n", type: "paragraph", indent: 1, content: [{ text: "A nested line" }] },
+		]
+		const Nested = Html.component({ name: "NestedHost", model: Schema.Struct({ blocks: Schema.Array(Block) }), message: HostMessage }).make({
+			init: () => ({ blocks: lines }),
+			update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
+			view: (h, model) =>
+				h.div.attrs({ style: "padding: 32px 120px; max-width: 760px" }).children(
+					Editor(h, { key: "doc", props: { id: "doc", label: "Page", blocks: model.blocks }, onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }) }),
+				),
+		})
+		const mounted = mount(Nested, {}, { width: 1000 })
+		dispose = mounted.dispose
+		await find(mounted.root, `[data-block="n"] [data-text]`)
+		const far: Array<string> = []
+		for (const { id } of lines) {
+			await commands.pointTo(`[data-block="${id}"] [data-text]`, 3)
+			await until(gutterShown, `the gutter shows beside ${id}`)
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+			const handle = document.querySelector("[data-block-handle] button")!.getBoundingClientRect()
+			// where the line's first thing shows: a page link's icon, or the first letter
+			const text = mounted.root.querySelector(`[data-block="${id}"] [data-text]`)!
+			const first = text.querySelector("[data-mention]") ?? text
+			const gap = first.getBoundingClientRect().left - handle.right
+			if (gap < 4 || gap > 12) far.push(`${id}: ${gap.toFixed(1)}px`)
+		}
+		expect(far).toEqual([])
+	})
+
 	it("give the keys back to the editor when Escape closes the block menu", async () => {
 		const mounted = mount(Host, {}, { width: 1000 })
 		dispose = mounted.dispose
