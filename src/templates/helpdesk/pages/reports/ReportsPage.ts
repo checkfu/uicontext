@@ -123,7 +123,7 @@ export const ReportsPageNoDeps = Html.component({
 			),
 		)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Reports" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Reports" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.div.children(

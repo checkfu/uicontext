@@ -215,7 +215,7 @@ export const CyclePageNoDeps = Html.component({
 			ready,
 		})
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }] }),
 			body(),
 			Dialog(h, { open: model.confirming, title: "Move unfinished issues?", size: "sm", onOpenChange: () => CyclePageMessage.ClosedRollover(), children: [
 				DialogBody(h, [h.p.attrs(sx(styles.confirm)).children(

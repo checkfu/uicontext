@@ -1192,7 +1192,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 			first && h.div.attrs(sx(styles.head)).children(
 				ctx.profile === undefined
 					? h.span.attrs(sx(styles.name)).children(m.actor.name)
-					: h.button.attrs({ type: "button", popovertarget: profileId, "aria-haspopup": "dialog", ...sx(styles.name, styles.nameButton, anchorName(profileId)) }).children(m.actor.name),
+					: h.button.attrs({ type: "button", popovertarget: profileId, "aria-haspopup": "dialog", "aria-expanded": `${open === "profile"}`, ...sx(styles.name, styles.nameButton, anchorName(profileId)) }).children(m.actor.name),
 				agentLike && h.span.attrs(sx(styles.badge)).children(m.actor.kind === "agent" ? t(h, "channel.agent") : (m.actor.kind === "routine" ? t(h, "channel.routine") : t(h, "channel.app"))),
 				m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(t(h, "channel.forName", { name: m.onBehalfOf.name })),
 				h.time.attrs({ datetime: m.at, title: formatTime(m.at, format), ...sx(styles.meta) }).children(time),
@@ -1256,7 +1256,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 					custom: customEmoji,
 					chip: (button, emoji, on) => channel.reaction(button, m.id, emoji, on),
 				}),
-				reactAllowed && h.button.key("add").attrs({ type: "button", popovertarget: pickerId, "aria-label": t(h, "channel.addAReaction"), title: t(h, "channel.addAReaction"), ...sx(addReactionStyle, anchorName(pickerId)) })
+				reactAllowed && h.button.key("add").attrs({ type: "button", popovertarget: pickerId, "aria-expanded": `${open === "react"}`, "aria-label": t(h, "channel.addAReaction"), title: t(h, "channel.addAReaction"), ...sx(addReactionStyle, anchorName(pickerId)) })
 					.children(AddReactionIcon(h)),
 			),
 			m.replies !== undefined && m.replies.count > 0 && props.thread !== true &&
@@ -1273,7 +1273,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 					...sx(styles.tool, styles.quick),
 				}), m.id, emoji, !mineSet.has(emoji)).children(emoji)),
 				h.span.key("sep").attrs({ "aria-hidden": "true", ...sx(styles.toolSep) }),
-				h.button.key("react").attrs({ type: "button", popovertarget: pickerId, "aria-label": t(h, "channel.findAReaction"), title: t(h, "channel.findAReaction"), ...sx(addReactionStyle, styles.addInBar, reactions.length === 0 && anchorName(pickerId)) })
+				h.button.key("react").attrs({ type: "button", popovertarget: pickerId, "aria-expanded": `${open === "react"}`, "aria-label": t(h, "channel.findAReaction"), title: t(h, "channel.findAReaction"), ...sx(addReactionStyle, styles.addInBar, reactions.length === 0 && anchorName(pickerId)) })
 					.children(AddReactionIcon(h)),
 			],
 			canReply(props) &&
@@ -1291,7 +1291,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				channel.edit(h.button.key("edit").attrs({ type: "button", "aria-label": t(h, "channel.editMessage"), title: t(h, "channel.editMessage"), ...sx(styles.tool) }), m.id)
 					.children(ToolGlyph(h, actionIcon["edit"]!)),
 			!(editable && entries.length === 1) && entries.length > 0 &&
-				h.button.key("more").attrs({ type: "button", popovertarget: moreId, "aria-label": t(h, "channel.moreActions"), "aria-haspopup": "true", title: t(h, "channel.moreActions"), ...sx(styles.tool, anchorName(moreId)) })
+				h.button.key("more").attrs({ type: "button", popovertarget: moreId, "aria-label": t(h, "channel.moreActions"), "aria-haspopup": "true", "aria-expanded": `${open === "more"}`, title: t(h, "channel.moreActions"), ...sx(styles.tool, anchorName(moreId)) })
 					.children(ToolGlyph(h, actionIcon["more"]!)),
 		),
 		// popups sit on the row, not in the bar, so a hidden bar never hides them

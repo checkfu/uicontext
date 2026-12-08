@@ -245,7 +245,7 @@ export const SettingsPageNoDeps = Html.component({
 			},
 		})
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Settings" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Settings" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,

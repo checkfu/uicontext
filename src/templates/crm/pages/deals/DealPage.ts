@@ -262,7 +262,7 @@ export const DealPageNoDeps = Html.component({
 		// a deal that isn't there is said plainly, with the way back; any other failure offers Try again
 		const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "CrmNotFound")
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Deals", href: dealsHref }, { label: name }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Deals", href: dealsHref }, { label: name }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(missing
 				? EmptyState(h, { headingLevel: 2, title: "This deal doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: dealsHref }).children("Back to deals")] })

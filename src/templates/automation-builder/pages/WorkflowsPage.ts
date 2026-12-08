@@ -240,7 +240,7 @@ export const WorkflowsPageNoDeps = Html.component({
 				Row(h, w, folders, h.props.now, (to) => WorkflowsPageMessage.PickedFolder({ id: w.id, folder: to })))),
 		)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR,
+			PageBar(h, { heading: false, sidebarId: SIDEBAR,
 				trail: folder === undefined ? [{ label: "Workflows" }] : [{ label: "Workflows", href: homeHref() }, { label: folder.name }],
 				actions: [
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "New folder" }).on("click", WorkflowsPageMessage.ClickedNewFolder())

@@ -135,7 +135,7 @@ export const ConnectionsPageNoDeps = Html.component({
 		}))
 		const expired = connections.filter((c) => c.status === "expired")
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Connections" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Connections" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.intro)).children(
 					h.h1.attrs(sx(frame.title)).children("Connections"),

@@ -130,7 +130,7 @@ export const TemplatesPageNoDeps = Html.component({
 		const shown = templates.filter(matchesTemplate(model.query, model.category))
 		const markOf = (name: string) => apps.find((a) => a.name === name)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Templates" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Templates" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.intro)).children(
 					h.h1.attrs(sx(frame.title)).children("Start from a template"),

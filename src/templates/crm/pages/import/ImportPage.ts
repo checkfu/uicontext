@@ -316,7 +316,7 @@ export const ImportPageNoDeps = Html.component({
 			}
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "People", href: CrmRoute.print(CrmRoute.People()) }, { label: "Import" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "People", href: CrmRoute.print(CrmRoute.People()) }, { label: "Import" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.children(
 					h.h1.attrs(sx(styles.title)).children("Import contacts"),

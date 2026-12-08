@@ -538,7 +538,7 @@ export const IssuePageNoDeps = Html.component({
 			})
 		}
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Option.exists(AsyncResult.error(result), (e) => e._tag === "IssueNotFound")
 				? EmptyState(h, { headingLevel: 2, title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] })

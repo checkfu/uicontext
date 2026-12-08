@@ -125,3 +125,14 @@ it("pins a message from its menu, marks it Pinned, and unpins it", async () => {
 	item("Unpin")?.click()
 	await until(() => root.textContent?.includes("Pinned") !== true, "it's unpinned")
 })
+
+it("says whether a message's More actions menu is open", async () => {
+	const mounted = mount(Host, { canDelete: true })
+	dispose = mounted.dispose
+	const more = await find<HTMLButtonElement>(mounted.root, 'button[aria-label="More actions"]')
+	expect(more.getAttribute("aria-expanded")).toBe("false")
+	more.click()
+	await until(() => more.getAttribute("aria-expanded") === "true", "the trigger says the menu is open")
+	await userEvent.keyboard("{Escape}")
+	await until(() => more.getAttribute("aria-expanded") === "false", "and closed again")
+})

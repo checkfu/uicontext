@@ -142,7 +142,7 @@ export const TeamspacePageNoDeps = Html.component({
 		const memberIds = new Set(teamspace.members.map((m) => m.person))
 		const outside = people.filter((p) => p.kind === "person" && !memberIds.has(p.id))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: `${teamspace.icon} ${teamspace.name}`, href: pageHref(teamspace.page) }, { label: "Members and permissions" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: `${teamspace.icon} ${teamspace.name}`, href: pageHref(teamspace.page) }, { label: "Members and permissions" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(teamspace.icon),

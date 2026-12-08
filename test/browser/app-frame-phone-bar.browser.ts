@@ -9,7 +9,7 @@ import { find, mount, until } from "./harness.ts"
 
 const shown = (el: Element | null | undefined) => el != null && el.getBoundingClientRect().width > 0
 
-const Host = Html.component({ name: "Host", props: Schema.Struct({ ownBar: Schema.Boolean }), model: Schema.Struct({}), message: Schema.Never }).make({
+const Host = Html.component({ name: "Host", props: Schema.Struct({ ownBar: Schema.Boolean, ownHeading: Schema.optional(Schema.Boolean) }), model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
 	update: ($) => $.model,
 	view: (h) =>
@@ -21,7 +21,10 @@ const Host = Html.component({ name: "Host", props: Schema.Struct({ ownBar: Schem
 				sections: [{ items: [{ id: "home", label: "Home", href: "/" }] }],
 				...(h.props.ownBar ? { sidebarId: "phone-bar-sidebar" } : {}),
 				main: h.props.ownBar
-					? PageBar(h, { trail: [{ label: "Invoices" }], sidebarId: "phone-bar-sidebar" })
+					? h.div.children(
+						PageBar(h, { trail: [{ label: "Billing", href: "/" }, { label: "Invoices" }], sidebarId: "phone-bar-sidebar", heading: h.props.ownHeading !== true }),
+						h.props.ownHeading === true && h.h1.children("INV-2041"),
+					)
 					: h.h1.children("Invoices"),
 			}),
 		),
@@ -54,4 +57,16 @@ it("shows no bar when the page's PageBar holds the button", async () => {
 	dispose = mounted.dispose
 	await find(mounted.root, "nav")
 	expect(shown(barName(mounted.root))).toBe(false)
+})
+
+it("makes the trail's last crumb the page's h1, unless the page draws its own", async () => {
+	const bar = mount(Host, { ownBar: true }, { width: 1200, height: 700 })
+	dispose = bar.dispose
+	await find(bar.root, "nav")
+	expect([...bar.root.querySelectorAll("h1")].map((h1) => h1.textContent)).toEqual(["Invoices"])
+	await bar.dispose()
+	const own = mount(Host, { ownBar: true, ownHeading: true }, { width: 1200, height: 700 })
+	dispose = own.dispose
+	await find(own.root, "nav")
+	expect([...own.root.querySelectorAll("h1")].map((h1) => h1.textContent)).toEqual(["INV-2041"])
 })

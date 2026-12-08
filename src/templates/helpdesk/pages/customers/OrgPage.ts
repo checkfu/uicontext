@@ -40,7 +40,7 @@ export const OrgPageNoDeps = Html.component({
 		const back = HelpdeskRoute.print(HelpdeskRoute.Orgs())
 		const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Organizations", href: back }, { label: name }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Organizations", href: back }, { label: name }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(profile.body)).children(missing
 				? [EmptyState(h, { headingLevel: 2, title: "This organization doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to organizations")] })]
 				: QueryView(h, result, {

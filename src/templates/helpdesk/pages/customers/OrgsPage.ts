@@ -65,7 +65,7 @@ export const OrgsPageNoDeps = Html.component({
 			})
 			.sort((a, b) => b.o.lifetimeValue - a.o.lifetimeValue)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }, { label: "Organizations" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Customers" }, { label: "Organizations" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(directory.body)).children(
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(

@@ -312,7 +312,7 @@ export const ProjectPageNoDeps = Html.component({
 			ready,
 		})
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }, { label: project?.name ?? "Project" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }, { label: project?.name ?? "Project" }] }),
 			h.div.attrs(sx(frame.scroll)).children(body()),
 			TrackerCommands(h, {
 				commands: navigationCommands(all, AsyncResult.getOrElse(h.queries.views, () => []), workspace, now),

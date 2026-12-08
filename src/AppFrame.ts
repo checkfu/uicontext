@@ -68,6 +68,8 @@ export const frame = stylex.create({
 	lead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(9rem, 50%)", flexShrink: 1 },
 	trailHide: { display: { default: "flex", [compact]: "none" } },
 	trailCurrent: { color: color.fg, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis" },
+	// the page's heading, read as one but drawn as the trail's last crumb
+	trailHeading: { margin: 0, fontSize: "inherit", lineHeight: "inherit" },
 	trailSep: { color: color.faint },
 	actions: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm, flexShrink: 1, minWidth: 0 },
 	heading: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md,
@@ -276,6 +278,8 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 		readonly actions?: A
 		/** the frame's sidebar, when it is a drawer on a phone: its button leads this row instead of a row of its own */
 		readonly sidebarId?: string | undefined
+		/** the last crumb is the page's h1; false when the page draws its own, such as Detail's title */
+		readonly heading?: boolean | undefined
 	},
 ) => {
 	const trail = h.nav.attrs({ "aria-label": t(h, "appFrame.breadcrumb"), ...sx(frame.trail) }).children(
@@ -290,7 +294,9 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 				const leads = index > 0 && !early && hides(index - 1)
 				return h.span.key(`${index}`).attrs(sx(frame.crumb, last && frame.crumbLast, early && frame.trailHide)).children(
 					index > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(frame.trailSep, leads && frame.trailHide) }).children("/"),
-					last || crumb.href === undefined
+					last && options.heading !== false
+						? h.h1.attrs({ "aria-current": "page", ...sx(frame.trailCurrent, frame.trailHeading) }).children(crumb.label)
+					: last || crumb.href === undefined
 						? h.span.attrs({ "aria-current": last ? "page" : undefined, ...sx(last ? frame.trailCurrent : null) }).children(crumb.label)
 						: h.a.attrs({ href: crumb.href, ...sx(frame.trailLink) }).children(crumb.label),
 				)

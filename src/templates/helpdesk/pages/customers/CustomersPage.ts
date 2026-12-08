@@ -66,7 +66,7 @@ export const CustomersPageNoDeps = Html.component({
 			})
 			.sort((a, b) => (b.last ?? "").localeCompare(a.last ?? ""))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }, { label: "People" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Customers" }, { label: "People" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(directory.body)).children(
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(

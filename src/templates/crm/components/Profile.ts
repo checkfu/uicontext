@@ -223,7 +223,7 @@ export const ProfileNoDeps = Html.component({
 			})
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: noun, href: listHref }, { label: title }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: noun, href: listHref }, { label: title }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				kind === "company"
 					? missing(h.queries.company)

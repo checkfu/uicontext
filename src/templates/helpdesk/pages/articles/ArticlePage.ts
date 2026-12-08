@@ -194,7 +194,7 @@ const Editor = (h: H, article: Article, model: ArticlePageModel, now: string, ti
 	const showWrite = model.wide || model.pane === "write"
 	const showPreview = model.wide || model.pane === "preview"
 	return [
-		PageBar(h, { sidebarId: SIDEBAR,
+		PageBar(h, { heading: false, sidebarId: SIDEBAR,
 			trail: [{ label: "Knowledge base", href: back }, { label: title }],
 			actions: [
 				h.span.attrs({ role: "status", ...sx(styles.status) }).children(unsaved ? "Saving…" : model.version > 0 ? "Saved" : `Updated ${day(article.updatedAt, now, localeOf(h, undefined) ?? "en-US")}`),

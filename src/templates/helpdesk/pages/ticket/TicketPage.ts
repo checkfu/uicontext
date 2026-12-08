@@ -461,7 +461,7 @@ export const TicketPageNoDeps = Html.component({
 		const closed = ticket !== undefined && (ticket.status === "solved" || ticket.mergedInto !== null)
 		const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
 		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 1000 }).pipe(Mount.map((wide) => TicketPageMessage.Resized({ wide })))).children(
-			PageBar(h, { sidebarId: SIDEBAR,
+			PageBar(h, { heading: false, sidebarId: SIDEBAR,
 				trail: [
 					{ label: "Queue", href: HelpdeskRoute.print(HelpdeskRoute.Queue()) },
 					...(viewLabel === null || view === null ? [] : [{ label: viewLabel, href: HelpdeskRoute.print(viewRoute(view)) }]),

@@ -107,7 +107,7 @@ export const ArticlesPageNoDeps = Html.component({
 			a.status === "draft" ? h.span.attrs(sx(styles.draft)).children("Draft") : h.span.attrs({ title: `Updated ${day(a.updatedAt, h.props.now, locale)}`, ...sx(styles.live) }).children("Live"),
 		))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR,
+			PageBar(h, { heading: false, sidebarId: SIDEBAR,
 				trail: [{ label: "Knowledge base" }],
 				actions: [Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-busy": model.creating ? "true" : undefined }).on("click", ArticlesPageMessage.ClickedNew()).children(FrameIcon(h, "plus"), "New article")],
 			}),

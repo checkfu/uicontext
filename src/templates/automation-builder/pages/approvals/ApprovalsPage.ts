@@ -76,7 +76,7 @@ export const ApprovalsPageNoDeps = Html.component({
 			onEmit: only({ RequestedPick: ({ choice }) => ApprovalsPageMessage.RequestedDecision({ id: a.id, choice }) }),
 		}))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Approvals" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Approvals" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.intro)).children(
 					h.h1.attrs(sx(frame.title)).children("Approvals"),

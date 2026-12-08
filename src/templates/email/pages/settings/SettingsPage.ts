@@ -205,7 +205,7 @@ export const SettingsPageNoDeps = SettingsPageDef.make({
 			},
 		})
 		// each tab scrolls from its top
-		return h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: crumbs }), nav, h.div.key(tab).attrs(sx(frame.scroll)).children(body))
+		return h.div.attrs(sx(frame.page)).children(PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: crumbs }), nav, h.div.key(tab).attrs(sx(frame.scroll)).children(body))
 	},
 })
 

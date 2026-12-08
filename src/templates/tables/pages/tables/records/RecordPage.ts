@@ -96,7 +96,7 @@ export const RecordPageNoDeps = Html.component({
 		const fields = AsyncResult.getOrElse(h.queries.fields, () => [])
 		const current = AsyncResult.isSuccess(result) ? result.value.record.title : `${noun[table][0][0]!.toUpperCase()}${noun[table][0].slice(1)}`
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customer CRM", href: TablesRoute.print(TablesRoute.Home()) }, { label: table, href: tableHref(table) }, { label: current }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Customer CRM", href: TablesRoute.print(TablesRoute.Home()) }, { label: table, href: tableHref(table) }, { label: current }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				AsyncResult.isFailure(result)
 					? EmptyState(h, { headingLevel: 2, title: `This ${noun[table][0]} doesn’t exist`, hint: "It may have been deleted, or the link is mistyped.",
