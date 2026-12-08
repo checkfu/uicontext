@@ -317,10 +317,10 @@ export const WorkflowScreen = Native.component({
 			title: model.confirming ? `Delete ${targetName}?` : targetName,
 			onOpenChange: (open) => (open ? undefined : WorkflowMessage.ClosedActions()),
 			children: model.confirming
-				? [h.text.style(s.note).children(
+				? [h.view.children(h.text.style(s.note).children(
 					actingPath !== undefined ? `Its rules go, and the ${actingPath.steps.length === 1 ? "step" : `${actingPath.steps.length} steps`} on it.`
 						: acting !== undefined && acting.under > 0 ? `The ${acting.under === 1 ? "step" : `${acting.under} steps`} on its paths go too.` : "Runs no longer take this step.",
-				)]
+				))]
 				: [h.view.style(s.sheetActions).children(
 					acting?.up === true && Button(h, { label: "Move up", emphasis: "ghost", onPress: WorkflowMessage.PressedMove({ by: -1 }), testID: "action-up" }),
 					acting?.down === true && Button(h, { label: "Move down", emphasis: "ghost", onPress: WorkflowMessage.PressedMove({ by: 1 }), testID: "action-down" }),
@@ -388,14 +388,14 @@ export const WorkflowScreen = Native.component({
 				title: model.restoring === null ? "Versions" : `Replace the draft with version ${model.restoring}?`,
 				onOpenChange: (open) => (open ? undefined : WorkflowMessage.ClosedVersions()),
 				children: model.restoring !== null
-					? [h.text.style(s.note).children("The draft’s unpublished changes are lost. The live version keeps running until you publish.")]
+					? [h.view.children(h.text.style(s.note).children("The draft’s unpublished changes are lost. The live version keeps running until you publish."))]
 					: [
-						h.text.style(s.note).children("Each publish makes a version. Edit from one to replace the draft with its steps."),
+						h.view.children(h.text.style(s.note).children("Each publish makes a version. Edit from one to replace the draft with its steps.")),
 						QueryView(h, h.queries.versions, {
 							label: "Loading versions",
 							retry: WorkflowMessage.PressedRetry(),
 							ready: (versions) => versions.length === 0
-								? h.text.style(s.note).children("No versions yet. Publish the workflow to make its first.")
+								? h.view.children(h.text.style(s.note).children("No versions yet. Publish the workflow to make its first."))
 								: h.view.style(s.versions).children(...versions.map((v) => h.view.key(String(v.number)).style(s.version).prop("testID", `version-${v.number}`).children(
 									h.view.style(s.versionText).children(
 										h.view.style(s.actions).children(h.text.style(s.title).children(`Version ${v.number}`), v.number === workflow.live && Badge(h, { label: "Live", tone: "success", size: "sm" })),
