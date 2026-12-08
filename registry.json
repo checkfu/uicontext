@@ -24165,6 +24165,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -24173,6 +24178,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -45452,7 +45462,8 @@
       "description": "The account menu for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
+        "effect@4.2.0",
+        "react-native-svg"
       ],
       "files": [
         {

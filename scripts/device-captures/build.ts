@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
-import { entryOf, makeNativeApp, run } from "../native-app.ts"
+import { makeNativeApp, pickerEntry, run } from "../native-app.ts"
 import { bundleId, scheme } from "../../www/src/deviceCaptures.ts"
 
 // Builds the capture app for one platform: every template's native app in one release build,
@@ -19,22 +19,11 @@ await mkdir(out, { recursive: true })
 
 const { app, templates } = await makeNativeApp(work)
 
-// each template's entry registers its app; the capture copy exports it instead, so one entry can pick
-for (const name of templates) {
-	const source = await readFile(join(app, entryOf(name)), "utf8")
-	assert.equal(source.split("NativeApp.register(").length, 2, `${name}'s entry registers one app`)
-	await writeFile(join(app, entryOf(name).replace(/main\.ts$/u, "capture.ts")), `${source.replace("NativeApp.register(", "export const app = keep(")}\nfunction keep<A>(app: A): A {\n\treturn app\n}\n`)
-}
-await writeFile(join(app, "index.js"), [
-	`import * as Linking from "@effect/ui-native/kit/Linking"`,
-	`import * as NativeApp from "@effect/ui-native/NativeApp"`,
-	`import { Effect, Layer, Option } from "effect"`,
-	...templates.map((name, i) => `import { app as app${i} } from "./${entryOf(name).replace(/main\.ts$/u, "capture.ts")}"`),
-	`const apps = { ${templates.map((name, i) => `${JSON.stringify(name)}: app${i}`).join(", ")} }`,
-	`const pick = (url) => apps[url.replace(/^[a-z]+:\\/\\//u, "").split(/[/?#]/u)[0]] ?? app0`,
-	`NativeApp.register(Layer.unwrap(Linking.initialURL.pipe(Effect.map(Option.getOrElse(() => "")), Effect.orElseSucceed(() => ""), Effect.map(pick))))`,
-	"",
-].join("\n"))
+// one entry holds every template and opens the one its link names
+await writeFile(join(app, "index.js"), await pickerEntry(app, templates, [
+	`Linking.initialURL.pipe(Effect.map(Option.getOrElse(() => "")), Effect.orElseSucceed(() => ""),`,
+	`Effect.map((url) => url.replace(/^[a-z]+:\\/\\//u, "").split(/[/?#]/u)[0]))`,
+].join(" "), [`import * as Linking from "@effect/ui-native/kit/Linking"`, `import { Option } from "effect"`]))
 
 const config = JSON.parse(await readFile(join(app, "app.json"), "utf8")) as { expo: Record<string, unknown> }
 config.expo = { ...config.expo, name: "Captures", slug: "captures", scheme, ios: { ...(config.expo["ios"] as object), bundleIdentifier: bundleId }, android: { ...(config.expo["android"] as object), package: bundleId } }
