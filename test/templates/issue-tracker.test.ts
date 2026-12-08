@@ -1,5 +1,5 @@
 import { hitCommand, searchResults, searchWords, withHits } from "../../src/templates/issue-tracker/domain/Search.ts"
-import { Effect, Layer } from "effect"
+import { Effect, Fiber, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { defaultView } from "../../src/domain/Record.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
@@ -242,6 +242,20 @@ describe("issue tracker: comments", () => {
 			yield* issues.reactToComment("WEB-41", comment.id, "👍", false)
 			expect((yield* issues.get("WEB-41")).threads.flatMap((t) => t.comments).find((c) => c.id === comment.id)?.reactions ?? []).toEqual([])
 		})))
+})
+
+describe("issue tracker: live events", () => {
+	it("pushes a mentioned teammate's reply and its notification", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const heard = yield* Effect.forkChild(Stream.runCollect(Stream.take(issues.events, 2)))
+			yield* Effect.yieldNow
+			const comment = yield* issues.comment({ issue: "WEB-41", thread: null, body: "@Priya Das can you look?", mentions: ["priya"] })
+			expect(Array.from(yield* Fiber.join(heard)).map((e) => e._tag)).toEqual(["Commented", "Notified"])
+			const thread = (yield* issues.get("WEB-41")).threads.find((t) => t.comments.some((c) => c.id === comment.id))!
+			expect(thread.comments.at(-1)).toMatchObject({ actor: { id: "priya" }, mine: false })
+			expect((yield* issues.notifications)[0]).toMatchObject({ issue: "WEB-41", actor: "priya", read: false })
+		})), 10_000)
 })
 
 describe("issue tracker: SLA", () => {

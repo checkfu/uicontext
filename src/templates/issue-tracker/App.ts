@@ -18,6 +18,9 @@ import { followLinks, inMemory } from "../shared/links.ts"
 import { HostFrame } from "../shared/hostFrame.ts"
 import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
 import { NewIssueDialog } from "./components/NewIssueDialog.ts"
+import { TrackerCommands } from "./components/TrackerCommands.ts"
+import { RefetchChanged, trackerEvents } from "./queries/TrackerEvents.ts"
+import { commandOf, navigationCommands } from "./commands.ts"
 import { scopeIssues, viewOrder } from "./components/scope.ts"
 import { issueFieldsFor, me } from "./domain/Issue.ts"
 import { emptyWorkspace, inTriage, teams, type Workspace } from "./domain/Workspace.ts"
@@ -79,6 +82,10 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	/** the new issue's highlight has had its moment */
 	FadedFresh: {},
 	RequestedShortcuts: {},
+	/** someone else changed something: refetch it */
+	HeardChange: {},
+	/** a command menu row picked on a screen with no menu of its own */
+	RequestedCommand: { id: Schema.String },
 	ClosedShortcuts: {},
 	/** g then a letter: go to a screen */
 	PressedGoKeys: { to: Schema.String },
@@ -165,7 +172,12 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 	["v", "Issues", IssueTrackerRoute.Issues()],
 	["c", "Cycles", IssueTrackerRoute.Cycles()],
 	["p", "Projects", IssueTrackerRoute.Projects()],
+	["d", "Documents", IssueTrackerRoute.Documents({ search: {} })],
+	["s", "Settings", IssueTrackerRoute.Settings()],
 ]
+
+/** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -211,6 +223,8 @@ export const IssueTrackerNoDeps = Html.component({
 	subscriptions: ($) => [
 		Router.subscription(IssueTrackerRoute, $.model.route, (route) => IssueTrackerMessage.ChangedRoute({ route })),
 		clock((now) => IssueTrackerMessage.Ticked({ now })),
+		// a teammate's reply or change shows without a reload
+		Subscription.make("issue-tracker-events", trackerEvents.pipe(Stream.map(() => IssueTrackerMessage.HeardChange()))),
 		IssueTrackerAgent($),
 		// never while typing, and never with a dialog open
 		pageKeys([
@@ -237,6 +251,7 @@ export const IssueTrackerNoDeps = Html.component({
 			return $.evolve({ route, origin: { label: saved.label, ids } })
 		},
 		Ticked: ($, { now }) => $.evolve({ now }),
+		HeardChange: ($) => $.run(RefetchChanged.make()),
 		FollowedLink: ($, { href }) => Option.match(IssueTrackerRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		RequestedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: id.toUpperCase() } }))),
 		RequestedRestoreProject: ($, { id }) => $.run(TrashProject.make({ id, trashed: false }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop }))),
@@ -259,6 +274,15 @@ export const IssueTrackerNoDeps = Html.component({
 		FailedCreateIssue: ($) => $.model,
 		FadedFresh: ($) => $.evolve({ fresh: null }),
 		RequestedShortcuts: ($) => $.evolve({ overlay: { _tag: "Shortcuts" } }),
+		RequestedCommand: ($, { id }) => {
+			const command = commandOf(id)
+			switch (command?._tag) {
+				case "go": return $.run(push(command.route))
+				case "create": return $.evolve({ overlay: { _tag: "Creating", opened: $.model.opened + 1, values: newIssueDefaults($.model.route, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states) }, opened: (n) => n + 1 })
+				case "shortcuts": return $.evolve({ overlay: { _tag: "Shortcuts" } })
+				default: return $.model
+			}
+		},
 		ClosedShortcuts: ($) => $.evolve({ overlay: null }),
 		PressedGoKeys: ($, { to }) => {
 			const target = goKeys.find(([key]) => key === to)?.[2]
@@ -395,6 +419,10 @@ export const IssueTrackerNoDeps = Html.component({
 						sections: [top, screens, viewLinks, teamLinks],
 						main: page,
 					}),
+				menuless.has(route._tag) && TrackerCommands(h, {
+					commands: navigationCommands(issues, views, workspace, now),
+					onCommand: (id) => IssueTrackerMessage.RequestedCommand({ id }),
+				}),
 				model.overlay?._tag === "Creating" && NewIssueDialog(h, {
 					key: `new:${model.overlay.opened}`,
 					props: { initialValues: model.overlay.values },

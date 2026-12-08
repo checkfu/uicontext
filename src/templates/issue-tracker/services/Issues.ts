@@ -1,4 +1,6 @@
-import { Context, Effect, Layer, Ref } from "effect"
+import { Context, Duration, Effect, Layer, PubSub, Ref, Stream } from "effect"
+import type { TrackerEvent } from "../domain/Events.ts"
+import type { Actor } from "../../../domain/Actor.ts"
 import type { Condition, Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown, toMarkdown } from "../../../Blocks.ts"
@@ -115,6 +117,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly trashProject: (trash: { readonly id: string; readonly trashed: boolean }) => Effect.Effect<void, IssueRefused>
 	/** the signed-in person's notifications, newest first */
 	readonly notifications: Effect.Effect<ReadonlyArray<Notification>, Unreachable>
+	/** what others do while the reader looks */
+	readonly events: Stream.Stream<TrackerEvent>
 	readonly markRead: (ids: ReadonlyArray<string>, read: boolean) => Effect.Effect<void>
 	/** until an ISO time, or null to wake it now */
 	readonly snooze: (id: string, until: string | null) => Effect.Effect<void>
@@ -183,6 +187,8 @@ export class Issues extends Context.Service<Issues, {
 		/** the first state of a category: where accepted, finished or declined issues go */
 		const stateFor = (category: StateCategory) => Effect.map(states, (all) => firstOf(all, category)?.id ?? null)
 		const inbox = yield* Ref.make(seedNotifications(time))
+		const hub = yield* PubSub.unbounded<TrackerEvent>()
+		const tell = (event: TrackerEvent) => Effect.asVoid(PubSub.publish(hub, event))
 		const counters = yield* Ref.make(seedCounters)
 		const ids = yield* Ref.make(0)
 		const documents = yield* Ref.make(seedDocuments(time))
@@ -235,6 +241,17 @@ export class Issues extends Context.Service<Issues, {
 			Ref.update(threads, (all) => ({ ...all, [issue]: change(all[issue] ?? []) }))
 		const setValues = (id: string, values: Readonly<Record<string, Value>>) =>
 			Ref.update(issues, (all) => all.map((i) => (i.id === id ? { ...i, values: { ...i.values, ...values } } : i)))
+		/** A teammate the reader mentioned answers in the thread, as a backend would push it: the reply, then a notification. */
+		const answerMention = (issue: string, thread: string, who: Actor) => Effect.gen(function* () {
+			yield* Effect.sleep(Duration.seconds(2))
+			const at = yield* now
+			const reply: Comment = { id: yield* freshId("comment"), actor: who, at, body: "On it. I'll post what I find here.", mine: false }
+			yield* changeThreads(issue, (all) => all.map((t) => (t.id === thread ? { ...t, comments: [...t.comments, reply] } : t)))
+			yield* tell({ _tag: "Commented", issue, actor: who.id })
+			const notification: Notification = { id: yield* freshId("note"), issue, kind: "commented", actor: who.id, text: `${who.name.split(" ")[0]} replied to your comment`, at, read: false }
+			yield* Ref.update(inbox, (all) => [notification, ...all])
+			yield* tell({ _tag: "Notified", notification: notification.id })
+		})
 
 		/** Everything a status change sets beside the status: when work started and finished. */
 		const statusSideEffects = (issue: Item, status: Value, at: string, flow: ReadonlyArray<WorkflowState>): Record<string, Value> => {
@@ -388,6 +405,9 @@ export class Issues extends Context.Service<Issues, {
 				const subscribers = issueValues(found).subscribers ?? []
 				const added = mentions.filter((id) => !subscribers.includes(id) && members.some((m) => m.id === id))
 				if (added.length > 0) yield* setValues(found.id, { subscribers: [...subscribers, ...added] })
+				// in the sample, the first person mentioned answers in the thread a moment later
+				const asked = members.find((m) => m.id === mentions[0] && m.id !== meActor.id)
+				if (asked !== undefined) yield* Effect.forkDetach(answerMention(found.id, threadId, asked))
 				return comment
 			})),
 			editComment: (issue, comment, body) => roundTrip(Effect.gen(function* () {
@@ -530,6 +550,7 @@ export class Issues extends Context.Service<Issues, {
 				if (!projects.some((p) => p.id === id)) return yield* new IssueRefused({ reason: "This project no longer exists." })
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id !== id ? p : trashed ? { ...p, trashed: true } : (({ trashed: _, ...rest }) => rest)(p))) }))
 			})),
+			events: Stream.fromPubSub(hub),
 			notifications: read(Effect.map(Ref.get(inbox), (all) => [...all].sort((a, b) => b.at.localeCompare(a.at)))),
 			markRead: (ids, read) => roundTrip(Ref.update(inbox, (all) => all.map((n) => (ids.includes(n.id) ? { ...n, read } : n)))),
 			snooze: (id, until) => roundTrip(Ref.update(inbox, (all) => all.map((n) => {
