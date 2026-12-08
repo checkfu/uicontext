@@ -27,7 +27,8 @@ import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { ListHeld } from "../../queries/ListHeld.ts"
 import { HeldRuns } from "../../../../native/HeldRuns.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
-import { DiscardHeld, NewTriggerAddress, PublishWorkflow, RunHeld, SaveSteps, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { DiscardHeld, NewTriggerAddress, PublishWorkflow, RestoreVersion, RunHeld, SaveSteps, SetRunPolicy, SetWorkflowOn } from "../../writes.ts"
+import { ListVersions } from "../../queries/ListVersions.ts"
 import { TriggerAddress } from "../../../../native/TriggerAddress.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../domain/RunPolicy.ts"
 import { RunPolicy } from "../../../../native/RunPolicy.ts"
@@ -36,7 +37,8 @@ import { RunPolicy } from "../../../../native/RunPolicy.ts"
 // a run meets them, each with its app and anything it still needs. A step opens its setup
 // (StepScreen), and its ⋯ moves, copies, turns off or deletes it; each sequence ends in Add a step,
 // and a split in Add a path (../../flowEdits.ts, as in the browser). Publish makes the draft live,
-// or lists the steps that aren't ready.
+// or lists the steps that aren't ready. Versions lists what each publish made; Edit from here
+// replaces the draft with one, asking first when the draft has changes that aren't live.
 
 const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -67,6 +69,12 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedDelete: {},
 	ConfirmedDelete: {},
 	Saved: {},
+	PressedVersions: {},
+	ClosedVersions: {},
+	PressedRestore: { version: Schema.Number },
+	ConfirmedRestore: {},
+	CanceledRestore: {},
+	Restored: { version: Schema.Number },
 	PressedPublish: {},
 	Published: { version: Schema.Number },
 	Refused: { problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })) },
@@ -79,8 +87,12 @@ const styles = themed((t) => ({
 	lineBody: { flex: 1, minWidth: 0 },
 	stepLine: { backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	step: { flex: 1, minWidth: 0, flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md },
-	add: { paddingVertical: t.space.xs },
+	add: { paddingVertical: t.space.xs, alignItems: "flex-start" },
 	sheetActions: { gap: t.space.xs, alignItems: "flex-start" },
+	versionsRow: { marginTop: t.space.lg },
+	versions: { gap: t.space.sm },
+	version: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	versionText: { flex: 1, minWidth: 0, gap: 2 },
 	number: { ...t.type.meta, width: 36, color: t.color.muted, fontVariant: ["tabular-nums"], textAlign: "right" },
 	stepText: { flex: 1, minWidth: 0, gap: 2 },
 	path: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, paddingVertical: t.space.sm, paddingEnd: t.space.xl },
@@ -107,6 +119,8 @@ const lines = (steps: ReadonlyArray<Step>, depth = 0, path: string = ROOT): Read
 	{ kind: "add", path, index: steps.length, depth },
 ]
 
+const restore = (id: string, version: number) =>
+	RestoreVersion.make({ id, version }).pipe(Command.map(() => WorkflowMessage.Restored({ version })), Command.afterRefetch("3 seconds"))
 const stepsOf = (result: AsyncResult.AsyncResult<{ readonly steps: ReadonlyArray<Step> }, unknown>) => (AsyncResult.isSuccess(result) ? result.value.steps : undefined)
 const save = (id: string, steps: ReadonlyArray<Step>) => SaveSteps.make({ id, steps }).pipe(Command.map(() => WorkflowMessage.Saved()))
 /** What a step's ⋯ sheet can do with it: move within its sequence, copy, turn off, delete. */
@@ -125,7 +139,11 @@ export const WorkflowScreen = Native.component({
 	name: "WorkflowScreen",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	// `actions`: the step or path whose ⋯ sheet is open; `confirming`: it asks before deleting
-	model: Schema.Struct({ busy: Schema.Boolean, problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })), actions: Schema.NullOr(Schema.String), confirming: Schema.Boolean }),
+	// `versions`: the versions sheet is open; `restoring`: the version it asks before editing from
+	model: Schema.Struct({
+		busy: Schema.Boolean, problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })), actions: Schema.NullOr(Schema.String), confirming: Schema.Boolean,
+		versions: Schema.Boolean, restoring: Schema.NullOr(Schema.Number),
+	}),
 	message: WorkflowMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -133,9 +151,10 @@ export const WorkflowScreen = Native.component({
 		runs: { query: ListRuns, args: ({ props }) => ({ id: props.id }) },
 		held: { query: ListHeld, args: ({ props }) => ({ id: props.id }) },
 		connections: { query: ListConnections, args: () => ({}) },
+		versions: { query: ListVersions, args: ({ props, model }) => (model.versions ? { id: props.id } : undefined) },
 	},
 }).make({
-	init: () => ({ busy: false, problems: [], actions: null, confirming: false }),
+	init: () => ({ busy: false, problems: [], actions: null, confirming: false, versions: false, restoring: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		Toggled: ($, { on }) =>
@@ -202,6 +221,16 @@ export const WorkflowScreen = Native.component({
 			return next === undefined ? $.model : $.evolve({ actions: null, confirming: false }).run(save($.props.id, next))
 		},
 		Saved: ($) => $.model,
+		PressedVersions: ($) => $.evolve({ versions: true, restoring: null }),
+		ClosedVersions: ($) => $.evolve({ versions: false, restoring: null }),
+		PressedRestore: ($, { version }) => {
+			const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
+			// a draft with changes that aren't live loses them, so that asks first
+			return workflow?.changed === true && workflow.live !== null ? $.evolve({ restoring: version }) : $.evolve({ versions: false, restoring: null }).run(restore($.props.id, version))
+		},
+		ConfirmedRestore: ($) => ($.model.restoring === null ? $.model : $.evolve({ versions: false, restoring: null }).run(restore($.props.id, $.model.restoring))),
+		CanceledRestore: ($) => $.evolve({ restoring: null }),
+		Restored: ($, { version }) => $.send(ToastProvider, showToast({ id: `restored:${$.props.id}:${version}`, title: `The draft now matches version ${version}`, variant: "success" })),
 		PressedPublish: ($) => {
 			const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
 			return workflow === undefined || $.model.busy ? $.model
@@ -346,7 +375,42 @@ export const WorkflowScreen = Native.component({
 			runs.length > 3 ? Row(h, { title: `All runs (${runs.length})`, onPress: WorkflowMessage.PressedRuns(), testID: "all-runs" }) : null,
 			h.text.style(s.section).prop("role", "heading").children("Steps"),
 			h.view.children(...drawn),
+			h.view.style(s.versionsRow).children(Row(h, {
+				title: "Versions",
+				meta: workflow.live === null ? "Never published" : `Version ${workflow.live} is live${workflow.changed ? " · the draft has changes" : ""}`,
+				onPress: WorkflowMessage.PressedVersions(),
+				testID: "versions",
+			})),
 			sheet,
+			Sheet(h, {
+				key: "versions",
+				open: model.versions,
+				title: model.restoring === null ? "Versions" : `Replace the draft with version ${model.restoring}?`,
+				onOpenChange: (open) => (open ? undefined : WorkflowMessage.ClosedVersions()),
+				children: model.restoring !== null
+					? [h.text.style(s.note).children("The draft’s unpublished changes are lost. The live version keeps running until you publish.")]
+					: [
+						h.text.style(s.note).children("Each publish makes a version. Edit from one to replace the draft with its steps."),
+						QueryView(h, h.queries.versions, {
+							label: "Loading versions",
+							retry: WorkflowMessage.PressedRetry(),
+							ready: (versions) => versions.length === 0
+								? h.text.style(s.note).children("No versions yet. Publish the workflow to make its first.")
+								: h.view.style(s.versions).children(...versions.map((v) => h.view.key(String(v.number)).style(s.version).prop("testID", `version-${v.number}`).children(
+									h.view.style(s.versionText).children(
+										h.view.style(s.actions).children(h.text.style(s.title).children(`Version ${v.number}`), v.number === workflow.live && Badge(h, { label: "Live", tone: "success", size: "sm" })),
+										h.text.style(s.meta).children(`${v.by} · ${relativeTime(v.at, h.props.now)}`),
+										v.note !== "" && h.text.style(s.note).children(v.note),
+									),
+									Button(h, { label: "Edit from here", size: "sm", emphasis: "soft", onPress: WorkflowMessage.PressedRestore({ version: v.number }), testID: `restore-${v.number}` }),
+								))),
+						}),
+					],
+				footer: model.restoring === null ? [] : [
+					Button(h, { label: "Cancel", emphasis: "ghost", onPress: WorkflowMessage.CanceledRestore() }),
+					Button(h, { label: "Replace draft", tone: "primary", onPress: WorkflowMessage.ConfirmedRestore(), testID: "restore-confirm" }),
+				],
+			}),
 		)
 	},
 })

@@ -600,6 +600,19 @@ describe("automation builder on a phone", () => {
 			{ routes: WorkflowRoute },
 		))
 
+	it("lists a workflow's versions and edits from one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.fire(Locator.testId("workflow-row-pipeline-digest"), "press", press)
+				yield* play.fire(Locator.testId("versions"), "press", press)
+				yield* play.expect(Locator.testId("version-1")).toExist()
+				yield* play.fire(Locator.testId("restore-1"), "press", press)
+				yield* play.expect(Locator.text("The draft now matches version 1")).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
 	it("finds a failed run in the history and replays it", () =>
 		run(
 			Effect.gen(function* () {

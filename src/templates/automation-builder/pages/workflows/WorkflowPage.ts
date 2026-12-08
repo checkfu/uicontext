@@ -42,7 +42,7 @@ import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
-import { ConnectApp, NewTriggerAddress, PublishWorkflow, SaveSteps, SetWorkflowOn, TestStep } from "../../writes.ts"
+import { ConnectApp, NewTriggerAddress, PublishWorkflow, RestoreVersion, SaveSteps, SetWorkflowOn, TestStep } from "../../writes.ts"
 import { TriggerAddress } from "../../../../TriggerAddress.ts"
 
 // `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
@@ -120,15 +120,6 @@ export class TestWorkflow extends Command.Service<TestWorkflow>()("automation-bu
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, steps, at }) =>
 		workflows.saveSteps(id, steps).pipe(Effect.andThen(workflows.test(id, at)), Effect.orDie,
 			Effect.map((run) => WorkflowPageMessage.SucceededTestWorkflow({ run: run.id })))))
-}
-
-export class RestoreVersion extends Command.Service<RestoreVersion>()("automation-builder/RestoreVersion", {
-	args: { id: Schema.String, version: Schema.Number },
-	success: WorkflowPageMessage,
-	invalidates: () => [WorkflowsTag],
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, version }) =>
-		workflows.restore(id, version).pipe(Effect.orDie, Effect.as(WorkflowPageMessage.SucceededRestore()))))
 }
 
 export class UpdateWorkflow extends Command.Service<UpdateWorkflow>()("automation-builder/UpdateWorkflow", {
@@ -487,11 +478,11 @@ export const WorkflowPageNoDeps = Html.component({
 			case "ClickedRestore":
 				return workflow?.changed === true && workflow.live !== null
 					? $.evolve({ versions: (v) => ({ ...v, restoring: message.version }) })
-					: $.evolve({ versions: { open: false, restoring: null }, draft: null, saving: (n) => n + 1 }).run(RestoreVersion.make({ id, version: message.version }).pipe(Command.afterRefetch("3 seconds")))
+					: $.evolve({ versions: { open: false, restoring: null }, draft: null, saving: (n) => n + 1 }).run(RestoreVersion.make({ id, version: message.version }).pipe(Command.map(() => WorkflowPageMessage.SucceededRestore()), Command.afterRefetch("3 seconds")))
 			case "ConfirmedRestore":
 				return m.versions.restoring === null ? m
 					: $.evolve({ versions: { open: false, restoring: null }, draft: null, saving: (n) => n + 1, selected: null })
-						.run(RestoreVersion.make({ id, version: m.versions.restoring }).pipe(Command.afterRefetch("3 seconds")))
+						.run(RestoreVersion.make({ id, version: m.versions.restoring }).pipe(Command.map(() => WorkflowPageMessage.SucceededRestore()), Command.afterRefetch("3 seconds")))
 			case "ClickedRetry": return $.run(ReloadWorkflows.make())
 			case "ClickedCancelRestore":
 				return $.evolve({ versions: (v) => ({ ...v, restoring: null }) })

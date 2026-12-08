@@ -140,3 +140,12 @@ export class PublishWorkflow extends Command.Service<PublishWorkflow>()("automat
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, steps, note, at }) =>
 		workflows.saveSteps(id, steps).pipe(Effect.andThen(workflows.publish(id, note, at)), Effect.catchTag("WorkflowNotFound", Effect.die))))
 }
+
+/** Replaces a workflow's draft with a published version's steps; the live version keeps running. */
+export class RestoreVersion extends Command.Service<RestoreVersion>()("automation-builder/RestoreVersion", {
+	args: { id: Schema.String, version: Schema.Number },
+	success: Schema.Void,
+	invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, version }) => workflows.restore(id, version).pipe(Effect.orDie, Effect.asVoid)))
+}

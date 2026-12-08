@@ -18,6 +18,7 @@ import { ListFolders } from "../queries/ListFolders.ts"
 import { ListHistory } from "../queries/ListHistory.ts"
 import { ListRuns } from "../queries/ListRuns.ts"
 import { ListWorkflows } from "../queries/ListWorkflows.ts"
+import { ListVersions } from "../queries/ListVersions.ts"
 import { folderHref, historyHref, homeHref, WorkflowRoute } from "../routes.ts"
 import { WorkflowsLive } from "../services/Workflows.ts"
 import { ReplayRun, TestWorkflow } from "./commands.ts"
@@ -25,7 +26,7 @@ import { RunList } from "./screens/RunList.ts"
 import { RunScreen } from "./screens/RunScreen.ts"
 import { WorkflowList } from "./screens/WorkflowList.ts"
 import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
-import { ConnectApp, DecideApproval, PublishWorkflow, SaveSteps, TestStep, UseTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
+import { ConnectApp, DecideApproval, PublishWorkflow, RestoreVersion, SaveSteps, TestStep, UseTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
 import { ListHeld } from "../queries/ListHeld.ts"
 import { ListApprovals } from "../queries/ListApprovals.ts"
 import { ListTemplates } from "../queries/ListTemplates.ts"
@@ -192,7 +193,7 @@ const BuilderNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	splitPush(isRecord),
-	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
+	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, SaveSteps.layer, TestStep.layer, PublishWorkflow.layer, TestWorkflow.layer, ReplayRun.layer,
 )
 
