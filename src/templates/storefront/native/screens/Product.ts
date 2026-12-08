@@ -150,7 +150,7 @@ export const ProductScreen = Native.component({
 		const picture = (p: (typeof pictures)[number]) =>
 			p.photo === undefined ? Tile(h, theme, { kind: product.kind, color }, "fill", p.view) : Image(h, { source: { uri: p.photo }, resizeMode: "cover" }).style(s.photo)
 		const width = model.gallery
-		const hero = h.view.key("gallery").style(s.gallery).on("layout", ({ layout }) => ProductMessage.MeasuredGallery({ width: layout.width })).children(
+		const hero = h.view.key("gallery").style(s.gallery).prop("testID", "product-gallery").on("layout", ({ layout }) => ProductMessage.MeasuredGallery({ width: layout.width })).children(
 			width === 0
 				? picture(pictures[0]!)
 				: h.scroll.key(`pictures:${color ?? ""}`)
@@ -158,6 +158,7 @@ export const ProductScreen = Native.component({
 					.prop("pagingEnabled", true)
 					.prop("showsHorizontalScrollIndicator", false)
 					.prop("accessibilityLabel", `${product.title}, ${count(pictures.length, "picture")}`)
+					.prop("testID", "product-pictures")
 					.on("momentumScrollEnd", ({ x }) => ProductMessage.SwipedGallery({ image: Math.round(x / width) }))
 					.children(pictures.map((p) => h.view.key(p.id).style({ width }).children(picture(p)))),
 			pictures.length > 1 && h.view.style(s.dots).prop("accessibilityLabel", `Picture ${Math.min(model.image, pictures.length - 1) + 1} of ${pictures.length}`).children(
