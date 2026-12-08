@@ -103,7 +103,7 @@ const screen = (s: Native.H<never>, route: SchedulingRoute, now: string) =>
 		Calendar: () => Agenda(s, { key: "agenda", props: { now } }),
 		FindTime: () => FindTime(s, { key: "find", props: { now } }),
 		EventTypes: () => BookingPages(s, { key: "pages", props: {} }),
-		Availability: () => AvailabilityScreen(s, { key: "availability", props: {} }),
+		Availability: () => AvailabilityScreen(s, { key: "availability", props: { now } }),
 		Bookings: () => Bookings(s, { key: "bookings", props: { now } }),
 		Book: ({ params }) => Book(s, { key: `book:${params.host}/${params.type}`, props: { target: { _tag: "Page", host: params.host, type: params.type }, now } }),
 		Reschedule: ({ params }) => Book(s, { key: `move:${params.id}`, props: { target: { _tag: "Move", id: params.id }, now } }),
