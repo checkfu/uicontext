@@ -144,6 +144,25 @@ describe("team assistant on a phone", () => {
 			{ routes: TeamAssistantRoute },
 		))
 
+	it("attaches a photo from the picker, removes another, and sends it with a message", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamAssistantNative, RouterStack.props(TeamAssistantRoute))
+				yield* play.fire(Locator.testId("channel-row-triage"), "press", press)
+				const channel = Locator.testId("channel-triage")
+				yield* play.fire(role("button", { name: "Attach files" }).pipe(Locator.inside(channel)), "press", press)
+				yield* play.fire(role("menuitem", { name: "Photos" }), "press", press)
+				yield* play.expect(role("button", { name: "Remove IMG_2042.jpg" })).toExist()
+				yield* play.fire(role("button", { name: "Remove IMG_2042.jpg" }), "press", press)
+				yield* play.fire(Locator.testId("composer-field").pipe(Locator.inside(channel)), "input", { value: "The mug, for the shop page" })
+				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(channel)), "press", press)
+				yield* play.expect(Locator.text("The mug, for the shop page")).toExist()
+				yield* play.expect(role("list", { name: "Attachments" })).toExist()
+				yield* play.expect(role("button", { name: "Remove IMG_2041.jpg" })).toBeAbsent()
+			}),
+			{ routes: TeamAssistantRoute },
+		))
+
 	it("joins a reaction, adds one from the sheet, and takes it back", () =>
 		run(
 			Effect.gen(function* () {

@@ -4,6 +4,8 @@ export const composerLabels = {
 	"composer.app": "App",
 	"composer.attachFiles": "Attach files",
 	"composer.attachedFiles": "Attached files",
+	"composer.photos": "Photos",
+	"composer.filesSource": "Files",
 	"composer.bold": "Bold",
 	"composer.bulletedList": "Bulleted list",
 	"composer.code": "Code",

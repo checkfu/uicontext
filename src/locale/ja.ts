@@ -695,6 +695,8 @@ export const ja: Translation = {
 	"composer.app": "アプリ",
 	"composer.attachFiles": "ファイルを添付",
 	"composer.attachedFiles": "添付ファイル",
+	"composer.photos": "写真",
+	"composer.filesSource": "ファイル",
 	"composer.bold": "太字",
 	"composer.bulletedList": "箇条書き",
 	"composer.code": "コード",

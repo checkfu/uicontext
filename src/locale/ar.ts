@@ -696,6 +696,8 @@ export const ar: Translation = {
 	"composer.app": "تطبيق",
 	"composer.attachFiles": "إرفاق ملفات",
 	"composer.attachedFiles": "الملفات المرفقة",
+	"composer.photos": "الصور",
+	"composer.filesSource": "الملفات",
 	"composer.bold": "غامق",
 	"composer.bulletedList": "قائمة نقطية",
 	"composer.code": "تعليمات برمجية",

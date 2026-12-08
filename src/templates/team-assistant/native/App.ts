@@ -18,6 +18,7 @@ import { GetThread } from "../queries/GetThread.ts"
 import { ListChannels } from "../queries/ListChannels.ts"
 import { channelHref, homeHref, settingsHref, TeamAssistantRoute } from "../routes.ts"
 import { TeamLive } from "../services/Team.ts"
+import { sampleFilePicker } from "../../../FilePicker.core.ts"
 import { AskScout, ChannelScreen } from "./screens/ChannelScreen.ts"
 import { ChannelsScreen } from "./screens/ChannelsScreen.ts"
 import { SettingsScreen } from "./screens/SettingsScreen.ts"
@@ -136,6 +137,8 @@ const AssistantNoDeps = Native.component({
 const services = Layer.mergeAll(
 	ListChannels.layer, GetChannel.layer, GetThread.layer, GetSettings.layer,
 	PostMessage.layer, PostReply.layer, AskScout.layer, React.layer, DismissMessage.layer, AnswerApproval.layer, SaveSettings.layer,
+	// the sample's photos and files; an app gives its own pickers with `filePickerLayer`
+	sampleFilePicker(),
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

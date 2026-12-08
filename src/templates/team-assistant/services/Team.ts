@@ -72,9 +72,9 @@ export class Team extends Context.Service<Team, {
 				if (found === undefined) return yield* new ChannelNotFound({ id: `${channel}/${parent}` })
 				return { parent: found, replies: (yield* Ref.get(threads))[parent] ?? [] }
 			})),
-			post: ({ channel, id, body, at }) => roundTrip(Effect.gen(function* () {
+			post: ({ channel, id, body, at, attachments }) => roundTrip(Effect.gen(function* () {
 				yield* info(channel)
-				yield* append(channel, { id, actor: me, at, body })
+				yield* append(channel, { id, actor: me, at, body, ...(attachments === undefined || attachments.length === 0 ? {} : { attachments }) })
 			})),
 			ask: ({ channel, id, body: text, at }) => Stream.unwrap(Effect.gen(function* () {
 				const pause = yield* Effect.service(SampleLatency)
@@ -101,7 +101,7 @@ export class Team extends Context.Service<Team, {
 						: { id, actor: scout, onBehalfOf: me, at, body: body === "" ? "_Stopped by Yuna._" : body, status: { status: "stopped", label: "Stopped" } }))),
 				)
 			})),
-			reply: ({ channel, parent, id, body, at }) => roundTrip(Effect.gen(function* () {
+			reply: ({ channel, parent, id, body, at, attachments }) => roundTrip(Effect.gen(function* () {
 				yield* info(channel)
 				const inThread = (message: ChannelMessage) => Effect.all([
 					Ref.update(threads, (all) => ({ ...all, [parent]: [...(all[parent] ?? []), message] })),
@@ -114,7 +114,7 @@ export class Team extends Context.Service<Team, {
 						},
 					}) })),
 				], { discard: true })
-				yield* inThread({ id, actor: me, at, body })
+				yield* inThread({ id, actor: me, at, body, ...(attachments === undefined || attachments.length === 0 ? {} : { attachments }) })
 				// mentioned in a thread, Scout answers there: a change waits for approval, anything else gets a reply
 				const current = yield* Ref.get(settings)
 				if (!new RegExp(`@${current.name}\\b`, "iu").test(body)) return

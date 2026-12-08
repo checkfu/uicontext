@@ -695,6 +695,8 @@ export const de: Translation = {
 	"composer.app": "App",
 	"composer.attachFiles": "Dateien anhängen",
 	"composer.attachedFiles": "Angehängte Dateien",
+	"composer.photos": "Fotos",
+	"composer.filesSource": "Dateien",
 	"composer.bold": "Fett",
 	"composer.bulletedList": "Aufzählung",
 	"composer.code": "Code",

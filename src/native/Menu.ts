@@ -2,7 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue } from "../Menu.core.ts"
 import { Button } from "./Button.ts"
-import { Icon, PathIcon } from "./Icon.ts"
+import { Icon, type IconName, iconPaths, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
@@ -118,7 +118,9 @@ export const Menu = Native.component(MenuLogic).make({
 		const iconOnly = props.iconOnly === true
 		const icon = props.icon === "chevron"
 			? PathIcon(h, "M3 4.75l3 3 3-3", { viewBox: 12, size: 14 })
-			: h.text.style({ ...t.type.control, fontSize: t.font.lg, color: t.color.fg }).prop("importantForAccessibility", "no").children(props.icon ?? "⋯")
+			: props.icon !== undefined && Object.hasOwn(iconPaths, props.icon)
+				? Icon(h, props.icon as IconName, { size: 18, color: t.color.fg })
+				: h.text.style({ ...t.type.control, fontSize: t.font.lg, color: t.color.fg }).prop("importantForAccessibility", "no").children(props.icon ?? "⋯")
 		return h.view.children(
 			Button(h, {
 				label: props.label,
