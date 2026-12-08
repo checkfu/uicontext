@@ -68,6 +68,12 @@ const android = {
 		console.log(adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", `${scheme}://${template}`, "-p", bundleId).toString().trim())
 	},
 	shoot: async (file: string) => {
+		// a slow emulator can put up an "isn't responding" dialog: close it before the capture
+		try {
+			adb("shell", "am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS")
+		} catch {
+			// the shell may not be allowed to; the capture goes ahead
+		}
 		// a capture of the home screen is worse than none: skip it with what the app logged
 		const front = adb("shell", "dumpsys", "activity", "activities").toString().split("\n").find((line) => line.includes("mResumedActivity") || line.includes("topResumedActivity")) ?? ""
 		if (!front.includes(bundleId)) {

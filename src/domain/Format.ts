@@ -25,8 +25,12 @@ export const formatNumber = (n: number, locale?: string, options?: Intl.NumberFo
 	if (!Number.isFinite(n)) return "—"
 	const key = `${locale ?? ""}|${options === undefined ? "" : JSON.stringify(options)}`
 	const format = cached(numberFormats, key, () => new Intl.NumberFormat(locale, options))
-	return options?.notation === "compact" && format.resolvedOptions().notation !== "compact" ? compact(n, locale, options) : format.format(n)
+	return options?.notation === "compact" && !compactWorks() ? compact(n, locale, options) : format.format(n)
 }
+
+// whether the engine writes compact notation: Android's claims it but writes "1,500" for 1500
+let compactProbe: boolean | undefined
+const compactWorks = () => (compactProbe ??= !/\d,\d|\d{4}/u.test(new Intl.NumberFormat("en-US", { notation: "compact" }).format(1500)))
 
 // Android's JavaScript engine ignores compact notation and writes "$835,000.0": scale the number
 // and add the short scale's letter instead, as the browser's English does
