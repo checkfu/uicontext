@@ -65766,6 +65766,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Workflow.ts"
         },
         {
+          "path": "src/templates/automation-builder/flowEdits.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/flowEdits.ts"
+        },
+        {
           "path": "src/templates/automation-builder/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/main.ts"
@@ -73916,6 +73921,11 @@
           "path": "src/templates/automation-builder/domain/Workflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Workflow.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/flowEdits.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/flowEdits.ts"
         },
         {
           "path": "src/templates/automation-builder/native/App.ts",
