@@ -40,7 +40,7 @@ const WorkMessage = UiSchema.TaggedEnum({
 	Opened: { href: Schema.String },
 	ChangedPermissions: { open: Schema.Boolean },
 	PickedAccess: { app: Schema.String, access: AppAccess },
-	SetAccessFor: { app: Schema.String },
+	SucceededSetAccess: { app: Schema.String },
 	FailedSetAccess: { reason: Schema.String },
 })
 
@@ -93,11 +93,11 @@ const WorkShell = Native.component({
 		ChangedPermissions: ($, { open }) => $.evolve({ permissions: open, drawer: false, notice: null }),
 		PickedAccess: ($, { app, access }) =>
 			$.evolve({ access: (all) => ({ ...all, [app]: access }), notice: null }).run(SetAccess.make({ app, access }).pipe(Command.match({
-				onSuccess: () => WorkMessage.SetAccessFor({ app }),
+				onSuccess: () => WorkMessage.SucceededSetAccess({ app }),
 				onFailure: ({ reason }) => WorkMessage.FailedSetAccess({ reason }),
 			}))),
 		// the overview has the new access now; the one shown at once can go
-		SetAccessFor: ($, { app }) => $.evolve({ access: (all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== app)) }),
+		SucceededSetAccess: ($, { app }) => $.evolve({ access: (all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== app)) }),
 		FailedSetAccess: ($, { reason }) => $.evolve({ access: {}, notice: reason }),
 	},
 	subscriptions: ({ model }) => [
@@ -120,8 +120,9 @@ const WorkShell = Native.component({
 			label,
 			items: list.map((t) => ({ id: `task:${t.id}`, label: t.title, href: link(WorkRoute.Task({ params: { task: t.id } })), dot: dot[t.state] })),
 		})
+		const permissionsLink: FrameLink = { id: "permissions", label: "Permissions", href: PERMISSIONS, icon: "key" }
 		const sections: ReadonlyArray<FrameSection> = [
-			{ items: [...places, { id: "permissions", label: "Permissions", href: PERMISSIONS, icon: "key" }] },
+			{ items: [...places, permissionsLink] },
 			group("Needs you", tasks.filter((t) => t.state === "waiting")),
 			group("In progress", tasks.filter((t) => t.state === "working" || t.state === "planning")),
 			group("Recent", tasks.filter((t) => t.state === "done" || t.state === "stopped")),

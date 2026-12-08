@@ -91,7 +91,7 @@ import { Chip, ChipList } from "../../src/native/Chip.ts"
 import { Accordion, Disclosure } from "../../src/native/Accordion.ts"
 import { ReviewSummary } from "../../src/native/ReviewSummary.ts"
 import { PullToRefresh } from "../../src/native/PullToRefresh.ts"
-import { PermissionList, PermissionRequest } from "../../src/native/PermissionSheet.ts"
+import { type AppAccess, PermissionList, PermissionRequest } from "../../src/native/PermissionSheet.ts"
 import { DeliverableCard, DeliverableViewer } from "../../src/native/Deliverable.ts"
 import { CommandMenu } from "../../src/native/CommandMenu.ts"
 import { ContextMenu } from "../../src/native/ContextMenu.ts"
@@ -702,8 +702,8 @@ export const demos: Readonly<Record<string, Demo>> = {
 		}),
 		(h, s) => PermissionList(h, {
 			apps: [
-				{ id: "files", name: "Files", mark: { letter: "F", tone: "blue" }, description: "Read and edit files in your drive", access: s.get<"always" | "ask" | "never">("files", "always") },
-				{ id: "chat", name: "Team chat", mark: { letter: "T", tone: "purple" }, description: "Read channels and post messages", access: s.get<"always" | "ask" | "never">("chat", "ask") },
+				{ id: "files", name: "Files", mark: { letter: "F", tone: "blue" }, description: "Read and edit files in your drive", access: s.get("files", "always") as AppAccess },
+				{ id: "chat", name: "Team chat", mark: { letter: "T", tone: "purple" }, description: "Read channels and post messages", access: s.get("chat", "ask") as AppAccess },
 				{ id: "crm", name: "CRM", mark: { letter: "R", tone: "yellow" }, description: "Read accounts and deals", access: "ask", disconnected: true },
 			],
 			onChange: (app, access) => s.to(app, access),
