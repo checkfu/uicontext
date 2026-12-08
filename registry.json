@@ -30294,7 +30294,7 @@
       "name": "tool-confirmation",
       "type": "registry:item",
       "title": "Tool Confirmation",
-      "description": "Asks a person to confirm before an agent's action changes anything.",
+      "description": "Asks a person to approve an agent's tool call before it changes anything.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -38378,7 +38378,7 @@
       "name": "agent-confirm",
       "type": "registry:item",
       "title": "Tool Confirmation",
-      "description": "Asks a person to confirm before an agent's action changes anything. Renamed to tool-confirmation.",
+      "description": "Asks a person to approve an agent's tool call before it changes anything. Renamed to tool-confirmation.",
       "registryDependencies": [
         "checkfu/uicontext/tool-confirmation"
       ],

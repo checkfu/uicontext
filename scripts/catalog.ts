@@ -361,7 +361,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	"Agents": {
 		"agent-tools": ["Agent Tools", "Lets agents in the browser read the page and act through the same controls people use.", "src/agent/AgentApp.ts", "src/agent/AgentPage.ts"],
 		"schema-editor": ["Schema Editor", "The shape of some data, field by field, for a tool's parameters or a model's output: types, required, nested objects and lists, checks, and its JSON Schema.", "src/SchemaEditor.ts"],
-		"tool-confirmation": ["Tool Confirmation", "Asks a person to confirm before an agent's action changes anything.", "src/agent/AgentConfirm.ts"],
+		"tool-confirmation": ["Tool Confirmation", "Asks a person to approve an agent's tool call before it changes anything.", "src/agent/AgentConfirm.ts"],
 		"prompt-template": ["Prompt Template", "Write a prompt with {{variables}} the app fills in: they stand out, unknown ones are flagged, and a preview shows it with samples.", "src/PromptTemplate.ts"],
 		"agent-settings": ["Agent Settings", "Edit an agent's name, instructions, tools and model.", "src/AgentEditor.ts"],
 		computer: ["Computer", "The machine an agent works on: a live view of its screen, full size or as a thumbnail with Take over, and its browser with tabs and an address bar.", "src/Computer.ts", "src/Browser.ts"],
