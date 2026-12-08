@@ -17,6 +17,11 @@ const phoneScreen = stylex.create({
 	tablet: { width: "768px", maxWidth: "none", height: "1024px", borderRadius: "28px", transformOrigin: "top left" },
 	sizes: { display: "flex", justifyContent: "center", marginBottom: "1rem", borderBottomWidth: 0 },
 	column: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "center", width: "100%", minWidth: 0, color: color.fg },
+	bare: { width: "100%", minWidth: 0 },
+	sizesBare: { marginBottom: "0.75rem" },
+	room: (scale: number) => ({ width: `${360 * scale}px`, height: `${640 * scale}px`, marginBlock: `${8 * scale}px` }),
+	scaled: (scale: number) => ({ scale: String(scale) }),
+	origin: { width: "360px", transformOrigin: { default: "0 0", ":dir(rtl)": "100% 0" } },
 })
 
 const mark = stylex.create({
@@ -152,46 +157,67 @@ const Message = UiSchema.TaggedEnum({ PickedSize: { size: Size } })
 /** The stage with the phone on it; a template's also has a tablet. */
 const PhoneOnStage = Html.component({
 	name: "PhoneStage",
-	props: Schema.Struct({ slug: Schema.String, template: Schema.Boolean, bare: Schema.Boolean }),
+	props: Schema.Struct({
+		slug: Schema.String,
+		template: Schema.Boolean,
+		/** the phone alone, with no stage around it */
+		bare: Schema.Boolean,
+		/** the phone's size against its size in points, holding that room in the layout; a tablet fits its room */
+		scale: Schema.Number,
+		/** Phone and Tablet, for a template */
+		devices: Schema.Boolean,
+	}),
 	model: Schema.Struct({ size: Size }),
 	message: Message,
 }).make({
 	init: () => ({ size: "phone" as const }),
 	update: { PickedSize: ($, { size }) => $.evolve({ size }) },
 	view: (h, { size }) => {
-		const { slug, template, bare } = h.props
+		const { slug, template, bare, scale, devices } = h.props
 		const src = template ? `/phone/templates/${slug}.html` : `/phone/${slug}.html`
 		const pick = (option: Size, label: string) =>
 			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === size}`, ...sx(lineTabs.tab) }).on("click", Message.PickedSize({ size: option })).children(label)
-		return h.div.attrs({ "data-copy-skip": "", ...sx(!bare && stage.root, !bare && stage.top, !bare && stage.phone) }).children(
+		const box = h.div.key(`phone:${slug}`).attrs(sx(phoneScreen.box)).onMount(ShowPhone({ src, slug, template, size })).children(
+			h.div.attrs({ role: "img", "aria-label": "The native view, drawn on a phone", ...sx(stage.phoneFrame, size === "tablet" && phoneScreen.tablet) }).children(
+				h.div.attrs(sx(whenAppearance.light, phoneScreen.half)),
+				h.div.attrs(sx(whenAppearance.dark, phoneScreen.half)),
+				h.div.attrs(sx(phoneScreen.live)),
+			),
+		)
+		// a phone drawn smaller keeps the room it takes up; a tablet scales itself to its room
+		const scaled = scale === 1 || size === "tablet" ? box : h.div
+			.attrs(sx(phoneScreen.room(scale)))
+			.children(h.div.attrs(sx(phoneScreen.origin, phoneScreen.scaled(scale))).children(box))
+		return h.div.attrs({ "data-copy-skip": "", "data-device": size, ...sx(!bare && stage.root, !bare && stage.top, !bare && stage.phone, bare && phoneScreen.bare) }).children(
 			h.div.attrs(sx(phoneScreen.column)).children(
-				template && !bare ? h.div.attrs({ role: "group", "aria-label": "Device", ...sx(lineTabs.row, phoneScreen.sizes) }).children(pick("phone", "Phone"), pick("tablet", "Tablet")) : null,
-				h.div.key(`phone:${slug}`).attrs(sx(phoneScreen.box)).onMount(ShowPhone({ src, slug, template, size })).children(
-					h.div.attrs({ role: "img", "aria-label": "The native view, drawn on a phone", ...sx(stage.phoneFrame, size === "tablet" && phoneScreen.tablet) }).children(
-						h.div.attrs(sx(whenAppearance.light, phoneScreen.half)),
-						h.div.attrs(sx(whenAppearance.dark, phoneScreen.half)),
-						h.div.attrs(sx(phoneScreen.live)),
-					),
-				),
+				template && devices ? h.div.attrs({ role: "group", "aria-label": "Device", ...sx(lineTabs.row, phoneScreen.sizes, bare && phoneScreen.sizesBare) }).children(pick("phone", "Phone"), pick("tablet", "Tablet")) : null,
+				scaled,
 			),
 		)
 	},
 })
 
 /**
- * The stage with `slug`'s native view on it: a piece's demo screen, or a template's app. `bare` draws
- * the phone alone, with no stage around it and no tablet.
+ * The stage with `slug`'s native view on it: a piece's demo screen, or a template's app, with Phone
+ * and Tablet. `bare` draws it alone, with no stage around it, at `scale`; `devices` keeps the switch.
  */
-export const PhoneStage = <M>(h: Html.H<M>, slug: string, template = false, bare = false) =>
-	PhoneOnStage(h, { key: `phone:${template ? "template" : "piece"}:${bare ? "bare:" : ""}${slug}`, props: { slug, template, bare } })
+export const PhoneStage = <M>(h: Html.H<M>, slug: string, template = false, bare = false, scale = 1, devices = !bare) =>
+	PhoneOnStage(h, { key: `phone:${template ? "template" : "piece"}:${bare ? `bare:${scale}:` : ""}${slug}`, props: { slug, template, bare, scale, devices } })
 
-// the pair is wide enough for the phone beside the web view and room to spare: a template's page,
-// not a component page's column, where the phone goes under the preview
-const SIDE = "@container (min-width: 50rem)"
+// The web view and its native view, side by side once the pair has room, else the phone under it. A
+// template's phone is drawn at four fifths of its size beside a wide preview; a piece's at three
+// fifths, beside its demo in a component page's column. A tablet always goes under the web view.
+const TABLET = ":has([data-device=tablet])"
+const pairs = {
+	template: { scale: 0.8, side: "@container (min-width: 50rem)" },
+	piece: { scale: 0.6, side: "@container (min-width: 40rem)" },
+} as const
 
 const pair = stylex.create({
 	frame: { containerType: "inline-size", minWidth: 0 },
-	grid: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [SIDE]: "minmax(0, 1fr) 20rem" }, minWidth: 0 },
+	grid: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 },
+	template: { gridTemplateColumns: { default: "minmax(0, 1fr)", [pairs.template.side]: { default: "minmax(0, 1fr) 20rem", [TABLET]: "minmax(0, 1fr)" } } },
+	piece: { gridTemplateColumns: { default: "minmax(0, 1fr)", [pairs.piece.side]: { default: "minmax(0, 1fr) 15rem", [TABLET]: "minmax(0, 1fr)" } } },
 	web: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 },
 	native: {
 		display: "grid",
@@ -199,36 +225,35 @@ const pair = stylex.create({
 		justifyItems: "center",
 		gap: "0.75rem",
 		minWidth: 0,
-		paddingBlock: "1.5rem",
+		paddingBlock: "1.25rem",
 		paddingInline: "1rem",
-		borderTopWidth: { default: 1, [SIDE]: 0 },
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
-		borderInlineStartWidth: { default: 0, [SIDE]: 1 },
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
 		backgroundColor: color.raised,
 	},
+	templateNative: {
+		borderTopWidth: { default: 1, [pairs.template.side]: { default: 0, [stylex.when.ancestor(TABLET)]: 1 } },
+		borderInlineStartWidth: { default: 0, [pairs.template.side]: { default: 1, [stylex.when.ancestor(TABLET)]: 0 } },
+	},
+	pieceNative: {
+		borderTopWidth: { default: 1, [pairs.piece.side]: 0 },
+		borderInlineStartWidth: { default: 0, [pairs.piece.side]: 1 },
+	},
 	caption: { color: color.muted, fontSize: "0.75rem", textAlign: "center" },
 })
 
-const small = stylex.create({
-	// the phone at four fifths of its size in points, holding that room in the layout
-	phone: { width: "288px", height: "512px", marginBlock: "8px" },
-	scale: { width: "360px", scale: "0.8", transformOrigin: { default: "0 0", ":dir(rtl)": "100% 0" } },
-})
-
 /** `slug`'s native view on a phone at four fifths of its size, with no stage around it. */
-export const SmallPhone = <M>(h: Html.H<M>, slug: string, template = false) =>
-	h.div.attrs(sx(small.phone)).children(h.div.attrs(sx(small.scale)).children(PhoneStage(h, slug, template, true)))
+export const SmallPhone = <M>(h: Html.H<M>, slug: string, template = false) => PhoneStage(h, slug, template, true, 0.8, false)
 
 /** The web view and, beside it or under it when there's no room, the same piece's native view on a phone. */
 export const WithNative = <M>(h: Html.H<M>, web: View.Content<M>, slug: string, template = false) =>
 	h.div.attrs(sx(pair.frame)).children(
-		h.div.attrs(sx(pair.grid)).children(
+		h.div.attrs({ ...sx(pair.grid, template ? pair.template : pair.piece, stylex.defaultMarker()) }).children(
 			h.div.attrs(sx(pair.web)).children(web),
-			h.div.attrs({ "data-copy-skip": "", ...sx(pair.native) }).children(
-				SmallPhone(h, slug, template),
+			h.div.attrs({ "data-copy-skip": "", ...sx(pair.native, template ? pair.templateNative : pair.pieceNative) }).children(
+				PhoneStage(h, slug, template, true, template ? pairs.template.scale : pairs.piece.scale, template),
 				h.p.attrs(sx(pair.caption)).children("Native on iOS and Android"),
 			),
 		),
