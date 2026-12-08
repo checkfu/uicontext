@@ -516,6 +516,7 @@ export const Members = /* @__PURE__ */ Html.component(MembersLogic, { message: M
 				)
 		return h.div.attrs(sx(styles.root)).children(
 			refusal !== null && !rowRefusal && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusal.reason),
+			props.invite === undefined && props.readOnly !== undefined && h.p.attrs(sx(styles.note)).children(props.readOnly),
 			invite,
 			pendingList,
 			list,

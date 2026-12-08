@@ -12,6 +12,7 @@ import { SecretField, SecretValues, Vault, type VaultItem } from "../../../Secre
 import { SkeletonList } from "../../../Skeleton.ts"
 import { StatusBadge } from "../../../StatusBadge.ts"
 import { Switch } from "../../../Switch.ts"
+import { InlineNotice } from "../../../InlineNotice.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { Bot, type BotSecret, timeZone } from "../domain/Bot.ts"
@@ -123,6 +124,7 @@ export const SecretsPanelNoDeps = Html.component({
 		const { bot } = h.props
 		const change = (c: SecretChange) => SecretsPanelMessage.RequestedChange({ change: c })
 		const inFlight = pendingOf(model.outcome)
+		const locked = bot.locked !== undefined
 		// the wrapper only holds whichever state shows
 		return h.div.attrs(sx(styles.frame)).children(QueryView(h, h.queries.secrets, {
 			label: `Loading ${bot.name}’s secrets`,
@@ -133,6 +135,7 @@ export const SecretsPanelNoDeps = Html.component({
 				const logins = loginsOf(secrets)
 				const adding = model.adding
 				return h.div.attrs(sx(styles.root)).children(
+					locked && InlineNotice(h, { tone: "info", text: bot.locked ?? "" }),
 					h.p.attrs(sx(styles.hint)).children(`${bot.name} writes a secret’s name, like `, h.code.attrs(sx(styles.code)).children("$PORTLINE_API_KEY"), `. The vault puts the value in on the way to that one site, so ${bot.name} never sees it.`),
 					adding !== null && SecretField(h, {
 						key: `add-${adding}`,
@@ -163,10 +166,10 @@ export const SecretsPanelNoDeps = Html.component({
 					h.section.attrs({ "aria-labelledby": `signins-${bot.id}`, ...sx(styles.section) }).children(
 						h.div.attrs(sx(styles.sectionHead)).children(
 							h.h3.attrs({ id: `signins-${bot.id}`, ...sx(styles.heading) }).children("Website logins"),
-							adding === null && Button(h, { size: "sm", emphasis: "ghost" }).on("click", SecretsPanelMessage.ClickedAdd({ kind: "login" })).children("Add login"),
+							adding === null && !locked && Button(h, { size: "sm", emphasis: "ghost" }).on("click", SecretsPanelMessage.ClickedAdd({ kind: "login" })).children("Add login"),
 						),
 						logins.length === 0
-							? h.p.attrs(sx(styles.hint)).children(`${bot.name} has no logins. Add one for a site it should sign in to.`)
+							? h.p.attrs(sx(styles.hint)).children(locked ? `${bot.name} has no logins.` : `${bot.name} has no logins. Add one for a site it should sign in to.`)
 							: h.ul.attrs(sx(styles.logins)).children(logins.map((login) => {
 								const request = `signin:${login.id}`
 								const refusal = model.outcome?._tag === "Refused" && model.outcome.request === request ? model.outcome.reason : null
@@ -201,7 +204,7 @@ export const SecretsPanelNoDeps = Html.component({
 										h.span.attrs(sx(styles.host)).children(a.name),
 										Switch(h, {
 											key: `share-${a.app}`, checked: a.sharedBy !== null, size: "sm",
-											disabled: inFlight !== null,
+											disabled: inFlight !== null || locked,
 											ariaLabel: `Share ${a.name} with the team`,
 											onToggle: (shared) => SecretsPanelMessage.ToggledShare({ app: a.app, shared }),
 										}),
@@ -216,10 +219,10 @@ export const SecretsPanelNoDeps = Html.component({
 						props: {
 							label: "Vault",
 							agentId: `bot-console-vault:${bot.id}`,
-							items: vaultItemsOf(secrets, model.outcome),
-							...(adding === null ? { addLabel: "Add key" } : {}),
+							items: locked ? vaultItemsOf(secrets, model.outcome).map((item) => ({ ...item, can: [] })) : vaultItemsOf(secrets, model.outcome),
+							...(adding === null && !locked ? { addLabel: "Add key" } : {}),
 							emptyTitle: "Nothing saved yet",
-							emptyHint: `Add a key for a service ${bot.name} calls.`,
+							emptyHint: locked ? `${bot.name} has no keys.` : `Add a key for a service ${bot.name} calls.`,
 							timeZone,
 						},
 						onEmit: only({

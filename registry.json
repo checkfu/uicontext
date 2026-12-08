@@ -38689,6 +38689,11 @@
           "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
         },
         {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -41067,6 +41072,11 @@
           "path": "src/domain/Calculation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -68881,6 +68891,7 @@
         "checkfu/uicontext/search",
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/segmented-control",
+        "checkfu/uicontext/setting-list",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/skills",
@@ -68970,6 +68981,11 @@
           "path": "src/domain/Attention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -79176,6 +79192,11 @@
           "path": "src/domain/Attention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
           "path": "src/domain/Chat.ts",

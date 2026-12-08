@@ -6,6 +6,7 @@ import { Button, ButtonLabel } from "../../../Button.ts"
 import { ConfirmDialog } from "../../../Dialog.ts"
 import { accepted, Outcome, pending, pendingOf, refused } from "../../../domain/Outcome.ts"
 import { Switch } from "../../../Switch.ts"
+import { InlineNotice } from "../../../InlineNotice.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { Bot, ChannelChange, workspace } from "../domain/Bot.ts"
@@ -71,10 +72,12 @@ export const ChannelsPanelNoDeps = Html.component({
 		const ask = (change: ChannelChange) => ChannelsPanelMessage.RequestedChange({ change })
 		const refusal = model.outcome?._tag === "Refused" ? model.outcome.reason : null
 		const joinedCount = channelRowsOf(bot).filter((r) => r.joined).length
+		const locked = bot.locked !== undefined
 		return h.div.attrs(sx(styles.root)).children(
 			h.p.attrs({ role: "status", ...sx(styles.hint) }).children(channelsSummary(bot)),
+			locked && InlineNotice(h, { tone: "info", text: bot.locked ?? "" }),
 			!inWorkspace(bot)
-				? h.div.key("connect").attrs(sx(styles.actions)).children(
+				? !locked && h.div.key("connect").attrs(sx(styles.actions)).children(
 					Button(h, { size: "sm" }).disabled(busy !== null).on("click", ask({ _tag: "Connect" }))
 						.children(ButtonLabel(h, busy === "Connect", `Add to ${workspace.name}`, "Adding…")),
 				)
@@ -90,18 +93,18 @@ export const ChannelsPanelNoDeps = Html.component({
 								),
 								Switch(h, {
 									key: `join-${row.name}`, checked: row.joined, size: "sm",
-									disabled: busy !== null || (row.private === true && !row.joined),
+									disabled: busy !== null || locked || (row.private === true && !row.joined),
 									ariaLabel: `${bot.name} in #${row.name}`,
 									onToggle: (on) => ask({ _tag: "Join", channel: row.name, on }),
 								}),
 							),
 							row.joined && h.div.attrs(sx(styles.answers)).children(Switch(h, {
-								key: `all-${row.name}`, checked: row.answersAll, size: "sm", disabled: busy !== null,
+								key: `all-${row.name}`, checked: row.answersAll, size: "sm", disabled: busy !== null || locked,
 								label: "Answer every message",
 								onToggle: (on) => ask({ _tag: "AnswerAll", channel: row.name, on }),
 							})),
 						))),
-					h.div.key("disconnect").attrs(sx(styles.actions)).children(
+					!locked && h.div.key("disconnect").attrs(sx(styles.actions)).children(
 						Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy !== null).on("click", ChannelsPanelMessage.ClickedDisconnect())
 							.children(ButtonLabel(h, busy === "Disconnect", `Remove from ${workspace.name}`, "Removing…")),
 					),

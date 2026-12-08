@@ -5,6 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { accepted, Outcome, refused } from "../../../domain/Outcome.ts"
 import { MemoryViewer } from "../../../Memory.ts"
 import { QueryView } from "../../../QueryView.ts"
+import { InlineNotice } from "../../../InlineNotice.ts"
 import { sx } from "../../../Sx.ts"
 import { Bot, BotRefused, type MemoryEntry, timeZone } from "../domain/Bot.ts"
 import { ListMemory, MemoryTag } from "../queries/ListMemory.ts"
@@ -108,8 +109,8 @@ export const MemoryPanelNoDeps = Html.component({
 			props: {
 				id: bot.id, label: "Memory", agentId: `bot-console-memory:${bot.id}`,
 				entries, status,
-				can: ["correct", "forget", "approve", "reset", "import"], timeZone, locale: localeOf(h, undefined) ?? "en-US",
-				empty: { title: "Nothing yet", hint: `Tell ${bot.name} something to remember, like “I only take meetings after 10,” or import notes from another assistant.` },
+				can: bot.locked === undefined ? ["correct", "forget", "approve", "reset", "import"] : [], timeZone, locale: localeOf(h, undefined) ?? "en-US",
+				empty: { title: "Nothing yet", hint: bot.locked !== undefined ? `Tell ${bot.name} something to remember, like “I only take meetings after 10.”` : `Tell ${bot.name} something to remember, like “I only take meetings after 10,” or import notes from another assistant.` },
 				resetText: `Everything ${bot.name} remembers. It starts from nothing in its next conversation.`,
 				pending: model.pending, refusal: model.refusal, outcome: model.outcome,
 			},
@@ -122,8 +123,8 @@ export const MemoryPanelNoDeps = Html.component({
 				RequestedImport: ({ files }) => MemoryPanelMessage.RequestedImport({ files: [...files] }),
 			}),
 		})
-		// the panel lays out its own parts; the wrapper only holds whichever state shows
-		return h.div.attrs(sx(styles.frame)).children(QueryView(h, h.queries.memory, {
+		// the panel lays out its own parts; the wrapper holds why it is read-only, if it is, and whichever state shows
+		return h.div.attrs(sx(styles.frame)).children(bot.locked !== undefined && InlineNotice(h, { tone: "info", text: bot.locked }), QueryView(h, h.queries.memory, {
 			label: `Loading what ${bot.name} remembers`,
 			loading: () => viewer([], "loading"),
 			copy: { Unreachable: "Couldn’t load memory." },

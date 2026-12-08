@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { ChangePolicy, type Standing } from "../../../domain/ChangePolicy.ts"
 import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../domain/Approval.ts"
 import { ComputerControl, ComputerState } from "../../../domain/Computer.ts"
 import { MemoryEntry } from "../../../domain/Memory.ts"
@@ -51,6 +52,8 @@ export const Bot = /* @__PURE__ */ Schema.Struct({
 	answersAll: Schema.optional(Schema.Array(Schema.String)),
 	/** the coworker who made it and shared it with the team; you talk to it, they change it */
 	owner: Schema.optional(Schema.String),
+	/** why you can't change it, said where its controls would be; absent when you can */
+	locked: Schema.optional(Schema.String),
 })
 export type Bot = typeof Bot.Type
 
@@ -530,6 +533,9 @@ export const seatRoles: ReadonlyArray<{ readonly value: SeatRole; readonly label
 	{ value: "collaborator", label: "Collaborator", description: "Talks to the bot and teaches it; a manager approves what it learns." },
 ]
 
+/** A seat's standing under a change policy. */
+export const standingOf = (role: SeatRole | undefined): Standing => (role === "owner" ? "owner" : role === "manager" ? "manager" : "member")
+
 /** A person with a seat on a bot. */
 export const Seat = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, email: Schema.String, role: SeatRole })
 export type Seat = typeof Seat.Type
@@ -541,6 +547,8 @@ export const BotTeam = /* @__PURE__ */ Schema.Struct({
 	seats: Schema.Array(Seat),
 	/** invitations nobody has accepted yet */
 	invited: Schema.Array(Schema.Struct({ id: Schema.String, email: Schema.String, role: SeatRole })),
+	/** who may change the bot; owner and managers by default */
+	policy: Schema.optional(ChangePolicy),
 })
 export type BotTeam = typeof BotTeam.Type
 

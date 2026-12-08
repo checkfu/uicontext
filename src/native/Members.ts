@@ -358,6 +358,7 @@ export const Members = Native.component(MembersLogic, {
 
 		return h.view.style(s.root).children(
 			refusal !== null && !rowRefusal && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(refusal.reason),
+			props.invite === undefined && props.readOnly !== undefined && h.text.style(s.note).children(props.readOnly),
 			invite,
 			pendingList,
 			list,

@@ -134,7 +134,10 @@ export class CreateRoutine extends Command.Service<CreateRoutine>()("bot-console
 	success: BotPageMessage,
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) =>
-		Effect.map(bots.createRoutine(bot), (routine) => BotPageMessage.SucceededCreateRoutine({ routine }))))
+		bots.createRoutine(bot).pipe(Effect.match({
+			onSuccess: (routine) => BotPageMessage.SucceededCreateRoutine({ routine }),
+			onFailure: ({ reason }) => BotPageMessage.FailedChangeRoutine({ request: "new", reason }),
+		}))))
 }
 
 
@@ -476,7 +479,7 @@ export const BotPageNoDeps = Html.component({
 						props: {
 							id: routine.id, name: routine.name, instruction: routine.instruction, schedules: routine.schedules.map((s) => scheduleSentence(s)), active: routine.active,
 							runs: routine.runs.map((run) => ({ id: run.id, at: run.at, status: run.status, ...(run.reason === undefined ? {} : { reason: run.reason }), ...(run.report === undefined ? {} : { href: reportHref(bot.id, run.report) }) })),
-							now, timeZone, locale: localeOf(h, undefined) ?? "en-US", can: ["edit", "toggle", "test", "delete"], outcome: model.routine, agentId: `bot-console-routine:${routine.id}`,
+							now, timeZone, locale: localeOf(h, undefined) ?? "en-US", can: bot.locked === undefined ? ["edit", "toggle", "test", "delete"] : ["test"], outcome: model.routine, agentId: `bot-console-routine:${routine.id}`,
 						},
 						onEmit: {
 							RequestedSave: ({ name, instruction, schedules }) => BotPageMessage.RequestedSaveRoutine({ routine: routine.id, name, instruction, schedules }),

@@ -1,5 +1,6 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
+import { ChangePolicy } from "../../domain/ChangePolicy.ts"
 import { Bot, BotDraft, BotRefused, ChannelChange, NewWebhook, SeatRole, SettingChange } from "./domain/Bot.ts"
 import { MemoryTag } from "./queries/ListMemory.ts"
 import { SkillsTag } from "./queries/ListSkills.ts"
@@ -74,6 +75,7 @@ export const SkillChange = /* @__PURE__ */ Schema.Union([
 /** Changes a bot's skills; the skill list reads again after. */
 export class ChangeBotSkill extends Command.Service<ChangeBotSkill>()("bot-console/ChangeBotSkill", {
 	args: { bot: Schema.String, change: SkillChange },
+	error: BotRefused,
 	invalidates: () => [SkillsTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeSkill(bot, change)))
@@ -88,13 +90,14 @@ export class ChangePage extends Command.Service<ChangePage>()("bot-console/Chang
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ page, change }) => bots.changePage(page, change)))
 }
 
-/** What an owner or manager can do to a bot's team: list it for the company, invite, change a role, remove a seat or an invitation. */
+/** What an owner or manager can do to a bot's team: list it for the company, invite, change a role, remove a seat or an invitation; and what only its owner can: say who may change it. */
 export const TeamChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Share", { on: Schema.Boolean }),
 	Schema.TaggedStruct("Invite", { email: Schema.String, role: SeatRole }),
 	Schema.TaggedStruct("Role", { person: Schema.String, role: SeatRole }),
 	Schema.TaggedStruct("Remove", { person: Schema.String }),
 	Schema.TaggedStruct("Revoke", { invitation: Schema.String }),
+	Schema.TaggedStruct("Policy", { policy: ChangePolicy }),
 ])
 
 /** Changes a bot's team; the team reads again after. */

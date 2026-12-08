@@ -4,8 +4,9 @@ import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
 	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type SentFile, type ChannelChange, workspace, type WorkHit, type AppAccount, type BotSecret, type BotTeam, connections, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
-	me, possessive, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
+	me, possessive, routineName, type Screen, type Session, type Skill, slugOf, standingOf, waitsOnPerson,
 } from "../domain/Bot.ts"
+import { type ChangePolicy, lockedReason } from "../../../domain/ChangePolicy.ts"
 import { jobs, researchReport, runNow, seed, type State, usageSample } from "./seed.ts"
 import { sessionLimit, type UsagePeriod, usagePeriods, type UsageReport, type UsageRow } from "../usage.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
@@ -33,6 +34,7 @@ export type TeamChange =
 	| { readonly _tag: "Role"; readonly person: string; readonly role: SeatRole }
 	| { readonly _tag: "Remove"; readonly person: string }
 	| { readonly _tag: "Revoke"; readonly invitation: string }
+	| { readonly _tag: "Policy"; readonly policy: ChangePolicy }
 
 /** What a person can do to a bot's secrets. A value arrives redacted and goes straight to the vault. */
 export type SecretChange =
@@ -175,8 +177,8 @@ export class Bots extends Context.Service<Bots, {
 	readonly search: (query: string) => Effect.Effect<ReadonlyArray<WorkHit>, Unreachable>
 	/** pins it, turns its alerts on or off, or sets how often it checks in */
 	readonly changeSettings: (bot: string, change: SettingChange) => Effect.Effect<void, BotRefused>
-	readonly remove: (bot: string) => Effect.Effect<void>
-	readonly createRoutine: (bot: string) => Effect.Effect<string>
+	readonly remove: (bot: string) => Effect.Effect<void, BotRefused>
+	readonly createRoutine: (bot: string) => Effect.Effect<string, BotRefused>
 	readonly saveRoutine: (routine: string, fields: RoutineFields) => Effect.Effect<void, BotRefused>
 	readonly setRoutineActive: (routine: string, active: boolean) => Effect.Effect<void, BotRefused>
 	/** runs a routine now, outside its schedule: it reports in the bot's conversation */
@@ -186,11 +188,11 @@ export class Bots extends Context.Service<Bots, {
 	 * with the key to show once; or removes the webhook, answering null
 	 */
 	readonly changeWebhook: (routine: string, change: "Create" | "Rotate" | "Remove") => Effect.Effect<NewWebhook | null, BotRefused>
-	readonly deleteRoutine: (routine: string) => Effect.Effect<void>
+	readonly deleteRoutine: (routine: string) => Effect.Effect<void, BotRefused>
 	readonly memory: (bot: string) => Effect.Effect<ReadonlyArray<MemoryEntry>, Unreachable>
 	readonly changeMemory: (bot: string, change: MemoryChange) => Effect.Effect<void, BotRefused>
 	readonly skills: (bot: string) => Effect.Effect<ReadonlyArray<Skill>, Unreachable>
-	readonly changeSkill: (bot: string, change: SkillChange) => Effect.Effect<void>
+	readonly changeSkill: (bot: string, change: SkillChange) => Effect.Effect<void, BotRefused>
 	/** the pages bots keep, newest first */
 	readonly pages: Effect.Effect<ReadonlyArray<KeptPage>, Unreachable>
 	readonly changePage: (page: string, change: PageChange) => Effect.Effect<void, BotRefused>
@@ -237,6 +239,12 @@ export class Bots extends Context.Service<Bots, {
 			const found = s.bots.find((b) => b.id === bot)
 			return found === undefined ? Effect.fail(new BotNotFound({ bot })) : Effect.succeed(found)
 		})
+		/** refuses when the person may not change the bot: see `lockOf` */
+		const guard = (bot: string) => Effect.flatMap(read, (s) => {
+			const reason = lockOf(s, bot)
+			return reason === undefined ? Effect.void : Effect.fail(new BotRefused({ reason }))
+		})
+		const routineBot = (routine: string) => Effect.map(read, (s) => s.routines.find((r) => r.id === routine)?.bot ?? "")
 		const patchBot = (bot: string, f: (b: Bot) => Bot) => update((s) => ({ ...s, bots: s.bots.map((b) => (b.id === bot ? f(b) : b)) }))
 		const patchSession = (bot: string, f: (session: Session) => Session) =>
 			update((s) => (s.sessions[bot] === undefined ? s : { ...s, sessions: { ...s.sessions, [bot]: f(s.sessions[bot]) } }))
@@ -485,7 +493,7 @@ export class Bots extends Context.Service<Bots, {
 
 		return Bots.of({
 			bots: live(SubscriptionRef.changes(state).pipe(
-				Stream.map((s) => s.bots),
+				Stream.map((s) => s.bots.map((b) => withLock(s, b))),
 				Stream.changes,
 				Stream.map((all) => [...all].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))),
 			)),
@@ -680,6 +688,7 @@ export class Bots extends Context.Service<Bots, {
 			})),
 			setPaused: (bot, paused) => roundTrip(Effect.gen(function* () {
 				const found = yield* Effect.mapError(find(bot), () => new BotRefused({ reason: "This bot is gone." }))
+				yield* guard(bot)
 				if (paused && runs.has(bot)) {
 					const fiber = runs.get(bot)
 					if (fiber !== undefined) yield* Fiber.interrupt(fiber)
@@ -688,6 +697,7 @@ export class Bots extends Context.Service<Bots, {
 				yield* event(bot, "pause", paused ? "Paused" : "Resumed", found.name)
 			})),
 			remove: (bot) => roundTrip(Effect.gen(function* () {
+				yield* guard(bot)
 				const fiber = runs.get(bot)
 				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
 				yield* update((s) => {
@@ -701,11 +711,13 @@ export class Bots extends Context.Service<Bots, {
 				})
 			})),
 			createRoutine: (bot) => roundTrip(Effect.gen(function* () {
+				yield* guard(bot)
 				const id = nextId("routine-")
 				yield* update((s) => ({ ...s, routines: [...s.routines, { id, bot, name: "New routine", instruction: "", schedules: [{ repeat: "daily", time: "09:00" }], active: false, runs: [] }] }))
 				return id
 			})),
 			saveRoutine: (routine, fields) => roundTrip(Effect.gen(function* () {
+				yield* guard(yield* routineBot(routine))
 				if (fields.name.trim() === "") return yield* new BotRefused({ reason: "Give the routine a name." })
 				const schedules: Array<Schedule> = []
 				for (const words of fields.schedules) {
@@ -716,11 +728,13 @@ export class Bots extends Context.Service<Bots, {
 				yield* patchRoutine(routine, (r) => ({ ...r, name: fields.name.trim(), instruction: fields.instruction, schedules }))
 			})),
 			setRoutineActive: (routine, active) => roundTrip(Effect.gen(function* () {
+				yield* guard(yield* routineBot(routine))
 				const r = yield* findRoutine(routine)
 				if (active && r !== undefined && r.instruction.trim() === "") return yield* new BotRefused({ reason: "Write an instruction before you turn it on." })
 				yield* patchRoutine(routine, (x) => ({ ...x, active }))
 			})),
 			changeWebhook: (routine, change) => roundTrip(Effect.gen(function* () {
+				yield* guard(yield* routineBot(routine))
 				const r = yield* findRoutine(routine)
 				if (r === undefined) return yield* new BotRefused({ reason: "This routine is gone." })
 				if (change === "Remove") {
@@ -763,10 +777,14 @@ export class Bots extends Context.Service<Bots, {
 					Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(bot.id)), finish(bot.id))),
 				)))
 			})),
-			deleteRoutine: (routine) => roundTrip(update((s) => ({ ...s, routines: s.routines.filter((r) => r.id !== routine) }))),
+			deleteRoutine: (routine) => roundTrip(Effect.gen(function* () {
+				yield* guard(yield* routineBot(routine))
+				yield* update((s) => ({ ...s, routines: s.routines.filter((r) => r.id !== routine) }))
+			})),
 			memory: (bot) => sampleRead(Effect.map(read, (s) => s.memory[bot] ?? [])),
 			changeChannels: (bot, change) => roundTrip(Effect.gen(function* () {
 				const found = yield* Effect.mapError(find(bot), () => new BotRefused({ reason: "This bot is gone." }))
+				yield* guard(bot)
 				const inChat = found.connections.includes("chat")
 				const named = change._tag === "Join" || change._tag === "AnswerAll" ? workspace.channels.find((c) => c.name === change.channel) : undefined
 				if ((change._tag === "Join" || change._tag === "AnswerAll") && named === undefined) return yield* new BotRefused({ reason: `#${change.channel} is gone from ${workspace.name}.` })
@@ -792,6 +810,7 @@ export class Bots extends Context.Service<Bots, {
 				})
 			})),
 			changeMemory: (bot, change) => roundTrip(Effect.gen(function* () {
+				yield* guard(bot)
 				if (change._tag === "Correct" && change.text.trim() === "") return yield* new BotRefused({ reason: "A memory can't be empty. Forget it instead." })
 				if (change._tag === "Import") {
 					const known = new Set((yield* read).memory[bot]?.map((e) => e.text.toLowerCase()) ?? [])
@@ -813,17 +832,23 @@ export class Bots extends Context.Service<Bots, {
 				})
 			})),
 			skills: (bot) => sampleRead(Effect.map(read, (s) => s.skills[bot] ?? [])),
-			changeSkill: (bot, change) => roundTrip(update((s) => {
-				const all = s.skills[bot] ?? []
-				const next = change._tag === "Delete" ? all.filter((k) => k.id !== change.skill)
-					: all.map((k) => (k.id !== change.skill ? k : change._tag === "Accept" ? { ...k, draft: false, enabled: true } : { ...k, enabled: change.on }))
-				return { ...s, skills: { ...s.skills, [bot]: next } }
+			changeSkill: (bot, change) => roundTrip(Effect.gen(function* () {
+				yield* guard(bot)
+				yield* update((s) => {
+					const all = s.skills[bot] ?? []
+					const next = change._tag === "Delete" ? all.filter((k) => k.id !== change.skill)
+						: all.map((k) => (k.id !== change.skill ? k : change._tag === "Accept" ? { ...k, draft: false, enabled: true } : { ...k, enabled: change.on }))
+					return { ...s, skills: { ...s.skills, [bot]: next } }
+				})
 			})),
 			team: (bot) => sampleRead(Effect.map(read, (s) => teamOf(s, bot))),
 			changeTeam: (bot, change) => roundTrip(Effect.gen(function* () {
 				const team = teamOf(yield* read, bot)
 				const owners = team.seats.filter((x) => x.role === "owner")
+				const mine = team.seats.find((x) => x.id === me.id)?.role
 				const next = ((): BotTeam | string => {
+					if (change._tag === "Policy") return mine === "owner" ? { ...team, policy: change.policy } : `Only ${ownerName(team)} can change this.`
+					if (mine !== "owner" && mine !== "manager") return "Only an owner or manager can change who has a seat."
 					switch (change._tag) {
 						case "Share": return { ...team, shared: change.on }
 						case "Invite": {
@@ -846,6 +871,8 @@ export class Bots extends Context.Service<Bots, {
 			})),
 			secrets: (bot) => sampleRead(Effect.map(read, (s) => s.secrets[bot] ?? [])),
 			changeSecret: (bot, change) => roundTrip(Effect.gen(function* () {
+				// signing a login in is using the bot, not changing it
+				if (change._tag !== "SignIn") yield* guard(bot)
 				const all = (yield* read).secrets[bot] ?? []
 				const save = (next: ReadonlyArray<BotSecret>) => update((s) => ({ ...s, secrets: { ...s.secrets, [bot]: next } }))
 				if (change._tag === "Add") {
@@ -886,8 +913,13 @@ export class Bots extends Context.Service<Bots, {
 				const found = (yield* read).shelf.find((b) => b.id === bot)
 				if (found === undefined) return yield* new BotRefused({ reason: "That bot isn't shared anymore." })
 				const at = yield* now
+				// you join its team with a seat to talk to it; its owner keeps the say over changes
+				const owner = found.owner ?? "A coworker"
+				const ownerId = owner.normalize("NFD").replace(/\p{M}/gu, "").split(" ")[0]!.toLowerCase()
+				const ownerSeat = { id: ownerId, name: owner, email: `${ownerId}@northfield.example`, role: "owner" as const }
 				yield* update((x) => ({
 					...x,
+					teams: { ...x.teams, [bot]: { shared: true, seats: [ownerSeat, { id: me.id, name: me.name, email: "bea@northfield.example", role: "collaborator" }], invited: [] } },
 					shelf: x.shelf.filter((b) => b.id !== bot),
 					bots: [...x.bots, { ...found, at, unread: true }],
 					sessions: {
@@ -906,8 +938,7 @@ export class Bots extends Context.Service<Bots, {
 				if (found === undefined) return yield* new BotRefused({ reason: "This bot is gone." })
 				const account = accountsOf(s, bot).find((a) => a.app === app)
 				if (account === undefined) return yield* new BotRefused({ reason: `${found.name} doesn't use that app anymore.` })
-				const role = teamOf(s, bot).seats.find((x) => x.id === me.id)?.role
-				if (role !== "owner" && role !== "manager") return yield* new BotRefused({ reason: "Only an owner or manager can change this." })
+				yield* guard(bot)
 				if ((account.sharedBy !== null) === shared) return
 				const { [app]: _, ...rest } = s.sharing[bot] ?? {}
 				yield* update((x) => ({ ...x, sharing: { ...x.sharing, [bot]: shared ? { ...rest, [app]: me.name } : rest } }))
@@ -937,6 +968,21 @@ const accountsOf = (s: State, bot: string): ReadonlyArray<AppAccount> =>
 /** A bot's team; one nobody shared has only its maker, as owner. */
 const teamOf = (s: State, bot: string): BotTeam =>
 	s.teams[bot] ?? { shared: false, seats: [{ id: me.id, name: me.name, email: "bea@northfield.example", role: "owner" }], invited: [] }
+
+const ownerName = (team: BotTeam) => team.seats.find((x) => x.role === "owner")?.name ?? "its owner"
+
+/** Why you can't change the bot, or undefined when you can: its team's policy against your seat. */
+const lockOf = (s: State, bot: string): string | undefined => {
+	const team = teamOf(s, bot)
+	const policy: ChangePolicy = team.policy ?? "managers"
+	const name = s.bots.find((b) => b.id === bot)?.name ?? "this bot"
+	return lockedReason({ policy, standing: standingOf(team.seats.find((x) => x.id === me.id)?.role), owner: ownerName(team), name })
+}
+
+const withLock = (s: State, b: Bot): Bot => {
+	const locked = lockOf(s, b.id)
+	return locked === undefined ? b : { ...b, locked }
+}
 
 /** "every day at 7:00 AM": a schedule inside a sentence. */
 export const routineWords = (schedule: Schedule) => {

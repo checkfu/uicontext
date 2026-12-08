@@ -30,6 +30,7 @@ const LearnedMessage = UiSchema.TaggedEnum({
 	FailedMemory: { request: Schema.optional(Schema.String), reason: Schema.String },
 	RequestedSkill: { change: SkillChange, request: Schema.String },
 	SucceededSkill: { request: Schema.String },
+	FailedSkill: { request: Schema.String, reason: Schema.String },
 })
 
 const LearnedModel = Schema.Struct({
@@ -62,8 +63,12 @@ export const Learned = Native.component({
 		SucceededMemory: ($, { request }) => $.evolve({ pending: null, outcome: request === undefined ? $.model.outcome : accepted(request) }),
 		FailedMemory: ($, { request, reason }) => $.evolve({ pending: null, refusal: reason, outcome: request === undefined ? $.model.outcome : refused(request, reason) }),
 		RequestedSkill: ($, { change, request }) =>
-			$.evolve({ outcome: pending(request) }).run(ChangeBotSkill.make({ bot: $.props.bot, change }).pipe(Command.map(() => LearnedMessage.SucceededSkill({ request })))),
+			$.evolve({ outcome: pending(request) }).run(ChangeBotSkill.make({ bot: $.props.bot, change }).pipe(Command.match({
+				onSuccess: () => LearnedMessage.SucceededSkill({ request }),
+				onFailure: (e) => LearnedMessage.FailedSkill({ request, reason: e.reason }),
+			}))),
 		SucceededSkill: ($, { request }) => $.evolve({ outcome: accepted(request) }),
+		FailedSkill: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

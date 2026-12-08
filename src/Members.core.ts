@@ -60,6 +60,8 @@ export const MembersProps = /* @__PURE__ */ Schema.Struct({
 	removeNote: Schema.optional(Schema.String),
 	/** invitations nobody has accepted yet; Resend and Revoke show when `invite` is given */
 	invitations: Schema.optional(Schema.Array(PendingInvitation)),
+	/** why the viewer can't change who's here, said where the invite form would be: "Only owners and managers change seats." */
+	readOnly: Schema.optional(Schema.String),
 	/** the invite form; absent when the viewer can't invite */
 	invite: Schema.optional(
 		Schema.Struct({

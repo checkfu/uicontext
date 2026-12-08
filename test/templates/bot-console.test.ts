@@ -1,4 +1,5 @@
 import { Effect, Layer, Redacted, Stream } from "effect"
+import { changePolicySetting, lockedReason, mayChange } from "../../src/domain/ChangePolicy.ts"
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
 import { scheduleSentence } from "../../src/ScheduledTasks.ts"
@@ -309,6 +310,39 @@ describe("bots: sample service", () => {
 			expect((yield* settled(bots, "tally"))?.entries[0]).toMatchObject({ _tag: "Reply", text: expect.stringContaining("Tomás Lind shared me with the team.") })
 			expect((yield* Effect.flip(bots.addTeamBot("tally"))).reason).toBe("That bot isn't shared anymore.")
 		})))
+
+	it("lets only a shared bot's owner, or its managers if the owner allows, change it", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			yield* bots.addTeamBot("tally")
+			const tally = () => Effect.map(first(bots.bots), (all) => (all ?? []).find((b) => b.id === "tally"))
+			expect((yield* tally())?.locked).toBe("Only Tomás Lind and managers can change Tally.")
+			// you have a seat to talk to it, not to change it
+			expect((yield* bots.team("tally")).seats.map((s) => [s.name, s.role])).toEqual([["Tomás Lind", "owner"], ["Bea Navarro", "collaborator"]])
+			const refused = "Only Tomás Lind and managers can change Tally."
+			expect((yield* Effect.flip(bots.setPaused("tally", true))).reason).toBe(refused)
+			expect((yield* Effect.flip(bots.changeMemory("tally", { _tag: "Reset" }))).reason).toBe(refused)
+			expect((yield* Effect.flip(bots.createRoutine("tally"))).reason).toBe(refused)
+			expect((yield* Effect.flip(bots.changeTeam("tally", { _tag: "Policy", policy: "anyone" }))).reason).toBe("Only Tomás Lind can change this.")
+			expect((yield* Effect.flip(bots.changeTeam("tally", { _tag: "Invite", email: "kei@northfield.example", role: "collaborator" }))).reason).toBe("Only an owner or manager can change who has a seat.")
+			// using it stays open: pin it, and its owner's own bots are unaffected
+			yield* bots.changeSettings("tally", { _tag: "Pin", on: true })
+			expect((yield* tally())?.pinned).toBe(true)
+			// on Mae, Bea is the owner: managers lose the say once she keeps it to herself
+			yield* bots.changeTeam("mae", { _tag: "Policy", policy: "owner" })
+			expect((yield* bots.team("mae")).policy).toBe("owner")
+			expect(((yield* first(bots.bots)) ?? []).find((b) => b.id === "mae")?.locked).toBeUndefined()
+		})))
+
+	it("says who may change a shared thing under each policy", () => {
+		expect(mayChange("owner", "manager")).toBe(false)
+		expect(mayChange("managers", "manager")).toBe(true)
+		expect(mayChange("managers", "member")).toBe(false)
+		expect(mayChange("anyone", "member")).toBe(true)
+		expect(lockedReason({ policy: "owner", standing: "manager", owner: "Ana Ruiz", name: "Lark" })).toBe("Only Ana Ruiz can change Lark.")
+		expect(lockedReason({ policy: "managers", standing: "owner", owner: "Ana Ruiz", name: "Lark" })).toBeUndefined()
+		expect(changePolicySetting({ id: "policy", value: "managers", standing: "manager", owner: "Ana Ruiz" }).readOnly).toBe("Only Ana Ruiz can change this.")
+	})
 
 	it("prints and reads the pages' addresses", () => {
 		expect(BotsRoute.print(BotsRoute.Page({ params: { page: "green-coffee" } }))).toBe("/pages/green-coffee")

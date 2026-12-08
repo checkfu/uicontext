@@ -2,8 +2,9 @@ import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
-import { accepted, Outcome, pending } from "../../../domain/Outcome.ts"
+import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { QueryView } from "../../../QueryView.ts"
+import { InlineNotice } from "../../../InlineNotice.ts"
 import { sx } from "../../../Sx.ts"
 import { SkillLibrary, skillRequest } from "../../../Skills.ts"
 import { Bot, type Skill } from "../domain/Bot.ts"
@@ -22,6 +23,7 @@ const Action = Schema.Literals(["Enable", "Accept", "Delete"])
 export const SkillsPanelMessage = UiSchema.TaggedEnum({
 	RequestedSkillChange: { action: Action, skill: Schema.String, on: Schema.optional(Schema.Boolean), request: Schema.String },
 	CompletedChangeSkill: { request: Schema.String },
+	FailedChangeSkill: { request: Schema.String, reason: Schema.String },
 	ClickedRetry: {},
 })
 
@@ -32,7 +34,10 @@ export class ChangeSkill extends Command.Service<ChangeSkill>()("bot-console/Cha
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, action, skill, on, request }) => {
 		const change: SkillChange = action === "Enable" ? { _tag: "Enable", skill, on: on === true } : { _tag: action, skill }
-		return bots.changeSkill(bot, change).pipe(Effect.as(SkillsPanelMessage.CompletedChangeSkill({ request })))
+		return bots.changeSkill(bot, change).pipe(Effect.match({
+			onSuccess: () => SkillsPanelMessage.CompletedChangeSkill({ request }),
+			onFailure: ({ reason }) => SkillsPanelMessage.FailedChangeSkill({ request, reason }),
+		}))
 	}))
 }
 
@@ -53,6 +58,7 @@ export const SkillsPanelNoDeps = Html.component({
 		RequestedSkillChange: ($, { request, ...change }) => $.evolve({ outcome: pending(request) })
 			.run(ChangeSkill.make({ bot: $.props.bot.id, request, ...change })),
 		CompletedChangeSkill: ($, { request }) => $.evolve({ outcome: accepted(request) }),
+		FailedChangeSkill: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 		ClickedRetry: ($) => $.run(ReloadSkills.make({ bot: $.props.bot.id })),
 	},
 	view: (h, model) => {
@@ -64,7 +70,7 @@ export const SkillsPanelNoDeps = Html.component({
 			props: {
 				id: bot.id, label: "Skills", agentId: `bot-console-skills:${bot.id}`,
 				skills, status,
-				can: ["enable", "accept", "delete"],
+				can: bot.locked === undefined ? ["enable", "accept", "delete"] : [],
 				empty: { title: "No skills yet", hint: `Show ${bot.name} how you do something once, and it saves the steps as a skill.` },
 				outcome: model.outcome,
 			},
@@ -75,8 +81,8 @@ export const SkillsPanelNoDeps = Html.component({
 				RequestedDelete: ({ skill }) => ask("Delete", skill),
 			}),
 		})
-		// the panel lays out its own parts; the wrapper only holds whichever state shows
-		return h.div.attrs(sx(styles.frame)).children(QueryView(h, h.queries.skills, {
+		// the panel lays out its own parts; the wrapper holds why it is read-only, if it is, and whichever state shows
+		return h.div.attrs(sx(styles.frame)).children(bot.locked !== undefined && InlineNotice(h, { tone: "info", text: bot.locked }), QueryView(h, h.queries.skills, {
 			label: `Loading ${bot.name}’s skills`,
 			loading: () => library([], "loading"),
 			copy: { Unreachable: "Couldn’t load skills." },

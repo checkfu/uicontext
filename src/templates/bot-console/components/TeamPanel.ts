@@ -8,6 +8,8 @@ import { Members } from "../../../Members.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Switch } from "../../../Switch.ts"
+import { SettingList } from "../../../SettingList.ts"
+import { isChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { only } from "../../../Emit.ts"
@@ -17,7 +19,7 @@ import { ListMemory } from "../queries/ListMemory.ts"
 import { ListTeam, ReloadTeam } from "../queries/ListTeam.ts"
 import { memoryHref } from "../routes.ts"
 import { BotsLive } from "../services/Bots.ts"
-import { isSeatRole, membersOf, requestOf, taughtByOthers } from "../team.ts"
+import { isSeatRole, membersOf, policyItem, requestOf, taughtByOthers } from "../team.ts"
 import { ChangeTeam, TeamChange } from "../writes.ts"
 
 // Who has a seat on a bot, in its side panel: list it for the company to find, invite people as
@@ -99,6 +101,11 @@ export const TeamPanelNoDeps = Html.component({
 							: `Only the people below can find ${bot.name}.`),
 						shareRefusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(shareRefusal),
 					),
+					SettingList(h, {
+						key: `policy-${bot.id}`,
+						props: { label: `Who can change ${bot.name}`, items: [policyItem(team, model.outcome)], agentId: `bot-console-policy:${bot.id}` },
+						onEmit: only({ RequestedChoice: ({ value }) => (isChangePolicy(value) ? change({ _tag: "Policy", policy: value }) : undefined) }),
+					}),
 					taught.length > 0 && h.a.attrs({ href: memoryHref(bot.id), ...sx(styles.waiting) }).children(
 						h.span.attrs(sx(styles.waitingTitle)).children(`${taught.length === 1 ? "1 thing" : `${taught.length} things`} taught by others ${taught.length === 1 ? "waits" : "wait"} for a manager`),
 						h.span.attrs(sx(styles.waitingText)).children(`${[...new Set(taught.map((e) => e.author))].join(", ")} taught ${bot.name}. Approve or reject it in its memory.`),

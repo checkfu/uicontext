@@ -8,6 +8,7 @@ import { PersonaAvatar } from "../../../Persona.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
+import { InlineNotice } from "../../../InlineNotice.ts"
 import { BotSettings } from "./BotSettings.ts"
 import { type Bot, connections, nextRunOf, possessive, type Report, type Routine, routineLine, type Screen, timeZone, tools } from "../domain/Bot.ts"
 import { screenImage } from "../domain/screen.ts"
@@ -133,20 +134,21 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 			h.div.attrs(sx(styles.actions)).children(
 				first !== undefined && h.button.attrs({ type: "button", disabled: bot.paused || options.running || pendingOf(options.routineOutcome) !== null ? "" : undefined, ...sx(styles.button, styles.primary) })
 					.on("click", on.runRoutine(first.id)).children(FrameIcon(h, "flow", 14), "Run now"),
-				bot.paused
+				bot.locked === undefined && (bot.paused
 					? h.button.attrs({ type: "button", disabled: busy ? "" : undefined, ...sx(styles.button) }).on("click", on.resume).children("Resume")
-					: h.button.attrs({ type: "button", disabled: busy ? "" : undefined, ...sx(styles.button) }).on("click", on.pause).children(FrameIcon(h, "pause", 14), "Pause"),
+					: h.button.attrs({ type: "button", disabled: busy ? "" : undefined, ...sx(styles.button) }).on("click", on.pause).children(FrameIcon(h, "pause", 14), "Pause")),
 			),
+			bot.locked !== undefined && InlineNotice(h, { tone: "info", text: bot.locked }),
 			refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusal),
 		),
 		section("does", "What it does", h.p.attrs(sx(styles.text)).children(bot.instructions)),
 		h.section.key(`routines-${where}`).attrs({ "aria-labelledby": `routines-${where}`, ...sx(styles.section) }).children(
 			h.div.attrs(sx(styles.sectionHead)).children(
 				h.h3.attrs({ id: `routines-${where}`, ...sx(styles.sectionTitle) }).children("Schedule"),
-				h.button.attrs({ type: "button", "aria-label": "New routine", title: "New routine", ...sx(styles.iconButton) }).on("click", on.newRoutine).children(FrameIcon(h, "plus", 16)),
+				bot.locked === undefined && h.button.attrs({ type: "button", "aria-label": "New routine", title: "New routine", ...sx(styles.iconButton) }).on("click", on.newRoutine).children(FrameIcon(h, "plus", 16)),
 			),
 			routines.length === 0
-				? h.p.attrs(sx(styles.none)).children(`No routines. Ask ${bot.name} to do something every morning, and it sets one up.`)
+				? h.p.attrs(sx(styles.none)).children(bot.locked !== undefined ? "No routines." : `No routines. Ask ${bot.name} to do something every morning, and it sets one up.`)
 				: h.ul.attrs(sx(styles.rows)).children(routines.map((r) => {
 					const next = nextRunOf(r, now)
 					return h.li.key(r.id).children(h.a.attrs({ href: routineHref(bot.id, r.id), ...sx(styles.row) }).children(
@@ -208,7 +210,7 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 					: h.a.attrs({ href: reportHref(bot.id, run.report), ...sx(styles.row) }).children(...body))
 			}))),
 		BotSettings(h, { key: `settings-${where}-${bot.id}`, props: { bot, where } }),
-		h.div.key(`delete-${where}`).children(options.confirmingDelete
+		bot.locked === undefined && h.div.key(`delete-${where}`).children(options.confirmingDelete
 			? h.div.attrs({ role: "alertdialog", "aria-label": `Delete ${bot.name}`, ...sx(styles.confirm) }).children(
 				h.p.attrs(sx(styles.confirmText)).children(`Delete ${bot.name}? Its routines stop, and its conversation and reports go with it. This can't be undone.`),
 				h.div.attrs(sx(styles.confirmActions)).children(
