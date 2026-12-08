@@ -150,7 +150,7 @@ const HelpdeskShell = Native.component({
 	view: (h, model) => {
 		// a place at the bottom of the stack draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<HelpdeskRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route)) : undefined
+			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,

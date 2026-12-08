@@ -64,29 +64,29 @@ export interface SettingsSaveBarOptions<M> {
 }
 
 const styles = themed((t) => ({
-	body: { flex: 1, backgroundColor: t.color.app },
-	column: { gap: t.space.xxl, paddingHorizontal: t.space.lg, paddingTop: t.space.xl, paddingBottom: t.space.xxl * 2 },
+	// the groups sit on a gray ground, as a phone's settings do
+	body: { flex: 1, backgroundColor: t.color.grouped },
+	column: { gap: t.space.xxl + t.space.md, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.xxl * 2 },
 	wide: { maxWidth: t.density.content, alignSelf: "center", width: "100%" },
 	nested: { gap: t.space.xxl, minWidth: 0 },
 	intro: { gap: t.space.sm },
 	title: { ...t.type.pageTitle, color: t.color.fg },
 	nestedTitle: { ...t.type.section },
 	lead: { ...t.type.body, fontSize: t.font.lg, lineHeight: 24, color: t.color.muted },
-	section: { gap: t.space.md, minWidth: 0 },
-	head: { flexDirection: "row", alignItems: "flex-end", gap: t.space.lg, paddingHorizontal: t.space.xs },
-	headText: { flex: 1, minWidth: 0, gap: t.space.xs },
-	heading: { ...t.type.cardTitle, color: t.color.fg },
-	description: { ...t.type.body, color: t.color.muted },
+	section: { gap: t.space.sm, minWidth: 0 },
+	// the heading and its words on the group's text margin
+	head: { flexDirection: "row", alignItems: "flex-end", gap: t.space.lg, paddingHorizontal: t.space.xl },
+	headText: { flex: 1, minWidth: 0, gap: t.space.xxs },
+	heading: { ...t.type.meta, color: t.color.muted },
+	description: { ...t.type.meta, color: t.color.muted },
+	// an inset group: no frame or shadow, the ground sets it off; a dark one steps up from it
 	card: {
 		minWidth: 0,
-		paddingHorizontal: t.space.lg,
+		paddingHorizontal: t.space.xl,
 		paddingVertical: t.space.xs,
 		borderRadius: t.corner.card,
 		borderCurve: "continuous",
-		borderWidth: t.stroke.hairline,
-		borderColor: t.color.line,
-		backgroundColor: t.color.panel,
-		...t.shadow.card,
+		backgroundColor: t.scheme === "dark" ? t.color.raised : t.color.panel,
 	},
 	flush: { paddingHorizontal: 0, paddingVertical: 0, overflow: "hidden" },
 	padded: { paddingVertical: t.space.lg, gap: t.space.lg },

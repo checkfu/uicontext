@@ -63448,6 +63448,59 @@
       ]
     },
     {
+      "name": "grouped-list-native",
+      "type": "registry:item",
+      "title": "Grouped List",
+      "description": "A settings or profile screen's rows in rounded groups, each a value, a screen to open or an action.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/native/GroupedList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/GroupedList.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
       "name": "tab-bar-native",
       "type": "registry:item",
       "title": "Tab Bar",
@@ -85921,6 +85974,11 @@
           "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
+          "path": "src/native/GroupedList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/GroupedList.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -87955,6 +88013,11 @@
           "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
+          "path": "src/native/GroupedList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/GroupedList.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -88911,6 +88974,11 @@
           "path": "src/native/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/GroupedList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/GroupedList.ts"
         },
         {
           "path": "src/native/Icon.ts",
