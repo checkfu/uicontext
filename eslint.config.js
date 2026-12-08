@@ -1,4 +1,5 @@
 import babelParser from "@babel/eslint-parser"
+import comments from "@eslint-community/eslint-plugin-eslint-comments"
 import stylex from "@stylexjs/eslint-plugin"
 
 // Lints StyleX usage only: shorthands StyleX can't split safely, styles nothing uses, and what a
@@ -556,6 +557,14 @@ const noLiteralLabel = {
 
 export default [
 	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/app-setup/**", "verification/**", ".claude/**"] },
+	{
+		linterOptions: { reportUnusedDisableDirectives: "error" },
+		plugins: { "eslint-comments": comments },
+		rules: {
+			"eslint-comments/require-description": "error",
+			"eslint-comments/no-unlimited-disable": "error",
+		},
+	},
 	{
 		files: ["src/**/*.ts", "www/src/**/*.ts", "registry/*.ts"],
 		languageOptions: {

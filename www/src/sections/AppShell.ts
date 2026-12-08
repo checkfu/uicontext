@@ -38,8 +38,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		// the demo's point is watching the shell reflow to a phone's width, so the width itself moves
-		// eslint-disable-next-line no-restricted-syntax
+		// eslint-disable-next-line no-restricted-syntax -- the demo's point is watching the shell reflow to a phone's width, so the width itself moves
 		transitionProperty: "width",
 		transitionDuration: motion.move,
 		transitionTimingFunction: motion.easeInOut,

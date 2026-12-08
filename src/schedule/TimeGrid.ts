@@ -519,8 +519,7 @@ const TrackGestures = /* @__PURE__ */ Mount.makeStream("TimeGrid.TrackGestures",
 				node.addEventListener("pointermove", move)
 				node.addEventListener("pointerup", up)
 				node.addEventListener("pointercancel", cancel)
-				// touch-action can't change once a finger is down, and the hold decides mid-gesture
-				// eslint-disable-next-line no-restricted-syntax
+				// eslint-disable-next-line no-restricted-syntax -- touch-action can't change once a finger is down, and the hold decides mid-gesture
 				node.addEventListener("touchmove", touchmove, { passive: false })
 				node.addEventListener("click", click, { capture: true })
 				node.addEventListener("contextmenu", contextmenu)

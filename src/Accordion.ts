@@ -73,8 +73,7 @@ const styles = stylex.create({
 		overflow: "clip",
 		overflowClipMargin: "4px",
 		blockSize: { default: "var(--collapsible-panel-height)", ":is([data-starting-style], [data-ending-style])": 0 },
-		// a measured height is the one layout property worth moving: the content below follows it
-		// eslint-disable-next-line no-restricted-syntax
+		// eslint-disable-next-line no-restricted-syntax -- a measured height is the one layout property worth moving: the content below follows it
 		transitionProperty: "height",
 		transitionDuration: motion.move,
 		transitionTimingFunction: motion.easeOut,
