@@ -240,6 +240,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	dirty: Schema.optional(Schema.Boolean),
 	/** the agent did something the person hasn't seen */
 	unread: Schema.Boolean,
+	/** the read-only link's token while the workspace is shared; absent or null when it isn't */
+	share: Schema.optional(Schema.NullOr(Schema.String)),
 	archived: Schema.Boolean,
 })
 export type Workspace = typeof Workspace.Type

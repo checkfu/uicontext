@@ -21,6 +21,7 @@ import { currentCall, diffSize, me, statusOf, watchedOf, usageOf, type Workspace
 import { HomePage } from "./pages/HomePage.ts"
 import { UsagePage } from "./pages/usage/UsagePage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
+import { SharedPage } from "./pages/shared/SharedPage.ts"
 import { GetCapabilities } from "./queries/GetCapabilities.ts"
 import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
 import { ListRepos } from "./queries/ListRepos.ts"
@@ -433,8 +434,11 @@ export const AgentStudioNoDeps = Html.component({
 				ready: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
 			}),
 			Settings: () => SettingsPage(h, { key: "settings" }),
+			// a reader of a shared link sees the page alone, below
+			Shared: () => null,
 			NotFound: () => EmptyState(h, { headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
 		})
+		if (route._tag === "Shared") return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(SharedPage(h, { key: `shared:${route.params.token}`, props: { token: route.params.token } }))
 		return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
 			h.aside.attrs({ "aria-label": "Workspaces", ...sx(styles.side, route._tag !== "Home" && styles.sideHidden) }).children(
 				h.div.attrs(sx(styles.brand)).children(

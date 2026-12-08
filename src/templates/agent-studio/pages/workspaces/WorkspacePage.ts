@@ -38,7 +38,9 @@ import { ReloadStudio } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListCommands } from "../../queries/ListCommands.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
-import { homeHref, Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
+import { homeHref, Pane, sharedHref, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
+import { PublicLink } from "../../../../PublicLink.ts"
+import { only } from "../../../../Emit.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
 import { localeOf, localeSource, timeZoneOf } from "../../../../Locale.ts"
 
@@ -62,6 +64,7 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("Rename", { title: Schema.String }),
 	Schema.TaggedStruct("ReviewWithAi", {}),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
+	Schema.TaggedStruct("Share", { on: Schema.Boolean }),
 	Schema.TaggedStruct("AnswerPlan", { approve: Schema.Boolean, note: Schema.optional(Schema.String) }),
 	Schema.TaggedStruct("AddComment", { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String }),
 	Schema.TaggedStruct("DeleteComment", { comment: Schema.String }),
@@ -131,6 +134,7 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	SavedPullRequest: {},
 	CancelledPullRequestEdit: {},
 	ClickedRename: {},
+	ToggledShare: { open: Schema.Boolean },
 	EditedName: { title: Schema.String },
 	SavedName: {},
 	CancelledRename: {},
@@ -180,6 +184,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "Rename": return ws.renameWorkspace === undefined ? missing : ws.renameWorkspace({ id, title: action.title })
 				case "ReviewWithAi": return ws.reviewWithAi === undefined ? missing : ws.reviewWithAi(id)
 				case "AnswerGate": return ws.answerGate({ id, approve: action.approve })
+				case "Share": return ws.shareWorkspace === undefined ? missing : ws.shareWorkspace({ id, on: action.on })
 				case "AnswerPlan": return ws.answerPlan === undefined ? missing : ws.answerPlan({ id, approve: action.approve, note: action.note })
 				case "AddComment": return ws.addComment({ id, path: action.path, side: action.side, line: action.line, body: action.body })
 				case "DeleteComment": return ws.deleteComment({ id, comment: action.comment })
@@ -257,6 +262,8 @@ const WorkspacePageModel = Schema.Struct({
 	/** the plan the person opened or folded, by turn; otherwise it's open while the turn runs */
 	planOpen: Schema.NullOr(Schema.Struct({ turn: Schema.String, open: Schema.Boolean })),
 	outcomes: Schema.Record(Schema.String, Outcome),
+	/** the share panel under the header is open */
+	shareOpen: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
 })
 type WorkspacePageModel = typeof WorkspacePageModel.Type
@@ -354,6 +361,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	paneLinkLabel: { display: "inline" },
+	share: { paddingInline: space.lg, paddingBlockEnd: space.md },
 	error: {
 		display: "flex",
 		alignItems: "center",
@@ -528,7 +536,7 @@ export const WorkspacePageNoDeps = Html.component({
 	// object URLs and uploads in flight don't outlive the page
 	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null }),
 }).make({
-	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null }),
+	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null, shareOpen: false }),
 	subscriptions: ($) => [WorkspaceAgent($), watchUnread($.props.id, workspaceOf($.queries.workspace)?.unread === true)],
 	update: {
 		MeasuredWidth: ($, { wide }) => $.evolve({ wide }),
@@ -610,6 +618,7 @@ export const WorkspacePageNoDeps = Html.component({
 				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "EditPullRequest", title: draft.title, body: draft.body } }))
 		},
 		CancelledPullRequestEdit: ($) => $.evolve({ prDraft: null }),
+		ToggledShare: ($, { open }) => $.evolve({ shareOpen: open }),
 		ClickedRename: ($) => {
 			const w = workspaceOf($.queries.workspace)
 			return w === undefined ? $.model : $.evolve({ nameDraft: w.title, error: null })
@@ -991,6 +1000,8 @@ export const WorkspacePageNoDeps = Html.component({
 					chatBusy && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", WorkspacePageMessage.RequestedStopComposer())
 						.children(pendingOn(onMain ? "Stop" : `stop:${chat.id}`) ? "Stopping…" : "Stop"),
 					w.archived && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Archive", archived: false })).children("Restore"),
+					can.share && h.button.attrs({ type: "button", "aria-expanded": model.shareOpen ? "true" : "false", "aria-controls": "workspace-share", title: w.share != null ? "Shared by link" : "Share", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+						.on("click", WorkspacePageMessage.ToggledShare({ open: !model.shareOpen })).children(FrameIcon(h, "globe", 14), h.span.attrs(sx(styles.hideSmall)).children(w.share != null ? "Shared" : "Share")),
 					model.wide && pane === null && h.button.attrs({ type: "button", title: "Show changes", "aria-label": "Show the changes pane", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", WorkspacePageMessage.RequestedPane({ pane: "changes" })).children(FrameIcon(h, "panel", 15)),
 				),
@@ -1001,6 +1012,19 @@ export const WorkspacePageNoDeps = Html.component({
 					)),
 				),
 			),
+			model.shareOpen && can.share && h.div.attrs({ id: "workspace-share", ...sx(styles.share) }).children(PublicLink(h, {
+				key: `share:${w.id}`,
+				props: {
+					id: w.id,
+					title: "Share read-only",
+					url: w.share == null ? null : `${typeof location === "undefined" ? "" : location.origin}${sharedHref(w.share)}`,
+					scope: "Anyone with the link can read the chats and see the change. Tool output, the terminal and drafts stay private.",
+					can: ["share"],
+					pending: pendingOn("Share") ? (w.share == null ? "make" : "stop") : null,
+					refusal: null,
+				},
+				onEmit: only({ RequestedLink: () => WorkspacePageMessage.ClickedAction({ action: { _tag: "Share", on: true } }), RequestedStop: () => WorkspacePageMessage.ClickedAction({ action: { _tag: "Share", on: false } }) }),
+			})),
 			model.error !== null && h.div.attrs({ role: "alert", ...sx(styles.error) }).children(
 				h.span.children(model.error),
 				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", WorkspacePageMessage.DismissedError()).children("Dismiss"),

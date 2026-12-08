@@ -114,6 +114,8 @@ const StudioShell = Native.component({
 								Workspace: ({ params, search }) => WorkspaceScreen(s, { key: `workspace:${params.id}`, props: { id: params.id, now: model.now, ...(search.pane === undefined ? {} : { pane: search.pane }) } }),
 								Usage: () => Usage(s, { key: "usage", props: {} }),
 								Settings: () => Settings(s, { key: "settings", props: {} }),
+								// a shared link opens on a computer; the phone shows the workspaces
+								Shared: () => WorkspaceList(s, { key: "list", props: { now: model.now } }),
 								NotFound: () => WorkspaceList(s, { key: "list", props: { now: model.now } }),
 							}),
 					}),

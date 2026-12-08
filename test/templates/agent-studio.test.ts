@@ -529,3 +529,20 @@ describe("agent studio: settings", () => {
 			expect(reasonOf(yield* Effect.flip(ws.setConnection!({ id: "nope", connected: true })))).toBe("That app isn’t offered here.")
 		})))
 })
+
+describe("agent studio: sharing", () => {
+	it("shares a workspace read-only by link, without tool output, and a new link replaces the old", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const shared = yield* ws.shareWorkspace!({ id: "webhook-retries", on: true })
+			const token = shared.share!
+			const page = yield* ws.sharedWorkspace!(token)
+			expect(page.title).toBe(shared.title)
+			expect(page.chats[0]!.turns.length).toBe(shared.turns.length)
+			expect(JSON.stringify(page)).not.toContain("ToolCall")
+			yield* ws.shareWorkspace!({ id: "webhook-retries", on: false })
+			expect((yield* Effect.flip(ws.sharedWorkspace!(token)))._tag).toBe("WorkspaceNotFound")
+			const again = yield* ws.shareWorkspace!({ id: "webhook-retries", on: true })
+			expect(again.share).not.toBe(token)
+		})))
+})
