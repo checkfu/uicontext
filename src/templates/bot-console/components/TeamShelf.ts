@@ -1,4 +1,4 @@
-import { Command, Component, UiSchema } from "effect/ui"
+import { Command, Component, UiSchema, View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
@@ -16,7 +16,6 @@ import { AddTeamBot } from "../writes.ts"
 // conversation only you see; the bot itself, with its apps, secrets and memory, stays its owner's.
 
 const styles = stylex.create({
-	frame: { display: "contents" },
 	root: { display: "flex", flexDirection: "column", gap: space.md, paddingInline: space.xxl, paddingBottom: space.xxl },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	hint: { margin: 0, color: color.muted, fontSize: font.sm },
@@ -60,8 +59,9 @@ export const TeamShelfNoDeps = Html.component({
 	view: (h, model) => {
 		const shelf = AsyncResult.getOrElse(h.queries.shelf, () => [])
 		const busy = pendingOf(model.outcome)
-		// the wrapper stays while the shelf loads or empties, so the section can appear in it
-		return h.div.attrs(sx(styles.frame)).children(shelf.length > 0 && h.section.attrs({ "aria-labelledby": "team-shelf", ...sx(styles.root) }).children(
+		// nothing to show is empty text: a view must return an element or text, never null
+		if (shelf.length === 0) return View.text("")
+		return h.section.attrs({ "aria-labelledby": "team-shelf", ...sx(styles.root) }).children(
 			h.h2.attrs({ id: "team-shelf", ...sx(styles.heading) }).children("Shared by your team"),
 			h.p.attrs(sx(styles.hint)).children("Add one to talk to it. Only you see your conversation."),
 			h.ul.attrs(sx(styles.grid)).children(shelf.map((bot) => {
@@ -82,7 +82,7 @@ export const TeamShelfNoDeps = Html.component({
 					refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 				)
 			})),
-		))
+		)
 	},
 })
 
