@@ -136,7 +136,10 @@ describe("the gutter's handles", () => {
 			const text = document.querySelector<HTMLElement>(`[data-block="${block.id}"] [data-text]`)!
 			const node = document.createTreeWalker(text, NodeFilter.SHOW_TEXT).nextNode()
 			let line: number
-			if (node === null) {
+			const label = document.querySelector(`[data-block="${block.id}"] [data-action="language"]`)
+			// a code block's first line is its language label
+			if (label !== null) line = middle(label.getBoundingClientRect())
+			else if (node === null) {
 				const style = getComputedStyle(text)
 				line = text.getBoundingClientRect().top + parseFloat(style.paddingTop) + (parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2) / 2
 			} else {
@@ -150,5 +153,46 @@ describe("the gutter's handles", () => {
 			if (Math.abs(plus - grip) > 1 || Math.abs(plus - line) > 1) off.push(`${block.type}: + ${plus.toFixed(1)}, grip ${grip.toFixed(1)}, line ${line.toFixed(1)}`)
 		}
 		expect(off).toEqual([])
+	})
+
+	it("give the keys back to the editor when Escape closes the block menu", async () => {
+		const mounted = mount(Host, {}, { width: 1000 })
+		dispose = mounted.dispose
+		await find(mounted.root, `[data-block="b"] [data-text]`)
+		await commands.pointTo(`[data-block="b"] [data-text]`, 4)
+		await until(gutterShown, "the gutter shows beside Bravo")
+		await commands.pointTo("[data-block-handle] button", 4, 0, 0, true)
+		await until(menuOpen, "the block menu opens")
+		await userEvent.keyboard("{Escape}")
+		await until(() => !menuOpen(), "the menu closes")
+		// no ring left on the handle: the editor has the keys, with Bravo still chosen
+		await until(() => document.activeElement?.getAttribute("contenteditable") === "true", "the editor has focus")
+		expect(mounted.root.querySelector('[data-block="b"][data-selected]')).not.toBeNull()
+		await userEvent.keyboard("{ArrowUp}")
+		await until(() => mounted.root.querySelector('[data-block="a"][data-selected]') !== null, "ArrowUp chooses Alpha")
+	})
+
+	it("bring a line added at the foot of the view into it", async () => {
+		const many: ReadonlyArray<Block> = Array.from({ length: 30 }, (_, i) => ({ id: `l${i}`, type: "paragraph" as const, content: [{ text: `Line ${i}` }] }))
+		const Tall = Html.component({ name: "TallHost", model: Schema.Struct({ blocks: Schema.Array(Block) }), message: HostMessage }).make({
+			init: () => ({ blocks: many }),
+			update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
+			view: (h, model) =>
+				h.div.attrs({ "data-scroller": "", style: "height: 320px; overflow: auto; padding: 0 120px" }).children(
+					Editor(h, { key: "doc", props: { id: "doc", label: "Page", blocks: model.blocks }, onEmit: { RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) } as never }),
+				),
+		})
+		const mounted = mount(Tall, {}, { width: 1000 })
+		dispose = mounted.dispose
+		await find(mounted.root, `[data-block="l29"]`)
+		const view = mounted.root.querySelector<HTMLElement>("[data-scroller]")!.getBoundingClientRect()
+		// the last line whole in view, with the next one below the fold
+		const last = many.map((b) => b.id).findLast((id) => mounted.root.querySelector(`[data-block="${id}"]`)!.getBoundingClientRect().bottom <= view.bottom)!
+		await commands.pointTo(`[data-block="${last}"] [data-text]`, 4)
+		await until(gutterShown, "the gutter shows")
+		await commands.pointTo("[data-block-add]", 4, 0, 0, true)
+		const added = () => [...mounted.root.querySelectorAll<HTMLElement>("[data-block]")].find((el) => el.textContent === "/")
+		await until(() => added() !== undefined, "a line goes in")
+		await until(() => added()!.getBoundingClientRect().bottom <= view.bottom + 1, "the new line is in view")
 	})
 })

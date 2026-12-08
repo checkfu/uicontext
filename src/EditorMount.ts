@@ -863,6 +863,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	 * text box and its line height otherwise; the top of anything else (a divider, a picture).
 	 */
 	const firstLineMiddle = (block: HTMLElement, box: DOMRect) => {
+		// a code block's first line is its language label
+		const label = block.querySelector<HTMLElement>('[data-action="language"]')
+		if (label !== null) {
+			const r = label.getBoundingClientRect()
+			if (r.height > 0) return r.top + r.height / 2
+		}
 		const text = block.querySelector<HTMLElement>("[data-text]")
 		if (text === null) return box.top + Math.min(box.height, 28) / 2
 		const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT, { acceptNode: (n) => ((n.nodeValue ?? "").trim() === "" ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT) })
@@ -2534,6 +2540,21 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	on<KeyboardEvent>(document, "keydown", (event) => {
 		if (drag !== null && event.key === "Escape" && !event.defaultPrevented) endDrag()
 	})
+	// Escape out of the block menu leaves its blocks chosen, with the keys back in the editor
+	on<KeyboardEvent>(
+		document,
+		"keydown",
+		(event) => {
+			const target = event.target as Element | null
+			if (event.key !== "Escape" || blockSel.length === 0 || target?.closest?.('[role="menu"]') == null || !(gutter()?.contains(target) ?? false)) return
+			requestAnimationFrame(() => {
+				if (document.activeElement !== blockMenuTrigger() || blockSel.length === 0) return
+				root.focus({ preventScroll: true })
+				document.getSelection()?.removeAllRanges()
+			})
+		},
+		{ capture: true },
+	)
 
 	// ---- choosing blocks with a rectangle dragged from the margin ----
 
@@ -2738,6 +2759,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			clearBlocks()
 			root.focus({ preventScroll: true })
 			write(next.select.range)
+			// a line added by + at the foot of the view comes into it
+			nodes.get(next.select.range.focus.block)?.el.scrollIntoView({ block: "nearest" })
 			report({ _tag: "Selected", selection: next.select.range })
 			flushPicked()
 			if (next.select.slash === true) {
