@@ -8,9 +8,10 @@ import {
 	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, harnesses, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
-import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
+import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
 import { sampleClock } from "../../shared/clock.ts"
+import { promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
@@ -133,12 +134,20 @@ export interface WorkspacesShape {
 	readonly searchBranches?: (input: { readonly repo: string; readonly query: string }) => Effect.Effect<BranchSearch, Unreachable>
 	/** the slash commands a repository's composer offers: its saved prompts and the runner's own */
 	readonly commands?: (repo: string) => Effect.Effect<ReadonlyArray<SlashCommand>, Unreachable>
-	/** puts the worktree back to one of `checkpoints`; later ones stay, so a restore can be undone */
 	/** answers the plan a Plan turn proposed: approve, and the agent carries it out; or a note, and it plans again */
 	readonly answerPlan?: (input: { readonly id: string; readonly approve: boolean; readonly note?: string | undefined }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** puts the worktree back to one of `checkpoints`; later ones stay, so a restore can be undone */
 	readonly restoreCheckpoint?: (input: { readonly id: string; readonly checkpoint: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** starts a new workspace, on a new branch, with the files of one of `checkpoints`; answers with the new workspace */
 	readonly forkWorkspace?: (input: { readonly id: string; readonly checkpoint: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** the studio's settings: each repository's setup, environment and spend, saved prompts, connected apps; Settings shows when given */
+	readonly settings?: Effect.Effect<StudioSettings, Unreachable> | undefined
+	/** saves one repository's settings; new worktrees start with them */
+	readonly saveRepoSettings?: (input: RepoSettings) => Effect.Effect<StudioSettings, WorkspaceRefused>
+	/** replaces the saved prompts; each is a slash command in every composer */
+	readonly savePrompts?: (prompts: ReadonlyArray<SavedPrompt>) => Effect.Effect<StudioSettings, WorkspaceRefused>
+	/** connects an app or tool server, or disconnects it */
+	readonly setConnection?: (input: { readonly id: string; readonly connected: boolean }) => Effect.Effect<StudioSettings, WorkspaceRefused>
 	/** the runner opens pull requests as drafts when `NewWorkspace.draft` says so; New workspace shows the toggle */
 	readonly draftPullRequests?: boolean | undefined
 }
@@ -510,14 +519,35 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 
 		// the pull request a workspace opens is a draft when New workspace asked for one
 		const drafts = new Set<string>()
+		const settingsRef = yield* SubscriptionRef.make<StudioSettings>(sampleSettings(repos))
 		const service: WorkspacesShape = {
 			...(connectHref === undefined ? {} : { connectHref }),
 			draftPullRequests: true,
-			commands: () => read(Effect.succeed([
-				{ name: "review", description: "Review the changes so far" },
-				{ name: "tests", description: "Add tests for the change" },
-				{ name: "summarize", description: "Summarize what changed and why" },
-			])),
+			commands: () => read(Effect.map(SubscriptionRef.get(settingsRef), (s) => s.prompts.map((p) => ({ name: p.name, ...(p.description === undefined ? {} : { description: p.description }) })))),
+			settings: read(SubscriptionRef.get(settingsRef)),
+			saveRepoSettings: (input) => roundTrip(Effect.gen(function* () {
+				if (!repos.some((r) => r.id === input.repo)) return yield* refuse("That repository isn’t connected.")
+				if (input.setup.some((c) => c.trim() === "")) return yield* refuse("Remove the empty setup line.")
+				const keys = input.env.map((v) => v.key)
+				if (keys.some((k, i) => k === "" || keys.indexOf(k) !== i)) return yield* refuse("Each variable needs its own name.")
+				if ((input.budget !== null && input.budget <= 0) || (input.turnCap !== null && input.turnCap <= 0)) return yield* refuse("Spend limits are dollars above zero, or blank for none.")
+				return yield* SubscriptionRef.updateAndGet(settingsRef, (s) => ({ ...s, repos: s.repos.map((r) => (r.repo === input.repo ? input : r)) }))
+			})),
+			savePrompts: (prompts) => roundTrip(Effect.gen(function* () {
+				for (const [i, p] of prompts.entries()) {
+					const problem = promptNameProblem(p.name, prompts.slice(0, i).map((x) => x.name))
+					if (problem !== null) return yield* refuse(`/${p.name}: ${problem}`)
+					if (p.body.trim() === "") return yield* refuse(`/${p.name} needs a prompt.`)
+				}
+				return yield* SubscriptionRef.updateAndGet(settingsRef, (s) => ({ ...s, prompts }))
+			})),
+			setConnection: ({ id, connected }) => roundTrip(Effect.gen(function* () {
+				const s = yield* SubscriptionRef.get(settingsRef)
+				if (!s.connections.some((c) => c.id === id)) return yield* refuse("That app isn’t offered here.")
+				return yield* SubscriptionRef.updateAndGet(settingsRef, (x) => ({
+					...x, connections: x.connections.map((c) => (c.id !== id ? c : connected ? { ...c, status: "connected" as const, account: c.account ?? me.name } : { id: c.id, name: c.name, kind: c.kind, status: "available" as const, ...(c.description === undefined ? {} : { description: c.description }) })),
+				}))
+			})),
 			searchBranches: ({ repo: repoId, query }) => read(Effect.gen(function* () {
 				const repo = repos.find((r) => r.id === repoId)
 				const all = yield* SubscriptionRef.get(ref)
@@ -553,7 +583,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const id = `ws-${counter.workspace++}`
 				const workspace: Workspace = {
 					id, repo: repo.id, title: titleFor(task), branch: branchFor(task, all.map((w) => w.branch)), base: input.base, createdAt: at, updatedAt: at,
-					model: input.model, effort: input.effort, ...(harness === undefined ? {} : { harness }), setup: repo.setup.map((command) => ({ command, state: "queued" })),
+					model: input.model, effort: input.effort, ...(harness === undefined ? {} : { harness }), setup: ((yield* SubscriptionRef.get(settingsRef)).repos.find((r) => r.repo === repo.id)?.setup ?? repo.setup).map((command) => ({ command, state: "queued" })),
 					turns: [{ id: nextId("turn"), prompt: task, mode: input.mode, items: [], state: "running", startedAt: at, endedAt: null, model: input.model, tokens: 0, cost: 0 }],
 					gate: null, files: [], comments: [], terminal: [], preview: null, pullRequest: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false,
 					checkpoints: [{ id: `${id}-cp0`, turn: 0, files: 0, at }], checkpoint: `${id}-cp0`,
@@ -585,7 +615,8 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const tree = treeOf(w)
 				const unknown = mentions.find((p) => !tree.includes(p))
 				if (unknown !== undefined) return yield* refuse(`${unknown} isn’t in this worktree.`)
-				const prompt = body === "" ? `See ${attachments.map((a) => a.name).join(", ")}.` : body
+				// "/name rest" sends the saved prompt, with the rest for $ARGUMENTS
+				const prompt = body === "" ? `See ${attachments.map((a) => a.name).join(", ")}.` : withPrompts(body, (yield* SubscriptionRef.get(settingsRef)).prompts)
 				const busy = chatRunning(c) || (chat === MAIN_CHAT && running({ ...w, chats: [] }))
 				if (busy && attachments.length > 0) return yield* refuse("Files can’t wait in the queue. Send them when the agent is done.")
 				if (busy) return yield* change(id, (x) => withChat({ ...x, model, effort }, chat, (k) => ({ ...k, queued: [...k.queued, prompt] })))

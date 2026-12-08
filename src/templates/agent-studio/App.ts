@@ -20,11 +20,13 @@ import { NewWorkspace } from "./components/NewWorkspace.ts"
 import { currentCall, diffSize, me, statusOf, watchedOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
 import { HomePage } from "./pages/HomePage.ts"
 import { UsagePage } from "./pages/usage/UsagePage.ts"
+import { SettingsPage } from "./pages/settings/SettingsPage.ts"
+import { GetCapabilities } from "./queries/GetCapabilities.ts"
 import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
 import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
 import { ReloadStudio } from "./queries/Reload.ts"
-import { homeHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
+import { homeHref, settingsHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { CommandMenu } from "../../CommandMenu.ts"
@@ -320,7 +322,7 @@ export const AgentStudioNoDeps = Html.component({
 	model: AgentStudioModel,
 	message: AgentStudioMessage,
 	reads: { locale: localeSource },
-	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) } },
+	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) }, capabilities: { query: GetCapabilities, args: () => ({}) } },
 	restore: (model) => ({ ...model, newOpen: false, notice: null, archived: null, query: "", notifications: notificationPermission() }),
 }).make({
 	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: sampleNow, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, archived: null, notice: null, query: "", notifications: notificationPermission() }),
@@ -392,6 +394,7 @@ export const AgentStudioNoDeps = Html.component({
 				case "New": return $.evolve({ query: "", newOpen: true, newRepo: null, newCount: (n) => n + 1 })
 				case "Home": return step.run(push(StudioRoute.Home()))
 				case "Usage": return step.run(push(StudioRoute.Usage()))
+				case "Settings": return step.run(push(StudioRoute.Settings()))
 			}
 		},
 		PressedStopKey: ($) => {
@@ -429,6 +432,7 @@ export const AgentStudioNoDeps = Html.component({
 				retry,
 				ready: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
 			}),
+			Settings: () => SettingsPage(h, { key: "settings" }),
 			NotFound: () => EmptyState(h, { headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
 		})
 		return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
@@ -460,7 +464,10 @@ export const AgentStudioNoDeps = Html.component({
 						.children(FrameIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
 					model.notifications === "default" && h.button.attrs({ type: "button", title: "Get a notification when an agent needs you or finishes", ...sx(styles.footLink, styles.footButton) })
 						.on("click", AgentStudioMessage.ClickedNotifications()).children(FrameIcon(h, "bell", 15), "Turn on notifications"),
-					h.props.settingsHref !== undefined && h.a.attrs({ href: h.props.settingsHref, ...sx(styles.footLink) }).children(FrameIcon(h, "settings", 15), "Settings"),
+					h.props.settingsHref !== undefined
+						? h.a.attrs({ href: h.props.settingsHref, ...sx(styles.footLink) }).children(FrameIcon(h, "settings", 15), "Settings")
+						: AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.settings && h.a.attrs({ href: settingsHref(), "aria-current": route._tag === "Settings" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Settings" && styles.footCurrent) })
+							.children(FrameIcon(h, "settings", 15), "Settings"),
 					h.div.attrs(sx(styles.who)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar) }).children(account.name.split(/\s+/u).map((p) => p[0] ?? "").join("").slice(0, 2)),
 						h.span.attrs(sx(styles.whoName)).children(account.name),
@@ -484,7 +491,7 @@ export const AgentStudioNoDeps = Html.component({
 			}),
 			CommandMenu(h, {
 				key: "commands",
-				props: { label: "Commands", agentId: "agent-studio-commands", placeholder: "Search chats, or run a command…", commands: studioCommands(workspaces, current, model.query), context: current === undefined ? null : workspaces.find((w) => w.id === current)?.title ?? null },
+				props: { label: "Commands", agentId: "agent-studio-commands", placeholder: "Search chats, or run a command…", commands: studioCommands(workspaces, current, model.query, AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.settings), context: current === undefined ? null : workspaces.find((w) => w.id === current)?.title ?? null },
 				onEmit: only({
 					RequestedCommand: ({ id }) => AgentStudioMessage.RequestedCommandMenu({ id }),
 					RequestedSearch: ({ query }) => AgentStudioMessage.RequestedSearchMenu({ query }),
@@ -504,7 +511,7 @@ export const AgentStudioNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const AgentStudioApp = AgentStudioNoDeps.pipe(
-	Component.provide(Layer.mergeAll(ListWorkspaces.layer, ListRepos.layer, ArchiveWorkspace.layer, AgentRequest.layer, PaletteAction.layer).pipe(Layer.provideMerge(WorkspacesLive))),
+	Component.provide(Layer.mergeAll(ListWorkspaces.layer, ListRepos.layer, GetCapabilities.layer, ArchiveWorkspace.layer, AgentRequest.layer, PaletteAction.layer).pipe(Layer.provideMerge(WorkspacesLive))),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default), from the `fixture` sample. */

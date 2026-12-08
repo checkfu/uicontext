@@ -23,6 +23,8 @@ import { WorkspacesLive } from "../services/Workspaces.ts"
 import { ActOnWorkspace, MarkSeen, StartWorkspace } from "./commands.ts"
 import { NewWorkspace } from "./screens/NewWorkspace.ts"
 import { Usage } from "./screens/Usage.ts"
+import { SetConnection, Settings } from "./screens/Settings.ts"
+import { GetSettings } from "../queries/GetSettings.ts"
 import { WorkspaceList } from "./screens/WorkspaceList.ts"
 import { WorkspaceScreen } from "./screens/WorkspaceScreen.ts"
 
@@ -53,7 +55,7 @@ const StudioModel = Schema.Struct({
 const push = pushTo(StudioRoute)
 
 
-const currentLink = (route: StudioRoute): string | undefined => (route._tag === "Usage" ? "usage" : route._tag === "Workspace" ? undefined : "workspaces")
+const currentLink = (route: StudioRoute): string | undefined => (route._tag === "Usage" ? "usage" : route._tag === "Settings" ? "settings" : route._tag === "Workspace" ? undefined : "workspaces")
 
 const StudioShell = Native.component({
 	name: "StudioShell",
@@ -87,8 +89,9 @@ const StudioShell = Native.component({
 		const places: FrameSection = { items: [
 			{ id: "workspaces", label: "Workspaces", href: link(StudioRoute.Home()), icon: "branch", ...(waiting > 0 ? { count: waiting } : {}) },
 			{ id: "usage", label: "Usage", href: link(StudioRoute.Usage()), icon: "chart" },
+			{ id: "settings", label: "Settings", href: link(StudioRoute.Settings()), icon: "settings" },
 		] }
-		const title = top._tag === "Workspace" ? workspaces.find((w) => w.id === top.params.id)?.title ?? "Workspace" : top._tag === "Usage" ? "Usage" : "Workspaces"
+		const title = top._tag === "Workspace" ? workspaces.find((w) => w.id === top.params.id)?.title ?? "Workspace" : top._tag === "Usage" ? "Usage" : top._tag === "Settings" ? "Settings" : "Workspaces"
 		return Toaster(h, {
 			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
@@ -110,6 +113,7 @@ const StudioShell = Native.component({
 								Home: () => WorkspaceList(s, { key: "list", props: { now: model.now } }),
 								Workspace: ({ params, search }) => WorkspaceScreen(s, { key: `workspace:${params.id}`, props: { id: params.id, now: model.now, ...(search.pane === undefined ? {} : { pane: search.pane }) } }),
 								Usage: () => Usage(s, { key: "usage", props: {} }),
+								Settings: () => Settings(s, { key: "settings", props: {} }),
 								NotFound: () => WorkspaceList(s, { key: "list", props: { now: model.now } }),
 							}),
 					}),
@@ -137,7 +141,7 @@ const StudioNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	ListWorkspaces.layer, ListRepos.layer, ListModels.layer, GetWorkspace.layer, GetBudget.layer,
-	ActOnWorkspace.layer, MarkSeen.layer, StartWorkspace.layer,
+	ActOnWorkspace.layer, MarkSeen.layer, StartWorkspace.layer, GetSettings.layer, SetConnection.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

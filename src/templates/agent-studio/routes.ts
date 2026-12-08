@@ -14,11 +14,14 @@ export const StudioRoute = Route.union({
 	Workspace: Route.make("/w/:id", { params: { id: Schema.String }, search: { pane: Schema.optional(Pane) } }),
 	/** tokens and cost by model and by workspace */
 	Usage: Route.make("/usage"),
+	/** each repository's setup, environment and spend; saved prompts; connected apps */
+	Settings: Route.make("/settings"),
 	NotFound: Route.make("/*"),
 })
 export type StudioRoute = typeof StudioRoute.Type
 
 export const homeHref = () => StudioRoute.print(StudioRoute.Home())
 export const usageHref = () => StudioRoute.print(StudioRoute.Usage())
+export const settingsHref = () => StudioRoute.print(StudioRoute.Settings())
 export const workspaceRoute = (id: string, pane?: Pane) => StudioRoute.Workspace({ params: { id }, search: pane === undefined ? {} : { pane } })
 export const workspaceHref = (id: string, pane?: Pane) => StudioRoute.print(workspaceRoute(id, pane))

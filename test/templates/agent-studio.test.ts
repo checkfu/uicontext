@@ -13,6 +13,7 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
+import { dollarsOf, expandPrompt, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
 
 // The agent studio's sample runner: what a backend must do for the template to work. With no
@@ -488,4 +489,43 @@ describe("agent studio: command menu and chat search", () => {
 		expect(commandOf("pane:nowhere")).toBeNull()
 		expect(commandOf("act:stop")).toEqual({ _tag: "Act", action: "stop" })
 	})
+})
+
+describe("agent studio: settings", () => {
+	it("expands a saved prompt's slash command, with what follows it for $ARGUMENTS", () => {
+		const prompts = [{ name: "tests", body: "Add tests. Focus on: $ARGUMENTS" }, { name: "summarize", body: "Summarize the branch." }]
+		expect(withPrompts("/tests the retry path", prompts)).toBe("Add tests. Focus on: the retry path")
+		expect(withPrompts("/summarize for the release notes", prompts)).toBe("Summarize the branch.\n\nfor the release notes")
+		expect(withPrompts("/unknown thing", prompts)).toBe("/unknown thing")
+		expect(withPrompts("Fix /tests later", prompts)).toBe("Fix /tests later")
+		expect(expandPrompt("Review. $ARGUMENTS", "")).toBe("Review. ")
+		expect(promptNameProblem("Review", [])).toBe("Use lowercase letters, digits and dashes.")
+		expect(promptNameProblem("review", ["review"])).toBe("There’s already a /review.")
+		expect([dollarsOf(""), dollarsOf("$12.5"), dollarsOf("0"), dollarsOf("lots")]).toEqual([null, 12.5, undefined, undefined])
+	})
+
+	it("saves a repository's setup for new worktrees, refuses a broken one, and sends saved prompts", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const settings = yield* ws.settings!
+			const web = settings.repos.find((r) => r.repo === "fieldwork/web")!
+			expect(reasonOf(yield* Effect.flip(ws.saveRepoSettings!({ ...web, env: [{ key: "A", value: "1" }, { key: "A", value: "2" }] })))).toBe("Each variable needs its own name.")
+			yield* ws.saveRepoSettings!({ ...web, setup: ["git worktree add", "bun install --frozen-lockfile"], budget: 100 })
+			const created = yield* ws.create({ repo: "fieldwork/web", base: "main", task: "Add a retry button", model: "quill-4", effort: "medium", mode: "code" })
+			expect(created.setup.map((s) => s.command)).toEqual(["git worktree add", "bun install --frozen-lockfile"])
+			expect(reasonOf(yield* Effect.flip(ws.savePrompts!([{ name: "Bad Name", body: "x" }])))).toBe("/Bad Name: Use lowercase letters, digits and dashes.")
+			yield* ws.savePrompts!([{ name: "explain", description: "Explain a file", body: "Explain $ARGUMENTS in plain words." }])
+			expect(yield* ws.commands!("fieldwork/web")).toEqual([{ name: "explain", description: "Explain a file" }])
+			const done = (yield* until(created.id, idle))!
+			const sent = yield* ws.send({ id: done.id, text: "/explain src/router.ts", mode: "ask", model: done.model, effort: done.effort })
+			expect(sent.turns.at(-1)?.prompt).toBe("Explain src/router.ts in plain words.")
+		})))
+
+	it("connects and disconnects an app", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			expect((yield* ws.setConnection!({ id: "errors", connected: true })).connections.find((c) => c.id === "errors")?.status).toBe("connected")
+			expect((yield* ws.setConnection!({ id: "issues", connected: false })).connections.find((c) => c.id === "issues")).toMatchObject({ status: "available" })
+			expect(reasonOf(yield* Effect.flip(ws.setConnection!({ id: "nope", connected: true })))).toBe("That app isn’t offered here.")
+		})))
 })

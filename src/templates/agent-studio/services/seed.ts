@@ -4,6 +4,7 @@ import type { TerminalEntry } from "../../../domain/Terminal.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import { me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
+import type { StudioSettings } from "../domain/Settings.ts"
 
 // The sample repositories and workspaces the in-memory runner starts with, and the code its pretend
 // agent writes. Delete this file once your runner reports real workspaces.
@@ -12,6 +13,30 @@ export const repos: ReadonlyArray<Repo> = [
 	{ id: "fieldwork/web", name: "fieldwork/web", base: "main", branches: ["main", "release/2026-12", "rohan/onboarding-copy"], setup: ["git worktree add", "bun install", "cp .env.example .env.local", "bun run dev --port 5173"] },
 	{ id: "fieldwork/api", name: "fieldwork/api", base: "main", branches: ["main", "staging"], setup: ["git worktree add", "bun install", "docker compose up -d db", "bun run db:migrate"] },
 ]
+
+/** The sample studio's settings: each repository's worktree and spend, three saved prompts, a few apps. */
+export const sampleSettings = (list: ReadonlyArray<Repo>): StudioSettings => ({
+	repos: list.map((r, i) => ({
+		repo: r.id,
+		setup: [...r.setup],
+		run: i === 0 ? "bun run dev --port 5173" : "bun run start",
+		env: i === 0
+			? [{ key: "PUBLIC_API_URL", value: "http://localhost:8787" }, { key: "PAYMENTS_SECRET_KEY", value: "test_key_sample_0000", secret: true }]
+			: [{ key: "DATABASE_URL", value: "postgres://localhost:5432/fieldwork", secret: true }],
+		budget: i === 0 ? 250 : null,
+		turnCap: 5,
+	})),
+	prompts: [
+		{ name: "review", description: "Review the changes so far", body: "Review the changes on this branch as a careful teammate would. List real problems first, then smaller ones. $ARGUMENTS" },
+		{ name: "tests", description: "Add tests for the change", body: "Add tests for what changed on this branch, beside the code they cover, and run them. Focus on: $ARGUMENTS" },
+		{ name: "summarize", description: "Summarize what changed and why", body: "Summarize what changed on this branch and why, in a few plain sentences for the pull request." },
+	],
+	connections: [
+		{ id: "issues", name: "Issue tracker", kind: "app", description: "Read and update the issues a task comes from", status: "connected", account: "Fieldwork" },
+		{ id: "errors", name: "Error monitoring", kind: "app", description: "Read the errors and stack traces behind a bug", status: "available" },
+		{ id: "docs", name: "Docs server", kind: "server", description: "Look up the team’s internal docs while working", status: "failed", account: "docs.fieldwork.internal" },
+	],
+})
 
 // ---------------------------------------------------------------------------
 // Files

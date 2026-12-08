@@ -19,7 +19,7 @@ const panes: ReadonlyArray<readonly [Pane | "chat", string, ReadonlyArray<string
 ]
 
 /** What the menu lists, for the workspace open (if any) and what's typed. */
-export const studioCommands = (workspaces: ReadonlyArray<Workspace>, current: string | undefined, query: string): ReadonlyArray<CommandItem> => {
+export const studioCommands = (workspaces: ReadonlyArray<Workspace>, current: string | undefined, query: string, settings = false): ReadonlyArray<CommandItem> => {
 	const w = current === undefined ? undefined : workspaces.find((x) => x.id === current)
 	const here: Array<CommandItem> = []
 	if (w !== undefined) {
@@ -35,6 +35,7 @@ export const studioCommands = (workspaces: ReadonlyArray<Workspace>, current: st
 		...workspaces.filter((x) => !x.archived && x.id !== current).map((x) => ({ id: `open:${x.id}`, label: x.title, group: "Go to", keywords: [x.branch, x.repo], hint: x.repo })),
 		{ id: "home", label: "All workspaces", group: "Go to", keywords: ["home", "list"] },
 		{ id: "usage", label: "Usage", group: "Go to", keywords: ["cost", "spend", "tokens", "budget"] },
+		...(settings ? [{ id: "settings", label: "Settings", group: "Go to", keywords: ["setup", "environment", "prompts", "apps", "limit"] }] : []),
 	]
 	// the query keeps a hit listed: it matched words the menu's own filter doesn't see
 	const hits = searchChats(workspaces, query).map((hit, i) => ({
@@ -55,6 +56,7 @@ export type StudioCommand =
 	| { readonly _tag: "New" }
 	| { readonly _tag: "Home" }
 	| { readonly _tag: "Usage" }
+	| { readonly _tag: "Settings" }
 
 export const commandOf = (id: string): StudioCommand | null => {
 	const [kind, a] = id.split(":")
@@ -69,6 +71,7 @@ export const commandOf = (id: string): StudioCommand | null => {
 		case "new": return { _tag: "New" }
 		case "home": return { _tag: "Home" }
 		case "usage": return { _tag: "Usage" }
+		case "settings": return { _tag: "Settings" }
 		default: return null
 	}
 }

@@ -24,10 +24,12 @@ export const Capabilities = Schema.Struct({
 	fork: Schema.Boolean,
 	/** where a person connects a repository, or null */
 	connectHref: Schema.NullOr(Schema.String),
+	/** the studio keeps settings: Settings shows in the sidebar */
+	settings: Schema.Boolean,
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -48,5 +50,6 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 		restore: ws.restoreCheckpoint !== undefined,
 		fork: ws.forkWorkspace !== undefined,
 		connectHref: ws.connectHref ?? null,
+		settings: ws.settings !== undefined,
 	})))
 }
