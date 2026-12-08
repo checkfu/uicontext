@@ -437,7 +437,7 @@ const styles = stylex.create({
 	},
 	toolPressed: { color: color.fg, backgroundColor: color.selected },
 	// the Color button's "A", in the selection's color, over its highlight when it has one
-	colorGlyph: { fontWeight: weight.semibold, paddingInline: 2, borderRadius: 3, lineHeight: 1.3 },
+	colorGlyph: { fontWeight: weight.semibold, paddingInline: 2, borderRadius: `calc(${corner.tag} / 2)`, lineHeight: 1.3 },
 	colorBehind: { backgroundColor: tint.fgSoft },
 	colorChevron: { width: 10, height: 10, color: color.faint, marginInlineStart: -2 },
 	toolAgent: { color: color.agent, fontWeight: weight.medium },

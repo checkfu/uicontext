@@ -362,7 +362,7 @@ export const blockStyles = stylex.create({
 	indigo: { color: color.done },
 	purple: { color: color.agent },
 	// text with a color behind it: the color wraps with each line
-	highlighted: { borderRadius: 3, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", paddingInline: 1, marginInline: -1 },
+	highlighted: { borderRadius: `calc(${corner.tag} / 2)`, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", paddingInline: 1, marginInline: -1 },
 	// inline marks
 	bold: { fontWeight: weight.semibold },
 	italic: { fontStyle: "italic" },
