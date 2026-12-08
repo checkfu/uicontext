@@ -56,9 +56,11 @@ const styles = stylex.create({
 	},
 	name: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mark: { flexShrink: 0, color: color.faint },
-	meta: { display: "flex", flexWrap: "wrap", gap: space.sm, color: color.faint, fontSize: font.xs, minWidth: 0 },
+	// one line: what you are in and how many, then the topic cut to fit
+	meta: { display: "flex", gap: space.sm, color: color.faint, fontSize: font.xs, minWidth: 0 },
+	fact: { flexShrink: 0, whiteSpace: "nowrap" },
 	joined: { color: color.success, fontWeight: weight.medium },
-	topic: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
+	topic: { flexGrow: 1, flexShrink: 1, flexBasis: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	empty: { display: "grid", justifyItems: "start", gap: space.sm, margin: 0, paddingBlock: space.lg, color: color.muted, fontSize: font.sm },
 	alert: { margin: 0, color: color.danger, fontSize: font.sm },
 })
@@ -159,9 +161,9 @@ export const ChannelBrowser = /* @__PURE__ */ Html.component(ChannelBrowserLogic
 									c.private === true && h.span.attrs(sx(visuallyHidden)).children(` (${t(h, "channelBrowser.private")})`),
 								),
 								h.div.attrs(sx(styles.meta)).children(
-									c.joined && h.span.attrs(sx(styles.joined)).children(t(h, "channelBrowser.joined")),
-									h.span.children(countLabel(h, c.members, "member")),
-									c.topic !== undefined && c.topic !== "" && h.span.attrs(sx(styles.topic)).children(c.topic),
+									c.joined && h.span.attrs(sx(styles.fact, styles.joined)).children(t(h, "channelBrowser.joined")),
+									h.span.attrs(sx(styles.fact)).children(countLabel(h, c.members, "member")),
+									c.topic !== undefined && c.topic !== "" && h.span.attrs({ title: c.topic, ...sx(styles.topic) }).children(c.topic),
 								),
 							),
 							c.joined
