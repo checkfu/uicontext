@@ -12,6 +12,8 @@ declare module "vitest/browser" {
 		 * letting go; or, given `flick`, a quick one lasting `flick` ms by its events' clock (vitest.browser.config.ts)
 		 */
 		dragBy: (selector: string, dx: number, dy: number, hold?: number, flick?: number) => Promise<void>
+		/** a real pointer moving to the element `selector` finds (offset by `dx`, `dy`) in `steps` moves, and pressing there with `click` */
+		pointTo: (selector: string, steps: number, dx?: number, dy?: number, click?: boolean) => Promise<void>
 		/** slows the page's CPU by `rate`, 1 being full speed (vitest.browser.config.ts) */
 		throttleCpu: (rate: number) => Promise<void>
 	}

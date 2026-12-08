@@ -2148,12 +2148,41 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	// ---- the gutter: hover, drag, and the handle's menu ----
 
-	on<PointerEvent>(wrap, "pointermove", (event) => {
+	// The gutter belongs to the block level with the pointer, across the editor's whole width and its
+	// margins: the text, the gutter on the left and the margin on the right all count, so the way from
+	// the text to "+" or the handle never passes anywhere that hides them. Out of that band, they fade
+	// a moment later, so a quick pass out and back doesn't flicker.
+	let hideTimer: ReturnType<typeof setTimeout> | undefined
+	const cancelHide = () => {
+		if (hideTimer !== undefined) clearTimeout(hideTimer)
+		hideTimer = undefined
+	}
+	const hideSoon = () => {
+		if (hideTimer !== undefined) return
+		hideTimer = setTimeout(() => {
+			hideTimer = undefined
+			if (drag === null && blockSel.length === 0 && !gutterBusy()) showGutter(false)
+		}, 150)
+	}
+	cleanup.push(cancelHide)
+	/** Whether (`x`, `y`) is in the band the gutter answers to: the editor's rows, from its left gutter to past its right edge. */
+	const inBand = (x: number, y: number) => {
+		const page = root.getBoundingClientRect()
+		if (page.width === 0 && page.height === 0) return false
+		const g = gutter()?.getBoundingClientRect()
+		const left = Math.min(page.left - 72, g === undefined || g.width === 0 ? Infinity : g.left - 16)
+		return x >= left && x <= page.right + 48 && y >= page.top - 4 && y <= page.bottom + 4
+	}
+	on<PointerEvent>(document, "pointermove", (event) => {
 		if (!args.handles || drag !== null || marquee !== null || event.pointerType === "touch") return
+		// while its menu is open the gutter stays put; focus left on the handle doesn't pin it
+		if (gutter()?.querySelector("[data-popup-open]") != null) return
+		if (!inBand(event.clientX, event.clientY)) return hideSoon()
+		cancelHide()
+		// on the gutter itself, it stays with its block
 		const target = event.target as Node | null
 		const g = gutter()
-		if (g !== null && target !== null && g.contains(target)) return
-		if (gutterBusy()) return
+		if (g !== null && target !== null && g.contains(target) && g.hasAttribute("data-visible")) return
 		const id = blockAt(event.clientY)
 		if (id === null) return
 		setHovered(id)
@@ -2167,9 +2196,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		setHovered(id)
 		showGutter(true)
 	})
-	on<PointerEvent>(wrap, "pointerleave", (event) => {
-		if (event.pointerType === "touch") return
-		if (drag === null && blockSel.length === 0 && !gutterBusy()) showGutter(false)
+	on<PointerEvent>(document.documentElement, "pointerleave", (event) => {
+		if (event.pointerType !== "touch") hideSoon()
 	})
 
 	const dropLine = () => document.getElementById(args.dropId)
@@ -2372,11 +2400,15 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		document,
 		"mousedown",
 		(event) => {
-			// a press on the handle keeps the caret and the text where they are
+			// a press on the handle keeps the caret and the text where they are, and doesn't open the menu
+			// yet: a press may become a drag, so the menu opens as the press lifts without one
 			const target = event.target as Element | null
 			const g = gutter()
 			const handle = target?.closest?.("[data-block-handle]") ?? null
-			if (handle !== null && g !== null && g.contains(handle) && event.button === 0) event.preventDefault()
+			if (handle !== null && g !== null && g.contains(handle) && event.button === 0) {
+				event.preventDefault()
+				event.stopPropagation()
+			}
 		},
 		{ capture: true },
 	)
@@ -2458,8 +2490,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 	on<PointerEvent>(document, "pointerup", finishDrag)
 	on<PointerEvent>(document, "pointercancel", finishDrag)
-	// the click a drag ends with doesn't open the menu as well
-	on<MouseEvent>(
+	// the press on the handle opened its menu as it lifted: the click that follows doesn't toggle it shut
+	on<PointerEvent>(
 		document,
 		"click",
 		(event) => {
