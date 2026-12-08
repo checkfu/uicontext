@@ -76186,6 +76186,11 @@
           "target": "~/src/ui/uicontext/components/Checks.core.ts"
         },
         {
+          "path": "src/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommandMenu.core.ts"
+        },
+        {
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
@@ -76286,6 +76291,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -76314,6 +76324,11 @@
           "path": "src/domain/Terminal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
+          "path": "src/domain/TextSearch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -76374,6 +76389,11 @@
           "path": "src/locale/en/checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checks.ts"
+        },
+        {
+          "path": "src/locale/en/commandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
         },
         {
           "path": "src/locale/en/composer.ts",
@@ -76511,6 +76531,11 @@
           "target": "~/src/ui/uicontext/components/native/Checks.ts"
         },
         {
+          "path": "src/native/CommandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CommandMenu.ts"
+        },
+        {
           "path": "src/native/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
@@ -76539,6 +76564,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -76644,6 +76674,16 @@
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/components/StudioCommands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/StudioCommands.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/domain/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Search.ts"
         },
         {
           "path": "src/templates/agent-studio/domain/Settings.ts",

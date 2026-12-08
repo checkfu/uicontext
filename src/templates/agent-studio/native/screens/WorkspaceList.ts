@@ -8,6 +8,9 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
+import { CommandMenu } from "../../../../native/CommandMenu.ts"
+import { only } from "../../../../Emit.ts"
+import { commandOf, studioCommands } from "../../components/StudioCommands.ts"
 import { statusOf, type Workspace } from "../../domain/Workspace.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
@@ -16,12 +19,15 @@ import { StudioRoute, workspaceRoute } from "../../routes.ts"
 import { activityOf, ago, sizeText, statusTone, statusWords } from "../words.ts"
 
 // Every workspace on a phone, grouped by repository, each with where it stands and what its agent
-// is doing now. A row opens the workspace over the list; archived ones fold at the end.
+// is doing now. A row opens the workspace over the list; archived ones fold at the end. The search
+// on top jumps to a workspace or a page, and finds what any chat said, archived ones too.
 
 const WorkspaceListMessage = UiSchema.TaggedEnum({
 	PressedRow: { id: Schema.String },
 	ToggledArchived: {},
 	PressedRetry: {},
+	Searched: { query: Schema.String },
+	PickedCommand: { id: Schema.String },
 })
 
 const styles = themed((t) => ({
@@ -40,6 +46,7 @@ const styles = themed((t) => ({
 	bottom: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	activity: { ...t.type.meta, color: t.color.muted, flex: 1, minWidth: 0 },
 	size: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	search: { paddingHorizontal: t.space.xl, paddingTop: t.space.md },
 	fold: { paddingHorizontal: t.space.xl, paddingTop: t.space.md },
 	empty: { flex: 1, justifyContent: "center", padding: t.space.xl },
 } as const))
@@ -47,7 +54,7 @@ const styles = themed((t) => ({
 export const WorkspaceList = Native.component({
 	name: "WorkspaceList",
 	props: Schema.Struct({ now: Schema.String }),
-	model: Schema.Struct({ archived: Schema.Boolean }),
+	model: Schema.Struct({ archived: Schema.Boolean, query: Schema.optional(Schema.String) }),
 	message: WorkspaceListMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -60,6 +67,17 @@ export const WorkspaceList = Native.component({
 		PressedRow: ($, { id }) => $.run(Router.push(StudioRoute, workspaceRoute(id)).pipe(Command.asNoop)),
 		ToggledArchived: ($) => $.evolve({ archived: (on) => !on }),
 		PressedRetry: ($) => $.run(ReloadStudio.make()),
+		Searched: ($, { query }) => $.evolve({ query }),
+		PickedCommand: ($, { id }) => {
+			const command = commandOf(id)
+			const go = (route: StudioRoute) => $.evolve({ query: "" }).run(Router.push(StudioRoute, route).pipe(Command.asNoop))
+			switch (command?._tag) {
+				case "Open": return go(workspaceRoute(command.workspace))
+				case "Usage": return go(StudioRoute.Usage())
+				case "Settings": return go(StudioRoute.Settings())
+				default: return $.evolve({ query: "" })
+			}
+		},
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -105,7 +123,17 @@ export const WorkspaceList = Native.component({
 
 		const names = new Map(repos.map((r) => [r.id, r.name]))
 		const repoIds = [...new Set([...repos.map((r) => r.id), ...active.map((w) => w.repo)])]
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		// on the list: no workspace is open, New is on the bar and this is home
+		const commands = studioCommands(workspaces, undefined, model.query ?? "", true).filter((c) => c.id !== "new" && c.id !== "home")
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+			h.view.key("search").style(s.search).children(CommandMenu(h, {
+				key: "commands",
+				props: { label: "Commands", trigger: "Search chats or go to…", placeholder: "Search chats, or go to a workspace…", commands, agentId: "agent-studio-phone-commands" },
+				onEmit: only({
+					RequestedCommand: ({ id }) => WorkspaceListMessage.PickedCommand({ id }),
+					RequestedSearch: ({ query }) => WorkspaceListMessage.Searched({ query }),
+				}),
+			})),
 			repoIds.flatMap((repo) => {
 				const rows = active.filter((w) => w.repo === repo)
 				return rows.length === 0 ? [] : [h.text.key(`g-${repo}`).style(s.group).prop("role", "heading").children(names.get(repo) ?? repo), ...rows.map(row)]

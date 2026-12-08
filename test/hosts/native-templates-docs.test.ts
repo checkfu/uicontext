@@ -389,6 +389,18 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("searches every chat from the list and opens the workspace a hit is in", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* play.fire(role("button", { name: "Search chats or go to…" }), "press", press)
+				yield* play.fire(Locator.testId("command-query"), "input", { value: "exponential backoff" })
+				yield* play.fire(Locator.testId("command-hit:webhook-retries:main:0"), "press", press)
+				yield* play.expect(role("heading", { name: "Retry webhook deliveries" })).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("opens a workspace whose turns each called tools", () =>
 		run(
 			Effect.gen(function* () {
