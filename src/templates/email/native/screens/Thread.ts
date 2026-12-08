@@ -22,6 +22,7 @@ import { BlockSender, ChangeThreads, CreateLabel, MarkRead, RespondInvite, Unsub
 import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { Compose } from "./Compose.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
+import { Prose } from "../../../../native/Prose.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -44,7 +45,7 @@ const ThreadMessage = UiSchema.TaggedEnum({
 	ChangedLabels: { labels: Schema.Array(Schema.String) },
 	PressedSaveLabels: {},
 	ClosedLabels: {},
-	SentReply: { outgoing: Outgoing },
+	SentReply: { outgoing: Outgoing, title: Schema.String },
 	ClosedReply: {},
 	PickedResponse: { message: Schema.String, response: InviteResponse },
 	Responded: {},
@@ -112,7 +113,6 @@ const styles = themed((t) => ({
 	from: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.semibold, color: t.color.fg, flex: 1 },
 	time: { ...t.type.meta, color: t.color.muted },
 	to: { ...t.type.meta, color: t.color.muted },
-	body: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	folded: { ...t.type.body, color: t.color.muted },
 	files: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	file: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.md, paddingVertical: t.space.xs, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -245,8 +245,8 @@ export const ThreadScreen = Native.component({
 			const thread = AsyncResult.getOrElse($.queries.thread, () => null)
 			return thread === null ? $.model : $.evolve({ replying: replyTo(thread, mode, $.model.seq, $.props.now), seq: (n) => n + 1 })
 		},
-		SentReply: ($, { outgoing }) =>
-			$.evolve({ replying: null }).send(ToastProvider, showToast({ id: `send:${outgoing.id}`, title: "Sending…", variant: "success" })),
+		SentReply: ($, { outgoing, title }) =>
+			$.evolve({ replying: null }).send(ToastProvider, showToast({ id: `send:${outgoing.id}`, title, variant: "success" })),
 		ClosedReply: ($) => $.evolve({ replying: null }),
 	},
 	view: (h, model) => {
@@ -277,7 +277,7 @@ export const ThreadScreen = Native.component({
 					),
 					open && m.to.length > 0 && h.text.style(s.to).prop("numberOfLines", 1).children(`to ${[...m.to, ...m.cc].map(displayName).join(", ")}`),
 					open
-						? h.text.style(s.body).prop("selectable", true).children(m.body)
+						? Prose(h, { key: `body-${m.id}`, props: { text: m.body, size: "reading" } })
 						: h.text.style(s.folded).prop("numberOfLines", 1).children(snippetOf(m.body)),
 					open && m.attachments.length > 0 && h.view.style(s.files).children(m.attachments.map((a) =>
 						h.view.key(a.id).style(s.file).children(Icon(h, "files", 14), h.text.style(s.fileName).prop("numberOfLines", 1).children(`${a.name} · ${bytes(a.size)}`)))),
@@ -397,8 +397,8 @@ export const ThreadScreen = Native.component({
 			}),
 			model.replying !== null && Compose(h, {
 				key: model.replying.id,
-				props: { draft: model.replying, title: model.replying.subject.startsWith("Fwd:") ? "Forward" : "Reply" },
-				onEmit: { Sent: ({ outgoing }) => ThreadMessage.SentReply({ outgoing }), Closed: () => ThreadMessage.ClosedReply() },
+				props: { draft: model.replying, title: model.replying.subject.startsWith("Fwd:") ? "Forward" : "Reply", now },
+				onEmit: { Sent: ({ outgoing, title }) => ThreadMessage.SentReply({ outgoing, title }), Closed: () => ThreadMessage.ClosedReply() },
 			}),
 		)
 	},

@@ -38,7 +38,7 @@ const MailListMessage = UiSchema.TaggedEnum({
 	TypedSearch: { text: Schema.String },
 	SubmittedSearch: {},
 	PressedCompose: {},
-	SentMessage: { outgoing: Outgoing },
+	SentMessage: { outgoing: Outgoing, title: Schema.String },
 	ClosedCompose: {},
 	/** a long press, or a screen reader's actions, on a row */
 	LongPressedRow: { id: Schema.String },
@@ -136,8 +136,8 @@ export const MailList = Native.component({
 		TypedSearch: ($, { text }) => $.evolve({ search: text }),
 		SubmittedSearch: ($) => $.run(Router.replace(MailRoute, MailRoute.Search({ search: { q: $.model.search.trim() } })).pipe(Command.asNoop)),
 		PressedCompose: ($) => $.evolve({ composing: newDraft(`d-${$.props.now}-${$.model.seq}`, $.props.now, null), seq: (n) => n + 1 }),
-		SentMessage: ($, { outgoing }) =>
-			$.evolve({ composing: null }).send(ToastProvider, showToast({ id: `send:${outgoing.id}`, title: "Sending…", variant: "success" })),
+		SentMessage: ($, { outgoing, title }) =>
+			$.evolve({ composing: null }).send(ToastProvider, showToast({ id: `send:${outgoing.id}`, title, variant: "success" })),
 		ClosedCompose: ($) => $.evolve({ composing: null }),
 		PressedCancelSend: ($, { id }) => $.run(CancelScheduled.make({ id }).pipe(Command.match({
 			onSuccess: (draft) => MailListMessage.CanceledSend({ draft }),
@@ -205,7 +205,7 @@ export const MailList = Native.component({
 		const scheduled = () => !AsyncResult.isSuccess(h.queries.outbox)
 			? QueryView(h, h.queries.outbox, { label: "Loading scheduled mail", fill: true, retry: MailListMessage.PressedRetry(), ready: () => null })
 			: outbox.length === 0
-				? EmptyState(h, { title: "Nothing scheduled", hint: "Mail set to go later shows here." })
+				? EmptyState(h, { title: "Nothing scheduled", hint: "Choose Send later when you write a message." })
 				: h.scroll.style(s.list).contentContainerStyle(s.content).children(...outbox.map((o) => {
 						const to = `To ${o.draft.to.map(displayName).join(", ")}`
 						const goes = `${o.draft.subject || "(no subject)"} · goes ${laterTime(o.at, now).replace(/^(Today|Tomorrow)/u, (w) => w.toLowerCase())}`
@@ -274,8 +274,8 @@ export const MailList = Native.component({
 			}),
 			model.composing !== null && Compose(h, {
 				key: model.composing.id,
-				props: { draft: model.composing, title: "New message" },
-				onEmit: { Sent: ({ outgoing }) => MailListMessage.SentMessage({ outgoing }), Closed: () => MailListMessage.ClosedCompose() },
+				props: { draft: model.composing, title: "New message", now },
+				onEmit: { Sent: ({ outgoing, title }) => MailListMessage.SentMessage({ outgoing, title }), Closed: () => MailListMessage.ClosedCompose() },
 			}),
 		)
 	},

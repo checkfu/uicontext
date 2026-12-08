@@ -258,6 +258,34 @@ describe("email on native", () => {
 			}),
 			{ routes: MailRoute },
 		))
+
+	it("schedules a new message with Send later, and lists it under Scheduled", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* play.fire(role("button", { name: "Compose" }), "press", press)
+				yield* play.fire(Locator.testId("compose-to"), "input", { value: "ada@example.com" })
+				yield* play.fire(Locator.testId("compose-subject"), "input", { value: "Monday plan" })
+				yield* play.fire(role("button", { name: "Send later" }), "press", press)
+				yield* play.fire(role("menuitem", { name: /^Tomorrow · / }), "press", press)
+				const told = Locator.make("scheduled", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).startsWith("Scheduled for Tomorrow")))
+				yield* play.expect(told).toExist()
+				yield* (yield* Router.Router).navigate("/mail/scheduled")
+				yield* play.expect(Locator.make("listed", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).startsWith("Monday plan · goes tomorrow")))).toExist()
+			}),
+			{ routes: MailRoute },
+		))
+
+	it("draws a newsletter's Markdown as text, not markup", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* (yield* Router.Router).navigate(`/mail/inbox/${invited.list}`)
+				yield* play.expect(role("heading", { name: "This week" })).toExist()
+				yield* play.expect(Locator.make("raw", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).includes("## ")))).toBeAbsent()
+			}),
+			{ routes: MailRoute },
+		))
 })
 
 /** The first issue the first view shows, as the sample service starts: the list draws only what's on screen. */
