@@ -1,6 +1,6 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { AuditEntry } from "../../../Audit.ts"
+import { AuditEntry } from "../../../domain/Audit.ts"
 import { ConnectionsTag, RunsTag, TriggerEntry, WorkflowsTag, Workspace, WorkspaceTag } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"

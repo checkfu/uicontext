@@ -55,7 +55,7 @@ export const WorkflowList = Native.component({
 			onSuccess: () => Component.noop,
 			onFailure: ({ reason }) => WorkflowListMessage.FailedShare({ reason }),
 		})))),
-		FailedShare: ($, { reason }) => $.send(ToastProvider, showToast({ id: `share:${reason}`, title: reason, variant: "error" })),
+		FailedShare: ($, { reason }) => $.send(ToastProvider, showToast({ id: `share:${reason}`, title: reason, variant: "danger" })),
 		PressedWorkflow: ($, { id }) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {

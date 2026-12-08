@@ -243,6 +243,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: {
 			native: {
 				align: "the menu opens as a sheet from the bottom, not beside its button",
+				side: "the menu opens as a sheet from the bottom, not beside its button",
 				tabbable: "a phone has no Tab order",
 				search: "the sheet lists every item; no search field yet",
 			},
@@ -623,7 +624,6 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				sync: "each edit comes back whole; acknowledged revisions are for the browser's typing",
 				density: "a phone's editor is a page body; a dense comment field is the Composer",
 				compact: "a phone's editor is a page body; a dense comment field is the Composer",
-				actions: "the app's selection actions, such as Ask AI, are the browser's for now",
 				held: "a phone's field has no range to hold highlighted",
 				aside: "a phone's field has no range to hold an aside under",
 				handles: "a phone picks a block up with a long press, and turns or deletes it from the toolbar",
