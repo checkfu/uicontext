@@ -179,7 +179,7 @@ const styles = themed((t) => ({
 	detailsRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
 	detailsTopic: { ...t.type.meta, color: t.color.muted, flex: 1 },
 	detailsCount: { ...t.type.meta, color: t.color.muted },
-	detailsHeading: { ...t.type.label },
+	detailsHeading: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold },
 	member: { ...t.type.body, paddingVertical: t.space.xs },
 	pressed: { opacity: 0.6 },
 	joinBar: { gap: t.space.sm, alignItems: "center", padding: t.space.lg, borderTopWidth: 1, borderColor: t.color.line },
