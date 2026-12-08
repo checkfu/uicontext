@@ -1234,6 +1234,7 @@ export const es: Translation = {
 	"dropzone.dropToUpload": "Suelta para subir",
 	"editor.actionsForLengthBlocks": "Acciones para {length} bloques",
 	"editor.addABlockBelow": "Añadir un bloque debajo",
+	"editor.addABlockBelowAltAbove": "Añadir un bloque debajo. Alt-clic: encima",
 	"editor.block.bulleted": "Lista con viñetas",
 	"editor.block.bulletedDescription": "Una lista con viñetas sencilla.",
 	"editor.block.callout": "Destacado",

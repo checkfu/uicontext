@@ -2207,6 +2207,13 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		setHovered(id)
 		showGutter(true)
 	})
+	// typing puts the gutter away; the next move of the pointer brings it back
+	on<KeyboardEvent>(root, "keydown", (event) => {
+		if (!args.handles || event.metaKey || event.ctrlKey || event.key === "Shift" || event.key === "Alt" || event.key === "Escape") return
+		if (drag !== null || blockSel.length > 0 || gutterBusy()) return
+		cancelHide()
+		showGutter(false)
+	})
 	// on a touch screen there's no hover: a tap in a block puts the gutter beside it
 	on<PointerEvent>(root, "pointerup", (event) => {
 		if (!args.handles || drag !== null || event.pointerType !== "touch") return

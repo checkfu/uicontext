@@ -180,7 +180,8 @@ export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedTurnInto: { type: BlockType },
 	ClickedAction: { action: Schema.String },
 	CompletedFocus: {},
-	ClickedAddBlock: {},
+	/** "+": a line below the block, or above it with Alt held */
+	ClickedAddBlock: { above: Schema.optional(Schema.Boolean) },
 	PickedBlockAction: { value: Schema.String },
 	PickedBlockOption: { group: Schema.String, value: Schema.String },
 	// agents
@@ -1004,7 +1005,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 			case "ClickedComment":
 				return $.emit(EditorEvents.RequestedOpenComment({ id: p.id, comment: message.comment }))
 			case "ClickedAddBlock": {
-				// "+" opens the `/` menu on a fresh line below the block (or on the block, when it's empty)
+				// "+" opens the `/` menu on a fresh line below the block (above it with Alt; on the block, when it's empty)
 				const id = $.model.hovered
 				const index = id === null ? -1 : p.blocks.findIndex((b) => b.id === id)
 				const block = p.blocks[index]
@@ -1013,7 +1014,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 				const line: Block = empty
 					? { ...block, content: [{ text: "/" }] }
 					: { id: ids.make(), type: "paragraph", content: [{ text: "/" }], ...(block.indent === undefined ? {} : { indent: block.indent }) }
-				const end = subtreeEnd(p.blocks, index)
+				const end = message.above === true ? index : subtreeEnd(p.blocks, index)
 				const blocks = empty
 					? p.blocks.map((b) => (b.id === block.id ? line : b))
 					: [...p.blocks.slice(0, end), line, ...p.blocks.slice(end)]
@@ -1308,12 +1309,12 @@ export const Editor = /* @__PURE__ */ Html.component({
 								.attrs({
 									type: "button",
 									"aria-label": t(h, "editor.addABlockBelow"),
-									title: t(h, "editor.addABlockBelow"),
+									title: t(h, "editor.addABlockBelowAltAbove"),
 									"data-block-add": "",
 									...sx(styles.gutterButton),
 								})
 								.on("mousedown", () => EditorMessage.HeldSelection(), keep)
-								.on("click", EditorMessage.ClickedAddBlock())
+								.on("click", ({ alt }) => EditorMessage.ClickedAddBlock({ above: alt }))
 								.children(
 									h.svg
 										.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160, styles.plus) })

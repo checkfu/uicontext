@@ -69,6 +69,24 @@ describe("the gutter's handles", () => {
 		})
 	}
 
+	it("go away while typing, come back on the next move, and add a line above with Alt", async () => {
+		const mounted = mount(Host, {}, { width: 1000 })
+		dispose = mounted.dispose
+		const held = () => mounted.root.querySelector("output")!.textContent ?? ""
+		await find(mounted.root, `[data-block="a"] [data-text]`)
+		await commands.pointTo(`[data-block="a"] [data-text]`, 4, 40, 0, true)
+		await until(gutterShown, "the gutter shows beside Alpha")
+		await userEvent.keyboard("x")
+		await until(() => !gutterShown(), "typing puts the gutter away")
+		await commands.pointTo(`[data-block="a"] [data-text]`, 3, 20, 0)
+		await until(gutterShown, "a move brings it back")
+		await commands.pointTo("[data-block-add]", 6)
+		await userEvent.keyboard("{Alt>}")
+		await commands.pointTo("[data-block-add]", 1, 0, 0, true)
+		await userEvent.keyboard("{/Alt}")
+		await until(() => /^Launch plan \| \/ \| Alpha/u.test(held()), "a line goes in above Alpha")
+	})
+
 	it("sit on a heading's first line, not the middle of its box", async () => {
 		const mounted = mount(Host, {}, { width: 1000 })
 		dispose = mounted.dispose

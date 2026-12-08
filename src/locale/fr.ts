@@ -1234,6 +1234,7 @@ export const fr: Translation = {
 	"dropzone.dropToUpload": "Déposer pour importer",
 	"editor.actionsForLengthBlocks": "Actions pour {length} blocs",
 	"editor.addABlockBelow": "Ajouter un bloc en dessous",
+	"editor.addABlockBelowAltAbove": "Ajouter un bloc dessous. Alt-clic : dessus",
 	"editor.block.bulleted": "Liste à puces",
 	"editor.block.bulletedDescription": "Une simple liste à puces.",
 	"editor.block.callout": "Encadré",
