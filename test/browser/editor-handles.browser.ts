@@ -325,6 +325,10 @@ describe("the gutter's handles", () => {
 
 		// "head" finds Turn into's headings; Enter turns Bravo into the first
 		await open("b")
+		// every item's words show: the menu takes nothing from the gutter it opens from
+		const labels = [...document.querySelectorAll<HTMLElement>("[data-block-handle] [role^='menuitem'] > span:first-child")]
+		expect(labels.length).toBeGreaterThan(3)
+		expect(labels.filter((l) => l.getBoundingClientRect().height < 10).map((l) => l.textContent)).toEqual([])
 		await userEvent.keyboard("head")
 		await until(() => document.querySelectorAll("[data-block-handle] [role='menuitemradio']").length === 3, "three headings found")
 		await userEvent.keyboard("{Enter}")

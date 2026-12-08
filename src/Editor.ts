@@ -588,8 +588,7 @@ const styles = stylex.create({
 	},
 	plus: { width: 14, height: 14 },
 	// the handle's own button is the menu's: the same 24px box and 14px icon as "+"
-	// (no line height: the menu's box is the button's, not a text line that sets it a pixel off)
-	handle: { display: "inline-flex", alignItems: "center", lineHeight: 0, cursor: "grab", touchAction: "none" },
+	handle: { display: "inline-flex", alignItems: "center", cursor: "grab", touchAction: "none" },
 	// where a dragged block lands
 	drop: {
 		position: "absolute",
