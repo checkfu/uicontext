@@ -21,10 +21,15 @@ const page = Html.component({ name: "Page", model: Schema.Struct({}), message: S
 	view: (h) => LocaleProvider(h, { props: { locale: "de-DE", labels: { "demo.retry": "Erneut versuchen" } }, view: () => h.main.children(Silent(h, {}), Silent(h, { key: "2" }), Reading(h, {})) }),
 })
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+	vi.restoreAllMocks()
+	vi.unstubAllGlobals()
+})
 
 describe("a piece that doesn't read the locale", () => {
 	it("stays English, and says once in development which component needs `reads: { locale }`", async () => {
+		// the warning is for development in a browser: a phone's engine has no location to read
+		vi.stubGlobal("location", new URL("http://localhost/"))
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
 		const html = (await Effect.runPromise(HtmlServer.renderToHtml(page, {}))).html
 		expect(html).toContain("<p>Try again</p>")

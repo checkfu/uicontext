@@ -437,7 +437,7 @@ const styles = stylex.create({
 	},
 	toolPressed: { color: color.fg, backgroundColor: color.selected },
 	// the Color button's "A", in the selection's color, over its highlight when it has one
-	colorGlyph: { fontWeight: weight.semibold, paddingInline: 2, borderRadius: 3, lineHeight: 1.3 },
+	colorGlyph: { fontWeight: weight.semibold, paddingInline: 2, borderRadius: `calc(${corner.tag} / 2)`, lineHeight: 1.3 },
 	colorBehind: { backgroundColor: tint.fgSoft },
 	colorChevron: { width: 10, height: 10, color: color.faint, marginInlineStart: -2 },
 	toolAgent: { color: color.agent, fontWeight: weight.medium },
@@ -1616,7 +1616,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 })
 
 /** The toolbar's Color menu: the text's color, and the color behind it. */
-const ColorMenu = <M>(h: Html.H<M>, model: EditorModel, text: BlockColor | undefined, behind: BlockColor | undefined) => {
+const ColorMenu = (h: Html.H<EditorMessage>, model: EditorModel, text: BlockColor | undefined, behind: BlockColor | undefined) => {
 	const options = [{ value: "default", label: t(h, "editor.default") }, ...BlockColor.literals.map((tone) => ({ value: tone, label: colorLabels[tone] }))]
 	const entries: ReadonlyArray<MenuEntry> = [
 		{ _tag: "Radio", group: "color", label: t(h, "editor.textColor"), value: text ?? "default", options },

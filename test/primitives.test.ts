@@ -115,7 +115,7 @@ describe("Menu", () => {
 				Effect.gen(function* () {
 					const s = yield* Story.make(Menu, { label: "Actions", entries })
 					s.send({ _tag: "RequestedOpenMenu" })
-					expect(s.model).toEqual({ open: true, submenu: null })
+					expect(s.model).toEqual({ open: true, submenu: null, query: "" })
 					s.send({ _tag: "PickedMenuItem", value: "pinned", checked: true }).emitted(
 						MenuEvents.RequestedToggle({ value: "pinned", checked: true }),
 					)
@@ -123,7 +123,7 @@ describe("Menu", () => {
 					s.send({ _tag: "RequestedOpenSubmenu", value: "move" })
 					expect(s.model.submenu).toBe("move")
 					s.send({ _tag: "PickedMenuItem", value: "move:billing" }).emitted(MenuEvents.RequestedPick({ value: "move:billing" }))
-					expect(s.model).toEqual({ open: false, submenu: null })
+					expect(s.model).toEqual({ open: false, submenu: null, query: "" })
 				}),
 			),
 		))

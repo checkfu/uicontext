@@ -362,7 +362,7 @@ export const blockStyles = stylex.create({
 	indigo: { color: color.done },
 	purple: { color: color.agent },
 	// text with a color behind it: the color wraps with each line
-	highlighted: { borderRadius: 3, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", paddingInline: 1, marginInline: -1 },
+	highlighted: { borderRadius: `calc(${corner.tag} / 2)`, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", paddingInline: 1, marginInline: -1 },
 	// inline marks
 	bold: { fontWeight: weight.semibold },
 	italic: { fontStyle: "italic" },
@@ -598,13 +598,13 @@ export const textStyle = (block: Block): ReadonlyArray<Style> => [
 // a color behind text, as a highlighter leaves it
 const highlights = stylex.create({
 	gray: { backgroundColor: `color-mix(in srgb, ${color.neutral} 22%, transparent)` },
-	red: { backgroundColor: `color-mix(in srgb, ${color.danger} 22%, transparent)` },
-	orange: { backgroundColor: `color-mix(in srgb, ${color.warning} 22%, transparent)` },
-	yellow: { backgroundColor: `color-mix(in srgb, ${color.caution} 28%, transparent)` },
-	green: { backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)` },
-	blue: { backgroundColor: `color-mix(in srgb, ${color.info} 22%, transparent)` },
+	red: { backgroundColor: tint.dangerStrong },
+	orange: { backgroundColor: tint.warningStrong },
+	yellow: { backgroundColor: tint.cautionStrong },
+	green: { backgroundColor: tint.successStrong },
+	blue: { backgroundColor: tint.infoStrong },
 	indigo: { backgroundColor: `color-mix(in srgb, ${color.done} 22%, transparent)` },
-	purple: { backgroundColor: `color-mix(in srgb, ${color.agent} 22%, transparent)` },
+	purple: { backgroundColor: tint.agentStrong },
 })
 
 /** A run's text color and the color behind it, as styles. */
