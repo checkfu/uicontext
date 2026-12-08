@@ -615,9 +615,9 @@ export const Landing = Html.component({
 		const parts = piecesOf(app.template)
 		return h.div.attrs(sx(hero.page)).onMount(NestHeadings({})).children(
 			h.section.attrs({ "aria-labelledby": "hero-title", "data-landing": "hero", ...sx(hero.root) }).children(
-				h.h1.attrs({ id: "hero-title", ...sx(hero.title) }).children("Components and app templates for the web, iOS and Android"),
+				h.h1.attrs({ id: "hero-title", ...sx(hero.title) }).children("Components and app templates for Effect UI and Effect UI Native"),
 				h.p.attrs(sx(hero.sub)).children(
-					"Each one is a responsive web app on Effect UI and a native app on Effect UI Native: real native views through Fabric, not a webview. Both run on one shared core.",
+					"Responsive on the web. Native on iOS and Android. One shared core.",
 				),
 				h.div.attrs({ "data-landing": "actions", ...sx(hero.actions) }).children(
 					h.div.attrs(sx(hero.installs)).children(
