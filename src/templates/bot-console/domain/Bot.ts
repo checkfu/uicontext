@@ -214,8 +214,14 @@ export const Routine = /* @__PURE__ */ Schema.Struct({
 	active: Schema.Boolean,
 	/** newest first */
 	runs: Schema.Array(Run),
+	/** another app runs it by calling this address with its key; the key is never shown again */
+	webhook: Schema.optional(Schema.Struct({ url: Schema.String, madeAt: Schema.String, lastCalledAt: Schema.optional(Schema.String) })),
 })
 export type Routine = typeof Routine.Type
+
+/** A webhook just made or given a new key: the address, and the key to show this once. */
+export const NewWebhook = /* @__PURE__ */ Schema.Struct({ url: Schema.String, key: Schema.Redacted(Schema.String) })
+export type NewWebhook = typeof NewWebhook.Type
 
 /** What a sentence describes, ready to become a bot once the person checks it. */
 export const BotDraft = /* @__PURE__ */ Schema.Struct({

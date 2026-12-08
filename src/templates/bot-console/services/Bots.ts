@@ -2,7 +2,7 @@ import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, Subscription
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
-	type Bot, type BotDraft, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
+	type Bot, type BotDraft, type NewWebhook, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
@@ -174,6 +174,11 @@ export class Bots extends Context.Service<Bots, {
 	readonly setRoutineActive: (routine: string, active: boolean) => Effect.Effect<void, BotRefused>
 	/** runs a routine now, outside its schedule: it reports in the bot's conversation */
 	readonly runRoutine: (routine: string) => Effect.Effect<void, BotRefused>
+	/**
+	 * gives a routine a webhook, or a new key for its webhook (the old key stops working), answering
+	 * with the key to show once; or removes the webhook, answering null
+	 */
+	readonly changeWebhook: (routine: string, change: "Create" | "Rotate" | "Remove") => Effect.Effect<NewWebhook | null, BotRefused>
 	readonly deleteRoutine: (routine: string) => Effect.Effect<void>
 	readonly memory: (bot: string) => Effect.Effect<ReadonlyArray<MemoryEntry>, Unreachable>
 	readonly changeMemory: (bot: string, change: MemoryChange) => Effect.Effect<void, BotRefused>
@@ -659,6 +664,21 @@ export class Bots extends Context.Service<Bots, {
 				const r = yield* findRoutine(routine)
 				if (active && r !== undefined && r.instruction.trim() === "") return yield* new BotRefused({ reason: "Write an instruction before you turn it on." })
 				yield* patchRoutine(routine, (x) => ({ ...x, active }))
+			})),
+			changeWebhook: (routine, change) => roundTrip(Effect.gen(function* () {
+				const r = yield* findRoutine(routine)
+				if (r === undefined) return yield* new BotRefused({ reason: "This routine is gone." })
+				if (change === "Remove") {
+					yield* patchRoutine(routine, (x) => ({ ...x, webhook: undefined }))
+					return null
+				}
+				if (change === "Rotate" && r.webhook === undefined) return yield* new BotRefused({ reason: "This routine has no webhook." })
+				// a real backend keeps only a hash of the key, so it can check a call but never show the key again
+				const key = Redacted.make(`whk_${crypto.randomUUID().replaceAll("-", "")}`)
+				const url = r.webhook?.url ?? `https://hooks.northfield.example/r/${nextId("h")}${routine.replace(/[^a-z0-9]/giu, "").slice(0, 6)}`
+				const madeAt = yield* now
+				yield* patchRoutine(routine, (x) => ({ ...x, webhook: { url, madeAt } }))
+				return { url, key }
 			})),
 			runRoutine: (routine) => roundTrip(Effect.gen(function* () {
 				const r = yield* findRoutine(routine)

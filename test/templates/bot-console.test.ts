@@ -143,6 +143,24 @@ describe("bots: sample service", () => {
 		expect(snippetOf("Short one", "guji")).toBe("Short one")
 	})
 
+	it("gives a routine a webhook whose key shows once, a new key on request, and removes it", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const hookOf = () => Effect.map(first(bots.routines), (all) => all?.find((r) => r.id === "briefing")?.webhook)
+			expect((yield* Effect.flip(bots.changeWebhook("briefing", "Rotate"))).reason).toBe("This routine has no webhook.")
+			const made = (yield* bots.changeWebhook("briefing", "Create"))!
+			const hook = (yield* hookOf())!
+			expect(hook.url).toBe(made.url)
+			// the routine keeps the address, never the key
+			expect(JSON.stringify(hook)).not.toContain(Redacted.value(made.key))
+			const again = (yield* bots.changeWebhook("briefing", "Rotate"))!
+			expect(again.url).toBe(made.url)
+			expect(Redacted.value(again.key)).not.toBe(Redacted.value(made.key))
+			expect(yield* bots.changeWebhook("briefing", "Remove")).toBeNull()
+			expect(yield* hookOf()).toBeUndefined()
+			expect((yield* Effect.flip(bots.changeWebhook("nope", "Create"))).reason).toBe("This routine is gone.")
+		})))
+
 	it("prints and reads the pages' addresses", () => {
 		expect(BotsRoute.print(BotsRoute.Page({ params: { page: "green-coffee" } }))).toBe("/pages/green-coffee")
 		expect(BotsRoute.parse("/pages")._tag).toBe("Some")
