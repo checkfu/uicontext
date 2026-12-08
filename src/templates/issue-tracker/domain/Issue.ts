@@ -8,8 +8,9 @@ import { ActivityEntry } from "../../../domain/Activity.ts"
 import { Block } from "../../../Blocks.ts"
 import { CommentThread } from "../../../domain/Comment.ts"
 import { Citation } from "../../../domain/Citation.ts"
-import { type SlaClock, slaDue, type SlaLength, slaLeft, slaSpan, slaStage, slaTone } from "../../../domain/Sla.ts"
+import { type SlaClock, slaDue, slaLeft, slaSpan, slaStage, slaTone } from "../../../domain/Sla.ts"
 import { stateOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
+import type { SlaRules } from "./Team.ts"
 import { cycleName, defaultStates, isCanceled, people, teams, type Workspace } from "./Workspace.ts"
 
 // The issue tracker's unit of work. An issue is a Record (`Item`): a title, its key (WEB-42) as both
@@ -256,20 +257,14 @@ const buildFields = (workspace: Workspace, issues: ReadonlyArray<Item>): Readonl
 	]
 }
 
-// --- SLA: urgent and high issues must be done in time ---------------------------------------------
-
-/** How long each priority gives; the others have no SLA. Your workspace's team settings own these. */
-export const slaRules: Readonly<Partial<Record<string, SlaLength>>> = {
-	urgent: { amount: 24, unit: "hours" },
-	high: { amount: 3, unit: "businessDays" },
-}
+// --- SLA: the team's rules say how long each priority gives ---------------------------------------------
 
 /**
  * The SLA values an issue gets for its priority, its clock started at `start`: `sla` names the issue
  * for the SLA field's option, `slaStart` and `slaDue` are the clock. A priority without a rule clears them.
  */
-export const slaValues = (id: string, priority: Value, start: string): Readonly<Record<string, Value>> => {
-	const rule = typeof priority === "string" ? slaRules[priority] : undefined
+export const slaValues = (id: string, priority: Value, start: string, rules: SlaRules): Readonly<Record<string, Value>> => {
+	const rule = typeof priority === "string" ? rules[priority] : undefined
 	return rule === undefined ? { sla: null, slaStart: null, slaDue: null } : { sla: id, slaStart: start, slaDue: slaDue(start, rule) }
 }
 

@@ -33,6 +33,8 @@ import {
 	type TriageDecision,
 	type ViewDraft,
 } from "../domain/Issue.ts"
+import type { SlaLength } from "../../../domain/Sla.ts"
+import { changeTemplates, defaultSlaRules, defaultTemplates, type TemplateChange } from "../domain/Team.ts"
 import { changeCycle, changeInitiative, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, statusCategory, teamOf, type Workspace } from "../domain/Workspace.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -149,6 +151,10 @@ export class Issues extends Context.Service<Issues, {
 	readonly changeSettings: (change: SettingsChange) => Effect.Effect<string | null, IssueRefused>
 	/** adds, renames, recolors, reorders or removes a workflow state, by `changeWorkflow`'s rules; a removed state's issues move to `into` */
 	readonly changeWorkflow: (change: WorkflowChange) => Effect.Effect<void, IssueRefused>
+	/** sets how long a priority gives, or (null) clears its SLA; issues already on a clock keep theirs */
+	readonly changeSla: (priority: string, length: SlaLength | null) => Effect.Effect<void, IssueRefused>
+	/** saves or removes an issue template */
+	readonly changeTemplates: (change: TemplateChange) => Effect.Effect<void, IssueRefused>
 }>()("issue-tracker/Issues") {
 	/**
 	 * An in-memory workspace with sample issues and a short delay on every call. It enforces the
@@ -171,7 +177,7 @@ export class Issues extends Context.Service<Issues, {
 		const changePull = (issue: string, pr: string, f: (p: IssuePullRequest) => IssuePullRequest) =>
 			Ref.update(pulls, (all) => ({ ...all, [issue]: (all[issue] ?? []).map((p) => (p.id === pr ? f(p) : p)) }))
 		const views = yield* Ref.make(seedViews)
-		const workspace = yield* Ref.make<Workspace>({ states: defaultStates, cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time) })
+		const workspace = yield* Ref.make<Workspace>({ states: defaultStates, slaRules: defaultSlaRules, templates: defaultTemplates, cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time) })
 		const states = Effect.map(Ref.get(workspace), (w) => w.states)
 		/** the first state of a category: where accepted, finished or declined issues go */
 		const stateFor = (category: StateCategory) => Effect.map(states, (all) => firstOf(all, category)?.id ?? null)
@@ -284,7 +290,7 @@ export class Issues extends Context.Service<Issues, {
 				}
 				// no status means the workflow's first unstarted state
 				const merged: Record<string, Value> = { ...base, ...values, status: values["status"] ?? base["status"] ?? null, team: team.id, created: at }
-				const issue: Item = { id, prefix: id, title: trimmed, values: { ...merged, ...statusSideEffects({ id, title: trimmed, values: merged }, merged["status"] ?? null, at, flow), added: merged["cycle"] == null ? null : at, ...slaValues(id, merged["priority"] ?? null, at) } }
+				const issue: Item = { id, prefix: id, title: trimmed, values: { ...merged, ...statusSideEffects({ id, title: trimmed, values: merged }, merged["status"] ?? null, at, flow), added: merged["cycle"] == null ? null : at, ...slaValues(id, merged["priority"] ?? null, at, (yield* Ref.get(workspace)).slaRules) } }
 				yield* Ref.update(issues, (all) => [issue, ...all])
 				if (description !== undefined && description.trim() !== "") {
 					let n = 0
@@ -310,7 +316,7 @@ export class Issues extends Context.Service<Issues, {
 				const at = yield* now
 				// a new priority keeps the SLA's start and takes its own length
 				const slaStart = typeof issue.values["slaStart"] === "string" ? issue.values["slaStart"] : at
-				const extra = key === "status" ? statusSideEffects(issue, value, at, flow) : key === "cycle" ? { added: value === null ? null : at } : key === "priority" ? slaValues(issue.id, value, slaStart) : {}
+				const extra = key === "status" ? statusSideEffects(issue, value, at, flow) : key === "cycle" ? { added: value === null ? null : at } : key === "priority" ? slaValues(issue.id, value, slaStart, (yield* Ref.get(workspace)).slaRules) : {}
 				const changed: Item = key === "title"
 					? { ...issue, title: String(value ?? "").trim() }
 					: { ...issue, values: { ...issue.values, [key]: value, ...extra } }
@@ -688,6 +694,20 @@ export class Issues extends Context.Service<Issues, {
 						yield* set({ notify: { value: change.value, cadence: change.cadence } })
 						return null
 				}
+			})),
+			changeSla: (priority, length) => roundTrip(Effect.gen(function* () {
+				if (!priorityOptions.some((p) => p.value === priority)) return yield* new IssueRefused({ reason: "That priority doesn’t exist." })
+				if (length !== null && (!Number.isInteger(length.amount) || length.amount < 1)) return yield* new IssueRefused({ reason: "An SLA needs at least 1 hour or day." })
+				yield* Ref.update(workspace, (w) => {
+					const { [priority]: _, ...rest } = w.slaRules
+					return { ...w, slaRules: length === null ? rest : { ...rest, [priority]: length } }
+				})
+			})),
+			changeTemplates: (change) => roundTrip(Effect.gen(function* () {
+				const w = yield* Ref.get(workspace)
+				const result = changeTemplates(w.templates, change, yield* freshId("template"))
+				if ("problem" in result) return yield* new IssueRefused({ reason: result.problem })
+				yield* Ref.set(workspace, { ...w, templates: result.templates })
 			})),
 			changeWorkflow: (change) => roundTrip(Effect.gen(function* () {
 				const w = yield* Ref.get(workspace)

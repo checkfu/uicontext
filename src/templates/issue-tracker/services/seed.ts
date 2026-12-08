@@ -10,6 +10,7 @@ import type { DocumentDetail } from "../domain/Documents.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import { type IssuePullRequest, members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
 import { defaultNotify, type WorkspaceSettings } from "../domain/Settings.ts"
+import { defaultSlaRules } from "../domain/Team.ts"
 import { addDays, type Cycle, type Initiative, type Project, people } from "../domain/Workspace.ts"
 
 // The sample workspace the in-memory service starts from: a product team of eight in three teams
@@ -220,7 +221,7 @@ const build = (team: string, key: string, rows: ReadonlyArray<Row>, time: Sample
 		const slaStart = status === "backlog" || status === "canceled" ? null
 			: status === "done" ? time.instant(`${created}T09:00:00.000Z`)
 			: time.instant(new Date(Date.parse("2026-11-30T12:00:00.000Z") - (values["priority"] === "urgent" ? seed % 30 : (seed % 5) * 24) * 3_600_000).toISOString())
-		return { id, prefix: id, title, values: slaStart === null ? values : { ...values, ...slaValues(id, values["priority"] ?? null, slaStart) } }
+		return { id, prefix: id, title, values: slaStart === null ? values : { ...values, ...slaValues(id, values["priority"] ?? null, slaStart, defaultSlaRules) } }
 	})
 
 /** Sub-issues and relations, laid over the generated issues by key. */

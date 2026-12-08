@@ -5,6 +5,7 @@ import type { Item } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
 import { issueValues } from "./IssueValues.ts"
+import { IssueTemplate, SlaRules } from "./Team.ts"
 
 // The workspace around the issues: the teams that own them, the people who work them, the cycles
 // they're planned into and the projects they add up to. Cycles and projects are data the backend
@@ -230,9 +231,11 @@ export const defaultStates: ReadonlyArray<WorkflowState> = [
 	{ id: "canceled", name: "Canceled", color: "#a1a1aa", category: "canceled" },
 ]
 
-/** What the backend serves about the workspace beside its issues: the workflow's states, cycles, projects and initiatives. */
+/** What the backend serves about the workspace beside its issues: the workflow's states, SLA rules, templates, cycles, projects and initiatives. */
 export const Workspace = /* @__PURE__ */ Schema.Struct({
 	states: Schema.Array(WorkflowState),
+	slaRules: SlaRules,
+	templates: Schema.Array(IssueTemplate),
 	cycles: Schema.Array(Cycle),
 	projects: Schema.Array(Project),
 	initiatives: Schema.Array(Initiative),
@@ -240,7 +243,7 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 export type Workspace = typeof Workspace.Type
 
 /** Before the workspace loads: nothing, not even a workflow. */
-export const emptyWorkspace: Workspace = { states: [], cycles: [], projects: [], initiatives: [] }
+export const emptyWorkspace: Workspace = { states: [], slaRules: {}, templates: [], cycles: [], projects: [], initiatives: [] }
 
 /** A project update to post. */
 export const NewUpdate = /* @__PURE__ */ Schema.Struct({ project: Schema.String, health: Health, body: Schema.String })
