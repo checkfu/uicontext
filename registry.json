@@ -72312,6 +72312,11 @@
           "target": "~/src/ui/uicontext/components/HeldRuns.core.ts"
         },
         {
+          "path": "src/Picker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Picker.core.ts"
+        },
+        {
           "path": "src/ReplayInput.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ReplayInput.core.ts"
@@ -72487,6 +72492,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
         },
         {
+          "path": "src/locale/en/picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/picker.ts"
+        },
+        {
           "path": "src/locale/en/queryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
@@ -72602,6 +72612,11 @@
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
           "path": "src/native/HeldRuns.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/HeldRuns.ts"
@@ -72615,6 +72630,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Picker.ts"
         },
         {
           "path": "src/native/QueryView.ts",

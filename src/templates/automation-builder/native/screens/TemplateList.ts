@@ -3,7 +3,9 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
+import { only } from "../../../../Emit.ts"
 import { Chip } from "../../../../native/Chip.ts"
+import { Combobox } from "../../../../native/Picker.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -29,10 +31,11 @@ const TemplateListMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 })
 
+const noGlyph = { _tag: "Text", text: "" } as const
+
 const styles = themed((t) => ({
 	body: { gap: t.space.md, paddingHorizontal: t.space.lg, paddingTop: t.space.lg },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
-	label: { ...t.type.meta, color: t.color.muted },
 	card: { gap: t.space.sm, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	title: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
 	description: { ...t.type.body, color: t.color.muted },
@@ -96,10 +99,11 @@ export const TemplateList = Native.component({
 				categories.length > 1 && h.view.style(s.chips).prop("role", "radiogroup").prop("accessibilityLabel", "Category").children(
 					...[ALL, ...categories].map((c) => Chip(h, { label: c === ALL ? "All" : c, selected: model.category === c, onPress: TemplateListMessage.PickedCategory({ category: c }) }).key(c === ALL ? "all" : c)),
 				),
-				folders.length > 1 && h.text.style(s.label).children("Add to"),
-				folders.length > 1 && h.view.style(s.chips).prop("role", "radiogroup").prop("accessibilityLabel", "Add to folder").children(
-					...folders.map((f) => Chip(h, { label: f.name, selected: folder === f.id, onPress: TemplateListMessage.PickedFolder({ folder: f.id }) }).key(f.id)),
-				),
+				folders.length > 1 && Combobox(h, {
+					key: "folder",
+					props: { name: "Add to folder", options: folders.map((f) => ({ value: f.id, label: `Add to ${f.name}`, glyph: noGlyph })), selected: folder ?? "" },
+					onEmit: only({ RequestedChange: ({ value }) => TemplateListMessage.PickedFolder({ folder: value }) }),
+				}),
 				shown.length === 0
 					? EmptyState(h, { title: "No templates match", hint: "Try an app’s name, such as Help Desk.", actions: Button(h, { label: "Clear search", size: "sm", onPress: TemplateListMessage.UpdatedQuery({ query: "" }) }) })
 					: h.view.style({ gap: theme.space.md }).children(...shown.map(card)),

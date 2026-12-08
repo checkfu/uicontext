@@ -42,6 +42,8 @@ export const ReplayInput = /* @__PURE__ */ Native.component(ReplayInputLogic).ma
 					value: valueOf(f, model),
 					keyboard: keyboardOf(f.type),
 					autoCapitalize: "none",
+					// a value that arrived over several lines keeps them, as in the browser's textarea
+					multiline: f.value.includes("\n"),
 					...(changed.includes(f.path) ? { hint: t(h, "replayInput.changed") } : {}),
 					onChange: (value) => ReplayInputMessage.ChangedValue({ path: f.path, value }),
 					testID: `replay-input-${f.path}`,

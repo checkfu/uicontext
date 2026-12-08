@@ -464,6 +464,34 @@ describe("automation builder on a phone", () => {
 			{ routes: WorkflowRoute },
 		))
 
+	it("finds a template, makes a draft from it, and opens the draft", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* (yield* Router.Router).navigate("/templates")
+				yield* play.expect(Locator.testId("template-dunning")).toExist()
+				yield* play.fire(role("button", { name: "Finance" }), "press", press)
+				yield* play.expect(Locator.testId("template-route-leads")).toBeAbsent()
+				yield* play.fire(Locator.testId("use-dunning"), "press", press)
+				yield* play.expect(role("heading", { name: "Follow up on failed payments" })).toExist()
+				yield* play.expect(Locator.text("Publish it in the browser to turn it on.")).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
+	it("reconnects an expired account from the connections screen", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* (yield* Router.Router).navigate("/connections")
+				const warning = "1 account needs signing in again. Steps that use it fail until you reconnect."
+				yield* play.expect(Locator.text(warning)).toExist()
+				yield* play.fire(role("button", { name: "Reconnect" }), "press", press)
+				yield* play.expect(Locator.text(warning)).toBeAbsent()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
 	it("a draft can't be turned on from the phone and says where to publish it", () =>
 		run(
 			Effect.gen(function* () {
