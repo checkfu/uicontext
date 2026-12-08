@@ -18,7 +18,7 @@ import { timeZone } from "../../shared/clock.ts"
 import { SaveOnLeave } from "../../shared/leave.ts"
 import { Address, Attachment, Contact, Draft, Signature, validEmail } from "../domain/Mail.ts"
 import { Mail, MailLive, MAX_MESSAGE_BYTES } from "../services/Mail.ts"
-import { bytes, laterPresets, laterTime } from "./format.ts"
+import { bytes, laterPresets, presetLabel } from "./format.ts"
 import { IconButton, MailIcon } from "./parts.ts"
 import { RecipientField } from "./RecipientField.ts"
 import { only } from "../../../Emit.ts"
@@ -419,7 +419,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 							label: "Send later", iconOnly: true, icon: "▾", size: "md", align: "start",
 							entries: [
 								{ _tag: "Label", label: "Send later" },
-								...presets.map((p) => ({ _tag: "Item" as const, value: p.id, label: `${p.label} · ${laterTime(p.at, props.now, localeOf(h, undefined) ?? "en-US")}` })),
+								...presets.map((p) => ({ _tag: "Item" as const, value: p.id, label: presetLabel(p, props.now, localeOf(h, undefined) ?? "en-US") })),
 								{ _tag: "Separator" },
 								{ _tag: "Item", value: "custom", label: "Pick a date and time…" },
 							],

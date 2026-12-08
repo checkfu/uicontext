@@ -8,7 +8,7 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type Address, Draft, Outgoing, parseAddresses, validEmail } from "../../domain/Mail.ts"
 import { SaveDraft, SendDraft } from "../../writes.ts"
-import { laterPresets, laterTime } from "../../components/format.ts"
+import { laterPresets, laterTime, presetLabel } from "../../components/format.ts"
 import { only } from "../../../../Emit.ts"
 import { Menu } from "../../../../native/Menu.ts"
 
@@ -133,7 +133,7 @@ export const Compose = ComposeDef.make({
 						label: "Send later",
 						emphasis: "ghost",
 						disabled: model.sending,
-						entries: laterPresets(h.props.now).map((p) => ({ _tag: "Item" as const, value: p.id, label: `${p.label} · ${laterTime(p.at, h.props.now)}` })),
+						entries: laterPresets(h.props.now).map((p) => ({ _tag: "Item" as const, value: p.id, label: presetLabel(p, h.props.now) })),
 					},
 					onEmit: only({ RequestedPick: ({ value }) => ComposeMessage.PickedLater({ value }) }),
 				}),

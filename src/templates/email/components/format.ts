@@ -79,3 +79,7 @@ export const laterPresets = (now: string): ReadonlyArray<{ readonly id: string; 
 	]
 	return presets.filter((p) => p.at > now)
 }
+
+/** A preset as a menu item says it: "Tomorrow · 8:00 AM", the day left out where the name has it. */
+export const presetLabel = (preset: { readonly label: string; readonly at: string }, now: string, locale = "en-US") =>
+	`${preset.label} · ${laterTime(preset.at, now, locale).replace(/^(?:Today|Tomorrow), /u, "")}`
