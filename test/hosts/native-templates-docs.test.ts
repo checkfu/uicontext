@@ -568,7 +568,11 @@ describe("agent studio on a phone", () => {
 				yield* play.fire(role("radio", { name: "Checks" }), "press", press)
 				yield* play.expect(Locator.text("No pull request yet")).toExist()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
-				yield* play.expect(Locator.testId("workspace-row-audit-export")).toExist()
+				// the turn ended while it was open: back on the list, it isn't unread
+				const label = (unread: boolean) => Locator.make(`audit row, ${unread ? "unread" : "read"}`, (r) => Locator.elements(r).filter((n) =>
+					n.props?.testID === "workspace-row-audit-export" && String(n.props?.accessibilityLabel ?? "").includes("unread") === unread))
+				yield* play.expect(label(false)).toExist()
+				yield* play.expect(label(true)).toBeAbsent()
 			}),
 			{ routes: StudioRoute },
 		))
