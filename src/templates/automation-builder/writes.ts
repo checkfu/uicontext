@@ -1,5 +1,5 @@
 import { Command } from "effect/ui"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { ApprovalGone, ApprovalRequest, ApprovalsTag, ConnectionsTag, NeverPublished, RunsTag, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
 import { Connection } from "./domain/Apps.ts"
@@ -95,4 +95,14 @@ export class DecideApproval extends Command.Service<DecideApproval>()("automatio
 	invalidates: () => [ApprovalsTag, RunsTag, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, choice, at }) => workflows.decide(id, choice, at)))
+}
+
+/** Makes a draft from a template in a folder; each step still needs its test before publishing. */
+export class UseTemplate extends Command.Service<UseTemplate>()("automation-builder/UseTemplate", {
+	args: { template: Schema.String, folder: Schema.String },
+	success: Workflow,
+	invalidates: () => [WorkflowsTag],
+}) {
+	// the templates come from the same service, so a missing one is a bug
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ template, folder }) => Effect.orDie(workflows.useTemplate(template, folder))))
 }

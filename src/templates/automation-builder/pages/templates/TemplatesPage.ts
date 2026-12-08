@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
@@ -14,12 +14,14 @@ import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { apps } from "../../domain/Apps.ts"
-import { type Folder, type WorkflowTemplate, WorkflowsTag } from "../../domain/Workflow.ts"
+import type { Folder, WorkflowTemplate } from "../../domain/Workflow.ts"
+import { ALL, matchesTemplate } from "../../templateCards.ts"
+import { UseTemplate } from "../../writes.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListTemplates } from "../../queries/ListTemplates.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR, WorkflowRoute } from "../../routes.ts"
-import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
+import { WorkflowsLive } from "../../services/Workflows.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
@@ -36,15 +38,6 @@ export const TemplatesPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 type TemplatesPageMessage = typeof TemplatesPageMessage.Type
-
-export class UseTemplate extends Command.Service<UseTemplate>()("automation-builder/UseTemplate", {
-	args: { template: Schema.String, folder: Schema.String },
-	success: TemplatesPageMessage,
-	invalidates: () => [WorkflowsTag],
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ template, folder }) =>
-		workflows.useTemplate(template, folder).pipe(Effect.orDie, Effect.map((w) => TemplatesPageMessage.SucceededUseTemplate({ id: w.id })))))
-}
 
 const narrow = "@container (max-width: 639px)"
 const hover = "@media (hover: hover) and (pointer: fine)"
@@ -85,12 +78,6 @@ const TemplatesPageAgent = Agent.contract({
 	},
 })
 
-const ALL = ""
-export const matchesTemplate = (query: string, category: string) => (t: WorkflowTemplate) => {
-	const words = query.toLowerCase().split(/\s+/u).filter((w) => w !== "")
-	const hay = `${t.title} ${t.description} ${t.apps.join(" ")} ${t.category}`.toLowerCase()
-	return (category === ALL || t.category === category) && words.every((w) => hay.includes(w))
-}
 const short = (n: number, locale: string) => formatNumber(n, locale, { notation: "compact" })
 
 export const TemplatesPageNoDeps = Html.component({
@@ -115,7 +102,10 @@ export const TemplatesPageNoDeps = Html.component({
 			case "ClickedUseTemplate": {
 				const folders = AsyncResult.getOrElse($.queries.folders, () => [] as ReadonlyArray<Folder>)
 				const folder = $.model.folder ?? folders[0]?.id ?? ""
-				return $.model.using !== null ? $.model : $.evolve({ using: message.id }).run(UseTemplate.make({ template: message.id, folder }).pipe(Command.afterRefetch("3 seconds")))
+				return $.model.using !== null ? $.model : $.evolve({ using: message.id }).run(UseTemplate.make({ template: message.id, folder }).pipe(
+					Command.map((made) => TemplatesPageMessage.SucceededUseTemplate({ id: made.id })),
+					Command.afterRefetch("3 seconds"),
+				))
 			}
 			case "SucceededUseTemplate":
 				return $.evolve({ using: null }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id: message.id } })).pipe(Command.asNoop))

@@ -25,11 +25,13 @@ import { RunList } from "./screens/RunList.ts"
 import { RunScreen } from "./screens/RunScreen.ts"
 import { WorkflowList } from "./screens/WorkflowList.ts"
 import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
-import { ConnectApp, DecideApproval, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
+import { ConnectApp, DecideApproval, UseTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
 import { ListHeld } from "../queries/ListHeld.ts"
 import { ListApprovals } from "../queries/ListApprovals.ts"
+import { ListTemplates } from "../queries/ListTemplates.ts"
 import { ApprovalList } from "./screens/ApprovalList.ts"
 import { ConnectionList } from "./screens/ConnectionList.ts"
+import { TemplateList } from "./screens/TemplateList.ts"
 
 // The workflow builder on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The workflows are the bottom screen; a workflow pushes over them, then its runs and
@@ -69,8 +71,7 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string) => {
 		Run: ({ params }) => RunScreen(s, { key: `run:${params.run}`, props: { id: params.id, run: params.run, now } }),
 		History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", now } }),
 		Approvals: () => ApprovalList(s, { key: "approvals", props: { now } }),
-		// templates stay in the browser for now: a phone shows the workflows
-		Templates: () => list(null),
+		Templates: () => TemplateList(s, { key: "templates", props: {} }),
 		Connections: () => ConnectionList(s, { key: "connections", props: {} }),
 		NotFound: () => list(null),
 	})
@@ -86,6 +87,7 @@ const currentLink = (route: WorkflowRoute): string | undefined => {
 		case "History": return route.search.status === "failed" ? "failed" : "history"
 		case "Approvals": return "approvals"
 		case "Connections": return "connections"
+		case "Templates": return "templates"
 		default: return undefined
 	}
 }
@@ -136,6 +138,7 @@ const BuilderShell = Native.component({
 			{ items: [
 				...places.items,
 				...(failing === 0 ? [] : [{ id: "failed", label: "Failed runs", href: historyHref({ status: "failed" }), icon: "bell" as const, count: failing }]),
+				{ id: "templates", label: "Templates", href: WorkflowRoute.print(WorkflowRoute.Templates()), icon: "grid4" as const },
 				{ id: "connections", label: "Connections", href: WorkflowRoute.print(WorkflowRoute.Connections()), icon: "plug" as const },
 			] },
 			{ label: "Folders", items: folders.map((f) => ({ id: `folder:${f.id}`, label: f.name, href: folderHref(f.id), icon: "folder" as const, count: workflows.filter((w) => w.folder === f.id).length })) },
@@ -149,6 +152,7 @@ const BuilderShell = Native.component({
 				case "Run": return "Run"
 				case "Approvals": return "Approvals"
 				case "Connections": return "Connections"
+				case "Templates": return "Templates"
 				default: return "Workflows"
 			}
 		}
@@ -186,7 +190,7 @@ const BuilderNoDeps = Native.component({
 const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
-	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, TestWorkflow.layer, ReplayRun.layer,
+	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, TestWorkflow.layer, ReplayRun.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

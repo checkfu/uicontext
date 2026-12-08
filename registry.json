@@ -65027,6 +65027,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/services/seed.ts"
         },
         {
+          "path": "src/templates/automation-builder/templateCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/templateCards.ts"
+        },
+        {
           "path": "src/templates/automation-builder/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/writes.ts"
@@ -72684,6 +72689,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/RunScreen.ts"
         },
         {
+          "path": "src/templates/automation-builder/native/screens/TemplateList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/TemplateList.ts"
+        },
+        {
           "path": "src/templates/automation-builder/native/screens/WorkflowList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/WorkflowList.ts"
@@ -72782,6 +72792,11 @@
           "path": "src/templates/automation-builder/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/services/seed.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/templateCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/templateCards.ts"
         },
         {
           "path": "src/templates/automation-builder/writes.ts",
