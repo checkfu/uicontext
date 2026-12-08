@@ -48,7 +48,7 @@ describe("team chat template", () => {
 	it("opens a conversation at its New line, and walks the list with Alt+Down", async () => {
 		const root = start({ route: conversation("design-crit") })
 		await until(() => text(root).includes("Can you mock the sticky header"), "design-crit loads")
-		expect(root.querySelector('[role="separator"][aria-label="3 new messages"]')).not.toBeNull()
+		expect(root.querySelector('[role="separator"][aria-label="4 new messages"]')).not.toBeNull()
 		expect(root.querySelector('li[aria-label*="mentions you"]')).not.toBeNull()
 		expect(text(root)).toContain("Seen by")
 		await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}")
