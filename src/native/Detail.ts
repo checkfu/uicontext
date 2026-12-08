@@ -305,10 +305,11 @@ export const Detail = Native.component({
 							Button(h, { label: t(h, "detail.previousRecord"), iconOnly: true, size: "sm", emphasis: "ghost", icon: Icon(h, "back", { size: 16 }), ...(position.previous === null ? { disabled: true } : { onPress: DetailMessage.PressedStep({ by: -1 }) }) }),
 							Button(h, { label: t(h, "detail.nextRecord"), iconOnly: true, size: "sm", emphasis: "ghost", icon: Icon(h, "forward", { size: 16 }), ...(position.next === null ? { disabled: true } : { onPress: DetailMessage.PressedStep({ by: 1 }) }) }),
 						),
-				),
-			(props.actions ?? []).length > 0 &&
-				h.view.style(s.actions).children(
-					(props.actions ?? []).map((a) => Button(h, { label: a.label, size: "sm", tone: a.tone ?? "neutral", onPress: DetailMessage.PressedAction({ action: a.id }) }).key(a.id)),
+					// the record's own actions end the row, quiet until pressed, as the browser's header has them
+					(props.actions ?? []).length > 0 &&
+						h.view.style(s.actions).children(
+							(props.actions ?? []).map((a) => Button(h, { label: a.label, size: "sm", emphasis: "outline", tone: a.tone ?? "neutral", onPress: DetailMessage.PressedAction({ action: a.id }) }).key(a.id)),
+						),
 				),
 			props.banner !== undefined && props.banner !== null &&
 				h.view

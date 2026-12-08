@@ -642,8 +642,9 @@ describe("tables on native", () => {
 				yield* play.fire(Locator.testId("table-search"), "input", { value: "" })
 
 				yield* play.fire(Locator.testId(`record-${base.company.id}`), "press", press)
-				yield* play.fire(Locator.testId("record-delete"), "press", press)
 				yield* play.fire(role("button", { name: "Delete" }), "press", press)
+				yield* play.expect(role("heading", { name: `Delete ${base.company.title}?` })).toExist()
+				yield* play.fire(Locator.make("the dialog's Delete", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === "Delete").slice(-1)), "press", press)
 				yield* play.expect(Locator.text(`Deleted ${base.company.title}`)).toExist()
 				yield* play.expect(Locator.testId(`record-${base.company.id}`)).toBeAbsent()
 
@@ -655,6 +656,23 @@ describe("tables on native", () => {
 				yield* play.fire(Locator.make("the dialog's Delete", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === "Delete").slice(-1)), "press", press)
 				yield* play.expect(Locator.text("Deleted 2 companies")).toExist()
 				yield* play.expect(Locator.testId(`record-${base.bare.id}`)).toBeAbsent()
+			}),
+			{ routes: TablesRoute },
+		))
+
+	it("asks the assistant, accepts one of its edits and undoes it, and opens what another changes", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
+				yield* play.fire(Locator.testId("open-assistant"), "press", press)
+				yield* play.expect(Locator.testId("assistant-panel")).toExist()
+				yield* play.fire(Locator.testId("assistant-accept-northline-arr"), "press", press)
+				yield* play.expect(Locator.testId("assistant-undo-northline-arr")).toExist()
+				yield* play.fire(Locator.testId("assistant-undo-northline-arr"), "press", press)
+				yield* play.expect(Locator.testId("assistant-undo-northline-arr")).toBeAbsent()
+				yield* play.fire(Locator.testId("assistant-target-grace-role"), "press", press)
+				yield* play.expect(Locator.testId("assistant-panel")).toBeAbsent()
+				yield* play.expect(Locator.text("Grace Liu")).toExist()
 			}),
 			{ routes: TablesRoute },
 		))

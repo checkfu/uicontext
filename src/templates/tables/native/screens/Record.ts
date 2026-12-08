@@ -5,7 +5,6 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
-import { Button } from "../../../../native/Button.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -20,7 +19,8 @@ import { EditRecord, RemoveRecords } from "../../writes.ts"
 
 // One record on a phone, pushed over its table: the title and every field as rows, then the records
 // it links to in the other table. A tap on a field edits it in a sheet; the new value shows at once,
-// and a refusal (Won needs a contract) puts the old one back and says why.
+// and a refusal (Won needs a contract) puts the old one back and says why. Delete, under the title as
+// in the browser, asks first.
 
 const RecordMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -28,11 +28,14 @@ const RecordMessage = UiSchema.TaggedEnum({
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
 	PressedLink: { id: Schema.String },
-	PressedDelete: {},
+	RequestedAction: { action: Schema.String },
 	CanceledDelete: {},
 	ConfirmedDelete: {},
 	Deleted: { title: Schema.String },
 })
+
+// what the browser's record page offers
+const actions = [{ id: "delete", label: "Delete", tone: "danger", consequential: true }] as const
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -46,7 +49,6 @@ const styles = themed((t) => ({
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	meta: { ...t.type.meta, color: t.color.muted },
 	empty: { ...t.type.body, color: t.color.faint },
-	danger: { alignItems: "flex-start", marginTop: t.space.xl },
 } as const))
 
 export const RecordScreen = Native.component({
@@ -72,7 +74,7 @@ export const RecordScreen = Native.component({
 			),
 		SucceededEdit: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEdit: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
-		PressedDelete: ($) => $.evolve({ confirming: true }),
+		RequestedAction: ($, { action }) => (action === "delete" ? $.evolve({ confirming: true }) : $.model),
 		CanceledDelete: ($) => $.evolve({ confirming: false }),
 		ConfirmedDelete: ($) => {
 			const title = AsyncResult.getOrElse($.queries.detail, () => undefined)?.record.title ?? `this ${noun[$.props.table][0]}`
@@ -98,8 +100,8 @@ export const RecordScreen = Native.component({
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 			Detail(h, {
 				key: record.id,
-				props: { record, fields: AsyncResult.getOrElse(h.queries.fields, () => []), outcomes: model.outcomes, titleEditable: true, trail: [table] },
-				onEmit: { RequestedEdit: (e) => RecordMessage.RequestedEdit(e), RequestedAction: () => undefined, RequestedOpen: () => undefined },
+				props: { record, fields: AsyncResult.getOrElse(h.queries.fields, () => []), outcomes: model.outcomes, actions, titleEditable: true, trail: [table] },
+				onEmit: { RequestedEdit: (e) => RecordMessage.RequestedEdit(e), RequestedAction: ({ action }) => RecordMessage.RequestedAction({ action }), RequestedOpen: () => undefined },
 				slots: {
 					body: h.view.style(s.section).children(
 						h.text.style(s.heading).prop("role", "heading").children(companies ? `People at ${record.title}` : "Works at"),
@@ -115,9 +117,6 @@ export const RecordScreen = Native.component({
 									.prop("testID", `link-${r.id}`)
 									.children(h.text.style(s.name).children(r.title), meta !== "" && h.text.style(s.meta).children(meta))
 							})),
-					),
-					activity: h.view.style(s.danger).children(
-						Button(h, { label: `Delete ${noun[table][0]}`, tone: "danger", emphasis: "ghost", size: "sm", onPress: RecordMessage.PressedDelete(), testID: "record-delete" }),
 					),
 				},
 			}),

@@ -82,6 +82,9 @@ export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = n
 	options: AppShellOptions<M, Main, Head, Tabs, Status, Nav, Panel>,
 ) => WithLayout<M, Main | Head | Tabs | Status | Nav | Panel>(h, { key: "shell", view: (layout) => shellAt(h, options, layout) })
 
+// the sheet's handle, heading and safe area above and below a panel
+const PANEL_CHROME = 120
+
 /** The shell at a layout already read: for AppFrame, which reads it to choose its own parts. */
 export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = never, Nav = never, Panel = never>(
 	h: Native.H<M>,
@@ -142,7 +145,9 @@ export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = ne
 					...(layout.size === "compact" ? {} : { side: "end" as const, size: "sm" as const }),
 					title: panel.label,
 					onOpenChange: (open) => (open ? undefined : panel.closed),
-					children: panel.content,
+					// a panel scrolls itself and keeps its own footer, as an assistant's composer: it gets a
+					// fixed height under the sheet's heading, most of the window from the bottom
+					children: h.view.style({ height: Math.round(layout.height * (layout.size === "compact" ? 0.85 : 1)) - PANEL_CHROME }).children(panel.content),
 				}),
 		)
 }
