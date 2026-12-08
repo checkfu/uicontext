@@ -56,6 +56,15 @@ describe("team chat: the sample workspace", () => {
 			expect(refused.reason).toBe("The workspace needs an owner. Make someone else owner first.")
 		})))
 
+	it("says who else has a canvas open: its last writer editing, with a teammate", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const [first] = yield* Stream.runCollect(Stream.take(chat.canvasViewers("launch-q3"), 1))
+			expect(first?.[0]).toMatchObject({ name: "Priya Nair", doing: "editing" })
+			expect(first?.length).toBe(2)
+			expect(yield* Stream.runCollect(Stream.take(chat.canvasViewers("general"), 1))).toEqual([[]])
+		})))
+
 	it("marks a DM whose person is in the huddle", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

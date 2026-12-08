@@ -74193,6 +74193,7 @@
         "checkfu/uicontext/thread-pane",
         "checkfu/uicontext/time-picker",
         "checkfu/uicontext/upload-queue",
+        "checkfu/uicontext/viewing-now",
         "checkfu/uicontext/workspace-rail"
       ],
       "files": [
@@ -74355,6 +74356,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/Viewers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
         },
         {
           "path": "src/domain/WorkspaceAdmin.ts",
@@ -86614,6 +86620,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/domain/Viewers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Viewers.ts"
+        },
+        {
           "path": "src/domain/WorkspaceAdmin.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
@@ -86802,6 +86813,11 @@
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/en/viewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewingNow.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -87062,6 +87078,11 @@
           "path": "src/native/TimePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TimePicker.ts"
+        },
+        {
+          "path": "src/native/ViewingNow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ViewingNow.ts"
         },
         {
           "path": "src/native/polyfills.ts",
