@@ -6,6 +6,7 @@ import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { Camera, initialCamera, toWorld } from "../../../canvas/Camera.ts"
 import { answerCanvas, CanvasState, canvasState, changeCanvas, commandCanvas } from "../../../canvas/Editor.ts"
+import { canvasMenuEntries, canvasMenuPick } from "../../../canvas/CanvasMenu.ts"
 import { canRedo, canUndo } from "../../../canvas/History.ts"
 import { alignChanges, type CanvasCommand, distributeChanges, indexScene, isLocked, patch, Shape, topmost } from "../../../canvas/Scene.ts"
 import { CanvasTool, CanvasViewport, CanvasViewportEvents, DrawStyle } from "../../../canvas/Viewport.ts"
@@ -14,6 +15,7 @@ import { Outcome } from "../../../domain/Outcome.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { Comments, CommentsEvents } from "../../../Comments.ts"
 import { makeRequestNonce } from "../../../RequestNonce.ts"
+import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../ContextMenu.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { touchArea } from "../../../touch.stylex.ts"
@@ -76,6 +78,8 @@ const BoardPageModel = Schema.Struct({
 	exportDark: Schema.Boolean,
 	exportScale: Schema.Number,
 	exportSelected: Schema.Boolean,
+	/** the canvas's right-click menu */
+	canvasMenu: ContextMenuState,
 	invite: Schema.String,
 	invites: Schema.Array(Schema.String),
 	prompt: Schema.String,
@@ -118,6 +122,7 @@ const BoardPageMessage = UiSchema.TaggedEnum({
 	ClickedUndo: {},
 	ClickedRedo: {},
 	PressedBoardKey: { key: Schema.String, mod: Schema.Boolean, shift: Schema.Boolean, alt: Schema.Boolean },
+	ChangedCanvasMenu: { menu: ContextMenuState },
 	RequestedComments: { event: CommentsEvents },
 	ClickedThread: { id: Schema.String },
 	ClickedCloseThread: {},
@@ -390,6 +395,7 @@ const styles = stylex.create({
 	},
 	rootPhone: { gridTemplateRows: "52px minmax(0, 1fr)" },
 	stage: { position: "relative", minWidth: 0, minHeight: 0 },
+	canvasArea: { width: "100%", height: "100%" },
 	ring: { position: "absolute", inset: 0, borderWidth: 3, borderStyle: "solid", pointerEvents: "none", zIndex: 3 },
 	layer: { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2 },
 	topStart: { position: "absolute", insetInlineStart: space.md, top: space.md, display: "flex", alignItems: "center", gap: space.xs, maxWidth: "calc(50% - 320px)", minWidth: 0 },
@@ -521,6 +527,20 @@ const BoardPageAgent = Agent.contract({
 
 // --- the component --------------------------------------------------------------------------------
 
+/** The message a canvas menu item sends: the same one its shortcut sends. */
+const boardMenuMessage = (m: BoardPageModel, value: string) => {
+	const pick = canvasMenuPick(value)
+	const key = (k: string) => BoardPageMessage.PressedBoardKey({ key: k, mod: true, shift: false, alt: false })
+	switch (pick?._tag) {
+		case "Copy": return key("c")
+		case "Cut": return key("x")
+		case "Paste": return key("v")
+		case "SelectAll": return BoardPageMessage.RequestedCanvas({ event: CanvasViewportEvents.RequestedSelect({ ids: m.canvas.shapes.filter((x) => (x.parent ?? null) === null).map((x) => x.id) }) })
+		case "Command": return BoardPageMessage.RequestedCanvas({ event: CanvasViewportEvents.RequestedCommand({ command: pick.command }) })
+		default: return undefined
+	}
+}
+
 export const BoardPageNoDeps = Html.component({
 	name: "BoardPage",
 	props: BoardPageProps,
@@ -528,14 +548,14 @@ export const BoardPageNoDeps = Html.component({
 	message: BoardPageMessage,
 	events: BoardPageEvents,
 	reads: { locale: localeSource, direction },
-	restore: (model) => ({ ...model, draftPin: null, save: "saved" as const, tick: 0, nonce: makeRequestNonce(), assistant: model.assistant === "thinking" ? "idle" as const : model.assistant, notice: null, renaming: false }),
+	restore: (model) => ({ ...model, draftPin: null, save: "saved" as const, tick: 0, nonce: makeRequestNonce(), assistant: model.assistant === "thinking" ? "idle" as const : model.assistant, notice: null, renaming: false, canvasMenu: contextMenuClosed }),
 }).make({
 	init: ($) => {
 		const board = $.props.initialBoard
 		return {
 			canvas: canvasState(board.shapes), style: boardStyle, sketch: board.sketch, access: board.access, name: board.name, renaming: false, toolLocked: false,
 			threads: board.threads, activeThread: null, draftPin: null, outcomes: [], showResolved: false,
-			panel: "none" as const, dialog: "none" as const, exportBackground: true, exportDark: false, exportScale: 2, exportSelected: false, invite: "", invites: [],
+			panel: "none" as const, dialog: "none" as const, exportBackground: true, exportDark: false, exportScale: 2, exportSelected: false, canvasMenu: contextMenuClosed, invite: "", invites: [],
 			prompt: diagramExamples[0]!.text, assistant: "idle" as const, assistantKind: "diagram" as const, proposal: [], proposalTitle: "", proposalSummary: "", request: 0,
 			presenting: null, following: null, clipboard: [], pastes: 0, camera: initialCamera, stage: { w: 0, h: 0 }, image: null, library: board.library,
 			notice: null, noticeSeq: 0, phone: false, dark: false, styleOpen: false, reveal: $.props.section ?? null,
@@ -604,6 +624,8 @@ export const BoardPageNoDeps = Html.component({
 			return $.set({ ...m, presenting: index, following: null, panel: "none", dialog: "none", canvas: { ...m.canvas, selection: [] }, reveal: `${slide.id}:p${index}:${m.tick}` })
 		}
 		switch (message._tag) {
+			case "ChangedCanvasMenu":
+				return $.set({ ...m, canvasMenu: message.menu })
 			case "RequestedCanvas": {
 				const e = message.event
 				switch (e._tag) {
@@ -1151,7 +1173,15 @@ export const BoardPageNoDeps = Html.component({
 				Button(h, { size: "sm", tone: "primary" }).on("click", BoardPageMessage.PickedMainMenu({ value: "share" })).children("Share"),
 			),
 			h.main.key("stage").attrs({ "aria-label": "Board", ...sx(styles.stage) }).onMount(MeasureStage()).children(
-				canvas,
+				ContextMenu(h, {
+					key: "canvas-menu",
+					state: m.canvasMenu,
+					onStateChange: (menu) => BoardPageMessage.ChangedCanvasMenu({ menu }),
+					entries: canvasMenuEntries({ selection: m.canvas.selection.flatMap((id) => m.canvas.shapes.filter((x) => x.id === id)), empty: m.canvas.shapes.length === 0, clipboard: { full: m.clipboard.length > 0 } }),
+					onSelect: (event) => (event._tag === "RequestedPick" ? boardMenuMessage(m, event.value) : undefined),
+					disabled: presenting,
+					view: (area) => area(h.div, undefined, styles.canvasArea).children(canvas),
+				}),
 				hiddenFile,
 				followedMember !== undefined && !presenting && h.div.key("ring").attrs({ "aria-hidden": "true", ...sx(styles.ring, dyn.border(followedMember.color)) }),
 				chromeLayer,

@@ -3,7 +3,9 @@ import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { answerCanvas, CanvasState, canvasState, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
+import { canvasMenuEntries, canvasMenuPick, canvasMenuTitle } from "../../../../canvas/CanvasMenu.ts"
 import { canRedo, canUndo } from "../../../../canvas/History.ts"
+import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../native/ContextMenu.ts"
 import { boundsOf, indexScene, isConnector, kindName, type SceneIndex, Shape } from "../../../../canvas/Scene.ts"
 import { boardTools } from "../../../../canvas/tools.ts"
 import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.core.ts"
@@ -42,6 +44,8 @@ const BoardMessage = UiSchema.TaggedEnum({
 	SavedShapes: {},
 	RequestedPost: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String },
 	Saved: { request: Schema.String },
+	/** the long-press menu opened or closed */
+	ChangedMenu: { menu: ContextMenuState },
 })
 type BoardMessage = typeof BoardMessage.Type
 
@@ -56,6 +60,7 @@ const BoardModel = Schema.Struct({
 	/** the threads as the reader changed them, until the board comes back with them */
 	threads: Schema.NullOr(Schema.Array(BoardThread)),
 	outcomes: Schema.Array(Outcome),
+	menu: ContextMenuState,
 })
 type BoardModel = typeof BoardModel.Type
 
@@ -112,13 +117,15 @@ export const BoardScreen = Native.component({
 	reads: { theme: themeSource, layout: layoutSource },
 	queries: { board: { query: GetBoard, args: ({ props }) => ({ id: props.id }) } },
 }).make({
-	init: () => ({ canvas: null, tool: "select", asks: 0, sheet: null, threads: null, outcomes: [] }),
+	init: () => ({ canvas: null, tool: "select", asks: 0, sheet: null, threads: null, outcomes: [], menu: contextMenuClosed }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadBoards.make()),
+		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
 		Answered: ($, { event, base }) => {
 			const before = stateOf($.model, base)
 			const after = answerCanvas(before, event, `m-${$.model.asks}`)
-			const step = $.evolve({ canvas: after, tool: event._tag === "RequestedTool" ? event.tool : $.model.tool, asks: (n) => n + 1 })
+			// a pick in the menu arrives as what its shortcut asks for, and closes it
+			const step = $.evolve({ canvas: after, tool: event._tag === "RequestedTool" ? event.tool : $.model.tool, asks: (n) => n + 1, menu: contextMenuClosed })
 			return after.shapes === before.shapes ? step : step.run(save($.props.id, after.shapes))
 		},
 		PressedUndo: ($) => {
@@ -177,6 +184,8 @@ export const BoardScreen = Native.component({
 			switch (event._tag) {
 				case "RequestedOpenPin":
 					return BoardMessage.PressedThread({ id: event.id })
+				case "RequestedMenu":
+					return BoardMessage.ChangedMenu({ menu: { open: true, target: event.target, submenu: null } })
 				case "RequestedMoveCamera":
 				case "MovedPointer":
 				case "LeftPointer":
@@ -261,7 +270,22 @@ export const BoardScreen = Native.component({
 					),
 				})
 				: null
-		return h.view.style(s.screen).children(canvas, toolbar, sheet)
+		const chosen = state.selection.flatMap((id) => { const x = index.byId.get(id); return x === undefined ? [] : [x] })
+		const menu = ContextMenu(h, {
+			key: "canvas-menu",
+			state: model.menu,
+			title: canvasMenuTitle(chosen, board.name),
+			onStateChange: (menu) => BoardMessage.ChangedMenu({ menu }),
+			entries: canvasMenuEntries({ selection: chosen, empty: state.shapes.length === 0 }),
+			onSelect: (event) => {
+				const pick = event._tag === "RequestedPick" ? canvasMenuPick(event.value) : undefined
+				if (pick?._tag === "Command") return BoardMessage.Answered({ event: CanvasViewportEvents.RequestedCommand({ command: pick.command }), base: board.shapes })
+				if (pick?._tag === "SelectAll") return BoardMessage.Answered({ event: CanvasViewportEvents.RequestedSelect({ ids: state.shapes.filter((x) => (x.parent ?? null) === null).map((x) => x.id) }), base: board.shapes })
+				return BoardMessage.ChangedMenu({ menu: contextMenuClosed })
+			},
+			view: () => h.view,
+		})
+		return h.view.style(s.screen).children(canvas, toolbar, sheet, menu)
 	},
 })
 
