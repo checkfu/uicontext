@@ -557,6 +557,37 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("imports a Markdown file as a page", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/import")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(role("button", { name: "Choose a Markdown or CSV file" }), "press", press)
+				yield* play.expect(role("heading", { name: "Launch plan" })).toExist()
+				yield* play.expect(Locator.text("Before launch")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
+	it("imports a CSV as a database from the menu's Import", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: "Import" }), "press", press)
+				// the newest import screen: one leaving may still be drawn under it
+				const choose = Locator.make("the top Choose", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === "Choose a Markdown or CSV file").slice(-1))
+				// the sample picker offers its Markdown note first, then its CSV
+				yield* play.fire(choose, "press", press)
+				yield* play.expect(role("heading", { name: "Launch plan" })).toExist()
+				yield* (yield* Router.Router).navigate("/import")
+				yield* play.fire(choose, "press", press)
+				yield* play.expect(role("heading", { name: "Tasks" })).toExist()
+				yield* play.expect(Locator.text("Write release notes")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("browses teamspaces, joins an open one and asks to join a closed one", () =>
 		run(
 			Effect.gen(function* () {
