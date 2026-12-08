@@ -12,6 +12,7 @@ import { color, corner, density, font, space, stroke, weight, family } from "../
 import type { BoardMember, LinkAccess } from "../domain/Board.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { localeOf } from "../../../Locale.ts"
+import { type ExportFormat, exportFormats } from "../../../canvas/ExportFile.ts"
 
 // The board's dialogs: Share (the link, who it lets in, and the people here), Export (a preview, its
 // options, and a PNG or SVG file), and the keyboard shortcuts.
@@ -116,7 +117,9 @@ export const ShareDialog = <M>(h: Html.H<M>, options: {
 	],
 })
 
-export type ExportFormat = "png" | "svg"
+export type { ExportFormat }
+
+const formatNames: Record<ExportFormat, string> = { png: "PNG", jpeg: "JPG", webp: "WebP", svg: "SVG" }
 
 export const ExportDialog = <M>(h: Html.H<M>, options: {
 	readonly open: boolean
@@ -125,13 +128,17 @@ export const ExportDialog = <M>(h: Html.H<M>, options: {
 	readonly background: boolean
 	readonly dark: boolean
 	readonly scale: number
+	readonly format: ExportFormat
 	readonly selectedOnly: boolean
 	readonly hasSelection: boolean
 	readonly onBackground: (on: boolean) => M
 	readonly onDark: (on: boolean) => M
 	readonly onSelectedOnly: (on: boolean) => M
 	readonly onScale: (scale: number) => M
-	readonly onDownload: (format: ExportFormat) => M
+	readonly onFormat: (format: ExportFormat) => M
+	readonly onDownload: M
+	/** copy the image as a PNG, where the browser can */
+	readonly onCopy: M
 	readonly onClose: M
 }) => {
 	const px = options.size === null ? "" : `${formatNumber(Math.round(options.size.w * options.scale), localeOf(h, undefined) ?? "en-US")} × ${formatNumber(Math.round(options.size.h * options.scale), localeOf(h, undefined) ?? "en-US")} px`
@@ -152,17 +159,23 @@ export const ExportDialog = <M>(h: Html.H<M>, options: {
 					toggle("bg", "Background", options.background, options.onBackground),
 					toggle("dark", "Dark mode", options.dark, options.onDark),
 					options.hasSelection && toggle("only", "Only selected", options.selectedOnly, options.onSelectedOnly),
-					h.div.key("scale").attrs(sx(styles.toggle)).children(
+					h.div.key("format").attrs(sx(styles.toggle)).children(
+						h.span.children("Format"),
+						SegmentedControl(h, { key: "format", label: "Format", size: "sm", value: options.format, options: exportFormats.map((f) => ({ value: f, label: formatNames[f] })), onChange: (v) => options.onFormat(exportFormats.find((f) => f === v) ?? "png") }),
+					),
+					// an SVG has no pixels: it scales with whatever shows it
+					options.format !== "svg" && h.div.key("scale").attrs(sx(styles.toggle)).children(
 						h.span.children("Scale"),
 						SegmentedControl(h, { key: "scale", label: "Scale", size: "sm", value: String(options.scale), options: [{ value: "1", label: "1×" }, { value: "2", label: "2×" }, { value: "3", label: "3×" }], onChange: (v) => options.onScale(Number(v)) }),
 					),
-					px !== "" && h.p.key("px").attrs(sx(styles.size)).children(`PNG size ${px}`),
+					options.format !== "svg" && px !== "" && h.p.key("px").attrs(sx(styles.size)).children(`${formatNames[options.format]} size ${px}`),
+					options.format === "jpeg" && !options.background && h.p.key("jpg").attrs(sx(styles.size)).children("A JPG has no transparency: it gets a background."),
 				),
 			)]),
 		],
 		footer: [
-			Button(h, { emphasis: "outline" }).disabled(options.preview === null).on("click", options.onDownload("svg")).children("Download SVG"),
-			Button(h, { tone: "primary" }).disabled(options.preview === null).on("click", options.onDownload("png")).children("Download PNG"),
+			Button(h, { emphasis: "outline" }).disabled(options.preview === null).on("click", options.onCopy).children("Copy as PNG"),
+			Button(h, { tone: "primary" }).disabled(options.preview === null).on("click", options.onDownload).children(`Download ${formatNames[options.format]}`),
 		],
 	})
 }

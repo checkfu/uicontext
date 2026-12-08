@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { Share } from "@effect/ui-native/kit/Share"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -6,6 +7,7 @@ import { AsyncResult } from "effect/reactivity"
 import { answerCanvas, CanvasState, canvasState, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
 import { canvasMenuEntries, canvasMenuPick, canvasMenuTitle } from "../../../../canvas/CanvasMenu.ts"
 import { canRedo, canUndo } from "../../../../canvas/History.ts"
+import { sceneToSvg, svgFileUrl } from "../../../../canvas/Export.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../native/ContextMenu.ts"
 import { boundsOf, indexScene, isConnector, kindName, type SceneIndex, Shape } from "../../../../canvas/Scene.ts"
 import { boardTools } from "../../../../canvas/tools.ts"
@@ -31,7 +33,8 @@ import { SaveShapes, SaveThreads } from "../commands.ts"
 // A board on a phone or a tablet: the browser's canvas with a finger. Draw with the pen, add notes,
 // shapes, arrows and text, tap a shape to select it, drag it to move it, pull a corner to resize it;
 // drag empty board to look around. Edits save as they settle. Inspect recolors the selected shape and
-// shows its details; Comments shows the threads on it, or on the board, and adds to them.
+// shows its details; Comments shows the threads on it, or on the board, and adds to them. Export
+// shares the selection, or the board, as an SVG file.
 
 const BoardMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -48,6 +51,8 @@ const BoardMessage = UiSchema.TaggedEnum({
 	Saved: { request: Schema.String },
 	/** the long-press menu opened or closed */
 	ChangedMenu: { menu: ContextMenuState },
+	/** share the selection, or the whole board, as an SVG file */
+	PressedExport: {},
 })
 type BoardMessage = typeof BoardMessage.Type
 
@@ -129,6 +134,13 @@ export const BoardScreen = Native.component({
 	update: {
 		PressedRetry: ($) => $.run(ReloadBoards.make()),
 		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
+		PressedExport: ($) => {
+			const board = boardOf($)
+			if (board === undefined) return $.model
+			const state = stateOf($.model, board.shapes)
+			const out = sceneToSvg(state.shapes, { sketch: board.sketch, background: "#FFFFFF" }, state.selection.length === 0 ? undefined : state.selection)
+			return out === null ? $.model : $.run(Share.make({ url: svgFileUrl(out.svg), subject: `${board.name}.svg` }).pipe(Command.asNoop))
+		},
 		Answered: ($, { event, base }) => {
 			const before = stateOf($.model, base)
 			const after = answerCanvas(before, event, `m-${$.model.asks}`)
@@ -229,6 +241,7 @@ export const BoardScreen = Native.component({
 			end: h.view.style(s.end).children(
 				Button(h, { label: "Undo", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, UNDO, 18), disabled: !canUndo(state.history), onPress: BoardMessage.PressedUndo() }),
 				Button(h, { label: "Redo", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, REDO, 18), disabled: !canRedo(state.history), onPress: BoardMessage.PressedRedo() }),
+				Button(h, { label: "Export as SVG", iconOnly: true, emphasis: "ghost", icon: Icon(h, "download", 18), disabled: state.shapes.length === 0, onPress: BoardMessage.PressedExport() }),
 			),
 			// the selection's actions and the comments stay in reach however far the tools scroll
 			pinned: h.view.style(s.end).children(

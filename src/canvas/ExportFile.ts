@@ -47,8 +47,8 @@ export const rasterize = (options: { readonly svg: string; readonly w: number; r
 		image.src = svgDataUrl(svg)
 	})
 
-/** Downloads `svg` (`w` by `h`) as `file`: the SVG as it is, or a PNG, JPEG or WebP `scale` times its size. Fails with why. */
-export const downloadExport = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: ExportFormat; readonly file: string }): Effect.Effect<void, string> => {
+/** Downloads `svg` (`w` by `h`) as `file`: the SVG as it is, or a PNG, JPEG or WebP `scale` times its size (a JPEG on `background`). Fails with why. */
+export const downloadExport = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: ExportFormat; readonly file: string; readonly background?: string }): Effect.Effect<void, string> => {
 	const { svg, format, file } = options
 	return format === "svg"
 		? Effect.sync(() => saveBlob(new Blob([svg], { type: "image/svg+xml" }), file))

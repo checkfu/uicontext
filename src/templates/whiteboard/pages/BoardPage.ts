@@ -24,7 +24,7 @@ import { chrome } from "../components/chrome.ts"
 import { diagramExamples, diagramShapes, diagramSummary, parseDiagram } from "../components/diagram.ts"
 import { type ExportFormat, ExportDialog, HelpDialog, ShareDialog } from "../components/Dialogs.ts"
 import { exportBounds, sceneToSvg, svgDataUrl } from "../../../canvas/Export.ts"
-import { downloadExport } from "../../../canvas/ExportFile.ts"
+import { copyExport, downloadExport, extensionOf } from "../../../canvas/ExportFile.ts"
 import { Icon } from "../components/icons.ts"
 import { itemBounds, itemFrom, LibraryItem, librarySets, placeShapes } from "../components/library.ts"
 import { AssistantPanel, LibraryPanel } from "../components/Panels.ts"
@@ -77,6 +77,7 @@ const BoardPageModel = Schema.Struct({
 	exportBackground: Schema.Boolean,
 	exportDark: Schema.Boolean,
 	exportScale: Schema.Number,
+	exportFormat: Schema.Literals(["png", "jpeg", "webp", "svg"]),
 	exportSelected: Schema.Boolean,
 	/** the canvas's right-click menu */
 	canvasMenu: ContextMenuState,
@@ -139,7 +140,10 @@ const BoardPageMessage = UiSchema.TaggedEnum({
 	ToggledExportDark: { on: Schema.Boolean },
 	ToggledExportSelected: { on: Schema.Boolean },
 	PickedExportScale: { scale: Schema.Number },
-	ClickedDownload: { format: Schema.Literals(["png", "svg"]) },
+	PickedExportFormat: { format: Schema.Literals(["png", "jpeg", "webp", "svg"]) },
+	ClickedDownload: {},
+	ClickedCopyImage: {},
+	CopiedImage: { ok: Schema.Boolean },
 	SucceededDownload: { file: Schema.String },
 	FailedDownload: { file: Schema.String },
 	PickedAccess: { access: LinkAccess },
@@ -210,9 +214,15 @@ const Think = Command.make("whiteboard/Think", { args: { request: Schema.Number 
 const WaitForNotice = Command.make("whiteboard/WaitForNotice", { args: { seq: Schema.Number }, mode: "switch" }, ({ seq }) =>
 	Effect.as(Effect.sleep("2400 millis"), BoardPageMessage.ExpiredNotice({ seq })))
 
-/** Writes the export to a file: the SVG as it is, or painted onto a PNG at the chosen scale. */
+/** Copies the export as a PNG at the chosen scale. */
+const CopyImage = Command.make("whiteboard/CopyImage", {
+	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number },
+	mode: "switch",
+}, (args) => copyExport(args).pipe(Effect.match({ onSuccess: () => BoardPageMessage.CopiedImage({ ok: true }), onFailure: () => BoardPageMessage.CopiedImage({ ok: false }) })))
+
+/** Writes the export to a file: the SVG as it is, or painted onto a PNG, JPG or WebP at the chosen scale. */
 const DownloadExport = Command.make("whiteboard/DownloadExport", {
-	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, format: Schema.Literals(["png", "svg"]), file: Schema.String },
+	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, format: Schema.Literals(["png", "jpeg", "webp", "svg"]), file: Schema.String, background: Schema.optional(Schema.String) },
 	mode: "switch",
 }, (args) =>
 	downloadExport(args).pipe(Effect.match({ onSuccess: () => BoardPageMessage.SucceededDownload({ file: args.file }), onFailure: () => BoardPageMessage.FailedDownload({ file: args.file }) })))
@@ -339,7 +349,7 @@ export const slidesOf = (shapes: ReadonlyArray<Shape>) =>
 
 const drawingTools: ReadonlySet<string> = new Set(["rect", "ellipse", "diamond", "arrow", "line", "pen", "text", "sticky"])
 
-const fileName = (name: string, format: ExportFormat) => `${name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "board"}.${format}`
+const fileName = (name: string, format: ExportFormat) => `${name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "board"}.${extensionOf(format)}`
 
 const hints: Record<string, string> = {
 	// Select is where the board rests: no tip under the toolbar until a tool is picked
@@ -555,7 +565,7 @@ export const BoardPageNoDeps = Html.component({
 		return {
 			canvas: canvasState(board.shapes), style: boardStyle, sketch: board.sketch, access: board.access, name: board.name, renaming: false, toolLocked: false,
 			threads: board.threads, activeThread: null, draftPin: null, outcomes: [], showResolved: false,
-			panel: "none" as const, dialog: "none" as const, exportBackground: true, exportDark: false, exportScale: 2, exportSelected: false, canvasMenu: contextMenuClosed, invite: "", invites: [],
+			panel: "none" as const, dialog: "none" as const, exportBackground: true, exportDark: false, exportScale: 2, exportFormat: "png" as const, exportSelected: false, canvasMenu: contextMenuClosed, invite: "", invites: [],
 			prompt: diagramExamples[0]!.text, assistant: "idle" as const, assistantKind: "diagram" as const, proposal: [], proposalTitle: "", proposalSummary: "", request: 0,
 			presenting: null, following: null, clipboard: [], pastes: 0, camera: initialCamera, stage: { w: 0, h: 0 }, image: null, library: board.library,
 			notice: null, noticeSeq: 0, phone: false, dark: false, styleOpen: false, reveal: $.props.section ?? null,
@@ -784,11 +794,18 @@ export const BoardPageNoDeps = Html.component({
 				return $.set({ ...m, exportSelected: message.on })
 			case "PickedExportScale":
 				return $.set({ ...m, exportScale: message.scale })
-			case "ClickedDownload": {
+			case "PickedExportFormat":
+				return $.set({ ...m, exportFormat: message.format })
+			case "ClickedDownload":
+			case "ClickedCopyImage": {
 				const svg = sceneToSvg(m.canvas.shapes, { sketch: m.sketch, background: m.exportBackground ? "#FFFFFF" : null, dark: m.exportDark }, m.exportSelected ? m.canvas.selection : undefined)
 				if (svg === null) return $.set(m)
-				return $.set(m).run(DownloadExport.make({ ...svg, scale: m.exportScale, format: message.format, file: fileName(m.name, message.format) }))
+				if (message._tag === "ClickedCopyImage") return $.set(m).run(CopyImage.make({ ...svg, scale: m.exportScale }))
+				// a JPG can't be clear: it takes the board's own color
+				return $.set(m).run(DownloadExport.make({ ...svg, scale: m.exportScale, format: m.exportFormat, file: fileName(m.name, m.exportFormat), ...(m.exportDark && { background: "#121212" }) }))
 			}
+			case "CopiedImage":
+				return message.ok ? say({ ...m, dialog: "none" }, "Copied the image") : say(m, "Couldn't copy. Download it instead.")
 			case "SucceededDownload":
 				return say({ ...m, dialog: "none" }, `Saved ${message.file}`)
 			case "FailedDownload":
@@ -1212,7 +1229,10 @@ export const BoardPageNoDeps = Html.component({
 				onDark: (on) => BoardPageMessage.ToggledExportDark({ on }),
 				onSelectedOnly: (on) => BoardPageMessage.ToggledExportSelected({ on }),
 				onScale: (scale) => BoardPageMessage.PickedExportScale({ scale }),
-				onDownload: (format) => BoardPageMessage.ClickedDownload({ format }),
+				format: m.exportFormat,
+				onFormat: (format) => BoardPageMessage.PickedExportFormat({ format }),
+				onDownload: BoardPageMessage.ClickedDownload(),
+				onCopy: BoardPageMessage.ClickedCopyImage(),
 				onClose: BoardPageMessage.ClickedCloseDialog(),
 			}),
 			HelpDialog(h, { open: m.dialog === "help", onClose: BoardPageMessage.ClickedCloseDialog() }),

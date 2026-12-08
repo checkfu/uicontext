@@ -82456,6 +82456,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
         },
         {
+          "path": "src/canvas/Export.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
+        },
+        {
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
