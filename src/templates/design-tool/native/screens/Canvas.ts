@@ -200,7 +200,7 @@ export const CanvasScreen = Native.component({
 				return follow.length === 0 ? [] : [{ id: p.id, shapes: applyChanges(p.shapes, follow) }]
 			})
 			const saved = step.run(save($.props, after.shapes))
-			return followers.length === 0 ? saved : saved.run(SaveFollowers.make({ file: $.props.file, pages: followers, at: $.props.now }).pipe(Command.asNoop))
+			return followers.length === 0 ? saved : saved.run(SaveFollowers.make({ file: $.props.file, pages: followers, at: $.props.now }).pipe(Command.match({ onSuccess: () => CanvasMessage.SavedPage(), onFailure: () => CanvasMessage.SavedPage() })))
 		},
 		PressedUndo: ($) => {
 			if ($.model.canvas === null) return $.model
