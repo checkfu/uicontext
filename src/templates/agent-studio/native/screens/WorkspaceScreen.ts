@@ -1,3 +1,4 @@
+import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -305,55 +306,59 @@ export const WorkspaceScreen = Native.component({
 			w.terminal.length > 0 && h.text.style(s.hint).children("The latest output. Type commands on a computer."),
 		)
 
-		return h.view.style(s.screen).prop("testID", `workspace-${w.id}`).children(
-			h.view.style(s.head).children(
-				h.view.style(s.meta).children(
-					// as on its row in the list, a workspace whose agent rests shows no badge; the badge keeps
-					// to the top of a column, so here a view centers it on the row
-					status !== "idle" && h.view.children(StatusBadge(h, { tone: statusTone(status), label: statusWords[status] })),
-					h.text.style(s.branch).prop("numberOfLines", 1).children([w.owner, w.branch, harnesses.length > 1 ? harnessOf(w)?.name : undefined].filter((x) => x !== undefined && x !== "").join(" · ")),
-					canShare && Button(h, { label: w.share != null ? "Shared" : "Share", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledShare(), testID: "share" }),
-					mayChange && Button(h, { label: w.archived ? "Restore" : "Archive", size: "sm", emphasis: "ghost", onPress: act({ _tag: "Archive", archived: !w.archived }) }),
+		// the composer rises above the keyboard, so what's typed stays in sight
+		return KeyboardAvoidingView(h, {
+			props: { behavior: "padding" },
+			view: (avoiding) => avoiding.root(h.view.style(s.screen).prop("testID", `workspace-${w.id}`)).children(
+				h.view.style(s.head).children(
+					h.view.style(s.meta).children(
+						// as on its row in the list, a workspace whose agent rests shows no badge; the badge keeps
+						// to the top of a column, so here a view centers it on the row
+						status !== "idle" && h.view.children(StatusBadge(h, { tone: statusTone(status), label: statusWords[status] })),
+						h.text.style(s.branch).prop("numberOfLines", 1).children([w.owner, w.branch, harnesses.length > 1 ? harnessOf(w)?.name : undefined].filter((x) => x !== undefined && x !== "").join(" · ")),
+						canShare && Button(h, { label: w.share != null ? "Shared" : "Share", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledShare(), testID: "share" }),
+						mayChange && Button(h, { label: w.archived ? "Restore" : "Archive", size: "sm", emphasis: "ghost", onPress: act({ _tag: "Archive", archived: !w.archived }) }),
+					),
+					canShare && model.sharing === true && can?.share === true && PublicLink(h, {
+						key: `share:${w.id}`,
+						props: {
+							id: w.id,
+							title: "Share read-only",
+							url: w.share == null ? null : webUrl("agent-studio", sharedHref(w.share)),
+							scope: "Anyone with the link can read the chats and see the change. Tool output, the terminal and drafts stay private.",
+							can: mayChange ? ["share"] : [],
+							pending: model.busy === "Share" ? (w.share == null ? "make" : "stop") : null,
+						},
+						onEmit: only({ RequestedLink: () => act({ _tag: "Share", on: true }), RequestedStop: () => act({ _tag: "Share", on: false }) }),
+					}),
+					canShare && model.sharing === true && can?.policy === true && mayChange && SettingList(h, {
+						key: `policy:${w.id}`,
+						props: {
+							label: "Who can change this workspace",
+							items: [changePolicySetting({
+								id: "policy", value: w.policy ?? "owner", standing: w.owner === undefined ? "owner" : "member", owner: w.owner ?? "its owner",
+								policies: ownerOrAnyone, description: "Everyone can still read it, comment and open its link.",
+								...(model.busy === "SetPolicy" ? { outcome: { _tag: "Pending" as const, request: "policy" } } : {}),
+							})],
+						},
+						onEmit: only({ RequestedChoice: ({ value }) => (isChangePolicy(value) ? act({ _tag: "SetPolicy", policy: value }) : undefined) }),
+					}),
+					SegmentedControl(h, {
+						value: pane,
+						label: "Workspace",
+						fullWidth: true,
+						options: [
+							{ value: "chat", label: "Chat" },
+							// a count doesn't fit four segments on a phone; the tab lists the files
+							{ value: "changes", label: "Changes" },
+							{ value: "checks", label: "Checks" },
+							{ value: "terminal", label: "Terminal" },
+						],
+						onChange: (value) => WorkspaceScreenMessage.PickedPane({ pane: value === "changes" || value === "checks" || value === "terminal" ? value : "chat" }),
+					}),
 				),
-				canShare && model.sharing === true && can?.share === true && PublicLink(h, {
-					key: `share:${w.id}`,
-					props: {
-						id: w.id,
-						title: "Share read-only",
-						url: w.share == null ? null : webUrl("agent-studio", sharedHref(w.share)),
-						scope: "Anyone with the link can read the chats and see the change. Tool output, the terminal and drafts stay private.",
-						can: mayChange ? ["share"] : [],
-						pending: model.busy === "Share" ? (w.share == null ? "make" : "stop") : null,
-					},
-					onEmit: only({ RequestedLink: () => act({ _tag: "Share", on: true }), RequestedStop: () => act({ _tag: "Share", on: false }) }),
-				}),
-				canShare && model.sharing === true && can?.policy === true && mayChange && SettingList(h, {
-					key: `policy:${w.id}`,
-					props: {
-						label: "Who can change this workspace",
-						items: [changePolicySetting({
-							id: "policy", value: w.policy ?? "owner", standing: w.owner === undefined ? "owner" : "member", owner: w.owner ?? "its owner",
-							policies: ownerOrAnyone, description: "Everyone can still read it, comment and open its link.",
-							...(model.busy === "SetPolicy" ? { outcome: { _tag: "Pending" as const, request: "policy" } } : {}),
-						})],
-					},
-					onEmit: only({ RequestedChoice: ({ value }) => (isChangePolicy(value) ? act({ _tag: "SetPolicy", policy: value }) : undefined) }),
-				}),
-				SegmentedControl(h, {
-					value: pane,
-					label: "Workspace",
-					fullWidth: true,
-					options: [
-						{ value: "chat", label: "Chat" },
-						// a count doesn't fit four segments on a phone; the tab lists the files
-						{ value: "changes", label: "Changes" },
-						{ value: "checks", label: "Checks" },
-						{ value: "terminal", label: "Terminal" },
-					],
-					onChange: (value) => WorkspaceScreenMessage.PickedPane({ pane: value === "changes" || value === "checks" || value === "terminal" ? value : "chat" }),
-				}),
+				...(pane === "chat" ? chat : [pane === "changes" ? changes : pane === "checks" ? checks : terminal]),
 			),
-			...(pane === "chat" ? chat : [pane === "changes" ? changes : pane === "checks" ? checks : terminal]),
-		)
+		})
 	},
 })
