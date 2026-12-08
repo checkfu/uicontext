@@ -219,6 +219,8 @@ const styles = stylex.create({
 		padding: 0,
 		listStyle: "none",
 	},
+	// a card fills its cell, so cards in a row end together
+	gridItem: { display: "grid" },
 	list: {
 		margin: 0,
 		padding: 0,
@@ -521,7 +523,7 @@ export const ConnectorCatalog = /* @__PURE__ */ Html.component(ConnectorCatalogL
 				: h.ul
 						.attrs({ id: `${base}-results`, ...sx(layout === "row" ? styles.list : styles.grid) })
 						.children(
-							...shown.map((c) => h.li.key(c.id).attrs(sx(layout === "row" && styles.listItem)).children(card(c))),
+							...shown.map((c) => h.li.key(c.id).attrs(sx(layout === "row" ? styles.listItem : styles.gridItem)).children(card(c))),
 						),
 		)
 	},
