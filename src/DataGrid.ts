@@ -373,8 +373,8 @@ interface Layout {
 	readonly nested: ReadonlyMap<string, Nesting> | undefined
 }
 
-/** The title column's width: its own on a wide grid, under half the grid on a phone. */
-const titleWidth = (width: number) => `min(${width}px, 45cqi)`
+/** The title column's width: its own on a wide grid; on a phone, where it doesn't stay put, most of the grid. */
+const titleWidth = (width: number) => `min(${width}px, max(45cqi, min(60cqi, 560px - 40cqi)))`
 
 const rowKey = (id: string) => `r:${id}`
 const groupKey = (value: string) => `g:${value}`
@@ -1413,7 +1413,8 @@ const styles = stylex.create({
 		fontSize: font.sm,
 	},
 	titleText: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
-	indent: (width: string) => ({ flexShrink: 0, width }),
+	// a level is narrower on a phone, so a nested title keeps its words
+	indent: (depth: number) => ({ flexShrink: 0, width: { default: `${depth * 20}px`, "@container (max-width: 559px)": `${depth * 12}px` } }),
 	// a parent's fold button, or the room it takes beside a row with none, so nested titles line up
 	fold: {
 		flexShrink: 0,
@@ -2834,7 +2835,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 			if (property.key === TITLE) {
 				const nest = layout.nested?.get(item.id)
 				return [
-					nest !== undefined && nest.depth > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.indent(`${Math.min(5, nest.depth) * 20}px`)) }),
+					nest !== undefined && nest.depth > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.indent(Math.min(5, nest.depth))) }),
 					nest !== undefined &&
 						(nest.children === 0
 							? h.span.attrs({ "aria-hidden": "true", ...sx(styles.foldSpace) })

@@ -65,8 +65,9 @@ const styles = stylex.create({
 		containerType: "inline-size",
 		containerName: "inline-database",
 	},
-	heading: { margin: 0, marginInlineStart: `calc(-1 * ${space.xs})`, minWidth: 0, flexShrink: 0, maxWidth: "60%", fontSize: "inherit" },
-	header: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xs, minHeight: 32 },
+	// in a narrow column the header stays one line: the title gives way, and New is a plus
+	heading: { margin: 0, marginInlineStart: `calc(-1 * ${space.xs})`, minWidth: 0, flexShrink: { default: 0, [narrow]: 1 }, maxWidth: { default: "60%", [narrow]: "none" }, fontSize: "inherit" },
+	header: { display: "flex", flexWrap: { default: "wrap", [narrow]: "nowrap" }, alignItems: "center", columnGap: { default: space.md, [narrow]: space.sm }, rowGap: space.xs, minHeight: 32 },
 	titleButton: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -138,7 +139,17 @@ const styles = stylex.create({
 	},
 	tabOn: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	icon: { width: 14, height: 14, flexShrink: 0 },
-	actions: { display: "flex", alignItems: "center", gap: space.xs },
+	actions: { display: "flex", flexShrink: 0, alignItems: "center", gap: space.xs },
+	plus: { display: { default: "none", [narrow]: "inline" }, fontSize: font.lg, lineHeight: 1 },
+	createLabel: {
+		position: { default: null, [narrow]: "absolute" },
+		width: { default: null, [narrow]: 1 },
+		height: { default: null, [narrow]: 1 },
+		overflow: { default: null, [narrow]: "hidden" },
+		clipPath: { default: null, [narrow]: "inset(50%)" },
+		whiteSpace: { default: null, [narrow]: "nowrap" },
+	},
+	createNarrow: { paddingInline: { default: null, [narrow]: space.sm } },
 	ghost: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -326,9 +337,12 @@ export const InlineDatabase = /* @__PURE__ */ Html.component(InlineDatabaseLogic
 							),
 						may(p, "create") &&
 							h.button
-								.attrs({ type: "button", ...sx(styles.ghost, styles.primary) })
+								.attrs({ type: "button", title: p.create ?? t(h, "inlineDatabase.new"), ...sx(styles.ghost, styles.primary, styles.createNarrow) })
 								.on("click", InlineDatabaseMessage.ClickedCreate())
-								.children(p.create ?? t(h, "inlineDatabase.new")),
+								.children(
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"),
+									h.span.attrs(sx(styles.createLabel)).children(p.create ?? t(h, "inlineDatabase.new")),
+								),
 					),
 				),
 				h.div
