@@ -277,13 +277,21 @@ export const RecordList = Native.component({
 			const on = selected.includes(item.id)
 			const starts = layout.columns.filter((c) => c.column.at === "start")
 			const ends = layout.columns.filter((c) => c.column.at !== "start")
+			// the words the row shows, in its order ("ENG-1 Crash on save, Todo, Bug, 3"), then what each
+			// value is ("Status: Todo, Labels: Bug, Points: 3")
+			const shownText = ({ column, property }: { readonly column: RecordListColumn; readonly property: Property }) => {
+				const v = value(item, property)
+				if (isEmpty(v) || (iconOnly(column) && glyphOf(property, v) !== undefined)) return []
+				return [formatValue(property, v, locale)]
+			}
+			const pairs = layout.columns.flatMap(({ property }) => {
+				const text = formatValue(property, value(item, property), locale)
+				return text === "" ? [] : [`${property.label}: ${text}`]
+			})
 			const said = [
-				item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`,
-				...layout.columns.flatMap(({ property }) => {
-					const text = formatValue(property, value(item, property), locale)
-					return text === "" ? [] : [`${property.label}: ${text}`]
-				}),
-			].join(", ")
+				[...starts.filter(({ property }) => glyphOf(property, value(item, property)) === undefined).flatMap(shownText), item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`, item.note, ...ends.flatMap(shownText)].filter((x) => x !== undefined && x !== "").join(", "),
+				pairs.length === 0 ? undefined : pairs.join(", "),
+			].filter((x) => x !== undefined).join(". ")
 			const busy = layout.columns.some(({ property }) => shownEdit(model.pending, props.outcomes, item, property.key)._tag === "Pending")
 			return Pressable(h, {
 				onPress: RecordListMessage.PressedRow({ item: item.id }),
@@ -299,7 +307,7 @@ export const RecordList = Native.component({
 				})
 				.prop("role", model.selecting ? "checkbox" : "button")
 				.prop("accessibilityLabel", said)
-				.prop("accessibilityHint", item.locked ?? item.note)
+				.prop("accessibilityHint", item.locked)
 				.prop("accessibilityState", model.selecting ? { checked: on } : on ? { selected: true } : undefined)
 				.prop("testID", `record-${item.id}`)
 				.children(

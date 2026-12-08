@@ -227,7 +227,7 @@ describe("design tool on a phone", () => {
 				yield* play.fire(role("button", { name: "Zoom in" }), "press", press)
 				const zoomed = parseInt(zoom())
 				expect(zoomed).toBeGreaterThan(parseInt(before))
-				yield* play.fire(role("button", { name: "Zoom to fit" }), "press", press)
+				yield* play.fire(role("button", { name: /, Zoom to fit$/u }), "press", press)
 				expect(parseInt(zoom())).toBeLessThan(zoomed)
 				// where a world point is on screen, from the layer the camera moves and scales
 				const onScreen = (x: number, y: number) => {

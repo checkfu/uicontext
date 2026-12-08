@@ -586,8 +586,8 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			Pressable(h, { onPress: CanvasViewportMessage.PickedZoom({ value: "fit" }), props: { ...pressFeedback(s.zoomPressed) } })
 				.style(s.zoomButton)
 				.prop("role", "button")
-				.prop("accessibilityLabel", t(h, "viewport.zoomToFit"))
-				.prop("accessibilityValue", { text: zoomLabel(camera.zoom) })
+				// the zoom it shows, then what a press does
+				.prop("accessibilityLabel", `${zoomLabel(camera.zoom)}, ${t(h, "viewport.zoomToFit")}`)
 				.children(h.text.style(s.zoomText).prop("testID", "canvas-zoom").children(zoomLabel(camera.zoom))),
 			zoomButton(t(h, "viewport.zoomIn"), CanvasViewportMessage.ClickedZoomIn(), "plus"),
 		)

@@ -27,6 +27,8 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: t.density.control, paddingEnd: t.space.xs, borderRadius: t.corner.control },
 	selected: { backgroundColor: t.color.selected },
 	pressed: { backgroundColor: t.color.hover },
+	// the row's own press: its icon and name, the full height of the row
+	open: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: t.space.xs, alignSelf: "stretch", borderRadius: t.corner.control },
 	name: { ...t.type.body, flex: 1, color: t.color.fg },
 	frameName: { fontWeight: t.weight.semibold },
 	faded: { color: t.color.faint },
@@ -98,13 +100,10 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 					.on("submit", LayerTreeMessage.FinishedRename())
 					.on("blur", LayerTreeMessage.FinishedRename())
 				: h.text.style({ ...s.name, ...(row.depth === 0 && shape.kind === "frame" ? s.frameName : {}), ...(faded ? s.faded : {}) }).prop("numberOfLines", 1).children(shape.name)
-			return Pressable(h, { onPress: LayerTreeMessage.ClickedRow({ id: shape.id, shift: false, mod: false }), onLongPress: LayerTreeMessage.LongPressedRow({ id: shape.id }), props: { ...pressFeedback(s.pressed) } })
+			// the row's open toggle and its actions sit beside its own press, not inside it
+			return h.view
 				.key(shape.id)
 				.style({ ...s.row, paddingStart: theme.space.xs + row.depth * theme.space.lg, ...(on ? s.selected : inside ? { backgroundColor: theme.color.hover } : {}) })
-				.prop("role", "button")
-				.prop("accessibilityLabel", shape.name)
-				.prop("accessibilityState", a11yState({ selected: on }))
-				.prop("testID", `layer-${shape.id}`)
 				.children(
 					row.hasChildren
 						? Pressable(h, { onPress: LayerTreeMessage.ClickedToggle({ id: shape.id }), props: { ...pressFeedback(s.pressed) } })
@@ -114,8 +113,14 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 							.prop("accessibilityLabel", row.open ? t(h, "layerTree.closeName", { name: shape.name }) : t(h, "layerTree.openName", { name: shape.name }))
 							.children(PathIcon(h, chevron, { size: 14, color: theme.color.faint }))
 						: h.view.key("toggle").style(s.spacer),
-					PathIcon(h, kindIcons[iconOf(shape)], { size: 16, color: theme.color.muted }),
-					name,
+					Pressable(h, { onPress: LayerTreeMessage.ClickedRow({ id: shape.id, shift: false, mod: false }), onLongPress: LayerTreeMessage.LongPressedRow({ id: shape.id }), props: { ...pressFeedback(s.pressed) } })
+						.key("open")
+						.style(s.open)
+						.prop("role", "button")
+						.prop("accessibilityLabel", shape.name)
+						.prop("accessibilityState", a11yState({ selected: on }))
+						.prop("testID", `layer-${shape.id}`)
+						.children(PathIcon(h, kindIcons[iconOf(shape)], { size: 16, color: theme.color.muted }), name),
 					editable && !renaming && on && button("forward", shape.id, t(h, "layerTree.forwardName", { name: shape.name }), up, LayerTreeMessage.PressedMove({ id: shape.id, toward: "front" })),
 					editable && !renaming && on && button("back", shape.id, t(h, "layerTree.backName", { name: shape.name }), down, LayerTreeMessage.PressedMove({ id: shape.id, toward: "back" })),
 					editable && !renaming && button("lock", shape.id, shape.locked === true ? t(h, "layerTree.unlockName", { name: shape.name }) : t(h, "layerTree.lockName", { name: shape.name }), shape.locked === true ? lock : unlock, LayerTreeMessage.ClickedLock({ id: shape.id }), shape.locked === true),
