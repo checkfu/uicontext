@@ -141,3 +141,41 @@ it.each([
 		await dispose()
 	}
 })
+
+// older messages arrive above when the top is reached; a script, Find in page or a screen reader
+// moves the view with no wheel or key, and the place still holds
+const OlderMessage = UiSchema.TaggedEnum({ ReachedStart: {} })
+const OlderHost = Html.component({
+	name: "ConversationViewportOlderHost",
+	model: Schema.Struct({ from: Schema.Number }),
+	message: OlderMessage,
+}).make({
+	init: () => ({ from: 40 }),
+	update: { ReachedStart: ($) => ($.model.from === 0 ? $.model : $.evolve({ from: (n) => Math.max(0, n - 20) })) },
+	view: (h, model) => ConversationViewport(h, {
+		key: "older",
+		props: { label: "Older history", maxHeight: 240 },
+		onEmit: { ReachedStart: () => OlderMessage.ReachedStart() },
+		slots: { content: h.div.children(...Array.from({ length: 60 - model.from }, (_, i) =>
+			h.p.key(`m${model.from + i}`).attrs({ "data-anchor": "", style: "margin: 0; height: 40px" }).children(`Message ${model.from + i}`))) },
+	}),
+})
+
+it("keeps the reader's place when older messages load above a jump to the top", async () => {
+	const { dispose } = mount(OlderHost, {})
+	try {
+		const region = page.getByRole("region", { name: "Older history" })
+		await expect.element(region).toBeVisible()
+		const viewport = region.element() as HTMLElement
+		await until(() => viewport.scrollTop > 0, "opens at the newest")
+		const first = viewport.querySelector("[data-anchor]") as HTMLElement
+		viewport.scrollTop = 0
+		await until(() => viewport.querySelectorAll("[data-anchor]").length > 20, "older messages")
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+		const offset = first.getBoundingClientRect().top - viewport.getBoundingClientRect().top
+		expect(Math.abs(offset)).toBeLessThan(40)
+		expect(viewport.scrollTop).toBeLessThan(viewport.scrollHeight - viewport.clientHeight - 100)
+	} finally {
+		dispose()
+	}
+})
