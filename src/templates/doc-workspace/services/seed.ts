@@ -206,7 +206,13 @@ const accountsSeed = (time: SampleTime): ReadonlyArray<Item> => [
 }))
 
 export const collectionsSeed = (time: SampleTime): Readonly<Record<string, Collection>> => ({
-	tasks: { title: "Launch tasks", schema: "tasks", items: tasksSeed(time), view: "all" },
+	tasks: {
+		title: "Launch tasks", schema: "tasks", items: tasksSeed(time), view: "all",
+		automations: [
+			{ id: "auto-start", on: true, when: { kind: "set", key: "status", to: "doing" }, then: [{ key: "start", to: { kind: "today" } }] },
+			{ id: "auto-owner", on: false, when: { kind: "added" }, then: [{ key: "start", to: { kind: "today" } }] },
+		],
+	},
 	roadmap: { title: "Roadmap 2027", schema: "roadmap", items: roadmapSeed(time), view: "all" },
 	accounts: { title: "Accounts", schema: "accounts", items: accountsSeed(time), view: "all" },
 	// a linked view of the launch tasks: Theo's, in his 1:1 page

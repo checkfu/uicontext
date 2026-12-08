@@ -22,6 +22,9 @@ import { TimelineScale } from "../../../../Timeline.core.ts"
 import { dependenciesOf } from "../../../../domain/Dependency.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
+import { Switch } from "../../../../native/Switch.ts"
+import { a11yState } from "../../../../native/AccessibilityState.ts"
+import { automationText } from "../../../../domain/Automation.ts"
 import { fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
@@ -48,6 +51,8 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	SettledForm: { request: Schema.String, refusal: Schema.NullOr(Schema.String) },
 	PressedBuild: {},
 	ChangedForm: { form: FormConfig },
+	PressedAutomations: {},
+	ToggledAutomation: { id: Schema.String, on: Schema.Boolean },
 })
 
 const styles = themed((t) => ({
@@ -57,6 +62,7 @@ const styles = themed((t) => ({
 	title: { ...t.type.section, fontSize: t.font.xl, color: t.color.fg },
 	place: { ...t.type.body, color: t.color.accent },
 	linked: { ...t.type.body, color: t.color.muted },
+	automations: { gap: t.space.sm, paddingVertical: t.space.xs },
 	records: { flex: 1, minHeight: 0 },
 	summary: { flexDirection: "row", flexWrap: "wrap", columnGap: t.space.lg, rowGap: t.space.xs, paddingHorizontal: t.space.lg, paddingBottom: t.space.sm },
 	calc: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
@@ -76,12 +82,14 @@ export const DatabaseScreen = Native.component({
 		/** the days a timeline shows, once the person moved it, and its scale */
 		range: Schema.NullOr(Schema.Struct({ from: Schema.String, to: Schema.String })),
 		scale: TimelineScale,
+		/** the database's automations are listed, to turn on or off */
+		automating: Schema.Boolean,
 	}),
 	message: DatabaseMessage,
 	reads: { theme: themeSource },
 	queries: { database: { query: GetDatabase, args: ({ props }) => ({ id: props.id }) } },
 }).make({
-	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const }),
+	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const, automating: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PickedView: ($, { view }) => $.run(EditCollection.make({ collection: $.props.id, view })),
@@ -96,6 +104,12 @@ export const DatabaseScreen = Native.component({
 				.run(EditRecord.make({ collection: $.props.id, item, key, value }).pipe(Command.map(() => DatabaseMessage.Settled({ request })))),
 		Settled: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
+		PressedAutomations: ($) => $.evolve({ automating: (open) => !open }),
+		ToggledAutomation: ($, { id, on }) => {
+			if (!AsyncResult.isSuccess($.queries.database)) return $.model
+			const automations = ($.queries.database.value.collection.automations ?? []).map((a) => (a.id === id ? { ...a, on } : a))
+			return $.run(EditCollection.make({ collection: $.props.id, automations }))
+		},
 		PickedRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
 		PickedScale: ($, { scale }) => $.evolve({ scale }),
 		PressedPage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
@@ -131,6 +145,7 @@ export const DatabaseScreen = Native.component({
 					const view = saved.view
 					const fields = fieldsOf(collection)
 					const records = collection.items
+					const automations = collection.automations ?? []
 					const label = collection.title
 					const shown = filterItems(records, view.filter, fields).length
 					const noun = { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` }
@@ -211,6 +226,15 @@ export const DatabaseScreen = Native.component({
 								.prop("role", "link")
 								.prop("accessibilityLabel", `Open ${page.title || "Untitled"}`)
 								.children(h.text.style(s.place).prop("numberOfLines", 1).children(`In ${page.icon === undefined ? "" : `${page.icon} `}${page.title || "Untitled"}`)),
+							// what fills itself in: each automation in plain words, to turn on or off; made on the web
+							automations.length > 0 && Pressable(h, { onPress: DatabaseMessage.PressedAutomations(), props: { pressedStyle: { opacity: 0.6 } } })
+								.style({ alignSelf: "flex-start" })
+								.prop("role", "button")
+								.prop("accessibilityState", a11yState({ expanded: model.automating }))
+								.prop("testID", "automations")
+								.children(h.text.style(s.linked).children(`⚡ ${automations.filter((a) => a.on).length} of ${automations.length} automations on ${model.automating ? "▾" : "▸"}`)),
+							model.automating && h.view.style(s.automations).children(...automations.map((a) =>
+								Switch(h, { key: a.id, checked: a.on, label: automationText(a, fields, schema.title.toLowerCase()), onToggle: (on) => DatabaseMessage.ToggledAutomation({ id: a.id, on }) }))),
 						),
 						ViewToolbar(h, {
 							key: `toolbar:${saved.id}`,

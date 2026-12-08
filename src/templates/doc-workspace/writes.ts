@@ -1,4 +1,5 @@
 import { Command } from "effect/ui"
+import { Automation } from "../../domain/Automation.ts"
 import { Effect, Schema } from "effect"
 import { ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
@@ -211,13 +212,13 @@ const everywhere = (collection: string, change: (c: Collection) => Collection) =
 
 /** Renames a database, shows another of its views, or saves its views (each with its filter, sort and fields). */
 export class EditCollection extends Command.Service<EditCollection>()("doc-workspace/EditCollection", {
-	args: { collection: Schema.String, title: Schema.optional(Schema.String), view: Schema.optional(Schema.String), views: Schema.optional(Schema.Array(SavedView)) },
+	args: { collection: Schema.String, title: Schema.optional(Schema.String), view: Schema.optional(Schema.String), views: Schema.optional(Schema.Array(SavedView)), automations: Schema.optional(Schema.Array(Automation)) },
 	mode: "queue",
-	optimistic: ({ collection, title, view, views }) => everywhere(collection, (c) => ({
-		...c, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }), ...(views === undefined ? {} : { views }),
+	optimistic: ({ collection, title, view, views, automations }) => everywhere(collection, (c) => ({
+		...c, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }), ...(views === undefined ? {} : { views }), ...(automations === undefined ? {} : { automations }),
 	})),
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, title, view, views }) => docs.editCollection(collection, { title, view, views })))
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, title, view, views, automations }) => docs.editCollection(collection, { title, view, views, automations })))
 }
 
 export class AddRecord extends Command.Service<AddRecord>()("doc-workspace/AddRecord", {
@@ -240,6 +241,8 @@ export class SubmitForm extends Command.Service<SubmitForm>()("doc-workspace/Sub
 export class EditRecord extends Command.Service<EditRecord>()("doc-workspace/EditRecord", {
 	args: { collection: Schema.String, item: Schema.String, key: Schema.String, value: Value },
 	mode: "queue",
+	// what an automation set comes back with the records
+	invalidates: () => [PagesTag],
 	optimistic: ({ collection, item, key, value }) => everywhere(collection, (c) => ({
 		...c,
 		items: c.items.map((i) => (i.id !== item ? i : key === "title" ? { ...i, title: String(value ?? "") } : { ...i, values: { ...i.values, [key]: value } })),
