@@ -3,17 +3,18 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { Pan } from "@effect/ui-native/kit/Pan"
 import { Badge } from "../../../../native/Badge.ts"
 import { Callout } from "../../../../native/Callout.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Switch } from "../../../../native/Switch.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { alpha, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
 import { changesBetween, findPath, findStep, flatten, handlerLabel, handlerOf, numbering, placeOf, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
 import { ROOT } from "../../../../domain/Flow.ts"
-import { addPath, addStep, duplicateStep, freshId, moveStep, removeStep, setDisabled } from "../../flowEdits.ts"
+import { addPath, addStep, dropPlace, duplicateStep, freshId, moveStep, removeStep, setDisabled } from "../../flowEdits.ts"
 import { editPath } from "../../domain/Workflow.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Icon } from "../../../../native/Icon.ts"
@@ -62,6 +63,11 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedAddStep: { path: Schema.String, index: Schema.Number },
 	PressedAddPath: { step: Schema.String },
 	PressedActions: { target: Schema.String },
+	MeasuredStep: { step: Schema.String, y: Schema.Number, height: Schema.Number },
+	StartedDrag: { step: Schema.String },
+	Dragged: { dy: Schema.Number },
+	Dropped: {},
+	CancelledDrag: {},
 	ClosedActions: {},
 	PressedMove: { by: Schema.Literals([-1, 1]) },
 	PressedDuplicate: {},
@@ -89,6 +95,9 @@ const styles = themed((t) => ({
 	line: { flexDirection: "row", alignItems: "center", paddingEnd: t.space.md },
 	lineBody: { flex: 1, minWidth: 0 },
 	stepLine: { backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	// a step picked up by a long press rides above the others; a line says where it lands
+	lifted: { ...t.shadow.raised, zIndex: 10, opacity: 0.96 },
+	drop: { height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), marginHorizontal: t.space.sm },
 	step: { flex: 1, minWidth: 0, flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md },
 	add: { paddingVertical: t.space.xs, alignItems: "flex-start" },
 	sheetActions: { gap: t.space.xs, alignItems: "flex-start" },
@@ -142,6 +151,16 @@ const actionsFor = (steps: ReadonlyArray<Step>, id: string) => {
 	return { step, trigger, up: !trigger && place.index > first, down: !trigger && place.index < length - 1, under }
 }
 
+type Lines = Readonly<Record<string, { readonly y: number; readonly height: number }>>
+/** Where the step being dragged would land, from the measured lines. */
+const landingOf = (steps: ReadonlyArray<Step>, model: { readonly drag: { readonly step: string; readonly dy: number } | null; readonly lines: Lines }) => {
+	const { drag, lines } = model
+	const line = drag === null ? undefined : lines[drag.step]
+	if (drag === null || line === undefined) return undefined
+	const middle = (id: string) => { const l = lines[id]; return l === undefined ? undefined : l.y + l.height / 2 }
+	return dropPlace(steps, drag.step, middle, line.y + line.height / 2 + drag.dy)
+}
+
 export const WorkflowScreen = Native.component({
 	name: "WorkflowScreen",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
@@ -150,6 +169,9 @@ export const WorkflowScreen = Native.component({
 	model: Schema.Struct({
 		busy: Schema.Boolean, problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })), actions: Schema.NullOr(Schema.String), confirming: Schema.Boolean,
 		versions: Schema.Boolean, restoring: Schema.NullOr(Schema.Number),
+		/** each step line's place in the list, measured; a drag finds where it lands from them */
+		lines: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number })),
+		drag: Schema.NullOr(Schema.Struct({ step: Schema.String, dy: Schema.Number })),
 	}),
 	message: WorkflowMessage,
 	reads: { theme: themeSource },
@@ -161,7 +183,7 @@ export const WorkflowScreen = Native.component({
 		versions: { query: ListVersions, args: ({ props, model }) => (model.versions ? { id: props.id } : undefined) },
 	},
 }).make({
-	init: () => ({ busy: false, problems: [], actions: null, confirming: false, versions: false, restoring: null }),
+	init: () => ({ busy: false, problems: [], actions: null, confirming: false, versions: false, restoring: null, lines: {}, drag: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		Toggled: ($, { on }) =>
@@ -202,6 +224,16 @@ export const WorkflowScreen = Native.component({
 			return added === undefined ? $.model : $.run(save($.props.id, added.steps)).run(Router.push(WorkflowRoute, stepRoute($.props.id, added.path.id)).pipe(Command.asNoop))
 		},
 		PressedActions: ($, { target }) => $.evolve({ actions: target, confirming: false }),
+		MeasuredStep: ($, { step, y, height }) => $.evolve({ lines: (l) => ({ ...l, [step]: { y, height } }) }),
+		StartedDrag: ($, { step }) => (findStep(stepsOf($.queries.workflow) ?? [], step)?.kind === "trigger" ? $.model : $.evolve({ drag: { step, dy: 0 } })),
+		Dragged: ($, { dy }) => ($.model.drag === null ? $.model : $.evolve({ drag: (d) => (d === null ? d : { ...d, dy }) })),
+		CancelledDrag: ($) => $.evolve({ drag: null }),
+		Dropped: ($) => {
+			const steps = stepsOf($.queries.workflow)
+			const landing = steps === undefined ? undefined : landingOf(steps, $.model)
+			return landing === undefined || landing.to === landing.from ? $.evolve({ drag: null })
+				: $.evolve({ drag: null }).run(save($.props.id, moveStep(steps!, landing.path, landing.from, landing.to)))
+		},
 		ClosedActions: ($) => $.evolve({ actions: null, confirming: false }),
 		PressedMove: ($, { by }) => {
 			const steps = stepsOf($.queries.workflow)
@@ -280,7 +312,8 @@ export const WorkflowScreen = Native.component({
 			label: `More for ${name}`, iconOnly: true, emphasis: "ghost", size: "sm",
 			icon: Icon(h, "more", { size: 18, color: theme.color.muted }), onPress: WorkflowMessage.PressedActions({ target }), testID: `more-${target}`,
 		})
-		const drawn = lines(workflow.steps).map((line) => {
+		const listed = lines(workflow.steps)
+		const drawn = listed.map((line) => {
 			if (line.kind === "add" || line.kind === "addPath") {
 				const key = line.kind === "add" ? `add-${line.path}` : `add-path-${line.step}`
 				return h.view.key(key).style({ ...s.add, paddingStart: 44 + line.depth * 16 }).children(Button(h, {
@@ -305,10 +338,17 @@ export const WorkflowScreen = Native.component({
 			const app = appOf(step.app)
 			const problem = problemOf(step, workflow.steps, connections)
 			const meta = [app?.name, step.disabled ? "Off" : undefined].filter((x) => x !== undefined).join(" · ")
-			return h.view.key(step.id).style({ ...s.line, ...s.stepLine }).children(
-				Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: step.id }), props: { pressedStyle: s.rowPressed } }).style({ ...s.step, ...(step.disabled ? s.off : {}) })
+			const movable = step.kind !== "trigger"
+			const dragging = model.drag?.step === step.id
+			const row = h.view.style({ ...s.line, ...s.stepLine, ...(dragging ? { ...s.lifted, transform: [{ translateY: model.drag!.dy }, { scale: 1.02 }] } : {}) })
+				.on("layout", ({ layout: box }) => WorkflowMessage.MeasuredStep({ step: step.id, y: box.y, height: box.height })).children(
+				Pressable(h, {
+					onPress: WorkflowMessage.PressedStep({ step: step.id }),
+					...(movable ? { onLongPress: WorkflowMessage.StartedDrag({ step: step.id }) } : {}),
+					props: { pressedStyle: s.rowPressed, delayLongPress: 250 },
+				}).style({ ...s.step, ...(step.disabled ? s.off : {}) })
 					.prop("role", "button")
-					.prop("accessibilityHint", "Opens its setup")
+					.prop("accessibilityHint", movable ? "Opens its setup. Hold to drag it to another place." : "Opens its setup")
 					.prop("accessibilityLabel", [`Step ${numbers.get(step.id) ?? ""}`, titleOf(step, workflow.steps), meta, problem].filter((x) => x !== undefined && x !== "").join(". "))
 					.prop("testID", `step-${step.id}`)
 					.children(
@@ -321,6 +361,23 @@ export const WorkflowScreen = Native.component({
 					),
 				more(step.id, titleOf(step, workflow.steps)),
 			)
+			// the pan answers only once a long press has picked the step up; until then the list scrolls
+			const carried = movable ? Pan(h, {
+				element: row,
+				props: { threshold: dragging ? 0 : 10_000, capture: dragging },
+				onMove: (g) => (dragging ? WorkflowMessage.Dragged({ dy: g.dy }) : undefined),
+				onEnd: () => (dragging ? WorkflowMessage.Dropped() : undefined),
+				onCancel: () => (dragging ? WorkflowMessage.CancelledDrag() : undefined),
+			}) : row
+			return carried.key(step.id).prop("testID", `line-${step.id}`)
+		})
+		// a line where the carried step would land, before the sibling it lands before or the sequence's Add a step
+		const landing = landingOf(workflow.steps, model)
+		const dropAt = landing === undefined || landing.to === landing.from ? undefined : landing.before ?? `add-${landing.path}`
+		const shown = dropAt === undefined ? drawn : drawn.flatMap((line, i) => {
+			const key = listed[i]
+			const id = key === undefined ? undefined : key.kind === "step" ? key.step.id : key.kind === "add" ? `add-${key.path}` : undefined
+			return id === dropAt ? [h.view.key("drop").style(s.drop).prop("importantForAccessibility", "no"), line] : [line]
 		})
 		const target = model.actions
 		const acting = target === null ? undefined : actionsFor(workflow.steps, target)
@@ -389,7 +446,7 @@ export const WorkflowScreen = Native.component({
 				: h.view.children(...runs.slice(0, 3).map((run) => h.view.key(run.id).children(Row(h, { title: runMeta(run, h.props.now), end: RunBadge(h, run), onPress: WorkflowMessage.PressedRun({ run: run.id }), label: `${run.statusLabel ?? runWords[run.status]}. ${runMeta(run, h.props.now)}` })))),
 			runs.length > 3 ? Row(h, { title: `All runs (${runs.length})`, onPress: WorkflowMessage.PressedRuns(), testID: "all-runs" }) : null,
 			h.text.style(s.section).prop("role", "heading").children("Steps"),
-			h.view.children(...drawn),
+			h.view.children(...shown),
 			h.view.style(s.versionsRow).children(Row(h, {
 				title: "Versions",
 				meta: workflow.live === null ? "Never published" : `Version ${workflow.live} is live${workflow.changed ? " · the draft has changes" : ""}`,
