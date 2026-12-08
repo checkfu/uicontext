@@ -65,4 +65,10 @@ describe("a page's critique", () => {
 		expect(readableShade("#666666", "#111111", 4.5)).toMatch(/^#[0-9A-F]{6}$/u)
 		expect(contrastRatio(readableShade("#666666", "#111111", 4.5)!, "#111111")).toBeGreaterThanOrEqual(4.5)
 	})
+	it("offers a token text already uses over one only backgrounds use", () => {
+		const text = (id: string, color: string, token?: string): Shape => ({ id, kind: "text", name: id, parent: "f", x: 0, y: 0, w: 100, h: 20, text: "Hi", font, fills: [{ id: "p", color, ...(token === undefined ? {} : { token }) }] })
+		const withLine = { ...tokens, colors: [...tokens.colors, { name: "color/line", light: "#555555", dark: "#555555" }] }
+		const page = [shapes[0]!, text("Title", "#111111", "color/ink"), text("Note", "#AAAAAA")]
+		expect(critiquePage(page, withLine, "r").findings[0]).toMatchObject({ title: "Note is hard to read", fixLabel: "Use color/ink" })
+	})
 })

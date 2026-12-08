@@ -60,6 +60,16 @@ export const pendingOf = (review: Review) => ({
 	suggestions: review.suggestions.filter((s) => (review.status[s.id] ?? "pending") === "pending"),
 })
 
+/** What a card shows: everything but what was dismissed, a fixed finding or an added token as accepted, so the person sees what changed. */
+export const shownOf = (review: Review) => {
+	const status = (id: string) => (review.status[id] === "applied" ? ("accepted" as const) : ("pending" as const))
+	const kept = (id: string) => review.status[id] !== "dismissed"
+	return {
+		findings: review.findings.filter((f) => kept(f.id)).map((finding) => ({ finding, status: status(finding.id) })),
+		suggestions: review.suggestions.filter((s) => kept(s.id)).map((suggestion) => ({ suggestion, status: status(suggestion.id) })),
+	}
+}
+
 export const settle = (review: Review, id: string, status: ReviewStatus): Review => ({ ...review, status: { ...review.status, [id]: status } })
 
 /** What the review says when nothing's left to decide. */
@@ -91,10 +101,10 @@ const kin = (a: string, b: string) => {
 	return chroma(x) < 0.15 ? chroma(y) < 0.15 : chroma(y) >= 0.15 && hue <= 45
 }
 
-/** The color token of `fg`'s family nearest it in lightness that reads on `bg`; undefined when none does. */
-const readableToken = (tokens: FileTokens, fg: string, bg: string, need: number) =>
+/** The color token of `fg`'s family nearest it in lightness that reads on `bg`, among the tokens text uses when it uses any; undefined when none does. */
+const readableToken = (tokens: FileTokens, textTokens: ReadonlySet<string>, fg: string, bg: string, need: number) =>
 	tokens.colors
-		.filter((t) => hex6(t.light) !== null && kin(fg, hex6(t.light)!) && contrastRatio(hex6(t.light)!, bg) >= need)
+		.filter((t) => (textTokens.size === 0 || textTokens.has(t.name)) && hex6(t.light) !== null && kin(fg, hex6(t.light)!) && contrastRatio(hex6(t.light)!, bg) >= need)
 		.toSorted((a, b) => Math.abs(lightness(fg) - lightness(hex6(a.light)!)) - Math.abs(lightness(fg) - lightness(hex6(b.light)!)))[0]
 
 const slug = (name: string) => name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "color"
@@ -111,6 +121,8 @@ export const critiquePage = (shapes: ReadonlyArray<Shape>, tokens: FileTokens, p
 	// swatches) is one finding that fixes them all
 	const raw: Array<{ readonly key: string; readonly layer: Shape; readonly one: string; readonly many: (n: number) => string; readonly detail: string; readonly fix: ShapePatch | null; readonly fixLabel?: string }> = []
 
+	// the tokens text is set in: a fix offers one of them, not a background's
+	const textTokens = new Set(shown.flatMap((s) => (s.kind === "text" ? (s.fills ?? []).flatMap((p) => (p.token === undefined ? [] : [p.token])) : [])))
 	for (const s of shown) {
 		if (s.kind !== "text" || s.font === undefined) continue
 		if (s.font.size < 12) {
@@ -123,7 +135,7 @@ export const critiquePage = (shapes: ReadonlyArray<Shape>, tokens: FileTokens, p
 		const ratio = contrastRatio(fg, bg)
 		const need = s.font.size >= 24 || (s.font.size >= 18.5 && s.font.weight >= 700) ? 3 : 4.5
 		if (ratio >= need) continue
-		const token = readableToken(tokens, fg, bg, need)
+		const token = readableToken(tokens, textTokens, fg, bg, need)
 		const shade = token === undefined ? readableShade(fg, bg, need) : null
 		const color = token === undefined ? shade : hex6(token.light)!
 		const { token: _token, ...untokened } = fill!
