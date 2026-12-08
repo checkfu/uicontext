@@ -150,10 +150,11 @@ const makeItem = (
 	title: string,
 	description: string,
 	roots: readonly string[],
-	options: { readonly standalone?: boolean; readonly extra?: ReadonlyArray<string>; readonly native?: boolean } = {},
+	options: { readonly standalone?: boolean; readonly extra?: ReadonlyArray<string>; readonly native?: boolean; readonly packages?: ReadonlyArray<string> } = {},
 ): RegistryItem => {
 	const paths = new Set<string>()
-	const packages = new Set<string>()
+	// packages the item needs that no file imports, such as a build tool its config loads
+	const packages = new Set<string>(options.packages ?? [])
 	const needs = new Set<string>(options.extra ?? [])
 	const own = new Set(roots)
 	const collect = (path: string) => {
@@ -250,13 +251,14 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 		items.push(makeItem(`${name}-native`, `${block.title} for Effect UI Native`, block.description, views, { native: true }))
 	}
 	// An Expo app's start: Metro set up for Effect UI, an entry that mounts without React, and a first
-	// screen in the theme. The app's own Expo template brings expo, react and react-native.
+	// screen in the theme. The app's own Expo template brings expo, react and react-native; a release
+	// build pre-bundles with Vite, which Metro's config loads.
 	items.push(makeItem("native-setup", "Native Setup", "Metro set up for Effect UI in an Expo app, an entry that mounts without React, and a first screen in the theme.", [
 		"registry/native-setup/index.js",
 		"registry/native-setup/metro.config.mjs",
 		"registry/native-setup/tsconfig.uicontext.json",
 		"src/native/Starter.ts",
-	]))
+	], { packages: ["vite"] }))
 	// Blocks and templates are items too: the CLI asks for a components.json (and then Tailwind) before
 	// it adds a registry:block, which an app set up from the installation guide doesn't have.
 	items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>
