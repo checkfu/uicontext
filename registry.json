@@ -61893,6 +61893,11 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Dashboard.ts"
         },
         {
+          "path": "src/templates/saas-dashboard/domain/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Search.ts"
+        },
+        {
           "path": "src/templates/saas-dashboard/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/main.ts"
@@ -68168,6 +68173,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/DateRangePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -68303,9 +68313,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
         },
         {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/dateRangePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dateRangePicker.ts"
         },
         {
           "path": "src/locale/en/descriptionList.ts",
@@ -68423,9 +68443,19 @@
           "target": "~/src/ui/uicontext/components/native/Chart.ts"
         },
         {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/DateRangePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DateRangePicker.ts"
         },
         {
           "path": "src/native/DescriptionList.ts",
@@ -68558,6 +68588,11 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Dashboard.ts"
         },
         {
+          "path": "src/templates/saas-dashboard/domain/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/domain/Search.ts"
+        },
+        {
           "path": "src/templates/saas-dashboard/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/App.ts"
@@ -68591,6 +68626,11 @@
           "path": "src/templates/saas-dashboard/native/screens/Overview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/screens/Overview.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/native/screens/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/screens/Search.ts"
         },
         {
           "path": "src/templates/saas-dashboard/native/screens/Settings.ts",

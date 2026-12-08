@@ -15,10 +15,11 @@ import type { Notice } from "../../domain/Dashboard.ts"
 import { ListNotices } from "../../queries/ListNotices.ts"
 import { DashboardRoute } from "../../routes.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { MarkRead } from "../../writes.ts"
 
 // What happened, newest first, on a phone: all, unread or mentions. Opening one marks it read and
-// follows its link; Mark all read clears the count.
+// follows its link; a long press marks it unread (or read) again; Mark all read clears the count.
 
 const Filter = Schema.Literals(["all", "unread", "mentions"])
 
@@ -27,7 +28,13 @@ const NotificationsMessage = UiSchema.TaggedEnum({
 	PickedFilter: { filter: Schema.String },
 	PressedNotice: { id: Schema.String, href: Schema.String },
 	PressedMarkAll: {},
+	/** a long press, or a screen reader's action: read becomes unread and back */
+	ToggledRead: { id: Schema.String, read: Schema.Boolean },
 })
+
+// one array per state, so a row's actions keep their identity between renders
+const markUnread = [{ name: "toggle-read", label: "Mark unread" }]
+const markRead = [{ name: "toggle-read", label: "Mark read" }]
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -62,6 +69,9 @@ export const Notifications = Native.component({
 				onSome: (route) => read.run(Router.push(DashboardRoute, route).pipe(Command.asNoop)),
 			})
 		},
+		ToggledRead: ($, { id, read }) =>
+			$.run(MarkRead.make({ ids: [id], read }).pipe(Command.asNoop))
+				.send(ToastProvider, showToast({ id: `read:${id}:${read}`, title: read ? "Marked read" : "Marked unread", variant: "neutral" })),
 		PressedMarkAll: ($) => {
 			const unread = AsyncResult.getOrElse($.queries.notices, () => [] as ReadonlyArray<Notice>).filter((n) => !n.read).map((n) => n.id)
 			return unread.length === 0 ? $.model : $.run(MarkRead.make({ ids: unread, read: true }).pipe(Command.asNoop))
@@ -75,12 +85,14 @@ export const Notifications = Native.component({
 		const unread = all.filter((n) => !n.read).length
 		const shown = all.filter((n) => model.filter === "all" || (model.filter === "unread" ? !n.read : n.mention === true))
 		const row = (n: Notice) =>
-			Pressable(h, { onPress: NotificationsMessage.PressedNotice({ id: n.id, href: n.href }), props: { pressedStyle: s.rowPressed } })
+			Pressable(h, { onPress: NotificationsMessage.PressedNotice({ id: n.id, href: n.href }), onLongPress: NotificationsMessage.ToggledRead({ id: n.id, read: !n.read }), props: { pressedStyle: s.rowPressed } })
 				.key(n.id)
 				.style({ ...s.row, ...(n.read ? {} : s.unread) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${n.read ? "" : "Unread. "}${n.actor.name} ${n.action} ${n.target}. ${since(n.at, h.props.now)}`)
 				.prop("testID", `notice-${n.id}`)
+				.prop("accessibilityActions", n.read ? markUnread : markRead)
+				.on("accessibilityAction", () => NotificationsMessage.ToggledRead({ id: n.id, read: !n.read }))
 				.children(
 					h.view.style({ ...s.dot, backgroundColor: n.read ? "transparent" : theme.color.accent }),
 					Avatar(h, { id: n.actor.id, name: n.actor.name, size: "sm", decorative: true }),
