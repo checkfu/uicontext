@@ -80,6 +80,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	reactions: { title: "Reactions", views: { native: ["src/native/Reactions.ts"] } },
 	messaging: { title: "Messaging", views: { native: ["src/native/Messaging.ts"] } },
 	"read-receipts": { title: "Read Receipts", views: { native: ["src/native/ReadReceipts.ts"] } },
+	"viewing-now": { title: "Viewing Now", views: { native: ["src/native/ViewingNow.ts"] } },
 	board: {
 		title: "Board",
 		core: "src/Board.core.ts",

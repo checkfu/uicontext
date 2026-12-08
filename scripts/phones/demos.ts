@@ -66,6 +66,7 @@ import { Prose } from "../../src/native/Prose.ts"
 import { Detail } from "../../src/native/Detail.ts"
 import { Members } from "../../src/native/Members.ts"
 import { Appearance } from "../../src/native/Appearance.ts"
+import { ViewingNow } from "../../src/native/ViewingNow.ts"
 import { defaultPersonal, type WorkspaceAppearance } from "../../src/domain/Appearance.ts"
 import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../src/native/Messaging.ts"
 import { Nav } from "../../src/native/Nav.ts"
@@ -1063,6 +1064,11 @@ export const demos: Readonly<Record<string, Demo>> = {
 	),
 	composer: scene((h) => ChatScreen(h, { thread: h.view, composer: Composer(h, { props: { label: "Message Scout", mentionables: [scout, ada] } }) })),
 	members: padded((h) => Members(h, { props: members })),
+	"viewing-now": screen(
+		(h) => ViewingNow(h, { viewers: [{ id: "ana", name: "Ana Lima" }, { id: "bo", name: "Bo Chen" }] }),
+		(h) => ViewingNow(h, { viewers: [{ id: "ana", name: "Ana Lima" }, { id: "bo", name: "Bo Chen", doing: "replying" }] }),
+		(h) => ViewingNow(h, { viewers: ["Ana Lima", "Bo Chen", "Cy Park", "Di Okafor", "Eli Ross", "Scout"].map((name, i) => ({ id: `v${i}`, name, ...(name === "Scout" ? { kind: "agent" as const, doing: "editing" as const } : {}) })) }),
+	),
 	appearance: padded((h, s) => Appearance(h, {
 		props: { workspace: s.get("workspace", lookSample), personal: s.get("personal", defaultPersonal), themes: ["default", "paper", "slate", "midnight"] },
 		onEmit: { RequestedWorkspace: ({ appearance }) => s.to("workspace", appearance), RequestedPersonal: ({ personal }) => s.to("personal", personal) },

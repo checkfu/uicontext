@@ -1,5 +1,6 @@
 import { accessRequestLabels } from "./en/accessRequest.ts"
 import { appearanceLabels } from "./en/appearance.ts"
+import { viewingNowLabels } from "./en/viewingNow.ts"
 import { accountMenuLabels } from "./en/accountMenu.ts"
 import { activityLabels } from "./en/activity.ts"
 import { activityInboxLabels } from "./en/activityInbox.ts"
@@ -271,6 +272,7 @@ export const en = {
 	...publicLinkLabels,
 	...accessRequestLabels,
 	...appearanceLabels,
+	...viewingNowLabels,
 	...attributionLabels,
 	...auditLabels,
 	...autocompleteLabels,

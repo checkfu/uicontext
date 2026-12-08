@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
-import { Avatar } from "../../../../Avatar.ts"
+import { ViewingNow, viewingWords } from "../../../../ViewingNow.ts"
 import { Button } from "../../../../Button.ts"
 import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
@@ -233,7 +233,7 @@ const TicketAgent = Agent.contract({
 	label: (_model: TicketPageModel, props) => `Ticket #${props.id}`,
 	snapshot: {
 		schema: Schema.Struct({ id: Schema.String, mode: Mode, viewers: Schema.Array(Schema.String) }),
-		from: (model, props) => ({ id: props.id, mode: model.mode, viewers: model.viewers.map((v) => `${v.name}${v.replying ? " (replying)" : ""}`) }),
+		from: (model, props) => ({ id: props.id, mode: model.mode, viewers: model.viewers.map((v) => `${v.name}${v.doing === "replying" ? " (replying)" : ""}`) }),
 	},
 	actions: {
 		RequestedReply: { description: "Send a public reply (kind reply) or add an internal note (kind note), optionally setting the status: open, pending, hold or solved" },
@@ -517,7 +517,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 		detail, values, refusals: model.refusals, tags: extra.tags, now, today, readOnly,
 		pick: (key, value) => TicketPageMessage.RequestedEdit({ key, value }),
 	})
-	const replying = model.viewers.filter((v) => v.replying)
+	const replying = model.viewers.filter((v) => v.doing === "replying")
 	const mine = posts.filter((p) => p.actor.id === me.id).at(-1)
 	const after = model.afterSend ?? defaultAfter(model.mode, ticket)
 	const note = model.mode === "note"
@@ -533,10 +533,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			ticket.sla !== null && SlaBadge(h, ticket.sla, now, { long: true }),
 			ticket.due !== null && ticket.status !== "solved" && h.span.children(dueText(ticket.due, today, now, locale)),
 		),
-		h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.viewers) }).children(
-			model.viewers.length > 0 ? [...model.viewers.map((v) => Avatar(h, { key: v.id, id: v.id, name: v.name, size: "xs", decorative: true })),
-			h.span.children(`${model.viewers.map((v) => firstName(v.name)).join(" and ")} ${model.viewers.length === 1 ? "is" : "are"} ${replying.length > 0 ? "replying" : "viewing"}`)] : null,
-		),
+		ViewingNow(h, { viewers: model.viewers }),
 	)
 	const banners = [
 		ticket.mergedInto !== null && h.div.key("merged").attrs({ role: "note", ...sx(styles.banner) }).children(
@@ -614,7 +611,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 				props: { label: "Link article", size: "sm", entries: extra.articles.length === 0 ? [{ _tag: "Label", label: "No published articles" }] : extra.articles.map((a) => ({ _tag: "Item" as const, value: a.id, label: a.title })) },
 				onEmit: only({ RequestedPick: ({ value }) => TicketPageMessage.PickedArticle({ id: value }) }),
 			})),
-			h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.replyHint, styles.viewers) }).children(replying.length > 0 ? [h.span.attrs(sx(styles.pulse)), h.span.attrs(sx(styles.typing)).children(`${replying.map((v) => firstName(v.name)).join(" and ")} ${replying.length === 1 ? "is" : "are"} replying`)] : null),
+			h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.replyHint, styles.viewers) }).children(replying.length > 0 ? [h.span.attrs(sx(styles.pulse)), h.span.attrs(sx(styles.typing)).children(viewingWords(h, replying))] : null),
 			!(replying.length > 0) && (note
 					? h.span.attrs(sx(styles.replyHint, styles.noteHint)).children("Only your team sees notes. @ to mention.")
 					: h.span.attrs(sx(styles.replyHint, styles.hideNarrow)).children(`To ${requester.email}`)),
