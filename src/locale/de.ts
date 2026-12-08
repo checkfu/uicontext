@@ -2058,7 +2058,7 @@ export const de: Translation = {
 	"teams.restore": "Wiederherstellen",
 	"teams.restoreName": "{name} wiederherstellen",
 	"teams.save": "Speichern",
-	"teams.showMembers": "Zeigen, wer in {name} ist",
+	"teams.showMembers": "Mitglieder von {name}",
 	"teams.teams": "Teams",
 	"memory.approve": "Genehmigen",
 	"memory.approveText": "Bestätigen: {text}",

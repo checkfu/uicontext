@@ -446,6 +446,14 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		while (at !== null) at = drop(parent, at)
 	}
 
+	// Two texts side by side on a phone are two words: a screen reader, or a voice command, reads the
+	// page's text with a space between them. A view lays out as flex, where a space draws nothing.
+	const spaced = (view: Node) => {
+		for (let child = view.firstChild; child !== null; child = child.nextSibling) {
+			if (child.nodeType === Node.ELEMENT_NODE && child.previousSibling?.nodeType === Node.ELEMENT_NODE) view.insertBefore(document.createTextNode(" "), child)
+		}
+	}
+
 	const sync = (s: Shadow): Entry => {
 		let e = entries.get(s.tag)
 		if (e === undefined) e = make(s)
@@ -454,7 +462,10 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		const was = e.shadow
 		if (was?.props !== s.props) paint(e, s.props)
 		// a switch and a spinner draw their own insides, and a text field holds no views
-		if (was?.children !== s.children && e.kind !== "switch" && e.kind !== "input" && e.kind !== "spinner" && e.viewName !== "PullToRefreshView") place(e.node, s.children.map((child) => sync(child).node))
+		if (was?.children !== s.children && e.kind !== "switch" && e.kind !== "input" && e.kind !== "spinner" && e.viewName !== "PullToRefreshView") {
+			place(e.node, s.children.map((child) => sync(child).node))
+			if (e.kind === "view") spaced(e.node)
+		}
 		e.shadow = s
 		return e
 	}

@@ -20,6 +20,6 @@ export const teamsLabels = {
 	"teams.restore": "Restore",
 	"teams.restoreName": "Restore {name}",
 	"teams.save": "Save",
-	"teams.showMembers": "Show who's in {name}",
+	"teams.showMembers": "Members of {name}",
 	"teams.teams": "Teams",
 } as const

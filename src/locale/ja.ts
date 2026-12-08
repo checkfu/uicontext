@@ -2058,7 +2058,7 @@ export const ja: Translation = {
 	"teams.restore": "復元",
 	"teams.restoreName": "{name}を復元",
 	"teams.save": "保存",
-	"teams.showMembers": "{name}のメンバーを表示",
+	"teams.showMembers": "{name}のメンバー",
 	"teams.teams": "チーム",
 	"memory.approve": "承認",
 	"memory.approveText": "承認：{text}",
