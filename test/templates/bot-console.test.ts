@@ -10,6 +10,7 @@ import { addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
 import { channelRowsOf, channelsSummary } from "../../src/templates/bot-console/channels.ts"
 import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
 import { alertsState, checkInHint } from "../../src/templates/bot-console/settings.ts"
+import { notesFrom } from "../../src/templates/bot-console/memoryImport.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
@@ -204,6 +205,33 @@ describe("bots: sample service", () => {
 			const out = yield* sol()
 			expect(out.where).toEqual(["Direct messages"])
 			expect(out.connections).not.toContain("chat")
+		})))
+
+	it("sends files with a message, or files alone, and refuses an empty one", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const file = { id: "f1", name: "Q4 orders.csv", size: 18_400, type: "text/csv" }
+			expect((yield* Effect.flip(bots.send("sol", "  ", []))).reason).toBe("Write something or attach a file.")
+			yield* bots.send("sol", "", [], undefined, [file])
+			const mine = (yield* settled(bots, "sol"))!.entries.filter((e) => e._tag === "Person").at(-1)
+			expect(mine?._tag === "Person" && mine.files).toEqual([file])
+		})))
+
+	it("reads notes from another assistant's export: lists under headings, or JSON", () => {
+		const md = "# Work\n- Ships on Tuesdays\n- ships on tuesdays\n\n```\nnot a note\n```\n## Home\n1. Two cats\n"
+		expect(notesFrom("memory.md", md)).toEqual([{ text: "Ships on Tuesdays", group: "Work" }, { text: "Two cats", group: "Home" }])
+		expect(notesFrom("export.json", JSON.stringify({ memories: [{ content: "Likes short replies" }, "Vegetarian", 4] }))).toEqual([{ text: "Likes short replies" }, { text: "Vegetarian" }])
+		expect(notesFrom("broken.json", "- Still read as text")).toEqual([{ text: "Still read as text" }])
+	})
+
+	it("imports notes as proposals, skipping what the bot remembers already", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const known = (yield* bots.memory("juno"))[0]!.text
+			yield* bots.changeMemory("juno", { _tag: "Import", notes: [{ text: known.toUpperCase() }, { text: "Bea is vegetarian", group: "Bea" }], from: "notes.md" })
+			const added = (yield* bots.memory("juno")).filter((e) => e.source?.label === "Imported from notes.md")
+			expect(added).toMatchObject([{ text: "Bea is vegetarian", state: "proposed", group: "Bea" }])
+			expect((yield* Effect.flip(bots.changeMemory("juno", { _tag: "Import", notes: [{ text: known }], from: "again.md" }))).reason).toBe("Nothing new in again.md: it's all remembered already.")
 		})))
 
 	it("prints and reads the pages' addresses", () => {

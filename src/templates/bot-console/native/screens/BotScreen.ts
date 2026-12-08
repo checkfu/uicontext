@@ -1,4 +1,5 @@
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
+import { formatBytes } from "../../../../domain/Upload.ts"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -69,6 +70,7 @@ const styles = themed((t) => ({
 	speaker: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	from: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	body: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
+	file: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
 	doing: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
 	event: { ...t.type.meta, color: t.color.faint, textAlign: "center" },
 	error: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.xl },
@@ -148,7 +150,10 @@ export const BotScreen = Native.component({
 		const entry = (e: Entry) => {
 			switch (e._tag) {
 				case "Person":
-					return h.view.key(e.id).style(s.mine).prop("accessibilityLabel", `You: ${e.text}`).children(h.text.style(s.body).prop("selectable", true).children(e.text))
+					return h.view.key(e.id).style(s.mine).prop("accessibilityLabel", `You: ${[e.text, ...(e.files ?? []).map((f) => f.name)].filter((x) => x !== "").join(", ")}`).children(
+						e.text !== "" && h.text.style(s.body).prop("selectable", true).children(e.text),
+						(e.files ?? []).map((f) => h.text.key(f.id).style(s.file).prop("numberOfLines", 1).children(`${f.name} · ${formatBytes(f.size)}`)),
+					)
 				case "Reply":
 					return h.view.key(e.id).style(s.reply).children(
 						h.view.style(s.speaker).children(
