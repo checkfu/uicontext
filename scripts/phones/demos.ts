@@ -100,6 +100,7 @@ import { Gallery } from "../../src/native/Gallery.ts"
 import { InlineDatabase } from "../../src/native/InlineDatabase.ts"
 import { RecordChart } from "../../src/native/RecordChart.ts"
 import { RunPolicy } from "../../src/native/RunPolicy.ts"
+import { ConnectorCatalog } from "../../src/native/Connect.ts"
 import { ReplayInput } from "../../src/native/ReplayInput.ts"
 import { TriggerAddress } from "../../src/native/TriggerAddress.ts"
 import { GlyphView } from "../../src/native/Glyph.ts"
@@ -811,6 +812,13 @@ export const demos: Readonly<Record<string, Demo>> = {
 	})),
 	"trigger-address": padded((h) => TriggerAddress(h, {
 		props: { kind: "webhook", address: "https://hooks.relay.example/w/store-orders", waiting: true, rotatable: true },
+	})),
+	connections: padded((h) => ConnectorCatalog(h, {
+		props: { label: "Apps", layout: "row", connectors: [
+			{ id: "crm", name: "Pipeline CRM", category: "Sales", status: "connected", account: "sales@northwind.example", usedBy: "Used in 4 workflows", can: ["connect", "disconnect"], disconnectWarning: "4 workflows stop at the step that uses it." },
+			{ id: "billing", name: "Billing", category: "Finance", status: "expired", account: "Northwind billing", detail: "Sign in again: the password changed." },
+			{ id: "sheets", name: "Sheets", category: "Productivity", status: "available", description: "Add rows and find them." },
+		] },
 	})),
 	"record-chart": padded((h) => RecordChart(h, {
 		props: { label: "Points by status", properties: fields, items: issues, config: { kind: "bar", groupBy: "status", stackBy: "labels", aggregate: "sum", field: "points" } },

@@ -1,22 +1,23 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
-import { type CatalogConnector, ConnectorCatalog } from "../../../../Connect.ts"
+import { ConnectorCatalog } from "../../../../Connect.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 
 import { sx, liveRegion } from "../../../../Sx.ts"
 import { font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
-import { appOf, apps, type Connection } from "../../domain/Apps.ts"
-import { ConnectionsTag, WorkflowsTag } from "../../domain/Workflow.ts"
+import type { Connection } from "../../domain/Apps.ts"
+import { accountCard, accountName, appCards, connectedNotice, plural } from "../../connectionCards.ts"
+import { ConnectApp, DisconnectAccount } from "../../writes.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
-import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
+import { WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
@@ -33,24 +34,6 @@ export const ConnectionsPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 type ConnectionsPageMessage = typeof ConnectionsPageMessage.Type
-
-export class ConnectApp extends Command.Service<ConnectApp>()("automation-builder/ConnectApp", {
-	args: { app: Schema.String, account: Schema.NullOr(Schema.String) },
-	success: ConnectionsPageMessage,
-	invalidates: () => [ConnectionsTag, WorkflowsTag],
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ app, account }) =>
-		Effect.map(workflows.connect(app, account), (made) => ConnectionsPageMessage.SucceededConnect({ app, label: made.label }))))
-}
-
-export class DisconnectAccount extends Command.Service<DisconnectAccount>()("automation-builder/DisconnectAccount", {
-	args: { account: Schema.String, label: Schema.String },
-	success: ConnectionsPageMessage,
-	invalidates: () => [ConnectionsTag, WorkflowsTag],
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ account, label }) =>
-		Effect.as(workflows.disconnect(account), ConnectionsPageMessage.SucceededDisconnect({ label }))))
-}
 
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1040, marginInline: "auto", display: "grid", gap: space.xxl, padding: { default: space.xl, "@container (max-width: 639px)": space.lg } },
@@ -76,25 +59,6 @@ const ConnectionsPageAgent = Agent.contract({
 	},
 })
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-/** One connected account as a card: where it stands and what relies on it. */
-export const accountCard = (c: Connection, busy: string | null): CatalogConnector => {
-	const app = appOf(c.app)
-	const used = c.usedIn ?? 0
-	return {
-		id: c.id, agentId: `connection:${c.id}`, name: app?.name ?? c.app, category: app?.category ?? "Apps",
-		description: app?.description ?? "", account: c.label,
-		status: busy === c.id ? "connecting" : c.status === "expired" ? "expired" : "connected",
-		...(c.status === "expired" && c.reason !== undefined ? { detail: `Sign in again: ${c.reason}` } : {}),
-		usedBy: used === 0 ? "Not used by any workflow" : `Used in ${plural(used, "workflow", "workflows")}`,
-		can: ["connect", "disconnect"],
-		...(used === 0 ? {} : { disconnectWarning: `${plural(used, "workflow stops", "workflows stop")} at the step that uses this account until you choose another.` }),
-		connectLabel: "Reconnect",
-		layout: "row",
-	}
-}
-
 export const ConnectionsPageNoDeps = Html.component({
 	name: "ConnectionsPage",
 	props: Schema.Struct({}),
@@ -111,13 +75,19 @@ export const ConnectionsPageNoDeps = Html.component({
 		switch (message._tag) {
 			case "RequestedConnect":
 				return $.model.busy !== null ? $.model
-					: $.evolve({ busy: message.account ?? message.app, notice: null }).run(ConnectApp.make({ app: message.app, account: message.account }).pipe(Command.afterRefetch("3 seconds")))
+					: $.evolve({ busy: message.account ?? message.app, notice: null }).run(ConnectApp.make({ app: message.app, account: message.account }).pipe(
+						Command.map((made) => ConnectionsPageMessage.SucceededConnect({ app: message.app, label: made.label })),
+						Command.afterRefetch("3 seconds"),
+					))
 			case "RequestedDisconnect": {
 				const found = connections.find((c) => c.id === message.account)
-				return found === undefined ? $.model : $.run(DisconnectAccount.make({ account: found.id, label: `${appOf(found.app)?.name ?? found.app} · ${found.label}` }).pipe(Command.afterRefetch("3 seconds")))
+				return found === undefined ? $.model : $.run(DisconnectAccount.make({ account: found.id }).pipe(
+					Command.map(() => ConnectionsPageMessage.SucceededDisconnect({ label: accountName(found) })),
+					Command.afterRefetch("3 seconds"),
+				)))
 			}
 			case "SucceededConnect":
-				return $.evolve({ busy: null, notice: `Connected ${appOf(message.app)?.name ?? message.app} as ${message.label}. Steps that failed on it can be replayed now.` })
+				return $.evolve({ busy: null, notice: connectedNotice(message.app, message.label) })
 			case "SucceededDisconnect":
 				return $.evolve({ notice: `Disconnected ${message.label}.` })
 			case "ClickedRetry": return $.run(ReloadWorkflows.make())
@@ -126,13 +96,7 @@ export const ConnectionsPageNoDeps = Html.component({
 	view: (h, model) => {
 		const result = h.queries.connections
 		const connections = AsyncResult.getOrElse(result, () => [] as ReadonlyArray<Connection>)
-		const signIn = apps.filter((a) => a.auth)
-		const available: ReadonlyArray<CatalogConnector> = signIn.map((a) => ({
-			id: a.id, agentId: `app:${a.id}`, name: a.name, category: a.category, description: a.description,
-			status: a.disabled !== undefined ? "unavailable" : model.busy === a.id ? "connecting" : "available",
-			...(a.disabled === undefined ? {} : { lockedReason: a.disabled }),
-			...(connections.some((c) => c.app === a.id) ? { connectLabel: "Connect another account", detail: plural(connections.filter((c) => c.app === a.id).length, "account connected", "accounts connected") } : {}),
-		}))
+		const available = appCards(connections, model.busy)
 		const expired = connections.filter((c) => c.status === "expired")
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Connections" }] }),

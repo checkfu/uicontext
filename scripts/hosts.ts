@@ -252,6 +252,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		views: { native: ["src/native/TriggerAddress.ts"] },
 		props: "TriggerAddressProps",
 	},
+	connections: {
+		title: "Connections",
+		core: "src/Connect.core.ts",
+		views: { native: ["src/native/Connect.ts"] },
+		props: "ConnectorCatalogProps",
+		skips: { native: { agentId: "agents work in the browser's view, which registers it" } },
+	},
 	"record-chart": {
 		title: "Record Chart",
 		core: "src/RecordChart.core.ts",

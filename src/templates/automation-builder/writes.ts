@@ -1,7 +1,8 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { NeverPublished, RunsTag, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
+import { ConnectionsTag, NeverPublished, RunsTag, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
+import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
 import { RunPolicy } from "../../domain/RunPolicy.ts"
 
@@ -46,4 +47,22 @@ export class NewTriggerAddress extends Command.Service<NewTriggerAddress>()("aut
 	invalidates: () => [WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id }) => workflows.newAddress(id)))
+}
+
+/** Signs in to an app: a new account, or `account` again when its sign-in expired. */
+export class ConnectApp extends Command.Service<ConnectApp>()("automation-builder/ConnectApp", {
+	args: { app: Schema.String, account: Schema.NullOr(Schema.String) },
+	success: Connection,
+	invalidates: () => [ConnectionsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ app, account }) => workflows.connect(app, account)))
+}
+
+/** Signs out of an account; steps that used it need another. */
+export class DisconnectAccount extends Command.Service<DisconnectAccount>()("automation-builder/DisconnectAccount", {
+	args: { account: Schema.String },
+	success: Schema.Void,
+	invalidates: () => [ConnectionsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ account }) => workflows.disconnect(account)))
 }

@@ -101,6 +101,8 @@ describe("native parity", () => {
 				blockTypes: /\bfieldMenuItems\(props\b/u,
 				// a record chart's settings, made safe for its properties, are the core's
 				config: /\bconfigOf\(props\)/u,
+				// whether a connector catalog searches, with its default
+				searchable: /\bsearchableOf\(props\)/u,
 				// a run policy's turning-off choices, with their defaults
 				pauseChoices: /\bpauseChoicesOf\(props\)/u,
 				// a trigger address can be replaced only when there is one
