@@ -10,6 +10,10 @@ import { filterItems } from "../../../../domain/RecordQuery.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { Button } from "../../../../native/Button.ts"
+import { DateRangePicker } from "../../../../native/DateRangePicker.ts"
+import { DateRange } from "../../../../dates/DateMath.ts"
+import { localDate } from "../../components/format.ts"
 import { companyFields, companyItem, dealFields, dealItem, personFields, personItem } from "../../domain/Crm.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
@@ -38,6 +42,8 @@ const RecordsMessage = UiSchema.TaggedEnum({
 	Pulled: {},
 	Refreshed: {},
 	TypedSearch: { query: Schema.String },
+	PickedRange: { range: DateRange },
+	ClearedRange: {},
 })
 
 const RecordsModel = Schema.Struct({
@@ -47,12 +53,15 @@ const RecordsModel = Schema.Struct({
 	refreshing: Schema.Boolean,
 	/** the search over the list: names, and the company, email or domain with them */
 	query: Schema.String,
+	/** deals closing in this period, or any */
+	range: Schema.NullOr(DateRange),
 })
 
 const RecordsProps = Schema.Struct({
 	kind: RecordsKind,
 	/** the deals' saved view; null for the first */
 	view: Schema.NullOr(Schema.String),
+	now: Schema.String,
 })
 
 // a few fields a row can show on a phone; the browser's grid has room for every column
@@ -66,6 +75,8 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1, padding: t.space.lg, paddingTop: t.space.sm },
 	search: { paddingHorizontal: t.space.lg, paddingTop: t.space.md },
+	range: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingTop: t.space.sm },
+	rangeField: { flex: 1, minWidth: 0 },
 } as const))
 
 const open = (kind: typeof RecordsKind.Type, id: string) =>
@@ -84,12 +95,14 @@ export const Records = Native.component({
 		views: { query: ListViews, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ draft: null, refreshing: false, query: "" }),
+	init: () => ({ draft: null, refreshing: false, query: "", range: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadCrm.make()),
 		Pulled: ($) => ($.model.refreshing ? $.model : $.evolve({ refreshing: true }).run(ReloadCrm.make().pipe(Command.map(() => RecordsMessage.Refreshed())))),
 		Refreshed: ($) => $.evolve({ refreshing: false }),
 		TypedSearch: ($, { query }) => $.evolve({ query }),
+		PickedRange: ($, { range }) => $.evolve({ range }),
+		ClearedRange: ($) => $.evolve({ range: null }),
 		// a view swaps in place, so Back leaves the list rather than walking its views
 		PickedView: ($, { view }) => {
 			const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id
@@ -136,7 +149,8 @@ export const Records = Native.component({
 		const needle = model.query.trim().toLowerCase()
 		const found = (text: string) => needle === "" || text.toLowerCase().includes(needle)
 		const companyName = new Map(companies.map((c) => [c.id, c.name]))
-		const dealRecords = kind === "deal" ? deals.filter((d) => found(`${d.name} ${companyName.get(d.company) ?? ""}`)).map((d) => dealItem(d, dealHref(d.id), null)) : []
+		const inRange = (date: string) => model.range === null || (date >= model.range.start && date <= model.range.end)
+		const dealRecords = kind === "deal" ? deals.filter((d) => inRange(d.closeDate) && found(`${d.name} ${companyName.get(d.company) ?? ""}`)).map((d) => dealItem(d, dealHref(d.id), null)) : []
 		const noun = kind === "deal" ? "deals" : kind === "company" ? "companies" : "people"
 		const noMatch = { title: `No ${noun} match “${model.query.trim()}”`, hint: "Try a name, an email or a domain." }
 		const list = () =>
@@ -214,6 +228,14 @@ export const Records = Native.component({
 				key: "search", label: `Search ${noun}`, value: model.query, placeholder: kind === "deal" ? "Deal or company" : kind === "company" ? "Name, domain or industry" : "Name, email or company",
 				onChange: (query) => RecordsMessage.TypedSearch({ query }), returnKey: "search", autoCapitalize: "none", size: "sm", testID: "records-search",
 			})),
+			kind === "deal" && h.view.style(s.range).children(
+				h.view.style(s.rangeField).children(DateRangePicker(h, {
+					key: "close-dates",
+					props: { label: "Close date", hideLabel: true, value: model.range, today: localDate(h.props.now), placeholder: "Any close date", presets: ["this-month", "last-month", "this-quarter", "last-quarter", "last-30"] },
+					onEmit: { RequestedChange: ({ value }) => RecordsMessage.PickedRange({ range: value }) },
+				})),
+				model.range !== null && Button(h, { label: "Clear", size: "sm", emphasis: "ghost", onPress: RecordsMessage.ClearedRange(), testID: "records-range-clear" }),
+			),
 			list(),
 		)
 	},

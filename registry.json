@@ -77455,6 +77455,11 @@
           "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
         },
         {
+          "path": "src/DateRangePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
+        },
+        {
           "path": "src/Detail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
@@ -77630,6 +77635,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
         },
         {
+          "path": "src/locale/en/dateRangePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dateRangePicker.ts"
+        },
+        {
           "path": "src/locale/en/detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/detail.ts"
@@ -77758,6 +77768,11 @@
           "path": "src/native/DatePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/DatePicker.ts"
+        },
+        {
+          "path": "src/native/DateRangePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DateRangePicker.ts"
         },
         {
           "path": "src/native/Detail.ts",
