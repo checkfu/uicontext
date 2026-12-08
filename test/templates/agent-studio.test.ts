@@ -362,9 +362,9 @@ describe("agent studio: words and rows", () => {
 			const edited = yield* ws.editPullRequest!({ id: "invoices-paging", title: "Keep the page when sorting invoices", body: "## Why\n\nSorting reset the page.\n\n" })
 			expect(w.pullRequest!.body).toContain("25 rows a page")
 			expect(edited.pullRequest).toMatchObject({ number: w.pullRequest!.number, title: "Keep the page when sorting invoices", body: "## Why\n\nSorting reset the page." })
-			expect(reasonOf(yield* Effect.flip(ws.editPullRequest!({ id: "date-picker-zone", title: "x", body: "" })))).toBe("There’s no open pull request to edit.")
 			const created = yield* ws.create({ repo: "fieldwork/api", base: "main", task: "Add a health check for the queue", model: "quill-4", effort: "low", mode: "code" })
 			yield* until(created.id, idle)
+			expect(reasonOf(yield* Effect.flip(ws.editPullRequest!({ id: created.id, title: "x", body: "" })))).toBe("There’s no open pull request to edit.")
 			yield* ws.createPullRequest(created.id)
 			const opened = (yield* until(created.id, (x) => x.pullRequest !== null))!
 			expect(opened.pullRequest!.body).toContain("## Summary\n\nAdd a health check for the queue")
@@ -388,7 +388,37 @@ describe("agent studio: words and rows", () => {
 			yield* ws.deleteComment({ id: "webhook-retries", comment: again.comments.find((c) => c.author === AI_REVIEWER)!.id })
 			const sent = yield* ws.sendReview("webhook-retries")
 			expect(sent.turns.at(-1)!.comments).toBe(drafts.length - 1)
-			expect(reasonOf(yield* Effect.flip(ws.reviewWithAi!("date-picker-zone")))).toBe("This change is merged.")
+		})))
+
+	it("changes a teammate’s workspace only when its owner lets anyone; reading, commenting and its link stay open", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const all = yield* Stream.runHead(ws.list).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : [])))
+			const sam = all.find((w) => w.id === "date-picker-zone")!
+			expect(sam.locked).toBe("Only Sam Ortiz can change this workspace.")
+			// Mei lets anyone change hers; yours are never locked
+			expect(all.filter((w) => w.locked !== undefined).map((w) => w.id)).toEqual(["date-picker-zone"])
+			const locked = "Only Sam Ortiz can change this workspace."
+			for (const attempt of [
+				ws.send({ id: sam.id, text: "One more test", mode: "code", model: "quill-4", effort: "low" }),
+				ws.archive({ id: sam.id, archived: true }),
+				ws.renameWorkspace!({ id: sam.id, title: "Mine now" }),
+				ws.shareWorkspace!({ id: sam.id, on: true }),
+				ws.reviewWithAi!(sam.id),
+				ws.openChat!({ id: sam.id }),
+				ws.restoreCheckpoint!({ id: sam.id, checkpoint: `${sam.id}-cp0` }),
+			]) expect(reasonOf(yield* Effect.flip(attempt))).toBe(locked)
+			expect(reasonOf(yield* Effect.flip(ws.setPolicy!({ id: sam.id, policy: "anyone" })))).toBe("Only Sam Ortiz can change this.")
+			// reading and forking stay open: a fork is your own workspace
+			expect((yield* ws.listFiles!(sam.id)).paths).toContain("src/dates/day.ts")
+			expect((yield* ws.addComment({ id: sam.id, path: "src/dates/day.ts", side: "after", line: 1, body: "Nice" })).comments).toHaveLength(1)
+			const fork = yield* ws.forkWorkspace!({ id: sam.id, checkpoint: `${sam.id}-cp0` })
+			expect((yield* until(fork.id, () => true))!.locked).toBeUndefined()
+			// the owner opens their own: anyone may change it now
+			yield* ws.setPolicy!({ id: "dark-mode", policy: "anyone" })
+			expect((yield* until("dark-mode", (w) => w.policy === "anyone"))!.locked).toBeUndefined()
+			// Mei's is open to anyone, so her approval is yours to answer
+			yield* ws.answerGate({ id: "audit-export", approve: false })
 		})))
 
 	it("has no repository to start in until one is connected", () =>

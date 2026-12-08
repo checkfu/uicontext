@@ -27,6 +27,8 @@ import { ReloadStudio } from "../../queries/Reload.ts"
 import { Pane, sharedHref, StudioRoute, workspaceRoute } from "../../routes.ts"
 import { GetCapabilities } from "../../queries/GetCapabilities.ts"
 import { PublicLink } from "../../../../native/PublicLink.ts"
+import { SettingList } from "../../../../native/SettingList.ts"
+import { changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../domain/ChangePolicy.ts"
 import { webUrl } from "../../../shared/native/WebOnly.ts"
 import { ActOnWorkspace, MarkSeen, PhoneAction } from "../commands.ts"
 import { statusTone, statusWords } from "../words.ts"
@@ -61,6 +63,7 @@ const doneWords = (action: PhoneAction): string | null => {
 		case "FixChecks": return "Asked the agent to fix the checks"
 		case "UpdateBranch": return "Updating the branch"
 		case "Share": return action.on ? null : "Link turned off"
+		case "SetPolicy": return action.policy === "anyone" ? "Anyone can change it" : "Only you can change it"
 		default: return null
 	}
 }
@@ -129,7 +132,11 @@ export const WorkspaceScreen = Native.component({
 			)
 		}
 		const w: Workspace = result.value
-		const canShare = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.share
+		const can = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : null
+		// a teammate's workspace you can't change: read it, comment, open its link; the rest is theirs
+		const locked = w.locked
+		const mayChange = locked === undefined
+		const canShare = can !== null && (mayChange ? can.share || can.policy : can.share && w.share != null)
 		const pane = phonePane(h.props.pane)
 		const act = (action: PhoneAction) => WorkspaceScreenMessage.Acted({ action })
 		const status = statusOf(w)
@@ -150,7 +157,7 @@ export const WorkspaceScreen = Native.component({
 						steps: turn.plan.steps,
 						...(turn.plan.summary === undefined ? {} : { summary: turn.plan.summary }),
 						state: turn.plan.state,
-						can: turn === w.turns.at(-1) ? ["answer"] : [],
+						can: turn === w.turns.at(-1) && mayChange ? ["answer"] : [],
 						outcome: model.busy === "approve" || model.busy === "revise" ? { _tag: "Pending", request: model.busy } : null,
 					},
 					onEmit: only({
@@ -191,7 +198,7 @@ export const WorkspaceScreen = Native.component({
 						fields: [{ label: "Command", value: gate.command, kind: "code" }, { label: "Why", value: gate.reason }],
 						digest: `${w.id}:${gate.id}:${gate.command}`,
 						choices: [{ id: "approve", label: "Run it", primary: true }, { id: "deny", label: "Don’t run", dismiss: true }],
-						can: ["answer"], state: { _tag: "Pending" },
+						can: mayChange ? ["answer"] : [], ...(locked === undefined ? {} : { whoMayAnswer: locked }), state: { _tag: "Pending" },
 						outcome: model.busy === "AnswerGate" ? { _tag: "Pending", request: `${w.id}:${gate.id}` } : null,
 					},
 					onEmit: only({ RequestedPick: ({ choice }) => act({ _tag: "AnswerGate", approve: choice === "approve" }) }),
@@ -202,8 +209,9 @@ export const WorkspaceScreen = Native.component({
 				key: `composer-${w.id}`,
 				props: {
 					label: "Message the agent",
-					placeholder: chatRunning(w) ? "Queue a follow-up" : "Ask for a change",
-					running: chatRunning(w),
+					placeholder: locked !== undefined ? "Read only" : chatRunning(w) ? "Queue a follow-up" : "Ask for a change",
+					running: chatRunning(w) && mayChange,
+					disabledReason: locked ?? null,
 					modes: [{ id: "code", label: "Code" }, { id: "plan", label: "Plan" }, { id: "ask", label: "Ask" }],
 				},
 				onEmit: only({
@@ -221,7 +229,8 @@ export const WorkspaceScreen = Native.component({
 					props: {
 						id: w.id, label: `Changes on ${w.branch}`,
 						files: changedFiles(w).map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
-						comments: w.comments, can: w.archived || pr?.state === "merged" ? [] : ["comment", "send"],
+						// on a teammate's locked workspace you comment for its owner to send
+						comments: w.comments, can: w.archived || pr?.state === "merged" ? [] : mayChange ? ["comment", "send"] : ["comment"],
 						outcome: model.busy === "SendReview" ? { _tag: "Pending", request: "send" } : null,
 						sendLabel: running(w) ? "Send when the agent is done" : "Send to agent",
 					},
@@ -231,7 +240,8 @@ export const WorkspaceScreen = Native.component({
 						RequestedSend: () => act({ _tag: "SendReview" }),
 					}),
 				}),
-			h.view.style(s.actions).children(
+			locked !== undefined && changed.length > 0 && h.text.style(s.hint).children(locked),
+			mayChange && h.view.style(s.actions).children(
 				pr === null && changed.length > 0 && Button(h, { label: "Create pull request", tone: "accent", busy: model.busy === "CreatePullRequest", onPress: act({ _tag: "CreatePullRequest" }) }),
 				w.behind > 0 && Button(h, { label: `Update from ${w.base}`, emphasis: "outline", busy: model.busy === "UpdateBranch", onPress: act({ _tag: "UpdateBranch" }) }),
 			),
@@ -241,7 +251,8 @@ export const WorkspaceScreen = Native.component({
 					key: `checkpoints-${w.id}`,
 					props: {
 						id: w.id, checkpoints: w.checkpoints ?? [], current: w.checkpoint ?? null, dirty: w.dirty === true,
-						can: w.archived ? [] : ["restore", "fork"],
+						// forking starts a workspace of your own, so it stays open on a teammate's
+						can: w.archived ? [] : mayChange ? ["restore", "fork"] : ["fork"],
 						...(running(w) || w.gate !== null ? { blocked: "The agent is working. Stop it to restore or fork." } : {}),
 						outcome: model.busy !== null && (model.busy.startsWith("restore:") || model.busy.startsWith("fork:")) ? { _tag: "Pending", request: model.busy } : null,
 					},
@@ -259,7 +270,7 @@ export const WorkspaceScreen = Native.component({
 				? EmptyState(h, {
 						title: "No pull request yet",
 						hint: changed.length === 0 ? "Once the agent changes files, open one to run the checks." : "Open one to run the checks.",
-						...(changed.length > 0 ? { actions: Button(h, { label: "Create pull request", tone: "accent", busy: model.busy === "CreatePullRequest", onPress: act({ _tag: "CreatePullRequest" }) }) } : {}),
+						...(changed.length > 0 && mayChange ? { actions: Button(h, { label: "Create pull request", tone: "accent", busy: model.busy === "CreatePullRequest", onPress: act({ _tag: "CreatePullRequest" }) }) } : {}),
 					})
 				: h.view.style(s.turn).children(
 						h.text.style(s.prTitle).prop("role", "heading").children(`#${pr.number} ${pr.title}`),
@@ -269,7 +280,7 @@ export const WorkspaceScreen = Native.component({
 						Checks(h, {
 							key: `checks-${w.id}`,
 							props: {
-								id: w.id, checks: pr.checks, autoFix: pr.autoFix, autoMerge: pr.autoMerge, can: pr.state === "open" ? ["rerun", "auto"] : [], label: `Checks on #${pr.number}`,
+								id: w.id, checks: pr.checks, autoFix: pr.autoFix, autoMerge: pr.autoMerge, can: pr.state === "open" && mayChange ? ["rerun", "auto"] : [], label: `Checks on #${pr.number}`,
 								outcome: model.busy?.startsWith("rerun:") === true ? { _tag: "Pending", request: model.busy } : null,
 							},
 							onEmit: only({
@@ -278,7 +289,8 @@ export const WorkspaceScreen = Native.component({
 								RequestedAutoMerge: ({ on }) => act({ _tag: "SetAutoMerge", on }),
 							}),
 						}),
-						h.view.style(s.actions).children(
+						locked !== undefined && pr.state === "open" && h.text.style(s.hint).children(locked),
+						mayChange && h.view.style(s.actions).children(
 							summary?.state === "failed" && Button(h, { label: "Fix failing checks", tone: "accent", busy: model.busy === "FixChecks", onPress: act({ _tag: "FixChecks" }) }),
 							status === "ready" && Button(h, { label: "Merge", tone: "accent", busy: model.busy === "Merge", onPress: act({ _tag: "Merge" }) }),
 						),
@@ -296,19 +308,31 @@ export const WorkspaceScreen = Native.component({
 					StatusBadge(h, { tone: statusTone(status), label: statusWords[status] }),
 					h.text.style(s.branch).prop("numberOfLines", 1).children(harnesses.length > 1 ? `${w.branch} · ${harnessOf(w)?.name ?? ""}` : w.branch),
 					canShare && Button(h, { label: w.share != null ? "Shared" : "Share", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledShare(), testID: "share" }),
-					Button(h, { label: w.archived ? "Restore" : "Archive", size: "sm", emphasis: "ghost", onPress: act({ _tag: "Archive", archived: !w.archived }) }),
+					mayChange && Button(h, { label: w.archived ? "Restore" : "Archive", size: "sm", emphasis: "ghost", onPress: act({ _tag: "Archive", archived: !w.archived }) }),
 				),
-				canShare && model.sharing === true && PublicLink(h, {
+				canShare && model.sharing === true && can?.share === true && PublicLink(h, {
 					key: `share:${w.id}`,
 					props: {
 						id: w.id,
 						title: "Share read-only",
 						url: w.share == null ? null : webUrl("agent-studio", sharedHref(w.share)),
 						scope: "Anyone with the link can read the chats and see the change. Tool output, the terminal and drafts stay private.",
-						can: ["share"],
+						can: mayChange ? ["share"] : [],
 						pending: model.busy === "Share" ? (w.share == null ? "make" : "stop") : null,
 					},
 					onEmit: only({ RequestedLink: () => act({ _tag: "Share", on: true }), RequestedStop: () => act({ _tag: "Share", on: false }) }),
+				}),
+				canShare && model.sharing === true && can?.policy === true && mayChange && SettingList(h, {
+					key: `policy:${w.id}`,
+					props: {
+						label: "Who can change this workspace",
+						items: [changePolicySetting({
+							id: "policy", value: w.policy ?? "owner", standing: w.owner === undefined ? "owner" : "member", owner: w.owner ?? "its owner",
+							policies: ownerOrAnyone, description: "Everyone can still read it, comment and open its link.",
+							...(model.busy === "SetPolicy" ? { outcome: { _tag: "Pending" as const, request: "policy" } } : {}),
+						})],
+					},
+					onEmit: only({ RequestedChoice: ({ value }) => (isChangePolicy(value) ? act({ _tag: "SetPolicy", policy: value }) : undefined) }),
 				}),
 				SegmentedControl(h, {
 					value: pane,

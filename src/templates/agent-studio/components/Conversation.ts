@@ -149,7 +149,9 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 						fields: [{ label: "Command", value: w.gate.command, kind: "code" }, { label: "Why", value: w.gate.reason }],
 						digest: `${w.id}:${w.gate.id}:${w.gate.command}`,
 						choices: [{ id: "approve", label: "Run it", primary: true }, { id: "deny", label: "Don’t run", dismiss: true }],
-						can: ["answer"], state: { _tag: "Pending" }, timeZone: o.timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: o.gateOutcome,
+						// a teammate's workspace you can't change: its owner answers
+						can: w.locked === undefined ? ["answer"] : [], ...(w.locked === undefined ? {} : { whoMayAnswer: w.locked }),
+						state: { _tag: "Pending" }, timeZone: o.timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: o.gateOutcome,
 					},
 					onEmit: { RequestedPick: ({ choice }) => o.answeredGate(choice === "approve") },
 				})),
@@ -161,7 +163,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 						...(turn.plan.summary === undefined ? {} : { summary: turn.plan.summary }),
 						state: turn.plan.state,
 						// only the first chat's newest plan can still be answered
-						can: last && main && o.answeredPlan !== undefined ? ["answer"] : [],
+						can: last && main && o.answeredPlan !== undefined && w.locked === undefined ? ["answer"] : [],
 						outcome: last && main ? o.planOutcome ?? null : null,
 						agentId: `agent-studio-plan:${w.id}:${turn.id}`,
 					},

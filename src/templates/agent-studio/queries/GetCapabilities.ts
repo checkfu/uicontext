@@ -28,12 +28,14 @@ export const Capabilities = Schema.Struct({
 	settings: Schema.Boolean,
 	/** the runner shares a workspace by a read-only link */
 	share: Schema.Boolean,
+	/** the owner says who else may change a workspace */
+	policy: Schema.Boolean,
 	/** the runner lets outside AI tools in with grants */
 	access: Schema.Boolean,
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, access: false }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null, settings: false, share: false, policy: false, access: false }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -56,6 +58,7 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 		connectHref: ws.connectHref ?? null,
 		settings: ws.settings !== undefined,
 		share: ws.shareWorkspace !== undefined,
+		policy: ws.setPolicy !== undefined,
 		access: ws.issueGrant !== undefined,
 	})))
 }

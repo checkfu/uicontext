@@ -20,6 +20,12 @@ export const changePolicies: ReadonlyArray<{ readonly value: ChangePolicy; reado
 	{ value: "anyone", label: "Anyone it's shared with" },
 ]
 
+/** The two choices for a thing with no managers, such as a workspace the whole team sees. */
+export const ownerOrAnyone: ReadonlyArray<{ readonly value: ChangePolicy; readonly label: string }> = [
+	{ value: "owner", label: "Only the owner" },
+	{ value: "anyone", label: "Anyone" },
+]
+
 /** Whether someone of `standing` may change it under `policy`. */
 export const mayChange = (policy: ChangePolicy, standing: Standing): boolean =>
 	standing === "owner" || policy === "anyone" || (policy === "managers" && standing === "manager")
@@ -43,11 +49,15 @@ export const changePolicySetting = (options: {
 	/** the owner's name, for the read-only reason */
 	readonly owner: string
 	readonly outcome?: Outcome | undefined
+	/** the choices offered; all three by default, `ownerOrAnyone` where there are no managers */
+	readonly policies?: ReadonlyArray<{ readonly value: ChangePolicy; readonly label: string }> | undefined
+	/** what stays open to everyone; "Everyone it's shared with can still use it." by default */
+	readonly description?: string | undefined
 }) => ({
 	id: options.id,
 	label: "Who can change it",
-	description: "Everyone it's shared with can still use it.",
-	options: changePolicies.map((p) => ({ ...p })),
+	description: options.description ?? "Everyone it's shared with can still use it.",
+	options: (options.policies ?? changePolicies).map((p) => ({ ...p })),
 	value: options.value,
 	...(options.standing === "owner" ? {} : { readOnly: `Only ${options.owner} can change this.` }),
 	...(options.outcome === undefined ? {} : { outcome: options.outcome }),

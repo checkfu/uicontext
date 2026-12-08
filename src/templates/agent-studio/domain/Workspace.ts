@@ -1,4 +1,5 @@
 import { Effect, Schema, SubscriptionRef } from "effect"
+import { ChangePolicy, lockedReason } from "../../../domain/ChangePolicy.ts"
 import { CheckRun, checksSummary } from "../../../domain/Checks.ts"
 import { Checkpoint } from "../../../domain/Checkpoint.ts"
 import { changeCount, DiffSide, ReviewComment, sumChanges } from "../../../domain/Diff.ts"
@@ -240,6 +241,10 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	dirty: Schema.optional(Schema.Boolean),
 	/** the teammate who started it, by name; absent when it's yours */
 	owner: Schema.optional(Schema.String),
+	/** who may change it besides its owner: "owner" (the default) or "anyone"; reading, commenting and its shared link stay open to all */
+	policy: Schema.optional(ChangePolicy),
+	/** why you can't change it, said where its controls would be; absent when you can */
+	locked: Schema.optional(Schema.String),
 	/** the agent did something the person hasn't seen */
 	unread: Schema.Boolean,
 	/** the read-only link's token while the workspace is shared; absent or null when it isn't */
@@ -266,6 +271,18 @@ export const diffSize = (w: Workspace) => sumChanges(fileStats(w))
 
 /** Who started a workspace, for usage by person. */
 export const ownerOf = (w: Workspace, you: string) => w.owner ?? you
+
+/** Why you can't change a workspace, or undefined when you can: yours, or a teammate's that anyone may change. */
+export const lockOf = (w: Pick<Workspace, "owner" | "policy">): string | undefined =>
+	w.owner === undefined ? undefined : lockedReason({ policy: w.policy ?? "owner", standing: "member", owner: w.owner, name: "this workspace" })
+
+/** The workspace as you see it: `locked` says why, when you can't change it. */
+export const withLock = (w: Workspace): Workspace => {
+	const locked = lockOf(w)
+	if (locked === w.locked) return w
+	const { locked: _, ...rest } = w
+	return locked === undefined ? rest : { ...rest, locked }
+}
 
 /** Every chat of the workspace, the first one first. */
 export const chatsOf = (w: Workspace): ReadonlyArray<Chat> => [{ id: MAIN_CHAT, title: "Chat", turns: w.turns, queued: w.queued }, ...(w.chats ?? [])]

@@ -5,9 +5,10 @@ import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, harnesses, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
-	WorkspaceNotFound, WorkspaceRefused,
+	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
+	withLock, WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
+import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -104,7 +105,7 @@ export interface WorkspacesShape {
 	readonly merge: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** brings the base's new commits into the branch; the agent resolves any conflicts */
 	readonly updateBranch: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
-	readonly archive: (input: { readonly id: string; readonly archived: boolean }) => Effect.Effect<Workspace, WorkspaceNotFound>
+	readonly archive: (input: { readonly id: string; readonly archived: boolean }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly markRead: (id: string) => Effect.Effect<void>
 
 	// Optional: each one the runner leaves out hides its control, so a backend adds them one at a time.
@@ -153,6 +154,8 @@ export interface WorkspacesShape {
 	readonly issueGrant?: (input: { readonly name: string; readonly scope: "read" | "drive"; readonly repo: string; readonly days: number }) => Effect.Effect<{ readonly settings: StudioSettings; readonly token: Redacted.Redacted<string> }, WorkspaceRefused>
 	/** ends a grant for good: its token stops working */
 	readonly revokeGrant?: (id: string) => Effect.Effect<StudioSettings, WorkspaceRefused>
+	/** says who may change your workspace besides you: "owner" or "anyone"; only its owner sets it */
+	readonly setPolicy?: (input: { readonly id: string; readonly policy: ChangePolicy }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** shares the workspace by a read-only link, or turns the link off; a new link is a new token */
 	readonly shareWorkspace?: (input: { readonly id: string; readonly on: boolean }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** what a shared link shows: the chats and the change, no tool output; not found once the link is off */
@@ -502,6 +505,11 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const refuse = (reason: string) => Effect.fail(new WorkspaceRefused({ reason }))
 		// only the first chat's agent changes the branch, so an Ask in another chat doesn't hold up shipping
 		const busyOnBranch = (w: Workspace) => chatRunning(w) || w.setup.some((s) => s.state === "running" || s.state === "queued")
+		// a teammate's workspace changes only when its policy lets you; reading and commenting stay open
+		const guard = (w: Workspace) => {
+			const reason = lockOf(w)
+			return reason === undefined ? Effect.void : refuse(reason)
+		}
 		const idle = (w: Workspace) => (busyOnBranch(w) || w.gate !== null ? refuse("The agent is still working here. Stop it or wait for it to finish.") : Effect.void)
 
 		// sample workspaces that were mid-turn when the page loaded carry on
@@ -536,6 +544,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			settings: read(SubscriptionRef.get(settingsRef)),
 			shareWorkspace: ({ id, on }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (on && w.turns.length === 0) return yield* refuse("Nothing to share yet: send the agent a message first.")
 				return yield* change(id, (x) => ({ ...x, share: on ? `${x.id}-${counter.item++}` : null }))
 			})),
@@ -600,11 +609,11 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				}
 			})),
 			repos: read(Effect.succeed(repos)),
-			list: Stream.unwrap(read(Effect.succeed(SubscriptionRef.changes(ref)))),
+			list: Stream.unwrap(read(Effect.succeed(SubscriptionRef.changes(ref)))).pipe(Stream.map((all) => all.map(withLock))),
 			watch: (id) => Stream.unwrap(read(Effect.as(find(id), SubscriptionRef.changes(ref)))).pipe(
 				Stream.mapEffect((all) => {
 					const w = all.find((x) => x.id === id)
-					return w === undefined ? Effect.fail(new WorkspaceNotFound({ id })) : Effect.succeed(w)
+					return w === undefined ? Effect.fail(new WorkspaceNotFound({ id })) : Effect.succeed(withLock(w))
 				}),
 			),
 			create: (input) => roundTrip(Effect.gen(function* () {
@@ -642,6 +651,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			send: ({ id, text, mode, model, effort, chat = MAIN_CHAT, attachments = [], mentions = [] }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				const body = text.trim()
 				const c = chatIn(w, chat)
 				if (c === undefined) return yield* refuse("That chat was closed.")
@@ -665,6 +675,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			stop: (id) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (!running(w) && w.gate === null) return yield* refuse("The agent isn’t working right now.")
 				const fiber = working.get(id)
 				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
@@ -682,6 +693,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			answerGate: ({ id, approve }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (w.gate === null) return yield* refuse("The agent isn’t waiting on an answer.")
 				const then = afterGate.get(id) ?? []
 				afterGate.delete(id)
@@ -712,6 +724,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			deleteComment: ({ id, comment }) => roundTrip(change(id, (x) => ({ ...x, comments: x.comments.filter((c) => !(c.id === comment && c.state === "draft")) }))),
 			sendReview: (id) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				const drafts = w.comments.filter((c) => c.state === "draft")
 				if (drafts.length === 0) return yield* refuse("Write a comment on a line first.")
 				yield* idle(w)
@@ -743,6 +756,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			createPullRequest: (id) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (w.pullRequest !== null && w.pullRequest.state !== "closed") return yield* refuse(`#${w.pullRequest.number} is already open.`)
 				if (changedFiles(w).length === 0) return yield* refuse("There’s nothing to open a pull request for yet.")
 				yield* idle(w)
@@ -759,6 +773,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			rerunCheck: ({ id, check }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (w.pullRequest?.checks.some((c) => c.name === check && c.status === "failed") !== true) return yield* refuse(`${check} hasn’t failed.`)
 				const updated = yield* change(id, (x) => x.pullRequest === null ? x : {
 					...x, pullRequest: { ...x.pullRequest, checks: x.pullRequest.checks.map((c) => (c.name === check ? { name: c.name, status: "pending" as const, ...(c.required === undefined ? {} : { required: c.required }) } : c)) },
@@ -768,6 +783,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			fixChecks: (id) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (w.pullRequest === null || checksSummary(w.pullRequest.checks).state !== "failed") return yield* refuse("No check has failed.")
 				yield* idle(w)
 				yield* beginFix(id)
@@ -775,6 +791,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			setAutoFix: ({ id, on }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (w.pullRequest === null) return yield* refuse("Open a pull request first.")
 				const updated = yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, autoFix: on } })
 				if (on && checksSummary(w.pullRequest.checks).state === "failed" && !busyOnBranch(w) && w.gate === null) yield* beginFix(id)
@@ -782,6 +799,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			setAutoMerge: ({ id, on }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (w.pullRequest === null || w.pullRequest.state !== "open") return yield* refuse("There’s no open pull request to merge.")
 				const updated = yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, autoMerge: on } })
 				if (on && checksSummary(w.pullRequest.checks).state === "passed" && w.conflicts.length === 0) {
@@ -791,6 +809,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			merge: (id) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				const pr = w.pullRequest
 				if (pr === null || pr.state !== "open") return yield* refuse("There’s no open pull request to merge.")
 				if (w.conflicts.length > 0) return yield* refuse(`Resolve the conflicts with ${w.base} first.`)
@@ -801,6 +820,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			updateBranch: (id) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (w.behind === 0 && w.conflicts.length === 0) return yield* refuse(`${w.branch} is up to date with ${w.base}.`)
 				yield* idle(w)
 				const conflicts = w.conflicts
@@ -822,11 +842,20 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				]))
 				return yield* find(id)
 			})),
-			archive: ({ id, archived }) => roundTrip(change(id, (x) => ({ ...x, archived, unread: false }))),
+			archive: ({ id, archived }) => roundTrip(Effect.gen(function* () {
+				yield* guard(yield* find(id))
+				return yield* change(id, (x) => ({ ...x, archived, unread: false }))
+			})),
+			setPolicy: ({ id, policy }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				if (w.owner !== undefined) return yield* refuse(`Only ${w.owner} can change this.`)
+				return yield* change(id, (x) => ({ ...x, policy }))
+			})),
 			markRead: (id) => SubscriptionRef.update(ref, (all) => all.map((w) => (w.id === id && w.unread ? { ...w, unread: false } : w))),
 
 			openChat: ({ id, mode }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (w.archived) return yield* refuse("This workspace is archived. Restore it to keep working.")
 				if (chatsOfCount(w) >= 8) return yield* refuse("Eight chats is the most a workspace holds. Close one first.")
 				const chat: Chat = { id: `chat-${counter.chat++}`, title: `Chat ${chatsOfCount(w) + 1}`, turns: [], queued: [], ...(mode === undefined ? {} : { mode }) }
@@ -834,6 +863,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			closeChat: ({ id, chat }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (chat === MAIN_CHAT) return yield* refuse("The first chat stays; archive the workspace instead.")
 				if (chatIn(w, chat) === undefined) return yield* refuse("That chat was already closed.")
 				const fiber = working.get(workKey(id, chat))
@@ -843,6 +873,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			stopChat: ({ id, chat }) => chat === MAIN_CHAT ? service.stop(id) : roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				const c = chatIn(w, chat)
 				if (c === undefined) return yield* refuse("That chat was closed.")
 				if (!chatRunning(c)) return yield* refuse("The agent isn’t working right now.")
@@ -862,20 +893,21 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				return text === null ? yield* refuse(`${path} isn’t in this worktree.`) : text
 			})),
 			upload: ({ id, file }) => roundTrip(Effect.gen(function* () {
-				yield* find(id)
+				yield* guard(yield* find(id))
 				if (file.size > 20 * 1024 * 1024) return yield* refuse(`${file.name} is over 20 MB.`)
 				const url = typeof URL !== "undefined" && typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : undefined
 				return { id: nextId("file"), name: file.name === "" ? "Pasted file" : file.name, type: file.type, size: file.size, ...(url === undefined ? {} : { url }) }
 			})),
 			editPullRequest: ({ id, title, body }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				const pr = w.pullRequest
 				if (pr === null || (pr.state !== "open" && pr.state !== "draft")) return yield* refuse("There’s no open pull request to edit.")
 				if (title.trim() === "") return yield* refuse("A pull request needs a title.")
 				return yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, title: title.trim(), body: body.trimEnd() } })
 			})),
 			renameWorkspace: ({ id, title }) => roundTrip(Effect.gen(function* () {
-				yield* find(id)
+				yield* guard(yield* find(id))
 				const next = title.trim().replace(/\s+/g, " ")
 				if (next === "") return yield* refuse("A workspace needs a name.")
 				if (next.length > 120) return yield* refuse("Keep the name under 120 characters.")
@@ -883,6 +915,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			answerPlan: ({ id, approve, note }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				const turn = w.turns.at(-1)
 				if (turn?.plan?.state !== "proposed") return yield* refuse("There’s no plan waiting for an answer.")
 				if (w.archived) return yield* refuse("This workspace is archived. Restore it to keep working.")
@@ -897,6 +930,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})),
 			restoreCheckpoint: ({ id, checkpoint }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (w.archived) return yield* refuse("This workspace is archived. Restore it first.")
 				if (running(w) || w.gate !== null) return yield* refuse("Stop the agent before you restore a checkpoint.")
 				const files = snapshots.get(id)?.get(checkpoint)
@@ -943,6 +977,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			budget: Effect.succeed(sampleBudget),
 			reviewWithAi: (id) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
+				yield* guard(w)
 				if (changedFiles(w).length === 0) return yield* refuse("There’s nothing to review yet.")
 				if (w.aiReview?.state === "running") return yield* refuse("A review is already running.")
 				if (w.pullRequest?.state === "merged") return yield* refuse("This change is merged.")

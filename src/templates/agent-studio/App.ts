@@ -91,7 +91,7 @@ export class ArchiveWorkspace extends Command.Service<ArchiveWorkspace>()("agent
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, archived }) =>
 		ws.archive({ id, archived }).pipe(Effect.match({
 			onSuccess: () => AgentStudioMessage.SucceededArchiveWorkspace({ id }),
-			onFailure: () => AgentStudioMessage.FailedArchiveWorkspace({ reason: "This workspace no longer exists." }),
+			onFailure: (error) => AgentStudioMessage.FailedArchiveWorkspace({ reason: error._tag === "WorkspaceRefused" ? error.reason : "This workspace no longer exists." }),
 		}))))
 }
 

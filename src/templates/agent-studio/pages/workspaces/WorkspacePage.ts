@@ -40,6 +40,8 @@ import { ListCommands } from "../../queries/ListCommands.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
 import { homeHref, Pane, sharedHref, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
 import { PublicLink } from "../../../../PublicLink.ts"
+import { SettingList } from "../../../../SettingList.ts"
+import { ChangePolicy, changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../domain/ChangePolicy.ts"
 import { only } from "../../../../Emit.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
 import { localeOf, localeSource, timeZoneOf } from "../../../../Locale.ts"
@@ -79,13 +81,14 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("Archive", { archived: Schema.Boolean }),
 	Schema.TaggedStruct("Restore", { checkpoint: Schema.String }),
 	Schema.TaggedStruct("Fork", { checkpoint: Schema.String }),
+	Schema.TaggedStruct("SetPolicy", { policy: ChangePolicy }),
 ])
 export type WorkspaceAction = typeof WorkspaceAction.Type
 
 /** The request an action's outcome is filed under: one per kind, and one per check for a re-run. */
 const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
 	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}`
-	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag)
+	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "SetPolicy" ? "policy" : action._tag)
 
 /** A field that opens for editing takes focus with its text selected, so typing replaces it. */
 const FocusField = Mount.make("AgentStudio.FocusField", { args: {} }, (node: HTMLInputElement) =>
@@ -199,6 +202,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "Archive": return ws.archive({ id, archived: action.archived })
 				case "Restore": return ws.restoreCheckpoint === undefined ? missing : ws.restoreCheckpoint({ id, checkpoint: action.checkpoint })
 				case "Fork": return ws.forkWorkspace === undefined ? missing : ws.forkWorkspace({ id, checkpoint: action.checkpoint })
+				case "SetPolicy": return ws.setPolicy === undefined ? missing : ws.setPolicy({ id, policy: action.policy })
 			}
 		}
 		const request = requestOf(action)
@@ -704,6 +708,9 @@ export const WorkspacePageNoDeps = Html.component({
 		const latest = chat.turns.at(-1)
 		const act = (action: WorkspaceAction) => WorkspacePageMessage.ClickedAction({ action })
 		const drafts = w.comments.filter((c) => c.state === "draft").length
+		// a teammate's workspace you can't change: read it, comment, open its link; the rest is theirs
+		const locked = w.locked
+		const mayChange = locked === undefined
 
 		const paneTabs: ReadonlyArray<{ readonly id: Pane; readonly label: string; readonly icon: Parameters<typeof FrameIcon>[1]; readonly badge?: string; readonly bad?: boolean }> = [
 			{ id: "changes", label: "Changes", icon: "files", ...(changed.length > 0 ? { badge: String(changed.length) } : {}) },
@@ -717,16 +724,16 @@ export const WorkspacePageNoDeps = Html.component({
 		const mergeBlocked = pr === null || pr.state !== "open" ? "No open pull request" : w.conflicts.length > 0 ? `Resolve the conflicts with ${w.base} first`
 			: summary.state === "failed" ? "A check failed" : summary.state === "pending" ? "Checks are still running" : null
 		const stripActions = [
-			can.aiReview && changed.length > 0 && pr?.state !== "merged" && h.button.key("ai-review").attrs({ type: "button", "aria-disabled": w.aiReview?.state === "running" || pendingOn("ReviewWithAi") ? "true" : undefined, title: "An AI reads the change and leaves comments for you to keep or delete", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+			mayChange && can.aiReview && changed.length > 0 && pr?.state !== "merged" && h.button.key("ai-review").attrs({ type: "button", "aria-disabled": w.aiReview?.state === "running" || pendingOn("ReviewWithAi") ? "true" : undefined, title: "An AI reads the change and leaves comments for you to keep or delete", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 				.on("click", WorkspacePageMessage.ClickedAiReview()).children(w.aiReview?.state === "running" ? "Reviewing…" : "AI review"),
-			pr === null && changed.length > 0 && !branchBusy && w.gate === null && h.button.key("create").attrs({ type: "button", "aria-disabled": pendingOn("CreatePullRequest") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
+			mayChange && pr === null && changed.length > 0 && !branchBusy && w.gate === null && h.button.key("create").attrs({ type: "button", "aria-disabled": pendingOn("CreatePullRequest") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 				.on("click", act({ _tag: "CreatePullRequest" })).children(pendingOn("CreatePullRequest") ? "Creating…" : "Create PR"),
 			pr !== null && pane !== "checks" && h.a.key("view").attrs({ href: workspaceHref(w.id, "checks"), title: `Pull request #${pr.number}`, ...sx(...buttonStyle({ size: "sm", emphasis: "outline", style: styles.prLink })) }).children(`#${pr.number}`),
-			pr !== null && pr.state === "open" && summary.state === "failed" && !branchBusy && h.button.key("fix").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+			mayChange && pr !== null && pr.state === "open" && summary.state === "failed" && !branchBusy && h.button.key("fix").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 				.on("click", act({ _tag: "FixChecks" })).children("Fix checks"),
-			pr !== null && pr.state === "open" && h.button.key("merge").attrs({ type: "button", "aria-disabled": mergeBlocked !== null || pendingOn("Merge") ? "true" : undefined, title: mergeBlocked ?? `Merge into ${w.base}`, ...sx(...buttonStyle({ size: "sm", ...(mergeBlocked === null ? { tone: "primary" as const } : { emphasis: "outline" as const }), style: mergeBlocked === null ? undefined : styles.blocked })) })
+			mayChange && pr !== null && pr.state === "open" && h.button.key("merge").attrs({ type: "button", "aria-disabled": mergeBlocked !== null || pendingOn("Merge") ? "true" : undefined, title: mergeBlocked ?? `Merge into ${w.base}`, ...sx(...buttonStyle({ size: "sm", ...(mergeBlocked === null ? { tone: "primary" as const } : { emphasis: "outline" as const }), style: mergeBlocked === null ? undefined : styles.blocked })) })
 				.on("click", act({ _tag: "Merge" })).children(pendingOn("Merge") ? "Merging…" : pr.autoMerge && summary.state === "pending" ? "Merging when green" : "Merge"),
-			pr?.state === "merged" && !w.archived && h.button.key("archive").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+			mayChange && pr?.state === "merged" && !w.archived && h.button.key("archive").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 				.on("click", act({ _tag: "Archive", archived: true })).children("Archive"),
 		]
 
@@ -740,11 +747,11 @@ export const WorkspacePageNoDeps = Html.component({
 							c.title,
 							c.mode === "ask" && h.span.attrs(sx(styles.chatAsk)).children("Ask"),
 						),
-					c.id !== MAIN_CHAT && can.closeChats && h.button.attrs({ type: "button", "aria-label": `Close ${c.title}`, title: "Close chat", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.chatClose })) })
+					c.id !== MAIN_CHAT && can.closeChats && mayChange && h.button.attrs({ type: "button", "aria-label": `Close ${c.title}`, title: "Close chat", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.chatClose })) })
 						.on("click", WorkspacePageMessage.ClickedCloseChat({ chat: c.id })).children(FrameIcon(h, "close", 12)),
 				)
 			}),
-			can.chats && !w.archived && h.button.attrs({ type: "button", "aria-label": "New chat", title: "New chat in this worktree", "aria-disabled": pendingOn("OpenChat") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+			can.chats && !w.archived && mayChange && h.button.attrs({ type: "button", "aria-label": "New chat", title: "New chat in this worktree", "aria-disabled": pendingOn("OpenChat") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 				.on("click", WorkspacePageMessage.ClickedNewChat()).children(FrameIcon(h, "plus", 14)),
 		)
 		const uploading = Object.values(model.uploads).filter((u) => u._tag === "Uploading").length
@@ -777,14 +784,14 @@ export const WorkspacePageNoDeps = Html.component({
 				(changed.length > 0 || pr !== null) && BranchStrip(h, {
 					id: w.id, base: w.base, head: w.branch, ...size,
 					sync: w.conflicts.length > 0 ? { state: "conflicts", files: w.conflicts.length } : w.behind > 0 ? { state: "behind", commits: w.behind } : null,
-					...(w.conflicts.length > 0 || w.behind > 0 ? { syncAction: { label: pendingOn("UpdateBranch") ? "Starting…" : w.conflicts.length > 0 ? "Resolve" : "Update", pressed: act({ _tag: "UpdateBranch" }) } } : {}),
+					...(mayChange && (w.conflicts.length > 0 || w.behind > 0) ? { syncAction: { label: pendingOn("UpdateBranch") ? "Starting…" : w.conflicts.length > 0 ? "Resolve" : "Update", pressed: act({ _tag: "UpdateBranch" }) } } : {}),
 					pullRequest: pr === null ? null : { number: pr.number, state: pr.state },
 					checks,
 					checksOpen: model.checksOpen,
 					toggledChecks: (open) => WorkspacePageMessage.ToggledChecks({ open }),
 					checksPanel: pr === null ? [] : [Checks(h, {
 						key: "popover",
-						props: { id: w.id, checks, autoFix: pr.autoFix, autoMerge: pr.autoMerge, can: pr.state === "open" ? ["rerun", "auto"] : [], label: `Checks on #${pr.number}`, agentId: `agent-studio-checks-popover:${w.id}`,
+						props: { id: w.id, checks, autoFix: pr.autoFix, autoMerge: pr.autoMerge, can: pr.state === "open" && mayChange ? ["rerun", "auto"] : [], label: `Checks on #${pr.number}`, agentId: `agent-studio-checks-popover:${w.id}`,
 							outcome: Object.values(model.outcomes).find((o) => o.request.startsWith("rerun:") && o._tag !== "Accepted") ?? null },
 						onEmit: {
 							RequestedRerun: ({ check }) => WorkspacePageMessage.RequestedRerunChecks({ check }),
@@ -806,10 +813,10 @@ export const WorkspacePageNoDeps = Html.component({
 					props: {
 						label: "Message the agent",
 						agentId: `agent-studio-composer:${w.id}`,
-						placeholder: w.archived ? "Restore the workspace to keep working" : onMain && (w.gate !== null || planWaiting(w)) ? "Answer the agent above first" : chatBusy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
+						placeholder: w.archived ? "Restore the workspace to keep working" : locked !== undefined ? "Read only" : onMain && (w.gate !== null || planWaiting(w)) ? "Answer the agent above first" : chatBusy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
 						busy: chatBusy,
 						running: chatBusy,
-						disabledReason: w.archived ? "This workspace is archived." : null,
+						disabledReason: w.archived ? "This workspace is archived." : locked ?? null,
 						hints: false,
 						...(paths === null ? {} : { paths }),
 						...(commands.length === 0 ? {} : { commands }),
@@ -824,7 +831,7 @@ export const WorkspacePageNoDeps = Html.component({
 						}
 					},
 					slots: {
-						tools: h.span.attrs(sx(styles.tools)).children(
+						tools: mayChange && h.span.attrs(sx(styles.tools)).children(
 							chat.mode === undefined && ModeSwitch(h, { value: mode, plan: onMain, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
 							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions(modelList), picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
 							PillSelect(h, { label: "Effort", value: model.effort ?? w.effort, options: effortOptions, picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
@@ -854,7 +861,8 @@ export const WorkspacePageNoDeps = Html.component({
 						props: {
 							id: w.id, agentId: `agent-studio-review:${w.id}`, label: `Changes on ${w.branch}`,
 							files: changed.map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
-							comments: w.comments, layout: model.layout, can: w.archived || pr?.state === "merged" ? [] : ["comment", "send"], outcome: outcome("SendReview"),
+							// on a teammate's locked workspace you comment for its owner to send
+							comments: w.comments, layout: model.layout, can: w.archived || pr?.state === "merged" ? [] : mayChange ? ["comment", "send"] : ["comment"], outcome: outcome("SendReview"),
 							sendLabel: busy ? "Send when the agent is done" : "Send to agent",
 						},
 						onEmit: {
@@ -866,7 +874,7 @@ export const WorkspacePageNoDeps = Html.component({
 					})]
 				case "checks": return pr === null
 					? EmptyState(h, { title: "No pull request yet", hint: changed.length > 0 ? "Create a pull request and its checks show here." : "Once the agent changes something, open a pull request to run the checks.",
-						actions: changed.length > 0 && !busy && w.gate === null ? [h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) }).on("click", act({ _tag: "CreatePullRequest" })).children("Create PR")] : [] })
+						actions: mayChange && changed.length > 0 && !busy && w.gate === null ? [h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) }).on("click", act({ _tag: "CreatePullRequest" })).children("Create PR")] : [] })
 					: [
 						model.prDraft !== null
 							? h.form.key("pr-edit").attrs({ "aria-label": `Edit pull request #${pr.number}`, ...sx(styles.prForm) }).on("submit", WorkspacePageMessage.SavedPullRequest(), { preventDefault: true }).children(
@@ -882,14 +890,14 @@ export const WorkspacePageNoDeps = Html.component({
 							: h.div.key("pr-head").attrs(sx(styles.pr)).children(
 								h.h2.attrs(sx(styles.prTitle)).children(pr.title, " ", h.span.attrs(sx(styles.prNumber)).children(`#${pr.number}`)),
 								DiffStat(h, size),
-								can.editPullRequest && (pr.state === "open" || pr.state === "draft") && h.button.attrs({ type: "button", "aria-label": "Edit title and description", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+								can.editPullRequest && mayChange && (pr.state === "open" || pr.state === "draft") && h.button.attrs({ type: "button", "aria-label": "Edit title and description", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 									.on("click", WorkspacePageMessage.ClickedEditPullRequest()).children("Edit"),
 							),
 						model.prDraft === null && pr.body !== undefined && pr.body.trim() !== "" && h.div.key("pr-body").attrs(sx(styles.prBody)).children(Prose(h, pr.body)),
 						pr.state === "merged" && h.p.attrs(sx(styles.hint)).children(`Merged into ${w.base}${pr.mergedAt === undefined ? "" : ` ${since(pr.mergedAt, props.now, localeOf(h, undefined) ?? "en-US")}`}.`),
 						Checks(h, {
 							key: "pane",
-							props: { id: w.id, checks, autoFix: pr.autoFix, autoMerge: pr.autoMerge, can: pr.state === "open" ? ["rerun", "auto"] : [], label: `Checks on #${pr.number}`, agentId: `agent-studio-checks:${w.id}`,
+							props: { id: w.id, checks, autoFix: pr.autoFix, autoMerge: pr.autoMerge, can: pr.state === "open" && mayChange ? ["rerun", "auto"] : [], label: `Checks on #${pr.number}`, agentId: `agent-studio-checks:${w.id}`,
 								outcome: Object.values(model.outcomes).find((o) => o.request.startsWith("rerun:") && o._tag !== "Accepted") ?? null },
 							onEmit: {
 								RequestedRerun: ({ check }) => WorkspacePageMessage.RequestedRerunChecks({ check }),
@@ -897,15 +905,16 @@ export const WorkspacePageNoDeps = Html.component({
 								RequestedAutoMerge: ({ on }) => WorkspacePageMessage.RequestedAutoMergeChecks({ on }),
 							},
 						}),
-						h.div.attrs(sx(styles.pr)).children(stripActions),
-					]
+						locked !== undefined && pr.state !== "merged" ? h.p.attrs(sx(styles.hint)).children(locked) : h.div.attrs(sx(styles.pr)).children(stripActions),
+												]
 				case "terminal": return Terminal(h, { label: "Terminal", entries: w.terminal, streaming: busy, empty: { title: "Nothing has run yet", hint: "Commands the agent runs show here with their output." } })
 				case "browser": return BrowserPreview(h, { workspace: w })
 				case "history": return Checkpoints(h, {
 					key: w.id,
 					props: {
 						id: w.id, checkpoints: w.checkpoints ?? [], current: w.checkpoint ?? null, dirty: w.dirty === true, timeZone: timeZoneOf(h, props.timeZone),
-						can: w.archived ? [] : [...(can.restore ? ["restore" as const] : []), ...(can.fork ? ["fork" as const] : [])],
+						// forking starts a workspace of your own, so it stays open on a teammate's
+						can: w.archived ? [] : [...(can.restore && mayChange ? ["restore" as const] : []), ...(can.fork ? ["fork" as const] : [])],
 						...(branchBusy || w.gate !== null ? { blocked: "The agent is working. Stop it to restore or fork." } : {}),
 						outcome: Object.values(model.outcomes).find((o) => (o.request.startsWith("restore:") || o.request.startsWith("fork:")) && o._tag !== "Accepted") ?? null,
 					},
@@ -958,6 +967,16 @@ export const WorkspacePageNoDeps = Html.component({
 			}
 		}
 
+		// the share panel: the read-only link, and who besides the owner may change the workspace; on
+		// a teammate's locked workspace it shows only a link that's already on
+		const showsShare = mayChange ? can.share || can.policy : can.share && w.share != null
+		const policyOutcome = outcome("policy")
+		const policyRow = can.policy && mayChange ? changePolicySetting({
+			id: "policy", value: w.policy ?? "owner", standing: w.owner === undefined ? "owner" : "member", owner: w.owner ?? "its owner",
+			policies: ownerOrAnyone, description: "Everyone can still read it, comment and open its link.",
+			...(policyOutcome === null ? {} : { outcome: policyOutcome }),
+		}) : null
+
 		const languageOf = (path: string) => (path.endsWith(".css") ? "CSS" : path.endsWith(".sql") ? "SQL" : path.endsWith(".md") ? "Markdown" : path.endsWith(".json") ? "JSON" : "TypeScript")
 
 		const paneView = (p: Pane) => h.section.attrs({ "aria-label": paneTabs.find((t) => t.id === p)?.label ?? "Pane", ...sx(styles.pane) }).children(
@@ -986,7 +1005,7 @@ export const WorkspacePageNoDeps = Html.component({
 						)
 						: h.div.key("name").attrs(sx(styles.nameRow)).children(
 							h.h1.attrs({ title: w.title, ...sx(styles.title) }).children(w.title),
-							can.rename && !w.archived && h.button.attrs({ type: "button", "aria-label": "Rename workspace", title: "Rename", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.renameButton })) })
+							can.rename && !w.archived && mayChange && h.button.attrs({ type: "button", "aria-label": "Rename workspace", title: "Rename", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.renameButton })) })
 								.on("click", WorkspacePageMessage.ClickedRename()).children(FrameIcon(h, "pencil", 13)),
 						),
 					model.nameDraft === null && h.div.attrs(sx(styles.meta)).children(
@@ -997,10 +1016,10 @@ export const WorkspacePageNoDeps = Html.component({
 				),
 				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status) }).children(statusWords[status] !== "" ? [WorkspaceGlyph(h, status), h.span.attrs(sx(styles.hideSmall)).children(statusWords[status])] : null),
 				h.div.attrs(sx(styles.actions)).children(
-					chatBusy && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", WorkspacePageMessage.RequestedStopComposer())
+					chatBusy && mayChange && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", WorkspacePageMessage.RequestedStopComposer())
 						.children(pendingOn(onMain ? "Stop" : `stop:${chat.id}`) ? "Stopping…" : "Stop"),
-					w.archived && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Archive", archived: false })).children("Restore"),
-					can.share && h.button.attrs({ type: "button", "aria-expanded": model.shareOpen ? "true" : "false", "aria-controls": "workspace-share", title: w.share != null ? "Shared by link" : "Share", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+					w.archived && mayChange && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Archive", archived: false })).children("Restore"),
+					showsShare && h.button.attrs({ type: "button", "aria-expanded": model.shareOpen ? "true" : "false", "aria-controls": "workspace-share", title: w.share != null ? "Shared by link" : "Share", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 						.on("click", WorkspacePageMessage.ToggledShare({ open: !model.shareOpen })).children(FrameIcon(h, "globe", 14), h.span.attrs(sx(styles.hideSmall)).children(w.share != null ? "Shared" : "Share")),
 					model.wide && pane === null && h.button.attrs({ type: "button", title: "Show changes", "aria-label": "Show the changes pane", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", WorkspacePageMessage.RequestedPane({ pane: "changes" })).children(FrameIcon(h, "panel", 15)),
@@ -1012,18 +1031,22 @@ export const WorkspacePageNoDeps = Html.component({
 					)),
 				),
 			),
-			model.shareOpen && can.share && h.div.attrs({ id: "workspace-share", ...sx(styles.share) }).children(PublicLink(h, {
+			model.shareOpen && showsShare && h.div.attrs({ id: "workspace-share", ...sx(styles.share) }).children(can.share && PublicLink(h, {
 				key: `share:${w.id}`,
 				props: {
 					id: w.id,
 					title: "Share read-only",
 					url: w.share == null ? null : `${typeof location === "undefined" ? "" : location.origin}${sharedHref(w.share)}`,
 					scope: "Anyone with the link can read the chats and see the change. Tool output, the terminal and drafts stay private.",
-					can: ["share"],
+					can: mayChange ? ["share"] : [],
 					pending: pendingOn("Share") ? (w.share == null ? "make" : "stop") : null,
 					refusal: null,
 				},
 				onEmit: only({ RequestedLink: () => WorkspacePageMessage.ClickedAction({ action: { _tag: "Share", on: true } }), RequestedStop: () => WorkspacePageMessage.ClickedAction({ action: { _tag: "Share", on: false } }) }),
+			}), policyRow !== null && SettingList(h, {
+				key: `policy:${w.id}`,
+				props: { label: "Who can change this workspace", items: [policyRow], agentId: `agent-studio-policy:${w.id}` },
+				onEmit: only({ RequestedChoice: ({ value }) => (isChangePolicy(value) ? act({ _tag: "SetPolicy", policy: value }) : undefined) }),
 			})),
 			model.error !== null && h.div.attrs({ role: "alert", ...sx(styles.error) }).children(
 				h.span.children(model.error),

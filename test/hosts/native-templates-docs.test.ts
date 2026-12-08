@@ -466,6 +466,21 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("reads a teammate’s workspace it can’t change, and the owner picks who can change theirs", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/w/date-picker-zone")
+				yield* play.expect(Locator.text("Only Sam Ortiz can change this workspace.")).toExist()
+				yield* play.expect(role("button", { name: "Archive" })).toBeAbsent()
+				yield* play.expect(Locator.testId("share")).toBeAbsent()
+				yield* (yield* Router.Router).navigate("/w/dark-mode")
+				yield* play.fire(Locator.testId("share"), "press", press)
+				yield* play.expect(Locator.text("Who can change it")).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("searches every chat from the list and opens the workspace a hit is in", () =>
 		run(
 			Effect.gen(function* () {
