@@ -100,7 +100,8 @@ const currentLink = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, h
 const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home: string): string => {
 	switch (route._tag) {
 		case "Home": return pages.find((p) => p.id === home)?.title || "Home"
-		case "Page": return pages.find((p) => p.id === route.params.id)?.title || "Untitled"
+		// a page the person can't open names nothing
+		case "Page": { const page = pages.find((p) => p.id === route.params.id); return page === undefined ? "" : page.title || "Untitled" }
 		case "Ask": return "Ask AI"
 		case "Inbox": return "Inbox"
 		case "Trash": return "Trash"

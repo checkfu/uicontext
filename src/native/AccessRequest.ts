@@ -48,7 +48,7 @@ export const AccessRequest = Native.component(AccessRequestLogic).make({
 					onChange: (value) => AccessRequestMessage.PickedRole({ role: value }),
 				}),
 				TextField(h, {
-					key: "note", label: t(h, "accessRequest.note"), value: model.note, multiline: true, optional: true,
+					key: "note", label: t(h, "accessRequest.note"), value: model.note, multiline: true,
 					placeholder: t(h, "accessRequest.notePlaceholder"), testID: "access-request-note",
 					onChange: (text) => AccessRequestMessage.EditedNote({ text: text.slice(0, NOTE_MAX) }),
 				}),
