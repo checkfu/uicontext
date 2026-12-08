@@ -548,7 +548,8 @@ export const blockStyle = (block: Block, first: boolean, hidden: boolean): Reado
 	return [
 		blockStyles.block,
 		depthMargin[d],
-		hasMarker(block) && blockStyles.listItem,
+		// a page link's icon is its marker: it starts where the block does, so its handles sit beside it
+		hasMarker(block) && !iconItem(block) && blockStyles.listItem,
 		block.type === "heading1" && blockStyles.h1,
 		block.type === "heading2" && blockStyles.h2,
 		block.type === "heading3" && blockStyles.h3,
