@@ -120,7 +120,7 @@ const SettingsPageDef = Html.component({
 		labels: { query: ListLabels, args: () => ({}) },
 		threads: { query: ListThreads, args: () => ({}) },
 	},
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, saving: false }),
 })
 

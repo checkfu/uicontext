@@ -37,11 +37,11 @@ export const LayoutValue = /* @__PURE__ */ Schema.Struct({
 })
 export type LayoutValue = typeof LayoutValue.Type
 
-/** The owner identity pieces read the layout by, without importing the provider. */
+/** The identity pieces read the layout by, without importing the provider. */
 export const LayoutKey = Component.sharedKey({ name: "Layout", schema: LayoutValue })
 
 /** The `reads` entry for the nearest layout provider, if any: `reads: { layout: layoutSource }`. */
-export const layoutSource = { owner: LayoutKey, optional: true } as const
+export const layoutSource = { provider: LayoutKey, optional: true } as const
 
 /** A phone held upright: what a piece lays out for without a provider. */
 export const compactLayout: LayoutValue = { width: 390, height: 844, size: "compact", hinge: null }

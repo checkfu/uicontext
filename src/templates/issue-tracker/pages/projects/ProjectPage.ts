@@ -150,7 +150,7 @@ export const ProjectPageNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, posting: null, outcomes: [], editing: false }),
 }).make({
 	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [], editing: false }),

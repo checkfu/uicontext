@@ -15,8 +15,8 @@ export const LocaleValue = /* @__PURE__ */ Schema.Struct({
 })
 export type LocaleValue = typeof LocaleValue.Type
 
-/** The owner identity pieces read the locale by, without importing the provider. */
+/** The identity pieces read the locale by, without importing the provider. */
 export const LocaleKey = Component.sharedKey({ name: "Locale", schema: LocaleValue })
 
 /** The `reads` entry for the nearest `LocaleProvider`, if any: `reads: { locale: localeSource }`. */
-export const localeSource = { owner: LocaleKey, optional: true } as const
+export const localeSource = { provider: LocaleKey, optional: true } as const

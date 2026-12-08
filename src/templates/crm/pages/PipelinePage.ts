@@ -124,7 +124,7 @@ export const PipelinePageNoDeps = Html.component({
 		companies: { query: ListCompanies, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [], moving: {}, creating: null }),
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ outcomes: [], moving: {}, creating: null, owner: "all", opened: 0 }),
 	subscriptions: ($) => [

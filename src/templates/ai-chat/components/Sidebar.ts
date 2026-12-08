@@ -141,7 +141,7 @@ export const SidebarNoDeps = Html.component({
 	message: SidebarMessage,
 	events: SidebarEvents,
 	queries: { list: { query: ListChats, args: () => ({}) } },
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: () => ({ edits: [] }),
 }).make({
 	init: () => ({ edits: [] }),

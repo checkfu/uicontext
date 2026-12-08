@@ -245,7 +245,7 @@ export const CalendarPageNoDeps = Html.component({
 		availability: { query: ListAvailability, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [], editing: null, asking: null, selected: null, peopleOpen: false }),
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 }).make({
 	init: ($) => ({
 		date: wallTime(millis($.props.now), timeZone).date,

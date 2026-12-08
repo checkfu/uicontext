@@ -147,7 +147,7 @@ export const DealsPageNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [], creating: null }),
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ config: null, query: "", range: null, outcomes: [], creating: null, opened: 0 }),
 	subscriptions: ($) => [DealsAgent($)],

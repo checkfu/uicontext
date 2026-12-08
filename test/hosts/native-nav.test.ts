@@ -156,7 +156,7 @@ describe("native navigation and layout", () => {
 
 	it("draws in the scheme the theme provider shares", () => {
 		const s = Scene.start(Screen, {})
-		s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
+		s.shared(themeSource.provider, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
 		expect(styleOf(s.get(role("tab", { name: "Open 4" }))).backgroundColor).toBe(dark.color.panel)
 	})
 })

@@ -84,7 +84,7 @@ export const ProjectsPageNoDeps = Html.component({
 	model: Schema.Struct({ layout: Schema.Literals(["list", "timeline"]), creating: Schema.Boolean }),
 	message: ProjectsPageMessage,
 	events: PageEvents,
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },

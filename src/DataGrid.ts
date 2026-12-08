@@ -1611,7 +1611,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 	model: DataGridModel,
 	message: DataGridMessage,
 	events: DataGridEvents,
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true }, direction },
 	slots: ["empty"],
 	restore: (model) => ({
 		...model,

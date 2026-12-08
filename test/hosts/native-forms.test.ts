@@ -213,7 +213,7 @@ describe("native form controls", () => {
 
 	it("draws in the scheme the theme provider shares", () => {
 		const s = Scene.start(Form, {})
-		s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
+		s.shared(themeSource.provider, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
 		expect(styleOf(s.get(role("button", { name: "Bold" }))).backgroundColor).toBe(dark.color.selected)
 	})
 })

@@ -142,7 +142,7 @@ describe("native pieces", () => {
 
 	it("draws in the scheme the theme provider shares", () => {
 		const s = Scene.start(Screen, {})
-		s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
+		s.shared(themeSource.provider, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
 		const save = role("button", { name: "Save" })
 		expect(styleOf(s.get(save)).backgroundColor).toBe(dark.color.accent)
 		expect(dark.color.accent).not.toBe(light.color.accent)

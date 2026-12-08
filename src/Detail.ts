@@ -493,7 +493,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 	message: DetailMessage,
 	events: DetailEvents,
 	slots: ["body", "activity", "footer"],
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), editing: null, draft: "", query: "" }),
 }).make({
 	init: () => ({

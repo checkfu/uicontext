@@ -497,7 +497,7 @@ export const PagePageNoDeps = Html.component({
 	props: PagePageProps,
 	model: PagePageModel,
 	message: PagePageMessage,
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
 		detail: { query: GetPage, args: ({ props }) => ({ id: props.id }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },

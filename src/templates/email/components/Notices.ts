@@ -28,7 +28,7 @@ export const Notices = Html.component({
 	props: Schema.Struct({ notices: Schema.Array(Notice) }),
 	model: Schema.Struct({ posted: Schema.Array(Schema.String) }),
 	message: NoticesMessage,
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ posted: [] }),
 	subscriptions: ($) => $.props.notices.length === 0 ? [] : [

@@ -156,7 +156,7 @@ export const OverviewPageNoDeps = Html.component({
 		overview: { query: GetOverview, args: ({ props }) => ({ range: props.range }) },
 		customers: { query: ListCustomers, args: () => ({}) },
 	},
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, retrying: false }),
 }).make({
 	init: () => ({ sort: "mrr", descending: true, retrying: false }),

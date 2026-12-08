@@ -112,7 +112,7 @@ export const EventTypesPageNoDeps = Html.component({
 	message: EventTypesPageMessage,
 	queries: { types: { query: ListEventTypes, args: () => ({}) }, people: { query: ListPeople, args: () => ({}) } },
 	restore: () => ({ editing: null }),
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ editing: null }),
 	subscriptions: ($) => [EventTypesAgent($)],

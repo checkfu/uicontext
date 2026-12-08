@@ -927,7 +927,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 	model: RecordListModel,
 	message: RecordListMessage,
 	events: RecordListEvents,
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true }, direction },
 	slots: ["empty"],
 	restore: (model) => ({
 		...model,

@@ -143,7 +143,7 @@ export const CyclePageNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, outcomes: [], confirming: false, moving: false, editing: null, changing: false }),
 }).make({
 	init: () => ({ outcomes: [], confirming: false, moving: false, editing: null, changing: false }),

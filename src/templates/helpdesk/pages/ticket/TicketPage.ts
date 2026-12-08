@@ -301,7 +301,7 @@ export const TicketPageNoDeps = Html.component({
 		articles: { query: ListArticles, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, send: null, sending: null, merge: null, viewers: [], sheet: false, edits: [], advance: null, solving: false }),
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 }).make({
 	init: () => ({
 		mode: "reply", seed: null, version: 0, afterSend: null, macroTags: [], send: null, sending: null, edits: [], refusals: {}, seq: 0,

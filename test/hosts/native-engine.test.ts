@@ -10,13 +10,14 @@ import { describe, expect, it } from "vitest"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Each template's native app as a phone's JavaScript engine loads it, which a browser or Node hides:
-// no plural rules, relative times, lists or locales in Intl, no File class, and no
+// no plural rules, relative times, lists, locales or date ranges in Intl, no File class, and no
 // `import.meta` under Metro. Every native entry has to load and draw its first screen anyway.
 
 for (const name of ["PluralRules", "RelativeTimeFormat", "ListFormat", "DisplayNames", "Segmenter", "Locale"] as const) {
 	Reflect.deleteProperty(Intl, name)
 }
 Reflect.deleteProperty(Array.prototype, "toSorted")
+Reflect.deleteProperty(Intl.DateTimeFormat.prototype, "formatRange")
 for (const name of ["File", "Blob", "structuredClone"] as const) Reflect.deleteProperty(globalThis, name)
 Reflect.deleteProperty(globalThis.crypto, "randomUUID")
 // what NativeApp.register talks to on a device

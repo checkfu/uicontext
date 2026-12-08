@@ -143,7 +143,7 @@ export const intro: Guide = {
 
 const overrides = `{
   "overrides": {
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   }
 }`
 

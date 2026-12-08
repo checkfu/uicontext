@@ -118,7 +118,7 @@ export const InboxPageNoDeps = Html.component({
 		companies: { query: ListCompanies, args: () => ({}) },
 		deals: { query: ListDeals, args: () => ({}) },
 	},
-	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ query: "", folder: "all" }),
 	subscriptions: ($) => [InboxAgent($)],
