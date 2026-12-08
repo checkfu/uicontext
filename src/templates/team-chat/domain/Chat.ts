@@ -45,8 +45,18 @@ export const ChatEvent = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Posted", { conversation: Schema.String, message: Schema.String, parent: Schema.NullOr(Schema.String), actor: Actor }),
 	/** someone started or stopped typing */
 	Schema.TaggedStruct("Typing", { conversation: Schema.String, actor: Actor, on: Schema.Boolean }),
+	/** someone changed a message's text, or deleted it */
+	Schema.TaggedStruct("Edited", { conversation: Schema.String, message: Schema.String, actor: Actor }),
+	Schema.TaggedStruct("Deleted", { conversation: Schema.String, message: Schema.String, actor: Actor }),
+	/** someone added a reaction to a message, or took theirs back */
+	Schema.TaggedStruct("Reacted", { conversation: Schema.String, message: Schema.String, actor: Actor, emoji: Schema.String, on: Schema.Boolean }),
+	/** someone came online, went away or turned on do not disturb */
+	Schema.TaggedStruct("PresenceChanged", { person: Schema.String, presence: Presence }),
 ])
 export type ChatEvent = typeof ChatEvent.Type
+
+/** Whether an event changes what the queries hold, so the app refetches; typing only shows. */
+export const changesData = (event: ChatEvent) => event._tag !== "Typing"
 
 /** A channel's name as typed, made into one: lowercase, words joined by hyphens: "Launch Q4" → "launch-q4". */
 export const channelNameOf = (text: string) =>

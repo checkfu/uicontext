@@ -2,7 +2,8 @@ import { Effect, Fiber, Layer, Stream } from "effect"
 import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
 import { parseSearchQuery } from "../../src/Search.ts"
-import { channelNameOf } from "../../src/templates/team-chat/domain/Chat.ts"
+import { changesData, channelNameOf, type ChatEvent } from "../../src/templates/team-chat/domain/Chat.ts"
+import { huddleText, presenceLine } from "../../src/templates/team-chat/domain/Presence.ts"
 import { anyFile, fileKind, filterFiles, imageItems, kindChoices, noFilesText, sharedFiles, sharerChoices } from "../../src/templates/team-chat/domain/Files.ts"
 import { Chat, ChatFixture } from "../../src/templates/team-chat/services/Chat.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -195,20 +196,33 @@ describe("team chat: the sample workspace", () => {
 			expect((yield* chat.unreads)).toHaveLength(0)
 		})))
 
-	it("tells the reader as someone in a DM types, then writes back", () =>
+	it("tells the reader as someone in a DM comes back, reacts, types, then writes back", () =>
 		Effect.gen(function* () {
 			const chat = yield* Chat
-			const heard = yield* Effect.forkChild(Stream.runCollect(Stream.take(chat.events, 3)))
+			const heard = yield* Effect.forkChild(Stream.runCollect(Stream.take(chat.events, 5)))
 			yield* Effect.yieldNow
 			yield* chat.post({ conversation: "dm-ben", id: "p1", body: "Quick call?", at })
 			yield* Effect.yieldNow
 			expect((yield* chat.conversation("dm-ben", 60)).messages.at(-1)?.id).toBe("p1")
-			yield* TestClock.adjust("2 seconds")
+			yield* TestClock.adjust("3 seconds")
 			const events = yield* Fiber.join(heard)
-			expect(events.map((e) => (e._tag === "Typing" ? `${e.actor.name} ${e.on ? "typing" : "stopped"}` : `${e.actor.name} posted ${e.message}`))).toEqual([
-				"Ben Okafor typing", "Ben Okafor stopped", "Ben Okafor posted p1-re",
+			const said = (e: ChatEvent) => {
+				switch (e._tag) {
+					case "Typing": return `${e.actor.name} ${e.on ? "typing" : "stopped"}`
+					case "Posted": return `${e.actor.name} posted ${e.message}`
+					case "Reacted": return `${e.actor.name} reacted ${e.emoji} to ${e.message}`
+					case "PresenceChanged": return `${e.person} is ${e.presence}`
+					default: return e._tag
+				}
+			}
+			expect(Array.from(events, said)).toEqual([
+				"ben is active", "Ben Okafor reacted 👀 to p1", "Ben Okafor typing", "Ben Okafor stopped", "Ben Okafor posted p1-re",
 			])
-			expect((yield* chat.conversation("dm-ben", 60)).messages.at(-1)).toMatchObject({ id: "p1-re", body: "Great, starting one now." })
+			const messages = (yield* chat.conversation("dm-ben", 60)).messages
+			expect(messages.at(-1)).toMatchObject({ id: "p1-re", body: "Great, starting one now." })
+			expect(messages.at(-2)?.reactions).toMatchObject([{ emoji: "👀", count: 1, names: ["Ben Okafor"] }])
+			expect((yield* chat.workspace).people.find((p) => p.id === "ben")?.presence).toBe("active")
+			expect(events.filter(changesData)).toHaveLength(3)
 		}).pipe(Effect.provide(Chat.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())), Effect.runPromise))
 
 	it("answers a question at the top of search, with the messages it read", () =>
@@ -218,6 +232,20 @@ describe("team chat: the sample workspace", () => {
 			expect(answer?.text).toContain("9 AM Eastern")
 			expect(answer?.citations.length).toBeGreaterThan(0)
 			expect((yield* chat.search("embargo")).answer).toBeNull()
+		})))
+})
+
+describe("team chat: presence", () => {
+	it("says where a DM's other person is, and their local time", () =>
+		run(Effect.gen(function* () {
+			const { people, call, conversations } = yield* (yield* Chat).workspace
+			const person = (id: string) => people.find((p) => p.id === id)!
+			const now = "2026-11-30T15:00:00.000Z"
+			expect(presenceLine(person("ben"), call, conversations, now, "en-US")).toBe("Away · 3:00 PM their time")
+			expect(presenceLine(person("mira"), call, conversations, now, "en-US")).toBe("In a huddle in #design-crit · 10:00 AM their time")
+			expect(presenceLine(person("sam"), null, conversations, now, "en-US")).toBe("Offline · 8:00 AM their time")
+			expect(huddleText("ben", call, conversations)).toBeNull()
+			expect(presenceLine({ ...person("dana"), presence: "dnd", timeZone: undefined }, null, conversations, now)).toBe("Do not disturb")
 		})))
 })
 

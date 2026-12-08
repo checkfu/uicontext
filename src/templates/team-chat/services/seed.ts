@@ -17,7 +17,7 @@ const person = (id: string, name: string, title: string, timeZone: string, prese
 })
 
 export const me = person("maya", "Maya Chen", "Product designer", "America/Los_Angeles", "active")
-export const ben = person("ben", "Ben Okafor", "Platform engineer", "Europe/Lisbon", "active", { emoji: "📍", text: "Lisbon (UTC+0)" })
+export const ben = person("ben", "Ben Okafor", "Platform engineer", "Europe/Lisbon", "away", { emoji: "📍", text: "Lisbon (UTC+0)" })
 export const mira = person("mira", "Mira Patel", "Design lead", "America/New_York", "active", { emoji: "🎧", text: "Heads down", until: "2026-11-30T16:00:00.000Z" })
 export const dana = person("dana", "Dana Ruiz", "Engineering manager", "America/Chicago", "active")
 export const theo = person("theo", "Theo Grant", "Product marketing", "Europe/London", "away", { emoji: "🌴", text: "OOO until Mon" })

@@ -16,6 +16,7 @@ import { GetSaved } from "../queries/GetSaved.ts"
 import { GetScheduled } from "../queries/GetScheduled.ts"
 import { GetThread } from "../queries/GetThread.ts"
 import { GetUnreads } from "../queries/GetUnreads.ts"
+import { changesData } from "../domain/Chat.ts"
 import { chatEvents, Refetch } from "../queries/ChatEvents.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { SearchChat } from "../queries/SearchChat.ts"
@@ -46,7 +47,7 @@ export const TeamChatNativeMessage = UiSchema.TaggedEnum({
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
-	HeardPost: {},
+	HeardChange: {},
 	Ticked: { now: Schema.String },
 })
 
@@ -139,13 +140,13 @@ const TeamChatNativeNoDeps = Native.component({
 							: $.run(Router.replace(TeamChatRoute, route).pipe(Command.asNoop)),
 			}),
 		Ticked: ($, { now }) => $.evolve({ now: () => now }),
-		HeardPost: ($) => $.run(Refetch.make()),
+		HeardChange: ($) => $.run(Refetch.make()),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(TeamChatRoute, model.stack, (navigation) => TeamChatNativeMessage.Navigated({ navigation })),
 		clock((now) => TeamChatNativeMessage.Ticked({ now })),
 		// someone else wrote: refetch what it changed
-		Subscription.make("team-chat-posts", chatEvents.pipe(Stream.filter((event) => event._tag === "Posted"), Stream.map(() => TeamChatNativeMessage.HeardPost()))),
+		Subscription.make("team-chat-events", chatEvents.pipe(Stream.filter(changesData), Stream.map(() => TeamChatNativeMessage.HeardChange()))),
 	],
 	view: (h, model) => {
 		const workspace = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : undefined

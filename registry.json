@@ -69106,6 +69106,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Files.ts"
         },
         {
+          "path": "src/templates/team-chat/domain/Presence.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Presence.ts"
+        },
+        {
           "path": "src/templates/team-chat/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Schedule.ts"
@@ -79509,6 +79514,11 @@
           "path": "src/templates/team-chat/domain/Files.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Files.ts"
+        },
+        {
+          "path": "src/templates/team-chat/domain/Presence.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Presence.ts"
         },
         {
           "path": "src/templates/team-chat/native/App.ts",

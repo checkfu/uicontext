@@ -21,7 +21,7 @@ import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { RecapPanel } from "./components/RecapPanel.ts"
 import { StatusPanel } from "./components/StatusPanel.ts"
-import { type Conversation, MessagesTag, MeTag, ScheduledTag, WorkspaceTag } from "./domain/Chat.ts"
+import { changesData, type Conversation, MessagesTag, MeTag, ScheduledTag, WorkspaceTag } from "./domain/Chat.ts"
 import { ActivityPage } from "./pages/activity/ActivityPage.ts"
 import { ConversationPage } from "./pages/conversations/ConversationPage.ts"
 import { SavedPage } from "./pages/saved/SavedPage.ts"
@@ -39,7 +39,8 @@ import { iconStroke } from "../../IconStroke.ts"
 import { formatNumber } from "../../domain/Format.ts"
 import { anchorName } from "../../Anchor.ts"
 import { only } from "../../Emit.ts"
-import { localeOf, localeSource } from "../../Locale.ts"
+import { given, localeOf, localeSource } from "../../Locale.ts"
+import { presenceLine } from "./domain/Presence.ts"
 
 // The team chat's root, in the app frame: the rail (Home, DMs, Activity and you), the sidebar
 // (search, Unreads, Saved and Scheduled, then channels, DMs, agents and apps, with the huddle you're
@@ -54,7 +55,7 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: TeamChatRoute },
 	FollowedLink: { href: Schema.String },
 	Ticked: { now: Schema.String },
-	HeardPost: {},
+	HeardChange: {},
 	RequestedOpenSidebar: { href: Schema.String },
 	RequestedToggleSectionSidebar: { section: Schema.String, collapsed: Schema.Boolean },
 	RequestedUnreadsOnlySidebar: { on: Schema.Boolean },
@@ -251,13 +252,13 @@ export const TeamChatNoDeps = Html.component({
 		Router.subscription(TeamChatRoute, $.model.route, (route) => TeamChatMessage.ChangedRoute({ route })),
 		clock((now) => TeamChatMessage.Ticked({ now })),
 		// someone else wrote: refetch what it changed
-		Subscription.make("team-chat-posts", chatEvents.pipe(Stream.filter((event) => event._tag === "Posted"), Stream.map(() => TeamChatMessage.HeardPost()))),
+		Subscription.make("team-chat-events", chatEvents.pipe(Stream.filter(changesData), Stream.map(() => TeamChatMessage.HeardChange()))),
 		TeamChatAgent($),
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route, last: conversationOf(route) ?? $.model.last }),
 		ClickedRetry: ($) => $.run(ReloadChat.make()),
-		HeardPost: ($) => $.run(Refetch.make()),
+		HeardChange: ($) => $.run(Refetch.make()),
 		// the clock also sends what was scheduled for now
 		Ticked: ($, { now }) => {
 			const waiting = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.scheduled ?? 0
@@ -385,9 +386,14 @@ export const TeamChatNoDeps = Html.component({
 			},
 		})
 		const conversationCall = (id: string) => call === null || call.conversation !== id ? null : { people: call.participants.length, joined: inCall, names: call.participants.map((p) => p.name) }
+		const dmLine = (id: string) => {
+			const c = conversations.find((x) => x.id === id)
+			const other = c?.kind === "dm" ? people.find((p) => p.id !== me.id && c.members.includes(p.id)) : undefined
+			return other === undefined || other.kind !== "person" ? undefined : presenceLine(other, call, conversations, now, localeOf(h, undefined))
+		}
 		const conversationPage = (id: string, thread: string | null, focus?: string, tab?: "files") => ConversationPage(h, {
 			key: `conversation:${id}`,
-			props: { id, thread, ...(focus === undefined ? {} : { focus }), ...(tab === undefined ? {} : { tab }), now, me: { id: me.id, name: me.name }, people, conversations, call: conversationCall(id) },
+			props: { id, thread, ...(focus === undefined ? {} : { focus }), ...(tab === undefined ? {} : { tab }), ...given("presence", dmLine(id)), now, me: { id: me.id, name: me.name }, people, conversations, call: conversationCall(id) },
 			onEmit: { RequestedRecap: ({ conversation, parent }) => TeamChatMessage.RequestedRecapConversation({ conversation, parent }) },
 		})
 		const place = (id: keyof typeof placeIcons, href: string, text: string, count: number, on: boolean) =>

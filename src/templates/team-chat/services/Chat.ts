@@ -302,6 +302,12 @@ const knownAnswer = (question: string) => {
 	return seed.knowledge.find((k) => k.keys.some((key) => q.includes(key)))?.answer
 }
 
+/** Someone else's reaction joins the chip for `emoji`, or starts one; the reader's own stays as it was. */
+const othersReaction = (reactions: ReadonlyArray<Reaction>, emoji: string, name: string): ReadonlyArray<Reaction> =>
+	reactions.some((r) => r.emoji === emoji)
+		? reactions.map((r) => (r.emoji !== emoji || r.names?.includes(name) === true ? r : { ...r, count: r.count + 1, ...(r.names === undefined ? {} : { names: [...r.names, name] }) }))
+		: [...reactions, { emoji, count: 1, names: [name] }]
+
 const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) => {
 	const tell = (event: ChatEvent) => Effect.asVoid(PubSub.publish(hub, event))
 	let state = persist ? load(initial) : initial
@@ -441,10 +447,18 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 	const append = (conversation: string, message: ChannelMessage) => update((s) => ({ ...s, messages: { ...s.messages, [conversation]: [...(s.messages[conversation] ?? []), message] } }))
 	const actorOf = (p: Person): Actor => ({ id: p.id, name: p.name, kind: p.kind })
 	/** the other person in a DM types for a moment, then writes back */
-	const answer = (conversation: string, to: string, id: string, at: string) => Effect.gen(function* () {
+	const answer = (conversation: string, to: string, asked: string, id: string, at: string) => Effect.gen(function* () {
 		const text = seed.replyFor(conversation, to)
 		const who = seed.replierOf[conversation]
 		if (text === undefined || who === undefined) return
+		// away, they come back to answer, and react before they write
+		if (state.people.find((p) => p.id === who.id)?.presence !== "active") {
+			yield* update((s) => ({ ...s, people: s.people.map((p) => (p.id === who.id ? { ...p, presence: "active" as const } : p)) }))
+			yield* tell({ _tag: "PresenceChanged", person: who.id, presence: "active" })
+		}
+		yield* Effect.sleep(Duration.millis(600))
+		yield* mapMessage(asked, (m) => ({ ...m, reactions: othersReaction(m.reactions ?? [], "👀", who.name) }))
+		yield* tell({ _tag: "Reacted", conversation, message: asked, actor: actorOf(who), emoji: "👀", on: true })
 		yield* tell({ _tag: "Typing", conversation, actor: actorOf(who), on: true })
 		yield* Effect.sleep(Duration.millis(1800))
 		yield* append(conversation, { id, actor: actorOf(who), at, body: text })
@@ -663,7 +677,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				}
 			})
 			// in a DM the other person writes back, typing first: the sample's stand-in for real people
-			if (post.parent === undefined) yield* Effect.forkDetach(answer(post.conversation, post.body, `${post.id}-re`, post.at))
+			if (post.parent === undefined) yield* Effect.forkDetach(answer(post.conversation, post.body, post.id, `${post.id}-re`, post.at))
 		})),
 		edit: ({ id, body }) => roundTrip(Effect.gen(function* () {
 			const found = findMessage(id)

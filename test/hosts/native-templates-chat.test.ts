@@ -191,7 +191,7 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
-	it("shows the other person typing in a DM, then their answer", () =>
+	it("shows the other person away in a DM, back as they read it, typing, then their answer", () =>
 		on(TeamChatRoute, 0, true)(
 			Effect.gen(function* () {
 				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
@@ -199,9 +199,13 @@ describe("team chat on a phone", () => {
 				yield* play.fire(role("tab", { name: /^DMs/u }), "press", tap)
 				yield* play.fire(role("link", { name: /Ben Okafor/u }), "press", tap)
 				const dm = Locator.testId("conversation-dm-ben")
+				const presence = () => Locator.textOf(Locator.testId("dm-presence").all(play.root.container)[0]!)
+				expect(presence()).toMatch(/Away · .+ their time$/u)
 				yield* play.fire(field.pipe(Locator.inside(dm)), "input", { value: "Quick call?" })
 				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(dm)), "press", tap)
 				yield* TestClock.adjust("100 millis")
+				expect(presence()).toContain("Active · ")
+				yield* TestClock.adjust("700 millis")
 				yield* play.expect(Locator.text("Ben Okafor is typing…").pipe(Locator.inside(dm))).toExist()
 				yield* TestClock.adjust("2 seconds")
 				yield* play.expect(Locator.text("Great, starting one now.").pipe(Locator.inside(dm))).toExist()
