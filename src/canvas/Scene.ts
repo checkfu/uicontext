@@ -16,10 +16,21 @@ export const ShapeKind = /* @__PURE__ */ Schema.Literals([
 ])
 export type ShapeKind = typeof ShapeKind.Type
 
-/** A fill or stroke color; `token` names the variable it comes from ("color/accent"). */
+/** A linear gradient: its angle as CSS reads it (0 up, 90 right), and its stops from 0 to 1. */
+export const Gradient = /* @__PURE__ */ Schema.Struct({
+	angle: Schema.Number,
+	stops: Schema.Array(Schema.Struct({ color: Schema.String, at: Schema.Number })),
+})
+export type Gradient = typeof Gradient.Type
+
+/**
+ * A fill or stroke: a color, or a gradient. `token` names the variable a color comes from
+ * ("color/accent"). A gradient's `color` is its first stop, for whatever draws only flat colors.
+ */
 export const Paint = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	color: Schema.String,
+	gradient: Schema.optional(Gradient),
 	opacity: Schema.optional(Schema.Number),
 	visible: Schema.optional(Schema.Boolean),
 	token: Schema.optional(Schema.String),

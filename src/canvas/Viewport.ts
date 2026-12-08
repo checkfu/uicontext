@@ -22,6 +22,7 @@ import {
 	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, showsTextBar, visiblePaints, whole,
 } from "./Viewport.core.ts"
 import { TextBar } from "./TextBar.ts"
+import { paintImage } from "./Paint.ts"
 import { countLabel, labels, withNotes } from "../Locale.ts"
 import { viewportLabels } from "../locale/en/viewport.ts"
 
@@ -574,7 +575,7 @@ const backgroundColorOf = (shape: Shape, css: Css = toCss) => {
 const backgroundOf = (shape: Shape, css: Css = toCss) => {
 	const fills = visiblePaints(shape.fills)
 	if (fills.length === 0) return "none"
-	return [...fills].reverse().map((f) => `linear-gradient(${css(f.color, f.opacity ?? 1)}, ${css(f.color, f.opacity ?? 1)})`).join(", ")
+	return [...fills].reverse().map((f) => paintImage(f, css)).join(", ")
 }
 
 const strokeOf = (shape: Shape, css: Css = toCss) => {

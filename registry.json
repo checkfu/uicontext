@@ -34880,6 +34880,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
         },
         {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
           "path": "src/canvas/Sketch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
@@ -35117,6 +35122,11 @@
           "path": "src/canvas/Hit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
           "path": "src/canvas/Properties.ts",
@@ -35657,6 +35667,11 @@
           "path": "src/canvas/Inspector.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Inspector.ts"
+        },
+        {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -40737,6 +40752,11 @@
           "path": "src/canvas/NumberScrubber.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/NumberScrubber.ts"
+        },
+        {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
           "path": "src/canvas/Properties.ts",
@@ -56334,6 +56354,11 @@
           "path": "src/canvas/Hit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
           "path": "src/canvas/Rulers.ts",
@@ -79063,6 +79088,11 @@
           "target": "~/src/ui/uicontext/components/canvas/LayerTree.core.ts"
         },
         {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
           "path": "src/canvas/Properties.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Properties.ts"
@@ -79558,6 +79588,11 @@
           "path": "src/canvas/Hit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
           "path": "src/canvas/Rulers.ts",

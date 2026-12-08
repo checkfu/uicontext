@@ -9,6 +9,7 @@ import { color, corner, density, font, motion, space, stroke, weight } from "../
 import { ColorPicker, type ColorSwatch } from "./ColorPicker.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import { NumberScrubber } from "./NumberScrubber.ts"
+import { addStop, paintImage, removeStop, toLinear, toSolid, withAngle, withStopAt, withStopColor } from "./Paint.ts"
 import type { AlignEdge, EffectKind, LayoutAlign, Paint, ShapeEffect, Sizing, TextStyle } from "./Scene.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { inspectorLabels } from "../locale/en/inspector.ts"
@@ -149,6 +150,32 @@ const styles = stylex.create({
 	chipFill: { display: "block", width: "100%", height: "100%" },
 	chipText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	token: { color: color.muted },
+	gradient: { display: "grid", gap: space.sm, marginBottom: space.md },
+	ramp: {
+		position: "relative",
+		height: 16,
+		marginInline: 8,
+		borderRadius: corner.tag,
+		boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)",
+	},
+	stop: {
+		position: "absolute",
+		top: "50%",
+		width: 14,
+		height: 22,
+		padding: 0,
+		borderWidth: 2,
+		borderStyle: "solid",
+		borderColor: color.overlay,
+		borderRadius: `calc(${corner.tag} - 2px)`,
+		boxShadow: `0 0 0 1px ${color.lineStrong}`,
+		transform: { default: "translate(-50%, -50%)", ":dir(rtl)": "translate(50%, -50%)" },
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	stopOn: { boxShadow: `0 0 0 2px ${color.fg}` },
+	stopRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto auto", alignItems: "center", gap: space.xs },
 	picker: { padding: space.md, maxWidth: "min(92vw, 280px)", transformOrigin: { default: "top left", ":dir(rtl)": "top right" } },
 	empty: { margin: 0, color: color.faint, fontSize: font.xs },
 	select: {
@@ -170,6 +197,8 @@ const styles = stylex.create({
 
 const dyn = stylex.create({
 	fill: (backgroundColor: string) => ({ backgroundColor }),
+	image: (backgroundImage: string) => ({ backgroundImage }),
+	at: (insetInlineStart: string) => ({ insetInlineStart }),
 	family: (fontFamily: string) => ({ fontFamily }),
 })
 
@@ -355,7 +384,8 @@ export const SizingControl = <M>(h: Html.H<M>, options: {
 
 // --- paints ---------------------------------------------------------------------------------------
 
-const paintLabel = (paint: Paint) => paint.token ?? toHex6(parseHex(paint.color) ?? { r: 0, g: 0, b: 0, a: 1 }).slice(1)
+const hex = (c: string) => toHex6(parseHex(c) ?? { r: 0, g: 0, b: 0, a: 1 }).slice(1)
+const paintLabel = <M>(h: Html.H<M>, paint: Paint) => (paint.gradient !== undefined ? t(h, "inspector.linear") : paint.token ?? hex(paint.color))
 
 export interface PaintListOptions<M> {
 	/** names the list's popovers and fields: "fill", "stroke" */
@@ -375,6 +405,11 @@ export interface PaintListOptions<M> {
 	readonly onColor: (id: string, color: string, live: boolean) => M
 	readonly onToken: (id: string, token: string, color: string) => M
 	readonly onOpacity: (id: string, opacity: number, live: boolean) => M
+	/** a paint replaced whole: offers solid or linear, and a gradient's angle and stops */
+	readonly onPaint?: (id: string, paint: Paint, live: boolean) => M
+	/** the gradient stop the open picker edits */
+	readonly stop?: number
+	readonly onStop?: (index: number) => M
 	/** extra rows after the paints, such as a stroke's weight */
 	readonly footer?: unknown
 	readonly disabled?: boolean
@@ -398,9 +433,9 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 						const popover = `${options.id}-${paint.id}-picker`
 						const visible = paint.visible !== false
 						return h.div.key(paint.id).attrs(sx(styles.paint, !visible && styles.paintHidden)).children(
-							PopoverTrigger(h, { target: popover, style: styles.chipButton }).attrs({ "aria-label": t(h, "inspector.titleColorPaintlabel", { title: options.title, paintLabel: paintLabel(paint) }) }).children(
-								h.span.attrs({ "aria-hidden": "true", ...sx(styles.chip) }).children(h.span.attrs(sx(styles.chipFill, dyn.fill(toCss(paint.color, paint.opacity ?? 1))))),
-								h.span.attrs(sx(styles.chipText, paint.token !== undefined && styles.token)).children(paintLabel(paint)),
+							PopoverTrigger(h, { target: popover, style: styles.chipButton }).attrs({ "aria-label": t(h, "inspector.titleColorPaintlabel", { title: options.title, paintLabel: paintLabel(h, paint) }) }).children(
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.chip) }).children(h.span.attrs(sx(styles.chipFill, dyn.image(paintImage(paint))))),
+								h.span.attrs(sx(styles.chipText, paint.token !== undefined && styles.token)).children(paintLabel(h, paint)),
 							),
 							NumberScrubber(h, {
 								key: `${options.id}-${paint.id}-opacity`,
@@ -419,14 +454,7 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 								label: t(h, "inspector.titleColor", { title: options.title }),
 								placement: "bottom-start",
 								style: styles.picker,
-								children: [options.open === paint.id && ColorPicker(h, {
-									key: popover,
-									props: { value: paint.color, token: paint.token ?? null, ...(options.swatches && { swatches: options.swatches }), ...(options.tokens && { tokens: options.tokens }) },
-									onEmit: {
-										RequestedColor: ({ color: c, live }) => options.onColor(paint.id, c, live),
-										RequestedToken: ({ token, color: c }) => options.onToken(paint.id, token, c),
-									},
-								})],
+								children: options.open === paint.id ? pickerOf(h, options, paint, popover) : [],
 							}),
 						)
 					}),
@@ -434,6 +462,72 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 			options.footer as never,
 		],
 	})
+}
+
+/** The open picker: solid or linear, a gradient's stops and angle, and the color of the paint or of its picked stop. */
+const pickerOf = <M>(h: Html.H<M>, options: PaintListOptions<M>, paint: Paint, popover: string) => {
+	const gradient = paint.gradient
+	const onPaint = options.onPaint
+	const stop = gradient === undefined ? 0 : Math.min(options.stop ?? 0, gradient.stops.length - 1)
+	const value = gradient?.stops[stop]?.color ?? paint.color
+	const picker = ColorPicker(h, {
+		key: `${popover}-${stop}`,
+		props: { value, token: gradient === undefined ? paint.token ?? null : null, ...(options.swatches && { swatches: options.swatches }), ...(options.tokens && { tokens: options.tokens }) },
+		onEmit: {
+			RequestedColor: ({ color: c, live }) => (gradient === undefined || onPaint === undefined ? options.onColor(paint.id, c, live) : onPaint(paint.id, withStopColor(paint, stop, c), live)),
+			RequestedToken: ({ token, color: c }) => (gradient === undefined || onPaint === undefined ? options.onToken(paint.id, token, c) : onPaint(paint.id, withStopColor(paint, stop, c), false)),
+		},
+	})
+	if (onPaint === undefined) return [picker]
+	const disabled = options.disabled === true
+	return [
+		h.div.key("gradient").attrs(sx(styles.gradient)).children(
+			SegmentedControl(h, {
+				key: `${popover}-kind`,
+				label: t(h, "inspector.paintType"),
+				size: "sm",
+				fullWidth: true,
+				disabled,
+				value: gradient === undefined ? "solid" : "linear",
+				options: [{ value: "solid", label: t(h, "inspector.solid") }, { value: "linear", label: t(h, "inspector.linear") }],
+				onChange: (kind) => onPaint(paint.id, kind === "linear" ? toLinear(paint) : toSolid(paint), false),
+			}),
+			...(gradient === undefined ? [] : [
+				h.div.key("ramp").attrs({ role: "group", "aria-label": t(h, "inspector.stops"), ...sx(styles.ramp, dyn.image(paintImage({ ...paint, gradient: { ...gradient, angle: 90 } }))) }).children(
+					...gradient.stops.map((s, i) => {
+						const marker = h.button.key(`stop-${i}`).attrs({
+							type: "button",
+							"aria-label": t(h, "inspector.stopN", { n: String(i + 1) }),
+							"aria-pressed": i === stop ? "true" : "false",
+							...sx(styles.stop, i === stop && styles.stopOn, dyn.fill(toCss(s.color)), dyn.at(`${s.at * 100}%`)),
+						}).disabled(options.onStop === undefined)
+						return options.onStop === undefined ? marker : marker.on("click", options.onStop(i))
+					}),
+				),
+				h.div.key("fields").attrs(sx(styles.stopRow)).children(
+					NumberScrubber(h, {
+						key: `${popover}-angle`,
+						props: { label: "∠", name: t(h, "inspector.angle"), value: gradient.angle, unit: "°", precision: 0, disabled },
+						onEmit: {
+							RequestedChange: ({ value: v, live }) => onPaint(paint.id, withAngle(paint, v), live),
+							RequestedShift: ({ by, live }) => onPaint(paint.id, withAngle(paint, gradient.angle + by), live),
+						},
+					}),
+					NumberScrubber(h, {
+						key: `${popover}-at-${stop}`,
+						props: { label: "%", name: t(h, "inspector.stopPosition"), value: Math.round((gradient.stops[stop]?.at ?? 0) * 100), min: 0, max: 100, unit: "%", precision: 0, disabled },
+						onEmit: {
+							RequestedChange: ({ value: v, live }) => onPaint(paint.id, withStopAt(paint, stop, v / 100), live),
+							RequestedShift: ({ by, live }) => onPaint(paint.id, withStopAt(paint, stop, (gradient.stops[stop]?.at ?? 0) + by / 100), live),
+						},
+					}),
+					IconButton(h, { label: t(h, "inspector.addStop"), icon: "plus", onPress: onPaint(paint.id, addStop(paint), false), disabled }),
+					IconButton(h, { label: t(h, "inspector.removeStop"), icon: "minus", onPress: onPaint(paint.id, removeStop(paint, stop), false), disabled: disabled || gradient.stops.length <= 2 }),
+				),
+			]),
+		),
+		picker,
+	]
 }
 
 // --- effects --------------------------------------------------------------------------------------

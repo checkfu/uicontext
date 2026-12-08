@@ -1,6 +1,7 @@
 import { defaultInk, defaultSticky, inkOn, toCss } from "./Color.ts"
 import { type Box, union } from "./Geometry.ts"
-import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type SceneIndex, type Shape } from "./Scene.ts"
+import { gradientLine, sortedStops } from "./Paint.ts"
+import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type Paint, type SceneIndex, type Shape } from "./Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchFonts, sketchRoute, stickyHeight } from "./Sketch.ts"
 
 // A scene as an SVG file: the shapes the canvas draws, written out as text, so an export looks like
@@ -64,6 +65,16 @@ const familyOf = (shape: Shape, sketch: boolean) => {
 
 interface Context { clips: number; defs: Array<string> }
 
+/** A paint as an SVG fill: a color, or a gradient in the defs that runs across the box as CSS draws it. */
+const svgPaint = (p: Paint, w: number, h: number, ctx: Context) => {
+	if (p.gradient === undefined) return toCss(p.color, p.opacity ?? 1)
+	const id = `paint-${ctx.clips++}`
+	const line = gradientLine(p.gradient.angle, w, h)
+	const stops = sortedStops(p.gradient).map((s) => `<stop offset="${n(s.at)}" stop-color="${toCss(s.color, p.opacity ?? 1)}"/>`).join("")
+	ctx.defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${n(line.x1)}" y1="${n(line.y1)}" x2="${n(line.x2)}" y2="${n(line.y2)}">${stops}</linearGradient>`)
+	return `url(#${id})`
+}
+
 /** What a design draws as a box: frames, components and plain shapes with solid fills. */
 const isBox = (s: Shape) =>
 	s.kind === "frame" || s.kind === "component" || s.kind === "instance" || ((s.kind === "rect" || s.kind === "ellipse") && (s.fillStyle ?? "solid") === "solid")
@@ -76,7 +87,7 @@ const designBox = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context, kid
 	const shape = (inset: number, attrs: string) => ellipse
 		? `<ellipse cx="${n(w / 2)}" cy="${n(h / 2)}" rx="${n(Math.max(0, w / 2 - inset))}" ry="${n(Math.max(0, h / 2 - inset))}" ${attrs}/>`
 		: `<rect x="${n(inset)}" y="${n(inset)}" width="${n(Math.max(0, w - inset * 2))}" height="${n(Math.max(0, h - inset * 2))}"${r > 0 ? ` rx="${n(Math.max(0, r - inset))}"` : ""} ${attrs}/>`
-	const fills = (s.fills ?? []).filter((p) => p.visible !== false).map((p) => shape(0, `fill="${toCss(p.color, p.opacity ?? 1)}"`)).join("")
+	const fills = (s.fills ?? []).filter((p) => p.visible !== false).map((p) => shape(0, `fill="${svgPaint(p, w, h, ctx)}"`)).join("")
 	const ink = (s.strokes ?? []).filter((p) => p.visible !== false)[0]
 	const width = s.strokeWidth ?? 1
 	const dash = s.dash === "dashed" ? ` stroke-dasharray="${n(width * 3)} ${n(width * 2.5)}"` : s.dash === "dotted" ? ` stroke-dasharray="0 ${n(width * 2.2)}"` : ""

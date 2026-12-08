@@ -43,6 +43,20 @@ const rgba = (color: string, opacity: number) => {
 	return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${opacity})`
 }
 
+/** A color as native reads it, 0xAARRGGBB, back to CSS; a string passes through. */
+const argb = (c: unknown) => {
+	if (typeof c !== "number") return typeof c === "string" ? c : "transparent"
+	const n = c >>> 0
+	return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${Math.round((((n >>> 24) & 255) / 255) * 1000) / 1000})`
+}
+
+/** A linear gradient as native reads it (Css.backgroundImage's output) back to CSS. */
+const gradient = (g: { readonly direction?: { readonly type: string; readonly value: number | string }; readonly colorStops?: ReadonlyArray<{ readonly color: unknown; readonly position: unknown }> }) => {
+	const d = g.direction === undefined ? "" : g.direction.type === "angle" ? `${g.direction.value}deg, ` : `${g.direction.value}, `
+	const stops = (g.colorStops ?? []).map((s) => `${argb(s.color)}${s.position === null || s.position === undefined ? "" : ` ${typeof s.position === "number" ? `${s.position}px` : s.position}`}`)
+	return `linear-gradient(${d}${stops.join(", ")})`
+}
+
 export const sans = "-apple-system,BlinkMacSystemFont,system-ui,sans-serif"
 
 /** What a view is before its style: React Native's flexbox defaults. */
@@ -68,6 +82,8 @@ export const css = (p: Props, flex: boolean, scale = false): string => {
 			const radius = typeof p["shadowRadius"] === "number" ? p["shadowRadius"] : 0
 			const y = (p["shadowOffset"] as { readonly height?: number } | undefined)?.height ?? 0
 			if (opacity > 0) out.push(`box-shadow:0 ${y}px ${radius * 2}px ${rgba(v, opacity)}`)
+		} else if (k === "backgroundImage" && Array.isArray(v) && v.length > 0) {
+			out.push(`background-image:${v.map(gradient).join(",")}`)
 		} else if (k === "transform" && Array.isArray(v)) {
 			const parts = v.flatMap((t: Record<string, unknown>) =>
 				Object.entries(t).flatMap(([fn, value]) =>

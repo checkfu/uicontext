@@ -144,7 +144,7 @@ export const instanceOf = (mainId: string, id: string, x: number, y: number, par
 // --- pages ----------------------------------------------------------------------------------------
 
 const cover: ReadonlyArray<Shape> = inFrame(
-	{ id: "cover", kind: "frame", name: "Cover", x: 0, y: 0, w: 1440, h: 960, fills: tok("cover", "color/accent"), clip: true },
+	{ id: "cover", kind: "frame", name: "Cover", x: 0, y: 0, w: 1440, h: 960, fills: [...tok("cover", "color/accent"), { id: "cover-glow", color: "#9B5CFF", gradient: { angle: 135, stops: [{ color: "#9B5CFF", at: 0 }, { color: "#9B5CFF00", at: 0.6 }] } }], clip: true },
 	[
 		{ id: "cover-ring", kind: "ellipse", name: "Ring", x: 920, y: 180, w: 600, h: 600, fills: [], strokes: [{ id: "cover-ring-s", color: "#FFFFFF", opacity: 0.25 }], strokeWidth: 48 },
 		{ id: "cover-title", kind: "text", name: "Title", x: 120, y: 360, w: 900, h: 120, text: "Habit app — v2", fills: fill("cover-title", "#FFFFFF"), font: font(96, 700, "left", 1.1) },

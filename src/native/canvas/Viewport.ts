@@ -7,6 +7,7 @@ import { Effect, Option, Schema } from "effect"
 import { type Camera, toScreen, toWorld, zoomLabel } from "../../canvas/Camera.ts"
 import { defaultInk, defaultSticky, inkOn, parseHex } from "../../canvas/Color.ts"
 import { type Box, boxFromPoints, type Point, union } from "../../canvas/Geometry.ts"
+import { sortedStops } from "../../canvas/Paint.ts"
 import { dropGuide, guideOnScreen } from "../../canvas/Rulers.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
@@ -90,12 +91,41 @@ const typeOf = (font: Shape["font"]): Native.TextStyle => ({
 	...(font?.decoration === "underline" ? { textDecorationLine: "underline" } : font?.decoration === "strike" ? { textDecorationLine: "line-through" } : {}),
 })
 
+/** A color as native reads it, with an opacity folded in. */
+const rgba = (hex: string, opacity = 1) => {
+	const c = parseHex(hex)
+	return c === null ? hex : `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${Math.round(c.a * opacity * 1000) / 1000})`
+}
+
 /** A paint as a color native reads, its opacity folded in; null when there is none to show. */
 const paint = (paints: Shape["fills"]): string | null => {
 	const p = (paints ?? []).filter((x) => x.visible !== false).at(-1)
-	if (p === undefined) return null
-	const c = parseHex(p.color)
-	return c === null ? p.color : `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${Math.round(c.a * (p.opacity ?? 1) * 1000) / 1000})`
+	return p === undefined ? null : rgba(p.color, p.opacity ?? 1)
+}
+
+/**
+ * A color as native reads it inside a gradient, which the host doesn't convert: 0xAARRGGBB as a
+ * signed 32-bit number, the form both platforms parse.
+ */
+const processed = (hex: string, opacity: number) => {
+	const c = parseHex(hex) ?? { r: 0, g: 0, b: 0, a: 1 }
+	return ((Math.round(c.a * opacity * 255) << 24) | (Math.round(c.r) << 16) | (Math.round(c.g) << 8) | Math.round(c.b)) as unknown as Native.ProcessedColor
+}
+
+/** Fills with a gradient among them, stacked as background images, top first; none when all are flat. */
+const gradientOf = (paints: Shape["fills"]): Native.ViewStyle => {
+	const shown = (paints ?? []).filter((x) => x.visible !== false)
+	if (!shown.some((p) => p.gradient !== undefined)) return {}
+	const image = (p: (typeof shown)[number]): Native.Gradient => {
+		const o = p.opacity ?? 1
+		const stops = p.gradient === undefined ? [{ color: p.color, at: 0 }, { color: p.color, at: 1 }] : sortedStops(p.gradient)
+		return {
+			type: "linear-gradient",
+			direction: { type: "angle", value: p.gradient?.angle ?? 180 },
+			colorStops: stops.map((x) => ({ color: processed(x.color, o), position: `${Math.round(x.at * 1000) / 10}%` })),
+		}
+	}
+	return { backgroundColor: "transparent", backgroundImage: [...shown].reverse().map(image) }
 }
 
 const dashOf = (s: Shape, width: number) => (s.dash === "dashed" ? [width * 3, width * 2.5] : s.dash === "dotted" ? [0.1, width * 2.2] : undefined)
@@ -200,6 +230,7 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 		? {}
 		: {
 			...(fill === null ? (s.kind === "image" ? { backgroundColor: "#E7E5E4" } : {}) : { backgroundColor: fill }),
+			...gradientOf(s.fills),
 			...(ink === null ? {} : { borderWidth: width, borderColor: ink, ...(s.dash !== undefined && s.dash !== "solid" ? { borderStyle: s.dash } : {}) }),
 			borderRadius: s.radius ?? 0,
 			...(s.clip === true ? { overflow: "hidden" } : {}),

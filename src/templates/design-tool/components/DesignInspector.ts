@@ -39,6 +39,8 @@ export interface InspectorEvents<M> {
 	readonly colorPaint: (list: PaintListName, id: string, color: string, live: boolean) => M
 	readonly tokenPaint: (list: PaintListName, id: string, token: string, color: string) => M
 	readonly fadePaint: (list: PaintListName, id: string, opacity: number, live: boolean) => M
+	readonly replacePaint: (list: PaintListName, id: string, paint: Paint, live: boolean) => M
+	readonly pickStop: (index: number) => M
 	readonly addEffect: M
 	readonly removeEffect: (id: string) => M
 	readonly toggleEffect: (id: string, visible: boolean) => M
@@ -104,6 +106,8 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 	readonly variants?: ReadonlyArray<readonly [string, ReadonlyArray<string>]> | undefined
 	readonly currentVariant?: Readonly<Record<string, string>> | undefined
 	readonly openPaint: string | null
+	/** the gradient stop the open fill picker edits */
+	readonly paintStop: number
 	readonly swatches: ReadonlyArray<ColorSwatch>
 	readonly tokens: ReadonlyArray<ColorSwatch>
 	/** offer Create component: the selection holds no component or instance */
@@ -127,7 +131,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 	const texts = shapes.filter((s) => s.kind === "text")
 	const constrained = options.parents.every((p) => p !== null && (p.kind === "frame" || p.kind === "component" || p.kind === "instance") && p.layout === undefined)
 	const paints = (list: PaintListName): ReadonlyArray<Paint> | null => {
-		const all = shapes.map((s) => (s[list] ?? []).map((p) => ({ color: p.color, opacity: p.opacity ?? 1, visible: p.visible !== false, token: p.token ?? null })))
+		const all = shapes.map((s) => (s[list] ?? []).map((p) => ({ color: p.color, opacity: p.opacity ?? 1, visible: p.visible !== false, token: p.token ?? null, gradient: p.gradient ?? null })))
 		return common(all) === null ? null : shapes[0]![list] ?? []
 	}
 	const typeValue = (key: keyof TextStyle) => common(texts.map((t) => t.font?.[key] ?? null)) as never
@@ -235,6 +239,9 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 			onColor: (id, c, live) => on.colorPaint("fills", id, c, live),
 			onToken: (id, t, c) => on.tokenPaint("fills", id, t, c),
 			onOpacity: (id, o, live) => on.fadePaint("fills", id, o, live),
+			onPaint: (id, p, live) => on.replacePaint("fills", id, p, live),
+			stop: options.paintStop,
+			onStop: on.pickStop,
 		}),
 		PaintList(h, {
 			id: "strokes",

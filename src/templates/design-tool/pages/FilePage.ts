@@ -13,7 +13,7 @@ import { sceneToSvg } from "../../../canvas/Export.ts"
 import { downloadExport } from "../../../canvas/ExportFile.ts"
 import { fieldChanges } from "../../../canvas/Properties.ts"
 import {
-	alignChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape, topmost,
+	alignChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, Paint, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape, topmost,
 	type ShapePatch,
 } from "../../../canvas/Scene.ts"
 import { designTools, Toolbar } from "../../../canvas/Toolbar.ts"
@@ -94,6 +94,7 @@ const FilePageModel = Schema.Struct({
 	left: Schema.Literals(["layers", "assets", "agent"]),
 	right: Schema.Literals(["design", "comments", "history"]),
 	openPaint: Schema.NullOr(Schema.String),
+	paintStop: Schema.Number,
 	threads: Schema.Array(PinnedThread),
 	activeThread: Schema.NullOr(Schema.String),
 	draftPin: Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number, shape: Schema.NullOr(Schema.String) })),
@@ -183,6 +184,8 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ColoredPaint: { list: List, id: Schema.String, color: Schema.String, live: Schema.Boolean },
 	TokenedPaint: { list: List, id: Schema.String, token: Schema.String, color: Schema.String },
 	FadedPaint: { list: List, id: Schema.String, opacity: Schema.Number, live: Schema.Boolean },
+	ReplacedPaint: { list: List, id: Schema.String, paint: Paint, live: Schema.Boolean },
+	PickedStop: { index: Schema.Number },
 	AddedEffect: {},
 	RemovedEffect: { id: Schema.String },
 	ToggledEffect: { id: Schema.String, visible: Schema.Boolean },
@@ -632,7 +635,7 @@ export const FilePageNoDeps = Html.component({
 	message: FilePageMessage,
 	reads: { locale: localeSource },
 	restore: (model) => ({
-		...model, openPaint: null, presenting: null, trail: [], naming: null, draftPin: null, save: "saved" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
+		...model, openPaint: null, paintStop: 0, presenting: null, trail: [], naming: null, draftPin: null, save: "saved" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
 		runs: model.runs.map((r) => (r.status === "working" ? { ...r, status: "stopped" as const, building: null, cursor: null, ended: r.started } : r)),
 	}),
 }).make({
@@ -642,7 +645,7 @@ export const FilePageNoDeps = Html.component({
 		const canvas = canvasState(page.shapes)
 		return {
 			pages: file.pages, page: page.id, canvas: $.props.node === undefined ? canvas : { ...canvas, selection: [$.props.node] },
-			mode: "design" as const, tokenMode: "light" as const, left: "layers" as const, right: "design" as const, openPaint: null,
+			mode: "design" as const, tokenMode: "light" as const, left: "layers" as const, right: "design" as const, openPaint: null, paintStop: 0,
 			threads: file.threads, activeThread: null, draftPin: null, outcomes: [], wires: file.wires, dev: file.dev, clipboard: { shapes: [], pastes: 0 },
 			prompt: "", runs: [], trail: [], versions: file.versions, viewing: null,
 			openRuns: [], naming: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
@@ -954,7 +957,13 @@ export const FilePageNoDeps = Html.component({
 				return apply(paintsOf(message.list, (paints) => paints.map((x, i) => (i === at ? { ...x, visible: message.visible } : x))))
 			}
 			case "OpenedPaint":
-				return $.set({ ...m, openPaint: message.key })
+				return $.set({ ...m, openPaint: message.key, paintStop: 0 })
+			case "PickedStop":
+				return $.set({ ...m, paintStop: message.index })
+			case "ReplacedPaint": {
+				const at = paintAt(message.list, message.id)
+				return apply(paintsOf(message.list, (paints) => paints.map((x, i) => (i === at ? message.paint : x))), message.live, scrubGroup(`paint-${message.id}`))
+			}
 			case "ColoredPaint": {
 				const at = paintAt(message.list, message.id)
 				return apply(paintsOf(message.list, (paints) => paints.map((x, i) => (i === at ? { id: x.id, color: message.color, ...(x.opacity !== undefined && { opacity: x.opacity }), ...(x.visible !== undefined && { visible: x.visible }) } : x))), message.live, scrubGroup(`paint-${message.id}`))
@@ -1320,6 +1329,7 @@ export const FilePageNoDeps = Html.component({
 				variants: variants?.props,
 				currentVariant: main?.variant,
 				openPaint: m.openPaint,
+				paintStop: m.paintStop,
 				swatches: docColors,
 				tokens: tokenSwatches,
 				canCreateComponent: canEdit && sel.every((x) => x.kind !== "component" && x.kind !== "instance" && x.componentSet !== true),
@@ -1717,6 +1727,8 @@ const inspectorEvents = {
 	colorPaint: (list: PaintListName, id: string, c: string, live: boolean) => FilePageMessage.ColoredPaint({ list, id, color: c, live }),
 	tokenPaint: (list: PaintListName, id: string, token: string, c: string) => FilePageMessage.TokenedPaint({ list, id, token, color: c }),
 	fadePaint: (list: PaintListName, id: string, opacity: number, live: boolean) => FilePageMessage.FadedPaint({ list, id, opacity, live }),
+	replacePaint: (list: PaintListName, id: string, paint: Paint, live: boolean) => FilePageMessage.ReplacedPaint({ list, id, paint, live }),
+	pickStop: (index: number) => FilePageMessage.PickedStop({ index }),
 	addEffect: FilePageMessage.AddedEffect(),
 	removeEffect: (id: string) => FilePageMessage.RemovedEffect({ id }),
 	toggleEffect: (id: string, visible: boolean) => FilePageMessage.ToggledEffect({ id, visible }),
