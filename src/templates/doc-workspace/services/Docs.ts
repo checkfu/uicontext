@@ -145,7 +145,7 @@ export class Docs extends Context.Service<Docs, {
 	readonly publicPage: (link: string, page: string | null) => Effect.Effect<PublicPage, PageNotFound | Unreachable>
 	// access
 	/** where the person's own request for a page they can't open stands */
-	readonly myRequest: (page: string) => Effect.Effect<MyRequest>
+	readonly myRequest: (page: string) => Effect.Effect<MyRequest, Unreachable>
 	/** asks whoever has full access on a page to let the person in at `role` */
 	readonly requestAccess: (page: string, role: string, note: string) => Effect.Effect<void>
 	/** lets someone in at `role`, or declines (`role` null) */
@@ -561,8 +561,8 @@ export class Docs extends Context.Service<Docs, {
 					indexing: root.published?.indexing ?? false,
 				}
 			})),
-			myRequest: (page) => read(Effect.map(Ref.get(state), (s) => s.mine[page] ?? { status: "none" as const })),
-			requestAccess: (page, role) => roundTrip(Ref.update(state, (s) => ({ ...s, mine: { ...s.mine, [page]: { status: "asked", role } } }))),
+			myRequest: (page) => read(Effect.map(Ref.get(state), (s): MyRequest => s.mine[page] ?? { status: "none" })),
+			requestAccess: (page, role) => roundTrip(Ref.update(state, (s) => ({ ...s, mine: { ...s.mine, [page]: { status: "asked" as const, role } } }))),
 			answerRequest: (request, role) => roundTrip(Ref.update(state, (s) => {
 				const found = s.requests.find((r) => r.id === request)
 				if (found === undefined) return s

@@ -78,7 +78,7 @@ export const InboxScreen = Native.component({
 			const page = tree.find((p) => p.id === item.page)
 			const access = item.access!
 			const who = nameOf(item.actor ?? "")
-			return h.view.key(item.id).style(a.ask).prop("testID", `inbox-${item.id}`).children(
+			return h.view.key(item.id).style(a.ask).prop("testID", `access-${item.id}`).children(
 				h.view.style(a.askTop).children(
 					Avatar(h, { id: item.actor ?? "", name: who, size: "sm", decorative: true }),
 					h.view.style(a.askText).children(
@@ -88,7 +88,7 @@ export const InboxScreen = Native.component({
 					),
 				),
 				h.view.style(a.answers).children(
-					Button(h, { label: "Let in", size: "sm", tone: "primary", onPress: InboxMessage.PressedAnswer({ request: access.request, role: access.role }), testID: `inbox-let-in-${access.request}` }),
+					Button(h, { label: "Let in", size: "sm", tone: "primary", onPress: InboxMessage.PressedAnswer({ request: access.request, role: access.role }), testID: `access-let-in-${access.request}` }),
 					Button(h, { label: "Decline", size: "sm", emphasis: "ghost", onPress: InboxMessage.PressedAnswer({ request: access.request, role: null }) }),
 					Button(h, { label: "Open page", size: "sm", emphasis: "ghost", onPress: InboxMessage.PressedItem({ page: item.page, block: null }) }),
 				),
