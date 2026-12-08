@@ -625,9 +625,9 @@ export const insertBlockAfter = (blocks: ReadonlyArray<Block>, after: string | n
 	return applyBlockType([...blocks.slice(0, index + 1), placed, ...blocks.slice(index + 1)], { kind: "slash", block: placed.id, from: 0, query: "" }, type, makeId)
 }
 
-/** The block menu's kinds a plain field can make: not columns or pictures, which need the browser. */
+/** The block menu's kinds a plain field can make: not pictures, which need the browser. */
 export const fieldMenuItems = (props: EditorProps, trigger: Trigger, recent: ReadonlyArray<string> = [], from: object = {}) =>
-	menuItems(props, trigger, recent, from).filter((item) => item._tag !== "Type" || (item.item.columns === undefined && item.item.type !== "image"))
+	menuItems(props, trigger, recent, from).filter((item) => item._tag !== "Type" || item.item.type !== "image")
 
 /**
  * Where a block carried `dy` points down (up when negative) lands: before the block whose middle

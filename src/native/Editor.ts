@@ -29,6 +29,10 @@ import {
 	mentionText,
 	withChildren,
 	BlockColor,
+	columnRuns,
+	deleteRange,
+	dropDepths,
+	insertColumns,
 	blocksIn,
 	colorBlocks,
 	contentLength,
@@ -57,7 +61,10 @@ import {
 	triggerRange,
 	typeInField,
 	blockColorLabels,
+	blockItems,
 } from "../Editor.core.ts"
+import { searchMatches } from "../Menu.core.ts"
+import { compactLayout, layoutSource, type LayoutValue } from "../layout/key.ts"
 import { localeSource } from "../locale/key.ts"
 import { labels } from "../locale/labels.ts"
 import { editorLabels } from "../locale/en/editor.ts"
@@ -77,7 +84,9 @@ const { t } = labels(editorLabels)
 // starts the next block and Backspace at the start joins it to the one above. While a field has
 // focus, a toolbar above the keyboard marks the selection, adds a block, turns this one into
 // another kind, indents a list item and closes the keyboard. "/" opens the block menu as a sheet;
-// "@" offers people and pages in the toolbar.
+// "@" offers people and pages in the toolbar. A long press picks a block up; carried a step across,
+// it nests under the block above. On a tablet, columns sit side by side (the layout provider's size).
+// A hardware keyboard's Tab nests the block and Escape opens its actions, which search like the web's.
 //
 //   Editor(h, { key: "body", props: { id: "page-1", label: "Page", blocks: model.blocks },
 //     onEmit: { RequestedChange: ({ blocks }) => Msg.EditedBody({ blocks }) } })
@@ -112,13 +121,15 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	/** the block whose field should take focus */
 	target: Schema.NullOr(Schema.String),
 	recent: Schema.Array(Schema.String),
-	/** each row's top and height, for where a carried block lands */
-	boxes: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number })),
+	/** each row's top and height, for where a carried block lands; in a column, from the top of its run (`unit`) */
+	boxes: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number, unit: Schema.optional(Schema.String) })),
+	/** the top and height of each run of columns drawn side by side, by its first block */
+	units: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number })),
 	/**
 	 * the block a long press picked up, and how far it has been carried; `released`: let go before
 	 * it moved, so its actions open unless a carry starts right after
 	 */
-	drag: Schema.NullOr(Schema.Struct({ block: Schema.String, dy: Schema.Number, moved: Schema.Boolean, released: Schema.Boolean })),
+	drag: Schema.NullOr(Schema.Struct({ block: Schema.String, dx: Schema.Number, dy: Schema.Number, moved: Schema.Boolean, released: Schema.Boolean })),
 	seed: Schema.String,
 	minted: Schema.Number,
 })
@@ -141,17 +152,23 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedDone: {},
 	PressedEnd: {},
 	PressedBlock: { block: Schema.String },
-	MeasuredBlock: { block: Schema.String, y: Schema.Number, height: Schema.Number },
+	MeasuredBlock: { block: Schema.String, y: Schema.Number, height: Schema.Number, unit: Schema.optional(Schema.String) },
+	/** a run of columns drawn side by side, by its first block */
+	MeasuredUnit: { unit: Schema.String, y: Schema.Number, height: Schema.Number },
 	StartedDrag: { block: Schema.String },
-	Dragged: { dy: Schema.Number },
-	/** where the carried block lands: before this block, or at the end with null */
-	Dropped: { before: Schema.NullOr(Schema.String) },
+	Dragged: { dx: Schema.Number, dy: Schema.Number },
+	/** where the carried block lands: before this block, or at the end with null; at this depth, in this column (null: none) */
+	Dropped: { before: Schema.NullOr(Schema.String), depth: Schema.Number, column: Schema.NullOr(Schema.Number) },
 	CancelledDrag: {},
 	/** the finger left a block a long press picked up */
 	ReleasedBlock: { block: Schema.String },
 	/** a moment after that, with no carry: the block's actions open */
 	SettledRelease: { block: Schema.String },
 	PickedBlockAction: { action: BlockAction },
+	/** a kind the actions' search found ("Turn into Heading 1"): the block becomes it */
+	PickedTurnType: { type: Schema.String },
+	/** Tab or Escape from a hardware keyboard, in a field */
+	PressedKey: { block: Schema.String, key: Schema.Literals(["Tab", "Escape"]) },
 	/** a color from "Color", or "default" for none */
 	PickedColor: { color: Schema.String },
 	/** one of the app's actions (Comment), on the whole block */
@@ -186,6 +203,9 @@ const SeedIds = Command.make("Editor.seedIds", { args: {} }, () =>
 /** A press's release is told apart from the start of a carry, which also ends the press. */
 const SettleRelease = Command.make("Editor.settleRelease", { args: { block: Schema.String } }, ({ block }) =>
 	Effect.sleep("80 millis").pipe(Effect.as(EditorMessage.SettledRelease({ block }))))
+
+/** The kinds a text block can turn into, as the web's Turn into lists them. */
+const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.columns === undefined)
 
 const FORMATS: ReadonlyArray<readonly [typeof Format.Type, string, "editor.bold" | "editor.italic" | "editor.strikethrough" | "editor.code"]> = [
 	["bold", "B", "editor.bold"],
@@ -263,6 +283,8 @@ const styles = themed((t) => ({
 	danger: { ...t.type.body, color: t.color.danger },
 	lifted: { ...t.shadow.raised, zIndex: 10, borderRadius: t.corner.control, backgroundColor: t.color.panel, opacity: 0.96, marginHorizontal: -t.space.sm, paddingHorizontal: t.space.sm },
 	carrying: { zIndex: 10 },
+	columns: { flexDirection: "row", alignItems: "flex-start", gap: t.space.xl },
+	column: { flex: 1, minWidth: 0 },
 	// over the rows, so showing it moves nothing
 	drop: { position: "absolute", top: -2, start: 0, end: 0, height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), zIndex: 5 },
 } as const))
@@ -285,9 +307,9 @@ export const Editor = Native.component({
 	model: EditorModel,
 	message: EditorMessage,
 	events: EditorEvents,
-	reads: { locale: localeSource, theme: themeSource },
+	reads: { locale: localeSource, theme: themeSource, layout: layoutSource },
 }).make({
-	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], boxes: {}, drag: null, seed: "", minted: 0 }).run(SeedIds.make({})),
+	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], boxes: {}, units: {}, drag: null, seed: "", minted: 0 }).run(SeedIds.make({})),
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
@@ -326,6 +348,13 @@ export const Editor = Native.component({
 			if (item._tag !== "Type") return $.model
 			const type = item.item.type
 			if (sheet.mode === "turn") return change(setType(blocks, sheet.block, type), sheet.block, { sheet: null, recent })
+			// columns are a layout: empty lines side by side, where the "/" was or under this block
+			const columns = item.item.columns
+			if (columns !== undefined) {
+				const cleared = sheet.mode === "slash" ? deleteRange(blocks, triggerRange(trigger)).blocks : blocks
+				const edit = insertColumns(cleared, sheet.block, columns, ids.make)
+				return change(edit.blocks, edit.caret, { sheet: null, recent })
+			}
 			const edit = sheet.mode === "slash" ? applyBlockType(blocks, trigger, type, ids.make) : insertBlockAfter(blocks, sheet.block, type, ids.make)
 			return change(edit.blocks, edit.caret, { sheet: null, recent })
 		}
@@ -345,9 +374,12 @@ export const Editor = Native.component({
 				const text = fieldText(found)
 				return $.evolve({ draft: { block, text, selection: { start: text.length, end: text.length } }, trigger: null, target: block }).run(FocusTarget.make({}))
 			},
-			TypedText: ({ block, text }) => {
+			TypedText: ({ block, text: raw }) => {
 				const found = find(block)
 				if (found === undefined) return $.model
+				// a hardware Tab nests the block (PressedKey); the tab it typed into the field goes
+				const text = found.type === "code" ? raw : raw.replaceAll("\t", "")
+				if (text !== raw && model.draft?.block === block && model.draft.text === text) return $.model
 				// the text after the caret stays put as someone types
 				const before = model.draft?.block === block ? model.draft : null
 				const tail = before === null ? 0 : Math.max(0, before.text.length - before.selection.end)
@@ -428,9 +460,10 @@ export const Editor = Native.component({
 			},
 			ClosedSheet: () => $.evolve({ sheet: null, trigger: null }),
 			Seeded: ({ seed }) => $.evolve({ seed }),
-			MeasuredBlock: ({ block, y, height }) => $.evolve({ boxes: { ...model.boxes, [block]: { y, height } } }),
-			StartedDrag: ({ block }) => (props.readOnly === true || find(block) === undefined ? $.model : $.evolve({ drag: { block, dy: 0, moved: false, released: false } })),
-			Dragged: ({ dy }) => (model.drag === null ? $.model : $.evolve({ drag: { ...model.drag, dy, moved: model.drag.moved || Math.abs(dy) > 4, released: false } })),
+			MeasuredBlock: ({ block, y, height, unit }) => $.evolve({ boxes: { ...model.boxes, [block]: unit === undefined ? { y, height } : { y, height, unit } } }),
+			MeasuredUnit: ({ unit, y, height }) => $.evolve({ units: { ...model.units, [unit]: { y, height } } }),
+			StartedDrag: ({ block }) => (props.readOnly === true || find(block) === undefined ? $.model : $.evolve({ drag: { block, dx: 0, dy: 0, moved: false, released: false } })),
+			Dragged: ({ dx, dy }) => (model.drag === null ? $.model : $.evolve({ drag: { ...model.drag, dx, dy, moved: model.drag.moved || Math.hypot(dx, dy) > 4, released: false } })),
 			ReleasedBlock: ({ block }) => {
 				const drag = model.drag
 				return drag === null || drag.block !== block || drag.moved ? $.model : $.evolve({ drag: { ...drag, released: true } }).run(SettleRelease.make({ block }))
@@ -477,6 +510,20 @@ export const Editor = Native.component({
 					}
 				}
 			},
+			PickedTurnType: ({ type }) => {
+				const sheet = model.sheet
+				const block = sheet === null ? undefined : find(sheet.block)
+				const item = turnable.find((i) => i.type === type)
+				if (sheet === null || block === undefined || item === undefined || !isTextBlock(block)) return $.model
+				return change(setType(blocks, sheet.block, item.type), focusedId, { sheet: null })
+			},
+			// a tablet's keyboard: Tab nests the block under the one above; Escape opens its actions
+			PressedKey: ({ block, key }) => {
+				if (find(block) === undefined || props.readOnly === true) return $.model
+				if (key === "Escape") return $.evolve({ sheet: { mode: "actions", block, query: "" } })
+				const next = indentBlocks(blocks, [block], 1)
+				return next === blocks ? $.model : change(next, block)
+			},
 			PickedColor: ({ color }) => {
 				const sheet = model.sheet
 				if (sheet === null || find(sheet.block) === undefined) return $.model
@@ -492,10 +539,10 @@ export const Editor = Native.component({
 				)
 			},
 			// the view works out where it lands, from the rows it has drawn
-			Dropped: ({ before }) => {
+			Dropped: ({ before, depth, column }) => {
 				const drag = model.drag
 				if (drag === null) return $.model
-				const next = before !== null && find(before) === undefined ? blocks : moveBlocksTo(blocks, [drag.block], before)
+				const next = before !== null && find(before) === undefined ? blocks : moveBlocksTo(blocks, [drag.block], before, column, depth)
 				return next === blocks ? $.evolve({ drag: null }) : change(next, focusedId, { drag: null })
 			},
 			CancelledDrag: () => $.evolve({ drag: null }),
@@ -526,51 +573,127 @@ export const Editor = Native.component({
 			action === "moveUp" ? EditorMessage.PressedMove({ block, delta: -1 }) : action === "moveDown" ? EditorMessage.PressedMove({ block, delta: 1 }) : undefined
 
 		const drag = model.drag
-		const line = h.view.key("drop").style(s.drop).prop("importantForAccessibility", "no").prop("testID", "drop")
+		const step = theme.space.xl
+		// on a tablet, a run of columns sits side by side; on a phone, its blocks stack
+		const layout = (h as { readonly reads?: { readonly layout?: LayoutValue } }).reads?.layout ?? compactLayout
+		const sideBySide = layout.size === "compact" ? [] : columnRuns(blocks).filter((run) => run.columns.length > 1)
+		/** where a block sits in a run drawn side by side: the run's first block, and its column */
+		const placeOf = new Map<string, { readonly unit: string; readonly column: number }>()
+		/** what the list draws, one after another: a block, or a run of columns */
+		const units: Array<{ readonly key: string; readonly start: number; readonly end: number; readonly columns?: ReadonlyArray<ReadonlyArray<number>> }> = []
+		for (let i = 0; i < blocks.length;) {
+			const run = sideBySide.find((r) => r.start === i)
+			if (run === undefined) {
+				units.push({ key: blocks[i]!.id, start: i, end: i + 1 })
+				i += 1
+				continue
+			}
+			const key = blocks[i]!.id
+			run.columns.forEach((column, c) => column.forEach((index) => placeOf.set(blocks[index]!.id, { unit: key, column: c })))
+			units.push({ key, start: run.start, end: run.end, columns: run.columns })
+			i = run.end
+		}
 		/**
-		 * While a block is carried: where it would land among the rows drawn now, unless that leaves it
-		 * where it is. A row out of the window may have moved since it was measured, so only the drawn
-		 * ones count; a drag can't reach past them, since the page doesn't scroll meanwhile.
+		 * While a block is carried: where it would land among the rows drawn now, at what depth and in
+		 * which column, unless that leaves it where it is. A row out of the window may have moved since
+		 * it was measured, so only the drawn ones count; a drag can't reach past them, since the page
+		 * doesn't scroll meanwhile. Across, a whole indent step nests it under the block above or steps
+		 * it out. In columns side by side, a block moves within its own column, and a block from
+		 * outside takes a run as one slot.
 		 */
 		const landingAmong = (drawn: ReadonlyArray<number>) => {
-			if (drag === null) return undefined
-			const boxes = Object.fromEntries(drawn.flatMap((i) => {
-				const id = blocks[i]?.id
-				const box = id === undefined ? undefined : model.boxes[id]
-				return id === undefined || box === undefined ? [] : [[id, box] as const]
-			}))
-			return dropBefore(blocks, boxes, drag.block, drag.dy)
+			const carried = drag === null ? undefined : blocks.find((b) => b.id === drag.block)
+			if (drag === null || carried === undefined) return undefined
+			const own = placeOf.get(carried.id)
+			const boxes: Record<string, { readonly y: number; readonly height: number }> = {}
+			for (const u of drawn) {
+				const unit = units[u]
+				if (unit === undefined) continue
+				for (let i = unit.start; i < unit.end; i++) {
+					const id = blocks[i]!.id
+					const place = placeOf.get(id)
+					if (own !== undefined && (place?.unit !== own.unit || place.column !== own.column)) continue
+					if (own === undefined && place !== undefined) {
+						const run = model.units[place.unit]
+						if (id === place.unit && run !== undefined) boxes[id] = run
+						continue
+					}
+					const box = model.boxes[id]
+					const top = box?.unit === undefined ? 0 : model.units[box.unit]?.y
+					if (box !== undefined && top !== undefined) boxes[id] = { y: top + box.y, height: box.height }
+				}
+			}
+			let before = dropBefore(blocks, boxes, carried.id, drag.dy)
+			if (before === undefined) return undefined
+			let column: number | null = null
+			if (own !== undefined) {
+				// the end of its own column: before whatever follows that column's last block
+				if (before === null) {
+					const last = blocks.findLastIndex((b) => placeOf.get(b.id)?.unit === own.unit && placeOf.get(b.id)?.column === own.column)
+					before = blocks[last + 1]?.id ?? null
+				}
+				column = carried.column ?? null
+			} else if (layout.size === "compact" && before !== null) {
+				// stacked on a phone, a block dropped into a column's blocks joins that column
+				column = blocks.find((b) => b.id === before)?.column ?? null
+			}
+			const moving = withChildren(blocks, [carried.id])
+			const range = dropDepths(blocks, moving, before)
+			const stays = before === null ? blocks.findIndex((b) => b.id === carried.id) + moving.length === blocks.length : moving.includes(before) || blocks[blocks.findIndex((b) => b.id === carried.id) + moving.length]?.id === before
+			const below = before === null ? undefined : blocks.find((b) => b.id === before)
+			const base = stays ? indentOf(carried) : below === undefined ? 0 : indentOf(below)
+			const shift = Math.sign(drag.dx) * Math.floor(Math.abs(drag.dx) / step)
+			const depth = Math.max(range.min, Math.min(range.max, base + shift))
+			return { before, column, depth }
 		}
+		const line = (depth: number) => h.view.key("drop").style({ ...s.drop, start: depth * step }).prop("importantForAccessibility", "no").prop("testID", "drop")
 
 		/** A block's row: measured, and carried by a long press and a drag. */
-		const placed = (block: Block, landing: string | null | undefined, target: string | null | undefined) => {
+		const placed = (block: Block, landing: ReturnType<typeof landingAmong>, target: string | null | undefined, unit?: string) => {
 			const carried = drag?.block === block.id
+			// carried, it sits at the depth it would land at
+			const across = carried && landing !== undefined ? (landing.depth - indentOf(block)) * step : 0
 			const body = h.view
-				.style({ ...(block.synced === undefined ? {} : s.synced), ...(carried && drag !== null ? { ...s.lifted, transform: [{ translateY: drag.dy }, { scale: 1.02 }] } : {}) })
+				.style({ ...(block.synced === undefined ? {} : s.synced), ...(carried && drag !== null ? { ...s.lifted, transform: [{ translateX: across }, { translateY: drag.dy }, { scale: 1.02 }] } : {}) })
 				.prop("testID", `drag-${block.id}`)
 				.children(row(block))
 			return h.view
 				.key(block.id)
 				.style(carried ? { ...s.slot, ...s.carrying } : s.slot)
 				.prop("testID", `row-${block.id}`)
-				.on("layout", ({ layout }) => EditorMessage.MeasuredBlock({ block: block.id, y: layout.y, height: layout.height }))
+				.on("layout", ({ layout }) => EditorMessage.MeasuredBlock({ block: block.id, y: layout.y, height: layout.height, ...(unit === undefined ? {} : { unit }) }))
 				.children(
-					target === block.id && line,
+					target === block.id && landing !== undefined && line(landing.depth),
 					// the pan answers once a long press has picked the block up; until then the page scrolls
 					Pan(h, {
 						element: body,
 						props: { threshold: carried ? 0 : 10_000, capture: carried },
-						onMove: (g) => (carried ? EditorMessage.Dragged({ dy: g.dy }) : undefined),
+						onMove: (g) => (carried ? EditorMessage.Dragged({ dx: g.dx, dy: g.dy }) : undefined),
 						onEnd: () =>
 							!carried || drag === null ? undefined
 							// held and let go where it was: its actions
 							: !drag.moved ? EditorMessage.ReleasedBlock({ block: block.id })
 							: landing === undefined ? EditorMessage.CancelledDrag()
-							: EditorMessage.Dropped({ before: landing }),
+							: EditorMessage.Dropped(landing),
 						onCancel: () => (carried ? EditorMessage.CancelledDrag() : undefined),
 					}),
 				)
 		}
+
+		/** A run of columns side by side, each its blocks one under another. */
+		const columnsOf = (unit: (typeof units)[number], landing: ReturnType<typeof landingAmong>, target: string | null | undefined) =>
+			h.view
+				.key(unit.key)
+				.style(s.columns)
+				.prop("testID", `columns-${unit.key}`)
+				.on("layout", ({ layout }) => EditorMessage.MeasuredUnit({ unit: unit.key, y: layout.y, height: layout.height }))
+				.children(
+					// a block from outside lands above the whole run
+					target === unit.key && landing !== undefined && placeOf.get(drag?.block ?? "") === undefined && line(landing.depth),
+					...(unit.columns ?? []).map((column, c) =>
+						h.view.key(`c${c}`).style(s.column).children(...column.map((i) => placed(blocks[i]!, landing, placeOf.get(drag?.block ?? "") === undefined ? undefined : target, unit.key))),
+					),
+				)
 
 		const runs = (block: Block) =>
 			block.content.map((inline, i) => {
@@ -628,7 +751,10 @@ export const Editor = Native.component({
 				.on("input", ({ value }) => EditorMessage.TypedText({ block: block.id, text: value }))
 				.on("selectionChange", ({ selection }) => EditorMessage.MovedSelection({ block: block.id, start: selection.start, end: selection.end }))
 				.on("submit", EditorMessage.PressedReturn({ block: block.id }))
-				.on("keyPress", ({ key }) => (key === "Backspace" ? EditorMessage.PressedBackspace({ block: block.id }) : undefined))
+				.on("keyPress", ({ key }) =>
+					key === "Backspace" ? EditorMessage.PressedBackspace({ block: block.id })
+					: key === "Escape" || (key === "Tab" && block.type !== "code") ? EditorMessage.PressedKey({ block: block.id, key })
+					: undefined)
 			return model.target === block.id ? input.ref(Target) : input
 		}
 
@@ -739,6 +865,11 @@ export const Editor = Native.component({
 				["delete", "✕", t(h, "editor.delete"), true] as const,
 			]
 		}
+		// the actions' search: the actions, and the kinds and colors under Turn into and Color
+		const query = sheet?.mode === "actions" ? sheet.query.trim() : ""
+		const found = (label: string) => query === "" || searchMatches(label, query)
+		const foundTypes = query === "" || sheetBlock === undefined || !isTextBlock(sheetBlock) ? [] : localBlockItems(h).filter((i) => i.columns === undefined && turnable.some((x) => x.type === i.type) && searchMatches(`${t(h, "editor.turnInto")} ${i.label}`, query))
+		const foundColors = query === "" ? [] : BlockColor.literals.filter((tone) => searchMatches(`${t(h, "editor.color")} ${blockColorLabels[tone]}`, query))
 		const tile = (text: string) => h.view.style(s.tile).prop("importantForAccessibility", "no").children(h.text.style(s.tileText).children(text))
 		const menuRow = (item: MenuItem) => {
 			const [glyphText, label, description] =
@@ -765,18 +896,21 @@ export const Editor = Native.component({
 					// a long page draws only the blocks near the screen; the one being typed in is kept in view
 					VirtualList(h, {
 						props: {
-							keys: blocks.map((b) => b.id),
+							keys: units.map((u) => u.key),
 							itemSize: 40,
 							initialCount: 24,
 							...(model.target === null ? {} : { scrollTo: { target: { _tag: "Key" as const, key: model.target }, align: "nearest" as const } }),
 						},
 						view: (list) => {
 							const landing = landingAmong(list.items)
-							const target = drag === null || landing === undefined || moveBlocksTo(blocks, [drag.block], landing) === blocks ? undefined : landing
+							const target = drag === null || landing === undefined || moveBlocksTo(blocks, [drag.block], landing.before, landing.column, landing.depth) === blocks ? undefined : landing.before
 							return list.list(h.scroll.style(s.scroll).prop("scrollEnabled", drag === null).keyboardShouldPersistTaps("handled").contentContainerStyle(s.content).prop("accessibilityLabel", props.label)).children(
-								...list.items.map((index) => list.item({ element: placed(blocks[index]!, landing, target), index })),
+								...list.items.map((index) => {
+									const unit = units[index]!
+									return list.item({ element: unit.columns === undefined ? placed(blocks[unit.start]!, landing, target) : columnsOf(unit, landing, target), index })
+								}),
 								blocks.length === 0 && h.text.key("empty").style({ ...s.field, color: theme.color.faint }).children(emptyPlaceholder),
-								editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end").children(target === null && line),
+								editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end").children(target === null && landing !== undefined && line(landing.depth)),
 							)
 						},
 					}),
@@ -816,7 +950,18 @@ export const Editor = Native.component({
 									.children(tile(page.icon ?? "📄"), h.text.style(s.itemLabel).prop("numberOfLines", 1).children(page.label)),
 							),
 						) : acting ? h.view.children(
-							...blockActions(sheet?.block).map(([action, glyphText, label, danger]) =>
+							h.input
+								.style(s.search)
+								.value(sheet?.query ?? "")
+								.placeholder(t(h, "editor.searchActions"))
+								.prop("placeholderTextColor", theme.color.faint)
+								.prop("selectionColor", theme.color.accent)
+								.prop("autoCapitalize", "none")
+								.prop("autoCorrect", false)
+								.prop("accessibilityLabel", t(h, "editor.searchActions"))
+								.prop("testID", "editor-search-actions")
+								.on("input", ({ value }) => EditorMessage.TypedQuery({ query: value })),
+							...blockActions(sheet?.block).filter(([, , label]) => found(label)).map(([action, glyphText, label, danger]) =>
 								Pressable(h, { onPress: EditorMessage.PickedBlockAction({ action }), props: { ...pressFeedback(s.pressed) } })
 									.key(action)
 									.style(s.item)
@@ -825,7 +970,7 @@ export const Editor = Native.component({
 									.prop("testID", `block-action-${action}`)
 									.children(tile(glyphText), h.text.style(danger ? s.danger : s.itemLabel).children(label)),
 							),
-							...appActions.map((a) =>
+							...appActions.filter((a) => found(a.label)).map((a) =>
 								Pressable(h, { onPress: EditorMessage.PickedAppAction({ action: a.id }), props: { ...pressFeedback(s.pressed) } })
 									.key(`action:${a.id}`)
 									.style(s.item)
@@ -834,6 +979,26 @@ export const Editor = Native.component({
 									.prop("testID", `block-action-app-${a.id}`)
 									.children(tile(a.id === "comment" ? "💬" : "✦"), h.text.style(s.itemLabel).children(a.label)),
 							),
+							...foundTypes.map((i) =>
+								Pressable(h, { onPress: EditorMessage.PickedTurnType({ type: i.type }), props: { ...pressFeedback(s.pressed) } })
+									.key(`turn:${i.type}`)
+									.style(s.item)
+									.prop("role", "button")
+									.prop("accessibilityLabel", `${t(h, "editor.turnInto")} ${i.label}`)
+									.prop("testID", `block-action-turn-${i.type}`)
+									.children(tile(i.glyph), h.text.style(s.itemLabel).children(i.label)),
+							),
+							...foundColors.map((tone) =>
+								Pressable(h, { onPress: EditorMessage.PickedColor({ color: tone }), props: { ...pressFeedback(s.pressed) } })
+									.key(`color:${tone}`)
+									.style(s.item)
+									.prop("role", "button")
+									.prop("accessibilityLabel", `${t(h, "editor.color")} ${blockColorLabels[tone]}`)
+									.prop("testID", `block-action-color-${tone}`)
+									.children(h.view.style(s.tile).prop("importantForAccessibility", "no").children(h.view.style({ ...s.swatch, backgroundColor: toneOf(tone) })), h.text.style(s.itemLabel).children(blockColorLabels[tone])),
+							),
+							query !== "" && blockActions(sheet?.block).every(([, , label]) => !found(label)) && appActions.every((a) => !found(a.label)) && foundTypes.length === 0 && foundColors.length === 0 &&
+								h.text.style(s.empty).children(t(h, "editor.noResults")),
 						) : h.view.children(
 							h.input
 								.style(s.search)
