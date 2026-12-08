@@ -63,6 +63,8 @@ const styles = stylex.create({
 	iconOn: { backgroundColor: color.selected, color: color.fg },
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0 },
 	sep: { width: 1, height: 16, marginInline: space.xs, backgroundColor: color.line },
+	// eight buttons and the line between them fit the panel's width in one row
+	barIcon: { width: { default: 26, "@media (pointer: coarse)": density.control } },
 	nine: {
 		display: "grid",
 		gridTemplateColumns: "repeat(3, 1fr)",
@@ -229,13 +231,13 @@ export const InspectorIcon = <M>(h: Html.H<M>, name: InspectorIconName) =>
 		.children(h.path.attrs({ d: iconPaths[name] }))
 
 /** A small icon button with a name; `pressed` makes it a toggle. */
-export const IconButton = <M>(h: Html.H<M>, options: { readonly label: string; readonly icon: InspectorIconName; readonly onPress: M; readonly pressed?: boolean; readonly disabled?: boolean }) =>
+export const IconButton = <M>(h: Html.H<M>, options: { readonly label: string; readonly icon: InspectorIconName; readonly onPress: M; readonly pressed?: boolean; readonly disabled?: boolean; readonly style?: Style }) =>
 	h.button.attrs({
 		type: "button",
 		"aria-label": options.label,
 		title: options.label,
 		...(options.pressed === undefined ? {} : { "aria-pressed": options.pressed ? "true" : "false" }),
-		...sx(styles.icon, options.pressed && styles.iconOn) }).disabled(options.disabled === true).on("click", options.onPress).children(InspectorIcon(h, options.icon))
+		...sx(styles.icon, options.pressed && styles.iconOn, options.style) }).disabled(options.disabled === true).on("click", options.onPress).children(InspectorIcon(h, options.icon))
 
 /** One group of the properties panel: a title, actions beside it, and its controls. */
 export const InspectorSection = <M, C extends View.Input<M, unknown>, A extends View.Input<M, unknown> = never>(h: Html.H<M>, options: {
@@ -286,10 +288,10 @@ export const AlignBar = <M>(h: Html.H<M>, options: {
 		},
 		view: (toolbar) =>
 			toolbar.root(h.div.attrs({ "aria-label": t(h, "inspector.align"), ...sx(styles.bar) })).children(
-				alignButtons.map(([edge, label, icon]) => toolbar.button({ element: IconButton(h, { label, icon, onPress: options.onAlign(edge) }), value: edge })),
+				alignButtons.map(([edge, label, icon]) => toolbar.button({ element: IconButton(h, { label, icon, onPress: options.onAlign(edge), style: styles.barIcon }), value: edge })),
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
-				toolbar.button({ element: IconButton(h, { label: t(h, "inspector.distributeHorizontalSpacing"), icon: "distributeX", onPress: options.onDistribute("x") }), value: "x" }),
-				toolbar.button({ element: IconButton(h, { label: t(h, "inspector.distributeVerticalSpacing"), icon: "distributeY", onPress: options.onDistribute("y") }), value: "y" }),
+				toolbar.button({ element: IconButton(h, { label: t(h, "inspector.distributeHorizontalSpacing"), icon: "distributeX", onPress: options.onDistribute("x"), style: styles.barIcon }), value: "x" }),
+				toolbar.button({ element: IconButton(h, { label: t(h, "inspector.distributeVerticalSpacing"), icon: "distributeY", onPress: options.onDistribute("y"), style: styles.barIcon }), value: "y" }),
 			),
 	})
 

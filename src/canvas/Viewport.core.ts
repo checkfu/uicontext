@@ -9,7 +9,7 @@ import { defaultInk, defaultSticky, isLight } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, containsPoint, intersects, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
 import { isBoard, marqueeCandidates, pickTarget } from "./Hit.ts"
 import {
-	ancestorsOf, applyChanges, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, create, Dash, descendantsOf, FillStyle,
+	type AlignEdge, alignChanges, ancestorsOf, applyChanges, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, create, Dash, descendantsOf, distributeChanges, FillStyle,
 	HandleName, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, PathNode, reparent,
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, type TextStyle, topmost, type VectorPath,
 } from "./Scene.ts"
@@ -325,6 +325,7 @@ const toolKeys: Record<string, CanvasTool> = {
 const designToolKeys: Record<string, CanvasTool> = { ...toolKeys, p: "path", "shift+p": "pen" }
 const keysFor = (props: CanvasViewportProps) => (props.sketch === undefined ? designToolKeys : toolKeys)
 const editTools: ReadonlySet<CanvasTool> = new Set(["frame", "rect", "ellipse", "diamond", "image", "line", "arrow", "text", "sticky", "pen", "highlighter", "eraser", "path"])
+const alignKeys: Record<string, AlignEdge> = { "alt+a": "left", "alt+d": "right", "alt+h": "hcenter", "alt+w": "top", "alt+s": "bottom", "alt+v": "vcenter" }
 /** Tools that stay picked after use: drawing again shouldn't take a trip to the toolbar. */
 const stickyTools: ReadonlySet<CanvasTool> = new Set(["hand", "pen", "highlighter", "eraser", "comment", "laser"])
 
@@ -716,7 +717,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					const bounds = selectionBounds(index, ids)
 					const moving = new Set(ids.flatMap((id) => [id, ...descendantsOf(index, id).map((d) => d.id)]))
 					// inside their auto-layout frame, layers take a place in its order: no snapping, no dropping elsewhere
-					const slot = g.duplicate || message.alt ? null : flowSlot(index, ids, p)
+					const slot = message.alt ? null : flowSlot(index, ids, p)
 					const drop = slot === null ? boardAt(index, p, moving) : null
 					let guides: ReadonlyArray<Guide> = [], gaps: ReadonlyArray<Gap> = []
 					if (slot === null && bounds !== null && props.snap !== false && !message.mod) {
@@ -730,7 +731,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					// the distances to what's nearest, on the axes an equal gap isn't already marking
 					const hints = slot !== null || bounds === null ? [] : nearestGaps({ ...bounds, x: bounds.x + dx, y: bounds.y + dy }, snapTargets(index, ids, view), ["left", "right", "top", "bottom"])
 						.filter((h) => !gaps.some((gap) => gap.axis === h.axis))
-					return { model: { ...base, hover: null, gesture: { ...g, current: p, started: true, dx, dy, guides, gaps, hints, drop, slot, duplicate: g.duplicate || message.alt } }, events: presence }
+					return { model: { ...base, hover: null, gesture: { ...g, current: p, started: true, dx, dy, guides, gaps, hints, drop, slot, duplicate: message.alt } }, events: presence }
 				}
 				case "Resizing": {
 					const dx = p.x - g.start.x, dy = p.y - g.start.y
@@ -1055,6 +1056,12 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			}
 			const command = commands[shortcut]
 			if (command !== undefined) return ids.length === 0 ? none : { model: m, events: [CanvasViewportEvents.RequestedCommand({ command })] }
+			// Alt+A, D, H, W, S, V align the selection, or one layer in its frame; Alt+Shift+H, V space three or more evenly
+			const edge = alignKeys[shortcut]
+			if (edge !== undefined || shortcut === "alt+shift+h" || shortcut === "alt+shift+v") {
+				const arranged = edge !== undefined ? alignChanges(props.shapes, ids, edge) : distributeChanges(props.shapes, ids, shortcut === "alt+shift+h" ? "x" : "y")
+				return arranged.length === 0 ? none : { model: m, events: [change(arranged)] }
+			}
 			if (!message.mod && !message.alt && !message.repeat) {
 				const tool = keysFor(props)[shortcut]
 				if (tool !== undefined) return { model: m, events: [CanvasViewportEvents.RequestedTool({ tool })] }
