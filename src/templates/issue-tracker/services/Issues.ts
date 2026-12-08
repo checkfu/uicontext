@@ -34,7 +34,7 @@ import {
 	type TriageDecision,
 	type ViewDraft,
 } from "../domain/Issue.ts"
-import { changeCycle, type Cycle, type CycleChange, cycleName, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { changeCycle, changeInitiative, type Cycle, type InitiativeChange, type CycleChange, cycleName, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, teamOf, type Workspace } from "../domain/Workspace.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type Customers, requestProblem } from "../domain/Customers.ts"
 import {
@@ -102,6 +102,8 @@ export class Issues extends Context.Service<Issues, {
 	/** the cycles and projects */
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
+	/** posts an update on an initiative, reacts to one, or moves it under another, by `changeInitiative`'s rules */
+	readonly changeInitiative: (id: string, change: InitiativeChange) => Effect.Effect<void, IssueRefused>
 	/** renames a cycle, moves its dates or capacity, or starts or ends it today, by `changeCycle`'s rules */
 	readonly changeCycle: (id: string, change: CycleChange) => Effect.Effect<Cycle, IssueRefused>
 	/** creates a project (`id` null) or changes one, by `projectProblem`'s rules */
@@ -470,6 +472,12 @@ export class Issues extends Context.Service<Issues, {
 				const update: ProjectUpdate = { id: yield* freshId("update"), health, body: body.trim(), author: meActor.id, at: yield* now }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, updates: [...p.updates, update] } : p)) }))
 				return update
+			})),
+			changeInitiative: (id, change) => roundTrip(Effect.gen(function* () {
+				const { initiatives } = yield* Ref.get(workspace)
+				const result = changeInitiative(initiatives, id, change, { id: yield* freshId("update"), author: meActor.id, at: yield* now })
+				if ("problem" in result) return yield* new IssueRefused({ reason: result.problem })
+				yield* Ref.update(workspace, (w) => ({ ...w, initiatives: w.initiatives.map((i) => (i.id === id ? result.initiative : i)) }))
 			})),
 			changeCycle: (id, change) => roundTrip(Effect.gen(function* () {
 				const { cycles } = yield* Ref.get(workspace)

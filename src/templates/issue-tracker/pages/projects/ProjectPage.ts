@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html, HtmlKeyboard } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -8,8 +8,6 @@ import { Button } from "../../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { defaultView, Value } from "../../../../domain/Record.ts"
 import { ago } from "../../components/ago.ts"
-import { Textarea } from "../../../../FormControls.ts"
-import { Kbd } from "../../../../Kbd.ts"
 import { RecordList } from "../../../../RecordList.ts"
 import { Edit } from "../../../../Property.ts"
 import { QueryView } from "../../../../QueryView.ts"
@@ -18,16 +16,16 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, density, font, motion, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
-import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
+import { HealthBadge, shortDate, UpdateComposer } from "../../components/ProjectParts.ts"
 import { DocumentList } from "../../components/DocumentList.ts"
 import { ProjectEditor } from "../../components/ProjectEditor.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
-import { Health, healthLabel, initiativeOf, latestUpdate, personName, projectProgress, projectStatusLabel, teamOf, type Workspace, WorkspaceTag } from "../../domain/Workspace.ts"
+import { Health, initiativeOf, latestUpdate, personName, projectProgress, projectStatusLabel, teamOf, type Workspace, WorkspaceTag } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -109,18 +107,6 @@ const styles = stylex.create({
 	pendingUpdate: { opacity: 0.6 },
 	older: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
 	olderItem: { display: "grid", gap: space.xs, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
-	composer: { display: "grid", gap: space.md },
-	health: { display: "flex", flexWrap: "wrap", gap: space.sm },
-	healthOption: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, height: `calc(${density.control} - 4px)`, paddingInline: space.md, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
-		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		position: "relative", outline: { default: "none", ":has(input:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: 1,
-	},
-	healthInput: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
-	healthOn: { borderColor: color.controlLine, backgroundColor: color.selected, color: color.fg },
-	composerFoot: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	milestones: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	milestone: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) 90px 160px", [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center", gap: space.md, fontSize: font.sm },
 	milestoneName: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -274,28 +260,12 @@ export const ProjectPageNoDeps = Html.component({
 									h.p.attrs(sx(styles.updateBody)).children(u.body),
 								))),
 						),
-					h.form
-						.attrs({ "aria-label": "Post an update", novalidate: "", ...sx(styles.composer) })
-						.on("submit", ProjectPageMessage.SubmittedUpdate())
-						.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: ProjectPageMessage.SubmittedUpdate() }]), { preventDefault: true })
-						.children(
-							// real radios: one Tab stop, and the arrow keys move and choose
-							h.div.attrs({ role: "radiogroup", "aria-label": "Health", ...sx(styles.health) }).children(...Health.literals.map((health) =>
-								h.label.key(health).attrs(sx(styles.healthOption, model.health === health && styles.healthOn)).children(
-									h.input.attrs({ type: "radio", name: h.id("health"), value: health, ...sx(styles.healthInput) })
-										.checked(model.health === health)
-										.on("change", ProjectPageMessage.PickedHealth({ health })),
-									model.health === health ? HealthBadge(h, health) : healthLabel[health],
-								))),
-							Textarea(h).attrs({ rows: "3", "aria-label": "What’s happening", placeholder: "What changed since the last update? What’s at risk?", "aria-invalid": model.error === null ? undefined : "true" })
-								.value(model.body).on("input", ({ value }) => ProjectPageMessage.UpdatedUpdateBody({ body: value })),
-							model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
-							h.div.attrs(sx(styles.composerFoot)).children(
-								h.span.attrs(sx(styles.propLabel)).children("Everyone on the project sees it in their inbox."),
-								Button(h, { tone: "primary", size: "sm" }).attrs({ type: "submit", "aria-keyshortcuts": "Meta+Enter Control+Enter" })
-									.children("Post update", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
-							),
-						),
+					UpdateComposer(h, {
+						health: model.health, body: model.body, error: model.error, note: "Everyone on the project sees it in their inbox.",
+						onHealth: (health) => ProjectPageMessage.PickedHealth({ health }),
+						onBody: (body) => ProjectPageMessage.UpdatedUpdateBody({ body }),
+						onSubmit: ProjectPageMessage.SubmittedUpdate(),
+					}),
 				),
 				DocumentList(h, { key: `docs:${project.id}`, props: { home: { _tag: "Project", project: project.id }, now } }),
 				h.section.attrs({ "aria-labelledby": "project-milestones", ...sx(styles.section) }).children(

@@ -9,29 +9,41 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Progress } from "../../../../Progress.ts"
+import { Reactions } from "../../../../Reactions.ts"
+import { Select } from "../../../../FormControls.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke, typography, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { ago } from "../../components/ago.ts"
-import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
+import { HealthBadge, shortDate, UpdateComposer } from "../../components/ProjectParts.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { healthCounts, initiativeHealth, initiativeProgress, initiativeStatusLabel, latestUpdate, personName, projectProgress, type Workspace } from "../../domain/Workspace.ts"
+import { childInitiatives, Health, healthCounts, type Initiative, type InitiativeChange, initiativeHealth, initiativeProgress, initiativeStatusLabel, latestUpdate, parentProblem, personName, projectProgress, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
+import { ChangeInitiative } from "../../writes.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/initiatives/:id`: one goal. Its owner, target, status, health (the worst of its projects'
-// latest) and progress; then each project with its health, lead, target, progress and latest update.
+// latest) and progress; the initiatives under it, its owner's updates with reactions, and each project
+// with its health, lead, target, progress and latest update. A parent rolls up its sub-initiatives.
 
 export const InitiativePageMessage = UiSchema.TaggedEnum({
 	RequestedCommand: { id: Schema.String },
 	ClickedRetry: {},
+	PickedHealth: { health: Health },
+	UpdatedBody: { body: Schema.String },
+	SubmittedUpdate: {},
+	PickedParent: { parent: Schema.String },
+	ToggledReaction: { update: Schema.String, emoji: Schema.String, on: Schema.Boolean },
+	ToggledPicker: { update: Schema.NullOr(Schema.String) },
+	Changed: {},
+	Refused: { reason: Schema.String, body: Schema.NullOr(Schema.String) },
 })
 
 const narrow = "@container (max-width: 639px)"
@@ -57,6 +69,10 @@ const styles = stylex.create({
 	},
 	cardName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	update: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.fg, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	post: { margin: 0, fontSize: font.base, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	posts: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
+	postItem: { display: "grid", gap: space.sm, paddingTop: space.lg, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	parent: { inlineSize: 240, maxInlineSize: "100%" },
 	loading: { padding: space.xl },
 })
 
@@ -65,7 +81,14 @@ const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 export const InitiativePageNoDeps = Html.component({
 	name: "InitiativePage",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
-	model: Schema.Struct({}),
+	model: Schema.Struct({
+		health: Health,
+		body: Schema.String,
+		/** why the last change was refused */
+		error: Schema.NullOr(Schema.String),
+		/** the update whose reaction picker is open */
+		picker: Schema.NullOr(Schema.String),
+	}),
 	message: InitiativePageMessage,
 	events: PageEvents,
 	reads: { locale: localeSource },
@@ -75,9 +98,22 @@ export const InitiativePageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({}),
+	init: () => ({ health: "onTrack" as const, body: "", error: null, picker: null }),
 	update: {
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		PickedHealth: ($, { health }) => $.evolve({ health }),
+		UpdatedBody: ($, { body }) => $.evolve({ body, error: null }),
+		SubmittedUpdate: ($) => {
+			const body = $.model.body.trim()
+			if (body === "") return $.evolve({ error: "Say how the initiative is going before you post." })
+			return $.evolve({ body: "", error: null }).run(change($.props.id, { _tag: "Post", health: $.model.health, body }, body))
+		},
+		PickedParent: ($, { parent }) => $.evolve({ error: null }).run(change($.props.id, { _tag: "Parent", parent: parent === "" ? null : parent })),
+		ToggledReaction: ($, { update, emoji, on }) => $.evolve({ picker: null }).run(change($.props.id, { _tag: "React", update, emoji, on })),
+		ToggledPicker: ($, { update }) => $.evolve({ picker: update }),
+		Changed: ($) => $.model,
+		// a refused post gives its words back, so nothing is lost
+		Refused: ($, { reason, body }) => $.evolve({ error: reason, body: body ?? $.model.body }),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -88,7 +124,7 @@ export const InitiativePageNoDeps = Html.component({
 			}
 		},
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const { now, id } = h.props
 		const locale = localeOf(h, undefined) ?? "en-US"
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
@@ -99,8 +135,11 @@ export const InitiativePageNoDeps = Html.component({
 				return EmptyState(h, { headingLevel: 2, title: "This initiative doesn’t exist", hint: "It may have been deleted.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Initiatives()) }).children("All initiatives")] })
 			}
-			const rollUp = initiativeHealth(initiative, workspace.projects)
-			const progress = initiativeProgress(initiative, issues)
+			const rollUp = initiativeHealth(initiative, workspace.projects, workspace.initiatives)
+			const progress = initiativeProgress(initiative, issues, workspace.initiatives)
+			const children = childInitiatives(initiative.id, workspace.initiatives)
+			const parents = workspace.initiatives.filter((i) => parentProblem(workspace.initiatives, initiative.id, i.id) === undefined)
+			const updates = (initiative.updates ?? []).slice().reverse()
 			const prop = (label: string, value: unknown) => [h.dt.key(`${label}:l`).attrs(sx(styles.propLabel)).children(label), h.dd.key(`${label}:v`).attrs(sx(styles.propValue)).children(value as never)]
 			return h.div.attrs(sx(styles.body)).children(
 				h.header.attrs(sx(styles.section)).children(
@@ -112,10 +151,38 @@ export const InitiativePageNoDeps = Html.component({
 					...prop("Health", [rollUp.health === undefined ? h.span.attrs(sx(styles.muted)).children("No updates") : HealthBadge(h, rollUp.health), h.span.attrs(sx(styles.muted)).children(healthCounts(rollUp))]),
 					...prop("Owner", h.span.attrs(sx(styles.chip)).children(Avatar(h, { id: initiative.owner, name: personName(initiative.owner), size: "xs", decorative: true }), personName(initiative.owner))),
 					...prop("Target", h.span.attrs(sx(styles.chip)).children(shortDate(initiative.target, now, locale))),
+					...prop("Part of", h.span.attrs(sx(styles.parent)).children(Select(h, { size: "sm" }).attrs({ "aria-label": "Part of" }).value(initiative.parent ?? "")
+						.on("change", ({ value }) => InitiativePageMessage.PickedParent({ parent: value }))
+						.children(h.option.attrs({ value: "" }).children("No parent"), ...parents.map((p) => h.option.key(p.id).attrs({ value: p.id }).children(p.name))))),
 					...prop("Progress", h.span.attrs(sx(styles.progress)).children(Progress(h, {
 						key: `initiative:${initiative.id}`, value: Math.round(progress.share * 100), label: `${initiative.name} progress`, hideLabel: true, size: "sm",
 						valueText: `${progress.done} of ${progress.issues} issues done`,
 					}))),
+				),
+				children.length > 0 && h.section.attrs({ "aria-labelledby": "initiative-children", ...sx(styles.section) }).children(
+					h.h2.attrs({ id: "initiative-children", ...sx(styles.sectionTitle) }).children(`Sub-initiatives · ${children.length}`),
+					h.ul.attrs(sx(styles.projects)).children(...children.map((child) => childCard(h, child, workspace, issues, now, locale))),
+				),
+				h.section.attrs({ "aria-labelledby": "initiative-updates", ...sx(styles.card) }).children(
+					h.h2.attrs({ id: "initiative-updates", ...sx(styles.sectionTitle) }).children("Updates"),
+					UpdateComposer(h, {
+						health: model.health, body: model.body, error: model.error, note: `Everyone following ${initiative.name} sees it in their inbox.`,
+						onHealth: (health) => InitiativePageMessage.PickedHealth({ health }),
+						onBody: (body) => InitiativePageMessage.UpdatedBody({ body }),
+						onSubmit: InitiativePageMessage.SubmittedUpdate(),
+					}),
+					updates.length === 0
+						? h.p.attrs(sx(styles.summary)).children("No updates yet. Say how it’s going: health, progress, what’s in the way.")
+						: h.ul.attrs({ "aria-label": "Updates", ...sx(styles.posts) }).children(...updates.map((u) =>
+							h.li.key(u.id).attrs(sx(styles.postItem)).children(
+								h.div.attrs(sx(styles.cardHead)).children(HealthBadge(h, u.health), h.span.children(`${personName(u.author)} · ${ago(u.at, now)}`)),
+								h.p.attrs(sx(styles.post)).children(u.body),
+								Reactions(h, {
+									reactions: u.reactions ?? [],
+									onToggle: (emoji, on) => InitiativePageMessage.ToggledReaction({ update: u.id, emoji, on }),
+									picker: { id: `react-${u.id}`, open: model.picker === u.id, onOpenChange: (open) => InitiativePageMessage.ToggledPicker({ update: open ? u.id : null }) },
+								}),
+							))),
 				),
 				h.section.attrs({ "aria-labelledby": "initiative-projects", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "initiative-projects", ...sx(styles.sectionTitle) }).children(`Projects · ${rollUp.projects.length}`),
@@ -162,6 +229,30 @@ export const InitiativePageNoDeps = Html.component({
 	},
 })
 
+/** A sub-initiative: its health, owner, target and progress, rolled up from what's under it. */
+const childCard = <M>(h: Html.H<M>, child: Initiative, workspace: Workspace, issues: Parameters<typeof initiativeProgress>[1], now: string, locale: string) => {
+	const rollUp = initiativeHealth(child, workspace.projects, workspace.initiatives)
+	const progress = initiativeProgress(child, issues, workspace.initiatives)
+	return h.li.key(child.id).attrs(sx(styles.card)).children(
+		h.div.attrs(sx(styles.cardHead)).children(
+			h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Initiative({ params: { id: child.id } })), ...sx(styles.cardTitle) }).children(h.span.attrs(sx(styles.cardName)).children(child.name)),
+			rollUp.health === undefined ? h.span.children("No updates") : HealthBadge(h, rollUp.health),
+			h.span.children(`${initiativeStatusLabel[child.status]} · ${personName(child.owner)} · ${shortDate(child.target, now, locale)}`),
+		),
+		Progress(h, {
+			key: `child:${child.id}`, value: Math.round(progress.share * 100), label: `${child.name} progress`, hideLabel: true, size: "sm",
+			valueText: `${progress.done} of ${progress.issues} issues done`,
+		}),
+	)
+}
+
+/** A change to the initiative; `body` is a post's words, given back if it's refused. */
+const change = (id: string, change: InitiativeChange, body: string | null = null) =>
+	ChangeInitiative.make({ id, change }).pipe(Command.match({
+		onSuccess: () => InitiativePageMessage.Changed(),
+		onFailure: ({ reason }) => InitiativePageMessage.Refused({ reason, body }),
+	}))
+
 export const InitiativePage = InitiativePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ChangeInitiative.layer).pipe(Layer.provide(IssuesLive)),
 ))
