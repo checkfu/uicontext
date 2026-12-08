@@ -79745,6 +79745,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
@@ -79815,6 +79820,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
@@ -79828,6 +79838,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
           "path": "src/frame.ts",
@@ -79878,6 +79893,11 @@
           "path": "src/locale/en/datePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -79943,6 +79963,11 @@
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -80018,6 +80043,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/FilePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FilePicker.ts"
         },
         {
           "path": "src/native/Glyph.ts",

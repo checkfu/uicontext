@@ -1240,6 +1240,13 @@ describe("storefront on native", () => {
 				yield* play.fire(Locator.testId("product-title"), "input", { value: "Linen Apron" })
 				yield* play.expect(Locator.text("fernwood.example/products/linen-apron")).toExist()
 				yield* play.fire(Locator.testId("variant-price-0"), "input", { value: "36" })
+				// photos from the phone: the first is the cover, and another can take its place
+				yield* play.fire(role("button", { name: "Add photos" }), "press", press)
+				yield* play.expect(role("button", { name: "Remove IMG 2042" })).toExist()
+				yield* play.fire(role("button", { name: "Make cover" }), "press", press)
+				yield* play.expect(Locator.make("the cover", (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === "IMG 2042, cover"))).toExist()
+				yield* play.fire(role("button", { name: "Remove IMG 2041" }), "press", press)
+				yield* play.expect(role("button", { name: "Remove IMG 2041" })).toBeAbsent()
 				yield* play.fire(Locator.testId("product-save"), "press", press)
 				yield* play.expect(Locator.text("Product added")).toExist()
 			}),

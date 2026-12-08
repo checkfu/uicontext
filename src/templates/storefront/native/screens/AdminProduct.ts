@@ -1,3 +1,5 @@
+import { Image } from "@effect/ui-native/kit/Image"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -5,6 +7,9 @@ import { AsyncResult } from "effect/reactivity"
 import { localeRead } from "../../../../locale/labels.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { FilePicker } from "../../../../native/FilePicker.ts"
+import { PickedFile } from "../../../../FilePicker.core.ts"
+import { Icon } from "../../../../native/Icon.ts"
 import { NumberInput } from "../../../../native/NumberInput.ts"
 import { Combobox } from "../../../../native/Picker.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -38,7 +43,8 @@ import { SaveProduct } from "../../writes.ts"
 // One product for the merchant on a phone, as the browser's editor: title, description, type and
 // tags; the price for every variant with the cost and margin; sizes and colors that build the
 // variants, each with its price, stock and whether it's for sale; and the search listing. Edits stay
-// a draft until Save; Discard goes back to what's saved. Pictures are added in the browser.
+// a draft until Save; Discard goes back to what's saved. Pictures come from the phone's photos
+// through the app's picker; the first is the cover.
 
 const Text = Schema.Literals(["title", "handle", "description", "seoTitle", "seoDescription"])
 
@@ -55,6 +61,7 @@ const ProductMessage = UiSchema.TaggedEnum({
 	TypedVariantPrice: { index: Schema.Number, text: Schema.String },
 	PickedVariantStock: { index: Schema.Number, stock: Schema.Number },
 	ToggledOffered: { index: Schema.Number, offered: Schema.Boolean },
+	PickedPhotos: { files: Schema.Array(PickedFile) },
 	PressedRemoveMedia: { id: Schema.String },
 	PressedCoverMedia: { id: Schema.String },
 	PressedSave: {},
@@ -86,8 +93,14 @@ const styles = themed((t) => ({
 	variant: { gap: t.space.sm, paddingTop: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	variantHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
 	variantName: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium, flex: 1 },
-	media: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingTop: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	mediaName: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
+	tiles: { flexDirection: "row", flexWrap: "wrap", gap: t.space.md },
+	tile: { width: 96, gap: t.space.xs },
+	photo: { width: 96, height: 96, borderRadius: t.corner.control, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
+	cover: { position: "absolute", bottom: t.space.xs, start: t.space.xs, paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, backgroundColor: "rgba(0,0,0,0.6)", overflow: "hidden", fontSize: t.font.xs, fontWeight: t.weight.semibold, color: "#ffffff" },
+	// a round mark on the picture's corner, inside a full touch target
+	remove: { position: "absolute", top: 0, end: 0, width: t.density.control, height: t.density.control, alignItems: "flex-end", padding: t.space.xs },
+	mark: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.55)" },
+	markPressed: { opacity: 0.7 },
 	snippet: { gap: t.space.xxs, padding: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.app },
 	snippetUrl: { ...t.type.meta, color: t.color.success },
 	snippetTitle: { ...t.type.body, color: t.color.accent, fontWeight: t.weight.medium },
@@ -130,6 +143,11 @@ export const AdminProductScreen = Native.component({
 			TypedVariantPrice: ({ index, text }) => edit((d) => withVariant(d, index, "price", text)),
 			PickedVariantStock: ({ index, stock }) => edit((d) => withVariant(d, index, "stock", String(stock))),
 			ToggledOffered: ({ index, offered }) => edit((d) => ({ ...d, variants: d.variants.map((v, i) => (i === index ? { ...v, offered } : v)) })),
+			// the sample keeps the photo where it is; your app uploads it and keeps the address it gets back
+			PickedPhotos: ({ files }) => edit((d) => ({
+				...d,
+				media: [...d.media, ...files.filter((f) => !d.media.some((m) => m.id === `m-${f.id}`)).map((f) => ({ id: `m-${f.id}`, url: f.uri, alt: f.name.replace(/\.[a-z0-9]+$/iu, "").replaceAll(/[-_]+/gu, " ") }))],
+			})),
 			PressedRemoveMedia: ({ id }) => edit((d) => ({ ...d, media: d.media.filter((m) => m.id !== id) })),
 			PressedCoverMedia: ({ id }) => edit((d) => ({ ...d, media: [...d.media.filter((m) => m.id === id), ...d.media.filter((m) => m.id !== id)] })),
 			PressedSave: () => {
@@ -184,12 +202,26 @@ export const AdminProductScreen = Native.component({
 					TagInput(h, { key: "tags", props: { label: "Tags", tags: d.tags, suggestions: ["bestseller", "gift", "new", "limited"], placeholder: "Add a tag" }, onEmit: { RequestedChange: ({ tags }) => ProductMessage.ChangedTags({ tags }) } }),
 				),
 				card("media", "Pictures",
-					h.text.style(s.hint).children(d.media.length === 0 ? "No pictures: the shop draws the product. Add pictures in the browser." : "The first is the cover. Add pictures in the browser."),
-					...d.media.map((m, i) => h.view.key(m.id).style(s.media).children(
-						h.text.style(s.mediaName).prop("numberOfLines", 1).children(i === 0 ? `${m.alt} (cover)` : m.alt),
-						i > 0 && Button(h, { label: "Cover", size: "sm", emphasis: "ghost", onPress: ProductMessage.PressedCoverMedia({ id: m.id }) }),
-						Button(h, { label: "Remove", size: "sm", emphasis: "ghost", tone: "danger", onPress: ProductMessage.PressedRemoveMedia({ id: m.id }) }),
-					)),
+					h.text.style(s.hint).children(d.media.length === 0 ? "No pictures: the shop draws the product." : "The first is the cover."),
+					d.media.length > 0 && h.view.style(s.tiles).prop("role", "list").prop("accessibilityLabel", "Pictures").children(
+						...d.media.map((m, i) => h.view.key(m.id).style(s.tile).children(
+							h.view.prop("accessible", true).prop("accessibilityLabel", i === 0 ? `${m.alt}, cover` : m.alt).children(
+								Image(h, { source: { uri: m.url }, resizeMode: "cover" }).style(s.photo),
+								i === 0 && h.text.style(s.cover).prop("importantForAccessibility", "no").children("Cover"),
+							),
+							Pressable(h, { onPress: ProductMessage.PressedRemoveMedia({ id: m.id }), props: { pressedStyle: s.markPressed } })
+								.style(s.remove)
+								.prop("role", "button")
+								.prop("accessibilityLabel", `Remove ${m.alt}`)
+								.children(h.view.style(s.mark).children(Icon(h, "close", { size: 12, color: "#ffffff" }))),
+							i > 0 && Button(h, { label: "Make cover", size: "sm", emphasis: "ghost", onPress: ProductMessage.PressedCoverMedia({ id: m.id }) }),
+						)),
+					),
+					FilePicker(h, {
+						key: "photos",
+						props: { label: "Add photos", from: "photos", accept: ["image/*"], multiple: true },
+						onEmit: { Picked: ({ files }) => ProductMessage.PickedPhotos({ files }) },
+					}),
 				),
 				card("pricing", "Pricing",
 					h.view.style(s.row).children(

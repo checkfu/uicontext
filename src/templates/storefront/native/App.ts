@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { sampleFilePicker } from "../../../FilePicker.core.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -261,6 +262,8 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListCatalog.layer, ListCollections.layer, GetProduct.layer, GetCart.layer, ListAddresses.layer, ListMyOrders.layer, GetMyOrder.layer, ListReturns.layer, ListOrders.layer, GetOrder.layer, GetDashboard.layer, ListCustomers.layer, ListDiscounts.layer, ListProducts.layer, GetAdminProduct.layer,
 	ChangeOrder.layer, ChangeDiscount.layer, SetStatus.layer, SaveProduct.layer, EditCart.layer, PlaceOrderCommand.layer, SaveAddress.layer, DeleteAddress.layer, RequestReturn.layer, SetPromo.layer,
+	// the sample's photos; an app gives its own pickers with `filePickerLayer`
+	sampleFilePicker(),
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
