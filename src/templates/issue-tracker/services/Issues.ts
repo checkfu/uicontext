@@ -15,7 +15,10 @@ import {
 	IssueRefused,
 	labelOptions,
 	meActor,
+	commentCount,
+	type DiscussionSummary,
 	type IssuePullRequest,
+	summarizeDiscussion,
 	members,
 	mergeProblem,
 	type NewComment,
@@ -76,6 +79,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly mergePullRequest: (issue: string, pr: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	/** runs a failed check again */
 	readonly rerunCheck: (issue: string, pr: string, check: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
+	/** writes the discussion's summary again, from the comments as they are now */
+	readonly summarize: (issue: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	/** asks for a review */
 	readonly requestReview: (issue: string, pr: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	readonly attachLink: (issue: string, link: { readonly url: string; readonly title: string }) => Effect.Effect<void, IssueRefused | IssueNotFound>
@@ -118,6 +123,7 @@ export class Issues extends Context.Service<Issues, {
 		const threads = yield* Ref.make(seedThreads(time))
 		const activity = yield* Ref.make(seedActivity(time))
 		const links = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RecordLink>>>>(seedLinks)
+		const summaries = yield* Ref.make<Readonly<Record<string, DiscussionSummary>>>({})
 		const pulls = yield* Ref.make<Readonly<Record<string, ReadonlyArray<IssuePullRequest>>>>(seedPullRequests)
 		const pullOf = (issue: string, pr: string) => Effect.gen(function* () {
 			const found = ((yield* Ref.get(pulls))[issue] ?? []).find((p) => p.id === pr)
@@ -200,6 +206,7 @@ export class Issues extends Context.Service<Issues, {
 					activity: (yield* Ref.get(activity))[issue.id] ?? [],
 					links: (yield* Ref.get(links))[issue.id] ?? [],
 					pullRequests: (yield* Ref.get(pulls))[issue.id] ?? [],
+					summary: (yield* Ref.get(summaries))[issue.id] ?? null,
 				}
 			})),
 			create: ({ title, values, description }) => roundTrip(Effect.gen(function* () {
@@ -314,6 +321,13 @@ export class Issues extends Context.Service<Issues, {
 				yield* changeThreads(found.id, (all) => all.map((t) => ({
 					...t, comments: t.comments.map((c) => (c.id === comment ? { ...c, body: body.trim(), edited: true } : c)),
 				})))
+			})),
+			summarize: (issue) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(issue)
+				const discussion = (yield* Ref.get(threads))[found.id] ?? []
+				if (commentCount(discussion) === 0) return yield* new IssueRefused({ reason: "There’s no discussion to summarize yet." })
+				const summary = summarizeDiscussion(discussion, yield* now)
+				yield* Ref.update(summaries, (all) => ({ ...all, [found.id]: summary }))
 			})),
 			mergePullRequest: (issue, pr) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(issue)

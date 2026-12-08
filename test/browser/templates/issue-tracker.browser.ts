@@ -185,6 +185,13 @@ describe("issue tracker template", () => {
 		await until(() => text(root).includes("merged #482"), "the history says so")
 	})
 
+	it("summarizes the discussion with citations", async () => {
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-40" } }))
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Generate"), "the summary offers to generate"))
+		await until(() => text(root).includes("2 open threads") && text(root).includes("Kwame Asare answered"), "the summary arrives")
+		expect(text(root)).toContain("Regenerate")
+	})
+
 	it("delegates an issue to the agent, which reports its steps, takes a message and stops", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-41" } }))
 		const panel = () => root.querySelector<HTMLElement>('section[aria-labelledby="delegation-WEB-41"]')?.textContent ?? ""

@@ -301,6 +301,17 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute, url: "/issues/WEB-40" },
 		))
 
+	it("summarizes an issue's discussion", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId("summarize-WEB-40"), "press", press)
+				yield* play.expect(Locator.text("2 open threads").pipe(Locator.inside(Locator.testId("summary-WEB-40")))).toExist()
+				yield* play.expect(role("button", { name: "Regenerate" })).toExist()
+			}),
+			{ routes: IssueTrackerRoute, url: "/issues/WEB-40" },
+		))
+
 	it("attaches a link to an issue from a sheet", () =>
 		run(
 			Effect.gen(function* () {

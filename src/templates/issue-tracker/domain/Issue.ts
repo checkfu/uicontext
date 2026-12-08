@@ -7,6 +7,7 @@ import { Item, SavedView, Value, View, type FieldShortcut, type Property, type P
 import { ActivityEntry } from "../../../domain/Activity.ts"
 import { Block } from "../../../Blocks.ts"
 import { CommentThread } from "../../../domain/Comment.ts"
+import { Citation } from "../../../domain/Citation.ts"
 import { type SlaClock, slaDue, type SlaLength, slaLeft, slaSpan, slaStage, slaTone } from "../../../domain/Sla.ts"
 import { cycleName, people, teams, type Workspace } from "./Workspace.ts"
 
@@ -58,6 +59,51 @@ export const pullRequestLine = (pr: IssuePullRequest) => {
 	return [pr.number, state, ran.length === 0 ? null : `${passed} of ${ran.length} checks passed`].filter((x) => x !== null).join(" · ")
 }
 
+/** A summary of an issue's comments, as last written, and how many comments it read. */
+export const DiscussionSummary = /* @__PURE__ */ Schema.Struct({
+	text: Schema.String,
+	sources: Schema.Array(Citation),
+	generatedAt: Schema.String,
+	comments: Schema.Number,
+})
+export type DiscussionSummary = typeof DiscussionSummary.Type
+
+/** How many comments a discussion has, replies included. */
+export const commentCount = (threads: ReadonlyArray<CommentThread>) => threads.reduce((n, t) => n + t.comments.length, 0)
+
+const firstSentence = (body: string) => {
+	const plain = body.replace(/`([^`]+)`/gu, "$1").replace(/\*\*|__|~~/gu, "").replace(/\s+/gu, " ").trim()
+	const end = plain.search(/[.!?](\s|$)/u)
+	const sentence = end === -1 ? plain : plain.slice(0, end + 1)
+	return sentence.length > 140 ? `${sentence.slice(0, 139).trimEnd()}…` : sentence
+}
+
+/**
+ * The sample's summary of a discussion: each thread's opening point and where it ended, citing the
+ * comments it used. A real app asks a model; this stands in with the same shape.
+ */
+export const summarizeDiscussion = (threads: ReadonlyArray<CommentThread>, at: string): DiscussionSummary => {
+	const sources: Array<Citation> = []
+	const cite = (c: CommentThread["comments"][number]) => {
+		sources.push({ id: c.id, label: String(sources.length + 1), title: `${c.actor.name}’s comment`, kind: "comment", snippet: firstSentence(c.body) })
+		return `[${sources.length}]`
+	}
+	const open = threads.filter((t) => t.resolved !== true && t.comments.length > 0)
+	const lines = open.map((t) => {
+		const first = t.comments[0]!
+		const last = t.comments.at(-1)!
+		const opening = `- **${first.actor.name}:** ${firstSentence(first.body)} ${cite(first)}`
+		return last === first ? opening : `${opening}\n  ${last.actor.name} answered: ${firstSentence(last.body)} ${cite(last)}`
+	})
+	const resolved = threads.length - open.length
+	const text = [
+		lines.length === 0 ? "Every thread is resolved." : `${open.length === 1 ? "One open thread" : `${open.length} open threads`}:`,
+		...lines,
+		...(resolved > 0 ? [`${resolved === 1 ? "One more thread is" : `${resolved} more threads are`} resolved.`] : []),
+	].join("\n")
+	return { text, sources, generatedAt: at, comments: commentCount(threads) }
+}
+
 export const IssueDetail = /* @__PURE__ */ Schema.Struct({
 	issue: Item,
 	description: Schema.Array(Block),
@@ -69,6 +115,8 @@ export const IssueDetail = /* @__PURE__ */ Schema.Struct({
 	links: Schema.Array(RecordLink),
 	/** the pull requests that work on it */
 	pullRequests: Schema.Array(IssuePullRequest),
+	/** the discussion's summary, once someone asked for one */
+	summary: Schema.NullOr(DiscussionSummary),
 })
 export type IssueDetail = typeof IssueDetail.Type
 

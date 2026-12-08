@@ -63731,6 +63731,7 @@
       "registryDependencies": [
         "checkfu/uicontext/activity-feed",
         "checkfu/uicontext/agent-tools",
+        "checkfu/uicontext/ai-summary",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/avatar",

@@ -15,14 +15,14 @@ import { Prose } from "../../../../native/Prose.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { type IssueDetail, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
+import { commentCount, type IssueDetail, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../native/SlaBadge.ts"
 import { teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeAgentWork, ChangeComment, ChangeLinks, ChangePullRequest, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../native/RecordLinks.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
@@ -55,6 +55,8 @@ const IssueMessage = UiSchema.TaggedEnum({
 	AnsweredLinks: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	PressedLink: { url: Schema.String },
 	PressedMerge: { pr: Schema.String },
+	PressedSummarize: {},
+	AnsweredSummary: { reason: Schema.NullOr(Schema.String) },
 	AnsweredMerge: { pr: Schema.String, reason: Schema.NullOr(Schema.String) },
 	DecidedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
 	SucceededSuggestion: {},
@@ -86,6 +88,7 @@ const styles = themed((t) => ({
 	pull: { gap: t.space.xs, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line, alignItems: "flex-start" },
 	pullTitle: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	pressed: { opacity: 0.6 },
+	summary: { gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, alignItems: "flex-start" },
 	error: { ...t.type.meta, color: t.color.danger },
 } as const))
 
@@ -101,7 +104,8 @@ export const IssueScreen = Native.component({
 	props: IssueProps,
 	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), agentOutcome: Schema.NullOr(Outcome), linksOutcome: Schema.NullOr(Outcome),
 		/** the pull request merging, and the app's refusal */
-		merging: Schema.NullOr(Schema.String), mergeError: Schema.NullOr(Schema.String), notices: Schema.Record(Schema.String, Schema.String) }),
+		merging: Schema.NullOr(Schema.String), mergeError: Schema.NullOr(Schema.String),
+		summarizing: Schema.Boolean, summaryError: Schema.NullOr(Schema.String), notices: Schema.Record(Schema.String, Schema.String) }),
 	message: IssueMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -112,7 +116,7 @@ export const IssueScreen = Native.component({
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, linksOutcome: null, merging: null, mergeError: null, notices: {} }),
+	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, linksOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {} }),
 	// the agent reports as it works: read its session every couple of seconds until it ends
 	subscriptions: ({ queries }) => [
 		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssueScreen/agent", null, () =>
@@ -170,6 +174,13 @@ export const IssueScreen = Native.component({
 				onFailure: (error) => IssueMessage.AnsweredMerge({ pr, reason: reasonOf(error) }),
 			})),
 		)),
+		PressedSummarize: ($) => ($.model.summarizing ? $.model : $.evolve({ summarizing: true, summaryError: null }).run(
+			SummarizeDiscussion.make({ issue: $.props.id }).pipe(Command.match({
+				onSuccess: () => IssueMessage.AnsweredSummary({ reason: null }),
+				onFailure: (error) => IssueMessage.AnsweredSummary({ reason: reasonOf(error) }),
+			})),
+		)),
+		AnsweredSummary: ($, { reason }) => $.evolve({ summarizing: false, summaryError: reason }),
 		AnsweredMerge: ($, { reason }) => $.evolve({ merging: null, mergeError: reason }),
 		PressedLink: ($, { url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
 		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
@@ -183,7 +194,9 @@ export const IssueScreen = Native.component({
 				QueryView(h, result, { label: "Loading the issue", fill: true, retry: IssueMessage.PressedRetry(), copy: { IssueNotFound: { sentence: "This issue is gone.", nextStep: "It may have been deleted or moved." } }, ready: () => null }),
 			)
 		}
-		const { issue, description, threads, activity, links, pullRequests }: IssueDetail = result.value
+		const { issue, description, threads, activity, links, pullRequests, summary }: IssueDetail = result.value
+		const comments = commentCount(threads)
+		const newSince = summary === null ? 0 : comments - summary.comments
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const fields = withSla(issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), issues), issues, h.props.now)
 		const text = toMarkdown(description).trim()
@@ -252,6 +265,13 @@ export const IssueScreen = Native.component({
 								h.text.style(s.who).children(entry.actor.name),
 								` ${entry.action}${entry.to?.label === undefined ? "" : ` to ${entry.to.label}`} · ${since(entry.at, h.props.now)}`,
 							)),
+						comments >= 2 && h.view.style(s.summary).prop("testID", `summary-${issue.id}`).children(
+							h.text.style(s.heading).prop("role", "heading").children("Discussion summary"),
+							summary !== null && Prose(h, { key: `summary:${issue.id}:${summary.generatedAt}`, props: { text: summary.text.replace(/ \[\d+\]/gu, ""), size: "body" } }),
+							newSince > 0 && h.text.style(s.empty).children(newSince === 1 ? "1 new comment since" : `${newSince} new comments since`),
+							model.summaryError !== null && h.text.style(s.error).prop("role", "alert").children(model.summaryError),
+							Button(h, { label: summary === null ? "Summarize" : "Regenerate", size: "sm", emphasis: "outline", busy: model.summarizing, onPress: IssueMessage.PressedSummarize(), testID: `summarize-${issue.id}` }),
+						),
 						h.text.style(s.heading).prop("role", "heading").children("Comments"),
 						Comments(h, {
 							key: `comments:${issue.id}`,

@@ -347,3 +347,21 @@ describe("issue tracker: pull requests", () => {
 			expect(yield* Effect.flip(issues.mergePullRequest("PLT-44", "pr-1207"))).toMatchObject({ reason: "It needs an approving review." })
 		})))
 })
+
+describe("issue tracker: discussion summary", () => {
+	it("summarizes the open threads with citations, and refuses an issue with no discussion", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const withComments = (yield* issues.list).find((i) => i.id === "PLT-44")!
+			yield* issues.summarize(withComments.id)
+			const { summary, threads } = yield* issues.get(withComments.id)
+			expect(summary).not.toBeNull()
+			expect(summary!.comments).toBe(threads.reduce((n, t) => n + t.comments.length, 0))
+			expect(summary!.sources.length).toBeGreaterThan(0)
+			expect(summary!.text).toContain("[1]")
+			const quiet = (yield* issues.list).find((i) => i.id === "WEB-41")!
+			if ((yield* issues.get(quiet.id)).threads.length === 0) {
+				expect(yield* Effect.flip(issues.summarize(quiet.id))).toMatchObject({ reason: "There’s no discussion to summarize yet." })
+			}
+		})))
+})

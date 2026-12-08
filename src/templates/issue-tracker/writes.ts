@@ -109,6 +109,15 @@ export class DecideSuggestion extends Command.Service<DecideSuggestion>()("issue
 }
 
 /** Attaches a link to an issue, or removes one: the issue's links, on either host. */
+/** Writes the discussion's summary again. */
+export class SummarizeDiscussion extends Command.Service<SummarizeDiscussion>()("issue-tracker/SummarizeDiscussion", {
+	args: { issue: Schema.String },
+	error: Schema.Union([IssueRefused, IssueNotFound]),
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue }) => issues.summarize(issue)))
+}
+
 /** Merges a pull request, runs a failed check again, or asks for a review. */
 export class ChangePullRequest extends Command.Service<ChangePullRequest>()("issue-tracker/ChangePullRequest", {
 	args: {

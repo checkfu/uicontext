@@ -27,7 +27,7 @@ import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
+import { commentCount, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../SlaBadge.ts"
 import { personName, teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
@@ -39,9 +39,10 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { ChangeAgentWork, ChangeComment, ChangeLinks, ChangePullRequest, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../RecordLinks.ts"
 import { PullRequestCard } from "../../../../PullRequest.ts"
+import { Summary } from "../../../../Summary.ts"
 import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
@@ -93,6 +94,8 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	]) },
 	AnsweredLinks: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	RequestedPullRequest: { pr: Schema.String, request: Schema.String, change: Schema.Union([Schema.TaggedStruct("Merge", {}), Schema.TaggedStruct("Rerun", { check: Schema.String }), Schema.TaggedStruct("Review", {})]) },
+	RequestedSummary: {},
+	AnsweredSummary: { reason: Schema.NullOr(Schema.String) },
 	AnsweredPullRequest: { pr: Schema.String, request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	RequestedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
 	SucceededSuggestion: {},
@@ -224,6 +227,9 @@ const IssuePageModel = Schema.Struct({
 	linksOutcome: Schema.NullOr(Outcome),
 	/** each pull request's last request and the app's answer, by its id */
 	pullOutcomes: Schema.Record(Schema.String, Outcome),
+	/** the summary being written, and why the last try failed */
+	summarizing: Schema.Boolean,
+	summaryError: Schema.NullOr(Schema.String),
 	/** why a triage suggestion's answer was refused, by suggestion */
 	notices: Schema.Record(Schema.String, Schema.String),
 })
@@ -263,9 +269,9 @@ export const IssuePageNoDeps = Html.component({
 		agent: { query: GetAgentWork, args: ({ props }) => ({ id: props.id }) },
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], agentOutcome: null, linksOutcome: null, pullOutcomes: {}, notices: {} }),
+	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], agentOutcome: null, linksOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {} }),
 }).make({
-	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null, linksOutcome: null, pullOutcomes: {}, notices: {} }),
+	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null, linksOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {} }),
 	// autosave while the description has unsaved changes; `edits` in the key makes it a debounce
 	subscriptions: ({ model, queries }) => [
 		model.unsaved && Subscription.make("IssuePage/autosave", model.edits, () =>
@@ -356,6 +362,13 @@ export const IssuePageNoDeps = Html.component({
 					}),
 				),
 			),
+		RequestedSummary: ($) => ($.model.summarizing ? $.model : $.evolve({ summarizing: true, summaryError: null }).run(
+			SummarizeDiscussion.make({ issue: $.props.id }).pipe(Command.match({
+				onSuccess: () => IssuePageMessage.AnsweredSummary({ reason: null }),
+				onFailure: (error) => IssuePageMessage.AnsweredSummary({ reason: reasonOf(error) }),
+			})),
+		)),
+		AnsweredSummary: ($, { reason }) => $.evolve({ summarizing: false, summaryError: reason }),
 		AnsweredPullRequest: ($, { pr, request, reason }) => $.evolve({ pullOutcomes: (all) => ({ ...all, [pr]: reason === null ? accepted(request) : refused(request, reason) }) }),
 		AnsweredLinks: ($, { request, reason }) => $.evolve({ linksOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
@@ -405,7 +418,9 @@ export const IssuePageNoDeps = Html.component({
 		const team = teamOf(issue === undefined ? "" : (issueValues(issue).team ?? ""))
 		const teamHref = team === undefined ? IssueTrackerRoute.print(IssueTrackerRoute.Issues()) : IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: team.id } }))
 		const position = h.props.position
-		const detail = ({ issue, description, threads, activity, links, pullRequests }: IssueDetail) => {
+		const detail = ({ issue, description, threads, activity, links, pullRequests, summary }: IssueDetail) => {
+			const comments = commentCount(threads)
+			const newSince = summary === null ? 0 : comments - summary.comments
 			const children = issues.filter((i) => i.values["parent"] === issue.id)
 			const closed = children.filter((i) => issueValues(i).status === "done" || issueValues(i).status === "canceled").length
 			const subscribers = issueValues(issue).subscribers ?? []
@@ -542,6 +557,26 @@ export const IssuePageNoDeps = Html.component({
 						),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-comments`, ...sx(styles.section) }).children(
 							h.h2.attrs({ id: `issue-${issue.id}-comments`, ...sx(styles.heading) }).children("Comments"),
+							comments >= 2 && Summary(h, {
+								key: `summary:${issue.id}`,
+								props: {
+									id: issue.id,
+									agentId: `issue-summary:${issue.id}`,
+									title: "Discussion summary",
+									status: model.summarizing ? "waiting" : model.summaryError !== null ? "failed" : summary === null ? "idle" : "succeeded",
+									text: summary?.text ?? "",
+									sources: summary?.sources ?? [],
+									...(summary === null ? {} : { generatedAt: summary.generatedAt, now: h.props.now }),
+									...(newSince > 0 ? { stale: true, staleReason: newSince === 1 ? "1 new comment since" : `${newSince} new comments since` } : {}),
+									...(model.summaryError === null ? {} : { notice: model.summaryError }),
+									can: ["regenerate"],
+									collapseAfter: 600,
+								},
+								onEmit: only({
+									RequestedGenerate: () => IssuePageMessage.RequestedSummary(),
+									RequestedRegenerate: () => IssuePageMessage.RequestedSummary(),
+								}),
+							}),
 							Comments(h, {
 								key: `comments:${issue.id}`,
 								props: {
@@ -610,5 +645,5 @@ const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item) => {
 }
 
 export const IssuePage = IssuePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, GetAgentWork.layer, ChangeAgentWork.layer, ChangeLinks.layer, ChangePullRequest.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, GetAgentWork.layer, ChangeAgentWork.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provide(IssuesLive)),
 ))
