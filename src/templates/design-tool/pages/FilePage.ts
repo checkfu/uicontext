@@ -12,7 +12,7 @@ import { InspectPanel } from "../../../canvas/InspectPanel.ts"
 import { defaultGrid, GridPattern, setGridField } from "../../../canvas/LayoutGrid.ts"
 import { LayerTree } from "../../../canvas/LayerTree.ts"
 import { sceneToSvg } from "../../../canvas/Export.ts"
-import { downloadExport } from "../../../canvas/ExportFile.ts"
+import { copyExport, downloadExport, type ExportFormat, exportFormats, extensionOf } from "../../../canvas/ExportFile.ts"
 import { fieldChanges } from "../../../canvas/Properties.ts"
 import {
 	alignChanges, applyChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, Paint, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape, topmost,
@@ -137,6 +137,7 @@ const FilePageModel = Schema.Struct({
 	nonce: Schema.String,
 	/** how many times its size a PNG export is, and what the last export said */
 	exportScale: Schema.Literals([1, 2, 3]),
+	exportFormat: Schema.Literals(exportFormats),
 	exported: Schema.NullOr(Schema.String),
 	/** the canvas's right-click menu */
 	canvasMenu: ContextMenuState,
@@ -165,7 +166,9 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	PickedMode: { mode: CanvasMode },
 	PickedTokenMode: { mode: TokenMode },
 	PickedExportScale: { scale: Schema.Literals([1, 2, 3]) },
-	ClickedExport: { format: Schema.Literals(["png", "svg"]) },
+	PickedExportFormat: { format: Schema.Literals(exportFormats) },
+	ClickedExport: {},
+	ClickedCopyImage: {},
 	FinishedExport: { note: Schema.String },
 	PickedLeftTab: { tab: Schema.Literals(["layers", "assets", "agent"]) },
 	PickedRightTab: { tab: Schema.Literals(["design", "comments", "history"]) },
@@ -336,16 +339,27 @@ export class SaveSharing extends Command.Service<SaveSharing>()("design-tool/Sav
 }
 
 /** A layer's or page's name as a file: "Home — dark" at 2x is "home-dark@2x.png". */
-const exportName = (name: string, format: "png" | "svg", scale: number) =>
-	`${name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "export"}${scale === 1 ? "" : `@${scale}x`}.${format}`
+const exportName = (name: string, format: ExportFormat, scale: number) =>
+	`${name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "export"}${scale === 1 || format === "svg" ? "" : `@${scale}x`}.${extensionOf(format)}`
 
 /** Saves an export as a file. */
 const ExportFile = Command.make("design-tool/ExportFile", {
-	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, format: Schema.Literals(["png", "svg"]), file: Schema.String },
+	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, format: Schema.Literals(exportFormats), file: Schema.String },
 	mode: "switch",
 }, (args) => downloadExport(args).pipe(Effect.match({
 	onSuccess: () => FilePageMessage.FinishedExport({ note: `Exported ${args.file}` }),
 	onFailure: () => FilePageMessage.FinishedExport({ note: `Couldn't export ${args.file}.` }),
+})))
+
+const formatNames: Record<ExportFormat, string> = { png: "PNG", jpeg: "JPG", webp: "WebP", svg: "SVG" }
+
+/** Copies an export to the clipboard as a PNG. */
+const CopyImage = Command.make("design-tool/CopyImage", {
+	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, name: Schema.String },
+	mode: "switch",
+}, (args) => copyExport(args).pipe(Effect.match({
+	onSuccess: () => FilePageMessage.FinishedExport({ note: `Copied ${args.name} as PNG` }),
+	onFailure: () => FilePageMessage.FinishedExport({ note: "Couldn't copy. Export the file instead." }),
 })))
 
 /** Streams the agent's steps onto the canvas as it works. Stop interrupts it; what it drew stays. */
@@ -905,7 +919,7 @@ export const FilePageNoDeps = Html.component({
 			prompt: "", runs: [], trail: [], versions: file.versions, viewing: null,
 			openRuns: [], naming: null, renamingPage: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
 			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
-			exportScale: 2 as const, exported: null, canvasMenu: contextMenuClosed, sharing: file.sharing, sharingOpen: false,
+			exportScale: 2 as const, exportFormat: "png" as const, exported: null, canvasMenu: contextMenuClosed, sharing: file.sharing, sharingOpen: false,
 			tokens: { colors: file.colors, numbers: file.numbers, text: file.text }, importing: null, tokenNote: null,
 		}
 	},
@@ -1063,14 +1077,18 @@ export const FilePageNoDeps = Html.component({
 				return $.set({ ...m, tokenMode: message.mode })
 			case "PickedExportScale":
 				return $.set({ ...m, exportScale: message.scale })
-			case "ClickedExport": {
+			case "PickedExportFormat":
+				return $.set({ ...m, exportFormat: message.format })
+			case "ClickedExport":
+			case "ClickedCopyImage": {
 				// the selection, or the whole page, as it looks in the token mode shown
 				const shapes = resolveTokens(m.canvas.shapes, m.tokens.colors, m.tokenMode, m.tokens)
 				const ids = m.canvas.selection.length === 0 ? undefined : topmost(indexScene(shapes), m.canvas.selection)
 				const svg = sceneToSvg(shapes, { sketch: false, look: "design", background: null, padding: 0 }, ids)
 				if (svg === null) return $.set({ ...m, exported: "Nothing to export on this page." })
 				const name = ids?.length === 1 ? indexScene(shapes).byId.get(ids[0]!)?.name ?? "layer" : m.pages.find((x) => x.id === m.page)?.name ?? "page"
-				return $.set({ ...m, exported: null }).run(ExportFile.make({ ...svg, scale: m.exportScale, format: message.format, file: exportName(name, message.format, message.format === "png" ? m.exportScale : 1) }))
+				if (message._tag === "ClickedCopyImage") return $.set({ ...m, exported: null }).run(CopyImage.make({ ...svg, scale: m.exportScale, name }))
+				return $.set({ ...m, exported: null }).run(ExportFile.make({ ...svg, scale: m.exportScale, format: m.exportFormat, file: exportName(name, m.exportFormat, m.exportScale) }))
 			}
 			case "FinishedExport":
 				return $.set({ ...m, exported: message.note })
@@ -1590,10 +1608,12 @@ export const FilePageNoDeps = Html.component({
 		const exportSection = h.div.key("export").attrs(sx(styles.group)).children(
 			h.h3.attrs(sx(styles.groupTitle)).children("Export"),
 			h.p.attrs(sx(styles.hint)).children(sel.length === 0 ? "The whole page." : sel.length === 1 ? sel[0]!.name : `${sel.length} layers`),
-			SegmentedControl(h, { key: "export-scale", label: "PNG size", size: "sm", fullWidth: true, value: String(m.exportScale), options: [{ value: "1", label: "1x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }], onChange: (scale) => FilePageMessage.PickedExportScale({ scale: scale === "1" ? 1 : scale === "3" ? 3 : 2 }) }),
+			SegmentedControl(h, { key: "export-format", label: "Format", size: "sm", fullWidth: true, value: m.exportFormat, options: exportFormats.map((f) => ({ value: f, label: formatNames[f] })), onChange: (format) => FilePageMessage.PickedExportFormat({ format: exportFormats.find((f) => f === format) ?? "png" }) }),
+			// a vector has no pixel size
+			m.exportFormat !== "svg" && SegmentedControl(h, { key: "export-scale", label: "Size", size: "sm", fullWidth: true, value: String(m.exportScale), options: [{ value: "1", label: "1x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }], onChange: (scale) => FilePageMessage.PickedExportScale({ scale: scale === "1" ? 1 : scale === "3" ? 3 : 2 }) }),
 			h.div.attrs(sx(styles.actionsRow)).children(
-				Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedExport({ format: "png" })).children("Export PNG"),
-				Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedExport({ format: "svg" })).children("Export SVG"),
+				Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedExport()).children(`Export ${formatNames[m.exportFormat]}`),
+				Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedCopyImage()).children("Copy as PNG"),
 			),
 			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.hint) }).children(m.exported),
 		)
