@@ -14,7 +14,7 @@ import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { RatingDisplay } from "../../../../Rating.ts"
-import { ReviewSummary, type Review as SummaryReview } from "../../../../ReviewSummary.ts"
+import { ReviewSummary } from "../../../../ReviewSummary.ts"
 import { Price, QuantityStepper, linkButton } from "../../components/Bits.ts"
 import { GridItem, ProductGrid, Section } from "../../components/Grid.ts"
 import { askFocus, FocusAsk, FocusById, noFocusAsk, TrackZoom, WatchVisible } from "../../components/mounts.ts"
@@ -22,8 +22,8 @@ import { type ArtView, artViews, ProductImage } from "../../components/ProductAr
 import { ProductCard } from "../../components/ProductCard.ts"
 import { galleryMarker, zoomVars } from "../../components/shop.stylex.ts"
 import { ProductOptions } from "../../components/ProductOptions.ts"
-import { arrival, FREE_SHIPPING, firstInStock, money, variantFor, variantLabel, localDay } from "../../domain/Shop.ts"
-import type { Product, ProductDetail, Review } from "../../domain/Store.ts"
+import { arrival, FREE_SHIPPING, firstInStock, money, starCounts, summaryReview, variantFor, variantLabel, localDay } from "../../domain/Shop.ts"
+import type { Product, ProductDetail } from "../../domain/Store.ts"
 import { GetProduct } from "../../queries/GetProduct.ts"
 import { isMissing, ReloadStore } from "../../queries/ReloadStore.ts"
 import { collectionHref, href, StoreRoute } from "../../routes.ts"
@@ -365,9 +365,8 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 			children: total === 0
 				? EmptyState(h, { headingLevel: 3, title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
 				: ReviewSummary(h, {
-						reviews: detail.reviews.map(asReview),
-						// the service counts 5 stars first; the summary 1 star first
-						counts: [...detail.histogram].reverse(),
+						reviews: detail.reviews.map(summaryReview),
+						counts: starCounts(detail),
 						stars: model.stars,
 						onStarsChange: (stars) => ProductPageMessage.ChangedStarFilter({ stars }),
 						shown: model.reviews,
@@ -404,10 +403,5 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 		}),
 	)
 }
-
-const asReview = (r: Review): SummaryReview => ({
-	id: r.id, author: r.author, rating: r.rating, title: r.title, body: r.body, date: r.date, verified: r.verified,
-	...(r.size === null ? {} : { notes: [`Bought ${r.size}`] }),
-})
 
 export const ProductPage = ProductPageNoDeps.pipe(Component.provide(GetProduct.layer.pipe(Layer.provide(StoreLive))))

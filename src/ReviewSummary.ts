@@ -1,8 +1,8 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
 import { Button } from "./Button.ts"
 import { formatNumber } from "./domain/Format.ts"
+import { averageOf, type Review, reviewCounts, reviewDate } from "./domain/Review.ts"
 import { RatingDisplay } from "./Rating.ts"
 import { liveRegion, type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
@@ -22,37 +22,7 @@ const { t } = labels(reviewSummaryLabels)
 // `counts` gives the totals when `reviews` is only the page the server sent. `ReviewItem` draws one
 // review on its own, and `reviewCounts` and `averageOf` do the arithmetic.
 
-export const Review = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	author: Schema.String,
-	/** 1 to `max` stars */
-	rating: Schema.Number,
-	title: Schema.optional(Schema.String),
-	body: Schema.String,
-	/** the day it was written: "2026-11-30" */
-	date: Schema.String,
-	/** they bought it, stayed there or used it: "Verified buyer" shows */
-	verified: Schema.optional(Schema.Boolean),
-	/** short facts beside the author: "Bought M", "Stayed 3 nights" */
-	notes: Schema.optional(Schema.Array(Schema.String)),
-})
-export type Review = typeof Review.Type
-
-/** How many reviews gave each number of stars, from 1 star at index 0 to `max` at the end. */
-export const reviewCounts = (reviews: ReadonlyArray<Pick<Review, "rating">>, max = 5): ReadonlyArray<number> => {
-	const counts = Array.from({ length: max }, () => 0)
-	for (const r of reviews) {
-		const at = Math.round(r.rating) - 1
-		if (at >= 0 && at < max) counts[at]! += 1
-	}
-	return counts
-}
-
-/** The average stars of `counts`, or null with none. */
-export const averageOf = (counts: ReadonlyArray<number>): number | null => {
-	const total = counts.reduce((a, b) => a + b, 0)
-	return total === 0 ? null : counts.reduce((sum, n, i) => sum + n * (i + 1), 0) / total
-}
+export { averageOf, Review, reviewCounts } from "./domain/Review.ts"
 
 const styles = stylex.create({
 	root: {
@@ -125,17 +95,6 @@ const styles = stylex.create({
 
 const values = stylex.create({ share: (share: string) => ({ transform: `scaleX(${share})` }) })
 
-const dates = new Map<string, Intl.DateTimeFormat>()
-const dateOf = (iso: string, locale: string | undefined) => {
-	let f = dates.get(locale ?? "")
-	if (f === undefined) {
-		f = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" })
-		dates.set(locale ?? "", f)
-	}
-	const at = Date.parse(`${iso.slice(0, 10)}T12:00:00Z`)
-	return Number.isNaN(at) ? iso : f.format(at)
-}
-
 export interface ReviewItemOptions {
 	readonly review: Review
 	/** stars a review can give; 5 by default */
@@ -158,7 +117,7 @@ export const ReviewItem = <M>(h: Html.H<M>, options: ReviewItemOptions) => {
 		h.p.attrs({ dir: "auto", ...sx(styles.reviewBody) }).children(review.body),
 		h.p.attrs(sx(styles.meta)).children(
 			h.span.attrs({ dir: "auto" }).children(review.author),
-			h.span.children(h.time.attrs({ datetime: review.date.slice(0, 10) }).children(dateOf(review.date, locale))),
+			h.span.children(h.time.attrs({ datetime: review.date.slice(0, 10) }).children(reviewDate(review.date, locale))),
 			review.verified === true && h.span.attrs(sx(styles.verified)).children(t(h, "reviewSummary.verified")),
 			...(review.notes ?? []).map((note, i) => h.span.key(`note-${i}`).attrs({ dir: "auto" }).children(note)),
 		),

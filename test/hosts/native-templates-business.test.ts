@@ -904,6 +904,11 @@ describe("storefront on native", () => {
 				yield* play.expect(role("heading", { name: "Shop" })).toExist()
 				yield* play.fire(Locator.testId(`product-row-${product.handle}`), "press", press)
 				yield* play.expect(role("heading", { name: product.title })).toExist()
+				// its reviews filter by stars
+				yield* play.fire(Locator.testId("product-reviews-bar-5"), "press", press)
+				yield* play.expect(Locator.testId("product-reviews-all")).toExist()
+				yield* play.fire(Locator.testId("product-reviews-all"), "press", press)
+				yield* play.expect(Locator.testId("product-reviews-all")).toBeAbsent()
 				yield* play.fire(Locator.testId("add-to-bag"), "press", press)
 				yield* play.expect(Locator.text(`Added ${product.title}`)).toExist()
 				yield* play.fire(role("button", { name: "View bag" }), "press", press)
@@ -1015,7 +1020,7 @@ describe("storefront on native", () => {
 		)
 	})
 
-	it("finds a product, archives it with a long press, edits its price and stock, and adds a new one", async () => {
+	it("finds a product, selects and archives it, puts it back with Undo, edits its price and stock, and adds a new one", async () => {
 		const product = await first
 		await run(
 			Effect.gen(function* () {
@@ -1025,8 +1030,22 @@ describe("storefront on native", () => {
 				yield* play.expect(Locator.text("No products match “zzzz”")).toExist()
 				yield* play.fire(Locator.testId("products-search"), "input", { value: product.title })
 				yield* play.fire(Locator.testId(`product-${product.id}`), "longPress", press)
-				yield* play.fire(Locator.testId("set-archived"), "press", press)
-				yield* play.expect(Locator.text(`${product.title}: Archived`)).toExist()
+				yield* play.expect(Locator.text("1 selected")).toExist()
+				yield* play.fire(Locator.testId("selected-archived"), "press", press)
+				yield* play.expect(Locator.text(`${product.title} archived`)).toExist()
+				yield* play.expect(Locator.text("1 selected")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.fire(Locator.testId("products-tab-archived"), "press", press)
+				yield* play.expect(Locator.testId(`product-${product.id}`)).toBeAbsent()
+				yield* play.fire(Locator.testId("products-tab-all"), "press", press)
+
+				// with any selected, a tap selects; Select all takes every product shown
+				yield* play.fire(Locator.testId("products-search"), "input", { value: product.kind })
+				yield* play.fire(Locator.testId(`product-${product.id}`), "longPress", press)
+				yield* play.fire(Locator.testId("selected-all"), "press", press)
+				yield* play.expect(Locator.testId("selected-all")).toBeAbsent()
+				yield* play.fire(Locator.testId("selected-clear"), "press", press)
+				yield* play.fire(Locator.testId("products-search"), "input", { value: product.title })
 
 				yield* play.fire(Locator.testId(`product-${product.id}`), "press", press)
 				yield* play.expect(Locator.testId("product-editor")).toExist()

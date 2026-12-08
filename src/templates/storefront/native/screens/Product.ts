@@ -7,8 +7,9 @@ import { Chip } from "../../../../native/Chip.ts"
 import { layoutOf, layoutSource } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
+import { ReviewSummary } from "../../../../native/ReviewSummary.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { bySize, count, firstInStock, priceRange, variantFor } from "../../domain/Shop.ts"
+import { bySize, count, firstInStock, priceRange, starCounts, summaryReview, variantFor } from "../../domain/Shop.ts"
 import type { Product as ProductRecord } from "../../domain/Store.ts"
 import { GetProduct } from "../../queries/GetProduct.ts"
 import { Price, Tile } from "./Bits.ts"
@@ -17,7 +18,8 @@ import { EditCart } from "../../writes.ts"
 
 // A product on a phone: its tile across the screen, price and reviews, a color and a size to pick,
 // and Add to bag. On a tablet the tile sits beside the rest, as in the browser. A pick that isn't
-// made or is sold out says so on the button. Added, a toast offers the bag.
+// made or is sold out says so on the button. Added, a toast offers the bag. Reviews close the page:
+// a bar per star filters them, five at a time.
 
 const ProductMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -26,6 +28,8 @@ const ProductMessage = UiSchema.TaggedEnum({
 	PressedAdd: {},
 	SucceededAdd: { title: Schema.String, variant: Schema.String },
 	FailedAdd: { reason: Schema.String },
+	PickedStars: { stars: Schema.NullOr(Schema.Number) },
+	PressedMoreReviews: {},
 })
 
 const ProductModel = Schema.Struct({
@@ -34,7 +38,13 @@ const ProductModel = Schema.Struct({
 	size: Schema.NullOr(Schema.String),
 	busy: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
+	/** the stars the reviews are filtered to, or null for all */
+	stars: Schema.NullOr(Schema.Number),
+	/** how many reviews show */
+	reviews: Schema.Number,
 })
+
+const REVIEWS = 5
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -53,6 +63,8 @@ const styles = themed((t) => ({
 	error: { ...t.type.meta, color: t.color.danger },
 	body: { ...t.type.body, color: t.color.fg },
 	detail: { ...t.type.body, color: t.color.muted },
+	reviews: { gap: t.space.lg, width: "100%", maxWidth: 960, alignSelf: "center", paddingTop: t.space.lg, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	section: { ...t.type.section, color: t.color.fg },
 } as const))
 
 /** What the shopper has picked, with the first variant in stock filling in what they haven't. */
@@ -71,7 +83,7 @@ export const ProductScreen = Native.component({
 	reads: { theme: themeSource, layout: layoutSource },
 	queries: { detail: { query: GetProduct, args: ({ props }) => ({ handle: props.handle }) } },
 }).make({
-	init: () => ({ color: null, size: null, busy: false, error: null }),
+	init: () => ({ color: null, size: null, busy: false, error: null, stars: null, reviews: REVIEWS }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadStore.make()),
 		PickedColor: ($, { color }) => $.evolve({ color, error: null }),
@@ -90,6 +102,8 @@ export const ProductScreen = Native.component({
 		},
 		SucceededAdd: ($, { title, variant }) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `added:${variant}`, title: `Added ${title}`, variant: "success" })),
 		FailedAdd: ($, { reason }) => $.evolve({ busy: false, error: reason }),
+		PickedStars: ($, { stars }) => $.evolve({ stars, reviews: REVIEWS }),
+		PressedMoreReviews: ($) => $.evolve({ reviews: (n) => n + REVIEWS }),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -128,10 +142,22 @@ export const ProductScreen = Native.component({
 			h.text.style(s.body).children(product.description),
 			product.details.length > 0 && h.view.style(s.group).children(product.details.map((d, i) => h.text.key(`d${i}`).style(s.detail).children(`· ${d}`))),
 		]
+		const reviews = h.view.key("reviews").style(s.reviews).children(
+			h.text.style(s.section).prop("role", "heading").children("Reviews"),
+			ReviewSummary(h, {
+				reviews: detail.value.reviews.map(summaryReview),
+				counts: starCounts(detail.value),
+				stars: model.stars,
+				onStarsChange: (stars) => ProductMessage.PickedStars({ stars }),
+				shown: model.reviews,
+				onMore: ProductMessage.PressedMoreReviews(),
+				id: "product-reviews",
+			}),
+		)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			layoutOf(h).size === "compact"
-				? [hero, ...info]
-				: h.view.style(s.wide).children(h.view.style(s.hero).children(hero), h.view.style(s.info).children(...info)),
+				? [hero, ...info, reviews]
+				: [h.view.key("wide").style(s.wide).children(h.view.style(s.hero).children(hero), h.view.style(s.info).children(...info)), reviews],
 		)
 	},
 })

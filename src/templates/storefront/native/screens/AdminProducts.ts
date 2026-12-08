@@ -4,17 +4,19 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { formatNumber } from "../../../../domain/Format.ts"
 import { localeRead } from "../../../../locale/labels.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { Sheet } from "../../../../native/Sheet.ts"
+import { Icon } from "../../../../native/Icon.ts"
+import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { inStatus, kindLabels, matchesProduct, productStatuses, statusLabel } from "../../domain/Products.ts"
+import { inStatus, kindLabels, matchesProduct, productStatuses, statusChanged, statusLabel, statusUndoId } from "../../domain/Products.ts"
 import { count, money, stockOf } from "../../domain/Shop.ts"
 import { type Product, ProductStatus } from "../../domain/Store.ts"
 import { ListProducts } from "../../queries/ListProducts.ts"
@@ -24,7 +26,8 @@ import { SetStatus } from "../../writes.ts"
 import { Tile } from "./Bits.ts"
 
 // The merchant's products on a phone: search by title, type, tag or SKU, narrow by status, and tap
-// one to edit it. A long press sets it active, draft or archived without opening it.
+// one to edit it. A long press selects it; while any are selected a tap adds or drops one, and the
+// bar sets them all active, draft or archived at once, with Undo.
 
 const ProductsMessage = UiSchema.TaggedEnum({
 	TypedSearch: { q: Schema.String },
@@ -32,16 +35,17 @@ const ProductsMessage = UiSchema.TaggedEnum({
 	PressedProduct: { id: Schema.String },
 	PressedNew: {},
 	LongPressedProduct: { id: Schema.String },
-	ClosedStatus: {},
-	PickedProductStatus: { status: ProductStatus },
-	Changed: { title: Schema.String },
+	PressedSelectAll: {},
+	PressedClear: {},
+	PickedStatusForSelected: { status: ProductStatus },
+	Changed: { id: Schema.String, title: Schema.String },
 	Refused: {},
 	PressedRetry: {},
 })
 type ProductsMessage = typeof ProductsMessage.Type
 
 const ROW = 76
-const statusAction = [{ name: "status", label: "Set status" }]
+const selectAction = [{ name: "select", label: "Select" }]
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -61,35 +65,59 @@ const styles = themed((t) => ({
 	end: { alignItems: "flex-end", gap: t.space.xs },
 	price: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	count: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl, paddingTop: t.space.md },
-	sheet: { gap: t.space.sm },
+	rowSelected: { backgroundColor: t.color.selected },
+	check: { width: 18, height: 18, borderRadius: 9, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
+	checkOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
+	selectBar: { gap: t.space.xs, paddingHorizontal: t.space.md, paddingBottom: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	selectRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	selectText: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, flex: 1 },
+	selectAction: { flex: 1 },
 } as const))
 
 export const AdminProductsScreen = Native.component({
 	name: "AdminProductsScreen",
 	props: Schema.Struct({}),
-	model: Schema.Struct({ q: Schema.String, status: Schema.String, acting: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({
+		q: Schema.String,
+		status: Schema.String,
+		/** the products a long press selected; while any are, a tap selects rather than opens */
+		selected: Schema.Array(Schema.String),
+		/** status changes so far, so each one's Undo is its own */
+		round: Schema.Number,
+	}),
 	message: ProductsMessage,
 	reads: { theme: themeSource },
 	queries: { products: { query: ListProducts, args: () => ({}) } },
 }).make({
-	init: () => ({ q: "", status: "all", acting: null }),
+	init: () => ({ q: "", status: "all", selected: [], round: 0 }),
 	update: ($, message) => ProductsMessage.match(message, {
 		TypedSearch: ({ q }) => $.evolve({ q }),
-		PickedStatus: ({ status }) => $.evolve({ status }),
-		PressedProduct: ({ id }) => $.run(Router.push(StoreRoute, StoreRoute.ProductEditor({ params: { id } })).pipe(Command.asNoop)),
+		PickedStatus: ({ status }) => $.evolve({ status, selected: [] }),
+		PressedProduct: ({ id }) => {
+			const { selected } = $.model
+			if (selected.length > 0) return $.evolve({ selected: selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] })
+			return $.run(Router.push(StoreRoute, StoreRoute.ProductEditor({ params: { id } })).pipe(Command.asNoop))
+		},
 		PressedNew: () => $.run(Router.push(StoreRoute, StoreRoute.NewProduct()).pipe(Command.asNoop)),
-		LongPressedProduct: ({ id }) => $.evolve({ acting: id }),
-		ClosedStatus: () => $.evolve({ acting: null }),
-		PickedProductStatus: ({ status }) => {
-			const product = AsyncResult.getOrElse($.queries.products, () => [] as ReadonlyArray<Product>).find((p) => p.id === $.model.acting)
-			if (product === undefined) return $.evolve({ acting: null })
-			const title = `${product.title}: ${statusLabel(status).label}`
-			return $.evolve({ acting: null }).run(SetStatus.make({ ids: [product.id], status }).pipe(Command.match({
-				onSuccess: () => ProductsMessage.Changed({ title }),
+		LongPressedProduct: ({ id }) => ($.model.selected.includes(id) ? $.model : $.evolve({ selected: [...$.model.selected, id] })),
+		PressedSelectAll: () => {
+			const all = AsyncResult.getOrElse($.queries.products, () => [] as ReadonlyArray<Product>)
+			return $.evolve({ selected: all.filter((p) => inStatus(p, $.model.status) && matchesProduct(p, $.model.q)).map((p) => p.id) })
+		},
+		PressedClear: () => $.evolve({ selected: [] }),
+		PickedStatusForSelected: ({ status }) => {
+			const all = AsyncResult.getOrElse($.queries.products, () => [] as ReadonlyArray<Product>)
+			// only the ones that change, so Undo puts back just what moved
+			const moving = all.filter((p) => $.model.selected.includes(p.id) && p.status !== status)
+			if (moving.length === 0) return $.evolve({ selected: [] })
+			const title = statusChanged(moving.length === 1 ? moving[0]!.title : count(moving.length, "product", "products"), status)
+			const id = statusUndoId($.model.round, moving)
+			return $.evolve({ selected: [], round: (n) => n + 1 }).run(SetStatus.make({ ids: moving.map((p) => p.id), status }).pipe(Command.match({
+				onSuccess: () => ProductsMessage.Changed({ id, title }),
 				onFailure: () => ProductsMessage.Refused(),
 			}), Command.afterRefetch("3 seconds")))
 		},
-		Changed: ({ title }) => $.send(ToastProvider, showToast({ id: `status:${title}`, title, variant: "success" })),
+		Changed: ({ id, title }) => $.send(ToastProvider, showToast({ id, title, variant: "success" })),
 		Refused: () => $.send(ToastProvider, showToast({ id: "status-failed", title: "That product no longer exists.", variant: "danger" })),
 		PressedRetry: () => $.run(ReloadStore.make()),
 	}),
@@ -101,7 +129,7 @@ export const AdminProductsScreen = Native.component({
 		const searched = all.filter((p) => matchesProduct(p, model.q))
 		const rows = searched.filter((p) => inStatus(p, model.status))
 		const typed = model.q.trim()
-		const acting = all.find((p) => p.id === model.acting)
+		const selecting = model.selected.length > 0
 
 		const row = (p: Product) => {
 			const st = statusLabel(p.status)
@@ -109,16 +137,19 @@ export const AdminProductsScreen = Native.component({
 			const variants = count(p.variants.filter((v) => v.offered).length, "variant", "variants", locale)
 			const left = p.status === "active" && stock === 0 ? "Sold out" : `${count(stock, "unit", "units", locale)} in stock`
 			const price = Math.min(...p.variants.map((v) => v.price))
+			const on = model.selected.includes(p.id)
 			return Pressable(h, { onPress: ProductsMessage.PressedProduct({ id: p.id }), onLongPress: ProductsMessage.LongPressedProduct({ id: p.id }), props: { pressedStyle: s.rowPressed } })
 				.key(p.id)
-				.style(s.row)
-				.prop("role", "button")
+				.style(on ? { ...s.row, ...s.rowSelected } : s.row)
+				.prop("role", selecting ? "checkbox" : "button")
+				.prop("accessibilityState", selecting ? a11yState({ checked: on }) : undefined)
 				.prop("accessibilityLabel", `${p.title}, ${st.label}, ${variants}, ${left}, ${money(price, locale)}`)
-				.prop("accessibilityHint", "Hold to set its status")
-				.prop("accessibilityActions", statusAction)
+				.prop("accessibilityHint", selecting ? undefined : "Hold to select")
+				.prop("accessibilityActions", selecting ? undefined : selectAction)
 				.on("accessibilityAction", () => ProductsMessage.LongPressedProduct({ id: p.id }))
 				.prop("testID", `product-${p.id}`)
 				.children(
+					selecting ? h.view.style(on ? { ...s.check, ...s.checkOn } : s.check).children(on && Icon(h, "check", { size: 14, color: theme.color.accentFg })) : null,
 					Tile(h, theme, { kind: p.kind, color: p.colors[0] ?? null }, 44),
 					h.view.style(s.text).children(
 						h.text.style(s.title).prop("numberOfLines", 1).children(p.title),
@@ -142,6 +173,24 @@ export const AdminProductsScreen = Native.component({
 			})
 		}
 
+		// what a long press starts: set the selected products' status together
+		const selectBar = () =>
+			h.view.key("selected").style(s.selectBar).prop("role", "toolbar").prop("accessibilityLabel", "Selected products").children(
+				h.view.style(s.selectRow).children(
+					h.text.style(s.selectText).prop("accessibilityLiveRegion", "polite").children(`${formatNumber(model.selected.length, locale)} selected`),
+					model.selected.length < rows.length ? Button(h, { label: "Select all", size: "sm", emphasis: "ghost", onPress: ProductsMessage.PressedSelectAll(), testID: "selected-all" }) : null,
+					Button(h, { label: "Clear", size: "sm", emphasis: "ghost", onPress: ProductsMessage.PressedClear(), testID: "selected-clear" }),
+				),
+				h.view.style(s.selectRow).children(...productStatuses.map((st) => h.view.key(st.value).style(s.selectAction).children(Button(h, {
+					label: st.value === "archived" ? "Archive" : `Set ${st.label.toLowerCase()}`,
+					size: "sm",
+					tone: st.value === "archived" ? "danger" : "neutral",
+					emphasis: "outline",
+					onPress: ProductsMessage.PickedStatusForSelected({ status: st.value }),
+					testID: `selected-${st.value}`,
+				})))),
+			)
+
 		const tabs = [{ value: "all", label: "All" }, ...productStatuses]
 		return h.view.style(s.screen).children(
 			h.view.style(s.measure).children(
@@ -160,19 +209,9 @@ export const AdminProductsScreen = Native.component({
 						testID: `products-tab-${t.value}`,
 					}))),
 				),
+				selecting ? selectBar() : null,
 				list(),
 			),
-			Sheet<ProductsMessage>(h, {
-				key: "status", open: acting !== undefined, title: acting?.title ?? "Product", description: "Set its status.",
-				onOpenChange: (open) => (open ? undefined : ProductsMessage.ClosedStatus()),
-				children: h.view.style(s.sheet).children(...productStatuses.map((st) => h.view.key(st.value).children(Button(h, {
-					label: st.value === "archived" ? "Archive" : `Set ${st.label.toLowerCase()}`,
-					tone: st.value === "archived" ? "danger" : "neutral",
-					disabled: acting?.status === st.value,
-					onPress: ProductsMessage.PickedProductStatus({ status: st.value }),
-					testID: `set-${st.value}`,
-				})))),
-			}),
 		)
 	},
 })
