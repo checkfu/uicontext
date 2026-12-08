@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import type { ChartFormat } from "../../../../charts/Data.ts"
 import { formatValue } from "../../../../charts/Format.ts"
 import { DateRange } from "../../../../dates/DateMath.ts"
+import { DateRangePicker } from "../../../../native/DateRangePicker.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chart } from "../../../../native/Chart.ts"
@@ -23,9 +24,9 @@ import { DashboardRoute } from "../../routes.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { RetryPayments } from "../../writes.ts"
 
-// The overview on a phone: four numbers against the period before, each with its trend; revenue by
-// day, where pressing a day reads it; new and lost revenue; payments that failed, with Retry; and the
-// largest accounts, each opening its own screen.
+// The overview on a phone, for the period picked at the top: four numbers against the period before,
+// each with its trend; revenue by day, where pressing a day reads it; new and lost revenue; payments
+// that failed, with Retry; and the largest accounts, each opening its own screen.
 
 const OverviewMessage = UiSchema.TaggedEnum({
 	ReadMrr: { x: Schema.Union([Schema.String, Schema.Number]) },
@@ -34,6 +35,7 @@ const OverviewMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PressedReload: {},
 	Retried: { recovered: Schema.Number, failed: Schema.Array(Schema.String) },
+	PickedRange: { range: DateRange },
 })
 
 const X = Schema.NullOr(Schema.Union([Schema.String, Schema.Number]))
@@ -66,16 +68,24 @@ const signed = (value: number, format: ChartFormat) => `${value > 0 ? "+" : valu
 export const Overview = Native.component({
 	name: "Overview",
 	props: Schema.Struct({ range: DateRange, now: Schema.String, width: Schema.Number }),
-	model: Schema.Struct({ mrr: X, flow: X, retrying: Schema.Boolean }),
+	model: Schema.Struct({
+		mrr: X,
+		flow: X,
+		retrying: Schema.Boolean,
+		/** the period picked here; until then the one the app passes */
+		range: Schema.NullOr(DateRange),
+	}),
 	message: OverviewMessage,
 	reads: { theme: themeSource },
 	queries: {
-		overview: { query: GetOverview, args: ({ props }) => ({ range: props.range }) },
+		overview: { query: GetOverview, args: ({ props, model }) => ({ range: model.range ?? props.range }) },
 		customers: { query: ListCustomers, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ mrr: null, flow: null, retrying: false }),
+	init: () => ({ mrr: null, flow: null, retrying: false, range: null }),
 	update: {
+		// a new period's days aren't the old one's: the read day goes
+		PickedRange: ($, { range }) => $.evolve({ range, mrr: null, flow: null }),
 		ReadMrr: ($, { x }) => $.evolve({ mrr: x }),
 		ReadFlow: ($, { x }) => $.evolve({ flow: x }),
 		PressedCustomer: ($, { id }) => $.run(Router.push(DashboardRoute, DashboardRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
@@ -133,6 +143,12 @@ export const Overview = Native.component({
 		const largest = [...customers].sort((a, b) => b.mrr - a.mrr).slice(0, 5)
 		return h.view.style(s.screen).children(
 			h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(
+				DateRangePicker(h, {
+					key: "period",
+					props: { label: "Period", hideLabel: true, value: model.range ?? h.props.range, today: h.props.range.end, max: h.props.range.end,
+						presets: ["last-7", "last-30", "this-month", "last-month", "this-quarter"] },
+					onEmit: { RequestedChange: ({ value }) => OverviewMessage.PickedRange({ range: value }) },
+				}),
 				TileRow(h, { label: "Key numbers", width: h.props.width - themeOf(h).space.xl * 2, tiles: stats() }),
 				h.view.style(s.card).children(
 					h.text.style(s.cardTitle).prop("role", "heading").children("Monthly recurring revenue"),

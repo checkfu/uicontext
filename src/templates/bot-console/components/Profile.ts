@@ -8,6 +8,7 @@ import { PersonaAvatar } from "../../../Persona.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
+import { BotSettings } from "./BotSettings.ts"
 import { type Bot, connections, nextRunOf, possessive, type Report, type Routine, routineLine, type Screen, timeZone, tools } from "../domain/Bot.ts"
 import { screenImage } from "../domain/screen.ts"
 import { memoryHref, reportHref, routineHref, skillsHref, secretsHref, teamHref } from "../routes.ts"
@@ -202,6 +203,7 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 					? h.div.attrs(sx(styles.row)).children(...body)
 					: h.a.attrs({ href: reportHref(bot.id, run.report), ...sx(styles.row) }).children(...body))
 			}))),
+		BotSettings(h, { key: `settings-${where}-${bot.id}`, props: { bot, where } }),
 		h.div.key(`delete-${where}`).children(options.confirmingDelete
 			? h.div.attrs({ role: "alertdialog", "aria-label": `Delete ${bot.name}`, ...sx(styles.confirm) }).children(
 				h.p.attrs(sx(styles.confirmText)).children(`Delete ${bot.name}? Its routines stop, and its conversation and reports go with it. This can't be undone.`),

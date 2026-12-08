@@ -37,3 +37,13 @@ export class ReplayWithChanges extends Command.Service<ReplayWithChanges>()("aut
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, run, values, at }) => workflows.replayWith(id, run, values, at)))
 }
+
+/** Replaces a workflow's trigger address; the old one stops working. */
+export class NewTriggerAddress extends Command.Service<NewTriggerAddress>()("automation-builder/NewTriggerAddress", {
+	args: { id: Schema.String },
+	success: Workflow,
+	error: WorkflowNotFound,
+	invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id }) => workflows.newAddress(id)))
+}

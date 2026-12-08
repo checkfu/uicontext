@@ -68,6 +68,8 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly testStep: (id: string, step: string, at: string) => Effect.Effect<StepTest, WorkflowNotFound>
 	/** makes the draft the next live version; the first publish turns the workflow on */
 	readonly publish: (id: string, note: string, at: string) => Effect.Effect<Workflow, WorkflowNotFound | NotReadyToPublish>
+	/** replaces its trigger's address; the old one stops working */
+	readonly newAddress: (id: string) => Effect.Effect<Workflow, WorkflowNotFound>
 	readonly setOn: (id: string, on: boolean) => Effect.Effect<Workflow, WorkflowNotFound | NeverPublished>
 	readonly versions: (id: string) => Effect.Effect<ReadonlyArray<Version>, WorkflowNotFound | Unreachable>
 	/** replaces the draft with an earlier version's steps */
@@ -279,7 +281,7 @@ export class Workflows extends Context.Service<Workflows, {
 			}
 		}
 		const blankWorkflow = (n: number, title: string, folder: string, steps: ReadonlyArray<Step>): Workflow => ({
-			id: `workflow-${n}`, title: title.trim() || "Untitled workflow", description: "", status: "draft", live: null, changed: true, alerts: true, policy: defaultPolicy, paused: null,
+			id: `workflow-${n}`, title: title.trim() || "Untitled workflow", description: "", status: "draft", live: null, changed: true, alerts: true, policy: defaultPolicy, paused: null, addressVersion: 1,
 			folder, owner: builder.name, steps,
 		})
 		const add = (workflow: Workflow) => Effect.gen(function* () {
@@ -394,6 +396,11 @@ export class Workflows extends Context.Service<Workflows, {
 				const version: Version = { number, at, by: builder.name, note: note.trim(), steps: workflow.steps }
 				yield* Ref.update(versions, (all) => ({ ...all, [id]: [version, ...(all[id] ?? [])] }))
 				yield* setWorkflow(id, (w) => ({ ...w, live: number, changed: false, status: w.status === "off" ? "off" : "on" }))
+				return yield* find(id)
+			})),
+			newAddress: (id) => roundTrip(Effect.gen(function* () {
+				yield* find(id)
+				yield* setWorkflow(id, (w) => ({ ...w, addressVersion: w.addressVersion + 1 }))
 				return yield* find(id)
 			})),
 			setOn: (id, on) => roundTrip(Effect.gen(function* () {

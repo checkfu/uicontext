@@ -2,7 +2,7 @@ import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, Subscription
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
-	type Bot, type BotDraft, type NewWebhook, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
+	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
@@ -168,6 +168,8 @@ export class Bots extends Context.Service<Bots, {
 	 * every conversation and group. `from:me` or `from:@otto` keeps one speaker.
 	 */
 	readonly search: (query: string) => Effect.Effect<ReadonlyArray<WorkHit>, Unreachable>
+	/** pins it, turns its alerts on or off, or sets how often it checks in */
+	readonly changeSettings: (bot: string, change: SettingChange) => Effect.Effect<void, BotRefused>
 	readonly remove: (bot: string) => Effect.Effect<void>
 	readonly createRoutine: (bot: string) => Effect.Effect<string>
 	readonly saveRoutine: (routine: string, fields: RoutineFields) => Effect.Effect<void, BotRefused>
@@ -622,6 +624,20 @@ export class Bots extends Context.Service<Bots, {
 					...Object.values(s.sessions).flatMap((x) => hits(x.entries, { _tag: "Bot", bot: x.bot })),
 					...Object.values(s.groupSessions).flatMap((x) => hits(x.entries, { _tag: "Group", group: x.group })),
 				].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50)
+			})),
+			changeSettings: (bot, change) => roundTrip(Effect.gen(function* () {
+				yield* Effect.mapError(find(bot), () => new BotRefused({ reason: "This bot is gone." }))
+				const at = Date.parse(yield* now)
+				yield* patchBot(bot, (b) => {
+					switch (change._tag) {
+						case "Pin": return { ...b, pinned: change.on }
+						case "Alerts": return { ...b, alerts: change.on }
+						case "CheckIn": {
+							const every = checkIns.find((c) => c.value === change.rhythm)?.every ?? null
+							return { ...b, checkIn: change.rhythm, nextCheckIn: every === null ? undefined : new Date(at + every).toISOString() }
+						}
+					}
+				})
 			})),
 			setPaused: (bot, paused) => roundTrip(Effect.gen(function* () {
 				const found = yield* Effect.mapError(find(bot), () => new BotRefused({ reason: "This bot is gone." }))

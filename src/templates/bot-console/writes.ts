@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { Bot, BotDraft, BotRefused, NewWebhook, SeatRole } from "./domain/Bot.ts"
+import { Bot, BotDraft, BotRefused, NewWebhook, SeatRole, SettingChange } from "./domain/Bot.ts"
 import { MemoryTag } from "./queries/ListMemory.ts"
 import { SkillsTag } from "./queries/ListSkills.ts"
 import { PagesTag } from "./queries/ListPages.ts"
@@ -128,4 +128,12 @@ export class ChangeWebhook extends Command.Service<ChangeWebhook>()("bot-console
 	error: BotRefused,
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ routine, change }) => bots.changeWebhook(routine, change)))
+}
+
+/** Pins a bot, turns its alerts on or off, or sets how often it checks in. The bots stream carries the change. */
+export class ChangeSettings extends Command.Service<ChangeSettings>()("bot-console/ChangeSettings", {
+	args: { bot: Schema.String, change: SettingChange },
+	error: BotRefused,
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeSettings(bot, change)))
 }

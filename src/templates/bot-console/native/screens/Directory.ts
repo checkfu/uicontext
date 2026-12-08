@@ -7,7 +7,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { cadenceOf, cadences, timeZone } from "../../domain/Bot.ts"
+import { sectionOf, sections, timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchRoutines } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
@@ -61,8 +61,8 @@ export const Directory = Native.component({
 			bots.length === 0
 				? EmptyState(h, q === "" ? { title: "No bots yet", hint: "Make one from a sentence with New bot." } : { title: "No bots match", hint: "Try a name or a role." })
 				: h.scroll.style(s.list).contentContainerStyle(s.content).children(
-					cadences.flatMap((cadence) => {
-						const group = bots.filter((b) => cadenceOf(b, routines) === cadence)
+					sections.flatMap((cadence) => {
+						const group = bots.filter((b) => sectionOf(b, routines) === cadence)
 						return group.length === 0 ? [] : [
 							Heading(h, `h-${cadence}`, cadence, group.length),
 							...group.map((b) => Row(h, {

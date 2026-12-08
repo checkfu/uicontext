@@ -502,6 +502,32 @@ describe("saas dashboard on a phone", () => {
 			{ routes: DashboardRoute },
 		))
 
+	it("picks the last 7 days, searches for an account, and marks a notification unread", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
+				const day = role("button", { name: new RegExp(`^[^:]+: This period ${escape(money(sample.day.mrr))},`, "u") })
+				yield* play.expect(day).toExist()
+				yield* play.fire(role("button", { name: /^Period, /u }), "press", press)
+				yield* play.fire(role("button", { name: "Last 7 days" }), "press", press)
+				// day 11 of the 30 isn't in the last 7
+				yield* play.expect(day).toBeAbsent()
+
+				yield* (yield* Router.Router).navigate("/search")
+				yield* play.fire(Locator.testId("search-field"), "input", { value: "zzzz" })
+				yield* play.expect(Locator.text("Nothing matches “zzzz”")).toExist()
+				yield* play.fire(Locator.testId("search-field"), "input", { value: sample.largest.contact.email })
+				yield* play.fire(Locator.testId(`hit-${sample.largest.id}`), "press", press)
+				yield* play.expect(role("heading", { name: sample.largest.name })).toExist()
+
+				yield* (yield* Router.Router).navigate("/notifications")
+				const read = Locator.make("a read notice", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("notice-") && !String(n.props?.["accessibilityLabel"] ?? "").startsWith("Unread.")).slice(0, 1))
+				yield* play.fire(read, "longPress", press)
+				yield* play.expect(Locator.text("Marked unread")).toExist()
+			}),
+			{ routes: DashboardRoute },
+		))
+
 	it("says when the accounts can't load, and offers to try again", () =>
 		run(
 			Effect.gen(function* () {

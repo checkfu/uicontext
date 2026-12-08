@@ -105,6 +105,7 @@ import { inlineDatabaseLabels } from "./en/inlineDatabase.ts"
 import { recordChartLabels } from "./en/recordChart.ts"
 import { replayInputLabels } from "./en/replayInput.ts"
 import { runPolicyLabels } from "./en/runPolicy.ts"
+import { triggerAddressLabels } from "./en/triggerAddress.ts"
 import { inlineEditLabels } from "./en/inlineEdit.ts"
 import { inspectPanelLabels } from "./en/inspectPanel.ts"
 import { inspectorLabels } from "./en/inspector.ts"
@@ -353,6 +354,7 @@ export const en = {
 	...recordChartLabels,
 	...runPolicyLabels,
 	...replayInputLabels,
+	...triggerAddressLabels,
 	...inlineEditLabels,
 	...inspectPanelLabels,
 	...inspectorLabels,

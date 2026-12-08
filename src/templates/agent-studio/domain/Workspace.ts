@@ -238,6 +238,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	checkpoint: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the last turn didn't settle, so the files may differ from every checkpoint */
 	dirty: Schema.optional(Schema.Boolean),
+	/** the teammate who started it, by name; absent when it's yours */
+	owner: Schema.optional(Schema.String),
 	/** the agent did something the person hasn't seen */
 	unread: Schema.Boolean,
 	/** the read-only link's token while the workspace is shared; absent or null when it isn't */
@@ -261,6 +263,9 @@ export const fileStats = (w: Workspace) =>
 	changedFiles(w).map((f) => ({ path: f.path, ...changeCount(f.before ?? "", f.after), status: f.before === null ? "added" as const : "modified" as const }))
 
 export const diffSize = (w: Workspace) => sumChanges(fileStats(w))
+
+/** Who started a workspace, for usage by person. */
+export const ownerOf = (w: Workspace, you: string) => w.owner ?? you
 
 /** Every chat of the workspace, the first one first. */
 export const chatsOf = (w: Workspace): ReadonlyArray<Chat> => [{ id: MAIN_CHAT, title: "Chat", turns: w.turns, queued: w.queued }, ...(w.chats ?? [])]

@@ -100,6 +100,7 @@ import { InlineDatabase } from "../../src/native/InlineDatabase.ts"
 import { RecordChart } from "../../src/native/RecordChart.ts"
 import { RunPolicy } from "../../src/native/RunPolicy.ts"
 import { ReplayInput } from "../../src/native/ReplayInput.ts"
+import { TriggerAddress } from "../../src/native/TriggerAddress.ts"
 import { GlyphView } from "../../src/native/Glyph.ts"
 import { Icon } from "../../src/native/Icon.ts"
 import { Inbox } from "../../src/native/Inbox.ts"
@@ -806,6 +807,9 @@ export const demos: Readonly<Record<string, Demo>> = {
 	})),
 	"replay-input": padded((h) => ReplayInput(h, {
 		props: { label: "Replay Invoice won deals with changes", fields: [{ path: "deal", label: "Deal", value: "Harbor Co renewal" }, { path: "email", label: "Billing email", value: "", type: "email" }] },
+	})),
+	"trigger-address": padded((h) => TriggerAddress(h, {
+		props: { kind: "webhook", address: "https://hooks.relay.example/w/store-orders", waiting: true, rotatable: true },
 	})),
 	"record-chart": padded((h) => RecordChart(h, {
 		props: { label: "Points by status", properties: fields, items: issues, config: { kind: "bar", groupBy: "status", stackBy: "labels", aggregate: "sum", field: "points" } },

@@ -11,7 +11,8 @@ import { FactGrid } from "../../../../FactGrid.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
-import { chatsOf, models, Repo, usageOf, Workspace } from "../../domain/Workspace.ts"
+import { chatsOf, me, models, ownerOf, Repo, usageOf, Workspace } from "../../domain/Workspace.ts"
+import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { WorkspacesLive } from "../../services/Workspaces.ts"
@@ -19,7 +20,8 @@ import { workspaceHref } from "../../routes.ts"
 import { localeSource } from "../../../../Locale.ts"
 
 // `/usage`: what the agents cost. Spend against the runner's budget (when it sets one), tokens and
-// spend by model and by repository, and the workspaces that cost the most, sorted by cost or tokens.
+// spend by model, by repository and by person, each repository's monthly limit (warned at 80%), and
+// the workspaces that cost the most, sorted by cost or tokens.
 
 const UsagePageProps = Schema.Struct({
 	workspaces: Schema.Array(Workspace),
@@ -72,7 +74,7 @@ export const UsagePageNoDeps = Html.component({
 	model: Schema.Struct({ by: Schema.Literals(["cost", "tokens"]) }),
 	message: UsagePageMessage,
 	reads: { locale: localeSource },
-	queries: { budget: { query: GetBudget, args: () => ({}) }, models: { query: ListModels, args: () => ({}) } },
+	queries: { budget: { query: GetBudget, args: () => ({}) }, models: { query: ListModels, args: () => ({}) }, settings: { query: GetSettings, args: () => ({}) } },
 }).make({
 	init: () => ({ by: "cost" as const }),
 	update: { ClickedSort: ($, { by }) => $.evolve({ by }) },
@@ -93,6 +95,13 @@ export const UsagePageNoDeps = Html.component({
 			const of = rows.filter((r) => r.w.repo === repo)
 			return { name: repoName(repo), tokens: of.reduce((s, r) => s + r.tokens, 0), cost: of.reduce((s, r) => s + r.cost, 0) }
 		}).sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
+		const byPerson: ReadonlyArray<Share> = [...new Set(rows.map((r) => ownerOf(r.w, me.name)))].map((name) => {
+			const of = rows.filter((r) => ownerOf(r.w, me.name) === name)
+			return { name, tokens: of.reduce((s, r) => s + r.tokens, 0), cost: of.reduce((s, r) => s + r.cost, 0) }
+		}).sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
+		const limits = (AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value.repos : []).flatMap((r) => (r.budget === null ? [] : [{
+			repo: r.repo, limit: r.budget, used: Math.round(rows.filter((x) => x.w.repo === r.repo).reduce((s, x) => s + x.cost, 0) * 100) / 100,
+		}]))
 		const budget = AsyncResult.isSuccess(h.queries.budget) ? h.queries.budget.value : null
 		const shares = (id: string, title: string, label: string, list: ReadonlyArray<Share>) =>
 			h.section.attrs({ "aria-labelledby": id, ...sx(styles.section) }).children(
@@ -101,7 +110,7 @@ export const UsagePageNoDeps = Html.component({
 					? h.p.attrs(sx(styles.empty)).children("Nothing spent yet.")
 					: BarList(h, {
 						label,
-						headings: [title === "Models" ? "Model" : "Repository", "Cost", "Tokens"],
+						headings: [title === "Models" ? "Model" : title === "By person" ? "Person" : "Repository", "Cost", "Tokens"],
 						format: formatCost,
 						sorted: false,
 						items: list.map((m) => ({ id: m.name, label: m.name, value: m.cost, columns: [formatTokenCount(m.tokens)] })),
@@ -124,9 +133,17 @@ export const UsagePageNoDeps = Html.component({
 				label: "Budget", used: Math.round(total.cost * 100) / 100, limit: budget.dollars, unit: "USD", period: budget.period,
 				...(budget.resets === undefined ? {} : { resets: budget.resets }), ...(budget.atLimit === undefined ? {} : { atLimit: budget.atLimit }),
 			}),
+			limits.length > 0 && h.section.attrs({ "aria-labelledby": "usage-limits", ...sx(styles.section) }).children(
+				h.h2.attrs({ id: "usage-limits", ...sx(styles.label) }).children("Repository limits"),
+				h.div.attrs(sx(styles.groups)).children(limits.map((l) => h.div.key(l.repo).children(UsageMeter(h, {
+					label: repoName(l.repo), used: l.used, limit: l.limit, unit: "USD", period: "this month",
+					atLimit: "New turns in this repository wait until the limit rises or the month ends.",
+				})))),
+			),
 			h.div.attrs(sx(styles.groups)).children(
 				shares("usage-models", "Models", "Usage by model", byModel),
 				shares("usage-repos", "By repository", "Usage by repository", byRepo),
+				byPerson.length > 1 && shares("usage-people", "By person", "Usage by person", byPerson),
 			),
 			h.section.attrs({ "aria-labelledby": "usage-workspaces", ...sx(styles.section) }).children(
 				h.div.attrs(sx(styles.head)).children(
@@ -157,4 +174,4 @@ export const UsagePageNoDeps = Html.component({
 })
 
 /** The usage page, reading the budget from `Workspaces`. */
-export const UsagePage = UsagePageNoDeps.pipe(Component.provide(Layer.mergeAll(GetBudget.layer.pipe(Layer.provide(WorkspacesLive)), ListModels.layer)))
+export const UsagePage = UsagePageNoDeps.pipe(Component.provide(Layer.mergeAll(GetBudget.layer, GetSettings.layer).pipe(Layer.provide(WorkspacesLive), Layer.merge(ListModels.layer))))

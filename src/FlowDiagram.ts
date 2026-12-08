@@ -51,8 +51,8 @@ export type FlowStepSetup = typeof FlowStepSetup.Type
 export const FlowStepStatus = /* @__PURE__ */ Schema.Literals([...FlowStepSetup.literals, ...RunStatus.literals])
 export type FlowStepStatus = typeof FlowStepStatus.Type
 
-/** What can be done to one step; absent allows all. */
-export const FlowStepAction = /* @__PURE__ */ Schema.Literals(["move", "remove", "duplicate", "disable"])
+/** What can be done to one step; absent allows all. `handle` adds or removes its error handler. */
+export const FlowStepAction = /* @__PURE__ */ Schema.Literals(["move", "remove", "duplicate", "disable", "handle"])
 export type FlowStepAction = typeof FlowStepAction.Type
 
 export { FlowStepKind, handlesErrors } from "./domain/Flow.ts"
@@ -236,7 +236,7 @@ const canRemove = (p: FlowDiagramProps, step: FlowStep | undefined) =>
 const canDuplicate = (p: FlowDiagramProps, step: FlowStep | undefined) =>
 	step !== undefined && step.kind !== "trigger" && stepAllows(step, "duplicate") && canAdd(p) && p.can.includes("duplicate")
 const canHandle = (p: FlowDiagramProps, step: FlowStep | undefined, on: boolean) =>
-	step !== undefined && handlesErrors(step.kind) && (on ? canAdd(p) && (step.paths ?? []).length === 0 : editable(p) && p.can.includes("remove") && (step.paths ?? []).length > 0)
+	step !== undefined && handlesErrors(step.kind) && stepAllows(step, "handle") && (on ? canAdd(p) && (step.paths ?? []).length === 0 : editable(p) && p.can.includes("remove") && (step.paths ?? []).length > 0)
 const canDisable = (p: FlowDiagramProps, step: FlowStep | undefined) =>
 	step !== undefined && step.kind !== "trigger" && stepAllows(step, "disable") && editable(p) && p.can.includes("disable")
 
@@ -904,7 +904,7 @@ export const FlowDiagram = /* @__PURE__ */ Html.component({
 					{ _tag: "Item", value: "down", label: t(h, "flowDiagram.moveDown"), disabled: !canMove(p) || place.index >= place.length - 1 },
 				)
 			}
-			if (handlesErrors(s.kind) && p.can.includes("add")) {
+			if (handlesErrors(s.kind) && p.can.includes("add") && stepAllows(s, "handle")) {
 				const has = (s.paths ?? []).length > 0
 				entries.push({ _tag: "Item", value: has ? "unhandle" : "handler", label: has ? t(h, "flowDiagram.removeErrorHandler") : t(h, "flowDiagram.addErrorHandler"), disabled: !canHandle(p, s, !has) })
 			}

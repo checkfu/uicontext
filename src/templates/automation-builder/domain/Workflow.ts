@@ -106,6 +106,8 @@ export const Workflow = /* @__PURE__ */ Schema.Struct({
 	policy: RunPolicy,
 	/** why the policy turned it off, until someone turns it on again */
 	paused: Schema.NullOr(Schema.String),
+	/** which of its trigger addresses is current; a new address counts up, and the old one stops working */
+	addressVersion: Schema.Number,
 	/** the folder it's filed in */
 	folder: Schema.String,
 	/** who built it and hears about it */
@@ -290,6 +292,14 @@ export const numbering = (steps: ReadonlyArray<Step>, prefix = ""): ReadonlyMap<
 		})
 	})
 	return out
+}
+
+/** Where a webhook or email trigger listens, or null for any other trigger. */
+export const triggerAddressOf = (workflow: { readonly id: string; readonly addressVersion: number }, trigger: Step | undefined): { readonly kind: "webhook" | "email"; readonly address: string } | null => {
+	const at = workflow.addressVersion > 1 ? `${workflow.id}-${workflow.addressVersion}` : workflow.id
+	if (trigger?.app === "webhook" && trigger.event === "catch") return { kind: "webhook", address: `https://hooks.relay.example/w/${at}` }
+	if (trigger?.app === "email-in") return { kind: "email", address: `${at}@in.relay.example` }
+	return null
 }
 
 /** A step's error handler: the path that runs when it fails, in place of the steps after it. */

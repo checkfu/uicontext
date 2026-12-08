@@ -1,0 +1,15 @@
+export const triggerAddressLabels = {
+	"triggerAddress.webhook": "Webhook address",
+	"triggerAddress.email": "Email address",
+	"triggerAddress.copy": "Copy",
+	"triggerAddress.copyName": "Copy the {name}",
+	"triggerAddress.webhookHint": "Send a POST (JSON or a form) or a GET here, then test the trigger to map its fields.",
+	"triggerAddress.emailHint": "Forward or send mail here; each email starts a run once the workflow is on.",
+	"triggerAddress.waitingWebhook": "Waiting for the first request…",
+	"triggerAddress.waitingEmail": "Waiting for the first email…",
+	"triggerAddress.last": "Last one {when}",
+	"triggerAddress.newAddress": "New address",
+	"triggerAddress.confirm": "Make a new address? The old one stops working, so update whatever sends to it.",
+	"triggerAddress.make": "Make new address",
+	"triggerAddress.cancel": "Cancel",
+} as const

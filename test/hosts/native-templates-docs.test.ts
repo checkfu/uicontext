@@ -224,6 +224,21 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("pins a bot to the top of the list and changes how often it checks in", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/bots/otto/settings")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.expect(Locator.text("Next check-in ")).toExist()
+				yield* play.fire(role("radio", { name: "Off" }), "press", press)
+				yield* play.expect(Locator.text("Otto writes only when it has something for you.")).toExist()
+				yield* play.fire(Locator.testId("setting-pin"), "change", { checked: true })
+				yield* (yield* Router.Router).navigate("/bots")
+				yield* play.expect(role("heading", { name: "Pinned · 2" })).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("watches a bot's computer and asks before taking it over", () =>
 		run(
 			Effect.gen(function* () {
