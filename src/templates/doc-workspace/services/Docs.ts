@@ -594,7 +594,7 @@ export class Docs extends Context.Service<Docs, {
 				// a reminder in a page comes in once its time has come
 				const due = s.pages.flatMap((p): ReadonlyArray<InboxItem> => p.blocks.flatMap((b) => b.content.flatMap((i) =>
 					i.mention?.kind === "reminder" && Date.parse(i.mention.id) <= at
-						? [{ id: `reminder:${p.id}:${b.id}:${i.mention.id}`, kind: "reminder" as const, page: p.id, block: b.id, at: i.mention.id, excerpt: plainText(b.content) }]
+						? [{ id: `reminder:${p.id}:${b.id}:${i.mention.id}`, kind: "reminder" as const, page: p.id, block: b.id, at: i.mention.id, excerpt: plainText(b.content.filter((x) => x.mention?.kind !== "reminder")).trim().replace(/,$/u, "") }]
 						: [])))
 				const asks = s.requests.flatMap((r): ReadonlyArray<InboxItem> => s.pages.some((p) => p.id === r.page)
 					? [{ id: `access:${r.id}`, kind: "access", page: r.page, at: r.at, actor: r.person, access: { request: r.id, role: r.role }, ...(r.note === "" ? {} : { excerpt: r.note }) }]
