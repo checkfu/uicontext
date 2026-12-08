@@ -33,6 +33,9 @@ export const IssueTrackerRoute = Route.union({
 	Document: Route.make("/documents/:id", { params: { id: Schema.String } }),
 	/** issues whose words match `q`, narrowed by is:, team: and assignee: */
 	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),
+	/** members and invitations; the other tabs are `/settings/notifications`, `/settings/keys` and `/settings/import` */
+	Settings: Route.make("/settings"),
+	SettingsTab: Route.make("/settings/:tab", { params: { tab: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
 export type IssueTrackerRoute = typeof IssueTrackerRoute.Type

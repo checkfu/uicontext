@@ -9,7 +9,8 @@ import type { Customers } from "../domain/Customers.ts"
 import type { DocumentDetail } from "../domain/Documents.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import { type IssuePullRequest, members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
-import { addDays, type Cycle, type Initiative, type Project } from "../domain/Workspace.ts"
+import { defaultNotify, type WorkspaceSettings } from "../domain/Settings.ts"
+import { addDays, type Cycle, type Initiative, type Project, people } from "../domain/Workspace.ts"
 
 // The sample workspace the in-memory service starts from: a product team of eight in three teams
 // (Web, Platform, Mobile), about 120 issues, the current and next cycle, and three projects. Dates
@@ -543,4 +544,20 @@ export const seedCustomers = (time: SampleTime): Customers => {
 			request("req-8", "nook", "WEB-11", "sam", "2026-11-12T12:00:00.000Z", "Print view cuts the totals in half."),
 		],
 	}
+}
+
+const roleOf: Readonly<Record<string, string>> = { kwame: "owner", elliot: "admin", leo: "guest" }
+
+/** Who's in the workspace, who's invited, two API keys, and the reader's notification choices. */
+export const seedSettings: WorkspaceSettings = {
+	members: people.map((p) => ({ id: p.id, name: p.name, kind: "person" as const, email: `${p.id}@northstar.dev`, role: roleOf[p.id] ?? "member" })),
+	invitations: [
+		{ id: "invite-1", email: "mina@northstar.dev", role: "member", sent: "Sent Nov 28 by Kwame Asare" },
+		{ id: "invite-2", email: "contractor@studio-brava.com", role: "guest", sent: "Sent Nov 2 by Elliot James", expired: true },
+	],
+	keys: [
+		{ id: "key-ci", name: "CI pipeline", prefix: "nst_8f2a", access: "write", created: "Created Sep 4 by Elliot James", lastUsed: "Used 12 minutes ago" },
+		{ id: "key-dash", name: "Status dashboard", prefix: "nst_c41d", access: "read", created: "Created Jun 18 by Kwame Asare", lastUsed: "Used 3 days ago", expires: "Expires in 9 days" },
+	],
+	notify: defaultNotify,
 }

@@ -35,6 +35,7 @@ import { DocumentScreen, DocumentsScreen } from "./screens/Documents.ts"
 import { InsightsScreen } from "./screens/Insights.ts"
 import { CustomerScreen, CustomersScreen } from "./screens/Customers.ts"
 import { SearchScreen } from "./screens/Search.ts"
+import { SettingsScreen } from "./screens/Settings.ts"
 import { TriageScreen } from "./screens/Triage.ts"
 
 // The issue tracker on a phone: a stack of screens over the same routes, queries and service as the
@@ -92,6 +93,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Insights": return "insights"
 		case "Customers": case "Customer": return "customers"
 		case "Search": return "search"
+		case "Settings": case "SettingsTab": return "settings"
 		default: return undefined
 	}
 }
@@ -110,6 +112,7 @@ const titleOf = (route: IssueTrackerRoute): string => {
 		case "Insights": return "Insights"
 		case "Customers": case "Customer": return "Customers"
 		case "Search": return "Search"
+		case "Settings": case "SettingsTab": return "Settings"
 		case "NotFound": return ""
 		default: return "Issues"
 	}
@@ -139,6 +142,8 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string) =>
 		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now } }),
 		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members" } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab } }),
 		NotFound: () => NotFound(s, { key: "missing" }),
 	})
 
@@ -225,6 +230,7 @@ const TrackerShell = Native.component({
 				{ id: "documents", label: "Documents", href: link(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
 				{ id: "customers", label: "Customers", href: link(IssueTrackerRoute.Customers()), icon: "building" },
 				{ id: "insights", label: "Insights", href: link(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
+				{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()), icon: "settings" },
 			] },
 			{ label: "Views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: "grid" })) },
 			{ label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: link(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },

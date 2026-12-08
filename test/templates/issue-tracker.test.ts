@@ -17,6 +17,7 @@ import { customerSummary, demandFor, requestProblem, requestsOn } from "../../sr
 import { daysToDone, insightsOf } from "../../src/templates/issue-tracker/domain/Insights.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
 import { sessionAt, STEP_MS } from "../../src/templates/issue-tracker/domain/Agent.ts"
+import { importedIssue } from "../../src/templates/issue-tracker/domain/Settings.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 
 // The issue tracker's sample service: what a backend must do for the template to work, checked
@@ -557,5 +558,35 @@ describe("issue tracker: customers and requests", () => {
 			yield* issues.removeRequest(added[0]!.request.id)
 			expect(requestsOn("WEB-40", yield* issues.customers)).toHaveLength(0)
 			expect(requestProblem(null, "x")).toBe("Pick the customer who asked.")
+		})))
+})
+
+describe("issue tracker: settings", () => {
+	it("turns a spreadsheet row into an issue, leaving words it doesn't know for triage", () => {
+		expect(importedIssue({ title: " Cache the index ", status: "in progress", priority: "URGENT", assignee: "jonas keller", labels: "Performance; bug, Nope", estimate: "5" }, "plat")).toEqual({
+			title: "Cache the index",
+			values: { team: "plat", status: "started", priority: "urgent", assignee: "jonas", labels: ["performance", "bug"], estimate: 5, source: "Import" },
+		})
+		const bare = importedIssue({ title: "Export", status: "Someday", assignee: "Someone new", estimate: "-1", team: "Mobile", description: "As CSV" }, "web")
+		expect(bare.values).toMatchObject({ team: "mob", status: "triage", priority: null, assignee: null, labels: [], estimate: null })
+		expect(bare.description).toBe("As CSV")
+	})
+
+	it("invites, keeps an owner, makes a key once and revokes it", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.changeSettings({ _tag: "Invite", email: " Mina2@Northstar.dev ", role: "member" })
+			expect((yield* issues.settings).invitations.map((i) => i.email)).toContain("mina2@northstar.dev")
+			const twice = yield* Effect.flip(issues.changeSettings({ _tag: "Invite", email: "noor@northstar.dev", role: "member" }))
+			expect(twice.reason).toBe("noor@northstar.dev is already in the workspace.")
+			const owner = yield* Effect.flip(issues.changeSettings({ _tag: "Role", person: "kwame", role: "admin" }))
+			expect(owner.reason).toBe("The workspace needs an owner. Make someone else owner first.")
+			const value = yield* issues.changeSettings({ _tag: "CreateKey", name: "Release script", access: "write", expires: "30" })
+			const keys = (yield* issues.settings).keys
+			const made = keys.find((k) => k.name === "Release script")!
+			expect(value?.startsWith(made.prefix)).toBe(true)
+			expect(made.expires).toBe("Expires in 30 days")
+			yield* issues.changeSettings({ _tag: "RevokeKey", id: made.id })
+			expect((yield* issues.settings).keys.some((k) => k.id === made.id)).toBe(false)
 		})))
 })

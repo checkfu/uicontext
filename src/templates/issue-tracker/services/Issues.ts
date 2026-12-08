@@ -50,10 +50,12 @@ import {
 	seedNotifications,
 	seedInitiatives,
 	seedProjects,
+	seedSettings,
 	seedThreads,
 	seedViews,
 } from "./seed.ts"
 import { issueValues } from "../domain/IssueValues.ts"
+import type { SettingsChange, WorkspaceSettings } from "../domain/Settings.ts"
 import { agent, type SampleRun, sessionAt } from "../domain/Agent.ts"
 import { suggestFor, type TriageSuggestion } from "../domain/Suggestions.ts"
 import type { DelegationSession } from "../../../Delegation.core.ts"
@@ -139,6 +141,10 @@ export class Issues extends Context.Service<Issues, {
 	/** logs what a customer asked for against an issue */
 	readonly addRequest: (add: { readonly issue: string; readonly customer: string; readonly body: string }) => Effect.Effect<void, IssueRefused>
 	readonly removeRequest: (id: string) => Effect.Effect<void>
+	/** members, invitations, API keys and the reader's notification choices */
+	readonly settings: Effect.Effect<WorkspaceSettings, Unreachable>
+	/** changes one of them; a new API key's value comes back, once */
+	readonly changeSettings: (change: SettingsChange) => Effect.Effect<string | null, IssueRefused>
 }>()("issue-tracker/Issues") {
 	/**
 	 * An in-memory workspace with sample issues and a short delay on every call. It enforces the
@@ -167,6 +173,7 @@ export class Issues extends Context.Service<Issues, {
 		const ids = yield* Ref.make(0)
 		const documents = yield* Ref.make(seedDocuments(time))
 		const customers = yield* Ref.make(seedCustomers(time))
+		const settings = yield* Ref.make(seedSettings)
 		// WEB-40 was handed to the agent as the workspace opened, so its page shows the agent at work
 		const runs = yield* Ref.make<Readonly<Record<string, SampleRun>>>({
 			"WEB-40": { session: "run-web40", startedAt: yield* sampleClock, said: [], stoppedAt: null, pull: 312 },
@@ -608,6 +615,53 @@ export class Issues extends Context.Service<Issues, {
 				yield* Ref.update(customers, (all) => ({ ...all, requests: [...all.requests, { id, customer, issue, body: body.trim(), author: meActor.id, at }] }))
 			})),
 			removeRequest: (id) => roundTrip(Ref.update(customers, (all) => ({ ...all, requests: all.requests.filter((r) => r.id !== id) }))),
+			settings: read(Ref.get(settings)),
+			changeSettings: (change) => roundTrip(Effect.gen(function* () {
+				const current = yield* Ref.get(settings)
+				const refuse = (reason: string) => Effect.fail(new IssueRefused({ reason }))
+				const set = (next: Partial<WorkspaceSettings>) => Ref.set(settings, { ...current, ...next })
+				switch (change._tag) {
+					case "Invite": {
+						const email = change.email.trim().toLowerCase()
+						if (email !== "" && current.members.some((m) => m.email === email)) return yield* refuse(`${email} is already in the workspace.`)
+						if (email !== "" && current.invitations.some((i) => i.email === email)) return yield* refuse(`${email} is already invited. Resend it from the list.`)
+						const id = yield* freshId("invite")
+						yield* set({ invitations: [...current.invitations, { id, role: change.role, sent: "Sent just now by you", ...(email === "" ? {} : { email }) }] })
+						return null
+					}
+					case "Role": {
+						const owners = current.members.filter((m) => m.role === "owner")
+						if (change.role !== "owner" && owners.length === 1 && owners[0]?.id === change.person) return yield* refuse("The workspace needs an owner. Make someone else owner first.")
+						yield* set({ members: current.members.map((m) => (m.id === change.person ? { ...m, role: change.role } : m)) })
+						return null
+					}
+					case "Remove":
+						if (change.person === meActor.id) return yield* refuse("You can't remove yourself. Ask another admin.")
+						yield* set({ members: current.members.filter((m) => m.id !== change.person) })
+						return null
+					case "Resend":
+						yield* set({ invitations: current.invitations.map((i) => (i.id === change.id ? { ...i, expired: false, sent: "Sent just now by you" } : i)) })
+						return null
+					case "Revoke":
+						yield* set({ invitations: current.invitations.filter((i) => i.id !== change.id) })
+						return null
+					case "CreateKey": {
+						const name = change.name.trim()
+						if (name === "") return yield* refuse("Name the key, so you know what uses it.")
+						const n = yield* Ref.updateAndGet(ids, (x) => x + 1)
+						const value = `nst_${String(n).padStart(4, "0")}${"k7Qm2x9Xpw4ZtR8vLb3N".slice(0, 20)}`
+						const expires = change.expires === "never" ? {} : { expires: `Expires in ${change.expires} days` }
+						yield* set({ keys: [...current.keys, { id: `key-${n}`, name, prefix: value.slice(0, 8), access: change.access, created: "Created just now by you", lastUsed: "Never used", ...expires }] })
+						return value
+					}
+					case "RevokeKey":
+						yield* set({ keys: current.keys.filter((k) => k.id !== change.id) })
+						return null
+					case "Notify":
+						yield* set({ notify: { value: change.value, cadence: change.cadence } })
+						return null
+				}
+			})),
 		})
 	}))
 }

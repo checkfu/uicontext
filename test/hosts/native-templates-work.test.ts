@@ -475,6 +475,25 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("opens Settings: members, an API key shown once, and notifications", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate(IssueTrackerRoute.print(IssueTrackerRoute.Settings()))
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.expect(Locator.text("Noor Patel")).toExist()
+				yield* play.fire(Locator.testId("settings-tabs-keys"), "press", press)
+				yield* play.expect(Locator.text("CI pipeline")).toExist()
+				yield* play.fire(Locator.testId("new-key"), "press", press)
+				yield* play.fire(Locator.testId("new-key-name"), "input", { value: "Release script" })
+				yield* play.fire(Locator.testId("create-key"), "press", press)
+				yield* play.expect(Locator.text("Release script is ready")).toExist()
+				yield* play.expect(Locator.testId("new-key-value")).toExist()
+				yield* play.fire(Locator.testId("settings-tabs-notifications"), "press", press)
+				yield* play.expect(Locator.text("Assigned to me")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("creates a project, renames it from its screen, and moves it to the trash", () =>
 		run(
 			Effect.gen(function* () {

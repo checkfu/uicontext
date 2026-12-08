@@ -31,6 +31,7 @@ import { DocumentsPage } from "./pages/documents/DocumentsPage.ts"
 import { InsightsPage } from "./pages/insights/InsightsPage.ts"
 import { CustomerPage } from "./pages/customers/CustomerPage.ts"
 import { CustomersPage } from "./pages/customers/CustomersPage.ts"
+import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { InitiativePage } from "./pages/initiatives/InitiativePage.ts"
 import { InitiativesPage } from "./pages/initiatives/InitiativesPage.ts"
 import { ProjectPage } from "./pages/projects/ProjectPage.ts"
@@ -289,6 +290,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Insights": return "insights"
 				case "Customers": case "Customer": return "customers"
 				case "Search": return "search"
+				case "Settings": case "SettingsTab": return "settings"
 				default: return undefined
 			}
 		})()
@@ -328,6 +330,8 @@ export const IssueTrackerNoDeps = Html.component({
 			Customer: (r) => CustomerPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Insights: (r) => InsightsPage(h, { key: "insights", props: { team: r.search.team ?? null, now } }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
+			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members" } }),
+			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab } }),
 			NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 				headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 				actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],
@@ -348,6 +352,7 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "documents", label: "Documents", href: IssueTrackerRoute.print(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
 			{ id: "customers", label: "Customers", href: IssueTrackerRoute.print(IssueTrackerRoute.Customers()), icon: "building" },
 			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
+			{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()), icon: "settings" },
 		] }
 		const viewLinks: FrameSection = { label: "Views", items: teamViews.slice(1).map((saved) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })) }
 		const teamLinks: FrameSection = { label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) }

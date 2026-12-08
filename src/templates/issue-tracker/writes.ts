@@ -1,5 +1,5 @@
 import { Command } from "effect/ui"
-import { Effect, Schema } from "effect"
+import { Effect, Redacted, Schema } from "effect"
 import { AgentWorkTag } from "./domain/Agent.ts"
 import { CustomersTag } from "./domain/Customers.ts"
 import { DocumentCommentChange, DocumentHome, DocumentsTag } from "./domain/Documents.ts"
@@ -10,6 +10,7 @@ import { Cycle, CycleChange, Project, ProjectDraft, WorkspaceTag } from "./domai
 import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
 import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision } from "./domain/Issue.ts"
+import { SettingsChange, SettingsTag } from "./domain/Settings.ts"
 
 // The writes both hosts make, over the `Issues` service. One that answers does so with the service's
 // own result; a page or a screen maps it to its message with `Command.map` or `Command.match`.
@@ -234,4 +235,26 @@ export class RemoveRequest extends Command.Service<RemoveRequest>()("issue-track
 	invalidates: () => [CustomersTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id }) => issues.removeRequest(id)))
+}
+
+/** A change to the workspace's settings; a new API key's value comes back, once. */
+export class ChangeSettings extends Command.Service<ChangeSettings>()("issue-tracker/ChangeSettings", {
+	args: { change: SettingsChange },
+	success: Schema.NullOr(Schema.Redacted(Schema.String)),
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) =>
+		Effect.map(issues.changeSettings(change), (value) => (value === null ? null : Redacted.make(value)))))
+}
+
+/** Files every row as an issue, a few at a time; answers how many were filed. A row refused is skipped. */
+export class ImportIssues extends Command.Service<ImportIssues>()("issue-tracker/ImportIssues", {
+	args: { issues: Schema.Array(NewIssue) },
+	success: Schema.Number,
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issues: rows }) =>
+		Effect.map(Effect.forEach(rows, (row) => Effect.option(issues.create(row)), { concurrency: 8 }), (made) => made.filter((m) => m._tag === "Some").length)))
 }
