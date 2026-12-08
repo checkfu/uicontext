@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { NeverPublished, RunsTag, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
+import { ApprovalGone, ApprovalRequest, ApprovalsTag, NeverPublished, RunsTag, Workflow, WorkflowNotFound, WorkflowsTag } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
 import { Workflows } from "./services/Workflows.ts"
 import { RunPolicy } from "../../domain/RunPolicy.ts"
@@ -66,4 +66,14 @@ export class NewTriggerAddress extends Command.Service<NewTriggerAddress>()("aut
 	invalidates: () => [WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id }) => workflows.newAddress(id)))
+}
+
+/** Answers an approval; its run continues from the step, or stops when declined. */
+export class DecideApproval extends Command.Service<DecideApproval>()("automation-builder/DecideApproval", {
+	args: { id: Schema.String, choice: Schema.Literals(["approved", "declined"]), at: Schema.String },
+	success: ApprovalRequest,
+	error: Schema.Union([ApprovalGone, WorkflowNotFound]),
+	invalidates: () => [ApprovalsTag, RunsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, choice, at }) => workflows.decide(id, choice, at)))
 }

@@ -248,6 +248,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 				],
 				samples: [
 					{ id: "deal-91", label: "Halcyon Health, 240 seats", detail: "$28,800 · Won · Jonah Okafor", values: { deal: "Halcyon Health, 240 seats", amount: "28800", stage: "Won", billing_email: "ap@halcyonhealth.example", owner: "Jonah Okafor" } },
+					{ id: "deal-92", label: "Morrow Labs, 60 seats", detail: "$7,200 · Won · Priya Sethi", values: { deal: "Morrow Labs, 60 seats", amount: "7200", stage: "Won", billing_email: "ap@morrow.example", owner: "Priya Sethi" } },
 					{ id: "deal-90", label: "Northwind Freight, 40 seats", detail: "$4,800 · Proposal · Priya Sethi", values: { deal: "Northwind Freight, 40 seats", amount: "4800", stage: "Proposal", billing_email: "", owner: "Priya Sethi" } },
 				],
 			},

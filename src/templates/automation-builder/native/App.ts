@@ -25,8 +25,10 @@ import { RunList } from "./screens/RunList.ts"
 import { RunScreen } from "./screens/RunScreen.ts"
 import { WorkflowList } from "./screens/WorkflowList.ts"
 import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
-import { DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
+import { DecideApproval, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
 import { ListHeld } from "../queries/ListHeld.ts"
+import { ListApprovals } from "../queries/ListApprovals.ts"
+import { ApprovalList } from "./screens/ApprovalList.ts"
 
 // The workflow builder on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The workflows are the bottom screen; a workflow pushes over them, then its runs and
@@ -64,6 +66,7 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string) => {
 		Runs: ({ params }) => RunList(s, { key: `runs:${params.id}`, props: { workflow: params.id, failed: false, now } }),
 		Run: ({ params }) => RunScreen(s, { key: `run:${params.run}`, props: { id: params.id, run: params.run, now } }),
 		History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", now } }),
+		Approvals: () => ApprovalList(s, { key: "approvals", props: { now } }),
 		// templates and connections stay in the browser for now: a phone shows the workflows
 		Templates: () => list(null),
 		Connections: () => list(null),
@@ -79,6 +82,7 @@ const currentLink = (route: WorkflowRoute): string | undefined => {
 	switch (route._tag) {
 		case "Workflows": return route.search.folder === undefined ? "all" : `folder:${route.search.folder}`
 		case "History": return route.search.status === "failed" ? "failed" : "history"
+		case "Approvals": return "approvals"
 		default: return undefined
 	}
 }
@@ -92,6 +96,7 @@ const BuilderShell = Native.component({
 	queries: {
 		workflows: { query: ListWorkflows, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },
+		approvals: { query: ListApprovals, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
@@ -118,8 +123,10 @@ const BuilderShell = Native.component({
 		const workflows = AsyncResult.getOrElse(h.queries.workflows, () => [])
 		const folders = AsyncResult.getOrElse(h.queries.folders, () => [])
 		const failing = workflows.reduce((n, w) => n + w.failing, 0)
+		const asking = AsyncResult.getOrElse(h.queries.approvals, () => []).filter((a) => a.state._tag === "Pending").length
 		const places: FrameSection = { items: [
 			{ id: "all", label: "Workflows", href: homeHref(), icon: "flow" },
+			{ id: "approvals", label: "Approvals", href: WorkflowRoute.print(WorkflowRoute.Approvals()), icon: "check", ...(asking === 0 ? {} : { count: asking }) },
 			{ id: "history", label: "Run history", href: historyHref(), icon: "clock" },
 		] }
 		const sections: ReadonlyArray<FrameSection> = [
@@ -133,6 +140,7 @@ const BuilderShell = Native.component({
 				case "Workflow": return workflows.find((w) => w.id === route.params.id)?.title ?? "Workflow"
 				case "Runs": return "Runs"
 				case "Run": return "Run"
+				case "Approvals": return "Approvals"
 				default: return "Workflows"
 			}
 		}
@@ -170,7 +178,7 @@ const BuilderNoDeps = Native.component({
 const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
-	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, TestWorkflow.layer, ReplayRun.layer,
+	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, TestWorkflow.layer, ReplayRun.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

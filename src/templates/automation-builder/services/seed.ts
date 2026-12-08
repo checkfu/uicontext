@@ -86,6 +86,8 @@ const dealInvoice: ReadonlyArray<Step> = [
 	step({ id: "won", kind: "trigger", app: "crm", event: "new-deal", account: "crm-sales", sample: "deal-91", test: tested("2026-11-12T10:00:00Z") }),
 	step({ id: "is-won", kind: "filter", app: "filter", event: "only-if", test: tested("2026-11-12T10:00:30Z"),
 		fields: { conditions: JSON.stringify({ match: "all", rules: [{ left: "{{won.stage}}", op: "equals", right: "Won" }, { left: "{{won.amount}}", op: "gt", right: "0" }] }) } }),
+	step({ id: "approve", kind: "action", app: "approval", event: "ask", test: tested("2026-11-12T10:00:45Z"),
+		fields: { approver: "tariq", request: "Invoice {{won.deal}} for ${{won.amount}}" } }),
 	step({ id: "invoice", kind: "action", app: "billing", event: "create-invoice", account: "billing-main", test: tested("2026-11-12T10:01:00Z"),
 		fields: { customer: "{{won.billing_email}}", amount: "{{won.amount}}" } }),
 	step({ id: "tell", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-12T10:02:00Z"),
@@ -210,6 +212,8 @@ export interface SeedRun {
 	/** the trigger's record for this run */
 	readonly sample?: string
 	readonly fail?: SeedFailure
+	/** its approval step still waits for an answer; other seeded runs approve at once */
+	readonly waits?: boolean
 	/** autoreplay ran it again 5 minutes later, and how that went */
 	readonly autoreplay?: "succeeded" | "failed"
 }
@@ -242,7 +246,8 @@ export const seedRuns: ReadonlyArray<SeedRun> = [
 	{ workflow: "lead-intake", at: "2026-11-30T13:40:00Z", trigger: "Test", test: true, sample: "resp-118" },
 	{ workflow: "urgent-tickets", at: "2026-11-30T13:10:00Z", trigger: "New ticket", test: false },
 	{ workflow: "event-signups", at: "2026-11-30T12:55:00Z", trigger: "New form response", test: false, fail: renamedSheet },
-	{ workflow: "deal-invoice", at: "2026-11-30T11:20:00Z", trigger: "New deal", test: false },
+	{ workflow: "deal-invoice", at: "2026-11-30T12:40:00Z", trigger: "New deal", test: false, sample: "deal-92", waits: true },
+	{ workflow: "deal-invoice", at: "2026-11-30T11:20:00Z", trigger: "New deal", test: false, waits: true },
 	{ workflow: "event-signups", at: "2026-11-30T10:12:00Z", trigger: "New form response", test: false, fail: renamedSheet },
 	{ workflow: "new-hire", at: "2026-11-30T09:30:00Z", trigger: "New form response", test: false },
 	{ workflow: "pipeline-digest", at: "2026-11-30T09:00:00Z", trigger: "Schedule", test: false },
@@ -284,7 +289,7 @@ const billingInbox: ReadonlyArray<Step> = [
 
 export const seedTemplates: ReadonlyArray<{ readonly template: WorkflowTemplate; readonly steps: ReadonlyArray<Step> }> = [
 	{ template: { id: "route-leads", title: "Route new leads by company size", description: "Big companies go to sales with a CRM contact; everyone else gets a reply.", category: "Sales", apps: ["Forms", "Pipeline CRM", "Team Chat", "Mail"], steps: 6, uses: 18_400 }, steps: leadIntake.filter((s) => s.id !== "log") },
-	{ template: { id: "invoice-deals", title: "Invoice won deals", description: "Draft an invoice when a deal is won and post it for finance.", category: "Finance", apps: ["Pipeline CRM", "Billing", "Team Chat"], steps: 4, uses: 9_120 }, steps: dealInvoice },
+	{ template: { id: "invoice-deals", title: "Invoice won deals", description: "Draft an invoice when a deal is won and post it for finance.", category: "Finance", apps: ["Pipeline CRM", "Approval", "Billing", "Team Chat"], steps: 5, uses: 9_120 }, steps: dealInvoice },
 	{ template: { id: "dunning", title: "Follow up on failed payments", description: "Email the customer after a declined card and flag the account as at risk.", category: "Finance", apps: ["Billing", "Mail", "Pipeline CRM"], steps: 4, uses: 7_310 }, steps: failedPayment },
 	{ template: { id: "escalate", title: "Escalate urgent tickets", description: "Post urgent tickets where the team will see them, and open a follow-up task.", category: "Support", apps: ["Help Desk", "Team Chat", "Task Board"], steps: 4, uses: 12_650 }, steps: urgentTickets },
 	{ template: { id: "support-digest", title: "Daily support summary", description: "Each morning, post the open ticket count and the longest wait.", category: "Support", apps: ["Help Desk", "Team Chat"], steps: 3, uses: 5_480 }, steps: supportSummary },

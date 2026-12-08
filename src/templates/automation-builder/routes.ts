@@ -28,6 +28,8 @@ export const WorkflowRoute = Route.union({
 			tab: Schema.optional(Schema.Literals(["runs", "usage"])),
 		},
 	}),
+	/** runs waiting on someone to approve a step, and what was answered */
+	Approvals: Route.make("/approvals"),
 	/** workflows to start from */
 	Templates: Route.make("/templates"),
 	/** the accounts workflows sign in with */

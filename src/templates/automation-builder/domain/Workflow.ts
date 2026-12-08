@@ -1,7 +1,8 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { ProposedChange } from "../../../domain/Proposal.ts"
-import type { Actor } from "../../../domain/Actor.ts"
+import { Actor } from "../../../domain/Actor.ts"
+import { ApprovalField, ApprovalState } from "../../../domain/Approval.ts"
 import { FlowStepKind, handlesErrors } from "../../../domain/Flow.ts"
 import { conditionsHold, conditionsOf, type MapperConditions, ruleGroups, ruleHolds } from "../../../domain/Conditions.ts"
 import { RunStep, RunSummary } from "../../../domain/Run.ts"
@@ -198,6 +199,8 @@ export const AssistantState = /* @__PURE__ */ Schema.Struct({ messages: Schema.A
 export type AssistantState = typeof AssistantState.Type
 
 export class WorkflowNotFound extends Schema.TaggedError<WorkflowNotFound>()("WorkflowNotFound", { id: Schema.String }) {}
+/** The approval was already answered, or its run is gone. */
+export class ApprovalGone extends Schema.TaggedError<ApprovalGone>()("ApprovalGone", { id: Schema.String }) {}
 /** Publishing was refused: these steps need setup first. */
 export class NotReadyToPublish extends Schema.TaggedError<NotReadyToPublish>()("NotReadyToPublish", {
 	problems: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })),
@@ -207,6 +210,24 @@ export class NeverPublished extends Schema.TaggedError<NeverPublished>()("NeverP
 
 export const WorkflowsTag = Query.Tag("automation-builder/workflows")
 export const RunsTag = Query.Tag("automation-builder/runs")
+export const ApprovalsTag = Query.Tag("automation-builder/approvals")
+
+/** A run waiting on a person: an approval step asked, and the run continues when they answer. */
+export const ApprovalRequest = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	workflow: Schema.String,
+	workflowTitle: Schema.String,
+	run: Schema.String,
+	step: Schema.String,
+	/** what to approve, with the run's data in place: "Invoice Halcyon Health for $28,800" */
+	title: Schema.String,
+	fields: Schema.Array(ApprovalField),
+	approver: Actor,
+	/** when the run asked, ISO 8601 */
+	at: Schema.String,
+	state: ApprovalState,
+})
+export type ApprovalRequest = typeof ApprovalRequest.Type
 
 /** An event the workflow kept instead of running, because it was off when the event arrived. */
 export const HeldRun = /* @__PURE__ */ Schema.Struct({ id: Schema.String, at: Schema.String, label: Schema.String })
