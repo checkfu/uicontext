@@ -72,8 +72,8 @@ export const FormBuilder = Native.component(FormBuilderLogic).make({
 					q.asked && !locked && h.view.style(s.tools).children(
 						Switch(h, { key: `required:${q.key}`, checked: q.entry?.required === true, label: t(h, "formBuilder.required"), onToggle: () => FormBuilderMessage.ToggledRequired({ key: q.key }), testID: `form-required-${q.key}` }),
 						h.view.style(s.moves).children(
-							Button(h, { key: "up", label: t(h, "formBuilder.moveUp", { name: label }), iconOnly: true, size: "sm", emphasis: "ghost", disabled: q.first, icon: h.text.children("↑"), onPress: FormBuilderMessage.PressedMove({ key: q.key, by: -1 }) }),
-							Button(h, { key: "down", label: t(h, "formBuilder.moveDown", { name: label }), iconOnly: true, size: "sm", emphasis: "ghost", disabled: q.last, icon: h.text.children("↓"), onPress: FormBuilderMessage.PressedMove({ key: q.key, by: 1 }) }),
+							h.view.key("up").children(Button(h, { label: t(h, "formBuilder.moveUp", { name: label }), iconOnly: true, size: "sm", emphasis: "ghost", disabled: q.first, icon: h.text.children("↑"), onPress: FormBuilderMessage.PressedMove({ key: q.key, by: -1 }) })),
+							h.view.key("down").children(Button(h, { label: t(h, "formBuilder.moveDown", { name: label }), iconOnly: true, size: "sm", emphasis: "ghost", disabled: q.last, icon: h.text.children("↓"), onPress: FormBuilderMessage.PressedMove({ key: q.key, by: 1 }) })),
 						),
 					),
 					open && h.view.key("edit").style(s.edit).children(
