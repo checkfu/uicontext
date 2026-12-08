@@ -16,6 +16,7 @@ import { liveRegion, sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { localeSource } from "../../../../Locale.ts"
 import { ShownOnce } from "../../../../Secret.ts"
+import { NotificationPermission, notificationPermission, notificationsSentence, notificationsWanted, ShowNotice, TurnNotifications } from "../../../../Notifications.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { type AccessGrant, dollarsOf, EnvVar, grantProblem, promptNameProblem, RepoSettings, SavedPrompt, type StudioSettings } from "../../domain/Settings.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -56,6 +57,8 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	ClickedSavePrompts: {},
 	ClickedDiscardPrompts: {},
 	RequestedConnection: { id: Schema.String, connected: Schema.Boolean },
+	ClickedAlerts: { action: Schema.Literals(["on", "off", "test"]) },
+	AnsweredAlerts: { permission: NotificationPermission, on: Schema.Boolean },
 	ClickedRetry: {},
 	RequestedStopShare: { id: Schema.String },
 	EditedGrant: { field: Schema.Literals(["name", "scope", "repo", "days"]), value: Schema.String },
@@ -83,6 +86,8 @@ const SettingsPageModel = Schema.Struct({
 	grant: Schema.Struct({ name: Schema.String, scope: Schema.Literals(["read", "drive"]), repo: Schema.String, days: Schema.String }),
 	/** a new grant's token, shown until Done; never kept anywhere else */
 	token: Schema.NullOr(Schema.Redacted(Schema.String)),
+	/** this browser's notifications: what it allows, and whether the person wants them here */
+	alerts: Schema.Struct({ permission: NotificationPermission, on: Schema.Boolean }),
 	/** the grant whose Revoke asks to confirm */
 	revoking: Schema.NullOr(Schema.String),
 	notice: Schema.NullOr(Schema.Struct({ what: Schema.Literals(["repo", "prompts", "connection", "share", "access"]), tone: Schema.Literals(["saved", "error"]), text: Schema.String })),
@@ -151,6 +156,7 @@ const styles = stylex.create({
 	status: { marginInlineEnd: "auto", fontSize: font.sm, color: color.muted },
 	error: { color: color.danger },
 	connections: { display: "grid", gap: space.md },
+	start: { justifyContent: "flex-start" },
 	trio: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", "@container (max-width: 639px)": "minmax(0, 1fr)" }, gap: space.lg },
 	grants: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	grant: { display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
@@ -201,6 +207,14 @@ const parsedRepo = (draft: RepoDraft): RepoSettings | string => {
 	return { repo: draft.repo, setup: draft.setup.split("\n").map((l) => l.trim()).filter((l) => l !== ""), run: draft.run.trim(), env: draft.env, budget, turnCap }
 }
 
+const alertsNow = () => ({ permission: notificationPermission(), on: notificationsWanted() })
+
+/** Turns this browser's notifications on (asking the browser first) or off, or sends a test. */
+const Alerts = {
+	set: (on: boolean) => TurnNotifications.make({ on }).pipe(Command.map(({ permission, on: wanted }) => SettingsPageMessage.AnsweredAlerts({ permission, on: wanted }))),
+	test: () => ShowNotice.make({ notice: { id: "settings-test", kind: "done", title: "Notifications are on", body: "You’ll hear when an agent finishes or needs you." } }),
+}
+
 const freshGrant = { name: "", scope: "read" as const, repo: "*", days: "30" }
 
 const grantLine = (g: AccessGrant, repoName: (id: string) => string) => [
@@ -223,9 +237,9 @@ export const SettingsPageNoDeps = Html.component({
 		capabilities: { query: GetCapabilities, args: () => ({}) },
 		workspaces: { query: ListWorkspaces, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, saving: null, connecting: null, notice: null, token: null, revoking: null }),
+	restore: (model) => ({ ...model, saving: null, connecting: null, notice: null, token: null, revoking: null, alerts: alertsNow() }),
 }).make({
-	init: () => ({ repo: null, draft: null, prompts: null, saving: null, connecting: null, notice: null, grant: freshGrant, token: null, revoking: null }),
+	init: () => ({ repo: null, draft: null, prompts: null, saving: null, connecting: null, notice: null, grant: freshGrant, token: null, revoking: null, alerts: alertsNow() }),
 	subscriptions: ($) => [SettingsAgent($)],
 	update: (($, message) => {
 		const settings = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value : null
@@ -279,6 +293,8 @@ export const SettingsPageNoDeps = Html.component({
 			ClickedRevokeGrant: ({ id }) => $.evolve({ revoking: id }),
 			ConfirmedRevokeGrant: ({ id }) => ($.model.connecting !== null ? $.model
 				: $.evolve({ connecting: id, revoking: null, notice: null }).run(SaveSetting.make({ what: "access", revoke: id }))),
+			ClickedAlerts: ({ action }) => $.run(action === "test" ? Alerts.test() : Alerts.set(action === "on")),
+			AnsweredAlerts: ({ permission, on }) => $.evolve({ alerts: { permission, on } }),
 			ClickedRetry: () => $.run(ReloadSettings.make({})),
 			Saved: ({ what: w }) => w === "connection" || w === "share" || w === "access" ? $.evolve({ connecting: null })
 				: $.evolve({ saving: null, ...(w === "repo" ? { draft: null } : { prompts: null }), notice: { what: w, tone: "saved" as const, text: w === "repo" ? "Saved. New worktrees start with these." : "Saved. Type / in any message to use them." } }),
@@ -382,6 +398,20 @@ export const SettingsPageNoDeps = Html.component({
 						}),
 					}))),
 					h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.status, styles.error) }).children(noticeFor("connection")?.tone === "error" ? noticeFor("connection")!.text : null),
+				),
+				h.section.attrs({ "aria-labelledby": "settings-alerts", ...sx(styles.section) }).children(
+					h.div.attrs(sx(styles.sectionHead)).children(
+						h.h2.attrs({ id: "settings-alerts", ...sx(styles.heading) }).children("Notifications"),
+						h.p.attrs({ role: "status", ...sx(styles.note, model.alerts.permission === "denied" && styles.error) }).children(notificationsSentence(model.alerts.permission, model.alerts.on)),
+					),
+					(model.alerts.permission === "default" || model.alerts.permission === "granted") && h.div.attrs(sx(styles.footer, styles.start)).children(
+						model.alerts.permission === "granted" && model.alerts.on
+							? [
+								Button(h, { emphasis: "outline" }).attrs({ type: "button" }).on("click", SettingsPageMessage.ClickedAlerts({ action: "test" })).children("Send a test"),
+								Button(h, { emphasis: "ghost" }).attrs({ type: "button" }).on("click", SettingsPageMessage.ClickedAlerts({ action: "off" })).children("Turn off"),
+							]
+							: Button(h, { tone: "primary" }).attrs({ type: "button" }).on("click", SettingsPageMessage.ClickedAlerts({ action: "on" })).children("Turn on notifications"),
+					),
 				),
 				access && h.section.attrs({ "aria-labelledby": "settings-access", ...sx(styles.section) }).children(
 					h.div.attrs(sx(styles.sectionHead)).children(
