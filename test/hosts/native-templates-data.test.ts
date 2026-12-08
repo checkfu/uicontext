@@ -746,6 +746,40 @@ describe("automation builder on a phone", () => {
 		))
 })
 
+/** Failed runs the assistant can look at: one on a watched workflow, one on a workflow that isn't. */
+const looked = await Effect.gen(function* () {
+	const history = yield* (yield* Workflows).history
+	const on = (workflow: string) => history.find((e) => e.workflow === workflow && needsLook(e.run))!.run.id
+	return { sheet: on("event-signups"), payment: on("failed-payment") }
+}).pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+describe("the assistant's fixes on a phone", () => {
+	it("explains a failed run and changes the draft when its fix is accepted", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* (yield* Router.Router).navigate(`/workflows/event-signups/runs/${looked.sheet}`)
+				yield* play.expect(role("heading", { name: "Choose “Event sign-ups (archive)” as the sheet in step 2" })).toExist()
+				yield* play.fire(role("button", { name: "Change the draft" }), "press", press)
+				yield* play.expect(Locator.text("Accepted")).toExist()
+				yield* play.expect(role("button", { name: "Change the draft" })).toBeAbsent()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
+	it("offers to watch an unwatched workflow, then proposes a replay for its failure", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* (yield* Router.Router).navigate(`/workflows/failed-payment/runs/${looked.payment}`)
+				yield* play.fire(Locator.testId("watch"), "press", press)
+				yield* play.expect(role("heading", { name: "Replay the run" })).toExist()
+				yield* play.expect(Locator.testId("watch")).toBeAbsent()
+			}),
+			{ routes: WorkflowRoute },
+		))
+})
+
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
 
 /** The sample company as the overview first reads it: its largest account and a day mid-period. */

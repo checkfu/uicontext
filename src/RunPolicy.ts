@@ -11,8 +11,9 @@ import { sx } from "./Sx.ts"
 import { color, font, space } from "./tokens.stylex.ts"
 
 // Run policy: what an automation does on its own when runs fail. Retries with longer waits, turning
-// itself off after failures in a row, and a budget per run, as three labelled rows. When the policy
-// has turned it off, a notice says why, with Turn on.
+// itself off after failures in a row, a budget per run, and (when the policy has `watch`) an
+// assistant proposing a fix for each failed run, as labelled rows. When the policy has turned it
+// off, a notice says why, with Turn on.
 //
 //   RunPolicy(h, { props: { label: "Lead intake's runs", policy: workflow.policy, paused: workflow.paused },
 //     onEmit: only({ RequestedPolicy: ({ policy }) => Msg.UpdatedPolicy({ policy }), RequestedTurnOn: () => Msg.TurnedOn() }) })
@@ -43,6 +44,7 @@ export const RunPolicy = /* @__PURE__ */ Html.component(RunPolicyLogic).make({
 		const locked = p.editable === false
 		const waits = retryWaits(policy.retries)
 		const budgetId = h.id("run-policy-budget")
+		const watchHint = h.id("run-policy-watch")
 		return h.fieldset.attrs({ "aria-label": p.label, ...sx(styles.root) }).children(
 			p.paused != null &&
 				Callout(h, { tone: "warning" }, h.div.attrs(sx(styles.paused)).children(
@@ -87,6 +89,17 @@ export const RunPolicy = /* @__PURE__ */ Html.component(RunPolicyLogic).make({
 						t(h, "runPolicy.perRun", { unit: policy.unit }),
 					),
 			),
+			policy.watch !== undefined &&
+				h.div.attrs(sx(styles.row)).children(
+					h.label.attrs(sx(styles.check)).children(
+						h.input
+							.attrs({ type: "checkbox", disabled: locked ? "" : undefined, "aria-describedby": watchHint })
+							.checked(policy.watch)
+							.on("change", ({ checked }) => RunPolicyMessage.ToggledWatch({ on: checked })),
+						t(h, "runPolicy.proposeFixes"),
+					),
+					h.p.attrs({ id: watchHint, ...sx(styles.hint) }).children(t(h, "runPolicy.proposeFixesHint", { name: p.assistant ?? "The assistant" })),
+				),
 		)
 	},
 })

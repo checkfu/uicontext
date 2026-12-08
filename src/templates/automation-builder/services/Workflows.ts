@@ -1,14 +1,14 @@
-import { defaultPolicy, failuresInARow, policyProblem, type RunPolicy, shouldPause } from "../../../domain/RunPolicy.ts"
+import { defaultPolicy, failuresInARow, policyProblem, type RunPolicy, shouldLook, shouldPause } from "../../../domain/RunPolicy.ts"
 import { Context, Effect, Layer, Ref } from "effect"
 import type { ProposedChange } from "../../../domain/Proposal.ts"
 import type { RunStep, RunSummary } from "../../../domain/Run.ts"
 import type { Actor } from "../../../domain/Actor.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
-import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
+import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
-	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, readableValue, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
+	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, readableValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
 } from "../domain/Workflow.ts"
 import {
@@ -113,6 +113,11 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly ask: (id: string, ask: { readonly text: string; readonly mode: "build" | "ask"; readonly at: string }) => Effect.Effect<void, WorkflowNotFound>
 	/** accepts, undoes or dismisses proposals; accepting and undoing change the steps */
 	readonly answer: (id: string, answer: "accept" | "undo" | "dismiss", changes: ReadonlyArray<string>) => Effect.Effect<void, WorkflowNotFound>
+	/**
+	 * accepts or dismisses the assistant's fix for a failed run: accepting changes the draft, replays
+	 * `run` from its failed step (the new run comes back) or reconnects the step's account
+	 */
+	readonly answerFix: (id: string, fix: string, answer: "accept" | "dismiss", run: string, at: string) => Effect.Effect<{ readonly fix: RunFix; readonly run: string | null }, WorkflowNotFound>
 }>()("automation-builder/Workflows") {
 	/** In-memory workflows with sample runs, a short delay on every call, and a runner that plays the steps against their sample data. */
 	static readonly sample = Layer.effect(Workflows, Effect.gen(function* () {
@@ -129,8 +134,14 @@ export class Workflows extends Context.Service<Workflows, {
 		// what each run's trigger received, by output path
 		const runInputs = yield* Ref.make<Readonly<Record<string, Readonly<Record<string, string>>>>>({})
 		const talk = yield* Ref.make<Readonly<Record<string, AssistantState>>>(Object.fromEntries(seedWorkflows.map(({ id }) => [id, {
-			messages: seedConversations[id] ?? [], changes: (seedProposals[id] ?? []).map(({ change }) => change),
+			messages: seedConversations[id] ?? [], changes: (seedProposals[id] ?? []).map(({ change }) => change), fixes: [],
 		}])))
+		// the failure the assistant looked at last, by workflow, and why each failed run failed
+		const lastLook = yield* Ref.make<Readonly<Record<string, string>>>({})
+		const causes = yield* Ref.make<Readonly<Record<string, Cause>>>({})
+		// a proposed change to a step's field, by change id: the value it sets, and the one undo restores
+		const fieldEdits = yield* Ref.make<Readonly<Record<string, { readonly step: string; readonly field: string; readonly before: string; readonly after: string }>>>(
+			Object.fromEntries(Object.values(seedProposals).flat().flatMap(({ field, change }) => change.change._tag === "Diff" ? [[change.id, { step: change.target.id, field, before: change.change.before, after: change.change.after }]] : [])))
 		const next = yield* Ref.make(1)
 		// the steps the assistant proposed to add, by change id, and where
 		const adds = yield* Ref.make<Readonly<Record<string, { readonly path: string; readonly step: Step }>>>({})
@@ -146,6 +157,56 @@ export class Workflows extends Context.Service<Workflows, {
 		/** A failure that lasts until the step changes, as a renamed sheet does until it's chosen again. */
 		const stuckAt = (workflow: string, step: Step) =>
 			seedRuns.find((r) => r.workflow === workflow && r.fail?.step === step.id && r.fail.while !== undefined && step.fields[r.fail.while.field] === r.fail.while.value)?.fail
+
+		/**
+		 * The assistant looks at a failed run when the workflow's policy has it watch and the rules let
+		 * it (../../../domain/RunPolicy.ts): it says what went wrong in the thread and proposes a fix. A
+		 * change to a step's field is also a proposed change, so the editor's panel can apply it.
+		 */
+		const look = (id: string, run: RunSummary, steps: ReadonlyArray<Step>) => Effect.gen(function* () {
+			const reason = run.reason ?? ""
+			const cause = (yield* Ref.get(causes))[run.id]
+			const policy = (yield* Ref.get(workflows)).find((w) => w.id === id)?.policy
+			const current = (yield* Ref.get(talk))[id] ?? { messages: [], changes: [], fixes: [] }
+			const watch = { waiting: current.fixes.some((f) => f.status === "pending"), last: (yield* Ref.get(lastLook))[id] ?? null }
+			if (cause === undefined || policy === undefined || !shouldLook(policy, watch, reason)) return
+			yield* Ref.update(lastLook, (all) => ({ ...all, [id]: reason }))
+			const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
+			const step = findIn(steps, cause.step)
+			const number = numbering(steps).get(cause.step) ?? ""
+			const where = `step ${number}${step === undefined ? "" : `, ${titleOf(step, steps)}`}`
+			const app = appOf(step?.app ?? "")?.name ?? "the app"
+			const remedy = cause.fail?.remedy
+			const field = remedy === undefined || step === undefined ? undefined : eventOf(step.app, step.event)?.fields.find((f) => f.id === remedy.field)
+			const label = (value: string) => accountChoices[`${step?.app ?? ""}.${remedy?.field ?? ""}`]?.find((o) => o.value === value)?.label ?? field?.options?.find((o) => o.value === value)?.label ?? value
+			const made = { id: `fix-${n}`, run: run.id, reason, at: run.startedAt, status: "pending" } as const
+			const fix: RunFix = remedy !== undefined && step !== undefined && field !== undefined
+				? { ...made, title: `Choose “${label(remedy.value)}” as the ${field.label.toLowerCase()} in step ${number}`, why: cause.fail?.look ?? cause.fail?.why ?? reason,
+					remedy: { _tag: "Change", change: made.id, step: step.id, field: field.label, before: remedy.was, after: label(remedy.value) } }
+				: cause.problem === "Reconnect the account"
+					? { ...made, title: `Reconnect ${app}`, why: `${app} signed the account out, so ${where} can’t run. Reconnect it, then replay the run.`, remedy: { _tag: "Reconnect", step: cause.step } }
+					: cause.fail?.passing === true
+						? { ...made, title: "Replay the run", why: cause.fail.look ?? cause.fail.why, remedy: { _tag: "Replay" } }
+						: { ...made, title: cause.problem === undefined ? "Fix the data, then replay" : `Finish setting up step ${number}`,
+							why: cause.fail?.look ?? cause.fail?.why ?? `The step isn’t set up: ${(cause.problem ?? "").toLowerCase()}. Finish it in the editor, publish, then replay.`,
+							remedy: { _tag: "Elsewhere" } }
+			const proposed: ReadonlyArray<ProposedChange> = fix.remedy._tag === "Change" && step !== undefined
+				? [{ id: fix.remedy.change, title: fix.title, status: "proposed", target: { id: step.id, label: `Step ${number} · ${titleOf(step, steps)}` },
+					change: { _tag: "Diff", kind: "text", before: fix.remedy.before, after: fix.remedy.after } }]
+				: []
+			if (step !== undefined && remedy !== undefined && fix.remedy._tag === "Change") {
+				yield* Ref.update(fieldEdits, (all) => ({ ...all, [made.id]: { step: step.id, field: remedy.field, before: step.fields[remedy.field] ?? "", after: remedy.value } }))
+			}
+			const body = `A run failed at ${where}. ${fix.why}${fix.remedy._tag === "Change" ? ` I’d ${fix.title.charAt(0).toLowerCase()}${fix.title.slice(1)}; accept it below.` : ""}`
+			yield* Ref.update(talk, (all) => {
+				const was = all[id] ?? { messages: [], changes: [], fixes: [] }
+				return { ...all, [id]: {
+					messages: [...was.messages, { id: `look-${n}`, actor: assistant, at: run.startedAt, body }],
+					changes: [...was.changes, ...proposed],
+					fixes: [fix, ...was.fixes],
+				} }
+			})
+		})
 
 		/**
 		 * Plays the steps against their samples: a filter stops the run when its rules don't hold, paths
@@ -168,7 +229,7 @@ export class Workflows extends Context.Service<Workflows, {
 			const order = flatten(all).map((s) => s.id)
 			const reuseAt = options.reuseBefore === undefined ? -1 : order.indexOf(options.reuseBefore)
 			const out: Array<RunStep> = []
-			const state: { halted: "failed" | "filtered" | "handled" | "waiting" | "declined" | null; failure: string | undefined; asked: Array<ApprovalRequest> } = { halted: null, failure: undefined, asked: [] }
+			const state: { halted: "failed" | "filtered" | "handled" | "waiting" | "declined" | null; failure: string | undefined; asked: Array<ApprovalRequest>; cause: Cause | undefined } = { halted: null, failure: undefined, asked: [], cause: undefined }
 			const halts = { filtered: "the filter stopped the run", failed: "an earlier step failed", handled: "the error handler ran instead", waiting: "waits for the approval", declined: "the approver declined" } as const
 			const name = (s: Step) => `${numbers.get(s.id) ?? ""}. ${titleOf(s, all)}`
 			// a step's error handler runs in place of the steps after it; the run ends there, handled
@@ -210,6 +271,7 @@ export class Workflows extends Context.Service<Workflows, {
 							? `${app?.name ?? "The app"} signs an account out when its password changes or after 90 days unused, and every step that uses ${account?.label ?? "it"} stops. Reconnect it, then replay from this step.`
 							: "The step isn’t set up, so the run couldn’t do it. Finish it in the editor, publish, then replay."
 						out.push({ id: s.id, title: name(s), status: "failed", reason, why, ...(Object.keys(input).length === 0 ? {} : { input: JSON.stringify(input, null, 2) }), fix: { label: expired ? `Reconnect ${app?.name ?? "the account"}` : "Open the step" } })
+						state.cause = { step: s.id, problem }
 						failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s, all)}: ${problem.toLowerCase()}.`)
 						continue
 					}
@@ -220,6 +282,7 @@ export class Workflows extends Context.Service<Workflows, {
 							...(Object.keys(input).length === 0 ? {} : { input: JSON.stringify(input, null, 2) }),
 							...(fail.fix === undefined ? {} : { fix: { label: fail.fix } }),
 						})
+						state.cause = { step: s.id, fail }
 						failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s, all)}: ${fail.reason}`)
 						continue
 					}
@@ -309,6 +372,11 @@ export class Workflows extends Context.Service<Workflows, {
 					yield* setWorkflow(workflow.id, (w) => ({ ...w, status: "off", paused: `Turned off after ${failuresInARow(statuses)} failed runs in a row. Fix the step, then turn it on.` }))
 				}
 			}
+			if (!options.test && run.status === "failed" && state.cause !== undefined) {
+				const cause = state.cause
+				yield* Ref.update(causes, (all) => ({ ...all, [id]: cause }))
+				yield* look(workflow.id, run, all)
+			}
 			return run
 		})
 
@@ -342,17 +410,21 @@ export class Workflows extends Context.Service<Workflows, {
 			}
 		}
 		const blankWorkflow = (n: number, title: string, folder: string, steps: ReadonlyArray<Step>): Workflow => ({
-			id: `workflow-${n}`, title: title.trim() || "Untitled workflow", description: "", status: "draft", live: null, changed: true, alerts: true, policy: defaultPolicy, paused: null, addressVersion: 1,
+			id: `workflow-${n}`, title: title.trim() || "Untitled workflow", description: "", status: "draft", live: null, changed: true, alerts: true, policy: { ...defaultPolicy, watch: false }, paused: null, addressVersion: 1,
 			folder, owner: builder.name, steps,
 		})
 		const add = (workflow: Workflow) => Effect.gen(function* () {
 			yield* Ref.update(workflows, (all) => [...all, workflow])
 			yield* Ref.update(runs, (all) => ({ ...all, [workflow.id]: [] }))
-			yield* Ref.update(talk, (all) => ({ ...all, [workflow.id]: { messages: [], changes: [] } }))
+			yield* Ref.update(talk, (all) => ({ ...all, [workflow.id]: { messages: [], changes: [], fixes: [] } }))
 			return workflow
 		})
+		// a fix's change and the fix move together: answering one answers the other
 		const setChange = (id: string, change: string, status: ProposedChange["status"]) =>
-			Ref.update(talk, (all) => ({ ...all, [id]: { ...all[id]!, changes: all[id]!.changes.map((c) => (c.id === change ? { ...c, status } : c)) } }))
+			Ref.update(talk, (all) => ({ ...all, [id]: { ...all[id]!,
+				changes: all[id]!.changes.map((c) => (c.id === change ? { ...c, status } : c)),
+				fixes: all[id]!.fixes.map((f) => (f.remedy._tag === "Change" && f.remedy.change === change ? { ...f, status: status === "accepted" ? "accepted" : status === "dismissed" ? "dismissed" : "pending" } : f)),
+			} }))
 		const saveSteps = (id: string, steps: ReadonlyArray<Step>) => Effect.gen(function* () {
 			const workflow = yield* find(id)
 			const live = yield* liveSteps(id, workflow.live)
@@ -418,7 +490,7 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			disconnect: (account) => roundTrip(Ref.update(connections, (all) => all.filter((c) => c.id !== account))),
 			update: (id, change) => roundTrip(Effect.gen(function* () {
-				yield* find(id)
+				const before = yield* find(id)
 				yield* setWorkflow(id, (w) => ({
 					...w,
 					...(change.title === undefined ? {} : { title: change.title.trim() || w.title }),
@@ -426,7 +498,13 @@ export class Workflows extends Context.Service<Workflows, {
 					...(change.alerts === undefined ? {} : { alerts: change.alerts }),
 					...(change.policy === undefined || policyProblem(change.policy) !== undefined ? {} : { policy: change.policy }),
 				}))
-				return yield* find(id)
+				const after = yield* find(id)
+				// turned on, it looks at the newest failed run nobody has replayed
+				if (before.policy.watch !== true && after.policy.watch === true) {
+					const newest = ((yield* Ref.get(runs))[id] ?? []).find(needsLook)
+					if (newest !== undefined) yield* look(id, newest, after.steps)
+				}
+				return after
 			})),
 			saveSteps: (id, steps) => roundTrip(saveSteps(id, steps)),
 			testStep: (id, stepId, at) => roundTrip(Effect.gen(function* () {
@@ -568,7 +646,7 @@ export class Workflows extends Context.Service<Workflows, {
 				return replayed
 			})),
 			deleteRuns: (id, ids) => roundTrip(Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).filter((r) => !ids.includes(r.id)) }))),
-			assistant: (id) => read(Effect.map(Ref.get(talk), (all) => all[id] ?? { messages: [], changes: [] })),
+			assistant: (id) => read(Effect.map(Ref.get(talk), (all) => all[id] ?? { messages: [], changes: [], fixes: [] })),
 			ask: (id, { text, mode, at }) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)
 				const problems = problemsOf(workflow.steps, yield* Ref.get(connections))
@@ -591,7 +669,7 @@ export class Workflows extends Context.Service<Workflows, {
 						change: { _tag: "Suggestion", field: "New step", value: { value: `${named.app}/${named.event}`, label: `${app.name} › ${event.label}` }, reason: event.description },
 					}
 					yield* Ref.update(adds, (all) => ({ ...all, [change.id]: { path: path?.id ?? "root", step: { ...emptyStep(`step-ai-${n}`), kind: kindOf(named.app, named.event), app: named.app, event: named.event } } }))
-					yield* Ref.update(talk, (all) => ({ ...all, [id]: { ...(all[id] ?? { messages: [], changes: [] }), changes: [...(all[id]?.changes ?? []), change] } }))
+					yield* Ref.update(talk, (all) => ({ ...all, [id]: { ...(all[id] ?? { messages: [], changes: [], fixes: [] }), changes: [...(all[id]?.changes ?? []), change] } }))
 					reply = `I’d add “${event.label}” in ${app.name} at ${path === undefined ? where : `the ${where} path`}. Accept it below, then choose its account and fill in its fields.`
 				} else {
 					reply = mode === "build"
@@ -603,7 +681,7 @@ export class Workflows extends Context.Service<Workflows, {
 							: `${problems.length} ${problems.length === 1 ? "step needs" : "steps need"} setup: ${problems.map((p) => p.text.toLowerCase()).join("; ")}.`
 				}
 				yield* Ref.update(talk, (all) => {
-					const current = all[id] ?? { messages: [], changes: [] }
+					const current = all[id] ?? { messages: [], changes: [], fixes: [] }
 					const messages: ReadonlyArray<ConversationMessage> = [...current.messages,
 						{ id: `ask-${current.messages.length}`, actor: builder, at, body: text },
 						{ id: `answer-${current.messages.length}`, actor: assistant, at, body: reply }]
@@ -618,7 +696,7 @@ export class Workflows extends Context.Service<Workflows, {
 					if (!changes.includes(change.id)) continue
 					const wanted = answer === "undo" ? "accepted" : "proposed"
 					if (change.status !== wanted) continue
-					const field = (seedProposals[id] ?? []).find((p) => p.change.id === change.id)?.field
+					const edit = (yield* Ref.get(fieldEdits))[change.id]
 					const add = (yield* Ref.get(adds))[change.id]
 					if (answer === "accept" && add !== undefined) {
 						const fresh = add.step
@@ -627,17 +705,47 @@ export class Workflows extends Context.Service<Workflows, {
 					if (answer === "undo" && add !== undefined) {
 						steps = editSequence(steps, add.path, (seq) => seq.filter((x) => x.id !== add.step.id))
 					}
-					if (answer !== "dismiss" && change.change._tag === "Diff" && field !== undefined) {
-						const value = answer === "accept" ? change.change.after : change.change.before
-						steps = editStep(steps, change.target.id, (s) => ({ ...s, fields: { ...s.fields, [field]: value }, test: s.test === null ? null : { ...s.test, stale: true } }))
+					if (answer !== "dismiss" && edit !== undefined) {
+						const value = answer === "accept" ? edit.after : edit.before
+						steps = editStep(steps, edit.step, (s) => ({ ...s, fields: { ...s.fields, [edit.field]: value }, test: s.test === null ? null : { ...s.test, stale: true } }))
 					}
 					yield* setChange(id, change.id, answer === "accept" ? "accepted" : answer === "undo" ? "undone" : "dismissed")
 				}
 				if (steps !== workflow.steps) yield* saveSteps(id, steps)
 			})),
+			answerFix: (id, fixId, answer, runId, at) => roundTrip(Effect.gen(function* () {
+				const workflow = yield* find(id)
+				const fix = (yield* Ref.get(talk))[id]?.fixes.find((f) => f.id === fixId)
+				if (fix === undefined || fix.status !== "pending") return { fix: fix ?? goneFix(fixId), run: null }
+				let replayed: string | null = null
+				if (fix.remedy._tag === "Change") {
+					const edit = (yield* Ref.get(fieldEdits))[fix.remedy.change]
+					if (answer === "accept" && edit !== undefined) {
+						yield* saveSteps(id, editStep(workflow.steps, edit.step, (s) => ({ ...s, fields: { ...s.fields, [edit.field]: edit.after }, test: s.test === null ? null : { ...s.test, stale: true } })))
+					}
+				} else if (answer === "accept" && fix.remedy._tag === "Replay") {
+					const failedAt = ((yield* Ref.get(runSteps))[runId] ?? []).find((s) => s.status === "failed")?.id
+					replayed = (yield* execute(workflow, at, "Replay from the failed step", { test: false, ...(failedAt === undefined ? {} : { reuseBefore: failedAt }) })).id
+					yield* Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).map((r) => (r.id === runId ? { ...r, replayCount: (r.replayCount ?? 0) + 1 } : r)) }))
+				} else if (answer === "accept" && fix.remedy._tag === "Reconnect") {
+					const account = findIn(workflow.steps, fix.remedy.step)?.account ?? null
+					yield* Ref.update(connections, (all) => all.map((c) => (c.id === account ? { id: c.id, app: c.app, label: c.label, status: "connected" } : c)))
+				}
+				const status = answer === "accept" && fix.remedy._tag !== "Elsewhere" ? "accepted" : "dismissed"
+				yield* Ref.update(talk, (all) => ({ ...all, [id]: { ...all[id]!,
+					fixes: all[id]!.fixes.map((f) => (f.id === fixId ? { ...f, status } : f)),
+					changes: all[id]!.changes.map((c) => (fix.remedy._tag === "Change" && c.id === fix.remedy.change ? { ...c, status } : c)),
+				} }))
+				return { fix: { ...fix, status }, run: replayed }
+			})),
 		})
 	}))
 }
+
+/** Why a run failed, for the assistant to look at: the step, and what was wrong with it. */
+type Cause = { readonly step: string; readonly problem?: string; readonly fail?: SeedFailure }
+/** A fix that's gone answers as dismissed, so a late click changes nothing. */
+const goneFix = (id: string): RunFix => ({ id, run: "", reason: "", at: "", title: "", why: "", remedy: { _tag: "Elsewhere" }, status: "dismissed" })
 
 /** The steps without their tests, to tell a draft from its live version. */
 const strip = (steps: ReadonlyArray<Step>): ReadonlyArray<unknown> =>

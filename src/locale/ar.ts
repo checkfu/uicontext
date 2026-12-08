@@ -2785,6 +2785,8 @@ export const ar: Translation = {
 	"runPolicy.budgetIn": "الميزانية بـ{unit}",
 	"runPolicy.perRun": "{unit} لكل تشغيل",
 	"runPolicy.turnOn": "تشغيل",
+	"runPolicy.proposeFixes": "اقتراح إصلاح لكل تشغيل فشل",
+	"runPolicy.proposeFixesHint": "يشرح {name} ما الذي حدث. لا يتغير شيء حتى توافق.",
 	"recordChart.chart": "مخطط",
 	"recordChart.checked": "محدد",
 	"recordChart.datesBy": "التواريخ حسب",

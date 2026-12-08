@@ -14,4 +14,6 @@ export const runPolicyLabels = {
 	"runPolicy.budgetIn": "Budget in {unit}",
 	"runPolicy.perRun": "{unit} a run",
 	"runPolicy.turnOn": "Turn on",
+	"runPolicy.proposeFixes": "Propose a fix for each failed run",
+	"runPolicy.proposeFixesHint": "{name} explains what went wrong. Nothing changes until you accept.",
 } as const

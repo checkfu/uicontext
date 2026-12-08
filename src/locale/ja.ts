@@ -2492,6 +2492,8 @@ export const ja: Translation = {
 	"runPolicy.budgetIn": "予算（{unit}）",
 	"runPolicy.perRun": "1回あたり{unit}",
 	"runPolicy.turnOn": "オンにする",
+	"runPolicy.proposeFixes": "失敗した実行ごとに修正を提案する",
+	"runPolicy.proposeFixesHint": "{name} が原因を説明します。承認するまで何も変わりません。",
 	"recordChart.chart": "グラフ",
 	"recordChart.checked": "チェックあり",
 	"recordChart.datesBy": "日付の単位",

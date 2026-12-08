@@ -12,7 +12,7 @@ import { alpha, themed, themeOf, themeSource, pressFeedback } from "../../../../
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
-import { changesBetween, findPath, findStep, flatten, handlerLabel, handlerOf, numbering, placeOf, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
+import { assistant, changesBetween, findPath, findStep, flatten, handlerLabel, handlerOf, numbering, placeOf, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
 import { ROOT } from "../../../../domain/Flow.ts"
 import { addPath, addStep, dropPlace, duplicateStep, freshId, moveStep, removeStep, setDisabled } from "../../flowEdits.ts"
 import { editPath } from "../../domain/Workflow.ts"
@@ -437,7 +437,7 @@ export const WorkflowScreen = Native.component({
 			h.text.style(s.section).prop("role", "heading").children("When runs fail"),
 			h.view.style(s.policy).children(RunPolicy(h, {
 				key: "policy",
-				props: { label: `${workflow.title}’s runs`, policy: workflow.policy, paused: workflow.paused },
+				props: { label: `${workflow.title}’s runs`, policy: workflow.policy, paused: workflow.paused, assistant: assistant.name },
 				onEmit: { RequestedPolicy: ({ policy }) => WorkflowMessage.UpdatedPolicy({ policy }), RequestedTurnOn: () => WorkflowMessage.Toggled({ on: true }) },
 			})),
 			h.text.style(s.section).prop("role", "heading").children("Latest runs"),

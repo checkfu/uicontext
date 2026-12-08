@@ -16,7 +16,9 @@ import { color, font, space } from "../../../../../tokens.stylex.ts"
 import { timeZone } from "../../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../../AppFrame.ts"
 import { WorkflowHeader } from "../../../components/WorkflowHeader.ts"
-import { ConnectionsTag, findStep, RunsTag, WorkflowsTag } from "../../../domain/Workflow.ts"
+import { assistant, ConnectionsTag, findStep, RunsTag, WorkflowsTag } from "../../../domain/Workflow.ts"
+import { RunFix } from "../../../components/RunFix.ts"
+import { GetAssistant } from "../../../queries/GetAssistant.ts"
 import { GetRun } from "../../../queries/GetRun.ts"
 import { GetWorkflow } from "../../../queries/GetWorkflow.ts"
 import { ListRuns } from "../../../queries/ListRuns.ts"
@@ -27,7 +29,7 @@ import { Callout } from "../../../../../Callout.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../../domain/RunPolicy.ts"
 import { Popover, PopoverTrigger } from "../../../../../Popover.ts"
 import { RunPolicy } from "../../../../../RunPolicy.ts"
-import { DiscardHeld, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../../../writes.ts"
+import { AnswerFix, DiscardHeld, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../../../writes.ts"
 import { ListHeld } from "../../../queries/ListHeld.ts"
 import { HeldRuns } from "../../../../../HeldRuns.ts"
 import { relativeTime } from "../../../../../domain/Time.ts"
@@ -38,8 +40,9 @@ import { localeSource } from "../../../../../Locale.ts"
 // `/workflows/:id/runs` and `/workflows/:id/runs/:run`: a workflow's runs, newest first, filtered by
 // outcome, with the selected run's steps, inputs and outputs beside them. Replay runs one again with
 // the current steps, from the step that failed, from the start or from any step; the new run opens.
-// A failed step offers its fix: reconnect the account, or open the step in the editor. The switch
-// beside the tabs emails the builder when a run fails.
+// A failed step offers its fix: reconnect the account, or open the step in the editor. When the run
+// policy has the assistant watch, a failed run shows its explanation and proposed fix, to accept or
+// dismiss. The switch beside the tabs emails the builder when a run fails.
 
 export const RunsPageMessage = UiSchema.TaggedEnum({
 	OpenedRun: { id: Schema.String },
@@ -53,6 +56,9 @@ export const RunsPageMessage = UiSchema.TaggedEnum({
 	ToggledPolicy: { open: Schema.Boolean },
 	UpdatedPolicy: { policy: RunPolicyValue },
 	ClickedTurnOn: {},
+	ClickedWatch: {},
+	AnsweredFix: { fix: Schema.String, run: Schema.String, answer: Schema.Literals(["accept", "dismiss"]) },
+	SettledFix: { run: Schema.NullOr(Schema.String) },
 	RequestedRunHeld: {},
 	RequestedDiscardHeld: {},
 	CompletedHeld: { opened: Schema.NullOr(Schema.String) },
@@ -158,6 +164,8 @@ const RunsPageAgent = Agent.contract({
 		ToggledAlerts: { description: "Email the builder when a run fails, or stop" },
 		UpdatedPolicy: { description: "Keep a new run policy: retries (0 to 3), pauseAfter (failed runs in a row, or null), budget per run (or null)" },
 		ClickedTurnOn: { description: "Turn the workflow back on after its run policy turned it off" },
+		ClickedWatch: { description: "Have the assistant explain each failed run and propose a fix" },
+		AnsweredFix: { description: "Accept or dismiss the assistant's fix for a failed run, by fix and run id" },
 		RequestedRunHeld: { description: "Run every event the workflow held while it was off, oldest first" },
 		RequestedDiscardHeld: { description: "Drop the events the workflow held while it was off; they won't run" },
 	},
@@ -175,6 +183,7 @@ export const RunsPageNoDeps = Html.component({
 		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
 		runs: { query: ListRuns, args: ({ props }) => ({ id: props.id }) },
 		held: { query: ListHeld, args: ({ props }) => ({ id: props.id }) },
+		assistant: { query: GetAssistant, args: ({ props }) => ({ id: props.id }) },
 		run: { query: GetRun, args: ({ props, queries }) => {
 			const run = props.run ?? (AsyncResult.isSuccess(queries.runs) ? queries.runs.value[0]?.id : undefined)
 			return run === undefined ? undefined : { id: props.id, run }
@@ -216,6 +225,16 @@ export const RunsPageNoDeps = Html.component({
 			Command.match({ onSuccess: () => RunsPageMessage.SucceededSetPolicy(), onFailure: () => RunsPageMessage.ClickedRetry() }),
 			Command.afterRefetch("3 seconds"),
 		)),
+		ClickedWatch: ($) => {
+			const policy = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value.policy : null
+			return policy === null || policy.watch === true ? $.model : $.run(SetRunPolicy.make({ id: $.props.id, policy: { ...policy, watch: true } }).pipe(
+				Command.match({ onSuccess: () => RunsPageMessage.SucceededSetPolicy(), onFailure: () => RunsPageMessage.ClickedRetry() }),
+			))
+		},
+		AnsweredFix: ($, { fix, run, answer }) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(AnswerFix.make({ id: $.props.id, fix, answer, run, at: $.props.now }).pipe(
+			Command.match({ onSuccess: (answered) => RunsPageMessage.SettledFix({ run: answered.run }), onFailure: () => RunsPageMessage.SettledFix({ run: null }) }),
+		))),
+		SettledFix: ($, { run }) => (run === null ? $.evolve({ busy: false }) : $.evolve({ busy: false }).run(open($.props.id, run))),
 		RequestedRunHeld: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(RunHeld.make({ id: $.props.id, at: $.props.now }).pipe(
 			Command.match({ onSuccess: (runs) => RunsPageMessage.CompletedHeld({ opened: runs.at(-1)?.id ?? null }), onFailure: () => RunsPageMessage.CompletedHeld({ opened: null }) }),
 			Command.afterRefetch("3 seconds"),
@@ -253,6 +272,7 @@ export const RunsPageNoDeps = Html.component({
 			RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
 			RequestedDelete: ({ ids }) => RunsPageMessage.RequestedDeleteRuns({ ids }),
 		}) })
+		const fixes = AsyncResult.getOrElse(h.queries.assistant, () => null)?.fixes ?? []
 		const none = () => h.p.attrs(sx(styles.none)).children(h.props.run === null ? "Pick a run to see its steps." : "This run isn’t in the history any more.")
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
@@ -277,7 +297,7 @@ export const RunsPageNoDeps = Html.component({
 								id: policyId, open: policy, placement: "bottom-end", label: "When runs fail",
 								onOpenChange: (open) => RunsPageMessage.ToggledPolicy({ open }),
 								children: h.div.attrs(sx(styles.policyPanel)).children(RunPolicy(h, {
-									props: { label: `${title}’s runs`, policy: found.policy },
+									props: { label: `${title}’s runs`, policy: found.policy, assistant: assistant.name },
 									onEmit: only({ RequestedPolicy: ({ policy: next }) => RunsPageMessage.UpdatedPolicy({ policy: next }) }),
 								})),
 							}),
@@ -311,6 +331,11 @@ export const RunsPageNoDeps = Html.component({
 							copy: { Unreachable: "Couldn’t load this run." },
 							retry,
 							ready: (record) => record === null ? none() : [
+								RunFix(h, {
+									run: record.run, fixes, steps: found.steps, watching: found.policy.watch === true,
+									onAnswer: (fix, answer) => RunsPageMessage.AnsweredFix({ fix, run: record.run.id, answer }),
+									onWatch: RunsPageMessage.ClickedWatch(),
+								}),
 								RunDetail(h, { key: record.run.id, props: { run: record.run, steps: record.steps, timeZone }, onEmit: only({
 									RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
 									RequestedReplayFromStep: ({ id, step }) => RunsPageMessage.RequestedReplayFromStep({ run: id, step }),
@@ -331,6 +356,6 @@ export const RunsPageNoDeps = Html.component({
 })
 
 export const RunsPage = RunsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetWorkflow.layer, ListRuns.layer, ListHeld.layer, RunHeld.layer, DiscardHeld.layer, GetRun.layer, ReplayRuns.layer, ReplayFromStep.layer, Reconnect.layer, SetAlerts.layer, SetRunPolicy.layer, SetWorkflowOn.layer, ReplayWithChanges.layer, RunWorkflowTest.layer, DeleteRuns.layer)
+	Layer.mergeAll(GetWorkflow.layer, GetAssistant.layer, AnswerFix.layer, ListRuns.layer, ListHeld.layer, RunHeld.layer, DiscardHeld.layer, GetRun.layer, ReplayRuns.layer, ReplayFromStep.layer, Reconnect.layer, SetAlerts.layer, SetRunPolicy.layer, SetWorkflowOn.layer, ReplayWithChanges.layer, RunWorkflowTest.layer, DeleteRuns.layer)
 		.pipe(Layer.provide(WorkflowsLive)),
 ))

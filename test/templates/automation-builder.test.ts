@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import {
-	changesBetween, changesNote, describeConditions, readWorkflowFile, resolveReadable, workflowFile, earlierSteps, editStep, flatten, titleOf, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
+	changesBetween, changesNote, describeConditions, fixFor, readWorkflowFile, resolveReadable, workflowFile, earlierSteps, editStep, flatten, titleOf, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
 } from "../../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 import { clockReading } from "../../src/templates/automation-builder/stepSetup.ts"
@@ -288,6 +288,41 @@ describe("workflow builder: runs across workflows", () => {
 			const w = yield* workflows.get("event-signups")
 			yield* workflows.saveSteps("event-signups", editStep(w.steps, "row", (s) => ({ ...s, fields: { ...s.fields, sheet: "events-archive" } })))
 			expect((yield* workflows.replay("event-signups", [failed!.id], "failed", at))[0]?.status).toBe("succeeded")
+		})))
+
+	it("has the assistant explain a watched workflow's failure once and propose a fix that changes the draft", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const { fixes, changes, messages } = yield* workflows.assistant("event-signups")
+			// three runs failed on the renamed sheet; the assistant looked once
+			expect(fixes).toHaveLength(1)
+			const fix = fixes[0]!
+			expect(fix).toMatchObject({ status: "pending", title: "Choose “Event sign-ups (archive)” as the sheet in step 2", remedy: { _tag: "Change", field: "Sheet", before: "Event sign-ups", after: "Event sign-ups (archive)" } })
+			expect(changes.find((c) => c.id === fix.id)?.status).toBe("proposed")
+			expect(messages.at(-1)?.body).toMatch(/^A run failed at step 2/u)
+			const failed = (yield* workflows.runs("event-signups")).filter((r) => r.status === "failed")
+			expect(failed.every((r) => fixFor(fixes, r)?.id === fix.id)).toBe(true)
+			const answered = yield* workflows.answerFix("event-signups", fix.id, "accept", failed[0]!.id, at)
+			expect(answered.fix.status).toBe("accepted")
+			expect(findStep((yield* workflows.get("event-signups")).steps, "row")?.fields.sheet).toBe("events-archive")
+			expect((yield* workflows.assistant("event-signups")).changes.find((c) => c.id === fix.id)?.status).toBe("accepted")
+			expect((yield* workflows.replay("event-signups", [failed[0]!.id], "failed", at))[0]?.status).toBe("succeeded")
+		})))
+
+	it("looks at the newest failure when it's turned on, replays a passing one, and says when the fix is outside the workflow", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			expect((yield* workflows.assistant("deal-invoice")).fixes[0]).toMatchObject({ remedy: { _tag: "Elsewhere" }, title: "Fix the data, then replay" })
+			expect((yield* workflows.assistant("failed-payment")).fixes).toEqual([])
+			const policy = (yield* workflows.get("failed-payment")).policy
+			yield* workflows.update("failed-payment", { policy: { ...policy, watch: true } })
+			const [fix] = (yield* workflows.assistant("failed-payment")).fixes
+			expect(fix).toMatchObject({ remedy: { _tag: "Replay" }, status: "pending" })
+			const answered = yield* workflows.answerFix("failed-payment", fix!.id, "accept", fix!.run, at)
+			expect(answered.run).not.toBeNull()
+			expect((yield* workflows.runs("failed-payment"))[0]).toMatchObject({ id: answered.run, status: "succeeded" })
+			// answered once; a second answer changes nothing
+			expect((yield* workflows.answerFix("failed-payment", fix!.id, "dismiss", fix!.run, at)).fix.status).toBe("accepted")
 		})))
 
 	it("counts this month's tasks by workflow, tests left out", () =>

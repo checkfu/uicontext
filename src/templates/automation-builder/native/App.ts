@@ -28,7 +28,7 @@ import { RunScreen } from "./screens/RunScreen.ts"
 import { WorkflowList } from "./screens/WorkflowList.ts"
 import { AssistantScreen } from "./screens/AssistantScreen.ts"
 import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
-import { AnswerAssistant, AskAssistant, ConnectApp, DecideApproval, MakeWorkflow, PublishWorkflow, RestoreVersion, SaveSteps, TestStep, UseTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
+import { AnswerAssistant, AnswerFix, AskAssistant, ConnectApp, DecideApproval, MakeWorkflow, PublishWorkflow, RestoreVersion, SaveSteps, TestStep, UseTemplate, DisconnectAccount, DiscardHeld, NewTriggerAddress, ReplayWithChanges, RunHeld, SetRunPolicy, SetWorkflowOn } from "../writes.ts"
 import { ListHeld } from "../queries/ListHeld.ts"
 import { ListApprovals } from "../queries/ListApprovals.ts"
 import { ListTemplates } from "../queries/ListTemplates.ts"
@@ -197,7 +197,7 @@ const BuilderNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	splitPush(isRecord),
-	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer,
+	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, MakeWorkflow.layer, SaveSteps.layer, TestStep.layer, PublishWorkflow.layer, TestWorkflow.layer, ReplayRun.layer,
 )

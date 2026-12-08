@@ -70352,6 +70352,11 @@
           "target": "~/src/ui/uicontext/components/StepPanel.core.ts"
         },
         {
+          "path": "src/Suggest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Suggest.core.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -70492,6 +70497,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/approvalCard.ts"
         },
         {
+          "path": "src/templates/automation-builder/components/RunFix.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/components/RunFix.ts"
+        },
+        {
           "path": "src/templates/automation-builder/components/WorkflowHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/components/WorkflowHeader.ts"
@@ -70510,6 +70520,11 @@
           "path": "src/templates/automation-builder/domain/Workflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Workflow.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/fixCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/fixCard.ts"
         },
         {
           "path": "src/templates/automation-builder/flowEdits.ts",
@@ -79105,6 +79120,11 @@
           "target": "~/src/ui/uicontext/components/StepPanel.core.ts"
         },
         {
+          "path": "src/Suggest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Suggest.core.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -79360,6 +79380,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
         },
         {
+          "path": "src/locale/en/suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/suggest.ts"
+        },
+        {
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
@@ -79560,6 +79585,11 @@
           "target": "~/src/ui/uicontext/components/native/StepPanel.ts"
         },
         {
+          "path": "src/native/Suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Suggest.ts"
+        },
+        {
           "path": "src/native/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Switch.ts"
@@ -79618,6 +79648,11 @@
           "path": "src/templates/automation-builder/domain/Workflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Workflow.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/fixCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/fixCard.ts"
         },
         {
           "path": "src/templates/automation-builder/flowEdits.ts",

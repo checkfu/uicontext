@@ -2492,6 +2492,8 @@ export const es: Translation = {
 	"runPolicy.budgetIn": "Presupuesto en {unit}",
 	"runPolicy.perRun": "{unit} por ejecución",
 	"runPolicy.turnOn": "Activar",
+	"runPolicy.proposeFixes": "Proponer una solución para cada ejecución fallida",
+	"runPolicy.proposeFixesHint": "{name} explica qué falló. Nada cambia hasta que aceptas.",
 	"recordChart.chart": "Gráfico",
 	"recordChart.checked": "Marcado",
 	"recordChart.datesBy": "Fechas por",

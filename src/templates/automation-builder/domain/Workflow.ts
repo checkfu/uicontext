@@ -196,8 +196,47 @@ export type WorkflowTemplate = typeof WorkflowTemplate.Type
 export const RunRecord = /* @__PURE__ */ Schema.Struct({ run: RunSummary, steps: Schema.Array(RunStep), input: Schema.Array(ReplayField) })
 export type RunRecord = typeof RunRecord.Type
 
-/** The assistant beside a workflow: what was said, and the changes it proposes to the steps. */
-export const AssistantState = /* @__PURE__ */ Schema.Struct({ messages: Schema.Array(ConversationMessage), changes: Schema.Array(ProposedChange) })
+/**
+ * What the assistant found when it looked at a failed run: why it failed, and the fix. Runs that fail
+ * the same way (the same `reason`) share it. The fix is a change to a step's field in the draft (also
+ * proposed in the assistant's thread), a replay for a failure that passes, reconnecting an account,
+ * or something to do outside the workflow.
+ */
+export const RunFix = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** the run it looked at */
+	run: Schema.String,
+	/** the run's failure, word for word */
+	reason: Schema.String,
+	at: Schema.String,
+	/** the fix in a line: "Choose “Event sign-ups (archive)” in step 2" */
+	title: Schema.String,
+	/** what went wrong, and what the fix does */
+	why: Schema.String,
+	remedy: Schema.Union([
+		Schema.TaggedStruct("Change", {
+			/** the proposed change in the assistant's thread */
+			change: Schema.String,
+			step: Schema.String,
+			/** the field's label, and its value before and after, as people read them */
+			field: Schema.String,
+			before: Schema.String,
+			after: Schema.String,
+		}),
+		Schema.TaggedStruct("Replay", {}),
+		Schema.TaggedStruct("Reconnect", { step: Schema.String }),
+		Schema.TaggedStruct("Elsewhere", {}),
+	]),
+	status: Schema.Literals(["pending", "accepted", "dismissed"]),
+})
+export type RunFix = typeof RunFix.Type
+
+/** The fix for this failed run: the newest one for its failure. */
+export const fixFor = (fixes: ReadonlyArray<RunFix>, run: { readonly status: string; readonly reason?: string | undefined }) =>
+	run.status === "failed" && run.reason !== undefined ? fixes.find((f) => f.reason === run.reason) : undefined
+
+/** The assistant beside a workflow: what was said, the changes it proposes to the steps, and its fixes for failed runs, newest first. */
+export const AssistantState = /* @__PURE__ */ Schema.Struct({ messages: Schema.Array(ConversationMessage), changes: Schema.Array(ProposedChange), fixes: Schema.Array(RunFix) })
 export type AssistantState = typeof AssistantState.Type
 
 export class WorkflowNotFound extends Schema.TaggedError<WorkflowNotFound>()("WorkflowNotFound", { id: Schema.String }) {}

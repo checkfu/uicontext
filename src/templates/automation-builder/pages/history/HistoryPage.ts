@@ -23,6 +23,9 @@ import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { ConnectionsTag, findStep, type HistoryEntry, needsLook, RunSettings, RunsTag, SettingsTag, type TaskUsage, WorkflowsTag } from "../../domain/Workflow.ts"
 import { GetRun } from "../../queries/GetRun.ts"
+import { GetAssistant } from "../../queries/GetAssistant.ts"
+import { RunFix } from "../../components/RunFix.ts"
+import { AnswerFix, SetRunPolicy } from "../../writes.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetUsage } from "../../queries/GetUsage.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
@@ -59,6 +62,9 @@ export const HistoryPageMessage = UiSchema.TaggedEnum({
 	RequestedReplayFromStep: { run: Schema.String, step: Schema.String },
 	RequestedFix: { run: Schema.String, step: Schema.String },
 	RequestedDeleteRuns: { ids: Schema.Array(Schema.String) },
+	AnsweredFix: { fix: Schema.String, run: Schema.String, answer: Schema.Literals(["accept", "dismiss"]) },
+	ClickedWatch: {},
+	SettledFix: { workflow: Schema.String, run: Schema.NullOr(Schema.String) },
 	ToggledAutoreplay: { on: Schema.Boolean },
 	ClickedNotifications: {},
 	ClosedNotifications: {},
@@ -206,6 +212,8 @@ const HistoryPageAgent = Agent.contract({
 	},
 	actions: {
 		PickedStatus: { description: "Show runs with one outcome: failed, succeeded, filtered or test; empty for all" },
+		AnsweredFix: { description: "Accept or dismiss the assistant's fix for the open failed run, by fix and run id" },
+		ClickedWatch: { description: "Have the assistant explain the open run's workflow's failed runs and propose fixes" },
 		PickedWorkflow: { description: "Show one workflow's runs, by id; empty for all" },
 		PickedRange: { description: "Show runs from the past day, week or month; empty for all time" },
 		ClickedClearFilters: { description: "Show every run" },
@@ -259,6 +267,7 @@ export const HistoryPageNoDeps = Html.component({
 		} },
 		workflow: { query: GetWorkflow, args: ({ queries }) => (AsyncResult.isSuccess(queries.run) && queries.run.value !== null
 			? { id: queries.run.value.run.id.replace(/^run-(.+)-\d+$/u, "$1") } : undefined) },
+		assistant: { query: GetAssistant, args: ({ queries }) => (AsyncResult.isSuccess(queries.workflow) ? { id: queries.workflow.value.id } : undefined) },
 	},
 	restore: (model) => ({ ...model, busy: false, notifications: false }),
 }).make({
@@ -296,6 +305,21 @@ export const HistoryPageNoDeps = Html.component({
 					? $.evolve({ notice: null }).run(ReconnectAccount.make({ app: step.app, account: step.account }).pipe(Command.afterRefetch("3 seconds")))
 					: $.run(Router.push(WorkflowRoute, stepRoute(workflow.id, step.id)).pipe(Command.asNoop))
 			}
+			case "AnsweredFix": {
+				const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value.id : null
+				return workflow === null || $.model.busy ? $.model : $.evolve({ busy: true, notice: null }).run(AnswerFix.make({ id: workflow, fix: message.fix, answer: message.answer, run: message.run, at: now }).pipe(
+					Command.match({ onSuccess: (answered) => HistoryPageMessage.SettledFix({ workflow, run: answered.run }), onFailure: () => HistoryPageMessage.SettledFix({ workflow, run: null }) }),
+				))
+			}
+			case "ClickedWatch": {
+				const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : null
+				return workflow === null || workflow.policy.watch === true ? $.model : $.run(SetRunPolicy.make({ id: workflow.id, policy: { ...workflow.policy, watch: true } }).pipe(
+					Command.match({ onSuccess: () => HistoryPageMessage.SettledFix({ workflow: workflow.id, run: null }), onFailure: () => HistoryPageMessage.ClickedRetry() }),
+				))
+			}
+			case "SettledFix":
+				return message.run === null ? $.evolve({ busy: false })
+					: $.evolve({ busy: false, notice: "Replayed. The new run is open." }).run(go({ ...(search.tab === undefined ? {} : { tab: search.tab }), run: message.run }))
 			case "RequestedDeleteRuns":
 				return $.run(DeleteHistoryRuns.make({ runs: pairs(message.ids) }).pipe(Command.afterRefetch("3 seconds")))
 			case "ToggledAutoreplay":
@@ -417,6 +441,12 @@ export const HistoryPageNoDeps = Html.component({
 										h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.History({ search: withSearch(search, "status", search.status) })), ...sx(styles.link, styles.back) }).children("‹ All runs"),
 										h.a.attrs({ href: workflowHref(selectedWorkflow.id), ...sx(styles.link) }).children(`Open ${selectedWorkflow.title}`),
 									),
+									RunFix(h, {
+										run: record.run, fixes: AsyncResult.getOrElse(h.queries.assistant, () => null)?.fixes ?? [], steps: selectedWorkflow?.steps ?? [],
+										watching: selectedWorkflow === undefined ? null : selectedWorkflow.policy.watch === true,
+										onAnswer: (fix, answer) => HistoryPageMessage.AnsweredFix({ fix, run: record.run.id, answer }),
+										onWatch: HistoryPageMessage.ClickedWatch(),
+									}),
 									RunDetail(h, { key: record.run.id, props: { run: record.run, steps: record.steps, timeZone }, onEmit: only({
 										RequestedReplay: ({ ids, from }) => HistoryPageMessage.RequestedReplay({ ids, from }),
 										RequestedReplayFromStep: ({ id, step }) => HistoryPageMessage.RequestedReplayFromStep({ run: id, step }),
@@ -494,6 +524,6 @@ const UsageReport = <M>(h: Html.H<M>, u: TaskUsage, now: string) => {
 }
 
 export const HistoryPage = HistoryPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListHistory.layer, ListWorkflows.layer, GetSettings.layer, GetUsage.layer, GetRun.layer, GetWorkflow.layer,
+	Layer.mergeAll(ListHistory.layer, ListWorkflows.layer, GetSettings.layer, GetUsage.layer, GetRun.layer, GetWorkflow.layer, GetAssistant.layer, AnswerFix.layer, SetRunPolicy.layer,
 		ReplayHistory.layer, ReplayHistoryFromStep.layer, ReconnectAccount.layer, UpdateSettings.layer, DeleteHistoryRuns.layer).pipe(Layer.provide(WorkflowsLive)),
 ))

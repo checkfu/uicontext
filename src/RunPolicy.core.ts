@@ -4,8 +4,8 @@ import { MAX_RETRIES, PAUSE_AFTER, policyProblem, RunPolicy } from "./domain/Run
 import { localeSource } from "./locale/key.ts"
 import { themeSource } from "./theme/key.ts"
 
-// What a run policy editor is, on any host: retries, turning off after failures in a row, and a
-// budget per run. The app keeps the policy; each change asks for the whole new one, and a change the
+// What a run policy editor is, on any host: retries, turning off after failures in a row, a budget
+// per run, and an assistant proposing fixes when the policy has `watch`. The app keeps the policy; each change asks for the whole new one, and a change the
 // rules refuse asks for nothing. The browser's view is RunPolicy.ts, the phone's native/RunPolicy.ts.
 
 export { RunPolicy } from "./domain/RunPolicy.ts"
@@ -20,6 +20,8 @@ export const RunPolicyProps = /* @__PURE__ */ Schema.Struct({
 	paused: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the choices for turning off; 3, 5, 10 and 25 by default */
 	pauseChoices: Schema.optional(Schema.Array(Schema.Number)),
+	/** who proposes fixes when the policy has `watch`: "Relay" */
+	assistant: Schema.optional(Schema.String),
 })
 export type RunPolicyProps = typeof RunPolicyProps.Type
 
@@ -35,6 +37,7 @@ export const RunPolicyMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** leaving the budget field keeps what's typed, or restores the policy's */
 	CommittedBudget: {},
 	ToggledBudget: { on: Schema.Boolean },
+	ToggledWatch: { on: Schema.Boolean },
 	ClickedTurnOn: {},
 })
 
@@ -83,6 +86,7 @@ export const RunPolicyLogic = /* @__PURE__ */ RunPolicyDefinition.logic({
 					? $.model
 					: $.evolve({ budget: budgetText(next) }).emit(RunPolicyEvents.RequestedPolicy({ policy: next }))
 			},
+			ToggledWatch: ({ on }) => (policy.watch === undefined ? $.model : change({ ...policy, watch: on })),
 			ClickedTurnOn: () => ($.props.paused == null || $.props.editable === false ? $.model : $.emit(RunPolicyEvents.RequestedTurnOn())),
 		})
 	},

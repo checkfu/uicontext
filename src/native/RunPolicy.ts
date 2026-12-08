@@ -15,7 +15,7 @@ export { RunPolicyEvents, RunPolicyProps } from "../RunPolicy.core.ts"
 const { t } = labels(runPolicyLabels)
 
 // A run policy on a phone: the browser's rows (../RunPolicy.core.ts) as rows of choices, with the
-// budget a number field that keeps its value on Done.
+// budget a number field that keeps its value on Done, and proposing fixes a switch.
 //
 //   RunPolicy(h, { key: "policy", props: { label: "Lead intake's runs", policy, paused },
 //     onEmit: { RequestedPolicy: ({ policy }) => Msg.UpdatedPolicy({ policy }), RequestedTurnOn: () => Msg.TurnedOn() } })
@@ -70,6 +70,16 @@ export const RunPolicy = /* @__PURE__ */ Native.component(RunPolicyLogic).make({
 					onChange: (text) => RunPolicyMessage.TypedBudget({ text }),
 					onSubmit: RunPolicyMessage.CommittedBudget(),
 					testID: "run-policy-budget",
+				}),
+			policy.watch !== undefined &&
+				Switch(h, {
+					key: "watch",
+					label: t(h, "runPolicy.proposeFixes"),
+					description: t(h, "runPolicy.proposeFixesHint", { name: props.assistant ?? "The assistant" }),
+					checked: policy.watch,
+					disabled: locked,
+					onToggle: (on) => RunPolicyMessage.ToggledWatch({ on }),
+					testID: "run-policy-watch",
 				}),
 		)
 	},
