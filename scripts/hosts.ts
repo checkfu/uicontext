@@ -409,6 +409,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	},
 	"public-link": { title: "Public Link", core: "src/PublicLink.core.ts", views: { native: ["src/native/PublicLink.ts"] }, props: "PublicLinkProps" },
 	"access-request": { title: "Access Request", core: "src/AccessRequest.core.ts", views: { native: ["src/native/AccessRequest.ts"] }, props: "AccessRequestProps" },
+	"form-builder": { title: "Form Builder", core: "src/FormBuilder.core.ts", views: { native: ["src/native/FormBuilder.ts"] }, props: "FormBuilderProps" },
 	"notification-matrix": {
 		title: "Notification Matrix", core: "src/NotificationMatrix.core.ts", views: { native: ["src/native/NotificationMatrix.ts"] }, props: "NotificationMatrixProps",
 		skips: { native: { value: "the core seeds its boxes from it, and the view draws the core's", cadence: "the core seeds how often from it, and the view draws the core's" } },

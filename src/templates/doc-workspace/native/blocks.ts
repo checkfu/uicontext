@@ -189,7 +189,11 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 					},
 					slots: {
 						// a chart tab draws its chart, read-only; its settings are on the database's own screen
-						view: saved.view.layout === "chart" ? RecordChart(h, { key: `${block.id}:chart`, props: { label: `${collection.title} · ${saved.label}`, properties: schema.fields, items: rows, ...(saved.view.chart === undefined ? {} : { config: saved.view.chart }), editable: false, height: 160 } }) : h.view.children(
+						view: saved.view.layout === "form" ? h.view.style(s.flex).children(
+							h.text.style(s.body).prop("numberOfLines", 1).children(saved.view.form?.title ?? collection.title),
+							saved.view.form?.description !== undefined && h.text.style(s.meta).prop("numberOfLines", 2).children(saved.view.form.description),
+							saved.view.form?.closed !== undefined && h.text.style(s.meta).children("Not taking responses"),
+						) : saved.view.layout === "chart" ? RecordChart(h, { key: `${block.id}:chart`, props: { label: `${collection.title} · ${saved.label}`, properties: schema.fields, items: rows, ...(saved.view.chart === undefined ? {} : { config: saved.view.chart }), editable: false, height: 160 } }) : h.view.children(
 							...rows.slice(0, PREVIEW).map((item) => {
 								const detail = shown.map((field) => formatValue(field, item.values[field.key])).filter((v) => v !== "").join(" · ")
 								return h.view.key(item.id).style(s.record).children(

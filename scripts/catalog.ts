@@ -254,6 +254,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"view-toolbar": ["View Toolbar", "Filter, sort and group the records a view shows.", "src/Filter.ts"],
 		"facet-filters": ["Facet Filters", "Narrow a long list by what its items have: checkboxes with counts, Show more and search, price ranges, and the filters on as chips.", "src/FacetFilters.ts", "src/touch.stylex.ts"],
 		"form-view": ["Form View", "A public form made from a collection's fields, with validation and a thank-you state.", "src/FormView.ts"],
+		"form-builder": ["Form Builder", "Choose what a collection's form asks: which fields, in what order, each question's wording and required mark, and whether it takes responses.", "src/FormBuilder.ts"],
 		"field-editor": ["Field Editor", "Create or change a field: its name, kind and options.", "src/FieldEditor.ts"],
 		peek: ["Peek", "A record's preview beside the list, board or grid it came from, opened with Space.", "src/Peek.ts"],
 		"time-grid": [
@@ -568,6 +569,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"facet-filters": ["view-toolbar", "people build their own conditions on a table's fields, rather than tick what the items have"],
 	"view-toolbar": ["search", "people search by words, not by fields"],
 	"form-view": ["form", "the form isn't made from a collection's fields"],
+	"form-builder": ["form-view", "people fill the form in rather than decide what it asks"],
 	"field-editor": ["form", "you edit a record's values, not its fields"],
 	peek: ["record-detail", "the record opens on its own page"],
 	"time-grid": ["calendar", "a month at a glance is enough"],

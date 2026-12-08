@@ -1,7 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
-import { defaultView, Item, type Property, SavedView, Value, type View } from "../../../domain/Record.ts"
+import { defaultView, FormConfig, Item, Property, SavedView, Value, type View } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Block, Range } from "../../../Blocks.ts"
 import { CommentThread, EditorComment } from "../../../domain/Comment.ts"
@@ -133,6 +133,17 @@ export const Collection = /* @__PURE__ */ Schema.Struct({
 	views: Schema.optional(Schema.Array(SavedView)),
 })
 export type Collection = typeof Collection.Type
+
+/** A database's form as anyone with its link fills it: what it asks, never the records. */
+export const PublicForm = /* @__PURE__ */ Schema.Struct({
+	collection: Schema.String,
+	view: Schema.String,
+	/** the database's title */
+	label: Schema.String,
+	fields: Schema.Array(Property),
+	form: FormConfig,
+})
+export type PublicForm = typeof PublicForm.Type
 
 /** A page as anyone with its public link reads it: no comments, sharing or history. */
 export const PublicPage = /* @__PURE__ */ Schema.Struct({
@@ -447,6 +458,19 @@ export interface DatabaseSchema {
 	readonly blank: Readonly<Record<string, string>>
 }
 
+/** The launch tasks' intake: anyone asks the team for something, and it lands as a task to do. */
+export const taskForm: FormConfig = {
+	title: "Ask the launch team",
+	description: "Tell us what you need. We pick requests up within a day.",
+	fields: [
+		{ key: "title", label: "What do you need?", required: true },
+		{ key: "due", label: "Needed by", help: "Leave it empty if there’s no date." },
+		{ key: "status", hidden: true },
+	],
+	defaults: { status: "todo" },
+	success: "Thanks! It’s on the launch board.",
+}
+
 /** Records whose owner is `person`. */
 const owned = (person: string) => ({ match: "all" as const, conditions: [{ key: "owner", op: "is" as const, value: [person] }] })
 
@@ -460,6 +484,7 @@ const tasks: DatabaseSchema = {
 		{ id: "board", label: "Board", view: defaultView("board", { groupBy: "status" }) },
 		{ id: "calendar", label: "Calendar", view: defaultView("calendar", { start: "due" }) },
 		{ id: "chart", label: "By owner", view: defaultView("chart", { chart: { kind: "bar", groupBy: "owner", stackBy: "status", aggregate: "count" } }) },
+		{ id: "form", label: "Request form", view: defaultView("form", { form: taskForm }) },
 	],
 }
 
@@ -502,7 +527,7 @@ export const shownView = (collection: Pick<Collection, "schema" | "views" | "vie
 	return views.find((v) => v.id === collection.view) ?? views[0]!
 }
 
-const tabLayouts: ReadonlyArray<DatabaseLayout> = ["table", "board", "gallery", "list", "calendar", "chart"]
+const tabLayouts: ReadonlyArray<DatabaseLayout> = ["table", "board", "gallery", "list", "calendar", "chart", "form"]
 
 /** A collection's views as an inline database's tabs. */
 export const tabsOf = (views: ReadonlyArray<SavedView>): ReadonlyArray<DatabaseView> =>
@@ -514,6 +539,16 @@ export const firstMonth = (records: ReadonlyArray<Item>, view: View, now: string
 	const days = records.flatMap((r) => { const d = r.values[view.start ?? ""]; return typeof d === "string" ? [d.slice(0, 7)] : [] }).sort()
 	return days.includes(month) ? month : (days.find((d) => d > month) ?? month)
 }
+
+/** A collection's form view: the one named, else its first form; undefined when it has none. */
+export const formViewOf = (collection: Pick<Collection, "schema" | "views">, id?: string | null): SavedView | undefined => {
+	const forms = viewsOf(collection).filter((v) => v.view.layout === "form")
+	return forms.find((v) => v.id === id) ?? forms[0]
+}
+
+/** The form a view asks, as a builder edits it: its own, or one asking every field. */
+export const formConfigOf = (view: View, title: string, fields: ReadonlyArray<Property>): FormConfig =>
+	view.form ?? { title, fields: [{ key: "title" }, ...fields.map((f) => ({ key: f.key }))] }
 
 /** The views with `id` changed to `view`. */
 export const withView = (views: ReadonlyArray<SavedView>, id: string, view: View): ReadonlyArray<SavedView> =>

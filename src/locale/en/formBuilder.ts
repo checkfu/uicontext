@@ -1,0 +1,18 @@
+export const formBuilderLabels = {
+	"formBuilder.afterSubmitting": "After submitting",
+	"formBuilder.ask": "Ask {name}",
+	"formBuilder.description": "Description",
+	"formBuilder.done": "Done",
+	"formBuilder.edit": "Edit",
+	"formBuilder.editName": "Edit {name}",
+	"formBuilder.help": "Help text",
+	"formBuilder.moveDown": "Move {name} down",
+	"formBuilder.moveUp": "Move {name} up",
+	"formBuilder.notAsked": "Not asked",
+	"formBuilder.question": "Question",
+	"formBuilder.questions": "Questions",
+	"formBuilder.required": "Required",
+	"formBuilder.successPlaceholder": "Thanks! We got your response.",
+	"formBuilder.takingResponses": "Taking responses",
+	"formBuilder.title": "Form title",
+} as const

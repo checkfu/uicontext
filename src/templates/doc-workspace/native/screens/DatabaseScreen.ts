@@ -4,11 +4,14 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { calculate, calculationLabels, calculationOf } from "../../../../domain/Calculation.ts"
-import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
-import { Value, View } from "../../../../domain/Record.ts"
+import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { FormConfig, Value, View } from "../../../../domain/Record.ts"
 import { filterItems } from "../../../../domain/RecordQuery.ts"
 import { only } from "../../../../Emit.ts"
 import { Board } from "../../../../native/Board.ts"
+import { Button } from "../../../../native/Button.ts"
+import { FormBuilder } from "../../../../native/FormBuilder.ts"
+import { FormView } from "../../../../native/FormView.ts"
 import { Calendar } from "../../../../native/Calendar.ts"
 import { Gallery } from "../../../../native/Gallery.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -16,11 +19,11 @@ import { RecordChart } from "../../../../native/RecordChart.ts"
 import { RecordList } from "../../../../native/RecordList.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
-import { firstMonth, schemaOf, shownView, viewsOf, withView } from "../../domain/Doc.ts"
+import { firstMonth, formConfigOf, schemaOf, shownView, viewsOf, withView } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { AddRecord, EditCollection, EditRecord } from "../../writes.ts"
+import { AddRecord, EditCollection, EditRecord, SubmitForm } from "../../writes.ts"
 
 // A database on a screen of its own, from a page's Open: its views as chips, Display and filters to
 // change the one shown (saved on the database for everyone), and the records as that view lays them
@@ -36,6 +39,10 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	Settled: { request: Schema.String },
 	PickedMonth: { month: Schema.String },
 	PressedPage: { page: Schema.String },
+	SubmittedForm: { request: Schema.String, values: Schema.Record(Schema.String, Value) },
+	SettledForm: { request: Schema.String, refusal: Schema.NullOr(Schema.String) },
+	PressedBuild: {},
+	ChangedForm: { form: FormConfig },
 })
 
 const styles = themed((t) => ({
@@ -47,17 +54,25 @@ const styles = themed((t) => ({
 	records: { flex: 1, minHeight: 0 },
 	summary: { flexDirection: "row", flexWrap: "wrap", columnGap: t.space.lg, rowGap: t.space.xs, paddingHorizontal: t.space.lg, paddingBottom: t.space.sm },
 	calc: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	form: { padding: t.space.lg, paddingBottom: t.space.xxl, gap: t.space.lg },
 } as const))
 
 export const DatabaseScreen = Native.component({
 	name: "DatabaseScreen",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome), month: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({
+		outcomes: Schema.Array(Outcome),
+		month: Schema.NullOr(Schema.String),
+		/** the answer to the form's latest response */
+		formOutcome: Schema.NullOr(Outcome),
+		/** the form's questions are open to edit */
+		building: Schema.Boolean,
+	}),
 	message: DatabaseMessage,
 	reads: { theme: themeSource },
 	queries: { database: { query: GetDatabase, args: ({ props }) => ({ id: props.id }) } },
 }).make({
-	init: () => ({ outcomes: [], month: null }),
+	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PickedView: ($, { view }) => $.run(EditCollection.make({ collection: $.props.id, view })),
@@ -73,6 +88,22 @@ export const DatabaseScreen = Native.component({
 		Settled: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
 		PressedPage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
+		SubmittedForm: ($, { request, values }) => {
+			if (!AsyncResult.isSuccess($.queries.database)) return $.model
+			const view = shownView($.queries.database.value.collection).id
+			return $.evolve({ formOutcome: pending(request) }).run(SubmitForm.make({ collection: $.props.id, view, values }).pipe(Command.match({
+				onSuccess: () => DatabaseMessage.SettledForm({ request, refusal: null }),
+				onFailure: () => DatabaseMessage.SettledForm({ request, refusal: "This form isn’t taking responses right now." }),
+			})))
+		},
+		SettledForm: ($, { request, refusal }) => $.evolve({ formOutcome: refusal === null ? accepted(request) : refused(request, refusal) }),
+		PressedBuild: ($) => $.evolve({ building: !$.model.building }),
+		ChangedForm: ($, { form }) => {
+			if (!AsyncResult.isSuccess($.queries.database)) return $.model
+			const found = $.queries.database.value.collection
+			const shown = shownView(found)
+			return $.run(EditCollection.make({ collection: $.props.id, views: withView(viewsOf(found), shown.id, { ...shown.view, form }) }))
+		},
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -117,6 +148,19 @@ export const DatabaseScreen = Native.component({
 								})
 							case "gallery":
 								return Gallery(h, { key, props: { label, records, fields, view, create: schema.create }, onEmit: only({ RequestedCreate: () => DatabaseMessage.PressedNew() }) })
+							case "form": {
+								const form = formConfigOf(view, label, fields)
+								return h.scroll.key(`form:${saved.id}`).contentContainerStyle(s.form).keyboardShouldPersistTaps("handled").children(
+									Button(h, { label: model.building ? "Done" : "Edit questions", size: "sm", emphasis: model.building ? "solid" : "outline", onPress: DatabaseMessage.PressedBuild(), testID: "form-build" }),
+									model.building
+										? FormBuilder(h, { key: `${key}:build`, props: { label: saved.label, fields, form, titleLabel: schema.title }, onEmit: { RequestedForm: ({ form }) => DatabaseMessage.ChangedForm({ form }) } })
+										: FormView(h, {
+											key,
+											props: { label: saved.label, records, fields, view: { ...view, form }, outcome: model.formOutcome },
+											onEmit: only({ RequestedSubmit: ({ request, values }) => DatabaseMessage.SubmittedForm({ request, values }) }),
+										}),
+								)
+							}
 							case "chart":
 								return RecordChart(h, {
 									key,
@@ -143,7 +187,7 @@ export const DatabaseScreen = Native.component({
 						),
 						ViewToolbar(h, {
 							key: `toolbar:${saved.id}`,
-							props: { label, fields, view, views, active: saved.id, layouts: ["table", "list", "board", "calendar", "gallery", "chart"], count: refreshing && records.length === 0 ? undefined : { shown, total: records.length, noun: { one: noun.one, other: noun.other } } },
+							props: { label, fields, view, views, active: saved.id, layouts: ["table", "list", "board", "calendar", "gallery", "chart", "form"], count: refreshing && records.length === 0 ? undefined : { shown, total: records.length, noun: { one: noun.one, other: noun.other } } },
 							onEmit: only({
 								RequestedView: ({ view }) => DatabaseMessage.ChangedView({ view }),
 								RequestedSelectView: ({ view }) => DatabaseMessage.PickedView({ view }),

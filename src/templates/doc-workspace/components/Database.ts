@@ -4,21 +4,26 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { filterItems } from "../../../domain/RecordQuery.ts"
 import { type Item, type Property, Value, View } from "../../../domain/Record.ts"
+import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { Board } from "../../../Board.ts"
+import { Button, ButtonLink } from "../../../Button.ts"
 import { Calendar } from "../../../Calendar.ts"
 import { DataGrid } from "../../../DataGrid.ts"
 import { only } from "../../../Emit.ts"
 import { ViewToolbar } from "../../../Filter.ts"
+import { FormBuilder } from "../../../FormBuilder.ts"
+import { FormView } from "../../../FormView.ts"
 import { Gallery } from "../../../Gallery.ts"
 import { InlineDatabase } from "../../../InlineDatabase.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { RecordChart } from "../../../RecordChart.ts"
 import { RecordList } from "../../../RecordList.ts"
 import { sx } from "../../../Sx.ts"
-import { space } from "../../../tokens.stylex.ts"
-import { Collection, type DatabaseSchema, firstMonth, schemaOf, shownView, tabsOf, viewsOf, withView } from "../domain/Doc.ts"
-import { databaseRoute, DocWorkspaceRoute } from "../routes.ts"
-import { AddRecord, EditCollection, EditRecord } from "../writes.ts"
+import { color, corner, space, stroke } from "../../../tokens.stylex.ts"
+import { FormConfig } from "../../../domain/Record.ts"
+import { Collection, type DatabaseSchema, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, viewsOf, withView } from "../domain/Doc.ts"
+import { databaseRoute, DocWorkspaceRoute, formHref } from "../routes.ts"
+import { AddRecord, EditCollection, EditRecord, SubmitForm } from "../writes.ts"
 
 // A database, in a page or on a screen of its own: the inline database's frame with its views as
 // tabs, a toolbar that filters, sorts and picks the fields and layout of the view shown, and the
@@ -34,6 +39,10 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	EditedRecord: { item: Schema.String, key: Schema.String, value: Value },
 	PickedMonth: { month: Schema.String },
 	Opened: {},
+	SubmittedForm: { request: Schema.String, values: Schema.Record(Schema.String, Value) },
+	SettledForm: { request: Schema.String, refusal: Schema.NullOr(Schema.String) },
+	ToggledBuilding: {},
+	ChangedForm: { form: FormConfig },
 })
 
 const DatabaseProps = Schema.Struct({
@@ -56,6 +65,11 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	stage: { minWidth: 0 },
 	height: (height: string) => ({ height }),
+	formBar: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm },
+	formCard: {
+		width: "100%", maxWidth: 620, boxSizing: "border-box", marginInline: "auto", padding: space.xl,
+		borderRadius: corner.card, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
+	},
 })
 
 /** The view as the record views take it: the tab's query, with the schema's column order and widths. */
@@ -71,11 +85,18 @@ export const Database = Html.component({
 	name: "Database",
 	props: DatabaseProps,
 	/** the tab a read-only reader picked, which isn't saved */
-	model: Schema.Struct({ month: Schema.NullOr(Schema.String), view: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({
+		month: Schema.NullOr(Schema.String),
+		view: Schema.NullOr(Schema.String),
+		/** the answer to the form's latest response */
+		formOutcome: Schema.NullOr(Outcome),
+		/** the form's questions are open to edit */
+		building: Schema.Boolean,
+	}),
 	message: DatabaseMessage,
 	reads: { locale: localeSource },
 }).make({
-	init: () => ({ month: null, view: null }),
+	init: () => ({ month: null, view: null, formOutcome: null, building: false }),
 	// a read-only database changes nothing but the tab it shows
 	update: {
 		PickedView: ($, { view }) => ($.props.readOnly !== undefined ? $.evolve({ view }) : $.run(EditCollection.make({ collection: $.props.collection, view }))),
@@ -89,6 +110,17 @@ export const Database = Html.component({
 		EditedRecord: ($, { item, key, value }) => $.props.readOnly !== undefined ? $.model : $.run(EditRecord.make({ collection: $.props.collection, item, key, value })),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
 		Opened: ($) => $.run(Router.push(DocWorkspaceRoute, databaseRoute($.props.collection)).pipe(Command.asNoop)),
+		SubmittedForm: ($, { request, values }) => $.evolve({ formOutcome: pending(request) }).run(SubmitForm.make({ collection: $.props.collection, view: shownView($.props.found).id, values }).pipe(Command.match({
+			onSuccess: () => DatabaseMessage.SettledForm({ request, refusal: null }),
+			onFailure: () => DatabaseMessage.SettledForm({ request, refusal: "This form isn’t taking responses right now." }),
+		}))),
+		SettledForm: ($, { request, refusal }) => $.evolve({ formOutcome: refusal === null ? accepted(request) : refused(request, refusal) }),
+		ToggledBuilding: ($) => $.evolve({ building: !$.model.building }),
+		ChangedForm: ($, { form }) => {
+			if ($.props.readOnly !== undefined) return $.model
+			const shown = shownView($.props.found)
+			return $.run(EditCollection.make({ collection: $.props.collection, views: withView(viewsOf($.props.found), shown.id, { ...shown.view, form }) }))
+		},
 	},
 	view: (h, model) => {
 		const { block, full, readOnly } = h.props
@@ -139,6 +171,25 @@ export const Database = Html.component({
 						props: { label, agentId, records, fields, view, size: "small", ...(readOnly === undefined ? { create: schema.create } : {}), locale },
 						onEmit: only({ RequestedCreate: () => DatabaseMessage.AddedRecord() }),
 					}))
+				case "form": {
+					const form = formConfigOf(view, found.title, fields)
+					// a reader of a public page fills the form on its own page
+					if (readOnly !== undefined) return h.div.attrs(sx(styles.formBar)).children(ButtonLink(h, formHref(h.props.collection, saved.id)).children("Fill in the form"))
+					return h.div.attrs(sx(styles.body)).children(
+						h.div.attrs(sx(styles.formBar)).children(
+							ButtonLink(h, formHref(h.props.collection, saved.id), { emphasis: "ghost", size: "sm" }).children("Open form"),
+							Button(h, { emphasis: model.building ? "solid" : "outline", size: "sm" }).attrs({ "aria-pressed": `${model.building}` }).on("click", DatabaseMessage.ToggledBuilding())
+								.children(model.building ? "Done" : "Edit questions"),
+						),
+						model.building
+							? h.div.attrs(sx(styles.formCard)).children(FormBuilder(h, { key: `${key}:build`, props: { label: saved.label, fields, form, titleLabel: schema.title }, onEmit: { RequestedForm: ({ form }) => DatabaseMessage.ChangedForm({ form }) } }))
+							: FormView(h, {
+								key,
+								props: { label: saved.label, agentId, records, fields, view: { ...view, form }, outcome: model.formOutcome, locale },
+								onEmit: only({ RequestedSubmit: ({ request, values }) => DatabaseMessage.SubmittedForm({ request, values }) }),
+							}),
+					)
+				}
 				case "chart":
 					return RecordChart(h, {
 						key,
@@ -175,7 +226,7 @@ export const Database = Html.component({
 							agentId: `${agentId}:view`,
 							fields,
 							view,
-							layouts: ["table", "board", "list", "calendar", "gallery", "chart"],
+							layouts: ["table", "board", "list", "calendar", "gallery", "chart", "form"],
 							count: h.props.loading === true ? undefined : { shown, total: records.length, noun: { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` } },
 							display: true,
 							locale,

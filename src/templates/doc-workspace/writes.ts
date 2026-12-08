@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ChatTag, type Collection, type DatabaseDetail, me, NewComment, type PageDetail, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
+import { ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { SavedView, Value } from "../../domain/Record.ts"
 import { GetChat } from "./queries/GetChat.ts"
@@ -226,6 +226,15 @@ export class AddRecord extends Command.Service<AddRecord>()("doc-workspace/AddRe
 	invalidates: () => [PagesTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection }) => Effect.asVoid(docs.addRecord(collection))))
+}
+
+/** One response to a database's form: a new record with its answers. */
+export class SubmitForm extends Command.Service<SubmitForm>()("doc-workspace/SubmitForm", {
+	args: { collection: Schema.String, view: Schema.String, values: Schema.Record(Schema.String, Value) },
+	error: PageNotFound,
+	invalidates: () => [PagesTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, view, values }) => docs.submitForm(collection, view, values)))
 }
 
 export class EditRecord extends Command.Service<EditRecord>()("doc-workspace/EditRecord", {

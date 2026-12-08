@@ -46,6 +46,7 @@ const icons: Record<DatabaseLayout, string> = {
 	list: "M5.5 4.5h8M5.5 8h8M5.5 11.5h8M2.5 4.5h.01M2.5 8h.01M2.5 11.5h.01",
 	calendar: "M2.5 4h11v9h-11zM2.5 7h11M5.5 2.5v3M10.5 2.5v3",
 	chart: "M3.5 13V8M8 13V3.5M12.5 13V6.5M2 13.5h12",
+	form: "M3.5 2.5h9v11h-9zM5.5 5.5h5M5.5 8h5M5.5 10.5h3",
 }
 
 const sweep = stylex.keyframes({ from: { translate: "-100% 0" }, to: { translate: "340% 0" } })
