@@ -23,11 +23,13 @@ const base: MembersProps = {
 		{ id: "u1", name: "Ana Lima", kind: "person", email: "ana@example.com", role: "owner" },
 		{ id: "u2", name: "Bo Chen", kind: "person", email: "bo@example.com", role: "member" },
 		{ id: "u3", name: "Cy Park", kind: "person", role: "member", gone: "Removed" },
+		{ id: "u4", name: "Di Okafor", kind: "person", role: "member", suspended: true },
 	],
 	roles,
 	me: "u1",
 	editable: ["u2"],
 	removable: ["u1", "u2"],
+	suspendable: ["u1", "u2", "u3", "u4"],
 	removeNote: "Their work goes to you.",
 	invite: { roles: ["member", "admin"], note: "A link works once, for a week." },
 	agentId: "members",
@@ -51,6 +53,8 @@ const Host = Html.component({
 					RequestedRemove: ({ person }) => HostMessage.Heard({ event: `remove:${person}` }),
 					RequestedResend: ({ invitation }) => HostMessage.Heard({ event: `resend:${invitation}` }),
 					RequestedRevoke: ({ invitation }) => HostMessage.Heard({ event: `revoke:${invitation}` }),
+					RequestedSuspend: ({ person }) => HostMessage.Heard({ event: `suspend:${person}` }),
+					RequestedRestore: ({ person }) => HostMessage.Heard({ event: `restore:${person}` }),
 				},
 			}),
 			h.output.children(model.heard.join(" ")),
@@ -149,6 +153,23 @@ describe("K-MEMBERS", () => {
 			}),
 		))
 
+	it("suspends someone at once, and restores a suspended person, never yourself or someone gone", () =>
+		run(
+			Effect.gen(function* () {
+				const root = yield* TestHost.mount(Host, {})
+				yield* TestHost.settle
+				expect(root.text()).toContain("Suspended")
+				// a suspended person's role can't change until they're back
+				expect(root.all(Locator.attr("aria-label", "Di Okafor's role"))).toHaveLength(0)
+				expect(root.all(Locator.attr("aria-label", "Suspend Ana Lima"))).toHaveLength(0)
+				expect(root.all(Locator.attr("aria-label", "Suspend Cy Park"))).toHaveLength(0)
+				Locator.fire(root.get(Locator.attr("aria-label", "Suspend Bo Chen")), "click", {})
+				Locator.fire(root.get(Locator.attr("aria-label", "Restore Di Okafor")), "click", {})
+				yield* TestHost.settle
+				expect(heard(root)).toBe("suspend:u2 restore:u4")
+			}),
+		))
+
 	it("lets agents invite, change roles and remove against the current state, but never read the link", () =>
 		run(
 			Effect.gen(function* () {
@@ -172,6 +193,8 @@ describe("K-MEMBERS", () => {
 					{ id: "members", action: "ConfirmedRemove", input: { person: "u1" }, target: { person: "u1", name: "Ana Lima" } },
 				])
 				expect(yourself.results[0].error).toContain("can't remove Ana Lima")
+				const again = yield* act([{ id: "members", action: "ClickedSuspend", input: { person: "u4" }, target: { person: "u4", name: "Di Okafor" } }])
+				expect(again.results[0].error).toContain("already suspended")
 				const role = yield* act([{ id: "members", action: "PickedInviteRole", input: { role: "owner" } }])
 				expect(role.results[0].error).toContain("can't give owner")
 			}),

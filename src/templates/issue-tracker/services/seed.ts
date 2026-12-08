@@ -569,7 +569,7 @@ const roleOf: Readonly<Record<string, string>> = { kwame: "owner", elliot: "admi
 
 /** Who's in the workspace, who's invited, two API keys, and the reader's notification choices. */
 export const seedSettings: WorkspaceSettings = {
-	members: people.map((p) => ({ id: p.id, name: p.name, kind: "person" as const, email: `${p.id}@northstar.dev`, role: roleOf[p.id] ?? "member" })),
+	members: people.map((p) => ({ id: p.id, name: p.name, kind: "person" as const, email: `${p.id}@northstar.dev`, role: roleOf[p.id] ?? "member", ...(p.id === "jonas" ? { suspended: true } : {}) })),
 	invitations: [
 		{ id: "invite-1", email: "mina@northstar.dev", role: "member", sent: "Sent Nov 28 by Kwame Asare" },
 		{ id: "invite-2", email: "contractor@studio-brava.com", role: "guest", sent: "Sent Nov 2 by Elliot James", expired: true },

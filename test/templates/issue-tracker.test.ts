@@ -747,4 +747,19 @@ describe("issue tracker: settings", () => {
 			const refused = yield* Effect.flip(issues.changeSettings({ _tag: "Appearance", appearance: { ...appearance, theme: "paper" } }))
 			expect(refused.reason).toBe("Only owners and admins can change the workspace's look.")
 		})))
+
+	it("an owner suspends and restores a member; a member can't change who's here", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.changeSettings({ _tag: "Suspend", person: "noor", suspended: true })
+			expect((yield* issues.settings).members.find((m) => m.id === "noor")?.suspended).toBe(true)
+			yield* issues.changeSettings({ _tag: "Suspend", person: "noor", suspended: false })
+			expect((yield* issues.settings).members.find((m) => m.id === "noor")?.suspended).toBeUndefined()
+			const self = yield* Effect.flip(issues.changeSettings({ _tag: "Suspend", person: "kwame", suspended: true }))
+			expect(self.reason).toBe("You can't suspend yourself.")
+			yield* issues.changeSettings({ _tag: "Role", person: "elliot", role: "owner" })
+			yield* issues.changeSettings({ _tag: "Role", person: "kwame", role: "member" })
+			const member = yield* Effect.flip(issues.changeSettings({ _tag: "Suspend", person: "noor", suspended: true }))
+			expect(member.reason).toBe("Only owners and admins can change who's here.")
+		})))
 })

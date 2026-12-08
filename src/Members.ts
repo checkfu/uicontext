@@ -19,6 +19,7 @@ import {
 	PAGE,
 	personOf,
 	removeProblem,
+	suspendProblem,
 	roleLabel,
 	roleProblem,
 	SEARCH_FROM,
@@ -74,7 +75,7 @@ const MembersAgent = Agent.contract({
 	snapshot: {
 		schema: Schema.Struct({
 			query: Schema.String,
-			people: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, role: Schema.String })),
+			people: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, role: Schema.String, suspended: Schema.Boolean })),
 			matching: Schema.Number,
 			more: Schema.Number,
 			invitations: Schema.Array(Schema.Struct({ id: Schema.String, email: Schema.NullOr(Schema.String), role: Schema.String, expired: Schema.Boolean })),
@@ -86,7 +87,7 @@ const MembersAgent = Agent.contract({
 			const matching = filterMembers(props.people ?? [], props.roles, model.query)
 			return {
 				query: model.query,
-				people: matching.slice(0, 30).map((p) => ({ id: p.id, name: p.name, role: p.role })),
+				people: matching.slice(0, 30).map((p) => ({ id: p.id, name: p.name, role: p.role, suspended: p.suspended === true })),
 				matching: matching.length,
 				more: Math.max(0, matching.length - 30),
 				invitations: (props.invitations ?? []).map((i) => ({ id: i.id, email: i.email ?? null, role: i.role, expired: i.expired === true })),
@@ -134,6 +135,20 @@ const MembersAgent = Agent.contract({
 			}),
 			enabled: (_m, p) => (p.removable ?? []).length > 0,
 			check: (_m, props, m: { readonly person: string }) => removeProblem(props, m.person),
+		},
+		ClickedSuspend: {
+			description: "Suspend a person, by id: they can't sign in until restored, and keep their role and work. Target: { person, name }",
+			consequential: true,
+			targetOf: (_m, props, m: { readonly person: string }) => ({ person: m.person, name: personOf(props, m.person)?.name ?? null }),
+			enabled: (_m, p) => (p.suspendable ?? []).length > 0,
+			check: (_m, props, m: { readonly person: string }) => suspendProblem(props, m.person),
+			settled: (_m, props, m: { readonly person: string }) => personOf(props, m.person)?.suspended === true || refusalOf(props.outcome) !== null,
+		},
+		ClickedRestore: {
+			description: "Restore a suspended person, by id, so they can sign in again",
+			enabled: (_m, p) => (p.people ?? []).some((x) => x.suspended === true && (p.suspendable ?? []).includes(x.id)),
+			check: (_m, props, m: { readonly person: string }) => suspendProblem(props, m.person, true),
+			settled: (_m, props, m: { readonly person: string }) => personOf(props, m.person)?.suspended !== true || refusalOf(props.outcome) !== null,
 		},
 		ClickedResend: {
 			description: "Send a pending invitation again, by id",
@@ -297,11 +312,13 @@ export const Members = /* @__PURE__ */ Html.component(MembersLogic, { message: M
 			const you = p.id === props.me
 			const removing = model.removing === p.id
 			const busy = pending === p.id
-			const canEdit = props.editable?.includes(p.id) === true && p.gone === undefined
+			const suspended = p.suspended === true && p.gone === undefined
+			const canEdit = props.editable?.includes(p.id) === true && p.gone === undefined && !suspended
 			const canRemove = removeProblem(props, p.id) === undefined && p.gone === undefined
+			const canSuspend = suspendProblem(props, p.id, suspended) === undefined
 			return h.li
 				.key(p.id)
-				.attrs({ "aria-busy": busy ? "true" : undefined, ...sx(styles.person, p.gone !== undefined && styles.gone, busy && styles.busy) })
+				.attrs({ "aria-busy": busy ? "true" : undefined, ...sx(styles.person, (p.gone !== undefined || suspended) && styles.gone, busy && styles.busy) })
 				.children(
 					Avatar(h, { id: p.id, name: p.name, image: p.image, agent: p.kind !== "person" }, 28),
 					h.div
@@ -311,6 +328,7 @@ export const Members = /* @__PURE__ */ Html.component(MembersLogic, { message: M
 							p.email !== undefined && h.span.attrs(sx(styles.email)).children(p.email),
 						),
 					p.gone !== undefined && h.span.attrs(sx(styles.tag)).children(p.gone),
+					suspended && h.span.attrs(sx(styles.tag)).children(t(h, "members.suspended")),
 					removing
 						? h.div
 								.attrs({ role: "group", "aria-label": t(h, "members.removeName", { name: p.name }), ...sx(styles.confirm) })
@@ -340,6 +358,11 @@ export const Members = /* @__PURE__ */ Html.component(MembersLogic, { message: M
 												),
 											)
 									: h.span.attrs(sx(styles.role)).children(roleLabel(props, p.role)),
+								canSuspend &&
+									h.button
+										.attrs({ type: "button", "aria-label": t(h, suspended ? "members.restoreName" : "members.suspendName", { name: p.name }), "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), busy && styles.held) })
+										.on("click", suspended ? MembersMessage.ClickedRestore({ person: p.id }) : MembersMessage.ClickedSuspend({ person: p.id }))
+										.children(t(h, suspended ? "members.restore" : "members.suspend")),
 								canRemove &&
 									h.button
 										.ref(RemoveButton.at(p.id))
