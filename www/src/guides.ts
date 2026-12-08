@@ -421,7 +421,7 @@ export const installation: Guide = {
 				] },
 				{ title: "Add the native setup and its entry", blocks: [
 					{ command: "npx shadcn@latest add https://uicontext.com/r/native-setup.json && npm pkg set main=index.js && rm App.tsx index.ts", label: "Copy the native setup command" },
-					{ words: "`index.js` first loads the Intl formatters a phone's engine lacks. Keep that line when you point it at your own root or a template's `native/main.ts`." },
+					{ words: "`index.js` first loads what a phone's engine lacks, such as Intl's plural rules. Keep that line when you point it at your own root or a template's `native/main.ts`." },
 				] },
 				{ title: "Add pieces and run it", blocks: [
 					{ words: "Keep your screens out of a `src/app` folder: Expo Router takes that as its root." },
