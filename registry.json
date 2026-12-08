@@ -72098,6 +72098,11 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
           "path": "src/HeldRuns.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/HeldRuns.core.ts"
