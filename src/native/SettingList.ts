@@ -23,6 +23,9 @@ const styles = themed((t) => ({
 	ruled: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	pressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
+	// a choice row: label and value on one line, what it does under both at full width
+	choice: { minHeight: t.density.row, paddingVertical: t.space.md, gap: t.space.xxs },
+	head: { flexDirection: "row", alignItems: "center", gap: t.space.lg },
 	label: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	locked: { color: t.color.muted },
 	description: { ...t.type.body, color: t.color.muted },
@@ -49,17 +52,14 @@ export const SettingList = Native.component(SettingListLogic).make({
 			const busy = pendingOf(item.outcome) !== null
 			const refusal = refusalOf(item.outcome)
 			const hint = hintOf(item, props.readOnly)
-			const text = h.view
-				.style(s.text)
-				// the control says the label and hint itself, so the row is one stop for a screen reader
-				.prop("importantForAccessibility", "no-hide-descendants")
-				.prop("accessibilityElementsHidden", true)
-				.children(
-					h.text.style({ ...s.label, ...(locked ? s.locked : {}) }).children(item.label),
-					item.description !== undefined && h.text.style(s.description).children(item.description),
-					item.whenOff !== undefined && h.text.style(s.whenOff).children(item.whenOff),
-					item.readOnly !== undefined && h.text.style(s.whenOff).children(item.readOnly),
-				)
+			const label = h.text.style({ ...s.label, ...(locked ? s.locked : {}) }).children(item.label)
+			const details = [
+				item.description !== undefined && h.text.style(s.description).children(item.description),
+				item.whenOff !== undefined && h.text.style(s.whenOff).children(item.whenOff),
+				item.readOnly !== undefined && h.text.style(s.whenOff).children(item.readOnly),
+			]
+			// the control says the label and hint itself, so the row is one stop for a screen reader
+			const text = h.view.style(s.text).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(label, ...details)
 			const options = item.options
 			const control =
 				options === undefined
@@ -75,16 +75,19 @@ export const SettingList = Native.component(SettingListLogic).make({
 							}),
 						)
 					: Pressable(h, locked ? {} : { onPress: SettingListCoreMessage.OpenedChoice({ id: item.id }), props: { pressedStyle: s.pressed } })
-							.style(s.row)
+							.style(s.choice)
 							.prop("role", "button")
 							.prop("accessibilityLabel", `${item.label}: ${options.find((o) => o.value === item.value)?.label ?? ""}`)
 							.prop("accessibilityHint", hint)
 							.prop("accessibilityState", locked || busy ? { disabled: locked, busy } : undefined)
 							.prop("testID", `setting-${item.id}`)
 							.children(
-								text,
-								h.text.style(s.value).prop("numberOfLines", 1).prop("importantForAccessibility", "no").children(options.find((o) => o.value === item.value)?.label ?? ""),
-								!locked && Icon(h, "forward", { size: 16, color: theme.color.faint }),
+								h.view.style(s.head).children(
+									h.view.style(s.text).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(label),
+									h.text.style(s.value).prop("numberOfLines", 1).prop("importantForAccessibility", "no").children(options.find((o) => o.value === item.value)?.label ?? ""),
+									!locked && Icon(h, "forward", { size: 16, color: theme.color.faint }),
+								),
+								h.view.prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(...details),
 							)
 			return h.view
 				.key(item.id)
