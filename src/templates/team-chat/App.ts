@@ -44,7 +44,9 @@ import { formatNumber } from "../../domain/Format.ts"
 import { anchorName } from "../../Anchor.ts"
 import { only } from "../../Emit.ts"
 import { given, localeOf, localeSource } from "../../Locale.ts"
-import { presenceLine } from "./domain/Presence.ts"
+import { presenceLine, ringing } from "./domain/Presence.ts"
+import { InviteDialog } from "./components/InviteDialog.ts"
+import { InviteToCall, LeaveCall } from "./queries/Calls.ts"
 
 // The team chat's root, in the app frame: the rail (Home, DMs, Activity and you), the sidebar
 // (search, Unreads, Saved and Scheduled, then channels, DMs, agents and apps, with the huddle you're
@@ -72,6 +74,11 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	RequestedShareCall: { on: Schema.Boolean },
 	RequestedLeaveCall: {},
 	RequestedLayoutCall: { layout: CallLayout },
+	RequestedInviteCall: {},
+	RequestedChatCall: {},
+	PickedInvite: { person: Schema.String },
+	ClosedInvite: {},
+	FailedInvite: { reason: Schema.String },
 	/** an agent opens a conversation by its id ("design-crit") */
 	RequestedOpenConversation: { id: Schema.String },
 	RequestedRecapConversation: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
@@ -96,9 +103,6 @@ export class MoveRow extends Command.Service<MoveRow>()("team-chat/MoveRow", {
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (move) => chat.moveRow(move)))
 }
-export class LeaveCall extends Command.Service<LeaveCall>()("team-chat/LeaveCall", { invalidates: () => [WorkspaceTag, MeTag] }) {
-	static readonly layer = this.toLayer(Chat.useSync((chat) => () => chat.leaveCall))
-}
 /** Sends every scheduled message whose time has come. */
 export class DeliverDue extends Command.Service<DeliverDue>()("team-chat/DeliverDue", {
 	args: { now: Schema.String }, mode: "switch", invalidates: () => [ScheduledTag, MessagesTag, WorkspaceTag],
@@ -119,6 +123,8 @@ const TeamChatModel = Schema.Struct({
 	unreadsOnly: Schema.NullOr(Schema.Boolean),
 	moves: Schema.Array(Schema.Struct({ row: Schema.String, section: Schema.String, index: Schema.Number })),
 	statusOpen: Schema.Boolean,
+	/** the invite dialog: null when closed, else the last refusal or "" */
+	inviting: Schema.NullOr(Schema.String),
 	/** the reader's own huddle controls */
 	call: Schema.Struct({ muted: Schema.Boolean, video: Schema.Boolean, sharing: Schema.Boolean, layout: CallLayout }),
 	/** what the side panel summarizes, or null when it's closed */
@@ -249,12 +255,12 @@ export const TeamChatNoDeps = Html.component({
 	message: TeamChatMessage,
 	reads: { locale: localeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) }, me: { query: GetMe, args: () => ({}) } },
-	restore: (model) => ({ ...model, statusOpen: false }),
+	restore: (model) => ({ ...model, statusOpen: false, inviting: null }),
 }).make({
 	init: ($) => {
 		const route = $.props.route ?? TeamChatRoute.Home()
 		return {
-			route, now: sampleNow, last: conversationOf(route) ?? "general", collapsed: [], unreadsOnly: null, moves: [], statusOpen: false,
+			route, now: sampleNow, last: conversationOf(route) ?? "general", collapsed: [], unreadsOnly: null, moves: [], statusOpen: false, inviting: null,
 			call: { muted: false, video: false, sharing: false, layout: "bar" as const }, recap: null, jump: "",
 		}
 	},
@@ -298,6 +304,19 @@ export const TeamChatNoDeps = Html.component({
 		RequestedVideoCall: ($, { on }) => $.evolve({ call: (c) => ({ ...c, video: on }) }),
 		RequestedShareCall: ($, { on }) => $.evolve({ call: (c) => ({ ...c, sharing: on }) }),
 		RequestedLayoutCall: ($, { layout }) => $.evolve({ call: (c) => ({ ...c, layout }) }),
+		RequestedInviteCall: ($) => $.evolve({ inviting: "" }),
+		ClosedInvite: ($) => $.evolve({ inviting: null }),
+		PickedInvite: ($, { person }) => $.evolve({ inviting: "" }).run(InviteToCall.make({ people: [person] }).pipe(Command.match({
+			onSuccess: () => TeamChatMessage.HeardChange(),
+			onFailure: ({ reason }) => TeamChatMessage.FailedInvite({ reason }),
+		}))),
+		FailedInvite: ($, { reason }) => ($.model.inviting === null ? $.model : $.evolve({ inviting: reason })),
+		// the huddle's chat is its start message's thread: open it beside the conversation
+		RequestedChatCall: ($) => {
+			const call = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.call
+			if (call === null || call === undefined || call.chat === undefined) return $.model
+			return $.evolve({ call: (c) => ({ ...c, layout: "bar" as const }) }).run(push(TeamChatRoute.Thread({ params: { id: call.conversation, thread: call.chat }, search: {} })))
+		},
 		RequestedLeaveCall: ($) => $.evolve({ call: { muted: false, video: false, sharing: false, layout: "bar" } }).run(LeaveCall.make({})),
 		RequestedRecapConversation: ($, { conversation, parent }) => $.evolve({ recap: { conversation, parent, asked: $.model.now } }),
 		RequestedCatchUpUnreads: ($) => $.evolve({ recap: { conversation: null, parent: null, asked: $.model.now } }),
@@ -395,6 +414,7 @@ export const TeamChatNoDeps = Html.component({
 		const callView = (layout: "bar" | "stage") => call !== null && inCall && Call(h, {
 			key: `call:${layout}`,
 			props: { layout, title: callTitle, noun: "huddle", participants: call.participants.map((p) => (p.id === me.id ? { ...p, muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, speaking: false } : p)),
+				invited: ringing(call, people), invite: true, ...(call.chat === undefined ? {} : { chat: call.said ?? 0 }),
 				muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, startedAt: call.startedAt, now, agentId: `team-chat-call-${layout}` },
 			onEmit: {
 				RequestedMute: ({ muted }) => TeamChatMessage.RequestedMuteCall({ muted }),
@@ -402,6 +422,8 @@ export const TeamChatNoDeps = Html.component({
 				RequestedShare: ({ on }) => TeamChatMessage.RequestedShareCall({ on }),
 				RequestedLeave: () => TeamChatMessage.RequestedLeaveCall(),
 				RequestedLayout: ({ layout }) => TeamChatMessage.RequestedLayoutCall({ layout }),
+				RequestedInvite: () => TeamChatMessage.RequestedInviteCall(),
+				RequestedChat: () => TeamChatMessage.RequestedChatCall(),
 			},
 		})
 		const conversationCall = (id: string) => call === null || call.conversation !== id ? null : { people: call.participants.length, joined: inCall, names: call.participants.map((p) => p.name), ids: call.participants.map((p) => p.id) }
@@ -544,13 +566,17 @@ export const TeamChatNoDeps = Html.component({
 					RequestedClose: () => TeamChatMessage.SearchedSwitcher({ query: "" }),
 				}),
 			}),
+			InviteDialog(h, {
+				open: model.inviting !== null && inCall, people, me: me.id, call, error: model.inviting === "" ? null : model.inviting,
+				onInvite: (person) => TeamChatMessage.PickedInvite({ person }), onClose: TeamChatMessage.ClosedInvite(),
+			}),
 		)
 	},
 })
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const TeamChatApp = TeamChatNoDeps.pipe(
-	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetMe.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, DeliverDue.layer, Refetch.layer).pipe(Layer.provideMerge(ChatLive))),
+	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetMe.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, InviteToCall.layer, DeliverDue.layer, Refetch.layer).pipe(Layer.provideMerge(ChatLive))),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default). */

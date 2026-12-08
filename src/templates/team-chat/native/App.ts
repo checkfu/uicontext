@@ -7,6 +7,8 @@ import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { layoutOf, layoutSource, type ServicesOf, sidebarShows, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { themeSource } from "../../../native/Theme.ts"
+import { CallLayout } from "../../../Call.core.ts"
+import { Huddle } from "./Huddle.ts"
 import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetActivity } from "../queries/GetActivity.ts"
@@ -51,6 +53,7 @@ export const TeamChatNativeMessage = UiSchema.TaggedEnum({
 	Opened: { href: Schema.String },
 	HeardChange: {},
 	Ticked: { now: Schema.String },
+	RequestedCallLayout: { layout: CallLayout },
 })
 
 const tab = (id: string, label: string, href: string, icon: FrameLink["icon"], count?: number): FrameLink =>
@@ -112,12 +115,14 @@ const TeamChatNativeNoDeps = Native.component({
 		now: Schema.String,
 		/** a tab pressed over pushed screens: Back to the root, then this */
 		tab: Schema.NullOr(Schema.String),
+		/** the huddle docked over the tab bar, or filling the screen */
+		call: CallLayout,
 	}),
 	message: TeamChatNativeMessage,
 	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, tab: null }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, tab: null, call: "bar" as const }),
 	update: {
 		Navigated: ($, { navigation }) => {
 			const stack = RouterStack.follow(TeamChatRoute, $.model.stack, navigation)
@@ -145,6 +150,7 @@ const TeamChatNativeNoDeps = Native.component({
 			}),
 		Ticked: ($, { now }) => $.evolve({ now: () => now }),
 		HeardChange: ($) => $.run(Refetch.make()),
+		RequestedCallLayout: ($, { layout }) => $.evolve({ call: () => layout }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(TeamChatRoute, model.stack, (navigation) => TeamChatNativeMessage.Navigated({ navigation })),
@@ -193,6 +199,7 @@ const TeamChatNativeNoDeps = Native.component({
 			screen: (s, entry): Native.NoTextInput<never, Screens> => screen(s, entry),
 			empty: EmptyState(h, { title: "No conversation open", hint: "Pick one from the list." }),
 		})
+		const huddle = (layout: CallLayout) => Huddle(h, { key: `huddle:${layout}`, props: { now: model.now, layout }, onEmit: { RequestedLayout: ({ layout }) => TeamChatNativeMessage.RequestedCallLayout({ layout }) } })
 		const top = panes.list[panes.list.length - 1]!.route
 		const under = panes.list[panes.list.length - 2]?.route
 		const pushed = !tabHrefs.has(TeamChatRoute.print(top)) && top._tag !== "NotFound"
@@ -206,7 +213,8 @@ const TeamChatNativeNoDeps = Native.component({
 			...(sidebarShows(layoutOf(h)) ? { drawer: { open: false, onOpenChange: (open: boolean) => TeamChatNativeMessage.ChangedDrawer({ open }) } } : { sidebar: false as const }),
 			navigate: (href) => TeamChatNativeMessage.Opened({ href }),
 			back: pushed && under !== undefined ? { onPress: TeamChatNativeMessage.PressedBack(), label: titleOf(under) } : undefined,
-			main: panes.main,
+			main: model.call === "stage" && workspace?.call != null ? huddle("stage") : panes.main,
+			status: model.call === "bar" && workspace?.call != null ? huddle("bar") : undefined,
 			...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
 		})
 	},

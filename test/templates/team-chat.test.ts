@@ -64,12 +64,31 @@ describe("team chat: the sample workspace", () => {
 			expect((yield* chat.activity).items.filter((i) => i.kind === "thread" && i.unread)).toHaveLength(0)
 		})))
 
+	it("rings the people asked into a huddle, keeps its chat in a thread, and starts a new one with its own", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const call = (yield* chat.workspace).call!
+			expect(call).toMatchObject({ conversation: "design-crit", invited: ["theo"], chat: "design-crit-huddle", said: 2 })
+			expect((yield* Effect.flip(chat.inviteToCall(["theo"]))).reason).toBe("They're already in the huddle.")
+			yield* chat.inviteToCall(["ben", "mira"])
+			expect((yield* chat.workspace).call!.invited).toEqual(["theo", "ben"])
+			yield* chat.joinCall("design-crit", "2026-11-30T13:46:00.000Z")
+			expect((yield* chat.workspace).call!.participants.map((p) => p.id)).toContain("maya")
+			yield* chat.leaveCall
+			// a fresh huddle elsewhere posts its start, and that message holds its chat
+			yield* chat.joinCall("general", "2026-11-30T13:50:00.000Z")
+			const fresh = (yield* chat.workspace).call!
+			expect(fresh).toMatchObject({ conversation: "general", said: 0 })
+			const started = (yield* chat.conversation("general", 60)).messages.find((m) => m.id === fresh.chat)
+			expect(started?.body).toBe("Started a huddle")
+		})))
+
 	it("knows how far the others have read: their mark, or what they last wrote", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat
 			const detail = yield* chat.conversation("design-crit", 60)
 			const at = Object.fromEntries(detail.readers.map((r) => [r.actor.id, r.lastRead]))
-			expect(at).toMatchObject({ theo: "design-crit-3", mira: "design-crit-5", dana: "design-crit-6", priya: "design-crit-6" })
+			expect(at).toMatchObject({ theo: "design-crit-3", mira: "design-crit-huddle", dana: "design-crit-6", priya: "design-crit-6" })
 			expect(at).not.toHaveProperty("maya")
 			expect((yield* chat.conversation("dm-mira", 60)).readers).toEqual([{ actor: { id: "mira", name: "Mira Patel", kind: "person" }, lastRead: "dm-mira-2" }])
 		})))

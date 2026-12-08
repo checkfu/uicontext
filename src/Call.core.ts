@@ -1,0 +1,80 @@
+import { UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { CallParticipant } from "./Channel.core.ts"
+
+// A call's props, requests and rules, with no view: the browser draws it in src/Call.ts and a phone
+// in src/native/Call.ts.
+
+export { CallParticipant }
+
+export const CallLayout = /* @__PURE__ */ Schema.Literals(["bar", "stage"])
+export type CallLayout = typeof CallLayout.Type
+
+/** Someone asked to join who hasn't picked up yet. */
+export const CallInvitee = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String })
+export type CallInvitee = typeof CallInvitee.Type
+
+export const CallProps = /* @__PURE__ */ Schema.Struct({
+	layout: CallLayout,
+	/** where the call is: "#design-crit", "Mira Patel" */
+	title: Schema.String,
+	/** what the app calls a call, lowercase: "huddle"; "call" by default */
+	noun: Schema.optional(Schema.String),
+	/** everyone in the call, the reader included */
+	participants: Schema.Array(CallParticipant),
+	/** people asked to join who haven't yet: faces marked ringing */
+	invited: Schema.optional(Schema.Array(CallInvitee)),
+	/** the reader's own controls */
+	muted: Schema.Boolean,
+	video: Schema.Boolean,
+	sharing: Schema.Boolean,
+	/** when the call started and the time now, both ISO: how long it's run */
+	startedAt: Schema.String,
+	now: Schema.String,
+	/** an Invite button that asks the app to pick people */
+	invite: Schema.optional(Schema.Boolean),
+	/** the call's own chat: a button with how many messages it holds */
+	chat: Schema.optional(Schema.Number),
+	agentId: Schema.optional(Schema.String),
+})
+export type CallProps = typeof CallProps.Type
+
+export const CallEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
+	RequestedMute: { muted: Schema.Boolean },
+	RequestedVideo: { on: Schema.Boolean },
+	RequestedShare: { on: Schema.Boolean },
+	RequestedLeave: {},
+	/** open the call full size, or dock it back into a bar */
+	RequestedLayout: { layout: CallLayout },
+	/** pick people to ask into the call */
+	RequestedInvite: {},
+	/** open the call's chat */
+	RequestedChat: {},
+})
+export type CallEvents = typeof CallEvents.Type
+
+/** The app's word for a call, lowercase or capitalized. */
+export const nounOf = (props: { readonly noun?: string | undefined }, capital = false) => {
+	const noun = props.noun ?? "call"
+	return capital ? noun.charAt(0).toUpperCase() + noun.slice(1) : noun
+}
+
+/** "12 min", "1 hr 4 min": how long a call has run. */
+export const callLength = (startedAt: string, now: string) => {
+	const minutes = Math.max(0, Math.floor((Date.parse(now) - Date.parse(startedAt)) / 60_000))
+	if (minutes < 1) return "Just started"
+	const hours = Math.floor(minutes / 60)
+	return hours === 0 ? `${minutes} min` : `${hours} hr ${minutes % 60} min`
+}
+
+/** Who's talking now: unmuted people marked speaking. */
+export const speakers = (people: ReadonlyArray<CallParticipant>) => people.filter((p) => p.speaking === true && p.muted !== true)
+
+/** "Mira Patel speaking", "Mira Patel and Dana Kim speaking", or "" when it's quiet. */
+export const speakingLine = (people: ReadonlyArray<CallParticipant>, speakingWord = "speaking") => {
+	const names = speakers(people).map((p) => p.name)
+	return names.length === 0 ? "" : `${names.join(" and ")} ${speakingWord}`
+}
+
+/** How many faces the bar shows before "+N". */
+export const BAR_FACES = 6

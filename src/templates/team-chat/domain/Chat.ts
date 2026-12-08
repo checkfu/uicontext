@@ -102,6 +102,12 @@ export const CallState = /* @__PURE__ */ Schema.Struct({
 	conversation: Schema.String,
 	startedAt: Schema.String,
 	participants: Schema.Array(CallParticipant),
+	/** people asked in who haven't joined yet, by id */
+	invited: Schema.optional(Schema.Array(Schema.String)),
+	/** the message whose thread is the call's own chat */
+	chat: Schema.optional(Schema.String),
+	/** how many messages that chat holds */
+	said: Schema.optional(Schema.Number),
 })
 export type CallState = typeof CallState.Type
 

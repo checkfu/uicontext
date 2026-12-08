@@ -1,5 +1,8 @@
 export const callLabels = {
 	"call.camera": "Camera",
+	"call.chat": "Chat",
+	"call.invitePeople": "Invite people",
+	"call.ringing": "ringing",
 	"call.dock": "Dock",
 	"call.dockTheNounof": "Dock the {nounOf}",
 	"call.inTheNounof": "In the {nounOf}",

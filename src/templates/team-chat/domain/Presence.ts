@@ -21,3 +21,11 @@ export const presenceLine = (person: Person, call: CallState | null, conversatio
 	const time = formatTime(now, { timeZone: person.timeZone, ...(locale === undefined ? {} : { locale }) }, { timeStyle: "short" })
 	return `${state} · ${time} their time`
 }
+
+/** Where someone stands with the huddle: in it, ringing, or free to ask. */
+export const callInviteState = (person: string, call: CallState | null): "in" | "ringing" | "free" =>
+	call === null ? "free" : call.participants.some((p) => p.id === person) ? "in" : (call.invited ?? []).includes(person) ? "ringing" : "free"
+
+/** The people a huddle is ringing, by name. */
+export const ringing = (call: CallState | null, people: ReadonlyArray<{ readonly id: string; readonly name: string }>) =>
+	(call?.invited ?? []).flatMap((id) => people.filter((p) => p.id === id).map((p) => ({ id: p.id, name: p.name })))

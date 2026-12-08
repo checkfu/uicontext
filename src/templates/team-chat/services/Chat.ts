@@ -89,6 +89,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly createChannel: (channel: { readonly name: string; readonly private: boolean; readonly topic: string }) => Effect.Effect<string, ChatRefused>
 	readonly joinCall: (conversation: string, at: string) => Effect.Effect<void>
 	readonly leaveCall: Effect.Effect<void>
+	/** ask people into the call going on; they ring until they join */
+	readonly inviteToCall: (people: ReadonlyArray<string>) => Effect.Effect<void, ChatRefused>
 	/** a button on an app's card: retry a deploy, vote in a poll */
 	readonly act: (action: { readonly message: string; readonly action: string; readonly at: string }) => Effect.Effect<void>
 	/** messages waiting to send, soonest first */
@@ -627,7 +629,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				people: state.people.map((p) => (p.id === me.id ? { ...p, presence: myPresence(now), ...(state.status === null ? {} : { status: state.status }) } : p)),
 				dms: rows.filter((r) => r.kind === "dm" || r.kind === "group").reduce((n, r) => n + (r.mentions ?? 0), 0),
 				activity,
-				call: state.call,
+				call: state.call === null ? null : { ...state.call, said: state.call.chat === undefined ? 0 : (state.threads[state.call.chat] ?? []).length },
 				unreads: state.conversations.filter((c) => c.members.includes(me.id) && !state.muted.includes(c.id) && unreadIn(c).length > 0).length,
 				saved: state.saved.filter((id) => !state.done.includes(id)).length,
 				scheduled: state.scheduled.length,
@@ -862,8 +864,24 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			return id
 		})),
 		joinCall: (conversation, at) => roundTrip(update((s) => {
-			const current = s.call !== null && s.call.conversation === conversation ? s.call : { conversation, startedAt: at, participants: [] }
-			return { ...s, call: { ...current, participants: [...current.participants.filter((p) => p.id !== me.id), { id: me.id, name: me.name }] } }
+			const joined = (call: CallState) => ({ ...call, participants: [...call.participants.filter((p) => p.id !== me.id), { id: me.id, name: me.name }], invited: (call.invited ?? []).filter((id) => id !== me.id) })
+			if (s.call !== null && s.call.conversation === conversation) return { ...s, call: joined(s.call) }
+			// a new huddle posts its start, and that message's thread is the huddle's chat
+			const chat = `huddle-${s.posted}`
+			const started = { id: chat, actor: actorOf(me), at, body: "Started a huddle" }
+			return {
+				...s,
+				posted: s.posted + 1,
+				messages: { ...s.messages, [conversation]: [...(s.messages[conversation] ?? []), started] },
+				call: joined({ conversation, startedAt: at, participants: [], chat }),
+			}
+		})),
+		inviteToCall: (people) => roundTrip(Effect.gen(function* () {
+			const call = state.call
+			if (call === null) return yield* new ChatRefused({ reason: "There's no huddle to invite them to." })
+			const fresh = people.filter((id) => state.people.some((p) => p.id === id) && !call.participants.some((p) => p.id === id) && !(call.invited ?? []).includes(id))
+			if (fresh.length === 0) return yield* new ChatRefused({ reason: "They're already in the huddle." })
+			yield* update((s) => (s.call === null ? s : { ...s, call: { ...s.call, invited: [...(s.call.invited ?? []), ...fresh] } }))
 		})),
 		leaveCall: roundTrip(update((s) => {
 			if (s.call === null) return s

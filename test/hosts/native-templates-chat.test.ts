@@ -38,6 +38,8 @@ const on = (routes: Route.AnyUnion, latency = 0, clocked = false) => <A, E>(effe
 	)
 const run = on(TeamChatRoute)
 
+const labeled = (label: string) => Locator.make(label, (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === label))
+
 describe("team chat on a phone", () => {
 	it("opens a channel from Home, sends a message, and opens a thread", () =>
 		run(
@@ -155,6 +157,24 @@ describe("team chat on a phone", () => {
 				yield* play.expect(Locator.text("12 members")).toExist()
 				yield* play.fire(Locator.testId("leave-channel"), "press", tap)
 				yield* play.expect(Locator.testId("join-channel")).toExist()
+			}),
+		))
+
+	it("joins the huddle from the strip, invites someone, opens it full screen and its chat", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(Locator.testId("join-huddle"), "press", tap)
+				yield* play.expect(Locator.testId("call-bar")).toExist()
+				yield* play.expect(labeled("Theo Grant, ringing")).toExist()
+				yield* play.fire(Locator.testId("call-invite"), "press", tap)
+				yield* play.fire(Locator.testId("invite-ben"), "press", tap)
+				yield* play.expect(labeled("Ben Okafor, ringing")).toExist()
+				yield* play.fire(Locator.testId("call-layout"), "press", tap)
+				yield* play.expect(Locator.testId("call-stage")).toExist()
+				yield* play.fire(Locator.testId("call-chat"), "press", tap)
+				yield* play.expect(Locator.text("Noting it: plan names stick on scroll, prices stay in the cells.")).toExist()
+				yield* play.expect(Locator.testId("call-bar")).toExist()
 			}),
 		))
 
