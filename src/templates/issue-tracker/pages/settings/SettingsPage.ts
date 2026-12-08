@@ -4,6 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Redacted, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ApiKeys } from "../../../../blocks/saas/ApiKeys.ts"
+import { Appearance } from "../../../../Appearance.ts"
+import { mayChange, standingOfRole } from "../../../../domain/ChangePolicy.ts"
 import { CsvImport } from "../../../../CsvImport.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
@@ -31,10 +33,10 @@ import { IssuesLive } from "../../services/Issues.ts"
 import { ChangeSettings, ChangeSla, ChangeTemplates, ChangeWorkflow, ImportIssues } from "../../writes.ts"
 
 // `/settings/:tab`: who's in the workspace and who's invited, the workflow's states, SLAs and templates, what each event tells you and where,
-// the API keys, and bringing issues in from a spreadsheet. Each tab is a kit piece; this page wires
+// how the workspace looks, the API keys, and bringing issues in from a spreadsheet. Each tab is a kit piece; this page wires
 // their requests to the service and passes back how each one settled.
 
-const Tab = Schema.Literals(["members", "workflow", "sla", "templates", "notifications", "keys", "import"])
+const Tab = Schema.Literals(["members", "workflow", "sla", "templates", "notifications", "appearance", "keys", "import"])
 type Tab = typeof Tab.Type
 
 const SettingsPageMessage = UiSchema.TaggedEnum({
@@ -131,6 +133,17 @@ export const SettingsPageNoDeps = Html.component({
 						props: { label: "Events by channel", channels: notifyChannels, groups: notifyGroups, value: w.notify.value, cadence: w.notify.cadence },
 						onEmit: { RequestedChange: ({ value, cadence }) => ask("notify", { _tag: "Notify", value, cadence }) },
 					}) })
+					case "appearance": {
+						const admin = mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member"))
+						return SettingsBody(h, { title: "Appearance", headingLevel: 1, children: Appearance(h, {
+							key: "appearance",
+							props: { workspace: w.appearance, personal: w.personal, outcome: model.outcome, ...(admin ? {} : { readOnly: "Only owners and admins can change this." }) },
+							onEmit: {
+								RequestedWorkspace: ({ appearance }) => ask("workspace", { _tag: "Appearance", appearance }),
+								RequestedPersonal: ({ personal }) => ask("personal", { _tag: "PersonalAppearance", personal }),
+							},
+						}) })
+					}
 					case "keys": return ApiKeys(h, {
 						props: { headingLevel: 1, keys: w.keys, created: model.created, outcome: model.outcome },
 						onEmit: {
@@ -168,7 +181,7 @@ export const SettingsPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,
-				items: [{ value: "members", label: "Members" }, { value: "workflow", label: "Workflow" }, { value: "sla", label: "SLAs" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
+				items: [{ value: "members", label: "Members" }, { value: "workflow", label: "Workflow" }, { value: "sla", label: "SLAs" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "appearance", label: "Appearance" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
 				onChange: (tab) => SettingsPageMessage.SelectedTab({ tab }),
 				panel,
 			}))),

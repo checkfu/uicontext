@@ -10,6 +10,9 @@ import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { appearanceTheme } from "../../../native/Appearance.ts"
+import { resolveAppearance } from "../../../domain/Appearance.ts"
+import { GetSettings } from "../queries/Settings.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -283,15 +286,23 @@ const TrackerNoDeps = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(IssueTrackerRoute) }),
 	model: Schema.Struct({}),
 	message: Schema.Never,
+	queries: { settings: { query: GetSettings, args: () => ({}) } },
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => TrackerShell(h, { props: { stack: h.props.stack } }) }) }),
+	// the workspace's theme and light or dark, with the person's own pick over it
+	view: (h) => {
+		const look = AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value : undefined
+		return ThemeProvider(h, {
+			...(look === undefined ? {} : { props: appearanceTheme(resolveAppearance(look.appearance, look.personal)) }),
+			view: () => LayoutProvider(h, { view: () => TrackerShell(h, { props: { stack: h.props.stack } }) }),
+		})
+	},
 })
 
 const services = Layer.mergeAll(
 	splitPush(isRecord),
-	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer,
+	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
 	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SearchIssues.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 )

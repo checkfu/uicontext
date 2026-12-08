@@ -1,6 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Value } from "../../../domain/Record.ts"
+import { PersonalAppearance, WorkspaceAppearance } from "../../../domain/Appearance.ts"
 import { ApiAccess, ApiKey } from "../../../domain/Saas.ts"
 import { Member, PendingInvitation } from "../../../Members.core.ts"
 import { NotifyChannel, NotifyGroup, NotifyValue } from "../../../NotificationMatrix.core.ts"
@@ -18,6 +19,10 @@ export const WorkspaceSettings = /* @__PURE__ */ Schema.Struct({
 	invitations: Schema.Array(PendingInvitation),
 	keys: Schema.Array(ApiKey),
 	notify: Schema.Struct({ value: NotifyValue, cadence: Schema.Record(Schema.String, Schema.String) }),
+	/** the workspace's theme, light or dark and density */
+	appearance: WorkspaceAppearance,
+	/** the signed-in person's own picks; an app keeps these on the device */
+	personal: PersonalAppearance,
 })
 export type WorkspaceSettings = typeof WorkspaceSettings.Type
 
@@ -31,6 +36,8 @@ export const SettingsChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("CreateKey", { name: Schema.String, access: ApiAccess, expires: Schema.String }),
 	Schema.TaggedStruct("RevokeKey", { id: Schema.String }),
 	Schema.TaggedStruct("Notify", { value: NotifyValue, cadence: Schema.Record(Schema.String, Schema.String) }),
+	Schema.TaggedStruct("Appearance", { appearance: WorkspaceAppearance }),
+	Schema.TaggedStruct("PersonalAppearance", { personal: PersonalAppearance }),
 ])
 export type SettingsChange = typeof SettingsChange.Type
 

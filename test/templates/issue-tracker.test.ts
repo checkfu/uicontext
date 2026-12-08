@@ -733,4 +733,18 @@ describe("issue tracker: settings", () => {
 			yield* issues.changeSettings({ _tag: "RevokeKey", id: made.id })
 			expect((yield* issues.settings).keys.some((k) => k.id === made.id)).toBe(false)
 		})))
+
+	it("the owner changes the workspace's look; anyone keeps their own", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.changeSettings({ _tag: "Appearance", appearance: { theme: "midnight", scheme: "dark", density: "compact" } })
+			yield* issues.changeSettings({ _tag: "PersonalAppearance", personal: { scheme: "light", density: "workspace" } })
+			const { appearance, personal } = yield* issues.settings
+			expect(appearance.theme).toBe("midnight")
+			expect(personal.scheme).toBe("light")
+			yield* issues.changeSettings({ _tag: "Role", person: "elliot", role: "owner" })
+			yield* issues.changeSettings({ _tag: "Role", person: "kwame", role: "member" })
+			const refused = yield* Effect.flip(issues.changeSettings({ _tag: "Appearance", appearance: { ...appearance, theme: "paper" } }))
+			expect(refused.reason).toBe("Only owners and admins can change the workspace's look.")
+		})))
 })

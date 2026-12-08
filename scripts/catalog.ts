@@ -447,6 +447,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"shortcut-editor": ["Shortcut Editor", "Every command's keyboard shortcut, set by pressing the keys, with clashes asked about, reserved keys refused, search by keys and Reset.", "src/ShortcutEditor.ts"],
 		"inherited-settings": ["Inherited Settings", "Settings that a workspace sets and a team or project can override.", "src/Scope.ts"],
 		members: ["Members", "Workspace members, their roles and pending invitations.", "src/Members.ts"],
+		appearance: ["Appearance", "A workspace's theme, light or dark and density, with each person's own picks.", "src/Appearance.ts"],
 		connections: ["Connections", "Connect outside services, and see each connection's status.", "src/Connect.ts"],
 		secrets: ["Secrets", "Store API keys and tokens, shown once and masked after.", "src/Secret.ts"],
 		"audit-log": ["Audit Log", "Who did what in a workspace, and when.", "src/Audit.ts"],

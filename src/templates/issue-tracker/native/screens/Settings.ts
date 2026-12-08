@@ -15,6 +15,8 @@ import { NotificationMatrix } from "../../../../native/NotificationMatrix.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
+import { Appearance } from "../../../../native/Appearance.ts"
+import { mayChange, standingOfRole } from "../../../../domain/ChangePolicy.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -29,15 +31,16 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTemplates, SlaRules } from "./TeamRules.ts"
 import { WorkflowStates } from "./Workflow.ts"
 
-// Settings on a phone: members and invitations, the team's workflow, SLAs and templates, notifications, and API keys, one tab at a time as in
+// Settings on a phone: members and invitations, the team's workflow, SLAs and templates, notifications, appearance and API keys, one tab at a time as in
 // the browser. A new key shows once in its sheet, with the system's share sheet to send it where it's
 // needed; revoking one asks first. Importing from a spreadsheet is on the web.
 
-// short labels: four fit across a phone
+// short labels: five fit across a phone
 const tabs = [
 	{ value: "members", label: "People" },
 	{ value: "workflow", label: "Team" },
 	{ value: "notifications", label: "Alerts" },
+	{ value: "appearance", label: "Theme" },
 	{ value: "keys", label: "Keys" },
 ] as const
 
@@ -187,6 +190,19 @@ export const SettingsScreenNoDeps = Native.component({
 						RequestedRevoke: ({ invitation }) => ask(invitation, { _tag: "Revoke", id: invitation }),
 					}),
 				}),
+			})
+			: tab === "appearance"
+			? Appearance(h, {
+				key: "appearance",
+				props: {
+					workspace: w.appearance, personal: w.personal,
+					...(outcome === null ? {} : { outcome }),
+					...(mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member")) ? {} : { readOnly: "Only owners and admins can change this." }),
+				},
+				onEmit: {
+					RequestedWorkspace: ({ appearance }) => ask("workspace", { _tag: "Appearance", appearance }),
+					RequestedPersonal: ({ personal }) => ask("personal", { _tag: "PersonalAppearance", personal }),
+				},
 			})
 			: tab === "notifications"
 			? SettingsSection(h, {
