@@ -16,6 +16,7 @@ import { TagInput } from "../../../../native/TagInput.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { PullToRefresh } from "../../../../native/PullToRefresh.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { localeSource } from "../../../../locale/key.ts"
@@ -36,6 +37,9 @@ import { HelpdeskRoute, ticketRoute, viewRoute } from "../../routes.ts"
 // screen is drawn.
 
 const QueueMessage = UiSchema.TaggedEnum({
+	/** pulled the list down: everything again */
+	Pulled: {},
+	Refreshed: {},
 	PressedRetry: {},
 	PickedView: { view: QueueView },
 	PressedTicket: { id: Schema.String },
@@ -100,6 +104,7 @@ export const Queue = Native.component({
 		sort: QueueSort,
 		/** the tickets a long press selected; while any are, a tap selects rather than opens */
 		selected: Schema.Array(Schema.String),
+	refreshing: Schema.Boolean,
 		/** the sheet that picks who the selected tickets go to, or the tags they get */
 		batch: Schema.NullOr(Schema.Struct({ mode: Schema.Literals(["assign", "tag"]), tags: Schema.Array(Schema.String) })),
 		seq: Schema.Number,
@@ -111,9 +116,11 @@ export const Queue = Native.component({
 		customers: { query: ListCustomers, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ query: "", sort: "sla", selected: [], batch: null, seq: 0 }),
+	init: () => ({ query: "", sort: "sla", selected: [], batch: null, seq: 0, refreshing: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDesk.make()),
+		Pulled: ($) => ($.model.refreshing ? $.model : $.evolve({ refreshing: true }).run(ReloadDesk.make().pipe(Command.map(() => QueueMessage.Refreshed())))),
+		Refreshed: ($) => $.evolve({ refreshing: false }),
 		// the tabs swap the view in place, so Back leaves the queue rather than walking its tabs
 		PickedView: ($, { view }) => $.evolve({ selected: [] }).run(Router.replace(HelpdeskRoute, viewRoute(view)).pipe(Command.asNoop)),
 		PressedTicket: ($, { id }) => {
@@ -253,12 +260,12 @@ export const Queue = Native.component({
 					? EmptyState(h, { title: about.empty, hint: about.hint })
 					: EmptyState(h, { title: "No tickets match", hint: `Nothing in ${about.label} matches “${model.query.trim()}”.` })
 			}
-			if (shown.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", about.label).children(shown.map(row))
+			if (shown.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", about.label).children(PullToRefresh(h, { refreshing: model.refreshing, onRefresh: QueueMessage.Pulled() }), ...shown.map(row))
 			return VirtualList(h, {
 				props: { keys: shown.map((t) => t.id), itemSize: ROW },
 				view: (v) =>
 					v.list(h.scroll.style(s.list).prop("accessibilityLabel", about.label))
-						.children(v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
+						.children(PullToRefresh(h, { refreshing: model.refreshing, onRefresh: QueueMessage.Pulled() }), ...v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
 			})
 		}
 

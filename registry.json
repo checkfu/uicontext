@@ -76183,6 +76183,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/PullToRefresh.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PullToRefresh.ts"
+        },
+        {
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
@@ -77185,6 +77190,11 @@
           "path": "src/native/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
+          "path": "src/native/PullToRefresh.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PullToRefresh.ts"
         },
         {
           "path": "src/native/QueryView.ts",
@@ -78951,6 +78961,11 @@
           "path": "src/native/PieChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/PieChart.ts"
+        },
+        {
+          "path": "src/native/PullToRefresh.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PullToRefresh.ts"
         },
         {
           "path": "src/native/QueryView.ts",

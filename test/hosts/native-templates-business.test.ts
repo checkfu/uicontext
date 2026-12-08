@@ -413,6 +413,21 @@ describe("crm on native", () => {
 			{ routes: CrmRoute },
 		))
 
+	it("pulls the inbox down to fetch it again, and keeps its rows", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* (yield* Router.Router).navigate("/inbox")
+				yield* play.expect(Locator.testId(`email-row-${book.email.id}`)).toExist()
+				yield* play.fire(Locator.testId("pull-to-refresh"), "refresh", {})
+				yield* TestHost.settle
+				const spinning = Locator.make("a spinning refresh", (root) => Locator.elements(root).filter((n) => n.props?.["testID"] === "pull-to-refresh" && n.props?.["value"] === true))
+				yield* play.expect(spinning).toBeAbsent()
+				yield* play.expect(Locator.testId(`email-row-${book.email.id}`)).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
+
 	it("sorts the deals, saves that as a new view, renames it, and deletes it", () =>
 		run(
 			Effect.gen(function* () {
