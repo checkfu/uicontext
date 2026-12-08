@@ -10,7 +10,7 @@ import { themeSource } from "./theme/key.ts"
 
 const { t } = labels(toolCallGroupLabels)
 
-// A tool-call group's core: an agent's calls, folded into one sentence, open while one runs unless
+// A tool-call group's core: an agent's calls, folded into one sentence, open while one of several runs unless
 // the person chose. The browser draws it in ToolCallGroup.ts, a phone in native/ToolCallGroup.ts.
 
 export { ToolCall, ToolCallKind }
@@ -85,8 +85,8 @@ export const ToolCallGroupMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ Clicke
 
 /** Some call is still going. */
 export const running = (props: ToolCallGroupProps) => props.calls.some((c) => live(c.status))
-/** Open as the person left it, or while a call runs. */
-export const isOpen = (model: ToolCallGroupModel, props: ToolCallGroupProps) => model.open ?? running(props)
+/** Open as the person left it, or while a call runs among others: a lone call's header already says it. */
+export const isOpen = (model: ToolCallGroupModel, props: ToolCallGroupProps) => model.open ?? (running(props) && props.calls.length > 1)
 
 /** A path reads best with its file name whole: the middle of a long one goes. */
 export const shortTarget = (call: ToolCall) =>

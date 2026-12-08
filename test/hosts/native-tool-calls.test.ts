@@ -36,4 +36,11 @@ describe("tool calls on native", () => {
 			yield* play.expect(Locator.text("Running bun test…")).toExist()
 			yield* play.expect(Locator.text("src/webhooks/send.ts")).toExist()
 		})))
+
+	it("says a lone running call once, in its header", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(ToolCallGroup, { id: "t3", calls: [{ id: "d", kind: "run", target: "bun run typecheck", status: "running" }] })
+			yield* play.expect(Locator.text("Running bun run typecheck…")).toExist()
+			yield* play.expect(Locator.text("bun run typecheck", { exact: true })).toBeAbsent()
+		})))
 })
