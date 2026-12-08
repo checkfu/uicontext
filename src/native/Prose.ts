@@ -113,7 +113,8 @@ export const Prose = Native.component({
 				if (marks.length === 0 && run.href === undefined) return run.text
 				const style = Object.assign({}, ...marks.map((mark) => s[mark]), run.href === undefined ? {} : s.link)
 				const href = run.href
-				const words = h.text.key(`r${i}`).style(style).children(marks.includes("code") ? ` ${run.text} ` : run.text)
+				// code pads with narrow no-break spaces: a line can't end on its padding, an empty chip
+				const words = h.text.key(`r${i}`).style(style).children(marks.includes("code") ? `\u202F${run.text}\u202F` : run.text)
 				return href !== undefined && OPENS.test(href) ? TextLink(h, words, () => ProseMessage.PressedLink({ url: href })) : words
 			})
 

@@ -72,6 +72,9 @@ describe("Prose on a phone", () => {
 				expect(all).not.toContain("|---|")
 				const bold = Locator.elements(root).find((n) => Locator.textOf(n) === "sum" && styleOf(n)["fontWeight"] !== undefined)
 				expect(bold).toBeDefined()
+				// inline code's padding can't wrap away from it, so a line never ends on an empty chip
+				const code = Locator.elements(root).find((n) => Locator.textOf(n).includes("partition by") && styleOf(n)["backgroundColor"] !== undefined)
+				expect(code === undefined ? "" : Locator.textOf(code)).toBe("\u202Fpartition by\u202F")
 			})))
 
 	it("opens a link in the app that handles it", () =>
