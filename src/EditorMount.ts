@@ -952,6 +952,13 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 
 	/** Puts the gutter beside the hovered block's first line. */
+	/** The left edge `el` can show at: the page's, or that of the nearest box around it that clips. */
+	const clipLeft = (el: HTMLElement) => {
+		for (let at = el.parentElement; at !== null && at !== document.body; at = at.parentElement) {
+			if (getComputedStyle(at).overflowX !== "visible") return Math.max(0, at.getBoundingClientRect().left)
+		}
+		return 0
+	}
 	const placeGutter = () => {
 		const g = gutter()
 		if (g === null) return
@@ -964,7 +971,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const box = entry.el.getBoundingClientRect()
 		const middle = firstLineMiddle(entry.el, box)
 		g.style.setProperty("top", `${Math.round(middle - origin.top - g.offsetHeight / 2)}px`)
-		g.style.setProperty("left", `${Math.round(box.left - origin.left - g.offsetWidth - 4)}px`)
+		// left of the block, unless that's off the page or under whatever clips it: then on its right end
+		const outside = box.left - g.offsetWidth - 4
+		const inside = outside < clipLeft(wrap)
+		g.toggleAttribute("data-inside", inside)
+		g.style.setProperty("left", `${Math.round((inside ? box.right - g.offsetWidth : outside) - origin.left)}px`)
 	}
 
 	const setHovered = (id: string | null) => {
