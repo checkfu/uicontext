@@ -12,6 +12,7 @@ import {
 	type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
+import type { Viewer } from "../../../domain/Viewers.ts"
 import * as seed from "./seed.ts"
 import { conversationHref, dmsHref, messageHref, threadHref } from "../routes.ts"
 import { formatNumber } from "../../../domain/Format.ts"
@@ -127,6 +128,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly removeListItem: (remove: { readonly conversation: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
 	/** a workflow the reader started from the shortcuts menu posts its message */
 	readonly runWorkflow: (run: { readonly conversation: string; readonly workflow: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
+	/** who else has a conversation's canvas open, and what they're doing there, as it changes */
+	readonly canvasViewers: (conversation: string) => Stream.Stream<ReadonlyArray<Viewer>>
 	/** who's here and who's invited, the teams, and how the workspace looks */
 	readonly settings: Effect.Effect<WorkspaceAdmin, Unreachable>
 	/** a change to them, refused with a reason (only admins manage people and teams) */
@@ -1022,6 +1025,19 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			if (flow === undefined) return
 			yield* append(conversation, { id, actor: { id: `workflow-${flow.id}`, name: flow.name, kind: "routine" }, at, body: flow.body })
 		})),
+		// the sample: whoever last edited a canvas is still in it, writing, with a teammate reading; the
+		// writer stops after a while, and the reader leaves
+		canvasViewers: (conversation) => {
+			const canvas = state.canvases[conversation]
+			const writer = canvas === undefined ? undefined : personByName(canvas.updatedBy)
+			if (writer === undefined || writer.id === me.id) return Stream.succeed<ReadonlyArray<Viewer>>([])
+			const reader = state.people.find((p) => p.kind === "person" && p.id !== me.id && p.id !== writer.id && state.conversations.find((c) => c.id === conversation)?.members.includes(p.id) === true)
+			const here = [{ id: writer.id, name: writer.name }, ...(reader === undefined ? [] : [{ id: reader.id, name: reader.name }])]
+			return Stream.succeed<ReadonlyArray<Viewer>>([{ ...here[0]!, doing: "editing" }, ...here.slice(1)]).pipe(
+				Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(40)), here))),
+				Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(90)), here.slice(0, 1)))),
+			)
+		},
 		settings: read(Effect.sync(() => state.admin)),
 		changeSettings: (change) => roundTrip(Effect.gen(function* () {
 			const result = applyAdminChange(state.admin, change, { me: me.id, fresh: `${change._tag === "Invite" ? "invite" : "team"}-${state.posted + 1}` })

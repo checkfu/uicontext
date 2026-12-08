@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
-import { Command, UiSchema } from "effect/ui"
-import { Duration, Effect, Schema } from "effect"
+import { Command, Subscription, UiSchema } from "effect/ui"
+import { Duration, Effect, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Block } from "../../../../Blocks.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
@@ -16,6 +16,8 @@ import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { ViewingNow } from "../../../../native/ViewingNow.ts"
+import { Viewer } from "../../../../domain/Viewers.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import {
 	dayOf, formatDue, groupByStatus, isOverdue, ListItem, newListItem, priorities, priorityLabel, statuses, statusLabel,
@@ -36,6 +38,7 @@ import { Loaded } from "../Loaded.ts"
 export const ChannelToolsMessage = UiSchema.TaggedEnum({
 	PressedCreate: {},
 	EditedCanvas: { blocks: Schema.Array(Block) },
+	ChangedViewers: { viewers: Schema.Array(Viewer) },
 	ChangedNewItem: { text: Schema.String },
 	SubmittedNewItem: {},
 	PressedItem: { id: Schema.String },
@@ -119,6 +122,8 @@ export const ChannelTools = Native.component({
 		editing: Schema.NullOr(ListItem),
 		creating: Schema.Boolean,
 		sent: Schema.Number,
+		/** everyone else with the canvas open */
+		viewers: Schema.Array(Viewer),
 	}),
 	message: ChannelToolsMessage,
 	reads: { theme: themeSource, locale: localeSource },
@@ -128,8 +133,14 @@ export const ChannelTools = Native.component({
 		me: { query: GetMe, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ canvas: null, list: null, adding: "", editing: null, creating: false, sent: 0 }),
+	init: () => ({ canvas: null, list: null, adding: "", editing: null, creating: false, sent: 0, viewers: [] }),
+	// who else has the canvas open, as they come, start or stop writing, and go
+	subscriptions: ($) => [
+		$.props.tool === "canvas" && Subscription.make("ChannelTools/viewers", $.props.id, (conversation) =>
+			Stream.unwrap(Effect.map(Effect.service(Chat), (chat) => chat.canvasViewers(conversation))).pipe(Stream.map((viewers) => ChannelToolsMessage.ChangedViewers({ viewers })))),
+	],
 	update: {
+		ChangedViewers: ($, { viewers }) => $.evolve({ viewers }),
 		PressedCreate: ($) => ($.model.creating ? $.model : $.evolve({ creating: true }).run(CreateTool.make({ conversation: $.props.id, tool: $.props.tool, at: $.props.now }))),
 		EditedCanvas: ($, { blocks }) => $.evolve({ canvas: blocks }).run(SaveCanvas.make({ conversation: $.props.id, blocks, at: $.props.now })),
 		ChangedNewItem: ($, { text }) => $.evolve({ adding: text }),
@@ -224,6 +235,7 @@ export const ChannelTools = Native.component({
 							h.view.style(s.head).children(
 								h.text.style(s.title).prop("role", "heading").children(canvas.title),
 								h.text.style(s.meta).children(`Edited ${relativeTime(canvas.updatedAt, now)} by ${canvas.updatedBy}`),
+								ViewingNow(h, { viewers: model.viewers }),
 							),
 							Editor(h, {
 								key: `canvas-${h.props.id}`,

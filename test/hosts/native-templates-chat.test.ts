@@ -171,6 +171,8 @@ describe("team chat on a phone", () => {
 				yield* play.fire(role("link", { name: /^channel design-crit/u }), "press", tap)
 				yield* play.fire(Locator.testId("channel-tabs-canvas"), "press", tap)
 				yield* play.expect(role("heading", { name: "How we crit" })).toExist()
+				// who else has it open
+				yield* play.expect(Locator.text("Mira Patel is editing")).toExist()
 				yield* play.fire(Locator.testId("channel-tabs-list"), "press", tap)
 				yield* play.fire(Locator.testId("create-list"), "press", tap)
 				yield* play.expect(Locator.text("0 of 0 done")).toExist()
