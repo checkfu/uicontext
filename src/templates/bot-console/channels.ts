@@ -17,7 +17,7 @@ export const channelRowsOf = (bot: Bot): ReadonlyArray<ChannelRow> =>
 
 /** "In #leads and #orders. Answers when mentioned.", or how to start. */
 export const channelsSummary = (bot: Bot) => {
-	if (!inWorkspace(bot)) return `Add ${bot.name} to ${workspace.name} so people can mention it and bring it into channels.`
+	if (!inWorkspace(bot)) return bot.locked === undefined ? `Add ${bot.name} to ${workspace.name} so people can mention it and bring it into channels.` : `${bot.name} isn't in ${workspace.name}.`
 	const joined = channelRowsOf(bot).filter((r) => r.joined)
 	if (joined.length === 0) return `In ${workspace.name}, in no channels yet. People can still mention ${bot.name} in direct messages.`
 	const list = (rows: ReadonlyArray<ChannelRow>) => {

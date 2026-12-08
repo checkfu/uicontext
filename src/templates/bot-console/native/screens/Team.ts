@@ -5,7 +5,6 @@ import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Button } from "../../../../native/Button.ts"
-import { Callout } from "../../../../native/Callout.ts"
 import { Members } from "../../../../native/Members.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
 import { isChangePolicy } from "../../../../domain/ChangePolicy.ts"
@@ -82,7 +81,6 @@ export const TeamScreen = Native.component({
 		const sharing = model.outcome?._tag === "Pending" && model.outcome.request === "share"
 		const shareRefusal = model.outcome?._tag === "Refused" && model.outcome.request === "share" ? model.outcome.reason : null
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
-			found?.locked !== undefined && Callout(h, { tone: "info" }, found.locked),
 			h.view.style(s.share).children(
 				Switch(h, { key: "shared", checked: team.shared, disabled: !manages || sharing, label: "Listed for the company", onToggle: (on) => change({ _tag: "Share", on }), testID: "team-shared" }),
 				h.text.style(s.hint).children(team.shared ? `Anyone at the company can find ${name} and ask for a seat.` : `Only the people below can find ${name}.`),

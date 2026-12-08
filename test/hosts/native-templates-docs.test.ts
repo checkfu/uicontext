@@ -274,8 +274,8 @@ describe("bot console on a phone", () => {
 				yield* play.expect(role("button", { name: "Add to Northfield" })).toBeAbsent()
 				yield* router.navigate("/bots/tally/skills")
 				yield* play.expect(reason).toExist()
+				yield* play.expect(Locator.text("Add Tally to Northfield so people can mention it and bring it into channels.")).toBeAbsent()
 				yield* router.navigate("/bots/tally/team")
-				yield* play.expect(reason).toExist()
 				yield* play.expect(Locator.text("Only Tomás Lind can change this.")).toExist()
 			}),
 			{ routes: BotsRoute },
