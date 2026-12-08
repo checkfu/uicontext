@@ -881,6 +881,28 @@ describe("scheduling on native", () => {
 			{ routes: SchedulingRoute },
 		))
 
+	it("shows the day's hours, adds an event on an empty one, and puts London beside them", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				yield* play.fire(role("radio", { name: "Day" }), "press", press)
+				const grid = Locator.testId("time-grid")
+				yield* play.fire(Locator.inside(grid, role("button", { name: /^New event, .+, 11:00 PM$/u })), "press", press)
+				yield* play.expect(role("heading", { name: "New event" })).toExist()
+				yield* play.fire(Locator.testId("event-title"), "input", { value: "Late call" })
+				yield* play.fire(Locator.testId("save-event"), "press", press)
+				yield* play.expect(Locator.text("Added Late call")).toExist()
+				yield* play.expect(Locator.inside(grid, Locator.text("Late call"))).toExist()
+
+				yield* play.fire(role("button", { name: "Second time zone" }), "press", press)
+				yield* play.fire(role("radio", { name: "London" }), "press", press)
+				yield* play.expect(role("button", { name: "Second time zone: London" })).toExist()
+				yield* play.fire(role("radio", { name: "Month" }), "press", press)
+				yield* play.expect(grid).toBeAbsent()
+			}),
+			{ routes: SchedulingRoute },
+		))
+
 	it("turns Saturday on with working hours, and off again", () =>
 		run(
 			Effect.gen(function* () {

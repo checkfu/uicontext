@@ -108,6 +108,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	"time-grid": { title: "Time Grid", views: { native: ["src/native/TimeGrid.ts"] } },
 	conversation: {
 		title: "Conversation",
 		core: "src/Conversation.core.ts",

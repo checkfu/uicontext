@@ -43,6 +43,7 @@ import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
 import { AppShell } from "../../src/native/AppShell.ts"
 import { Board } from "../../src/native/Board.ts"
 import { Calendar } from "../../src/native/Calendar.ts"
+import { TimeGrid } from "../../src/native/TimeGrid.ts"
 import { Comments } from "../../src/native/Comments.ts"
 import { Channel } from "../../src/native/Channel.ts"
 import { Composer } from "../../src/native/Composer.ts"
@@ -1094,6 +1095,25 @@ export const demos: Readonly<Record<string, Demo>> = {
 	),
 	board: scene((h) => Board(h, { props: board })),
 	calendar: scene((h) => Calendar(h, { props: calendar })),
+	"time-grid": scene((h) => TimeGrid(h, {
+		label: "Calendar",
+		date: "2026-12-09",
+		view: "day",
+		views: ["day", "week"],
+		timeZone: "America/New_York",
+		secondZone: "Europe/London",
+		now: "2026-12-09T15:20:00Z",
+		locale: "en-US",
+		scrollTo: 8 * 60,
+		occurrences: [
+			{ id: "a", event: "a", title: "Design review", start: "2026-12-09T14:00:00Z", end: "2026-12-09T15:00:00Z", color: "purple", location: "Room 2" },
+			{ id: "b", event: "b", title: "Lunch with Priya", start: "2026-12-09T17:00:00Z", end: "2026-12-09T18:00:00Z", color: "green" },
+			{ id: "c", event: "c", title: "Hiring sync", start: "2026-12-09T14:30:00Z", end: "2026-12-09T15:30:00Z", color: "blue" },
+			{ id: "d", event: "d", title: "Product offsite", start: "2026-12-09", end: "2026-12-10", allDay: true, color: "orange" },
+		],
+		onView: () => noop,
+		onDate: () => noop,
+	})),
 	comments: padded((h) => Comments(h, { props: comments })),
 	"swipe-list": scene((h) => SwipeList(h, { props: { label: "Inbox", items: mail, left: { id: "archive", label: "Archive", tone: "danger", removes: true }, right: { id: "read", label: "Mark read", tone: "info" } } })),
 	"activity-inbox": scene((h) => ActivityInbox(h, { props: { items: activity, filter: "all", now: "2026-12-07T10:00:00Z" } })),
