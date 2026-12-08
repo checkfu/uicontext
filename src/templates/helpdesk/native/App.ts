@@ -7,7 +7,7 @@ import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } 
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
-import { topOf } from "../../../layout/stack.ts"
+import { topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me, type QueueView, queueViews } from "../domain/Helpdesk.ts"
 import { GetArticle } from "../queries/GetArticle.ts"
@@ -131,7 +131,7 @@ const HelpdeskShell = Native.component({
 		// a place from the drawer or the tab bar takes the bottom screen's place; over a record it pushes
 		Opened: ($, { href }) => Option.match(HelpdeskRoute.parse(href), {
 			onNone: () => $.model,
-			onSome: (route) => $.evolve({ drawer: false }).run((isPlace(topOf($.model.stack)) ? Router.replace(HelpdeskRoute, route) : Router.push(HelpdeskRoute, route)).pipe(Command.asNoop)),
+			onSome: (route) => $.evolve({ drawer: false }).run(switchTab(HelpdeskRoute, route).pipe(Command.asNoop)),
 		}),
 	},
 	subscriptions: ({ model }) => [
@@ -198,7 +198,7 @@ const HelpdeskNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => HelpdeskShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(splitPush(isRecord), ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, ListOrgs.layer, GetOrg.layer, ListArticles.layer, GetArticle.layer, GetSettings.layer, ListFacts.layer, EditTicket.layer, PostToTicket.layer, ChangeSettings.layer, ChangeTickets.layer, RestoreTickets.layer, MergeTickets.layer, UnmergeTicket.layer)
+const services = Layer.mergeAll(splitPush(isRecord), SwitchTab.layer, ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, ListOrgs.layer, GetOrg.layer, ListArticles.layer, GetArticle.layer, GetSettings.layer, ListFacts.layer, EditTicket.layer, PostToTicket.layer, ChangeSettings.layer, ChangeTickets.layer, RestoreTickets.layer, MergeTickets.layer, UnmergeTicket.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const HelpdeskNative = HelpdeskNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(HelpdeskLive))))

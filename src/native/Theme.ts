@@ -1,9 +1,10 @@
 import * as AccessibilityInfo from "@effect/ui-native/kit/AccessibilityInfo"
 import * as Appearance from "@effect/ui-native/kit/Appearance"
+import * as Dimensions from "@effect/ui-native/kit/Dimensions"
 import * as Native from "@effect/ui-native/Native"
 import type { View } from "effect/ui"
 import { Subscription, UiSchema } from "effect/ui"
-import { Schema, Stream } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import { ThemeKey, themeSource, ThemeValue } from "../theme/key.ts"
 import { type LanguageName, languages, type NativeLanguage, reducedMotion, type Shadow, type TypeRoleName } from "./tokens.ts"
 
@@ -48,7 +49,12 @@ export interface Theme {
 	readonly os: "ios" | "android"
 	/** a monospace family the platform has, or the app's own `fonts.mono` */
 	readonly monospace: string
-	readonly color: Of<keyof NativeLanguage["color"], string>
+	/**
+	 * the language's colors, with the platform's surface levels: a card, a well or a sheet sits a step
+	 * lighter in dark, as the system's elevated surfaces do. Three more: `grouped`, behind a list of
+	 * grouped cards; `separator`, the hairline between rows; `badge`, the red behind an unread count
+	 */
+	readonly color: Of<keyof NativeLanguage["color"] | "grouped" | "separator" | "badge", string>
 	readonly status: Of<keyof NativeLanguage["status"], string>
 	readonly priority: Of<keyof NativeLanguage["priority"], string>
 	readonly choice: Of<keyof NativeLanguage["choice"], string>
@@ -77,18 +83,38 @@ const shadowOf = (s: Shadow): ShadowStyle => ({
 	elevation: Math.round(s.radius),
 })
 
+// The platform's surface levels over a language's colors. A phone's lines are one pixel, so they take
+// more ink to read as the browser's do; in dark a card, a well or a sheet steps up from the page
+// toward the ink, as the system's elevated surfaces do, and the press and selection washes step past
+// them. Light keeps the language's surfaces, behind grouped cards a gray a step down from the page.
+const surfaces = (color: Of<keyof NativeLanguage["color"], string>, dark: boolean, os: string | undefined) => {
+	const toward = (amount: number) => mix(color.fg, dark ? color.app : color.panel, amount)
+	return {
+		...color,
+		...(dark ? { raised: toward(0.08), overlay: toward(0.08), hover: toward(0.15), selected: toward(0.19) } : {}),
+		line: toward(dark ? 0.17 : 0.2),
+		lineStrong: toward(dark ? 0.24 : 0.3),
+		grouped: dark ? color.app : toward(0.05),
+		separator: toward(dark ? 0.17 : 0.2),
+		// the system's red, white text on it in both schemes
+		badge: os === "android" ? (dark ? "#f2b8b5" : "#b3261e") : dark ? "#ff453a" : "#ff3b30",
+	}
+}
+
 const resolve = (value: ThemeValue): Theme => {
 	const name: LanguageName = value.name in languages ? (value.name as LanguageName) : "default"
 	const l = languages[name]
 	const dark = value.scheme === "dark"
 	const { opacity: _opacity, ...lifts } = l.elevation
 	const monospace = value.fonts.mono ?? (value.os === "android" ? "monospace" : "Menlo")
+	// a hairline is one pixel of the screen, once its density is known
+	const hairline = value.scale === undefined || value.scale <= 1 ? l.stroke.hairline : 1 / value.scale
 	return {
 		name,
 		scheme: value.scheme,
 		os: value.os === "android" ? "android" : "ios",
 		monospace,
-		color: pick(l.color, dark),
+		color: surfaces(pick(l.color, dark), dark, value.os),
 		status: pick(l.status, dark),
 		priority: pick(l.priority, dark),
 		choice: pick(l.choice, dark),
@@ -109,7 +135,7 @@ const resolve = (value: ThemeValue): Theme => {
 			}),
 		) as Of<TypeRoleName, TypeStyle>,
 		weight: l.weight,
-		stroke: l.stroke,
+		stroke: { ...l.stroke, hairline },
 		corner: l.corner,
 		shadow: Object.fromEntries(Object.entries(lifts).map(([k, pair]) => [k, shadowOf(pair[dark ? 1 : 0])])) as Theme["shadow"],
 		density: l.density,
@@ -125,7 +151,7 @@ const resolved = new Map<string, Theme>()
 
 /** A theme value's resolved values, made once per value. */
 export const themeFor = (value: ThemeValue): Theme => {
-	const key = JSON.stringify([value.name, value.scheme, value.reduceMotion, value.os === "android", value.fonts.sans, value.fonts.mono, value.fonts.serif])
+	const key = JSON.stringify([value.name, value.scheme, value.reduceMotion, value.os === "android", value.scale, value.fonts.sans, value.fonts.mono, value.fonts.serif])
 	let theme = resolved.get(key)
 	if (theme === undefined) {
 		theme = resolve(value)
@@ -190,21 +216,22 @@ export type ThemeProviderProps = typeof ThemeProviderProps.Type
 const ThemeMessage = UiSchema.TaggedEnum({
 	ChangedSystemScheme: { scheme: Schema.Literals(["light", "dark"]) },
 	ChangedReduceMotion: { enabled: Schema.Boolean },
-	FoundOs: { os: Schema.String },
+	FoundDevice: { os: Schema.String, scale: Schema.Number },
 })
 
-const ThemeModel = Schema.Struct({ system: Schema.Literals(["light", "dark"]), reduceMotion: Schema.Boolean, os: Schema.String })
+const ThemeModel = Schema.Struct({ system: Schema.Literals(["light", "dark"]), reduceMotion: Schema.Boolean, os: Schema.String, scale: Schema.Number })
 
 const valueOf = (props: ThemeProviderProps, model: typeof ThemeModel.Type): ThemeValue => ({
 	name: props.name ?? "default",
 	scheme: props.scheme === "light" || props.scheme === "dark" ? props.scheme : model.system,
 	reduceMotion: model.reduceMotion,
 	os: model.os,
+	scale: model.scale,
 	fonts: props.fonts ?? {},
 })
 
-// the device's platform, read once as the provider starts
-const platform = Subscription.make("platform", Stream.fromEffect(Native.Device.useSync((d) => ThemeMessage.FoundOs({ os: d.os }))))
+// the device's platform and pixel density, read once as the provider starts
+const platform = Subscription.make("platform", Stream.fromEffect(Effect.zipWith(Native.Device.useSync((d) => d.os), Dimensions.get, (os, { window }) => ThemeMessage.FoundDevice({ os, scale: window.scale }))))
 
 const ThemeOwner = Native.component({
 	name: "Theme",
@@ -213,11 +240,11 @@ const ThemeOwner = Native.component({
 	message: ThemeMessage,
 	shares: { key: ThemeKey, value: ({ props, model }) => valueOf(props, model), schema: ThemeValue },
 }).make({
-	init: () => ({ system: "light", reduceMotion: false, os: "unknown" }),
+	init: () => ({ system: "light", reduceMotion: false, os: "unknown", scale: 1 }),
 	update: {
 		ChangedSystemScheme: ($, { scheme }) => $.evolve({ system: scheme }),
 		ChangedReduceMotion: ($, { enabled }) => $.evolve({ reduceMotion: enabled }),
-		FoundOs: ($, { os }) => $.evolve({ os }),
+		FoundDevice: ($, { os, scale }) => $.evolve({ os, scale }),
 	},
 	subscriptions: ({ props }) => [
 		props.scheme === "light" || props.scheme === "dark"

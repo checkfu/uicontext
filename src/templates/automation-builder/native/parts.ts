@@ -3,6 +3,7 @@ import type * as Native from "@effect/ui-native/Native"
 import type { RunStatus, RunSummary } from "../../../domain/Run.ts"
 import { formatDuration } from "../../../domain/Time.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { RowSeparator } from "../../../native/Separator.ts"
 import { StatusBadge } from "../../../native/StatusBadge.ts"
 import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 import type { Tone } from "../../../variants.ts"
@@ -23,9 +24,11 @@ export const styles = themed((t) => ({
 	padded: { padding: t.space.xl, gap: t.space.lg },
 	loading: { padding: t.space.xl, gap: t.space.lg },
 	section: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.sm },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: 2 },
+	// a badge centers on the row with the chevron, whatever the lines beside it
+	end: { alignSelf: "center" },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
 	note: { ...t.type.body, color: t.color.muted },
@@ -61,8 +64,9 @@ export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 				o.meta === undefined ? null : h.text.style(s.meta).prop("numberOfLines", 1).children(o.meta),
 				o.problem === undefined ? null : h.text.style(s.danger).prop("numberOfLines", 1).children(o.problem),
 			),
-			o.end ?? null,
+			o.end === undefined || o.end === null ? null : h.view.style(s.end).children(o.end),
 			Icon(h, "forward", { size: 14, color: theme.color.faint }),
+			RowSeparator(h),
 		)
 }
 

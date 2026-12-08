@@ -12,7 +12,7 @@ import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { sampleFilePicker } from "../../../FilePicker.core.ts"
 import { localeSource } from "../../../locale/key.ts"
-import { pushTo, topOf } from "../../../layout/stack.ts"
+import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { company, homePage, me, outsidePages } from "../domain/Doc.ts"
 import { GetChat } from "../queries/GetChat.ts"
@@ -168,7 +168,7 @@ const DocShell = Native.component({
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		// a place from the tab bar or the drawer takes the screen's place, so it has no way back
-		Opened: ($, { href }) => Option.match(DocWorkspaceRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.replace(DocWorkspaceRoute, route).pipe(Command.asNoop)) }),
+		Opened: ($, { href }) => Option.match(DocWorkspaceRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(switchTab(DocWorkspaceRoute, route).pipe(Command.asNoop)) }),
 		PressedSearch: ($) => $.evolve({ searching: $.model.opened, opened: (n) => n + 1, drawer: false }),
 		ClosedSearch: ($) => $.evolve({ searching: null }),
 		OpenedHit: ($, { page, block }) => $.evolve({ searching: null }).run(push(pageRoute(page, block))),
@@ -237,6 +237,8 @@ const DocShell = Native.component({
 					tabBar: places,
 					current: currentLink(topOf(model.stack), pages, home),
 					title: titleOf(top, pages, home),
+					// a page heads itself; the lists' titles show large
+					largeTitle: top._tag !== "Home" && top._tag !== "Page",
 					account: { name: me.name, meta: "Head of Product" },
 					navigate: (href) => DocMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => DocMessage.ChangedDrawer({ open }) },
@@ -274,6 +276,7 @@ const DocNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	SwitchTab.layer,
 	splitPush(isRecord),
 	GetWorkspace.layer, GetPage.layer, GetDatabase.layer, GetInbox.layer, GetChat.layer, ListTrash.layer, SearchPages.layer,
 	ViewPage.layer, EditPage.layer, MoveBlocks.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, FavoritePage.layer, VerifyPage.layer,

@@ -4,6 +4,7 @@ import type { Item, Property } from "../../../../domain/Record.ts"
 import { optionOf } from "../../../../domain/RecordQuery.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, pressFeedback } from "../../../../native/Theme.ts"
 import { people } from "../../domain/Workspace.ts"
 
@@ -11,7 +12,7 @@ import { people } from "../../domain/Workspace.ts"
 // assignee. A press opens it.
 
 const styles = themed((t) => ({
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	key: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
@@ -33,7 +34,8 @@ const spoken = (issue: Item, fields: ReadonlyArray<Property>) => {
 
 /** `issue` as a row that sends `onPress`. */
 export const IssueRow = <M>(h: Native.H<M>, { issue, fields, onPress }: { readonly issue: Item; readonly fields: ReadonlyArray<Property>; readonly onPress: M }) => {
-	const s = styles(themeOf(h))
+	const t = themeOf(h)
+	const s = styles(t)
 	const status = fields.find((f) => f.key === "status")
 	const priority = fields.find((f) => f.key === "priority")
 	const statusGlyph = status === undefined ? undefined : optionOf(status, String(issue.values["status"] ?? ""))?.glyph
@@ -53,5 +55,7 @@ export const IssueRow = <M>(h: Native.H<M>, { issue, fields, onPress }: { readon
 			// an empty priority or assignee keeps its place, so the column lines up down the list
 			priorityGlyph !== undefined ? GlyphView(h, priorityGlyph, 16) : h.view.style(s.glyphSlot),
 			assignee !== undefined ? Avatar(h, { id: assignee.id, name: assignee.name, size: "xs", decorative: true }) : h.view.style(s.avatarSlot),
+			// from the text's edge: the status ring hangs in the margin
+			RowSeparator(h, { inset: statusGlyph === undefined ? t.space.xl : t.space.xl + 16 + t.space.md }),
 		)
 }

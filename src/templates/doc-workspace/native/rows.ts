@@ -1,5 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
+import { RowSeparator } from "../../../native/Separator.ts"
 import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 
 // A row that opens a page, shared by the phone's lists: its icon, title, a line under it, and the
@@ -18,7 +19,7 @@ export interface PageRowOptions<M> {
 }
 
 const styles = themed((t) => ({
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	pressed: { backgroundColor: t.color.hover },
 	icon: { fontSize: t.font.lg, width: 28, textAlign: "center" },
 	text: { flex: 1, minWidth: 0, gap: 2 },
@@ -29,7 +30,8 @@ const styles = themed((t) => ({
 } as const))
 
 export const PageRow = <M>(h: Native.H<M>, options: PageRowOptions<M>) => {
-	const s = styles(themeOf(h))
+	const t = themeOf(h)
+	const s = styles(t)
 	return Pressable(h, { onPress: options.onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(options.key)
 		.style(s.row)
@@ -46,6 +48,8 @@ export const PageRow = <M>(h: Native.H<M>, options: PageRowOptions<M>) => {
 				options.detail !== undefined && options.detail !== "" && h.text.style(s.detail).prop("numberOfLines", 2).children(options.detail),
 			),
 			options.end,
+			// from the title's edge: the icon hangs in the margin
+			RowSeparator(h, { inset: t.space.xl + 28 + t.space.md }),
 		)
 }
 

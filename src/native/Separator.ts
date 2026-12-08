@@ -63,3 +63,22 @@ export const Separator = <M>(h: Native.H<M>, options: SeparatorOptions = {}) => 
 		.prop("accessibilityElementsHidden", true)
 		.prop("testID", options.testID)
 }
+
+const rowStyles = themed((t) => ({
+	foot: { position: "absolute", bottom: 0, end: 0, height: t.stroke.hairline, backgroundColor: t.color.separator },
+} as const))
+
+/**
+ * The hairline at a list row's foot, as the platform draws it: from where the row's text starts to
+ * the far edge, so icons and avatars hang in the margin. Put it last in a row that's `position:
+ * relative` (every view is) and drop the row's own bottom border; leave it off the last row.
+ *
+ *   h.view.style(s.row).children(avatar, text, RowSeparator(h, { inset: 16 + 32 + 12 }))
+ */
+export const RowSeparator = <M>(h: Native.H<M>, options: { readonly inset?: number } = {}) => {
+	const t = themeOf(h)
+	return h.view
+		.style({ ...rowStyles(t).foot, start: options.inset ?? t.space.xl })
+		.prop("pointerEvents", "none")
+		.prop("importantForAccessibility", "no-hide-descendants")
+}

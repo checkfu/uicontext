@@ -61,7 +61,8 @@ const base = themed((t) => ({
 		gap: t.space.sm,
 		flexShrink: 0,
 		minWidth: t.density.control,
-		height: t.density.control,
+		// at least a finger's height, and taller as the reader's text size grows
+		minHeight: t.density.control,
 		borderWidth: t.stroke.hairline,
 		borderColor: "transparent",
 		borderRadius: t.corner.control,

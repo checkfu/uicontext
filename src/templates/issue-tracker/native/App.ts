@@ -15,7 +15,7 @@ import { resolveAppearance } from "../../../domain/Appearance.ts"
 import { GetSettings } from "../queries/Settings.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
-import { pushTo, topOf } from "../../../layout/stack.ts"
+import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me } from "../domain/Issue.ts"
 import { emptyWorkspace, inTriage, teamIn, activeTeams, type Workspace } from "../domain/Workspace.ts"
@@ -197,7 +197,7 @@ const TrackerShell = Native.component({
 		// cycle or a project it pushes, so Back returns there
 		Opened: ($, { href }) => Option.match(IssueTrackerRoute.parse(href), {
 			onNone: () => $.model,
-			onSome: (route) => $.evolve({ drawer: false }).run(isPlace(topOf($.model.stack)) ? Router.replace(IssueTrackerRoute, route).pipe(Command.asNoop) : push(route)),
+			onSome: (route) => $.evolve({ drawer: false }).run(switchTab(IssueTrackerRoute, route).pipe(Command.asNoop)),
 		}),
 		PressedNewIssue: ($) => {
 			const top = topOf($.model.stack)
@@ -308,6 +308,7 @@ const TrackerNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	SwitchTab.layer,
 	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,

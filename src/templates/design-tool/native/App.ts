@@ -7,7 +7,7 @@ import { AppFrame } from "../../../native/AppFrame.ts"
 import { LayoutProvider, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
-import { topOf } from "../../../layout/stack.ts"
+import { topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetFile } from "../queries/GetFile.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
@@ -54,7 +54,7 @@ const DesignShell = Native.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
-		Opened: ($, { href }) => Option.match(DesignRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.replace(DesignRoute, route).pipe(Command.asNoop)) }),
+		Opened: ($, { href }) => Option.match(DesignRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(switchTab(DesignRoute, route).pipe(Command.asNoop)) }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(DesignRoute, model.stack, (navigation) => DesignMessage.Navigated({ navigation })),
@@ -78,6 +78,8 @@ const DesignShell = Native.component({
 			),
 			drawer: { open: model.drawer, onOpenChange: (open) => DesignMessage.ChangedDrawer({ open }) },
 			bottomBar: true,
+			// the canvas takes the room a large title would
+			largeTitle: false,
 			...(model.stack.length > 1 ? { back: { onPress: DesignMessage.PressedBack() } } : {}),
 			main: Stack(h, {
 				transition: screenTransition(h),
@@ -104,4 +106,4 @@ const DesignNoDeps = Native.component({
 })
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
-export const DesignToolNative = DesignNoDeps.pipe(Component.provide(Layer.mergeAll(GetFile.layer, SavePage.layer, SaveFollowers.layer, SaveTokens.layer, SavePageList.layer, SaveSharing.layer, SaveThread.layer, AskAgent.layer.pipe(Layer.provideMerge(DesignAgentLive))).pipe(Layer.provideMerge(DesignLive))))
+export const DesignToolNative = DesignNoDeps.pipe(Component.provide(Layer.mergeAll(SwitchTab.layer, GetFile.layer, SavePage.layer, SaveFollowers.layer, SaveTokens.layer, SavePageList.layer, SaveSharing.layer, SaveThread.layer, AskAgent.layer.pipe(Layer.provideMerge(DesignAgentLive))).pipe(Layer.provideMerge(DesignLive))))

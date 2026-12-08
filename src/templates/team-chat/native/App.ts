@@ -11,7 +11,7 @@ import { appearanceTheme } from "../../../native/Appearance.ts"
 import { resolveAppearance } from "../../../domain/Appearance.ts"
 import { CallLayout } from "../../../Call.core.ts"
 import { Huddle } from "./Huddle.ts"
-import { topOf } from "../../../layout/stack.ts"
+import { switchTab, SwitchTab, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetActivity } from "../queries/GetActivity.ts"
 import { GetConversation } from "../queries/GetConversation.ts"
@@ -131,8 +131,6 @@ const TeamChatShell = Native.component({
 		stack: RouterStack.Stack(TeamChatRoute),
 		drawer: Schema.Boolean,
 		now: Schema.String,
-		/** a tab pressed over pushed screens: Back to the root, then this */
-		tab: Schema.NullOr(Schema.String),
 		/** the huddle docked over the tab bar, or filling the screen */
 		call: CallLayout,
 	}),
@@ -140,19 +138,9 @@ const TeamChatShell = Native.component({
 	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, tab: null, call: "bar" as const }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, call: "bar" as const }),
 	update: {
-		Navigated: ($, { navigation }) => {
-			const stack = RouterStack.follow(TeamChatRoute, $.model.stack, navigation)
-			const tab = $.model.tab
-			if (tab === null) return $.evolve({ stack: () => stack, drawer: () => false })
-			if (stack.length > 1) return $.evolve({ stack: () => stack, drawer: () => false }).run(Router.Back.make().pipe(Command.asNoop))
-			const route = TeamChatRoute.parse(tab)
-			const here = TeamChatRoute.print(stack[0]!.route) === tab
-			return $.evolve({ stack: () => stack, drawer: () => false, tab: () => null }).run(
-				...(here || Option.isNone(route) ? [] : [Router.replace(TeamChatRoute, route.value).pipe(Command.asNoop)]),
-			)
-		},
+		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(TeamChatRoute, stack, navigation), drawer: () => false }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		// a tab starts its own screen fresh, back at the root; anything else goes on top
@@ -160,11 +148,7 @@ const TeamChatShell = Native.component({
 			Option.match(TeamChatRoute.parse(href), {
 				onNone: () => $.model,
 				onSome: (route) =>
-					!tabHrefs.has(href)
-						? $.run(Router.push(TeamChatRoute, route).pipe(Command.asNoop))
-						: $.model.stack.length > 1
-							? $.evolve({ tab: () => href }).run(Router.Back.make().pipe(Command.asNoop))
-							: $.run(Router.replace(TeamChatRoute, route).pipe(Command.asNoop)),
+					$.run((tabHrefs.has(href) ? switchTab(TeamChatRoute, route) : Router.push(TeamChatRoute, route)).pipe(Command.asNoop)),
 			}),
 		Ticked: ($, { now }) => $.evolve({ now: () => now }),
 		HeardChange: ($) => $.run(Refetch.make()),
@@ -267,6 +251,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
 			splitPush(isRecord),
+			SwitchTab.layer,
 			Refetch.layer, GetWorkspace.layer, GetConversation.layer, GetDraft.layer, KeepDraft.layer, GetThread.layer, FollowThread.layer, GetMe.layer, SetNotificationPrefs.layer, GetActivity.layer,
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,

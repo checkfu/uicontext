@@ -92,6 +92,11 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly status?: Native.NoTextInput<M, Status>
 	/** the top screen's title, in the bar; leave it out for a screen that draws its own header */
 	readonly title?: string | undefined
+	/**
+	 * on iOS, the first screen's title shows large under the bar, as the system's lists do; false for
+	 * a screen that is its own heading, such as a document or a canvas. A pushed screen's is small.
+	 */
+	readonly largeTitle?: boolean | undefined
 	/** buttons at the end of the bar */
 	readonly actions?: Native.NoTextInput<M, Actions>
 	/** whether the drawer is open, and what asks to change it; the caller keeps it */
@@ -110,6 +115,12 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 }
 
 const MENU = "M4 6h16M4 12h16M4 18h16"
+
+// the system's bar: 44 points, and room for two buttons either side of a title in its middle
+const BAR = 44
+const INLINE_CLEAR = 96
+// titles in bars grow with the reader's text size up to here; past it they'd crowd out the page
+const BAR_TEXT_MAX = 1.6
 
 const styles = themed((t) => ({
 	bar: {
@@ -136,6 +147,29 @@ const styles = themed((t) => ({
 	backLabel: { ...t.type.control, fontSize: t.font.base, color: t.color.accent, maxWidth: 120 },
 	title: { ...t.type.cardTitle, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0, paddingHorizontal: t.space.xs },
 	actions: { flexDirection: "row", alignItems: "center", gap: t.space.xs, marginStart: "auto" },
+	// iOS: a first screen's title is large, on its own line under the bar's buttons, with no line
+	// under it; a pushed screen's sits small in the bar's middle, clear of its buttons
+	barIos: { minHeight: BAR, paddingHorizontal: t.space.xs },
+	barOpen: { borderBottomWidth: 0 },
+	inlineBox: { position: "absolute", top: 0, bottom: 0, start: INLINE_CLEAR, end: INLINE_CLEAR, justifyContent: "center" },
+	inline: {
+		textAlign: "center",
+		fontSize: 17,
+		lineHeight: 22,
+		fontWeight: t.weight.semibold,
+		letterSpacing: -0.4,
+		color: t.color.fg,
+	},
+	large: {
+		fontSize: 34,
+		lineHeight: 41,
+		fontWeight: t.weight.bold,
+		letterSpacing: 0.4,
+		color: t.color.fg,
+		paddingHorizontal: t.space.xl,
+		paddingBottom: t.space.md,
+		backgroundColor: t.color.panel,
+	},
 	// the drawer
 	top: { gap: t.space.sm },
 	section: { gap: t.space.xxs },
@@ -245,7 +279,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 					.prop("accessibilityLabel", back.label === undefined ? t(h, "appFrame.back") : t(h, "pageHeader.back", { screen: back.label }))
 					.children(
 						Icon(h, "back", { size: 20, color: theme.color.accent }),
-						back.label !== undefined && h.text.style(s.backLabel).prop("numberOfLines", 1).prop("importantForAccessibility", "no").children(back.label),
+						back.label !== undefined && h.text.style(s.backLabel).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).prop("importantForAccessibility", "no").children(back.label),
 					)
 			: nav !== undefined && !beside
 				? Pressable(h, { onPress: nav.onOpenChange(true), props: { ...pressFeedback(s.barPressed), hitSlop: 4 } })
@@ -256,14 +290,27 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 						.prop("accessibilityState", a11yState({ expanded: nav.open }))
 						.children(PathIcon(h, MENU, { size: 22 }))
 				: null
+	const ios = theme.os === "ios"
+	// on iOS a first screen's title is large under the bar; a pushed one's small in its middle
+	const large = ios && back === undefined && options.title !== undefined && options.largeTitle !== false
+	const title = options.title
 	const header =
-		options.title === undefined && lead === null && options.actions === undefined
+		title === undefined && lead === null && options.actions === undefined
 			? undefined
-			: h.view.style(s.bar).children(
-					lead,
-					options.title !== undefined && h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(options.title),
-					options.actions !== undefined && h.view.style(s.actions).children(options.actions),
-				)
+			: !ios
+				? h.view.style(s.bar).children(
+						lead,
+						title !== undefined && h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(title),
+						options.actions !== undefined && h.view.style(s.actions).children(options.actions),
+					)
+				: h.view.children(
+						h.view.style({ ...s.bar, ...s.barIos, ...(large ? s.barOpen : {}) }).children(
+							title !== undefined && !large && h.view.style(s.inlineBox).prop("pointerEvents", "none").children(h.text.style(s.inline).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(title)),
+							lead,
+							options.actions !== undefined && h.view.style(s.actions).children(options.actions),
+						),
+						large && h.text.style(s.large).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(title),
+					)
 
 	const tabBar = (tabs: ReadonlyArray<FrameLink>) => {
 		const items = tabs.map((tab) => ({
@@ -312,7 +359,9 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 					detailLabel: options.detailTitle,
 					detailHeader:
 						options.detailTitle !== undefined &&
-						h.view.style(s.bar).children(h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(options.detailTitle)),
+						(theme.os === "ios"
+							? h.view.style({ ...s.bar, ...s.barIos }).children(h.view.style(s.inlineBox).prop("pointerEvents", "none").children(h.text.style(s.inline).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(options.detailTitle)))
+							: h.view.style(s.bar).children(h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(options.detailTitle))),
 				}),
 		header,
 		status: options.status,
