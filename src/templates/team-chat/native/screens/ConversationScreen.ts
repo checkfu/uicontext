@@ -47,6 +47,8 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	PressedSendForward: {},
 	ClosedForward: {},
 	Forwarded: {},
+	PressedJoin: {},
+	Joined: { reason: Schema.NullOr(Schema.String) },
 	FailedForward: { reason: Schema.String },
 	MarkedUnread: { id: Schema.String },
 	Posted: { id: Schema.String },
@@ -68,6 +70,19 @@ export class PostMessage extends Command.Service<PostMessage>()("team-chat/nativ
 		chat.post(post).pipe(Effect.match({
 			onSuccess: () => ConversationScreenMessage.Posted({ id: post.id }),
 			onFailure: ({ reason }) => ConversationScreenMessage.FailedPost({ id: post.id, reason }),
+		}))))
+}
+
+/** The reader joins the public channel they're reading. */
+export class JoinConversation extends Command.Service<JoinConversation>()("team-chat/native/JoinConversation", {
+	args: { id: Schema.String },
+	success: ConversationScreenMessage,
+	invalidates: () => [MessagesTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ id }) =>
+		chat.join(id).pipe(Effect.match({
+			onSuccess: () => ConversationScreenMessage.Joined({ reason: null }),
+			onFailure: ({ reason }) => ConversationScreenMessage.Joined({ reason }),
 		}))))
 }
 
@@ -138,6 +153,8 @@ const Post = Schema.Struct({ message: ChannelMessage, parent: Schema.NullOr(Sche
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	sheet: { gap: t.space.lg },
+	joinBar: { gap: t.space.sm, alignItems: "center", padding: t.space.lg, borderTopWidth: 1, borderColor: t.color.line },
+	joinText: { ...t.type.meta, color: t.color.muted, textAlign: "center" },
 	error: { ...t.type.meta, color: t.color.danger },
 	actions: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },
 } as const))
@@ -157,7 +174,7 @@ export const ConversationScreen = Native.component({
 		focus: Schema.optional(Schema.String),
 		now: Schema.String,
 	}),
-	model: Schema.Struct({ posts: Schema.Array(Post), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String), forwarding: Schema.NullOr(Forwarding) }),
+	model: Schema.Struct({ posts: Schema.Array(Post), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String), forwarding: Schema.NullOr(Forwarding), joining: Schema.Boolean, joinError: Schema.NullOr(Schema.String) }),
 	message: ConversationScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: {
@@ -167,7 +184,7 @@ export const ConversationScreen = Native.component({
 		me: { query: GetMe, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ posts: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null }),
+	init: () => ({ posts: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null }),
 	update: {
 		Sent: ($, { text, broadcast }) => {
 			const body = text.trim()
@@ -226,6 +243,8 @@ export const ConversationScreen = Native.component({
 		},
 		ClosedForward: ($) => ($.model.forwarding?.busy === true ? $.model : $.evolve({ forwarding: null })),
 		Forwarded: ($) => $.evolve({ forwarding: null }),
+		PressedJoin: ($) => ($.model.joining ? $.model : $.evolve({ joining: true, joinError: null }).run(JoinConversation.make({ id: $.props.id }))),
+		Joined: ($, { reason }) => $.evolve({ joining: false, joinError: reason }),
 		FailedForward: ($, { reason }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, busy: false, error: reason }) }),
 		PressedThread: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Thread({ params: { id: $.props.id, thread: id } })).pipe(Command.asNoop)),
 		PressedRetry: ($) => $.run(ReloadChat.make()),
@@ -262,7 +281,8 @@ export const ConversationScreen = Native.component({
 					label: thread === null ? conversationTitle(conversation) : "Thread",
 					messages: all,
 					now: h.props.now,
-					can: thread === null ? ["react", "reply", "edit", "delete", "save", "forward", ...(conversation.readOnly === true ? [] : ["pin" as const])] : ["react", "edit", "delete", "save", "forward"],
+					can: me !== undefined && !conversation.members.includes(me.id) ? ["save", "forward"]
+						: thread === null ? ["react", "reply", "edit", "delete", "save", "forward", ...(conversation.readOnly === true ? [] : ["pin" as const])] : ["react", "edit", "delete", "save", "forward"],
 					...(me === undefined ? {} : { me: me.id }),
 					...(thread === null && lastRead !== null ? { lastRead } : {}),
 					...(thread === null && readers.length > 0 ? { readers } : {}),
@@ -297,7 +317,7 @@ export const ConversationScreen = Native.component({
 				}),
 			})
 		const conversations = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.conversations : []
-		const { channels, people: dms } = forwardTargets(conversations)
+		const { channels, people: dms } = forwardTargets(conversations, me?.id ?? "")
 		const f = model.forwarding
 		const forwardSheet = Sheet(h, {
 			key: "forward",
@@ -336,6 +356,18 @@ export const ConversationScreen = Native.component({
 				ready: (detail) => {
 					const name = conversationTitle(detail.conversation)
 					const readOnly = detail.conversation.readOnly === true
+					// a public channel the reader isn't in: they read it, and join to post
+					const outsider = (detail.conversation.kind === "public" || detail.conversation.kind === "private") && me !== undefined && !detail.conversation.members.includes(me.id)
+					if (thread === null && outsider) {
+						return h.view.style(s.screen).children(
+							timeline(detail.conversation, detail.messages, null, []),
+							h.view.style(s.joinBar).children(
+								h.text.style(s.joinText).children(`You're viewing ${name}. Join to post in it.`),
+								model.joinError !== null && h.text.style(s.error).prop("role", "alert").children(model.joinError),
+								Button(h, { label: `Join ${name}`, tone: "primary", emphasis: "solid", busy: model.joining, onPress: ConversationScreenMessage.PressedJoin(), testID: "join-channel" }),
+							),
+						)
+					}
 					if (thread === null) {
 						const field = isDm(detail.conversation) || detail.conversation.kind === "app" ? `Message ${detail.conversation.name}` : `Message ${name}`
 						return readOnly

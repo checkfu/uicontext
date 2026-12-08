@@ -64,6 +64,27 @@ describe("team chat template", () => {
 		await until(() => text(root).includes("Link copied.") || text(root).includes("Couldn’t copy the link"), "it says whether the link was copied")
 	})
 
+	it("browses channels, joins one from its page, and creates one", async () => {
+		const root = start({ route: TeamChatRoute.Channels({ search: {} }) })
+		const search = await find<HTMLInputElement>(root, 'input[aria-label="Search channels"]')
+		await userEvent.type(search, "data")
+		await until(() => text(root).includes("data-science") && !text(root).includes("book-club"), "the search narrows the list")
+		await userEvent.click([...root.querySelectorAll<HTMLButtonElement>("li button")].find((b) => b.textContent?.includes("data-science") === true)!)
+		const join = await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Join #data-science"), "the channel offers to join")
+		expect(root.querySelector('textarea[aria-label="Message #data-science"]')).toBeNull()
+		await userEvent.click(join)
+		await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #data-science"]')
+		await until(() => root.querySelector('a[href="/c/data-science"]') !== null, "it's in the sidebar")
+		await userEvent.click(root.querySelector<HTMLAnchorElement>('a[href="/channels"]')!)
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Create channel"), "Create channel shows"))
+		const name = await find<HTMLInputElement>(document.body, "input#new-channel-name")
+		await until(() => document.activeElement === name, "the name has focus")
+		await userEvent.type(name, "Launch Q4")
+		await until(() => text(document.body).includes("It will be #launch-q4"), "it shows the name it makes")
+		await userEvent.click([...name.closest<HTMLElement>('dialog, [role="dialog"]')!.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Create")!)
+		await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #launch-q4"]')
+	})
+
 	it("forwards a message to another channel with a note", async () => {
 		const root = start({ route: TeamChatRoute.Conversation({ params: { id: "design-crit" }, search: { m: "design-crit-2" } }) })
 		const linked = await found(() => root.querySelector<HTMLElement>('li[aria-current="true"]') ?? undefined, "the message loads")

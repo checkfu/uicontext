@@ -585,6 +585,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/channel.ts"
         },
         {
+          "path": "src/locale/en/channelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/channelBrowser.ts"
+        },
+        {
           "path": "src/locale/en/channelHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/channelHeader.ts"
@@ -1858,6 +1863,11 @@
           "path": "src/locale/en/channel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/channel.ts"
+        },
+        {
+          "path": "src/locale/en/channelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/channelBrowser.ts"
         },
         {
           "path": "src/locale/en/channelHeader.ts",
@@ -3140,6 +3150,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/channel.ts"
         },
         {
+          "path": "src/locale/en/channelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/channelBrowser.ts"
+        },
+        {
           "path": "src/locale/en/channelHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/channelHeader.ts"
@@ -4418,6 +4433,11 @@
           "path": "src/locale/en/channel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/channel.ts"
+        },
+        {
+          "path": "src/locale/en/channelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/channelBrowser.ts"
         },
         {
           "path": "src/locale/en/channelHeader.ts",
@@ -5703,6 +5723,11 @@
           "path": "src/locale/en/channel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/channel.ts"
+        },
+        {
+          "path": "src/locale/en/channelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/channelBrowser.ts"
         },
         {
           "path": "src/locale/en/channelHeader.ts",
@@ -29294,6 +29319,123 @@
       ]
     },
     {
+      "name": "channel-browser",
+      "type": "registry:item",
+      "title": "Channel Browser",
+      "description": "Every channel you may see, to search, join or leave, with its topic and size.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/segmented-control"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChannelBrowser.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChannelBrowser.core.ts"
+        },
+        {
+          "path": "src/ChannelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChannelBrowser.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/channelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/channelBrowser.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "channel-header",
       "type": "registry:item",
       "title": "Channel Header",
@@ -38741,6 +38883,16 @@
           "target": "~/src/ui/uicontext/components/Channel.ts"
         },
         {
+          "path": "src/ChannelBrowser.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChannelBrowser.core.ts"
+        },
+        {
+          "path": "src/ChannelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChannelBrowser.ts"
+        },
+        {
           "path": "src/ChannelHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ChannelHeader.ts"
@@ -41059,6 +41211,11 @@
           "path": "src/locale/en/channel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/channel.ts"
+        },
+        {
+          "path": "src/locale/en/channelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/channelBrowser.ts"
         },
         {
           "path": "src/locale/en/channelHeader.ts",
@@ -52540,6 +52697,154 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "channel-browser-core",
+      "type": "registry:item",
+      "title": "Channel Browser core",
+      "description": "The channel browser's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChannelBrowser.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChannelBrowser.core.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "channel-browser-native",
+      "type": "registry:item",
+      "title": "Channel Browser for Effect UI Native",
+      "description": "The channel browser for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChannelBrowser.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChannelBrowser.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/locale/en/channelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/channelBrowser.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/ChannelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ChannelBrowser.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
           "path": "src/native/TextField.ts",
@@ -66839,8 +67144,10 @@
         "checkfu/uicontext/button",
         "checkfu/uicontext/call",
         "checkfu/uicontext/channel",
+        "checkfu/uicontext/channel-browser",
         "checkfu/uicontext/channel-header",
         "checkfu/uicontext/channel-sidebar",
+        "checkfu/uicontext/checkbox",
         "checkfu/uicontext/citations",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/composer",
@@ -67044,6 +67351,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/ForwardDialog.ts"
         },
         {
+          "path": "src/templates/team-chat/components/NewChannelDialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/NewChannelDialog.ts"
+        },
+        {
           "path": "src/templates/team-chat/components/RecapPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/RecapPanel.ts"
@@ -67082,6 +67394,11 @@
           "path": "src/templates/team-chat/pages/activity/ActivityPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/pages/activity/ActivityPage.ts"
+        },
+        {
+          "path": "src/templates/team-chat/pages/channels/ChannelsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/channels/ChannelsPage.ts"
         },
         {
           "path": "src/templates/team-chat/pages/conversations/ConversationPage.ts",
@@ -67249,6 +67566,7 @@
         "checkfu/uicontext/routines",
         "checkfu/uicontext/search",
         "checkfu/uicontext/secrets",
+        "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/skills",
@@ -67285,6 +67603,11 @@
           "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
+          "path": "src/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Notifications.ts"
+        },
+        {
           "path": "src/Search.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Search.core.ts"
@@ -67313,6 +67636,11 @@
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
+          "path": "src/domain/Attention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -67408,6 +67736,11 @@
           "path": "src/templates/bot-console/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/agent.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/BotSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/BotSettings.ts"
         },
         {
           "path": "src/templates/bot-console/components/Conversation.ts",
@@ -67598,6 +67931,11 @@
           "path": "src/templates/bot-console/services/voices.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/voices.ts"
+        },
+        {
+          "path": "src/templates/bot-console/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/settings.ts"
         },
         {
           "path": "src/templates/bot-console/team.ts",
@@ -76038,6 +76376,11 @@
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
         },
         {
+          "path": "src/ChannelBrowser.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChannelBrowser.core.ts"
+        },
+        {
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
@@ -76188,6 +76531,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/channel.ts"
         },
         {
+          "path": "src/locale/en/channelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/channelBrowser.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -76293,6 +76641,11 @@
           "target": "~/src/ui/uicontext/components/native/Channel.ts"
         },
         {
+          "path": "src/native/ChannelBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ChannelBrowser.ts"
+        },
+        {
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
@@ -76383,6 +76736,11 @@
           "target": "~/src/ui/uicontext/components/native/Search.ts"
         },
         {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -76391,6 +76749,11 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
         },
         {
           "path": "src/native/TabBar.ts",
@@ -76461,6 +76824,11 @@
           "path": "src/templates/team-chat/native/screens/ActivityScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/ActivityScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/ChannelsScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/ChannelsScreen.ts"
         },
         {
           "path": "src/templates/team-chat/native/screens/ConversationScreen.ts",
@@ -76665,6 +77033,11 @@
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
+          "path": "src/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Notifications.ts"
+        },
+        {
           "path": "src/PublicLink.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/PublicLink.core.ts"
@@ -76703,6 +77076,11 @@
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
+          "path": "src/domain/Attention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -77070,6 +77448,11 @@
           "target": "~/src/ui/uicontext/components/native/Search.ts"
         },
         {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -77195,6 +77578,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Secrets.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Settings.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/Team.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Team.ts"
@@ -77278,6 +77666,11 @@
           "path": "src/templates/bot-console/services/voices.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/voices.ts"
+        },
+        {
+          "path": "src/templates/bot-console/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/settings.ts"
         },
         {
           "path": "src/templates/bot-console/team.ts",

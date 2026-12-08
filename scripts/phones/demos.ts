@@ -91,6 +91,7 @@ import { CommandMenu } from "../../src/native/CommandMenu.ts"
 import { ContextMenu } from "../../src/native/ContextMenu.ts"
 import { CountBadge, CountOverlay } from "../../src/native/CountBadge.ts"
 import { SlaBadge } from "../../src/native/SlaBadge.ts"
+import { ChannelBrowser } from "../../src/native/ChannelBrowser.ts"
 import { DatePicker } from "../../src/native/DatePicker.ts"
 import { DescriptionList } from "../../src/native/DescriptionList.ts"
 import { ConfirmDialog, Dialog } from "../../src/native/Dialog.ts"
@@ -965,6 +966,18 @@ export const demos: Readonly<Record<string, Demo>> = {
 		Suggest(h, { key: "label", props: { id: "s2", field: "Label", value: { value: "bug", label: "Bug" }, status: "auto-applied", source: "Triage" } }),
 		Suggest(h, { key: "duplicate", props: { id: "s3", field: "Duplicate of", value: { value: "WEB-31", label: "WEB-31" }, status: "pending", layout: "card", title: "Looks like a duplicate of WEB-31", reason: "Same steps, same browser, filed a day apart.", acceptLabel: "Mark as duplicate" } }),
 	)),
+	"channel-browser": padded((h) => ChannelBrowser(h, {
+		props: {
+			id: "browse",
+			can: ["join", "leave", "create"],
+			channels: [
+				{ id: "general", name: "general", topic: "Company-wide news and questions.", members: 58, joined: true, stays: "Everyone is in #general." },
+				{ id: "data-science", name: "data-science", topic: "Models, notebooks and the numbers behind them.", members: 19, joined: false },
+				{ id: "book-club", name: "book-club", topic: "One book a month.", members: 8, joined: false },
+				{ id: "design-crit", name: "design-crit", topic: "Post work in progress.", members: 14, joined: true },
+			],
+		},
+	})),
 	"record-links": padded((h) => RecordLinks(h, {
 		props: {
 			id: "ENG-42",

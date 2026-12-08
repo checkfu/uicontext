@@ -76,6 +76,8 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	RequestedPinChannel: { message: Schema.String, on: Schema.Boolean },
 	RequestedCopyLinkChannel: { message: Schema.String },
 	RequestedForwardChannel: { message: Schema.String },
+	ClickedJoinChannel: {},
+	JoinedChannel: { reason: Schema.NullOr(Schema.String) },
 	UpdatedForwardTo: { value: Schema.String },
 	UpdatedForwardNote: { value: Schema.String },
 	ClickedConfirmForward: {},
@@ -285,6 +287,17 @@ export class RunWorkflow extends Command.Service<RunWorkflow>()("team-chat/RunWo
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (run) => chat.runWorkflow(run)))
 }
 
+/** The reader joins the public channel they're viewing. */
+export class JoinConversation extends Command.Service<JoinConversation>()("team-chat/JoinConversation", {
+	args: { id: Schema.String }, success: ConversationPageMessage, invalidates: () => [WorkspaceTag, MessagesTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ id }) =>
+		chat.join(id).pipe(Effect.match({
+			onSuccess: () => ConversationPageMessage.JoinedChannel({ reason: null }),
+			onFailure: ({ reason }) => ConversationPageMessage.JoinedChannel({ reason }),
+		}))))
+}
+
 /** Posts a message elsewhere, quoting another. */
 export class ForwardMessage extends Command.Service<ForwardMessage>()("team-chat/ForwardMessage", {
 	args: { to: Schema.String, id: Schema.String, body: Schema.String, at: Schema.String, message: Schema.String },
@@ -360,6 +373,8 @@ const ConversationPageModel = Schema.Struct({
 	listView: ListView,
 	note: Schema.NullOr(Schema.String),
 	/** "Forward": the message, where it goes, the note, and whether it's on its way */
+	/** "Join": on its way to the server */
+	joining: Schema.Boolean,
 	forwarding: Schema.NullOr(Schema.Struct({ message: Schema.String, to: Schema.String, note: Schema.String, busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
 })
 type ConversationPageModel = typeof ConversationPageModel.Type
@@ -387,6 +402,8 @@ const styles = stylex.create({
 	header: { display: "block", flexShrink: 0 },
 	headerHiddenNarrow: { display: { default: "block", "@container (max-width: 639px)": "none" } },
 	composer: { paddingTop: space.xs, paddingBottom: { default: space.lg, "@container (max-width: 639px)": `max(${space.md}, ${safeArea.bottom})` }, paddingInline: { default: space.lg, "@container (max-width: 639px)": space.sm } },
+	joinBar: { display: "grid", justifyItems: "center", gap: space.sm, paddingBlock: space.lg, paddingInline: space.xl, textAlign: "center", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	joinText: { margin: 0, fontSize: font.sm, color: color.muted },
 	readOnly: { margin: 0, paddingBlock: space.lg, paddingInline: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.xs, color: color.danger, fontSize: font.sm },
 	loading: { padding: space.xl },
@@ -525,12 +542,12 @@ export const ConversationPageNoDeps = Html.component({
 		tools: { query: GetTools, args: ({ props }) => ({ conversation: props.id }) },
 		scheduled: { query: GetScheduled, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null }),
+	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false }),
 }).make({
 	init: () => ({
 		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null,
 		typing: [], tab: "messages" as const, draft: null, confirmDelete: null, error: null,
-		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null,
+		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false,
 	}),
 	subscriptions: ($) => {
 		// each time the newest message changes (on load, hydrated or fetched, and as messages arrive)
@@ -625,6 +642,8 @@ export const ConversationPageNoDeps = Html.component({
 			const inThread = $.props.thread !== null && message !== $.props.thread
 			return $.run(CopyLink.make({ path: messageHref($.props.id, message, inThread ? $.props.thread! : undefined) }))
 		},
+		ClickedJoinChannel: ($) => ($.model.joining ? $.model : $.evolve({ joining: true, error: null }).run(JoinConversation.make({ id: $.props.id }))),
+		JoinedChannel: ($, { reason }) => $.evolve({ joining: false, error: reason, note: reason === null ? "You joined." : null }),
 		RequestedForwardChannel: ($, { message }) =>
 			$.evolve({ forwarding: { message, to: "", note: "", busy: false, error: null }, note: null }),
 		UpdatedForwardTo: ($, { value }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, to: value, error: null }) }),
@@ -811,6 +830,8 @@ export const ConversationPageNoDeps = Html.component({
 		const files = messages.flatMap((m) => (m.attachments ?? []).length === 0 ? [] : [m])
 		const pins = messages.filter((m) => m.pinned === true)
 		const readOnly = conversation?.readOnly === true
+		// a public channel the reader isn't in: they can read it, and join to post
+		const outsider = conversation !== undefined && channelLike && !conversation.members.includes(props.me.id)
 		const typing = model.typing
 		const mentionables = people.filter((p) => p.id !== props.me.id).map((p) => ({ id: p.id, name: p.name, kind: p.kind }))
 		const tools = AsyncResult.getOrElse(h.queries.tools, () => undefined)
@@ -931,7 +952,7 @@ export const ConversationPageNoDeps = Html.component({
 								me: props.me.id,
 								now: props.now,
 								typing,
-								can: readOnly ? ["react", "reply", "edit", "delete", "save", "link", "forward"] : ["react", "reply", "edit", "delete", "save", "pin", "link", "forward"],
+								can: outsider ? ["save", "link", "forward"] : readOnly ? ["react", "reply", "edit", "delete", "save", "link", "forward"] : ["react", "reply", "edit", "delete", "save", "pin", "link", "forward"],
 								...(props.focus === undefined || props.thread !== null || model.tab !== "messages" ? {} : { focus: props.focus }),
 								...(unreadFrom === null || model.tab === "pins" ? {} : { lastRead: unreadFrom }),
 								...(model.tab === "pins" || detail.readers.length === 0 ? {} : { readers: detail.readers }),
@@ -947,7 +968,13 @@ export const ConversationPageNoDeps = Html.component({
 							"Couldn’t load earlier messages.",
 							Button(h, { size: "sm", emphasis: "outline" }).on("click", retry).children("Try again"),
 						),
-						readOnly
+						outsider
+							? h.div.attrs({ role: "region", "aria-label": "Join", ...sx(styles.joinBar) }).children(
+								h.p.attrs(sx(styles.joinText)).children(`You’re viewing #${conversation.name}. Join to post and get its notifications.`),
+								Button(h, { tone: "primary" }).disabled(model.joining).on("click", ConversationPageMessage.ClickedJoinChannel()).children(model.joining ? "Joining…" : `Join #${conversation.name}`),
+								model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
+							)
+							: readOnly
 							? h.p.attrs(sx(styles.readOnly)).children("Only admins can post in #announcements. Reply in a thread instead.")
 							: h.div.attrs(sx(styles.composer)).children(
 								call !== null && !call.joined && h.div.attrs({ role: "region", "aria-label": "Huddle", ...sx(styles.live) }).children(
@@ -1038,6 +1065,7 @@ export const ConversationPageNoDeps = Html.component({
 			ForwardDialog(h, {
 				open: model.forwarding !== null,
 				conversations: props.conversations,
+				me: props.me.id,
 				message: forwarded === undefined ? null : { author: forwarded.actor.name, where: label, body: forwarded.body },
 				to: model.forwarding?.to ?? "",
 				note: model.forwarding?.note ?? "",
@@ -1099,7 +1127,7 @@ const SparkIcon = <M>(h: Html.H<M>) => Svg(h, "M12 3v4M12 17v4M3 12h4M17 12h4M6 
 
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer,
+		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer,
 		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SaveDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer, AwaitAnswer.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive)),

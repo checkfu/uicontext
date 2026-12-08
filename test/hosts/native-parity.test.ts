@@ -105,7 +105,7 @@ describe("native parity", () => {
 				pauseChoices: /\bpauseChoicesOf\(props\)/u,
 				// a trigger address can be replaced only when there is one
 				rotatable: /\bcanRotate\(props\)/u,
-				channels: /\btypeahead\(model, props\)/u,
+				channels: /\b(?:typeahead\(model, props\)|shownChannels\(props\b)/u,
 				emoji: /\btypeahead\(model, props\)/u,
 				// Stop shows while the agent runs
 				running: /\bshowsStop\(model, props\)/u,

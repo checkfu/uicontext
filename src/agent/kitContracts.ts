@@ -23,6 +23,7 @@ export interface KitContracts {
 	readonly ChangedFiles: "ClickedFile" | "ClickedLayout"
 	readonly ChangeSummary: "ClickedFile" | "ClickedReview"
 	readonly Channel: "ClickedMessageAction" | "ClickedPin" | "ClickedReaction" | "ClickedReplies" | "ClickedSave"
+	readonly ChannelBrowser: "ClickedJoin" | "ClickedLeave" | "ClickedOpen" | "UpdatedQuery"
 	readonly ChannelHeader: "ClickedCall" | "ClickedTab" | "PickedNotifyLevel"
 	readonly ChannelSidebar: "ClickedSection" | "ClickedUnreadsOnly" | "Dropped"
 	readonly Checks: "ClickedRerun" | "ToggledAutoFix" | "ToggledAutoMerge"

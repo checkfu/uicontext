@@ -369,6 +369,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"public-link": { title: "Public Link", core: "src/PublicLink.core.ts", views: { native: ["src/native/PublicLink.ts"] }, props: "PublicLinkProps" },
 	question: { title: "Question", core: "src/Ask.core.ts", views: { native: ["src/native/Ask.ts"] }, props: "AskProps" },
 	"record-links": { title: "Record Links", core: "src/RecordLinks.core.ts", views: { native: ["src/native/RecordLinks.ts"] }, props: "RecordLinksProps" },
+	"channel-browser": { title: "Channel Browser", core: "src/ChannelBrowser.core.ts", views: { native: ["src/native/ChannelBrowser.ts"] }, props: "ChannelBrowserProps" },
 	delegation: { title: "Delegation", core: "src/Delegation.core.ts", views: { native: ["src/native/Delegation.ts"] }, props: "DelegationProps" },
 	suggestions: {
 		title: "Suggestions",

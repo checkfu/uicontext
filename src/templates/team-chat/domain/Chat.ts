@@ -36,12 +36,27 @@ export const Conversation = /* @__PURE__ */ Schema.Struct({
 })
 export type Conversation = typeof Conversation.Type
 
+/** A channel's name as typed, made into one: lowercase, words joined by hyphens: "Launch Q4" → "launch-q4". */
+export const channelNameOf = (text: string) =>
+	text.trim().replace(/^#/u, "").toLowerCase().replace(/[\s_]+/gu, "-").replace(/[^\p{L}\p{N}-]/gu, "").replace(/-{2,}/gu, "-").replace(/^-|-$/gu, "")
+
+/** Why a channel can't take this name, or null: it's empty, too long, or taken. */
+export const channelNameProblem = (name: string, conversations: ReadonlyArray<Pick<Conversation, "name" | "kind">>) => {
+	if (name === "") return "Give the channel a name."
+	if (name.length > 80) return "Keep the name to 80 characters."
+	if (conversations.some((c) => (c.kind === "public" || c.kind === "private") && c.name === name)) return `#${name} already exists.`
+	return null
+}
+
 /** "#design" for a channel, the people's names otherwise */
 export const conversationLabel = (c: Pick<Conversation, "kind" | "name">) => (c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name)
 
+/** whether the reader is in a conversation: a public channel lists the ones they aren't in too */
+export const isMember = (c: Pick<Conversation, "members">, me: string) => c.members.includes(me)
+
 /** where a message can be forwarded: everywhere the reader may post, channels first */
-export const forwardTargets = (conversations: ReadonlyArray<Conversation>) => {
-	const open = conversations.filter((c) => c.readOnly !== true && c.kind !== "app")
+export const forwardTargets = (conversations: ReadonlyArray<Conversation>, me: string) => {
+	const open = conversations.filter((c) => c.readOnly !== true && c.kind !== "app" && isMember(c, me))
 	return {
 		channels: open.filter((c) => c.kind === "public" || c.kind === "private"),
 		people: open.filter((c) => c.kind === "dm" || c.kind === "group"),
