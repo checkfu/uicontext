@@ -370,6 +370,20 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("shows a board view as columns, and moves a card to another column", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/views/board")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				const card = Locator.testId("card-PLT-44")
+				yield* play.expect(card.pipe(Locator.inside(Locator.testId("column-todo")))).toExist()
+				yield* play.fire(card, "accessibilityAction", { actionName: "move" })
+				yield* play.fire(role("radio", { name: "In Progress" }), "press", press)
+				yield* play.expect(card.pipe(Locator.inside(Locator.testId("column-started")))).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("opens an initiative, its project, and back to the initiative from the project", () =>
 		run(
 			Effect.gen(function* () {
