@@ -15,7 +15,7 @@ import { showToast, ToastProvider } from "../../../Toast.ts"
 import { space } from "../../../tokens.stylex.ts"
 import { issueFieldsFor, IssuesTag } from "../domain/Issue.ts"
 import { emptyWorkspace } from "../domain/Workspace.ts"
-import type { IssueTemplate } from "../domain/Team.ts"
+import { type IssueTemplate, templatesFor } from "../domain/Team.ts"
 import { applyTemplate } from "../issueTemplates.ts"
 import { categoryOf, type WorkflowState } from "../../../domain/Workflow.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
@@ -144,7 +144,7 @@ export const NewIssueDialogNoDeps = Html.component({
 							Textarea(h, { style: styles.description }).attrs({ ...attrs, rows: "4", placeholder: "Add a description…" })
 								.value(model.description).on("input", ({ value }) => NewIssueDialogMessage.UpdatedDescription({ text: value }))),
 						h.div.attrs({ role: "group", "aria-label": "Fields", ...sx(styles.chips) }).children(
-							TemplateChip(h, workspace.templates, model.template),
+							TemplateChip(h, templatesFor(workspace.templates, model.values["team"]), model.template),
 							...chipFields.map((key) => Chip(h, fields, key, model.values, workspace.states)),
 							LabelsChip(h, fields, model.values),
 						),
@@ -188,7 +188,7 @@ const Chip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Property>,
 	})
 }
 
-/** Where the issue starts: a template fills its title, description, priority and labels. */
+/** Where the issue starts: one of its team's templates fills its words and fields. */
 const TemplateChip = (h: Html.H<NewIssueDialogMessage>, templates: ReadonlyArray<IssueTemplate>, current: string | null) => {
 	if (templates.length === 0) return null
 	const chosen = templates.find((t) => t.id === current)

@@ -70,7 +70,9 @@ export const newCondition = (property: Property): Condition => ({
 
 export const valueText = (property: Property, value: Value, locale: string | undefined): string => {
 	if (Array.isArray(value)) {
-		const labels = value.map((v) => optionOf(property, v)?.label ?? v)
+		// in the field's order (a workflow's states, priorities), not the order they were picked
+		const order = (v: string) => { const i = property.options?.findIndex((o) => o.value === v) ?? -1; return i === -1 ? Number.MAX_SAFE_INTEGER : i }
+		const labels = [...value].sort((a, b) => order(a) - order(b)).map((v) => optionOf(property, v)?.label ?? v)
 		return labels.length > 2 ? `${labels.length} choices` : labels.join(", ")
 	}
 	const kind = valueKind(property)

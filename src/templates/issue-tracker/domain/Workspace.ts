@@ -5,7 +5,7 @@ import type { Item } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
 import { issueValues } from "./IssueValues.ts"
-import { IssueTemplate, SlaRules } from "./Team.ts"
+import { IssueTemplate, TeamSlaRules } from "./Team.ts"
 
 // The workspace around the issues: the teams that own them, the people who work them, the cycles
 // they're planned into and the projects they add up to. Cycles and projects are data the backend
@@ -234,7 +234,7 @@ export const defaultStates: ReadonlyArray<WorkflowState> = [
 /** What the backend serves about the workspace beside its issues: the workflow's states, SLA rules, templates, cycles, projects and initiatives. */
 export const Workspace = /* @__PURE__ */ Schema.Struct({
 	states: Schema.Array(WorkflowState),
-	slaRules: SlaRules,
+	slaRules: TeamSlaRules,
 	templates: Schema.Array(IssueTemplate),
 	cycles: Schema.Array(Cycle),
 	projects: Schema.Array(Project),

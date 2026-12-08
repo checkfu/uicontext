@@ -84,7 +84,7 @@ export const Meter = <M>(h: Native.H<M>, options: MeterOptions) => {
 	const value = Math.max(0, Math.min(max, options.value))
 	const level = meterLevel(value, max, options.warn, options.critical, options.low)
 	const words = options.valueText ?? formatPercent(max <= 0 ? 0 : value / max, 0, {}, localeRead(h)?.locale)
-	const state = level === "ok" ? undefined : options.low === true ? (level === "critical" ? "Very low" : "Low") : level === "critical" ? "Almost full" : "Getting full"
+	const state = level === "ok" ? undefined : options.low === true ? (level === "critical" ? "Very low" : "Low") : level === "critical" ? (options.value > max ? "Over" : options.value === max ? "Full" : "Almost full") : "Getting full"
 	const root = h.view
 		.style(s.root)
 		.prop("role", "meter")
