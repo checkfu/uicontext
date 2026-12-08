@@ -79,8 +79,8 @@ export const describeChange = (
 		const after = change.find((c) => c.key === key)!.after
 		if (key === TITLE) return `Title ${String(after ?? "")}`
 		if (field === undefined) return key
-		const shown = formatValue(field, after, locale)
-		return shown === "" ? `${field.label} cleared` : `${field.label} ${shown}`
+		const empty = after === null || after === "" || (Array.isArray(after) && after.length === 0)
+		return empty ? `${field.label} cleared` : `${field.label} ${formatValue(field, after, locale)}`
 	}
 	const record = records.find((r) => r.id === items[0])
 	const who = items.length === 1 ? (record?.prefix ?? record?.title ?? noun.one) : `${items.length} ${noun.other}`

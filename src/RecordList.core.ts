@@ -48,6 +48,8 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 	reorderable: Schema.optional(Schema.Boolean),
 	/** names a group header's + button ("New issue"), which emits `RequestedCreate` with the group; absent hides it */
 	create: Schema.optional(Schema.String),
+	/** what the rows are, for "Priority for 3 issues…"; records when not given */
+	noun: Schema.optional(Schema.Struct({ one: Schema.String, other: Schema.String })),
 	/** show placeholder rows while the records load */
 	loading: Schema.optional(Schema.Boolean),
 	/** the empty state; `create` adds a button that emits `RequestedCreate` */

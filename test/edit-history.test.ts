@@ -40,5 +40,6 @@ describe("EditHistory", () => {
 		expect(describeChange(changeOf([{ item: "a", key: "status", value: "done" }, { item: "a", key: "priority", value: "high" }], records), fields, records)).toBe("T-1: Status Done, Priority High")
 		const both = changeOf([{ item: "a", key: "status", value: "done" }, { item: "b", key: "status", value: "done" }], records)
 		expect(describeChange(both, fields, records, { one: "issue", other: "issues" })).toBe("2 issues: Status Done")
+		expect(describeChange(changeOf([{ item: "a", key: "priority", value: null }], records), fields, records)).toBe("T-1: Priority cleared")
 	})
 })
