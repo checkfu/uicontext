@@ -13,6 +13,7 @@ import { themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { me } from "../../domain/Issue.ts"
 import { emptyWorkspace, teams } from "../../domain/Workspace.ts"
+import { templatesFor } from "../../domain/Team.ts"
 import { applyTemplate } from "../../issueTemplates.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { CreateIssue } from "../../writes.ts"
@@ -92,7 +93,7 @@ export const NewIssue = Native.component({
 				priority: null, labels: [], estimate: null, cycle: null, project: null,
 				...$.model.values,
 				team: $.model.team,
-				assignee: $.model.mine ? me.id : ($.props.values["assignee"] ?? null),
+				assignee: $.model.mine ? me.id : ($.model.values["assignee"] ?? null),
 			}
 			const description = $.model.description.trim()
 			return $.evolve({ busy: true, error: null }).run(
@@ -108,7 +109,7 @@ export const NewIssue = Native.component({
 		FailedCreate: ($, { reason }) => $.evolve({ busy: false, error: reason }),
 	},
 	view: (h, model) => {
-		const { templates } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const templates = templatesFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).templates, model.team)
 		return h.view.children(Sheet(h, {
 			open: true,
 			title: "New issue",

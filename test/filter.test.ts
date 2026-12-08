@@ -107,6 +107,8 @@ describe("matches", () => {
 		expect(describeCondition(properties[0]!, { key: "status", op: "is", value: ["todo", "done"] })).toBe(
 			"Status is any of Todo, Done",
 		)
+		// picked out of order, read in the field's order
+		expect(describeCondition(properties[0]!, { key: "status", op: "is", value: ["done", "todo"] })).toBe("Status is any of Todo, Done")
 		expect(describeCondition(properties[2]!, { key: "estimate", op: "isEmpty", value: null })).toBe("Estimate is empty")
 	})
 })

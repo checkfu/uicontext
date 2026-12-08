@@ -19,7 +19,7 @@ import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.t
 import { sessionAt, STEP_MS } from "../../src/templates/issue-tracker/domain/Agent.ts"
 import { importedIssue } from "../../src/templates/issue-tracker/domain/Settings.ts"
 import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
-import { changeTemplates, defaultTemplates, slaLabel } from "../../src/templates/issue-tracker/domain/Team.ts"
+import { changeTemplates, defaultTemplates, slaLabel, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 
@@ -267,25 +267,29 @@ describe("issue tracker: SLA", () => {
 	it("follows the team's rules: a new rule times new issues, and a cleared one gives none", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
-			yield* issues.changeSla("medium", { amount: 2, unit: "days" })
-			yield* issues.changeSla("urgent", null)
+			yield* issues.changeSla("web", "medium", { amount: 2, unit: "days" })
+			yield* issues.changeSla("web", "urgent", null)
 			const medium = slaOf(yield* issues.create({ title: "Slow search", values: { priority: "medium" } }), S)!
 			expect(Date.parse(medium.due) - Date.parse(medium.start)).toBe(2 * 86_400_000)
 			expect(slaOf(yield* issues.create({ title: "Outage", values: { priority: "urgent" } }), S)).toBeNull()
-			expect((yield* issues.workspace).slaRules).toEqual({ high: { amount: 3, unit: "businessDays" }, medium: { amount: 2, unit: "days" } })
-			const refused = yield* Effect.flip(issues.changeSla("someday", { amount: 1, unit: "days" }))
+			expect((yield* issues.workspace).slaRules["web"]).toEqual({ high: { amount: 3, unit: "businessDays" }, medium: { amount: 2, unit: "days" } })
+			// another team keeps its own rules
+			expect(slaOf(yield* issues.create({ title: "Outage", values: { team: "plat", priority: "urgent" } }), S)).not.toBeNull()
+			expect(slaOf(yield* issues.create({ title: "Slow build", values: { team: "plat", priority: "medium" } }), S)).toBeNull()
+			const refused = yield* Effect.flip(issues.changeSla("web", "someday", { amount: 1, unit: "days" }))
 			expect(refused.reason).toBe("That priority doesn’t exist.")
+			expect((yield* Effect.flip(issues.changeSla("ops", "urgent", null))).reason).toBe("That team doesn’t exist.")
 			expect([slaLabel(undefined), slaLabel({ amount: 3, unit: "businessDays" }), slaLabel({ amount: 1, unit: "days" })]).toEqual(["No SLA", "3 business days", "1 day"])
 		})))
 })
 
 describe("issue tracker: templates", () => {
 	it("saves, renames and removes a template, and refuses a nameless or twin one", () => {
-		const added = changeTemplates(defaultTemplates, { _tag: "Save", id: null, name: " Spike ", title: "", description: "", priority: null, labels: [] }, "t1")
+		const added = changeTemplates(defaultTemplates, { _tag: "Save", id: null, name: " Spike ", title: "", description: "", team: null, status: null, priority: null, assignee: null, estimate: null, labels: [] }, "t1")
 		expect("templates" in added && added.templates.at(-1)).toMatchObject({ id: "t1", name: "Spike" })
-		expect(changeTemplates(defaultTemplates, { _tag: "Save", id: null, name: "bug report", title: "", description: "", priority: null, labels: [] }, "t2"))
+		expect(changeTemplates(defaultTemplates, { _tag: "Save", id: null, name: "bug report", title: "", description: "", team: null, status: null, priority: null, assignee: null, estimate: null, labels: [] }, "t2"))
 			.toEqual({ problem: "There's already a template called Bug report." })
-		expect(changeTemplates(defaultTemplates, { _tag: "Save", id: "bug", name: "  ", title: "", description: "", priority: null, labels: [] }, "t3")).toEqual({ problem: "Name the template." })
+		expect(changeTemplates(defaultTemplates, { _tag: "Save", id: "bug", name: "  ", title: "", description: "", team: null, status: null, priority: null, assignee: null, estimate: null, labels: [] }, "t3")).toEqual({ problem: "Name the template." })
 		const removed = changeTemplates(defaultTemplates, { _tag: "Remove", id: "bug" }, "t4")
 		expect("templates" in removed && removed.templates.map((t) => t.id)).toEqual(["feature", "incident"])
 	})
@@ -301,10 +305,25 @@ describe("issue tracker: templates", () => {
 		expect(applyTemplate({ ...second, description: "Mine" }, feature, undefined).description).toBe("Mine")
 	})
 
+	it("sets status, assignee and estimate, and offers a team's own templates first", () => {
+		const incident = defaultTemplates.find((t) => t.id === "incident")!
+		const applied = applyTemplate({ title: "", description: "", values: { assignee: null } }, undefined, incident)
+		expect(applied.values).toMatchObject({ status: "todo", assignee: "noor", estimate: "2", priority: "urgent" })
+		// a person's pick since the template stays when it goes; what it set and nobody changed clears
+		expect(applyTemplate({ ...applied, values: { ...applied.values, assignee: "kwame" } }, incident, undefined).values).toMatchObject({ status: null, assignee: "kwame", estimate: null })
+		expect(templatesFor(defaultTemplates, "plat").map((t) => t.id)).toEqual(["incident", "bug", "feature"])
+		expect(templatesFor(defaultTemplates, "web").map((t) => t.id)).toEqual(["bug", "feature"])
+		// the same name can live in two teams, not beside everyone's
+		const spike = { _tag: "Save", id: null, name: "Spike", title: "", description: "", team: "web", status: null, priority: null, assignee: null, estimate: null, labels: [] } as const
+		const once = changeTemplates(defaultTemplates, spike, "t1")
+		expect("templates" in once && "templates" in changeTemplates(once.templates, { ...spike, team: "mob" }, "t2")).toBe(true)
+		expect(changeTemplates(defaultTemplates, { ...spike, name: "Incident follow-up", team: "plat" }, "t3")).toEqual({ problem: "There's already a template called Incident follow-up." })
+	})
+
 	it("serves the templates, and saves one through the service", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
-			yield* issues.changeTemplates({ _tag: "Save", id: null, name: "Spike", title: "Spike: ", description: "", priority: "low", labels: [] })
+			yield* issues.changeTemplates({ _tag: "Save", id: null, name: "Spike", title: "Spike: ", description: "", team: null, status: null, priority: "low", assignee: null, estimate: null, labels: [] })
 			expect((yield* issues.workspace).templates.map((t) => t.name)).toEqual(["Bug report", "Feature request", "Incident follow-up", "Spike"])
 		})))
 })

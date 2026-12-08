@@ -283,14 +283,14 @@ export class ChangeWorkflow extends Command.Service<ChangeWorkflow>()("issue-tra
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeWorkflow(change)))
 }
 
-/** Sets how long a priority gives before an issue is late, or clears its SLA. */
+/** Sets how long a priority gives a team's issues before they're late, or clears its SLA. */
 export class ChangeSla extends Command.Service<ChangeSla>()("issue-tracker/ChangeSla", {
-	args: { priority: Schema.String, length: Schema.NullOr(SlaLength) },
+	args: { team: Schema.String, priority: Schema.String, length: Schema.NullOr(SlaLength) },
 	error: IssueRefused,
 	mode: "queue",
 	invalidates: () => [WorkspaceTag],
 }) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ priority, length }) => issues.changeSla(priority, length)))
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ team, priority, length }) => issues.changeSla(team, priority, length)))
 }
 
 /** Saves or removes an issue template. */

@@ -99,7 +99,7 @@ export const Meter = <M>(h: Html.H<M>, options: MeterOptions) => {
 	const level = meterLevel(value, max, options.warn, options.critical, options.low)
 	const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 0 }).format(max <= 0 ? 0 : value / max)
 	const words = options.valueText ?? percent
-	const state = level === "ok" ? undefined : options.low === true ? (level === "critical" ? "Very low" : "Low") : level === "critical" ? "Almost full" : "Getting full"
+	const state = level === "ok" ? undefined : options.low === true ? (level === "critical" ? "Very low" : "Low") : level === "critical" ? (options.value > max ? "Over" : options.value === max ? "Full" : "Almost full") : "Getting full"
 	return KitMeter(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { value, min: 0, max, valueText: state === undefined ? words : `${words}, ${state.toLowerCase()}` },

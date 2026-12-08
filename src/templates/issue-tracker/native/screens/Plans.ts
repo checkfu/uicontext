@@ -85,6 +85,9 @@ type S = ReturnType<typeof styles>
 /** "4 of 9 done" */
 const doneOf = (done: number, all: number) => `${done} of ${all} done`
 
+/** "4 of 9 points done", as the web counts a cycle. */
+const pointsDone = (done: number, all: number) => `${done} of ${all} ${all === 1 ? "point" : "points"} done`
+
 /** The issues as rows under their status headings. */
 const issuesByStatus = <M>(h: Native.H<M>, s: S, issues: ReadonlyArray<Item>, all: ReadonlyArray<Item>, workspace: Workspace, open: (id: string) => M) => {
 	const fields = issueFieldsFor(workspace, all)
@@ -103,20 +106,21 @@ const issuesByStatus = <M>(h: Native.H<M>, s: S, issues: ReadonlyArray<Item>, al
 
 const cycleCard = <M>(h: Native.H<M>, s: S, cycle: Cycle, issues: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>, now: string, onPress: M) => {
 	const totals = cycleTotals(cycle, issues, states)
-	const done = totals.issues - totals.unfinished.length
+	const capacity = capacityUse(cycle.capacity, totals.scope)
 	return Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
 		.key(cycle.id)
 		.style(s.card)
 		.prop("role", "button")
-		.prop("accessibilityLabel", `${cycleName(cycle)}, ${cycleDates(cycle)}. ${cycleWhen(cycle, now)}. ${doneOf(done, totals.issues)}`)
+		.prop("accessibilityLabel", `${cycleName(cycle)}, ${cycleDates(cycle)}. ${cycleWhen(cycle, now)}. ${pointsDone(totals.completed, totals.scope)}. Capacity ${capacity.text}`)
 		.prop("testID", `cycle-${cycle.id}`)
 		.children(
 			h.view.style(s.top).children(
 				h.text.style(s.name).children(cycleName(cycle)),
 				h.text.style(s.meta).children(cycleWhen(cycle, now)),
 			),
-			h.text.style(s.meta).children(`${cycleDates(cycle)} · ${doneOf(done, totals.issues)}`),
-			Progress(h, { label: "Done", hideLabel: true, value: totals.scope === 0 ? 0 : (totals.completed / totals.scope) * 100, size: "sm", tone: "success" }),
+			h.text.style(s.meta).children(cycleDates(cycle)),
+			Progress(h, { label: "Done", value: totals.scope === 0 ? 0 : (totals.completed / totals.scope) * 100, valueText: `${totals.completed} of ${totals.scope} points`, size: "sm", tone: "success" }),
+			Meter(h, { key: "capacity", label: "Capacity", value: totals.scope, max: Math.max(cycle.capacity, 1), valueText: capacity.text, warn: 0.9, critical: 1, thin: true }),
 		)
 }
 

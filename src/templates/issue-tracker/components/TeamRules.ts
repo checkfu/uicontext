@@ -11,8 +11,10 @@ import { sx } from "../../../Sx.ts"
 import { color, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { labelOptions } from "../domain/Issue.ts"
 import { emptyWorkspace } from "../domain/Workspace.ts"
-import { priorityChoice, priorityChoices, templateMenu, TemplatesLogic, TemplatesMessage, templatesLead, templateSummary } from "../issueTemplates.ts"
-import { SlaLogic, SlaMessage, slaLead, slaRows } from "../sla.ts"
+import { fieldChoice, fieldChoices, priorityChoice, priorityChoices, templateMenu, TemplatesLogic, TemplatesMessage, templatesLead, templateSummary } from "../issueTemplates.ts"
+import { SlaLogic, SlaMessage, slaLead, slaRows, slaTeams } from "../sla.ts"
+import { slaRulesOf } from "../domain/Team.ts"
+import { SegmentedControl } from "../../../SegmentedControl.ts"
 
 // SLA rules and issue templates in the browser's Settings. What they do is in ../sla.ts and
 // ../issueTemplates.ts, shared with the phone.
@@ -32,9 +34,23 @@ const styles = stylex.create({
 	chips: { display: "flex", flexWrap: "wrap", gap: space.sm },
 })
 
+const fieldNames = { team: "Team", status: "Status", assignee: "Assignee", estimate: "Estimate" } as const
+
+/** A menu button for one field a template sets: "Status: Todo". */
+const fieldMenu = (h: Html.H<TemplatesMessage>, field: keyof typeof fieldNames, options: ReadonlyArray<{ readonly value: string; readonly label: string }>, value: string | null) =>
+	Menu(h, {
+		key: field,
+		props: {
+			label: `${fieldNames[field]}: ${options.find((o) => o.value === fieldChoice(value))?.label ?? options[0]?.label}`, size: "sm",
+			entries: [{ _tag: "Radio", group: field, label: fieldNames[field], value: fieldChoice(value), options }],
+		},
+		onEmit: only({ RequestedPickRadio: ({ value }) => TemplatesMessage.PickedField({ field, value }) }),
+	})
+
 export const SlaRules = Html.component(SlaLogic).make({
 	view: (h, model) => {
-		const rules = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).slaRules
+		const rules = slaRulesOf(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).slaRules, model.team)
+		const team = slaTeams.find((t) => t.value === model.team)?.label ?? "the team"
 		return SettingsBody(h, {
 			title: "SLAs",
 			headingLevel: 1,
@@ -44,8 +60,9 @@ export const SlaRules = Html.component(SlaLogic).make({
 				SettingsSection(h, {
 					title: "By priority",
 					description: "Issues without a priority have no SLA.",
+					aside: SegmentedControl(h, { key: "sla-team", label: "Team", size: "sm", value: model.team, options: slaTeams, onChange: (team) => SlaMessage.PickedTeam({ team }) }),
 					card: "flush",
-					children: h.ul.attrs({ "aria-label": "SLA by priority", ...sx(styles.list) }).children(
+					children: h.ul.attrs({ "aria-label": `${team} SLA by priority`, ...sx(styles.list) }).children(
 						...slaRows(rules).map((row) => h.li.key(row.priority).attrs(sx(styles.row)).children(
 							h.span.attrs(sx(styles.name)).children(row.label),
 							Menu(h, {
@@ -63,7 +80,8 @@ export const SlaRules = Html.component(SlaLogic).make({
 
 export const IssueTemplates = Html.component(TemplatesLogic).make({
 	view: (h, model) => {
-		const templates = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).templates
+		const { templates, states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const choices = fieldChoices(states)
 		const d = model.editing
 		const removing = templates.find((t) => t.id === model.removing)
 		const labelEntries: ReadonlyArray<MenuEntry> = labelOptions.map((o) => ({ _tag: "Checkbox", value: o.value, label: o.label, checked: d?.labels.includes(o.value) === true }))
@@ -84,7 +102,7 @@ export const IssueTemplates = Html.component(TemplatesLogic).make({
 							...templates.map((t) => h.li.key(t.id).attrs(sx(styles.row)).children(
 								h.div.attrs(sx(styles.what)).children(
 									h.span.attrs(sx(styles.name)).children(t.name),
-									h.span.attrs(sx(styles.meta)).children(templateSummary(t)),
+									h.span.attrs(sx(styles.meta)).children(templateSummary(t, states)),
 								),
 								Menu(h, {
 									key: `template:${t.id}`,
@@ -112,6 +130,7 @@ export const IssueTemplates = Html.component(TemplatesLogic).make({
 							Textarea(h, { style: styles.description }).attrs({ ...attrs, rows: "6" })
 								.value(d.description).on("input", ({ value }) => TemplatesMessage.EditedDescription({ value }))),
 						h.div.attrs({ role: "group", "aria-label": "Fields", ...sx(styles.chips) }).children(
+							...(["team", "status"] as const).map((field) => fieldMenu(h, field, choices[field], d[field])),
 							Menu(h, {
 								key: "priority",
 								props: {
@@ -120,6 +139,7 @@ export const IssueTemplates = Html.component(TemplatesLogic).make({
 								},
 								onEmit: only({ RequestedPickRadio: ({ value }) => TemplatesMessage.PickedPriority({ value }) }),
 							}),
+							...(["assignee", "estimate"] as const).map((field) => fieldMenu(h, field, choices[field], d[field])),
 							Menu(h, {
 								key: "labels",
 								props: { label: labelNames.length === 0 ? "Labels" : `Labels: ${labelNames.join(", ")}`, size: "sm", entries: labelEntries },
