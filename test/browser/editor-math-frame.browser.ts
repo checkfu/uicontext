@@ -37,6 +37,7 @@ const Host = Html.component({ name: "MathHost", model: Schema.Struct({}), messag
 						RequestedOpenLink: () => undefined,
 						RequestedOpenMention: () => undefined,
 						RequestedOpenComment: () => undefined,
+						RequestedMoveBlocks: () => undefined,
 						Blurred: () => undefined,
 						RequestedUpload: () => undefined,
 					},

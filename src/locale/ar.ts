@@ -2351,7 +2351,7 @@ export const ar: Translation = {
 	"teams.restore": "استعادة",
 	"teams.restoreName": "استعادة {name}",
 	"teams.save": "حفظ",
-	"teams.showMembers": "اعرض من في {name}",
+	"teams.showMembers": "الأعضاء في {name}",
 	"teams.teams": "الفرق",
 	"memory.approve": "موافقة",
 	"memory.approveText": "موافقة: {text}",
