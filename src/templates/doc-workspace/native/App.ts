@@ -10,6 +10,7 @@ import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
+import { sampleFilePicker } from "../../../FilePicker.core.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -25,11 +26,12 @@ import { GetPublicForm } from "../queries/GetPublicForm.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListTrash } from "../queries/ListTrash.ts"
 import { SearchPages } from "../queries/SearchPages.ts"
-import { askHref, DocWorkspaceRoute, homeHref, inboxHref, notificationsHref, pageHref, pageRoute, teamspaceHref, teamspacesHref, todayHref, trashHref } from "../routes.ts"
+import { askHref, DocWorkspaceRoute, homeHref, importHref, inboxHref, notificationsHref, pageHref, pageRoute, teamspaceHref, teamspacesHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 
-import { AddRecord, AnswerRequest, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage } from "../writes.ts"
+import { AddRecord, AnswerRequest, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, ImportText, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage } from "../writes.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
+import { ImportScreen } from "./screens/ImportScreen.ts"
 import { DatabaseScreen } from "./screens/DatabaseScreen.ts"
 import { FormScreen } from "./screens/FormScreen.ts"
 import { InboxScreen } from "./screens/InboxScreen.ts"
@@ -95,6 +97,7 @@ const currentLink = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, h
 		case "Teamspace": return `teamspace:${route.params.id}`
 		case "Teamspaces": return "teamspaces"
 		case "Notifications": return "notifications"
+		case "Import": return "import"
 		case "Page": {
 			if (route.params.id === home) return "home"
 			if (route.params.id.startsWith("daily-")) return "today"
@@ -116,6 +119,7 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 		case "Teamspace": return "Teamspace"
 		case "Teamspaces": return "Teamspaces"
 		case "Notifications": return "Notifications"
+		case "Import": return "Import"
 		case "Database": return "Database"
 		case "Public": return "On the web"
 		case "Form": return "Form"
@@ -138,8 +142,7 @@ const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now:
 		Today: () => TodayScreen(s, { key: "today" }),
 		Form: ({ params, search }) => FormScreen(s, { key: `form:${params.collection}:${search.view ?? ""}`, props: { collection: params.collection, view: search.view ?? null } }),
 		Public: ({ params, search }) => PublicScreen(s, { key: `public:${params.link}:${search.page ?? ""}`, props: { link: params.link, page: search.page ?? null } }),
-		// importing takes a computer's files: a phone shows home
-		Import: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
+		Import: () => ImportScreen(s, { key: "import" }),
 		NotFound: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
 	})
 
@@ -220,6 +223,7 @@ const DocShell = Native.component({
 				{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
 				{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: workspace !== null && workspace.trashed > 0 ? workspace.trashed : undefined },
 				{ id: "notifications", label: "Notifications", href: notificationsHref(), icon: "bell" },
+				{ id: "import", label: "Import", href: importHref(), icon: "upload" },
 			], end: true },
 		]
 		const link = DocWorkspaceRoute.print
@@ -275,7 +279,9 @@ const services = Layer.mergeAll(
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenDailyNote.layer,
 	EditCollection.layer, AddRecord.layer, EditRecord.layer, ChangeSharing.layer,
 	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer, EditTeamspace.layer, AskToJoin.layer,
-	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer,
+	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportText.layer,
+	// the sample's files; an app gives its own pickers with `filePickerLayer`
+	sampleFilePicker(),
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

@@ -366,3 +366,12 @@ export class SetNotify extends Command.Service<SetNotify>()("doc-workspace/SetNo
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ change }) => docs.setNotify(change)))
 }
+
+/** Imports a file's text as a private page: Markdown as a page, CSV as a database. Answers the page. */
+export class ImportText extends Command.Service<ImportText>()("doc-workspace/ImportText", {
+	args: { name: Schema.String, text: Schema.String },
+	success: Schema.String,
+	invalidates: () => [PagesTag, TreeTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ name, text }) => Effect.map(docs.importFile(name, text), (page) => page.id)))
+}
