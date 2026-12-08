@@ -34,9 +34,9 @@ const ios = {
 		} catch {
 			// it wasn't running
 		}
+		// the simulator prompts before a link opens an app, so the template goes in the app's defaults
+		sh("xcrun", ["simctl", "spawn", "booted", "defaults", "write", bundleId, "captureTemplate", "-string", template])
 		sh("xcrun", ["simctl", "launch", "booted", bundleId])
-		sh("sleep", ["3"])
-		sh("xcrun", ["simctl", "openurl", "booted", `${scheme}://${template}`])
 	},
 	shoot: (file: string) => {
 		// as on Android: skip a capture of the home screen, with what the app logged
