@@ -8,7 +8,7 @@ import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } 
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
-import { pushTo, topOf } from "../../../layout/stack.ts"
+import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { builder } from "../domain/Workflow.ts"
 import { GetAssistant } from "../queries/GetAssistant.ts"
@@ -127,7 +127,7 @@ const BuilderShell = Native.component({
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		// a place from the tab bar or the drawer takes the screen's place, so it has no way back
-		Opened: ($, { href }) => Option.match(WorkflowRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.replace(WorkflowRoute, route).pipe(Command.asNoop)) }),
+		Opened: ($, { href }) => Option.match(WorkflowRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(switchTab(WorkflowRoute, route).pipe(Command.asNoop)) }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(WorkflowRoute, model.stack, (navigation) => BuilderMessage.Navigated({ navigation })),
@@ -210,6 +210,7 @@ const BuilderNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	SwitchTab.layer,
 	splitPush(isRecord),
 	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, PauseAll.layer, ResumeAll.layer, ShareFolder.layer,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,

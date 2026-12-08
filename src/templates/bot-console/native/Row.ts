@@ -1,6 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { PersonaAvatar } from "../../../native/Persona.ts"
+import { RowSeparator } from "../../../native/Separator.ts"
 import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 import type { Bot } from "../domain/Bot.ts"
 
@@ -8,7 +9,7 @@ import type { Bot } from "../domain/Bot.ts"
 // end. The whole row opens where you act on it.
 
 const styles = themed((t) => ({
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + 12, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + 12, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	pressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	title: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg },
@@ -29,7 +30,8 @@ export interface RowOptions<M> {
 }
 
 export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
-	const s = styles(themeOf(h))
+	const t = themeOf(h)
+	const s = styles(t)
 	return Pressable(h, { onPress: o.onPress, props: { ...pressFeedback(s.pressed) } })
 		.key(o.key)
 		.style(s.row)
@@ -44,6 +46,8 @@ export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 				o.line !== "" && h.text.style(s.line).prop("numberOfLines", 2).children(o.line),
 			),
 			o.when !== undefined && h.text.style(s.when).children(o.when),
+			// from the text's edge: the face hangs in the margin
+			RowSeparator(h, { inset: o.bot === undefined ? t.space.xl : t.space.xl + 44 + t.space.md }),
 		)
 }
 

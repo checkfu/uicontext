@@ -24,8 +24,11 @@ export interface CountBadgeOptions {
 	readonly dot?: boolean
 	/** What the dot means, for a screen reader: "New activity". */
 	readonly label?: string
-	/** `accent` (the default) for what needs you, `danger` for what's wrong, `quiet` for a plain tally. */
-	readonly tone?: "accent" | "danger" | "quiet"
+	/**
+	 * `accent` (the default) for what needs you, `danger` for what's wrong, `quiet` for a plain tally,
+	 * `alert` for what's unread on a tab or an app's icon: the system's red.
+	 */
+	readonly tone?: "accent" | "danger" | "quiet" | "alert"
 	readonly showZero?: boolean
 	readonly locale?: string
 	/** names it for tests: `Locator.testId(...)` */
@@ -48,6 +51,7 @@ const styles = themed((t) => ({
 	quiet: { backgroundColor: t.color.selected },
 	accent: { backgroundColor: t.color.accent },
 	danger: { backgroundColor: t.color.danger },
+	alert: { backgroundColor: t.color.badge },
 	dot: { minWidth: 8, width: 8, height: 8, paddingHorizontal: 0 },
 	// over an icon: a ring in the surface's color keeps it apart from what's under it. The badge hangs
 	// from a zero-width corner at the target's end edge, overlapping it by 12, so it sits at the top
@@ -59,7 +63,8 @@ const styles = themed((t) => ({
 	anchor: { alignSelf: "flex-start" },
 } as const))
 
-const ink = (t: Theme, tone: CountBadgeOptions["tone"]) => (tone === "quiet" ? t.color.muted : t.color.accentFg)
+const ink = (t: Theme, tone: CountBadgeOptions["tone"]) =>
+	tone === "quiet" ? t.color.muted : tone === "alert" ? (t.os === "android" && t.scheme === "dark" ? "#601410" : "#ffffff") : t.color.accentFg
 
 /** What the badge shows: "7", or "99+" past `max`. */
 export const countText = (count: number, max = 99, locale?: string): string =>
@@ -92,7 +97,8 @@ const draw = <M>(h: Native.H<M>, options: CountBadgeOptions, over: boolean) => {
 		.children(
 			options.dot === true
 				? null
-				: h.text.style({ ...s.text, color: ink(theme, tone) }).prop("numberOfLines", 1).children(countText(options.count ?? 0, options.max, locale)),
+				: // a count stays a badge at any text size: it grows a little, and a screen reader says it
+				h.text.style({ ...s.text, color: ink(theme, tone) }).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", 1.2).children(countText(options.count ?? 0, options.max, locale)),
 		)
 	return over ? h.view.style({ ...s.corner, ...(options.dot === true ? s.cornerDot : {}) }).prop("pointerEvents", "none").children(badge) : badge
 }

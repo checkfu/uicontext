@@ -13,6 +13,8 @@ export const ThemeValue = /* @__PURE__ */ Schema.Struct({
 	reduceMotion: Schema.Boolean,
 	/** the platform the app runs on, `Platform.OS`; iOS's looks where left out */
 	os: Schema.optional(Schema.String),
+	/** pixels per point on the device, for a hairline one pixel wide; 1 where left out */
+	scale: Schema.optional(Schema.Number),
 	/** fonts the app has loaded, by family; the system's own where left out */
 	fonts: Schema.Struct({
 		sans: Schema.optional(Schema.String),

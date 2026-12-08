@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
+import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { CommandMenu } from "../../../../native/CommandMenu.ts"
@@ -34,7 +35,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { paddingBottom: t.space.xxl },
 	group: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.xs },
-	row: { flexDirection: "row", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, minHeight: t.density.row, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, minHeight: t.density.row, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
 	dotOn: { backgroundColor: t.color.accent },
@@ -81,7 +82,8 @@ export const WorkspaceList = Native.component({
 		},
 	},
 	view: (h, model) => {
-		const s = styles(themeOf(h))
+		const theme = themeOf(h)
+		const s = styles(theme)
 		const result = h.queries.workspaces
 		const now = h.props.now
 		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading workspaces", fill: true, retry: WorkspaceListMessage.PressedRetry(), ready: () => null }))
@@ -120,6 +122,8 @@ export const WorkspaceList = Native.component({
 							size !== "" && h.text.style(s.size).children(size),
 						),
 					),
+					// from the title's edge: the unread dot hangs in the margin
+					RowSeparator(h, { inset: theme.space.xl + 8 + theme.space.md }),
 				)
 		}
 

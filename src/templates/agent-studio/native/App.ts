@@ -10,7 +10,7 @@ import { LayoutProvider, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
-import { pushTo, topOf } from "../../../layout/stack.ts"
+import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me, statusOf } from "../domain/Workspace.ts"
 import { GetBudget } from "../queries/GetBudget.ts"
@@ -75,7 +75,7 @@ const StudioShell = Native.component({
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		// a place from the tab bar or the drawer takes the screen's place, so it has no way back
-		Opened: ($, { href }) => Option.match(StudioRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.replace(StudioRoute, route).pipe(Command.asNoop)) }),
+		Opened: ($, { href }) => Option.match(StudioRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(switchTab(StudioRoute, route).pipe(Command.asNoop)) }),
 		PressedNew: ($) => $.evolve({ creating: $.model.opened, opened: (n) => n + 1, drawer: false }),
 		ClosedNew: ($) => $.evolve({ creating: null }),
 		CreatedWorkspace: ($, { id }) => $.evolve({ creating: null }).run(push(workspaceRoute(id))),
@@ -145,6 +145,7 @@ const StudioNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	SwitchTab.layer,
 	ListWorkspaces.layer, ListRepos.layer, ListModels.layer, ListBranches.layer, GetWorkspace.layer, GetBudget.layer,
 	ActOnWorkspace.layer, MarkSeen.layer, StartWorkspace.layer, GetSettings.layer, SetConnection.layer, RevokeGrant.layer, GetCapabilities.layer,
 )

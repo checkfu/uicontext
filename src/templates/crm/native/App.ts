@@ -10,7 +10,7 @@ import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, pageWidth, spl
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
-import { pushTo, topOf } from "../../../layout/stack.ts"
+import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { sampleFilePicker, sampleTextFile } from "../../../FilePicker.core.ts"
@@ -156,7 +156,7 @@ const CrmShell = Native.component({
 		// a place from the tab bar or the drawer takes the place of the one showing; over a record it pushes
 		Opened: ($, { href }) => Option.match(CrmRoute.parse(href), {
 			onNone: () => $.model,
-			onSome: (route) => $.evolve({ drawer: false }).run(isPlace(topOf($.model.stack)) ? Router.replace(CrmRoute, route).pipe(Command.asNoop) : push(route)),
+			onSome: (route) => $.evolve({ drawer: false }).run(switchTab(CrmRoute, route).pipe(Command.asNoop)),
 		}),
 		PressedNewDeal: ($) => $.evolve({ creating: $.model.opened, opened: (n) => n + 1, drawer: false }),
 		ClosedNewDeal: ($) => $.evolve({ creating: null }),
@@ -243,6 +243,7 @@ const CrmNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	SwitchTab.layer,
 	splitPush(isRecord),
 	ListDeals.layer, ListCompanies.layer, ListPeople.layer, ListViews.layer, ListEmails.layer, ListTasks.layer,
 	GetDeal.layer, GetCompany.layer, GetPerson.layer, SaveDealView.layer, DeleteDealView.layer,

@@ -9,7 +9,7 @@ import { EmptyState } from "../../../native/EmptyState.ts"
 import { LayoutProvider, type ServicesOf, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
-import { topOf } from "../../../layout/stack.ts"
+import { topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me } from "../domain/Team.ts"
 import { GetChannel } from "../queries/GetChannel.ts"
@@ -74,7 +74,7 @@ const AssistantShell = Native.component({
 		Opened: ($, { href }) =>
 			Option.match(TeamAssistantRoute.parse(href), {
 				onNone: () => $.model,
-				onSome: (route) => $.evolve({ drawer: false }).run((tabHrefs.has(href) ? Router.replace(TeamAssistantRoute, route) : Router.push(TeamAssistantRoute, route)).pipe(Command.asNoop)),
+				onSome: (route) => $.evolve({ drawer: false }).run((tabHrefs.has(href) ? switchTab(TeamAssistantRoute, route) : Router.push(TeamAssistantRoute, route)).pipe(Command.asNoop)),
 			}),
 	},
 	subscriptions: ({ model }) => [
@@ -135,6 +135,7 @@ const AssistantNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	SwitchTab.layer,
 	ListChannels.layer, GetChannel.layer, GetThread.layer, GetSettings.layer,
 	PostMessage.layer, PostReply.layer, AskScout.layer, React.layer, DismissMessage.layer, AnswerApproval.layer, SaveSettings.layer,
 	// the sample's photos and files; an app gives its own pickers with `filePickerLayer`
