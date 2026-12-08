@@ -26,6 +26,8 @@ export const MemoryViewerProps = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the list's heading: "What the agent remembers" */
 	label: Schema.String,
+	/** the host's title already names the list: the heading is read aloud but not shown */
+	hideLabel: Schema.optional(Schema.Boolean),
 	/** what the agent remembers, each with where it came from and when */
 	entries: Schema.Array(MemoryEntry),
 	/** "loading" shows a placeholder; "ready" by default */

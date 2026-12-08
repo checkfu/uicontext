@@ -97,7 +97,7 @@ export const PagesScreen = Native.component({
 				...pages.map((p) => {
 					const bot = bots.find((b) => b.id === p.bot)
 					return Row(h, {
-						key: p.id, bot, title: p.title, line: `${p.url === null ? "Only you" : "Shared by link"} · ${p.summary}`, when: when(p),
+						key: p.id, bot, showState: false, title: p.title, line: `${p.url === null ? "Only you" : "Shared by link"} · ${p.summary}`, when: when(p),
 						onPress: PagesMessage.PressedPage({ page: p.id }), testID: `page-row-${p.id}`,
 					})
 				}),

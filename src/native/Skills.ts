@@ -123,8 +123,9 @@ export const SkillLibrary = Native.component(SkillLibraryLogic).make({
 					: h.view.style(s.list).children(...shown.map(skillView))
 
 		return h.view.style(s.root).prop("testID", `skills-${props.id}`).children(
-			h.view.style(s.head).children(
-				h.text.style(s.title).prop("role", "heading").children(props.label),
+			// the screen's bar names the library when the label is hidden
+			(props.hideLabel !== true || props.limit !== undefined) && h.view.style(s.head).children(
+				props.hideLabel !== true && h.text.style(s.title).prop("role", "heading").children(props.label),
 				props.limit !== undefined && h.text.style(s.limit).children(t(h, "skills.formatOfFormat", { format: formatNumber(props.limit.used), format2: formatNumber(props.limit.max) })),
 			),
 			full(props) && props.limit !== undefined && Callout(h, { tone: "warning" }, t(h, "skills.youVeReachedThe", { value: formatNumber(props.limit.max), noun })),

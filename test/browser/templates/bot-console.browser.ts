@@ -89,6 +89,19 @@ describe("bots template", () => {
 		await until(() => text(root).includes("Added") && text(root).includes("Support triage"), "Mae joins and answers")
 	})
 
+	it("titles a bot's memory and skills once, in the panel's head", async () => {
+		const shown = (root: HTMLElement, name: string) =>
+			[...root.querySelectorAll("h1, h2, h3")].filter((el) => el.textContent === name && el.getBoundingClientRect().width > 1).length
+		for (const [route, name, ready] of [[BotsRoute.Memory({ params: { bot: "juno" } }), "Memory", "Search memory"], [BotsRoute.Skills({ params: { bot: "juno" } }), "Skills", "Hand off"]] as const) {
+			const root = start(route)
+			await until(() => root.querySelector(`input[aria-label="${ready}"]`) !== null || text(root).includes(ready), `${name} shows`)
+			expect(shown(root, name)).toBe(1)
+			// a screen reader still finds the list by its name
+			expect(root.querySelector(`section[aria-labelledby] h3`)?.textContent).toBe(name)
+			await dispose()
+		}
+	})
+
 	it("shows not-found pages for an unknown bot and path", async () => {
 		const root = start(bot("nobody"))
 		await until(() => text(root).includes("This bot doesn't exist"), "the bot is missing")

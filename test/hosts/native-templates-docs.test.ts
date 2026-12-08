@@ -234,6 +234,34 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("shows a bot's memory and skills under the screen's own title, once", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/bots/mae/memory")
+				yield* play.expect(role("heading", { name: "To review (2)" })).toExist()
+				yield* play.expect(role("heading", { name: "Memory" })).toBeAbsent()
+				yield* (yield* Router.Router).navigate("/bots/juno/skills")
+				yield* play.expect(Locator.text("Hand off")).toExist()
+				yield* play.expect(role("heading", { name: "Skills" })).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
+
+	it("says a bot needs you on its row, but not on a page it keeps", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/bots")
+				yield* play.expect(role("button", { name: /^Wren\b.*Needs you/u })).toExist()
+				yield* (yield* Router.Router).navigate("/pages")
+				yield* play.expect(Locator.testId("page-row-green-coffee")).toExist()
+				yield* play.expect(role("button", { name: /^Green coffee prices/u })).toExist()
+				yield* play.expect(role("button", { name: /^Green coffee prices.*Needs you/u })).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("shows a bot's team, what others taught it, and lists it for the company", () =>
 		run(
 			Effect.gen(function* () {

@@ -19,6 +19,8 @@ export const SkillLibraryProps = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the library's heading: "Skills" */
 	label: Schema.String,
+	/** the host's title already names the library: the heading is read aloud but not shown */
+	hideLabel: Schema.optional(Schema.Boolean),
 	/** the skills in the current scope */
 	skills: Schema.Array(Skill),
 	/** "loading" shows a placeholder; "ready" by default */

@@ -68,7 +68,7 @@ export const SkillsPanelNoDeps = Html.component({
 		const library = (skills: ReadonlyArray<typeof Skill.Type>, status: "loading" | "ready") => SkillLibrary(h, {
 			key: bot.id,
 			props: {
-				id: bot.id, label: "Skills", agentId: `bot-console-skills:${bot.id}`,
+				id: bot.id, label: "Skills", hideLabel: true, agentId: `bot-console-skills:${bot.id}`,
 				skills, status,
 				can: bot.locked === undefined ? ["enable", "accept", "delete"] : [],
 				empty: { title: "No skills yet", hint: `Show ${bot.name} how you do something once, and it saves the steps as a skill.` },

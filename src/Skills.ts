@@ -7,7 +7,7 @@ import { canSave, type Draft, full, may, missing, skillOf, SkillLibraryLogic, Sk
 import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
 import { EmptyState } from "./States.ts"
@@ -135,6 +135,8 @@ const styles = stylex.create({
 	noMatch: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", color: color.muted, fontSize: font.sm },
 	wrap: { display: "flex", flexDirection: "column", gap: space.lg, maxWidth: 760, color: color.fg, fontSize: font.base },
 	head: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
+	// with its heading hidden, the actions keep to the end
+	headEnd: { justifyContent: "flex-end" },
 	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	count: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	full: { fontSize: font.xs, color: color.muted },
@@ -411,8 +413,9 @@ export const SkillLibrary = /* @__PURE__ */ Html.component(SkillLibraryLogic).ma
 			)
 		}
 		return h.section.attrs({ "aria-labelledby": `skills-${p.id}-title`, ...sx(styles.wrap) }).children(
-			h.header.key("head").attrs(sx(styles.head)).children(
-				h.h3.attrs({ id: `skills-${p.id}-title`, ...sx(styles.h) }).children(p.label),
+			// a hidden heading with nothing beside it stands alone, so no empty row opens a gap
+			h.header.key("head").attrs(sx(styles.head, p.hideLabel === true && styles.headEnd, p.hideLabel === true && p.limit === undefined && !p.can.includes("create") && !p.can.includes("import") && visuallyHidden)).children(
+				h.h3.attrs({ id: `skills-${p.id}-title`, ...sx(styles.h, p.hideLabel === true && visuallyHidden) }).children(p.label),
 				p.limit !== undefined &&
 					h.span
 						.attrs(sx(styles.count))

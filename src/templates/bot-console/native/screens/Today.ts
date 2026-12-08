@@ -76,7 +76,7 @@ export const Today = Native.component({
 			}))),
 			Heading(h, "h-review", "Ready for review", unread.length),
 			...(unread.length === 0 ? [Empty(h, "e-review", "You've read every report.")] : unread.map((r) => Row(h, {
-				key: `r-${r.id}`, bot: botOf(r.bot), title: r.title, line: `${botOf(r.bot)?.name ?? ""} · ${r.summary}`, when: relativeTime(r.at, now, format),
+				key: `r-${r.id}`, bot: botOf(r.bot), showState: false, title: r.title, line: `${botOf(r.bot)?.name ?? ""} · ${r.summary}`, when: relativeTime(r.at, now, format),
 				onPress: open(BotsRoute.Report({ params: { bot: r.bot, report: r.id } })), testID: `report-${r.id}`,
 			}))),
 			...(working.length === 0 ? [] : [
@@ -85,7 +85,7 @@ export const Today = Native.component({
 			]),
 			Heading(h, "h-next", "Up next", next.length),
 			...(next.length === 0 ? [Empty(h, "e-next", "No routines run in the next day.")] : next.map(({ routine, bot, at }) => Row(h, {
-				key: `n-${routine.id}-${at}`, bot, title: routine.name, line: `${bot?.name ?? ""} · ${relativeTime(at, now, format)}`,
+				key: `n-${routine.id}-${at}`, bot, showState: false, title: routine.name, line: `${bot?.name ?? ""} · ${relativeTime(at, now, format)}`,
 				when: formatTime(at, format, { hour: "numeric", minute: "2-digit" }),
 				onPress: open(BotsRoute.Bot({ params: { bot: routine.bot } })),
 			}))),

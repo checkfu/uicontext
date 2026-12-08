@@ -107,7 +107,7 @@ export const MemoryPanelNoDeps = Html.component({
 		const viewer = (entries: ReadonlyArray<typeof MemoryEntry.Type>, status: "loading" | "ready") => MemoryViewer(h, {
 			key: bot.id,
 			props: {
-				id: bot.id, label: "Memory", agentId: `bot-console-memory:${bot.id}`,
+				id: bot.id, label: "Memory", hideLabel: true, agentId: `bot-console-memory:${bot.id}`,
 				entries, status,
 				can: bot.locked === undefined ? ["correct", "forget", "approve", "reset", "import"] : [], timeZone, locale: localeOf(h, undefined) ?? "en-US",
 				empty: { title: "Nothing yet", hint: bot.locked !== undefined ? `Tell ${bot.name} something to remember, like “I only take meetings after 10.”` : `Tell ${bot.name} something to remember, like “I only take meetings after 10,” or import notes from another assistant.` },
