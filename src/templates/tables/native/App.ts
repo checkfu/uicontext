@@ -99,7 +99,7 @@ const TablesShell = Native.component({
 	view: (h, model) => {
 		const top = topOf(model.stack)
 		const table = tableAt(top)
-		const views = AsyncResult.getOrElse(h.queries.views, () => []).filter((v) => v.view.layout !== "form")
+		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const link = (route: TablesRoute) => TablesRoute.print(route)
 		const count = (result: typeof h.queries.companies) => (AsyncResult.isSuccess(result) ? result.value.length : undefined)
 		const tables: FrameSection = { label: "Tables", items: TableName.literals.map((name) => ({
@@ -111,7 +111,7 @@ const TablesShell = Native.component({
 		})) }
 		const sections: ReadonlyArray<FrameSection> = [
 			tables,
-			{ label: `${table} views`, items: views.map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(viewRoute(table, v.id, views[0]?.id)), icon: "grid" as const })) },
+			{ label: `${table} views`, items: views.map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(viewRoute(table, v.id, views[0]?.id)), icon: v.view.layout === "form" ? "doc" as const : "grid" as const })) },
 		]
 		const current = top._tag === "View" ? `view:${top.params.view}` : top._tag === "Record" ? table : views[0] === undefined ? table : `view:${views[0].id}`
 		return Toaster(h, { children: h.view.style({ flex: 1 }).children(AppFrame(h, {

@@ -7,7 +7,7 @@ import { parseSearchQuery, type SearchResult } from "../../../Search.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import type { Block } from "../../../Blocks.ts"
 import {
-	type Activity, type CallState, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
+	type Activity, type CallState, channelNameOf, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
 	type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
 	type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
@@ -68,6 +68,12 @@ export class Chat extends Context.Service<Chat, {
 	readonly activity: Effect.Effect<Activity, Unreachable>
 	readonly markActivityRead: (ids: ReadonlyArray<string>) => Effect.Effect<void>
 	readonly search: (query: string) => Effect.Effect<SearchResults, Unreachable>
+	/** the reader joins a public channel: it goes in their sidebar */
+	readonly join: (conversation: string) => Effect.Effect<void, ChatRefused>
+	/** the reader leaves a channel: it leaves their sidebar; #general can't be left */
+	readonly leave: (conversation: string) => Effect.Effect<void, ChatRefused>
+	/** a new channel with the reader in it; its id comes back */
+	readonly createChannel: (channel: { readonly name: string; readonly private: boolean; readonly topic: string }) => Effect.Effect<string, ChatRefused>
 	readonly joinCall: (conversation: string, at: string) => Effect.Effect<void>
 	readonly leaveCall: Effect.Effect<void>
 	/** a button on an app's card: retry a deploy, vote in a poll */
@@ -242,9 +248,9 @@ const worstState = (): State => {
 
 // --- what the reader keeps between visits ------------------------------------------------------------
 
-const STORAGE_KEY = "uicontext:team-chat:v2"
+const STORAGE_KEY = "uicontext:team-chat:v3"
 type Kept = Pick<State, "lastRead" | "threadRead" | "drafts" | "sections" | "unreadsOnly" | "notify" | "muted" | "saved" | "status" | "away" | "pausedUntil" | "activityRead"
-	| "reminders" | "done">
+	| "reminders" | "done" | "conversations">
 
 const load = (state: State): State => {
 	try {
@@ -264,7 +270,7 @@ const keep = (state: State) => {
 		const kept: Kept = {
 			lastRead: state.lastRead, threadRead: state.threadRead, drafts: state.drafts, sections: state.sections, unreadsOnly: state.unreadsOnly,
 			notify: state.notify, muted: state.muted, saved: state.saved, status: state.status, away: state.away, pausedUntil: state.pausedUntil,
-			activityRead: state.activityRead, reminders: state.reminders, done: state.done,
+			activityRead: state.activityRead, reminders: state.reminders, done: state.done, conversations: state.conversations,
 		}
 		globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(kept))
 	} catch {
@@ -366,7 +372,7 @@ const make = (initial: State, persist: boolean) => {
 	const activityOf = (): ReadonlyArray<ActivityItem> => {
 		const items: Array<ActivityItem> = []
 		const personActor = (a: Actor) => a
-		for (const c of state.conversations) {
+		for (const c of state.conversations.filter((x) => x.members.includes(me.id))) {
 			const label = c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name
 			const all = [...(state.messages[c.id] ?? []).map((m) => ({ m, parent: undefined as string | undefined })),
 				...(state.messages[c.id] ?? []).flatMap((p) => (state.threads[p.id] ?? []).map((m) => ({ m, parent: p.id as string | undefined })))]
@@ -576,7 +582,7 @@ const make = (initial: State, persist: boolean) => {
 				dms: rows.filter((r) => r.kind === "dm" || r.kind === "group").reduce((n, r) => n + (r.mentions ?? 0), 0),
 				activity,
 				call: state.call,
-				unreads: state.conversations.filter((c) => !state.muted.includes(c.id) && unreadIn(c).length > 0).length,
+				unreads: state.conversations.filter((c) => c.members.includes(me.id) && !state.muted.includes(c.id) && unreadIn(c).length > 0).length,
 				saved: state.saved.filter((id) => !state.done.includes(id)).length,
 				scheduled: state.scheduled.length,
 			}
@@ -609,6 +615,7 @@ const make = (initial: State, persist: boolean) => {
 			if (typeof navigator !== "undefined" && navigator.onLine === false) return yield* new ChatRefused({ reason: "You’re offline. Your message wasn’t sent." })
 			const conversation = yield* Effect.mapError(info(post.conversation), () => new ChatRefused({ reason: "That conversation is gone." }))
 			if (conversation.readOnly === true) return yield* new ChatRefused({ reason: "Only admins can post here." })
+			if (!conversation.members.includes(me.id)) return yield* new ChatRefused({ reason: `Join #${conversation.name} to post in it.` })
 			const quoted = post.forward === undefined ? undefined : forwardOf(post.forward)
 			if (quoted === null) return yield* new ChatRefused({ reason: "That message is gone, so it can’t be forwarded." })
 			const message: ChannelMessage = {
@@ -734,6 +741,43 @@ const make = (initial: State, persist: boolean) => {
 			const all = [...messages, ...files.slice(0, 10), ...channels, ...people]
 			return { results: all, total: results.length + files.length + channels.length + people.length, answer: answerFor(text, scoped) }
 		})),
+		join: (id) => roundTrip(Effect.gen(function* () {
+			const c = state.conversations.find((x) => x.id === id)
+			if (c === undefined || c.kind !== "public") return yield* new ChatRefused({ reason: "Only invited people can join that channel." })
+			if (c.members.includes(me.id)) return
+			yield* update((s) => ({
+				...s,
+				conversations: s.conversations.map((x) => (x.id === id ? { ...x, members: [...x.members, me.id], memberCount: x.memberCount + 1 } : x)),
+				sections: s.sections.map((sec) => (sec.id === "channels" && !s.sections.some((o) => o.rows.includes(id)) ? { ...sec, rows: [...sec.rows, id] } : sec)),
+			}))
+		})),
+		leave: (id) => roundTrip(Effect.gen(function* () {
+			const c = state.conversations.find((x) => x.id === id)
+			if (c === undefined || (c.kind !== "public" && c.kind !== "private") || !c.members.includes(me.id)) return
+			if (id === "general") return yield* new ChatRefused({ reason: "Everyone is in #general." })
+			yield* update((s) => ({
+				...s,
+				conversations: s.conversations
+					.map((x) => (x.id === id ? { ...x, members: x.members.filter((m) => m !== me.id), memberCount: Math.max(0, x.memberCount - 1) } : x))
+					// a private channel the reader left is gone from their view
+					.filter((x) => !(x.id === id && x.kind === "private")),
+				sections: s.sections.map((sec) => ({ ...sec, rows: sec.rows.filter((r) => r !== id) })),
+			}))
+		})),
+		createChannel: ({ name, private: closed, topic }) => roundTrip(Effect.gen(function* () {
+			const clean = channelNameOf(name)
+			const problem = channelNameProblem(clean, state.conversations)
+			if (problem !== null) return yield* new ChatRefused({ reason: problem })
+			const id = state.conversations.some((c) => c.id === clean) ? `${clean}-${state.conversations.length}` : clean
+			const channel: Conversation = { id, name: clean, kind: closed ? "private" : "public", ...(topic.trim() === "" ? {} : { topic: topic.trim() }), members: [me.id], memberCount: 1 }
+			yield* update((s) => ({
+				...s,
+				conversations: [...s.conversations, channel],
+				messages: { ...s.messages, [id]: [] },
+				sections: s.sections.map((sec) => (sec.id === "channels" ? { ...sec, rows: [...sec.rows, id] } : sec)),
+			}))
+			return id
+		})),
 		joinCall: (conversation, at) => roundTrip(update((s) => {
 			const current = s.call !== null && s.call.conversation === conversation ? s.call : { conversation, startedAt: at, participants: [] }
 			return { ...s, call: { ...current, participants: [...current.participants.filter((p) => p.id !== me.id), { id: me.id, name: me.name }] } }
@@ -821,7 +865,7 @@ const make = (initial: State, persist: boolean) => {
 		markAllRead: roundTrip(update((s) => ({ ...s, lastRead: { ...s.lastRead, ...Object.fromEntries(Object.entries(s.messages).map(([id, list]) => [id, list.at(-1)?.id ?? null])) } }))),
 		recap: ({ conversation, parent }) => read(Effect.gen(function* () {
 			if (conversation === null) {
-				const groups = state.conversations.filter((c) => !state.muted.includes(c.id))
+				const groups = state.conversations.filter((c) => c.members.includes(me.id) && !state.muted.includes(c.id))
 					.flatMap((c) => unreadIn(c).filter((m) => m.actor.kind === "person").slice(-6).map((m): Found => ({ c, m })))
 				return recapOf("What you missed", `${scopeOf(groups, true)} in ${counted(new Set(groups.map((x) => x.c.id)).size, "conversation", "conversations")}`, groups)
 			}

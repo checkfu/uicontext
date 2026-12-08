@@ -17,11 +17,14 @@ export const TeamChatRoute = Route.union({
 	Scheduled: Route.make("/scheduled"),
 	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),
 	You: Route.make("/you"),
+	/** every channel the reader may see, to join; `?new=` opens the form for a new one with that name */
+	Channels: Route.make("/channels", { search: { new: Schema.optional(Schema.String) } }),
 	NotFound: Route.make("/*"),
 })
 export type TeamChatRoute = typeof TeamChatRoute.Type
 
 export const homeHref = () => TeamChatRoute.print(TeamChatRoute.Home())
+export const channelsHref = () => TeamChatRoute.print(TeamChatRoute.Channels({ search: {} }))
 export const conversationHref = (id: string) => TeamChatRoute.print(TeamChatRoute.Conversation({ params: { id } }))
 export const threadHref = (id: string, thread: string) => TeamChatRoute.print(TeamChatRoute.Thread({ params: { id, thread } }))
 /** A link to one message: it opens there, in its thread when it's a reply. */

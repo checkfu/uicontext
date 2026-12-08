@@ -27,6 +27,12 @@ export class CreateRecord extends Command.Service<CreateRecord>()("tables/Create
 	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, title, values }) => base.create(table, { title, values })))
 }
 
+/** A form's response as the record it creates: its title, and every other answer as a value. */
+export const responseRecord = (table: TableName, values: Readonly<Record<string, Value>>) => {
+	const { title, ...rest } = values
+	return { table, title: typeof title === "string" ? title : "", values: rest }
+}
+
 /** Records gone from a table, one or several. */
 export class RemoveRecords extends Command.Service<RemoveRecords>()("tables/RemoveRecords", {
 	args: { table: TableName, ids: Schema.Array(Schema.String) },

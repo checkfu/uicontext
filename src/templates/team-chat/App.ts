@@ -26,11 +26,12 @@ import { ActivityPage } from "./pages/activity/ActivityPage.ts"
 import { ConversationPage } from "./pages/conversations/ConversationPage.ts"
 import { SavedPage } from "./pages/saved/SavedPage.ts"
 import { ScheduledPage } from "./pages/scheduled/ScheduledPage.ts"
+import { ChannelsPage } from "./pages/channels/ChannelsPage.ts"
 import { SearchPage } from "./pages/search/SearchPage.ts"
 import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { ReloadChat } from "./queries/ReloadChat.ts"
-import { activityHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
+import { activityHref, channelsHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
 import { formatNumber } from "../../domain/Format.ts"
@@ -220,6 +221,7 @@ const placeIcons = {
 	unreads: "M4 6h16M4 12h16M4 18h10",
 	saved: "M6 4h12v16l-6-4-6 4z",
 	scheduled: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+	channels: "M9 4 7 20M17 4l-2 16M4 9h16M3 15h16",
 } as const
 
 export const TeamChatNoDeps = Html.component({
@@ -332,6 +334,8 @@ export const TeamChatNoDeps = Html.component({
 			{ id: unreadsHref(), label: "Unreads", group: "Go to" },
 			{ id: savedHref(), label: "Saved", group: "Go to" },
 			{ id: scheduledHref(), label: "Scheduled messages", group: "Go to" },
+			{ id: channelsHref(), label: "Browse channels", group: "Go to" },
+			{ id: TeamChatRoute.print(TeamChatRoute.Channels({ search: { new: "" } })), label: "Create a channel", group: "Go to" },
 			{ id: activityHref(), label: "Activity", group: "Go to" },
 			{ id: searchHref(), label: "Search messages", group: "Go to", shortcut: ["/"] },
 			{ id: youHref(), label: "Set a status", group: "Go to" },
@@ -386,6 +390,7 @@ export const TeamChatNoDeps = Html.component({
 			place("unreads", unreadsHref(), "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads"),
 			place("saved", savedHref(), "Saved", workspace?.saved ?? 0, route._tag === "Saved"),
 			place("scheduled", scheduledHref(), "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled"),
+			place("channels", channelsHref(), "Browse channels", 0, route._tag === "Channels"),
 		)
 		const page = model.call.layout === "stage" && inCall
 			? h.div.attrs(sx(styles.stage)).children(callView("stage"))
@@ -402,6 +407,7 @@ export const TeamChatNoDeps = Html.component({
 				Saved: () => SavedPage(h, { key: "saved", props: { now } }),
 				Scheduled: () => ScheduledPage(h, { key: "scheduled", props: { now, conversations } }),
 				Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", people, conversations } }),
+				Channels: (r) => ChannelsPage(h, { key: `channels:${r.search.new ?? ""}`, props: { me: me.id, conversations, ...(r.search.new === undefined ? {} : { create: r.search.new }) } }),
 				You: () => h.div.attrs(sx(styles.page)).children(
 					h.h1.attrs(sx(styles.pageTitle)).children("You"),
 					StatusPanel(h, { key: "you", props: { now, timeZone } }),

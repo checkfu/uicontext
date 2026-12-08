@@ -23,7 +23,11 @@ import { ListReturns } from "../queries/ListReturns.ts"
 import { StoreRoute } from "../routes.ts"
 import { shopper } from "../services/seed.ts"
 import { StoreLive } from "../services/Store.ts"
+import { GetOrder } from "../queries/GetOrder.ts"
+import { ListOrders } from "../queries/ListOrders.ts"
 import { AccountScreen } from "./screens/Account.ts"
+import { AdminOrderScreen } from "./screens/AdminOrder.ts"
+import { AdminOrdersScreen } from "./screens/AdminOrders.ts"
 import { AddressesScreen } from "./screens/Addresses.ts"
 import { Bag } from "./screens/Bag.ts"
 import { Checkout } from "./screens/Checkout.ts"
@@ -31,7 +35,7 @@ import { OrderScreen } from "./screens/Order.ts"
 import { ProductScreen } from "./screens/Product.ts"
 import { ReturnsScreen } from "./screens/Returns.ts"
 import { Shop } from "./screens/Shop.ts"
-import { DeleteAddress, EditCart, PlaceOrderCommand, RequestReturn, SaveAddress, SetPromo } from "../writes.ts"
+import { ChangeOrder, DeleteAddress, EditCart, PlaceOrderCommand, RequestReturn, SaveAddress, SetPromo } from "../writes.ts"
 
 // The shop on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The tab bar holds Shop, Bag and Account; the drawer adds the collections. A product,
@@ -73,6 +77,7 @@ const currentLink = (route: StoreRoute): string | undefined => {
 		case "Product": return undefined
 		case "Cart": case "Checkout": case "Confirmation": return "bag"
 		case "Account": case "AccountOrder": case "Addresses": case "Returns": return "account"
+		case "Orders": case "AdminOrder": return "orders"
 		default: return undefined
 	}
 }
@@ -83,7 +88,7 @@ const removedLine = (id: string) => {
 	return { index: Number(index), quantity: Number(quantity), variant: variant.join(":") }
 }
 
-/** Each route's screen. The merchant's pages are the browser's: a phone says so and links there. */
+/** Each route's screen. The merchant's orders are here; the rest of the admin is the browser's, and a phone links there. */
 const screen = (s: Native.H<never>, route: StoreRoute, now: string) => {
 	const shopScreen = (collection: string) => Shop(s, { key: "shop", props: { collection, now } })
 	const web = (title: string) => s.view.key(`web:${route._tag}`).style({ flex: 1 }).children(WebOnly(s, { title, href: webUrl("storefront", StoreRoute.print(route)) }))
@@ -99,8 +104,8 @@ const screen = (s: Native.H<never>, route: StoreRoute, now: string) => {
 		Addresses: () => AddressesScreen(s, { key: "addresses", props: {} }),
 		Returns: () => ReturnsScreen(s, { key: "returns", props: {} }),
 		Dashboard: () => web("Dashboard"),
-		Orders: () => web("Orders"),
-		AdminOrder: () => web("Order"),
+		Orders: ({ search }) => AdminOrdersScreen(s, { key: "admin-orders", props: { status: search.status ?? null } }),
+		AdminOrder: ({ params }) => AdminOrderScreen(s, { key: `admin-order:${params.id}`, props: { id: params.id } }),
 		Products: () => web("Products"),
 		NewProduct: () => web("New product"),
 		ProductEditor: () => web("Edit product"),
@@ -167,6 +172,7 @@ const StorefrontShell = Native.component({
 		] }
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
+			{ label: "Your store", items: [{ id: "orders", label: "Orders", href: link(StoreRoute.Orders({ search: { page: 1 } })), icon: "inbox" as const }] },
 			{ label: "Collections", items: collections.filter((c) => c.id !== "all").map((c) => ({ id: `collection:${c.id}`, label: c.title, href: link(StoreRoute.Collection({ params: { id: c.id }, search: { sort: "featured", page: 1 } })), icon: "tag" as const })) },
 		]
 		const titleOf = (route: StoreRoute): string => {
@@ -179,7 +185,9 @@ const StorefrontShell = Native.component({
 				case "Account": return "Account"
 				case "Addresses": return "Addresses"
 				case "Returns": return "Returns"
-				case "Dashboard": case "Orders": case "AdminOrder": case "Products": case "NewProduct": case "ProductEditor": case "Customers": case "Discounts": return "Admin"
+				case "Orders": return "Orders"
+				case "AdminOrder": return "Order"
+				case "Dashboard": case "Products": case "NewProduct": case "ProductEditor": case "Customers": case "Discounts": return "Admin"
 				case "NotFound": return "Not found"
 				case "AccountOrder": return "Order"
 				default: return "Shop"
@@ -222,8 +230,8 @@ const StorefrontNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	splitPush(isRecord),
-	ListCatalog.layer, ListCollections.layer, GetProduct.layer, GetCart.layer, ListAddresses.layer, ListMyOrders.layer, GetMyOrder.layer, ListReturns.layer,
-	EditCart.layer, PlaceOrderCommand.layer, SaveAddress.layer, DeleteAddress.layer, RequestReturn.layer, SetPromo.layer,
+	ListCatalog.layer, ListCollections.layer, GetProduct.layer, GetCart.layer, ListAddresses.layer, ListMyOrders.layer, GetMyOrder.layer, ListReturns.layer, ListOrders.layer, GetOrder.layer,
+	ChangeOrder.layer, EditCart.layer, PlaceOrderCommand.layer, SaveAddress.layer, DeleteAddress.layer, RequestReturn.layer, SetPromo.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

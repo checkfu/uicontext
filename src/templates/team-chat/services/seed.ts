@@ -58,6 +58,10 @@ export const conversations: ReadonlyArray<Conversation> = [
 	{ id: "sales-deals", name: "sales-deals", kind: "public", topic: "Deals in flight. Ask before you discount.", members: ids(me, rosa, priya, theo), memberCount: 12 },
 	{ id: "hiring", name: "hiring", kind: "private", topic: "Open roles, loops and offers. Keep it in here.", members: ids(me, jonas, dana, mira), memberCount: 7 },
 	{ id: "office-lisbon", name: "office-lisbon", kind: "public", topic: "The Lisbon office: desks, visits, pastéis.", members: ids(me, ben, theo), memberCount: 11 },
+	// public channels the reader isn't in: they find them by browsing
+	{ id: "data-science", name: "data-science", kind: "public", topic: "Models, notebooks and the numbers behind them.", members: ids(sam, jonas), memberCount: 19 },
+	{ id: "support-escalations", name: "support-escalations", kind: "public", topic: "Tickets that need an engineer today.", members: ids(ben, rosa, sam), memberCount: 27 },
+	{ id: "book-club", name: "book-club", kind: "public", topic: "One book a month. Spoilers go in threads.", members: ids(priya, rosa), memberCount: 8 },
 	{ id: "dm-ben", name: ben.name, kind: "dm", members: ids(me, ben), memberCount: 2 },
 	{ id: "dm-mira", name: mira.name, kind: "dm", members: ids(me, mira), memberCount: 2 },
 	{ id: "group-review", name: "Mira Patel, Dana Ruiz", kind: "group", members: ids(me, mira, dana), memberCount: 3 },
@@ -234,6 +238,16 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 	"office-lisbon": [
 		msg("office-lisbon-1", ben, "2026-11-28T08:30:00.000Z", "Desks 4 to 7 are free next week if anyone's visiting."),
 		msg("office-lisbon-2", theo, "2026-11-30T08:05:00.000Z", "Pastéis on the kitchen counter, first come first served 🥧"),
+	],
+	"data-science": [
+		msg("data-science-1", sam, "2026-11-29T15:20:00.000Z", "Churn model v3 is up. Precision held, recall up 4 points on the November cohort."),
+		msg("data-science-2", jonas, "2026-11-30T09:10:00.000Z", "Can someone sanity-check the trial-to-paid numbers before Thursday's review?"),
+	],
+	"support-escalations": [
+		msg("support-escalations-1", rosa, "2026-11-30T10:40:00.000Z", "Two enterprise customers can't export invoices as PDF since this morning. Who's on it?"),
+	],
+	"book-club": [
+		msg("book-club-1", priya, "2026-11-27T18:00:00.000Z", "December's pick: *The Overstory*. We meet on the 19th."),
 	],
 	"agent-scout": [
 		msg("agent-scout-1", scout, "2026-11-30T08:00:00.000Z", "Hi Maya. Ask me anything the workspace has written down: decisions, owners, dates, who said what. I'll cite the messages I use."),

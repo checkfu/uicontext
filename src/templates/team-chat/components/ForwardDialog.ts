@@ -26,6 +26,8 @@ const styles = stylex.create({
 export const ForwardDialog = <M>(h: Html.H<M>, options: {
 	readonly open: boolean
 	readonly conversations: ReadonlyArray<Conversation>
+	/** the reader, by id: only conversations they're in are offered */
+	readonly me: string
 	/** the message, as it will be quoted */
 	readonly message: { readonly author: string; readonly where: string; readonly body: string } | null
 	readonly to: string
@@ -37,7 +39,7 @@ export const ForwardDialog = <M>(h: Html.H<M>, options: {
 	readonly onConfirm: M
 	readonly onClose: M
 }) => {
-	const { channels, people } = forwardTargets(options.conversations)
+	const { channels, people } = forwardTargets(options.conversations, options.me)
 	const group = (label: string, list: ReadonlyArray<Conversation>) =>
 		list.length > 0 && h.optgroup.attrs({ label }).children(...list.map((c) => h.option.key(c.id).attrs({ value: c.id }).children(conversationLabel(c))))
 	return Dialog(h, {

@@ -121,6 +121,28 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("browses channels, reads one before joining, joins it, and creates one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: "Browse channels" }), "press", tap)
+				yield* play.fire(Locator.testId("channel-data-science"), "press", tap)
+				const channel = Locator.testId("conversation-data-science")
+				yield* play.expect(Locator.text("You're viewing #data-science. Join to post in it.").pipe(Locator.inside(channel))).toExist()
+				yield* play.fire(Locator.testId("join-channel"), "press", tap)
+				yield* play.expect(Locator.testId("join-channel")).toBeAbsent()
+				yield* play.expect(field.pipe(Locator.inside(channel))).toExist()
+				yield* play.fire(role("tab", { name: "Home" }), "press", tap)
+				yield* play.expect(role("link", { name: /^channel data-science/u })).toExist()
+				yield* play.fire(role("link", { name: "Browse channels" }), "press", tap)
+				yield* play.fire(role("button", { name: "Create channel" }), "press", tap)
+				yield* play.fire(Locator.testId("new-channel-name"), "input", { value: "Launch Q4" })
+				yield* play.expect(Locator.text("It will be #launch-q4")).toExist()
+				yield* play.fire(role("button", { name: "Create" }), "press", tap)
+				yield* play.expect(Locator.testId("conversation-launch-q4")).toExist()
+			}),
+		))
+
 	it("catches up from Home: unreads, saved, scheduled and search", () =>
 		run(
 			Effect.gen(function* () {

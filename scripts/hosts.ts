@@ -381,6 +381,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"public-link": { title: "Public Link", core: "src/PublicLink.core.ts", views: { native: ["src/native/PublicLink.ts"] }, props: "PublicLinkProps" },
 	question: { title: "Question", core: "src/Ask.core.ts", views: { native: ["src/native/Ask.ts"] }, props: "AskProps" },
 	"record-links": { title: "Record Links", core: "src/RecordLinks.core.ts", views: { native: ["src/native/RecordLinks.ts"] }, props: "RecordLinksProps" },
+	"channel-browser": { title: "Channel Browser", core: "src/ChannelBrowser.core.ts", views: { native: ["src/native/ChannelBrowser.ts"] }, props: "ChannelBrowserProps" },
 	delegation: { title: "Delegation", core: "src/Delegation.core.ts", views: { native: ["src/native/Delegation.ts"] }, props: "DelegationProps" },
 	suggestions: {
 		title: "Suggestions",
@@ -442,6 +443,22 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			native: {
 				agentId: "agents reach the browser's timeline; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				bar: "a phone's bar is too short for marks; the row shows the colorBy glyph",
+			},
+		},
+	},
+	"form-view": {
+		title: "Form View",
+		core: "src/FormView.core.ts",
+		views: { native: ["src/native/FormView.ts"] },
+		props: "FormViewProps",
+		skips: {
+			native: {
+				agentId: "agents fill forms in the browser",
+				records: "a form asks for a new record; it doesn't show the others",
+				label: "the title comes from formOf(props), which falls back to it",
+				fields: "the questions come from questionsOf(props, model)",
+				view: "the questions and the title come from formOf(props)",
+				locale: "the phone formats in the device's locale",
 			},
 		},
 	},

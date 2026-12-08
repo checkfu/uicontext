@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import { parseSearchQuery } from "../../src/Search.ts"
+import { channelNameOf } from "../../src/templates/team-chat/domain/Chat.ts"
 import { Chat, ChatFixture } from "../../src/templates/team-chat/services/Chat.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
@@ -97,6 +98,27 @@ describe("team chat: the sample workspace", () => {
 			expect(again?.forwarded?.where).toBe("#design-crit")
 			yield* chat.remove("general-1")
 			expect(yield* Effect.flip(chat.post({ conversation: "random", id: "fwd-3", body: "", at, forward: "general-1" }))).toMatchObject({ reason: "That message is gone, so it can’t be forwarded." })
+		})))
+
+	it("joins, leaves and creates channels, and keeps posting for members", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const inSidebar = (id: string) => Effect.map(chat.workspace, (w) => w.sections.some((sec) => sec.rows.some((r) => r.id === id)))
+			expect(yield* inSidebar("data-science")).toBe(false)
+			expect(yield* Effect.flip(chat.post({ conversation: "data-science", id: "ds-x", body: "hi", at }))).toMatchObject({ reason: "Join #data-science to post in it." })
+			yield* chat.join("data-science")
+			expect(yield* inSidebar("data-science")).toBe(true)
+			yield* chat.post({ conversation: "data-science", id: "ds-y", body: "hi", at })
+			yield* chat.leave("data-science")
+			expect(yield* inSidebar("data-science")).toBe(false)
+			expect(yield* Effect.flip(chat.leave("general"))).toMatchObject({ reason: "Everyone is in #general." })
+			expect(yield* Effect.flip(chat.join("hiring"))).toMatchObject({ reason: "Only invited people can join that channel." })
+			const id = yield* chat.createChannel({ name: "Launch Q4", private: true, topic: " The Q4 launch " })
+			expect(id).toBe("launch-q4")
+			expect((yield* chat.workspace).conversations.find((c) => c.id === id)).toMatchObject({ name: "launch-q4", kind: "private", topic: "The Q4 launch", memberCount: 1 })
+			expect(yield* inSidebar(id)).toBe(true)
+			expect(yield* Effect.flip(chat.createChannel({ name: "#launch-q4", private: false, topic: "" }))).toMatchObject({ reason: "#launch-q4 already exists." })
+			expect(channelNameOf("  #Big News_2027!! ")).toBe("big-news-2027")
 		})))
 
 	it("refuses a post where only admins write", () =>

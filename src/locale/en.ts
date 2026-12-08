@@ -34,6 +34,7 @@ import { carouselLabels } from "./en/carousel.ts"
 import { cartLabels } from "./en/cart.ts"
 import { changeSummaryLabels } from "./en/changeSummary.ts"
 import { channelLabels } from "./en/channel.ts"
+import { channelBrowserLabels } from "./en/channelBrowser.ts"
 import { channelHeaderLabels } from "./en/channelHeader.ts"
 import { channelSidebarLabels } from "./en/channelSidebar.ts"
 import { chartLabels } from "./en/chart.ts"
@@ -284,6 +285,7 @@ export const en = {
 	...cartLabels,
 	...changeSummaryLabels,
 	...channelLabels,
+	...channelBrowserLabels,
 	...channelHeaderLabels,
 	...channelSidebarLabels,
 	...chartLabels,
