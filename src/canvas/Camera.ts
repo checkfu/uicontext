@@ -85,6 +85,23 @@ export const fitWidth = (bounds: Box, viewport: { readonly w: number; readonly h
 	return { zoom, x, y: bounds.y - (padding * 2) / zoom }
 }
 
+/**
+ * The camera that brings `bounds` into view the least it can: none when it's already in view, the
+ * same zoom moved to centre it when it fits, else zoomed out just enough. Picking a layer from a list
+ * shouldn't throw the canvas around.
+ */
+export const bringIntoView = (camera: Camera, bounds: Box, viewport: { readonly w: number; readonly h: number }, insets: Insets = {}): Camera | null => {
+	const { top = 0, right = 0, bottom = 0, left = 0 } = insets
+	const area = { x: left, y: top, w: Math.max(1, viewport.w - left - right), h: Math.max(1, viewport.h - top - bottom) }
+	const seen = { x: camera.x + area.x / camera.zoom, y: camera.y + area.y / camera.zoom, w: area.w / camera.zoom, h: area.h / camera.zoom }
+	if (bounds.x >= seen.x && bounds.y >= seen.y && bounds.x + bounds.w <= seen.x + seen.w && bounds.y + bounds.h <= seen.y + seen.h) return null
+	const padding = 32
+	if (bounds.w * camera.zoom <= area.w - padding * 2 && bounds.h * camera.zoom <= area.h - padding * 2) {
+		return { ...camera, x: bounds.x + bounds.w / 2 - (area.x + area.w / 2) / camera.zoom, y: bounds.y + bounds.h / 2 - (area.y + area.h / 2) / camera.zoom }
+	}
+	return fitBounds(bounds, viewport, { padding, maxZoom: camera.zoom, insets })
+}
+
 /** Keeps the zoom and puts `point` in the middle of the viewport. */
 export const centerOn = (camera: Camera, point: Point, viewport: { readonly w: number; readonly h: number }): Camera =>
 	({ ...camera, x: point.x - viewport.w / 2 / camera.zoom, y: point.y - viewport.h / 2 / camera.zoom })
