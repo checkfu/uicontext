@@ -52,6 +52,7 @@ export const IssuesPageMessage = UiSchema.TaggedEnum({
 	SelectedView: { view: Schema.String },
 	RequestedSaveView: { view: Schema.NullOr(Schema.String), label: Schema.String, config: View, request: Schema.optional(Schema.String) },
 	RequestedDeleteView: { view: Schema.String },
+	RequestedShareView: { view: Schema.String, shared: Schema.Boolean },
 	SearchedIssues: { query: Schema.String },
 	RequestedEdit: Edit.fields,
 	RequestedReorder: { item: Schema.String, before: Schema.NullOr(Schema.String) },
@@ -107,6 +108,13 @@ export class SaveView extends Command.Service<SaveView>()("issue-tracker/SaveVie
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => (draft) =>
 		Effect.map(issues.saveView(draft), ({ id }) => IssuesPageMessage.SucceededSaveView({ id }))))
+}
+
+export class ShareView extends Command.Service<ShareView>()("issue-tracker/ShareView", {
+	args: { id: Schema.String, shared: Schema.Boolean },
+	invalidates: () => [ViewsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, shared }) => Effect.as(issues.shareView(id, shared), Component.noop)))
 }
 
 export class DeleteView extends Command.Service<DeleteView>()("issue-tracker/DeleteView", {
@@ -312,6 +320,7 @@ export const IssuesPageNoDeps = Html.component({
 			const scope: IssueScope = $.props.scope._tag === "Mine" && !id.startsWith(MINE) ? { _tag: "All" } : $.props.scope
 			return id === showing ? $.evolve({ config: null }) : $.evolve({ config: null }).run(Router.push(IssueTrackerRoute, viewRoute(scope, id, undefined)).pipe(Command.asNoop))
 		},
+		RequestedShareView: ($, { view, shared }) => $.run(ShareView.make({ id: view, shared }).pipe(Command.afterRefetch("3 seconds"))),
 		RequestedDeleteView: ($, { view }) => $.run(DeleteView.make({ id: view }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededDeleteView: ($, { id }) => {
 			const views = inScope(AsyncResult.getOrElse($.queries.views, () => []), $.props.scope)
@@ -446,13 +455,14 @@ export const IssuesPageNoDeps = Html.component({
 				],
 			}),
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
-				props: { label: "Issues", agentId: "issue-tracker-view", fields, view, views, active: saved?.id ?? null, layouts: ["list", "board", "timeline"], display: true,
+				props: { label: "Issues", agentId: "issue-tracker-view", fields, view, views, active: saved?.id ?? null, layouts: ["list", "board", "timeline"], display: true, can: ["shareViews"],
 					count: !AsyncResult.isSuccess(issuesResult) ? undefined : { shown: filterItems(records, view.filter, fields).length, total: issues.length, noun: { one: "issue", other: "issues" } }, locale: localeOf(h, undefined) ?? "en-US" },
 				onEmit: only({
 					RequestedView: ({ view }) => IssuesPageMessage.RequestedView({ view }),
 					RequestedSelectView: ({ view }) => IssuesPageMessage.SelectedView({ view }),
 					RequestedSaveView: (e) => IssuesPageMessage.RequestedSaveView(e),
 					RequestedDeleteView: ({ view }) => IssuesPageMessage.RequestedDeleteView({ view }),
+					RequestedShareView: ({ view, shared }) => IssuesPageMessage.RequestedShareView({ view, shared }),
 					// a rename saves the view under its new name, as it was saved
 					RequestedRenameView: ({ view: id, label }) => {
 						const renamed = views.find((v) => v.id === id)
@@ -485,5 +495,5 @@ export const IssuesPageNoDeps = Html.component({
 
 /** The page with its queries and Commands, over the root's `Issues`. */
 export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer).pipe(Layer.provide(IssuesLive)),
 ))

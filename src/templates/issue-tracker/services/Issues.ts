@@ -109,6 +109,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly views: Effect.Effect<ReadonlyArray<SavedView>, Unreachable>
 	readonly saveView: (draft: ViewDraft) => Effect.Effect<SavedView>
 	readonly deleteView: (id: string) => Effect.Effect<void>
+	/** share a saved view with everyone, or make it private again */
+	readonly shareView: (id: string, shared: boolean) => Effect.Effect<void>
 	/** the cycles and projects */
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
@@ -525,6 +527,7 @@ export class Issues extends Context.Service<Issues, {
 				return fresh
 			})),
 			deleteView: (id) => roundTrip(Ref.update(views, (all) => all.filter((v) => v.id !== id))),
+			shareView: (id, shared) => roundTrip(Ref.update(views, (all) => all.map((v) => (v.id !== id ? v : shared ? { ...v, shared: true } : (({ shared: _, ...rest }) => rest)(v))))),
 			workspace: read(Effect.map(Ref.get(workspace), (w) => ({ ...w, projects: liveProjects(w.projects) }))),
 			postUpdate: ({ project, health, body }) => roundTrip(Effect.gen(function* () {
 				if (body.trim() === "") return yield* new IssueRefused({ reason: "Say how the project is going before you post." })

@@ -763,6 +763,15 @@ describe("issue tracker: settings", () => {
 			expect(member.reason).toBe("Only owners and admins can change who's here.")
 		})))
 
+	it("shares a saved view with everyone, and makes it private again", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.shareView("urgent-bugs", true)
+			expect((yield* issues.views).find((v) => v.id === "urgent-bugs")?.shared).toBe(true)
+			yield* issues.shareView("urgent-bugs", false)
+			expect((yield* issues.views).find((v) => v.id === "urgent-bugs")?.shared).toBeUndefined()
+		})))
+
 	it("an owner makes, renames and archives a team and picks who's in it; names stay unique", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues

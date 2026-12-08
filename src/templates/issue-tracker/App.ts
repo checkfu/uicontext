@@ -409,7 +409,10 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
 			{ id: "settings", label: "Settings", href: IssueTrackerRoute.print(IssueTrackerRoute.Settings()), icon: "settings" },
 		] }
-		const viewLinks: FrameSection = { label: "Views", items: teamViews.slice(1).map((saved) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })) }
+		// views shared with everyone, then this person's own
+		const viewLink = (saved: SavedView) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })
+		const viewLinks: FrameSection = { label: "Views", items: teamViews.slice(1).filter((v) => v.shared === true).map(viewLink) }
+		const ownLinks: FrameSection = { label: "Your views", items: teamViews.slice(1).filter((v) => v.shared !== true).map(viewLink) }
 		const look = AsyncResult.getOrElse(h.queries.settings, () => ({ appearance: defaultAppearance, personal: defaultPersonal, teams: teams.map((t) => ({ id: t.id, name: t.name, archived: false })) }))
 		// the settings name the teams and archive them; an archived team leaves the sidebar
 		const teamLinks: FrameSection = { label: "Teams", items: look.teams.filter((t) => t.archived !== true).map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: teamOf(t.id)?.color ?? "#94a3b8" })) }
@@ -428,7 +431,7 @@ export const IssueTrackerNoDeps = Html.component({
 					? HostFrame(h, {
 						label: t(h, "hostFrame.issues"),
 						tabs: [...top.items, ...screens.items],
-						more: [viewLinks, teamLinks],
+						more: [viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
 						current,
 						open: (href) => IssueTrackerMessage.FollowedLink({ href }),
 						// A list's own header has New issue, so the strip offers it everywhere else.
@@ -450,7 +453,7 @@ export const IssueTrackerNoDeps = Html.component({
 							.attrs({ "aria-keyshortcuts": "C" })
 							.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
 							.children(FrameIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
-						sections: [top, screens, viewLinks, teamLinks],
+						sections: [top, screens, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
 						main: page,
 					}),
 				menuless.has(route._tag) && TrackerCommands(h, {
