@@ -338,7 +338,7 @@ const PageList = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boolean
 									.on("keydown", ({ key }) => (key === "Enter" ? FilePageMessage.FinishedPageRename() : key === "Escape" ? FilePageMessage.CancelledPageRename() : undefined), { preventDefault: true })
 									.on("blur", FilePageMessage.FinishedPageRename())
 								: h.a.key("link").attrs({ href: pageHref(pg.id), "aria-current": pg.id === m.page ? "page" : undefined, ...(canEdit && { title: "Double-click to rename" }), ...sx(styles.pageLink, pg.id === m.page && styles.pageOn) })
-									.on("dblclick", canEdit ? FilePageMessage.StartedPageRename({ id: pg.id }) : undefined, { preventDefault: true })
+									.on("dblclick", () => (canEdit ? FilePageMessage.StartedPageRename({ id: pg.id }) : undefined), { preventDefault: true })
 									.on("keydown", ({ key }) => (canEdit && key === "F2" ? FilePageMessage.StartedPageRename({ id: pg.id }) : undefined), { preventDefault: true })
 									.children(pg.name),
 						)
