@@ -170,7 +170,7 @@ export class Workflows extends Context.Service<Workflows, {
 			const out: Array<RunStep> = []
 			const state: { halted: "failed" | "filtered" | "handled" | "waiting" | "declined" | null; failure: string | undefined; asked: Array<ApprovalRequest> } = { halted: null, failure: undefined, asked: [] }
 			const halts = { filtered: "the filter stopped the run", failed: "an earlier step failed", handled: "the error handler ran instead", waiting: "waits for the approval", declined: "the approver declined" } as const
-			const name = (s: Step) => `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`
+			const name = (s: Step) => `${numbers.get(s.id) ?? ""}. ${titleOf(s, all)}`
 			// a step's error handler runs in place of the steps after it; the run ends there, handled
 			const failed = (s: Step, failure: string) => {
 				state.failure = failure
@@ -210,7 +210,7 @@ export class Workflows extends Context.Service<Workflows, {
 							? `${app?.name ?? "The app"} signs an account out when its password changes or after 90 days unused, and every step that uses ${account?.label ?? "it"} stops. Reconnect it, then replay from this step.`
 							: "The step isn’t set up, so the run couldn’t do it. Finish it in the editor, publish, then replay."
 						out.push({ id: s.id, title: name(s), status: "failed", reason, why, ...(Object.keys(input).length === 0 ? {} : { input: JSON.stringify(input, null, 2) }), fix: { label: expired ? `Reconnect ${app?.name ?? "the account"}` : "Open the step" } })
-						failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s)}: ${problem.toLowerCase()}.`)
+						failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s, all)}: ${problem.toLowerCase()}.`)
 						continue
 					}
 					const fail = options.fail?.step === s.id ? options.fail : options.seeded === true ? undefined : stuckAt(workflow.id, s)
@@ -220,7 +220,7 @@ export class Workflows extends Context.Service<Workflows, {
 							...(Object.keys(input).length === 0 ? {} : { input: JSON.stringify(input, null, 2) }),
 							...(fail.fix === undefined ? {} : { fix: { label: fail.fix } }),
 						})
-						failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s)}: ${fail.reason}`)
+						failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s, all)}: ${fail.reason}`)
 						continue
 					}
 					const reused = flatten(all).findIndex((x) => x.id === s.id) < reuseAt

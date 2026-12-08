@@ -309,23 +309,23 @@ export const WorkflowScreen = Native.component({
 				Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: step.id }), props: { pressedStyle: s.rowPressed } }).style({ ...s.step, ...(step.disabled ? s.off : {}) })
 					.prop("role", "button")
 					.prop("accessibilityHint", "Opens its setup")
-					.prop("accessibilityLabel", [`Step ${numbers.get(step.id) ?? ""}`, titleOf(step), meta, problem].filter((x) => x !== undefined && x !== "").join(". "))
+					.prop("accessibilityLabel", [`Step ${numbers.get(step.id) ?? ""}`, titleOf(step, workflow.steps), meta, problem].filter((x) => x !== undefined && x !== "").join(". "))
 					.prop("testID", `step-${step.id}`)
 					.children(
 						h.text.style({ ...s.number, ...indent(line.depth), width: 36 + line.depth * 16 }).children(numbers.get(step.id) ?? ""),
 						h.view.style(s.stepText).children(
-							h.text.style(s.title).children(titleOf(step)),
+							h.text.style(s.title).children(titleOf(step, workflow.steps)),
 							meta === "" ? null : h.text.style(s.meta).children(meta),
 							problem === undefined ? null : h.text.style(s.danger).children(problem),
 						),
 					),
-				more(step.id, titleOf(step)),
+				more(step.id, titleOf(step, workflow.steps)),
 			)
 		})
 		const target = model.actions
 		const acting = target === null ? undefined : actionsFor(workflow.steps, target)
 		const actingPath = target === null ? undefined : findPath(workflow.steps, target)
-		const targetName = acting !== undefined ? titleOf(acting.step) : (actingPath?.label ?? "")
+		const targetName = acting !== undefined ? titleOf(acting.step, workflow.steps) : (actingPath?.label ?? "")
 		const sheet = Sheet(h, {
 			key: "actions",
 			open: acting !== undefined || actingPath !== undefined,
@@ -361,7 +361,7 @@ export const WorkflowScreen = Native.component({
 				model.problems.length > 0 && h.view.prop("testID", "publish-problems").children(Callout(h, { tone: "warning", title: `${model.problems.length} ${model.problems.length === 1 ? "step isn’t" : "steps aren’t"} ready` },
 					h.view.children(...model.problems.map((p) => {
 						const step = findStep(workflow.steps, p.step)
-						const line = step === undefined ? p.text : `${numbers.get(p.step) ?? ""}. ${titleOf(step)} · ${p.text}`
+						const line = step === undefined ? p.text : `${numbers.get(p.step) ?? ""}. ${titleOf(step, workflow.steps)} · ${p.text}`
 						return step === undefined ? h.text.key(p.step).style(s.note).children(line)
 							: Pressable(h, { onPress: WorkflowMessage.PressedStep({ step: p.step }), props: { pressedStyle: s.rowPressed } }).key(p.step).prop("role", "button").prop("accessibilityLabel", line)
 								.children(h.text.style({ ...s.note, color: theme.color.accent }).children(line))
