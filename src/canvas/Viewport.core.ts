@@ -234,6 +234,11 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedZoomIn: {},
 	PickedZoom: { value: Schema.String },
 	ClickedPin: { id: Schema.String },
+	/**
+	 * an image dropped at (x, y) on the viewport, or pasted (`at` false: in the middle of the view), read
+	 * into an address; `index` spreads several out
+	 */
+	DroppedImage: { name: Schema.String, src: Schema.String, w: Schema.Number, h: Schema.Number, x: Schema.Number, y: Schema.Number, at: Schema.Boolean, index: Schema.Number },
 	/** Keep or Discard on a proposed layer */
 	ReviewedProposal: { id: Schema.String, keep: Schema.Boolean },
 	PressedMinimap: { x: Schema.Number, y: Schema.Number },
@@ -1027,6 +1032,19 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		}
 		case "ClickedPin":
 			return { model: m, events: [CanvasViewportEvents.RequestedOpenPin({ id: message.id })] }
+		case "DroppedImage": {
+			if (!edit || mode !== "design") return none
+			const p = message.at ? world(message.x, message.y) : { x: view.x + view.w / 2, y: view.y + view.h / 2 }
+			// at its own size, unless that's larger than most of the view
+			const k = Math.min(1, (view.w * 0.8) / message.w, (view.h * 0.8) / message.h)
+			const w = Math.max(1, Math.round(message.w * k)), h = Math.max(1, Math.round(message.h * k))
+			const step = message.index * 24
+			const at = { x: Math.round(p.x - w / 2 + step), y: Math.round(p.y - h / 2 + step) }
+			const id = idAt(0)
+			const board = boardAt(index, p, new Set())
+			const shape = newShape(props, "image", id, { ...at, w, h }, { name: message.name, src: message.src, ...(board !== null && { parent: board }) })
+			return { model: { ...m, counter: m.counter + 1 }, events: [change([create([shape])]), select([id])] }
+		}
 		case "ReviewedProposal":
 			return (props.proposals ?? []).includes(message.id) && edit ? { model: m, events: [CanvasViewportEvents.RequestedReview({ id: message.id, keep: message.keep })] } : none
 		case "PressedMinimap": {

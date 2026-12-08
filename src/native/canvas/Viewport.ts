@@ -1,3 +1,4 @@
+import { Image } from "@effect/ui-native/kit/Image"
 import { Pan } from "@effect/ui-native/kit/Pan"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
@@ -254,18 +255,21 @@ const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean,
 			...gradientOf(s.fills),
 			...(ink === null ? {} : { borderWidth: width, borderColor: ink, ...(s.dash !== undefined && s.dash !== "solid" ? { borderStyle: s.dash } : {}) }),
 			borderRadius: s.radius ?? 0,
-			...(s.clip === true ? { overflow: "hidden" } : {}),
+			...(s.clip === true || s.kind === "image" ? { overflow: "hidden" } : {}),
 		}
-	return [h.view.key(s.id).style(place(s, { ...turn, ...look })).prop("testID", `shape-${s.id}`).children(...kids)]
+	// an image fills its box, cropped to it
+	const picture = s.kind === "image" && s.src !== undefined ? Image(h, { source: s.src, resizeMode: "cover" }).key("picture").style({ position: "absolute", top: 0, left: 0, width: s.w, height: s.h }) : null
+	return [h.view.key(s.id).style(place(s, { ...turn, ...look })).prop("testID", `shape-${s.id}`).children(picture, ...kids)]
 }
 
 /** A closed outline through screen points. */
 const outlineOf = (points: ReadonlyArray<Point>) => `${polyline(points)}Z`
 
-/** What draws over the shapes at screen size: outlines, the selection's handles, a marquee, guides, a new shape. */
 /** Layers an agent proposed that still wait for Keep or Discard. */
 const proposedShapes = (props: CanvasViewportProps, live: SceneIndex) =>
 	canEdit(props) ? (props.proposals ?? []).flatMap((id) => { const s = live.byId.get(id); return s === undefined ? [] : [s] }) : []
+
+/** What draws over the shapes at screen size: outlines, the selection's handles, a marquee, guides, a new shape. */
 
 const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasViewportModel, index: SceneIndex, live: SceneIndex) => {
 	const camera = model.camera

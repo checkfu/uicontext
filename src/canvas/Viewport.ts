@@ -115,6 +115,29 @@ const GlideCursor = /* @__PURE__ */ Mount.make(
 		),
 )
 
+/** The image files dropped or pasted: on the clipboard a copied image comes as an item, not a file. */
+const imagesIn = (data: DataTransfer | null): ReadonlyArray<File> => {
+	if (data === null) return []
+	const files = data.files.length > 0 ? [...data.files] : [...data.items].filter((i) => i.kind === "file").map((i) => i.getAsFile()).filter((f): f is File => f !== null)
+	return files.filter((f) => f.type.startsWith("image/"))
+}
+
+/** Reads an image file into an address the canvas can draw, with its natural size; one without a size is drawn 300 square. */
+const readImage = (file: File, done: (image: { readonly name: string; readonly src: string; readonly w: number; readonly h: number }) => void) => {
+	const reader = new FileReader()
+	reader.onload = () => {
+		const src = String(reader.result)
+		const img = new Image()
+		// a copied image comes as "image.png"
+		const base = file.name.replace(/\.[^.]+$/u, "")
+		const name = base === "" || base === "image" ? "Pasted image" : base
+		img.onload = () => done({ name, src, w: img.naturalWidth || 300, h: img.naturalHeight || 300 })
+		img.onerror = () => {}
+		img.src = src
+	}
+	reader.readAsDataURL(file)
+}
+
 /**
  * Follows the pointer, the wheel, the keys and the viewport's size. Moves and wheel deltas are
  * folded into one message per animation frame, so the Model changes at most once a frame however
@@ -230,17 +253,48 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 				const handled = (e: KeyboardEvent) => {
 					const mod = e.metaKey || e.ctrlKey
 					if (e.key === " " || e.key === "Backspace" || e.key === "Delete" || e.key.startsWith("Arrow") || e.key === "Escape" || e.key === "Enter") return true
-					if (mod && /^[zydgacxv=+\-0[\]]$/iu.test(e.key)) return true
+					if (mod && /^[zydgacx=+\-0[\]]$/iu.test(e.key)) return true
 					if (e.shiftKey && /^[012]$/u.test(e.code.replace(/^Digit/u, ""))) return true
 					return false
 				}
+				// Mod+V waits a moment for the paste it starts: an image on the clipboard becomes a layer, and
+				// anything else pastes the canvas's own copy, also when no paste event comes
+				let pasting = 0
+				const pasteKey = (e: KeyboardEvent) => CanvasViewportMessage.PressedKey({ key: e.key, repeat: false, ...mods(e) })
 				const keydown = (e: KeyboardEvent) => {
 					if (e.defaultPrevented || e.isComposing || isTypingTarget(e.target) || !active()) return
 					if ((e.target as Element | null)?.closest?.("[data-canvas-ui]") != null && e.key !== " ") return
+					if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "v") {
+						clearTimeout(pasting)
+						const key = pasteKey(e)
+						pasting = window.setTimeout(() => { pasting = 0; offer(key) }, 150)
+						return
+					}
 					if (handled(e)) e.preventDefault()
 					// Shift+digit arrives as "!" or ")"; read the digit from the key's code
 					const key = e.shiftKey && /^Digit\d$/u.test(e.code) ? e.code.slice(5) : e.key
 					offer(CanvasViewportMessage.PressedKey({ key, repeat: e.repeat, ...mods(e) }))
+				}
+				const paste = (e: ClipboardEvent) => {
+					if (pasting === 0) return
+					const images = imagesIn(e.clipboardData)
+					if (images.length === 0) return
+					clearTimeout(pasting)
+					pasting = 0
+					e.preventDefault()
+					images.forEach((file, i) => readImage(file, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, x: 0, y: 0, at: false, index: i }))))
+				}
+				const dragover = (e: DragEvent) => {
+					if (![...(e.dataTransfer?.types ?? [])].includes("Files")) return
+					e.preventDefault()
+					if (e.dataTransfer !== null) e.dataTransfer.dropEffect = "copy"
+				}
+				const drop = (e: DragEvent) => {
+					const images = imagesIn(e.dataTransfer)
+					if (images.length === 0) return
+					e.preventDefault()
+					const at = local(e)
+					images.forEach((file, i) => readImage(file, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, ...at, at: true, index: i }))))
 				}
 				const keyup = (e: KeyboardEvent) => {
 					if (e.key === " " || e.key === "Alt" || e.key === "Shift") offer(CanvasViewportMessage.ReleasedKey({ key: e.key }))
@@ -265,6 +319,9 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 				node.addEventListener("auxclick", gesture)
 				document.addEventListener("keydown", keydown)
 				document.addEventListener("keyup", keyup)
+				document.addEventListener("paste", paste)
+				node.addEventListener("dragover", dragover)
+				node.addEventListener("drop", drop)
 				window.addEventListener("blur", blur)
 				return () => {
 					cancelAnimationFrame(frame)
@@ -279,8 +336,12 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 					node.removeEventListener("wheel", onWheel)
 					node.removeEventListener("gesturestart", gesture)
 					node.removeEventListener("auxclick", gesture)
+					clearTimeout(pasting)
 					document.removeEventListener("keydown", keydown)
 					document.removeEventListener("keyup", keyup)
+					document.removeEventListener("paste", paste)
+					node.removeEventListener("dragover", dragover)
+					node.removeEventListener("drop", drop)
 					window.removeEventListener("blur", blur)
 				}
 			}),

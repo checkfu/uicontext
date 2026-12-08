@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest"
+import type { Shape } from "../src/canvas/Scene.ts"
+import { CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, idle, reduce } from "../src/canvas/Viewport.core.ts"
+
+const model: CanvasViewportModel = {
+	camera: { x: 0, y: 0, zoom: 1 }, size: { w: 800, h: 600 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
+	editing: null, draft: "", holdDraft: false, revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
+}
+const board: Shape = { id: "b", kind: "frame", name: "Board", parent: null, x: 0, y: 0, w: 400, h: 400 }
+const props: CanvasViewportProps = { label: "Page", shapes: [board], selection: [], tool: "select" }
+const image = (over: Partial<typeof CanvasViewportMessage.DroppedImage.Type> = {}) =>
+	CanvasViewportMessage.DroppedImage({ name: "Logo", src: "data:image/png;base64,AA", w: 200, h: 100, x: 100, y: 100, at: true, index: 0, ...over })
+
+describe("images dropped or pasted on the canvas", () => {
+	it("lands at its own size, centred where it's dropped, in the board under it, and selected", () => {
+		const { events } = reduce(props, model, image())
+		expect(events[0]).toMatchObject({ _tag: "RequestedChange", changes: [{ _tag: "Create", shapes: [{ kind: "image", name: "Logo", src: "data:image/png;base64,AA", x: 0, y: 50, w: 200, h: 100, parent: "b" }] }] })
+		const shape = (events[0] as { changes: ReadonlyArray<{ shapes: ReadonlyArray<Shape> }> }).changes[0]!.shapes[0]!
+		expect(events[1]).toEqual({ _tag: "RequestedSelect", ids: [shape.id] })
+	})
+
+	it("shrinks to fit most of the view, goes to the middle when pasted, and fans out several", () => {
+		const { events } = reduce(props, model, image({ w: 4000, h: 1000, at: false, index: 1 }))
+		const shape = (events[0] as { changes: ReadonlyArray<{ shapes: ReadonlyArray<Shape> }> }).changes[0]!.shapes[0]!
+		expect([shape.w, shape.h]).toEqual([640, 160])
+		expect([shape.x, shape.y]).toEqual([400 - 320 + 24, 300 - 80 + 24])
+	})
+
+	it("does nothing for a viewer", () => {
+		expect(reduce({ ...props, can: ["comment"] }, model, image()).events).toEqual([])
+	})
+})
