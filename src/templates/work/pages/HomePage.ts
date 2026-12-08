@@ -12,7 +12,7 @@ import { CommandCards, PluginMenu } from "../../../PluginMenu.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, typography, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { App, agentName, Plugin, WorkMode } from "../domain/Work.ts"
+import { App, agentName, Plugin, startText, WorkMode, workModes } from "../domain/Work.ts"
 import { scheduledHref, WorkRoute } from "../routes.ts"
 import { Work, WorkLive } from "../services/Work.ts"
 import { only } from "../../../Emit.ts"
@@ -22,11 +22,6 @@ import { StartTask } from "../writes.ts"
 // `/`: what you're working on today. A heading, the plugins' commands as cards, and the composer:
 // describe the outcome you want, pick Work (it does it in your apps) or Ask (it only answers), tick
 // apps in or out from the + menu, and Start. The task opens as it starts.
-
-export const modes = [
-	{ id: "work", label: "Work", description: "Does the task in your apps and hands back a file" },
-	{ id: "ask", label: "Ask", description: "Answers from what it can read; changes nothing" },
-] as const
 
 export const HomePageMessage = UiSchema.TaggedEnum({
 	SentComposer: { text: Schema.String, request: Schema.optional(Schema.String), command: Schema.optional(Schema.String) },
@@ -93,13 +88,6 @@ const styles = stylex.create({
 	tools: { display: "flex", alignItems: "center", gap: space.xxs },
 })
 
-const startText = (text: string, command: string | undefined, plugins: ReadonlyArray<Plugin>) => {
-	if (command === undefined) return text
-	const rest = text.replace(new RegExp(`^/${command}\\s*`, "u"), "").trim()
-	if (rest !== "") return rest
-	return plugins.flatMap((p) => p.commands).find((c) => c.name === command)?.prompt ?? text
-}
-
 const begin = ($: { readonly model: HomePageModel; readonly props: HomePageProps }, text: string, mode: WorkMode, request?: string) => {
 	const id = request ?? `start-${$.model.seq + 1}`
 	return { id, run: StartTask.make({ text, mode, without: [...$.model.without] }).pipe(Command.match({
@@ -163,7 +151,7 @@ export const HomePageNoDeps = Html.component({
 								onCommand: (plugin, command) => HomePageMessage.PickedCommand({ plugin, command }),
 								onConnector: (app, included) => HomePageMessage.ToggledConnector({ app, included }),
 							}),
-							ModePicker(h, { key: "mode", modes, value: model.mode, onChange: (mode) => HomePageMessage.PickedMode({ mode }) }),
+							ModePicker(h, { key: "mode", modes: workModes, value: model.mode, onChange: (mode) => HomePageMessage.PickedMode({ mode }) }),
 						),
 					},
 					onEmit: only({

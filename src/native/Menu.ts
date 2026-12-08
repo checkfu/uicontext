@@ -133,15 +133,15 @@ export const Menu = Native.component(MenuLogic).make({
 			Sheet(h, {
 				key: "menu",
 				open: model.open,
-				title: submenu?.label ?? props.label,
+				title: submenu?.label ?? props.title ?? props.label,
 				onOpenChange: (open) => (open ? undefined : MenuMessage.RequestedCloseMenu()),
 				children: [
 					submenu !== undefined &&
 						Pressable(h, { onPress: MenuMessage.RequestedCloseSubmenu({ value: submenu.value }), props: { pressedStyle: s.pressed } })
 							.style({ ...s.row, marginHorizontal: -t.space.md })
 							.prop("role", "button")
-							.prop("accessibilityLabel", props.label)
-							.children(Icon(h, "back", { size: 16, color: t.color.muted }), h.text.style({ ...s.label, color: t.color.muted }).children(props.label)),
+							.prop("accessibilityLabel", props.title ?? props.label)
+							.children(Icon(h, "back", { size: 16, color: t.color.muted }), h.text.style({ ...s.label, color: t.color.muted }).children(props.title ?? props.label)),
 					menuRows(h, submenu?._tag === "Submenu" ? submenu.entries : props.entries, {
 						pick: (value, checked) => MenuMessage.PickedMenuItem({ value, checked }),
 						openSubmenu: (value) => MenuMessage.RequestedOpenSubmenu({ value }),

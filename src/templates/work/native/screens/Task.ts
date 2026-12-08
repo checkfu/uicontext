@@ -18,6 +18,11 @@ import { ScheduleDraft } from "../../../../domain/Schedule.ts"
 import { isoDay } from "../../../../domain/Time.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { Icon } from "../../../../native/Icon.ts"
+import { layoutOf, layoutSource } from "../../../../native/Layout.ts"
+import { WorkRail, type WorkRailCard } from "../../../../native/WorkRail.ts"
+import { deliverableDetail } from "../../../../native/Deliverable.ts"
+import { deliverableKind } from "../../../../domain/Deliverable.ts"
+import { localeSource } from "../../../../locale/key.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { agentName, type App, type Entry, type TaskDetail } from "../../domain/Work.ts"
@@ -29,8 +34,10 @@ import { a11yState } from "../../../../native/AccessibilityState.ts"
 
 // One task on a phone, pushed over the list: your request, the job said back, each stretch of work
 // folded into "Worked for 2m 30s", the file it made (a tap opens it across the screen), its reply, and
-// anything waiting on you: apps it wants to use, or an action with outside impact, answered here. A follow-up goes in the composer;
-// while the task runs, its Stop stops it.
+// anything waiting on you: apps it wants to use, or an action with outside impact, answered here. A
+// follow-up goes in the composer; while the task runs, its Stop stops it. A strip on top says where
+// the plan stands and opens the rail (progress, outputs, context) in a sheet; a wide tablet shows the
+// rail beside the conversation.
 
 const TaskMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -42,6 +49,8 @@ const TaskMessage = UiSchema.TaggedEnum({
 	Sent: { text: Schema.String },
 	PressedStop: {},
 	OpenedFile: { deliverable: Schema.NullOr(Schema.String) },
+	OpenedRail: { open: Schema.Boolean },
+	ToggledRailCard: { card: Schema.Literals(["progress", "outputs", "context"]), open: Schema.Boolean },
 	OpenedRepeat: { open: Schema.Boolean },
 	SubmittedRepeat: { draft: ScheduleDraft },
 	Scheduled: { title: Schema.String },
@@ -59,6 +68,10 @@ const TaskModel = Schema.Struct({
 	repeatError: Schema.NullOr(Schema.String),
 	/** the file open in the viewer */
 	viewing: Schema.NullOr(Schema.String),
+	/** the rail's sheet, on a phone */
+	railOpen: Schema.Boolean,
+	/** the rail's cards shown open */
+	rail: Schema.Array(Schema.Literals(["progress", "outputs", "context"])),
 })
 
 /** "45s", "2m 30s", "1h 4m". */
@@ -88,6 +101,14 @@ const styles = themed((t) => ({
 	viewer: { flex: 1, backgroundColor: t.color.panel },
 	event: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	repeat: { alignItems: "flex-start", paddingTop: t.space.md },
+	body: { flex: 1, flexDirection: "row" },
+	conversation: { flex: 1, minWidth: 0 },
+	side: { width: 304, borderStartWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
+	sideContent: { padding: t.space.lg },
+	strip: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.control, paddingHorizontal: t.space.xl, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	stripPressed: { backgroundColor: t.color.hover },
+	stripNow: { ...t.type.control, color: t.color.fg, flex: 1, minWidth: 0 },
+	stripMeta: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	composer: { paddingHorizontal: t.space.md, paddingBottom: t.space.md, paddingTop: t.space.xs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 } as const))
 
@@ -96,13 +117,13 @@ export const TaskScreen = Native.component({
 	props: Schema.Struct({ task: Schema.String, now: Schema.String }),
 	model: TaskModel,
 	message: TaskMessage,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: {
 		detail: { query: WatchTask, args: ({ props }) => ({ task: props.task }) },
 		overview: { query: WatchOverview, args: () => ({}) },
 	},
 }).make({
-	init: ($) => $.set({ runs: {}, answering: {}, repeating: false, saving: false, repeatError: null, viewing: null }).run(MarkTaskRead.make({ task: $.props.task })),
+	init: ($) => $.set({ runs: {}, answering: {}, repeating: false, saving: false, repeatError: null, viewing: null, railOpen: false, rail: ["progress", "outputs", "context"] }).run(MarkTaskRead.make({ task: $.props.task })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWork.make()),
 		ToggledRun: ($, { entry }) => $.evolve({ runs: (runs) => ({ ...runs, [entry]: !(runs[entry] ?? false) }) }),
@@ -125,7 +146,10 @@ export const TaskScreen = Native.component({
 				onFailure: (e) => TaskMessage.Refused({ entry: "follow-up", reason: e.reason }),
 			}))),
 		PressedStop: ($) => $.run(StopTask.make({ task: $.props.task })),
-		OpenedFile: ($, { deliverable }) => $.evolve({ viewing: deliverable }),
+		// a file opened from the rail's sheet takes the sheet's place
+		OpenedFile: ($, { deliverable }) => $.evolve({ viewing: deliverable, railOpen: (open) => open && deliverable === null }),
+		OpenedRail: ($, { open }) => $.evolve({ railOpen: open }),
+		ToggledRailCard: ($, { card, open }) => $.evolve({ rail: (all) => (open ? [...all.filter((c) => c !== card), card] : all.filter((c) => c !== card)) }),
 		OpenedRepeat: ($, { open }) => $.evolve({ repeating: open, repeatError: null }),
 		SubmittedRepeat: ($, { draft }) =>
 			$.model.saving ? $.model : $.evolve({ saving: true, repeatError: null }).run(CreateSchedule.make({ draft, from: $.props.task }).pipe(Command.match({
@@ -246,42 +270,93 @@ export const TaskScreen = Native.component({
 				),
 			)
 
+		const locale = h.reads.locale?.locale
+		const rail = () => WorkRail(h, {
+			progress: detail.progress,
+			outputs: detail.deliverables.map((d) => ({
+				id: d.id, name: d.name, detail: `${deliverableKind(d.content)} · ${deliverableDetail(h, d.content, locale)}`,
+				current: model.viewing === d.id, generating: d.generating === true, onOpen: TaskMessage.OpenedFile({ deliverable: d.id }),
+			})),
+			context: {
+				connectors: detail.context.apps.flatMap((id) => {
+					const app = apps.find((a) => a.id === id)
+					return app === undefined ? [] : [{ id, name: app.name, mark: app.mark, access: app.access === "always" ? "Allowed" : app.access === "never" ? "Never" : "Asks first" }]
+				}),
+				files: detail.context.files,
+				...(detail.context.folder === undefined ? {} : { folder: detail.context.folder }),
+			},
+			open: model.rail,
+			label: "Task details",
+			onToggle: (card: WorkRailCard, open) => TaskMessage.ToggledRailCard({ card, open }),
+		})
+		const beside = layoutOf(h).size === "expanded"
+		// where the plan stands, in one line: the step it's on, else the last one done
+		const done = detail.progress.filter((p) => p.status === "done").length
+		const now = detail.progress.find((p) => p.status === "in-progress") ?? detail.progress.findLast((p) => p.status === "done")
+		const files = detail.deliverables.length
+		const stripMeta = [detail.progress.length > 0 ? `${done} of ${detail.progress.length}` : undefined, files > 0 ? (files === 1 ? "1 file" : `${files} files`) : undefined].filter((x) => x !== undefined).join(" · ")
+		const strip = !beside && Pressable(h, { onPress: TaskMessage.OpenedRail({ open: true }), props: { pressedStyle: s.stripPressed } })
+			.style(s.strip)
+			.prop("role", "button")
+			.prop("accessibilityLabel", ["Progress", now?.label, stripMeta].filter((x) => x !== undefined && x !== "").join(", "))
+			.prop("testID", `task-rail-${h.props.task}`)
+			.children(
+				Icon(h, "panel", { size: 16, color: theme.color.muted }),
+				h.text.style(s.stripNow).prop("numberOfLines", 1).children(now?.label ?? "Progress"),
+				stripMeta !== "" && h.text.style(s.stripMeta).children(stripMeta),
+				Icon(h, "forward", { size: 14, color: theme.color.faint }),
+			)
+
 		return h.view.style(s.screen).children(
 			viewer,
-			h.scroll.style(s.list).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
-				...detail.entries.map(entry),
-				// a task that came from a schedule already repeats
-				scheduledFrom === undefined && h.view.key("repeat").style(s.repeat).children(
-					Button(h, { label: "Repeat on a schedule", size: "sm", emphasis: "ghost", icon: Icon(h, "clock", { size: 16, color: theme.color.muted }), onPress: TaskMessage.OpenedRepeat({ open: true }), testID: "task-repeat" }),
+			strip,
+			!beside && h.view.children(Sheet(h, {
+				key: "rail",
+				open: model.railOpen,
+				size: "lg",
+				title: "Task details",
+				onOpenChange: (open) => TaskMessage.OpenedRail({ open }),
+				children: rail(),
+			})),
+			h.view.style(s.body).children(
+				h.view.style(s.conversation).children(
+					h.scroll.style(s.list).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+						...detail.entries.map(entry),
+						// a task that came from a schedule already repeats
+						scheduledFrom === undefined && h.view.key("repeat").style(s.repeat).children(
+							Button(h, { label: "Repeat on a schedule", size: "sm", emphasis: "ghost", icon: Icon(h, "clock", { size: 16, color: theme.color.muted }), onPress: TaskMessage.OpenedRepeat({ open: true }), testID: "task-repeat" }),
+						),
+					),
+					h.view.style(s.composer).children(
+						refusal("follow-up"),
+						h.view.children(Sheet(h, {
+							key: "repeat",
+							open: model.repeating,
+							title: "Repeat on a schedule",
+							onOpenChange: (open) => TaskMessage.OpenedRepeat({ open }),
+							children: ScheduleForm(h, {
+								key: "form",
+								props: {
+									initial: { title: task?.title ?? "", instruction: firstAsk ?? task?.title ?? "" },
+									saving: model.saving,
+									error: model.repeatError,
+									timeZone,
+									today: isoDay(h.props.now, timeZone).slice(0, 10),
+								},
+								onEmit: { RequestedSubmit: ({ draft }) => TaskMessage.SubmittedRepeat({ draft }), RequestedCancel: () => TaskMessage.OpenedRepeat({ open: false }) },
+							}),
+						})),
+						Composer(h, {
+							key: "composer",
+							props: { label: "Reply", placeholder: "Ask for a change or a follow-up", running },
+							onEmit: only({
+								RequestedSend: ({ text }) => TaskMessage.Sent({ text }),
+								RequestedStop: () => TaskMessage.PressedStop(),
+							}),
+						}),
+					),
 				),
-			),
-			h.view.style(s.composer).children(
-				refusal("follow-up"),
-				h.view.children(Sheet(h, {
-					key: "repeat",
-					open: model.repeating,
-					title: "Repeat on a schedule",
-					onOpenChange: (open) => TaskMessage.OpenedRepeat({ open }),
-					children: ScheduleForm(h, {
-						key: "form",
-						props: {
-							initial: { title: task?.title ?? "", instruction: firstAsk ?? task?.title ?? "" },
-							saving: model.saving,
-							error: model.repeatError,
-							timeZone,
-							today: isoDay(h.props.now, timeZone).slice(0, 10),
-						},
-						onEmit: { RequestedSubmit: ({ draft }) => TaskMessage.SubmittedRepeat({ draft }), RequestedCancel: () => TaskMessage.OpenedRepeat({ open: false }) },
-					}),
-				})),
-				Composer(h, {
-					key: "composer",
-					props: { label: "Reply", placeholder: "Ask for a change or a follow-up", running },
-					onEmit: only({
-						RequestedSend: ({ text }) => TaskMessage.Sent({ text }),
-						RequestedStop: () => TaskMessage.PressedStop(),
-					}),
-				}),
+				beside && h.scroll.style(s.side).contentContainerStyle(s.sideContent).children(rail()),
 			),
 		)
 	},

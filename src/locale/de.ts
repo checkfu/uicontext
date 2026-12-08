@@ -2192,6 +2192,7 @@ export const de: Translation = {
 	"pluginMenu.managePlugins": "Plugins verwalten",
 	"pluginMenu.noAppsConnected": "Keine Apps verbunden",
 	"pluginMenu.noPluginsYet": "Noch keine Plugins",
+	"pluginMenu.notConnected": "Nicht verbunden",
 	"pluginMenu.pluginnamePlugin": "Plug-in {pluginName}",
 	"pluginMenu.plugins": "Plugins",
 	"poll.addAChoice": "Option hinzufügen",

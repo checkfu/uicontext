@@ -2481,6 +2481,7 @@ export const ar: Translation = {
 	"pluginMenu.managePlugins": "إدارة المكونات الإضافية",
 	"pluginMenu.noAppsConnected": "لا تطبيقات متصلة",
 	"pluginMenu.noPluginsYet": "لا مكونات إضافية بعد",
+	"pluginMenu.notConnected": "غير متصل",
 	"pluginMenu.pluginnamePlugin": "المكون الإضافي {pluginName}",
 	"pluginMenu.plugins": "المكونات الإضافية",
 	"poll.addAChoice": "إضافة خيار",

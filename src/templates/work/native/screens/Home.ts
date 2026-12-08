@@ -6,29 +6,45 @@ import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { ModePicker } from "../../../../native/ModePicker.ts"
+import { CommandCards, PluginMenu } from "../../../../native/PluginMenu.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { agentName, type Task, type TaskState } from "../../domain/Work.ts"
+import { agentName, startText, type Task, type TaskState, WorkMode, workModes } from "../../domain/Work.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WorkRoute } from "../../routes.ts"
 import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { StartTask } from "../../writes.ts"
 
-// Your tasks on a phone: the composer to hand over a new one on top, then what needs you, what's in
-// progress and what's done. A task opens over the list; a new one opens as it starts.
+// Your tasks on a phone: the composer to hand over a new one on top, with Work or Ask and the +
+// menu (apps ticked in or out, plugins' commands); then what needs you, what's in progress and what's
+// done. Commands to start from sit in a row under the composer. A task opens over the list; a new one
+// opens as it starts.
 
 const HomeMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
-	Sent: { text: Schema.String, mode: Schema.NullOr(Schema.String) },
+	Sent: { text: Schema.String, command: Schema.optional(Schema.String) },
 	Started: { task: Schema.String },
 	FailedStart: { reason: Schema.String },
 	PressedTask: { task: Schema.String },
+	PickedCommand: { plugin: Schema.String, command: Schema.String },
+	ToggledConnector: { app: Schema.String, included: Schema.Boolean },
+	PickedMode: { mode: Schema.String },
+})
+
+const HomeModel = Schema.Struct({
+	error: Schema.NullOr(Schema.String),
+	mode: WorkMode,
+	/** apps ticked out of the next task */
+	without: Schema.Array(Schema.String),
+	/** the composer's starting text: a command's prompt */
+	draft: Schema.String,
+	/** bumps when a command fills the composer, so it starts again with that text */
+	fill: Schema.Number,
 })
 
 export const stateWords: Record<TaskState, string> = { planning: "Planning", working: "Working", waiting: "Needs you", done: "Done", stopped: "Stopped" }
-
-const modes = [{ id: "work", label: "Work" }, { id: "ask", label: "Ask" }]
 
 const go = (task: string) => Router.push(WorkRoute, WorkRoute.Task({ params: { task } })).pipe(Command.asNoop)
 
@@ -39,6 +55,9 @@ const styles = themed((t) => ({
 	top: { padding: t.space.xl, gap: t.space.lg },
 	title: { ...t.type.pageTitle, color: t.color.fg },
 	error: { ...t.type.meta, color: t.color.danger },
+	tools: { flexDirection: "row", alignItems: "center" },
+	commands: { gap: t.space.sm, paddingBottom: t.space.sm },
+	commandsLabel: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl },
 	group: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.xs },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	rowPressed: { backgroundColor: t.color.hover },
@@ -53,28 +72,41 @@ const styles = themed((t) => ({
 export const HomeScreen = Native.component({
 	name: "WorkHome",
 	props: Schema.Struct({ now: Schema.String }),
-	model: Schema.Struct({ error: Schema.NullOr(Schema.String) }),
+	model: HomeModel,
 	message: HomeMessage,
 	reads: { theme: themeSource },
 	queries: { overview: { query: WatchOverview, args: () => ({}) } },
 }).make({
-	init: () => ({ error: null }),
+	init: () => ({ error: null, mode: "work", without: [], draft: "", fill: 0 }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWork.make()),
-		Sent: ($, { text, mode }) =>
-			$.evolve({ error: null }).run(StartTask.make({ text, mode: mode === "ask" ? "ask" : "work", without: [] }).pipe(Command.match({
+		Sent: ($, { text, command }) => {
+			const overview = $.queries.overview
+			const plugins = AsyncResult.isSuccess(overview) ? overview.value.plugins : []
+			return $.evolve({ error: null }).run(StartTask.make({ text: startText(text, command, plugins), mode: $.model.mode, without: [...$.model.without] }).pipe(Command.match({
 				onSuccess: (task) => HomeMessage.Started({ task: task.id }),
 				onFailure: (e) => HomeMessage.FailedStart({ reason: e.reason }),
-			}))),
-		Started: ($, { task }) => $.run(go(task)),
+			})))
+		},
+		Started: ($, { task }) => $.evolve({ draft: "", without: [] }).run(go(task)),
 		FailedStart: ($, { reason }) => $.evolve({ error: reason }),
 		PressedTask: ($, { task }) => $.run(go(task)),
+		PickedCommand: ($, { plugin, command }) => {
+			const overview = $.queries.overview
+			const found = AsyncResult.isSuccess(overview) ? overview.value.plugins.find((p) => p.id === plugin)?.commands.find((c) => c.name === command) : undefined
+			return found === undefined ? $.model : $.evolve({ draft: found.prompt, fill: (n) => n + 1, error: null })
+		},
+		ToggledConnector: ($, { app, included }) => $.evolve({ without: (all) => (included ? all.filter((a) => a !== app) : [...all.filter((a) => a !== app), app]) }),
+		PickedMode: ($, { mode }) => (Schema.is(WorkMode)(mode) ? $.evolve({ mode }) : $.model),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const result = h.queries.overview
 		const tasks = AsyncResult.isSuccess(result) ? result.value.tasks : []
+		const apps = AsyncResult.isSuccess(result) ? result.value.apps : []
+		const plugins = AsyncResult.isSuccess(result) ? result.value.plugins : []
+		const commands = plugins.flatMap((p) => p.commands.map((c) => ({ ...c, plugin: p.id, pluginName: p.name })))
 		const dotColor: Record<TaskState, string> = { planning: theme.color.info, working: theme.color.info, waiting: theme.color.warning, done: theme.color.success, stopped: theme.color.faint }
 		const groups = [
 			{ id: "waiting", label: "Needs you", tasks: tasks.filter((t) => t.state === "waiting") },
@@ -110,11 +142,31 @@ export const HomeScreen = Native.component({
 			h.view.style(s.top).children(
 				h.text.style(s.title).prop("role", "heading").children("What do you want done?"),
 				Composer(h, {
-					key: "composer",
-					props: { label: `Tell ${agentName} what you want done`, placeholder: "Describe the outcome you want", modes },
-					onEmit: only({ RequestedSend: ({ text, mode }) => HomeMessage.Sent({ text, mode }) }),
+					key: `start-${model.fill}`,
+					props: {
+						label: `Tell ${agentName} what you want done`, placeholder: "Describe the outcome you want",
+						initialDraft: model.draft, autoFocus: model.fill > 0,
+						commands: commands.map((c) => ({ name: c.name, description: c.description })),
+					},
+					slots: {
+						tools: h.view.style(s.tools).children(
+							PluginMenu(h, {
+								key: "plugins",
+								plugins,
+								connectors: apps.map((a) => ({ id: a.id, name: a.name, included: a.connected && !model.without.includes(a.id), ...(a.connected ? {} : { disconnected: true }) })),
+								onCommand: (plugin, command) => HomeMessage.PickedCommand({ plugin, command }),
+								onConnector: (app, included) => HomeMessage.ToggledConnector({ app, included }),
+							}),
+							ModePicker(h, { key: "mode", modes: workModes, value: model.mode, onChange: (mode) => HomeMessage.PickedMode({ mode }) }),
+						),
+					},
+					onEmit: only({ RequestedSend: ({ text, command }) => HomeMessage.Sent(command === undefined ? { text } : { text, command }) }),
 				}),
 				model.error !== null && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
+			),
+			commands.length > 0 && h.view.key("commands").style(s.commands).children(
+				h.text.style(s.commandsLabel).prop("role", "heading").children("Start from a command"),
+				CommandCards(h, { commands, row: true, onSelect: (plugin, command) => HomeMessage.PickedCommand({ plugin, command }) }),
 			),
 			list,
 		)

@@ -1,10 +1,12 @@
+import * as Native from "@effect/ui-native/Native"
 import { OpenTui } from "@effect/ui-opentui"
 import { OpenTuiPlay } from "@effect/ui-opentui/testing"
 import { Locator, Play, Story } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
+import { UiSchema } from "effect/ui"
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../../src/domain/Actor.ts"
-import { canSubmit, ComposerEvents, ComposerLogic, ComposerMessage, type ComposerModel, fileUpload, waitingFiles } from "../../src/Composer.core.ts"
+import { canSubmit, ComposerEvents, ComposerLogic, ComposerMessage, type ComposerModel, ComposerProps, fileUpload, waitingFiles } from "../../src/Composer.core.ts"
 import { Composer as NativeComposer } from "../../src/native/Composer.ts"
 import { Composer } from "../../src/tui/Composer.ts"
 import { role, run } from "./native.ts"
@@ -109,6 +111,14 @@ describe("conversation in the terminal", () => {
 		))
 })
 
+// a parent for the native composer, as an app is: it places the caller's `tools` slot, which a root can't
+const Heard = UiSchema.TaggedEnum({ Heard: { event: ComposerEvents } })
+const Host = Native.component({ name: "Host", props: ComposerProps, model: Schema.Struct({ heard: Schema.Array(ComposerEvents) }), message: Heard }).make({
+	init: () => ({ heard: [] }),
+	update: { Heard: ($, { event }) => $.evolve({ heard: (all) => [...all, event] }) },
+	view: (h) => NativeComposer(h, { props: h.props, onEmit: (event) => Heard.Heard({ event }) }),
+})
+
 describe("composer on native", () => {
 	const press = { x: 0, y: 0 }
 	const field = Locator.testId("composer-field")
@@ -120,7 +130,7 @@ describe("composer on native", () => {
 	it("types, taps a mention, and sends with the Send button", () =>
 		run(
 			Effect.gen(function* () {
-				const play = yield* Play.make(NativeComposer, composer)
+				const play = yield* Play.make(Host, composer)
 				yield* play.expect(role("button", { name: "Send" })).toExist()
 				yield* play.fire(field, "input", { value: "@ad" })
 				yield* play.fire(role("button", { name: "Ada Lovelace" }), "press", press)
@@ -129,16 +139,16 @@ describe("composer on native", () => {
 				yield* play.expect(Locator.text("Ada Lovelace")).toBeAbsent()
 				yield* play.fire(role("button", { name: "Send" }), "press", press)
 				expect(shown(play)).toBe("")
-				expect(play.root.emitted).toContainEqual(ComposerEvents.RequestedSend({ text: "@Ada Lovelace hi", mode: null, queued: false, mentions: [ada] }))
+				expect(play.root.model()?.heard).toContainEqual(ComposerEvents.RequestedSend({ text: "@Ada Lovelace hi", mode: null, queued: false, mentions: [ada] }))
 			}),
 		))
 
 	it("formats the selection, switches modes, and stops a running agent", () =>
 		run(
 			Effect.gen(function* () {
-				const play = yield* Play.make(NativeComposer, { ...composer, running: true, formatting: true, modes: [{ id: "agent", label: "Agent" }, { id: "ask", label: "Ask" }] })
+				const play = yield* Play.make(Host, { ...composer, running: true, formatting: true, modes: [{ id: "agent", label: "Agent" }, { id: "ask", label: "Ask" }] })
 				yield* play.fire(role("button", { name: "Stop" }), "press", press)
-				expect(play.root.emitted).toContainEqual(ComposerEvents.RequestedStop())
+				expect(play.root.model()?.heard).toContainEqual(ComposerEvents.RequestedStop())
 				yield* play.fire(role("tab", { name: "Ask" }), "press", press)
 				expect(selected(play, "Ask")).toBe(true)
 				expect(selected(play, "Agent")).toBe(false)
@@ -153,7 +163,7 @@ describe("composer on native", () => {
 	it("says why it can't send, and takes no text then", () =>
 		run(
 			Effect.gen(function* () {
-				const play = yield* Play.make(NativeComposer, { ...composer, disabledReason: "You've used this week's limit" })
+				const play = yield* Play.make(Host, { ...composer, disabledReason: "You've used this week's limit" })
 				yield* play.expect(Locator.text("You've used this week's limit")).toExist()
 				expect(play.root.get(field).props?.editable).toBe(false)
 			}),

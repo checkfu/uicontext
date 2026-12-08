@@ -2192,6 +2192,7 @@ export const ja: Translation = {
 	"pluginMenu.managePlugins": "プラグインを管理",
 	"pluginMenu.noAppsConnected": "接続されたアプリはありません",
 	"pluginMenu.noPluginsYet": "プラグインはまだありません",
+	"pluginMenu.notConnected": "未接続",
 	"pluginMenu.pluginnamePlugin": "{pluginName} プラグイン",
 	"pluginMenu.plugins": "プラグイン",
 	"poll.addAChoice": "選択肢を追加",
