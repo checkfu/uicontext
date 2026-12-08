@@ -53,13 +53,16 @@ export const ChangeSummary = Native.component(ChangeSummaryLogic).make({
 			(both || additions > 0) && h.text.style(s.added).children(`+${formatNumber(additions, locale)}`),
 			(both || deletions > 0) && h.text.style(s.removed).children(`−${formatNumber(deletions, locale)}`),
 		)
+		// what the counts show, then what they mean: "+24 −9, 24 added, 9 removed"
+		const statWords = ({ additions, deletions }: { readonly additions: number; readonly deletions: number }, both = false) =>
+			[(both || additions > 0) && `+${formatNumber(additions, locale)}`, (both || deletions > 0) && `−${formatNumber(deletions, locale)}`].filter(Boolean).join(" ") + `, ${additions} added, ${deletions} removed`
 		const created = props.files.length > 0 && props.files.every((f) => f.status === "added")
 		const heading = `${created ? t(h, "changeSummary.created") : t(h, "changeSummary.edited")} ${countLabel(h, props.files.length, "file", locale)}`
 		const all = total(props.files)
 		return h.view.style(s.card).children(
 			h.view.style(s.head).children(
 				h.view.style(s.glyph).children(Icon(h, "files", { size: 16, color: theme.color.muted })),
-				h.view.style(s.title).prop("accessible", true).prop("accessibilityLabel", `${heading}, ${all.additions} added, ${all.deletions} removed`).children(
+				h.view.style(s.title).prop("accessible", true).prop("accessibilityLabel", `${heading}, ${statWords(all, true)}`).children(
 					h.text.style(s.heading).prop("role", "heading").children(heading),
 					stat(all, true),
 				),
@@ -67,7 +70,7 @@ export const ChangeSummary = Native.component(ChangeSummaryLogic).make({
 			),
 			...shown.map((file) => {
 				const { dir, name } = splitPath(file.path)
-				const words = [file.path, file.status === "added" ? t(h, "changeSummary.new") : file.status === "removed" ? t(h, "changeSummary.deleted") : null, `${file.additions} added, ${file.deletions} removed`, file.unseen === true ? t(h, "changeSummary.notReviewed") : null].filter((w) => w !== null).join(", ")
+				const words = [file.path, file.status === "added" ? t(h, "changeSummary.new") : file.status === "removed" ? t(h, "changeSummary.deleted") : null, statWords(file), file.unseen === true ? t(h, "changeSummary.notReviewed") : null].filter((w) => w !== null).join(", ")
 				const body = [
 					h.view.style(s.path).children(
 						dir !== "" && h.text.style(s.dir).prop("numberOfLines", 1).prop("ellipsizeMode", "middle").children(dir),
@@ -85,7 +88,7 @@ export const ChangeSummary = Native.component(ChangeSummaryLogic).make({
 			}),
 			rest.length > 0 && Pressable(h, { onPress: ChangeSummaryMessage.ClickedMore(), props: { ...pressFeedback(s.pressed) } }).key("more").style(s.file)
 				.prop("role", "button").prop("accessibilityState", a11yState({ expanded: model.expanded }))
-				.prop("accessibilityLabel", model.expanded ? t(h, "changeSummary.showFewer") : t(h, "changeSummary.formatnumberMore", { formatNumber: formatNumber(rest.length, locale) }))
+				.prop("accessibilityLabel", model.expanded ? t(h, "changeSummary.showFewer") : `${t(h, "changeSummary.formatnumberMore", { formatNumber: formatNumber(rest.length, locale) })}, ${statWords(total(rest))}`)
 				.children(
 					h.text.style({ ...s.more, flex: 1 }).children(model.expanded ? t(h, "changeSummary.showFewer") : t(h, "changeSummary.formatnumberMore", { formatNumber: formatNumber(rest.length, locale) })),
 					!model.expanded && stat(total(rest)),

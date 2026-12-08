@@ -72,7 +72,7 @@ export const ChannelBrowser = Native.component(ChannelBrowserLogic).make({
 							Pressable(h, { onPress: ChannelBrowserMessage.ClickedOpen({ channel: c.id }), props: { ...pressFeedback(s.pressed) } })
 								.style(s.pressable)
 								.prop("role", "link")
-								.prop("accessibilityLabel", [`${c.private === true ? t(h, "channelBrowser.private") : "#"}${c.private === true ? " " : ""}${c.name}`, c.joined ? t(h, "channelBrowser.joined") : undefined, countLabel(h, c.members, "member")].filter((x) => x !== undefined).join(", "))
+								.prop("accessibilityLabel", [`${c.private === true ? t(h, "channelBrowser.private") : "#"}${c.private === true ? " " : ""}${c.name}`, c.joined ? t(h, "channelBrowser.joined") : undefined, countLabel(h, c.members, "member"), c.topic === "" ? undefined : c.topic].filter((x) => x !== undefined).join(", "))
 								.prop("testID", `channel-${c.id}`)
 								.children(
 									h.text.style(s.name).prop("numberOfLines", 1).children(`${c.private === true ? "🔒 " : "# "}${c.name}`),

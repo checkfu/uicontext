@@ -256,7 +256,7 @@ describe("native lists and records", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(ActivityInbox, { items: activity, filter: "all", now })
 				yield* play.expect(role("button", { name: "All, 1 unread" })).toExist()
-				yield* play.expect(role("link", { name: "Unread: Ada Lovelace mentioned you in #design. Can you check the spacing?. 5 minutes ago" })).toExist()
+				yield* play.expect(role("link", { name: "Ada Lovelace mentioned you in #design. Can you check the spacing?. 5m ago, 5 minutes ago. Unread" })).toExist()
 				yield* play.expect(Locator.text("Ada Lovelace and 2 others reacted 🎉 to your message in #design")).toExist()
 				yield* play.fire(role("button", { name: "Mark read: Ada Lovelace mentioned you in #design" }), "press", press)
 				yield* play.fire(role("button", { name: "Mentions, 1 unread" }), "press", press)
@@ -378,7 +378,7 @@ describe("native lists and records", () => {
 				yield* play.fire(role("radio", { name: "Done" }), "press", press)
 				yield* play.expect(Locator.tag("modal")).toBeAbsent()
 				yield* play.expect(role("button", { name: "Status: Done" })).toExist()
-				yield* play.fire(Locator.testId("detail-urgent"), "press", press)
+				yield* play.fire(role("switch", { name: "Urgent" }), "change", { checked: true })
 				yield* play.fire(role("button", { name: "Previous record" }), "press", press)
 				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text('status="done", urgent=true, open t0')))).toExist()
 			}),

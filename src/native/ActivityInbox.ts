@@ -109,16 +109,17 @@ export const ActivityInbox = Native.component(ActivityInboxLogic).make({
 		const row = (item: ActivityItem) => {
 			const what = verb(item)
 			const format = { ...(locale === undefined ? {} : { locale }), ...(timeZone === undefined ? {} : { timeZone }) }
-			// "5m ago" fits beside the row; a screen reader says it in full
+			// "5m ago" fits beside the row; a screen reader hears it, then says it in full
 			const when = relativeTime(item.at, props.now, format, "narrow")
 			return h.view.key(item.id).style({ ...s.item, ...(item.unread ? s.unread : {}) }).children(
 				Link(h, { href: item.href, onPress: ActivityInboxMessage.ClickedItem({ id: item.id }), props: { ...pressFeedback(s.pressed) } })
 					.style(s.open)
 					.prop("role", "link")
-					.prop("accessibilityLabel", `${item.unread ? `${t(h, "activityInbox.unread")}: ` : ""}${what}. ${item.snippet}. ${relativeTime(item.at, props.now, format)}`)
+					.prop("accessibilityLabel", `${what}. ${item.snippet}. ${when}, ${relativeTime(item.at, props.now, format)}${item.unread ? `. ${t(h, "activityInbox.unread")}` : ""}`)
 					.prop("testID", `activity-${item.id}`)
 					.children(
-						h.view.style(s.face).children(
+						// the face and its mark repeat who and what the row says
+						h.view.style(s.face).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
 							GlyphView(h, { _tag: "Person", id: item.actor.id, name: item.actor.name, agent: item.actor.kind !== "person" }, 36),
 							h.view.style(s.kindMark).children(h.text.style(s.kindText).children(item.kind === "reaction" ? ((item.emoji ?? "").split(" ")[0] ?? "") : kindGlyph[item.kind])),
 						),

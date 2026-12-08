@@ -86,7 +86,7 @@ describe("native work pieces", () => {
 
 	it("CommandCards: a tap picks the command", () => {
 		const s = Scene.start(Harness, { draw: "cards" })
-		s.fire(role("button", { name: "/account-plan, Update an account deck" }), "press", { x: 0, y: 0 })
+		s.fire(role("button", { name: "/account-plan, Update an account deck, Sales plugin" }), "press", { x: 0, y: 0 })
 		s.expect(Locator.text("picked account-plan")).toExist()
 	})
 

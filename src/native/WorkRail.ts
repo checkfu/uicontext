@@ -190,7 +190,8 @@ export const WorkRail = <M>(h: Native.H<M>, options: WorkRailOptions<M>) => {
 						.prop("accessibilityState", a11yState({ disabled: making, selected: output.current === true }))
 						.prop("testID", `rail-output-${output.id}`)
 						.children(
-							h.view.style({ ...s.tile, backgroundColor: alpha(kind.tone, 0.14) }).children(h.text.style({ ...s.tileText, color: kind.tone }).children(kind.label)),
+							// the file's type tile repeats its name's extension
+							h.view.style({ ...s.tile, backgroundColor: alpha(kind.tone, 0.14) }).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(h.text.style({ ...s.tileText, color: kind.tone }).children(kind.label)),
 							h.view.style(s.outputText).children(
 								h.text.style(s.name).prop("numberOfLines", 1).prop("ellipsizeMode", "middle").children(output.name),
 								meta !== undefined && h.text.style({ ...s.meta, ...(making ? s.making : {}) }).prop("numberOfLines", 1).children(meta),
