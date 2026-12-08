@@ -271,7 +271,7 @@ export const blockStyles = stylex.create({
 		boxShadow: elevation.raised,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
-		transform: { default: null, ":active": "scale(0.97)" },
+		transform: { default: null, ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
