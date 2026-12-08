@@ -99,20 +99,20 @@ describe("native navigation and layout", () => {
 	it("Tabs: a named tab list, the current tab selected and raised, counts read with their label", () => {
 		const s = Scene.start(Screen, {})
 		s.expect(role("tablist", { name: "Views" })).toExist()
-		const open = s.get(role("tab", { name: "Open 4" }))
+		const open = s.get(role("button", { name: "Open 4" }))
 		expect(styleOf(open).accessibilityState).toEqual({ selected: true })
 		expect(styleOf(open).backgroundColor).toBe(light.color.panel)
-		expect(styleOf(s.get(role("tab", { name: "Later" }))).accessibilityState).toEqual({ selected: false, disabled: true })
-		expect(() => s.fire(role("tab", { name: "Later" }), "press", tap)).toThrow(/nothing handles/u)
+		expect(styleOf(s.get(role("button", { name: "Later" }))).accessibilityState).toEqual({ selected: false, disabled: true })
+		expect(() => s.fire(role("button", { name: "Later" }), "press", tap)).toThrow(/nothing handles/u)
 	})
 
 	it("Tabs: a press picks, the new panel shows and a kept panel stays mounted but hidden", () => {
 		const s = Scene.start(Screen, {})
 		s.expect(role("tabpanel", { name: "Open" })).toExist()
 		s.expect(role("tabpanel", { name: "Done" })).toBeAbsent()
-		s.fire(role("tab", { name: "Done" }), "press", tap)
+		s.fire(role("button", { name: "Done" }), "press", tap)
 		s.expect(Locator.text("panel done")).toExist()
-		expect(styleOf(s.get(role("tab", { name: "Done" }))).accessibilityState).toEqual({ selected: true })
+		expect(styleOf(s.get(role("button", { name: "Done" }))).accessibilityState).toEqual({ selected: true })
 		const kept = s.get(role("tabpanel", { name: "Open" }))
 		expect(styleOf(kept).display).toBe("none")
 		expect(styleOf(kept).accessibilityElementsHidden).toBe(true)
@@ -120,12 +120,12 @@ describe("native navigation and layout", () => {
 
 	it("Tabs: one shared panel follows the pick; underline marks the current tab with a bar", () => {
 		const shared = Scene.start(Screen, { shared: true })
-		shared.fire(role("tab", { name: "Done" }), "press", tap)
+		shared.fire(role("button", { name: "Done" }), "press", tap)
 		shared.expect(role("tabpanel")).toHaveCount(1)
 		shared.expect(Locator.text("panel done")).toExist()
 
 		const under = Scene.start(Screen, { variant: "underline" })
-		expect(styleOf(under.get(role("tab", { name: "Open 4" }))).borderBottomColor).toBe(light.color.fg)
+		expect(styleOf(under.get(role("button", { name: "Open 4" }))).borderBottomColor).toBe(light.color.fg)
 	})
 
 	it("PageHeader: the title is a heading, and the back button names the screen under it", () => {
@@ -146,8 +146,8 @@ describe("native navigation and layout", () => {
 
 	it("TabBar: each place a tab, the current one selected, a count read with its noun", () => {
 		const s = Scene.start(Screen, {})
-		expect(styleOf(s.get(role("tab", { name: "Home" }))).accessibilityState).toEqual({ selected: true })
-		const activity = role("tab", { name: "Activity, 3 mentions" })
+		expect(styleOf(s.get(role("button", { name: "Home" }))).accessibilityState).toEqual({ selected: true })
+		const activity = role("button", { name: "Activity, 3 mentions" })
 		expect(styleOf(s.get(activity)).accessibilityState).toEqual({ selected: false })
 		s.fire(activity, "press", tap)
 		expect(styleOf(s.get(activity)).accessibilityState).toEqual({ selected: true })
@@ -157,7 +157,7 @@ describe("native navigation and layout", () => {
 	it("draws in the scheme the theme provider shares", () => {
 		const s = Scene.start(Screen, {})
 		s.shared(themeSource.provider, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
-		expect(styleOf(s.get(role("tab", { name: "Open 4" }))).backgroundColor).toBe(dark.color.panel)
+		expect(styleOf(s.get(role("button", { name: "Open 4" }))).backgroundColor).toBe(dark.color.panel)
 	})
 })
 
@@ -257,8 +257,8 @@ describe("native app frame", () => {
 				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
 				yield* play.expect(Locator.text("inbox screen")).toExist()
 				yield* play.expect(role("button", { name: "Show navigation" })).toExist()
-				yield* play.expect(role("tab", { name: "Inbox, 2 items" })).toExist()
-				expect(stateOf(play.root.get(role("tab", { name: "Inbox, 2 items" })))).toEqual({ selected: true })
+				yield* play.expect(role("button", { name: "Inbox, 2 items" })).toExist()
+				expect(stateOf(play.root.get(role("button", { name: "Inbox, 2 items" })))).toEqual({ selected: true })
 				yield* play.expect(role("main")).toExist()
 			}),
 		))
@@ -267,9 +267,9 @@ describe("native app frame", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(App, RouterStack.props(AppRoute))
-				yield* play.fire(role("tab", { name: "Issues" }), "press", tap)
+				yield* play.fire(role("button", { name: "Issues" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Issues" })).toExist()
-				expect(stateOf(play.root.get(role("tab", { name: "Issues" })))).toEqual({ selected: true })
+				expect(stateOf(play.root.get(role("button", { name: "Issues" })))).toEqual({ selected: true })
 				yield* play.fire(role("link", { name: "Open ENG-7" }), "press", tap)
 				yield* play.expect(role("heading", { name: "ENG-7" })).toExist()
 				yield* play.expect(Locator.text("issue 7")).toExist()

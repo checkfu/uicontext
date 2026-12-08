@@ -102,7 +102,7 @@ describe("helpdesk on native", () => {
 				yield* play.fire(role("button", { name: "Assign…" }), "press", press)
 				yield* play.fire(role("radio", { name: "Theo Park" }), "press", press)
 				yield* play.expect(Locator.text("Assigned 2 tickets to Theo Park")).toExist()
-				yield* play.fire(role("tab", { name: /^All open/u }), "press", press)
+				yield* play.fire(role("button", { name: /^All open/u }), "press", press)
 				yield* play.fire(Locator.testId(`ticket-row-${one!.id}`), "longPress", press)
 				yield* play.fire(role("button", { name: "Tag…" }), "press", press)
 				const tagField = Locator.make("tag field", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Add Tags"))
@@ -283,7 +283,7 @@ describe("crm on native", () => {
 				const { company, deal } = book
 				const next = deal.stage === "negotiation" ? "proposal" : "negotiation"
 				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
-				yield* play.fire(role("tab", { name: /^Companies/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Companies/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Companies" })).toExist()
 				yield* play.fire(Locator.testId(`record-${company.id}`), "press", press)
 				yield* play.fire(role("link", { name: `${deal.name}, ${stageLabel(deal.stage)}` }), "press", press)
@@ -332,7 +332,7 @@ describe("crm on native", () => {
 				yield* play.expect(role("button", { name: `Stage: ${stageLabel(mine.stage)}` })).toExist()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 
-				yield* play.fire(role("tab", { name: /^Tasks/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Tasks/u }), "press", press)
 				yield* play.fire(Locator.testId("task-add"), "press", press)
 				yield* play.expect(Locator.text("Say what the task is.")).toExist()
 				yield* play.fire(Locator.testId("task-title"), "input", { value: "Send the security review" })
@@ -396,7 +396,7 @@ describe("crm on native", () => {
 				yield* play.fire(Locator.testId("save-task"), "press", press)
 				yield* play.expect(Locator.text("Task added")).toExist()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
-				yield* play.fire(role("tab", { name: /^Tasks/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Tasks/u }), "press", press)
 				yield* play.expect(Locator.text("Send the two-year quote")).toExist()
 			}),
 			{ routes: CrmRoute },
@@ -596,9 +596,9 @@ describe("tables on native", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
 				yield* play.expect(Locator.testId(`record-${base.company.id}`)).toExist()
-				yield* play.fire(role("tab", { name: /^Contacts/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Contacts/u }), "press", press)
 				yield* play.expect(Locator.testId(`record-${base.contact.id}`)).toExist()
-				yield* play.fire(role("tab", { name: /^Companies/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Companies/u }), "press", press)
 				yield* play.fire(Locator.testId(`record-${base.company.id}`), "press", press)
 				yield* play.expect(role("button", { name: `Title: ${base.company.title}. Edit` })).toExist()
 				yield* play.fire(Locator.testId("detail-owner"), "press", press)
@@ -810,7 +810,7 @@ describe("scheduling on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
-				yield* play.fire(role("tab", { name: "Booking pages" }), "press", press)
+				yield* play.fire(role("button", { name: "Booking pages" }), "press", press)
 				yield* play.fire(Locator.testId("type-new"), "press", press)
 				yield* play.fire(Locator.testId("type-length-30"), "press", press)
 				yield* play.fire(Locator.testId("type-save"), "press", press)
@@ -843,7 +843,7 @@ describe("scheduling on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
-				yield* play.fire(role("tab", { name: "Booking pages" }), "press", press)
+				yield* play.fire(role("button", { name: "Booking pages" }), "press", press)
 				yield* play.fire(Locator.testId("type-intro"), "press", press)
 				yield* play.expect(role("heading", { name: "Intro call" })).toExist()
 				yield* play.fire(Locator.testId("book-submit"), "press", press)
@@ -1156,7 +1156,7 @@ describe("storefront on native", () => {
 				yield* play.expect(studio).toExist()
 				yield* play.fire(Locator.testId("checkout-place"), "press", press)
 				yield* play.expect(role("heading", { name: "Thanks for your order" })).toExist()
-				yield* play.fire(role("button", { name: /^Bag/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Bag(,|$)/u }), "press", press)
 				yield* play.expect(Locator.text("Your bag is empty")).toExist()
 			}),
 			{ routes: StoreRoute },
@@ -1251,7 +1251,7 @@ describe("storefront on native", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
 				yield* play.expect(role("heading", { name: "Shop" })).toExist()
-				yield* play.fire(role("tab", { name: /^Account/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Account/u }), "press", press)
 				yield* play.fire(Locator.testId("account-addresses"), "press", press)
 				yield* play.expect(role("heading", { name: "Addresses" })).toExist()
 				yield* play.fire(Locator.testId("address-add"), "press", press)

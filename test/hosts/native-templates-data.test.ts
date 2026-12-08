@@ -363,7 +363,7 @@ describe("analytics on a phone", () => {
 				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
 				yield* play.fire(role("button", { name: /^Search, .*Show only Search$/u }), "press", press)
 				yield* play.expect(Locator.text("Source: Search")).toExist()
-				yield* play.fire(role("tab", { name: /^Events/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Events/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Events" })).toExist()
 				yield* play.fire(Locator.testId("events-search"), "input", { value: "nothing like this" })
 				yield* play.expect(Locator.text("No events match")).toExist()
@@ -383,7 +383,7 @@ describe("analytics on a phone", () => {
 		clocked(
 			Effect.gen(function* () {
 				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
-				yield* play.fire(role("tab", { name: /^Users/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Users/u }), "press", press)
 				yield* play.expect(Locator.text("1,284 people")).toExist()
 				// a page holds 25, and more come to a hundred
 				const rows = Locator.make("people", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("user-row-")))
@@ -398,7 +398,7 @@ describe("analytics on a phone", () => {
 		clocked(
 			Effect.gen(function* () {
 				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
-				yield* play.fire(role("tab", { name: /^Users/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Users/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Users" })).toExist()
 				yield* play.fire(Locator.testId("users-search"), "input", { value: "zzzz" })
 				yield* wait(250)
@@ -417,7 +417,7 @@ describe("analytics on a phone", () => {
 		clocked(
 			Effect.gen(function* () {
 				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
-				yield* play.fire(role("tab", { name: /^Users/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Users/u }), "press", press)
 				yield* play.fire(Locator.testId("users-sort-revenue"), "press", press)
 				yield* wait(250)
 				const rows = Locator.make("people", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("user-row-")))
@@ -731,7 +731,7 @@ describe("automation builder on a phone", () => {
 			Effect.gen(function* () {
 				expect(failed).toBeDefined()
 				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
-				yield* play.fire(role("tab", { name: /^Run history/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Run history/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Run history" })).toExist()
 				yield* play.fire(role("radio", { name: /^Failed/u }), "press", press)
 				yield* play.fire(Locator.testId(`run-row-${failed.run.id}`), "press", press)
@@ -942,7 +942,7 @@ describe("saas dashboard on a phone", () => {
 				yield* play.expect(Locator.text("Couldn't load this.")).toExist()
 				yield* play.fire(role("button", { name: "Try again" }), "press", press)
 				yield* play.expect(role("button", { name: "Try again" })).toExist()
-				yield* play.fire(role("tab", { name: /^Accounts/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Accounts/u }), "press", press)
 				expect(Locator.all(play.root.container, Locator.text("Couldn't load this."))).toHaveLength(2)
 			}).pipe(Effect.provideService(SampleOutage, true)),
 			{ routes: DashboardRoute },
@@ -952,7 +952,7 @@ describe("saas dashboard on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
-				yield* play.fire(role("tab", { name: /^Accounts/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Accounts/u }), "press", press)
 				const rows = Locator.make("account rows", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("customer-row-")))
 				const drawn = Locator.all(play.root.container, rows).length
 				expect(drawn).toBeGreaterThan(0)
@@ -965,7 +965,7 @@ describe("saas dashboard on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
-				yield* play.fire(role("tab", { name: /^Accounts/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Accounts/u }), "press", press)
 				yield* play.fire(Locator.testId("customer-search"), "input", { value: sample.largest.name.slice(0, 5) })
 				yield* play.fire(Locator.testId(`customer-row-${sample.largest.id}`), "press", press)
 				yield* play.fire(role("button", { name: "Save note" }), "press", press)
@@ -1021,7 +1021,7 @@ describe("saas dashboard on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
-				yield* play.fire(role("tab", { name: /^Notifications/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Notifications/u }), "press", press)
 				const unread = role("button", { name: /^Unread\. /u })
 				yield* play.expect(unread).toExist()
 				yield* play.fire(role("button", { name: "Mark all read" }), "press", press)

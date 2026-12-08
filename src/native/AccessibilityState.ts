@@ -20,3 +20,10 @@ export const a11yState = (state: State): State => {
 	known.set(key, state)
 	return state
 }
+
+/**
+ * The role of one tab of a set. iOS gives a view with the tab role no trait, so VoiceOver reads only
+ * its name; as a button with its selected state it says "button, selected", as the system's own
+ * segmented controls do. Android announces a tab as one.
+ */
+export const tabRole = (os: "ios" | "android") => (os === "android" ? "tab" : "button")

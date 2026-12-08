@@ -34,6 +34,9 @@ const styles = themed((t) => ({
 	label: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	description: { ...t.type.meta, fontWeight: t.weight.regular, color: t.color.muted },
 	disabled: { opacity: 0.5 },
+	// iOS's switch keeps its own size by aligning to the row's start, which on a row taller than the
+	// switch puts it above its label's middle
+	control: { alignSelf: "center" },
 } as const))
 
 export const Switch = <M>(h: Native.H<M>, options: SwitchOptions<M>) => {
@@ -69,7 +72,7 @@ export const Switch = <M>(h: Native.H<M>, options: SwitchOptions<M>) => {
 							h.text.style(s.label).children(options.label),
 							options.description !== undefined && h.text.style(s.description).children(options.description),
 						),
-					control,
+					control.style(s.control),
 				)
 	return options.key === undefined ? row : row.key(options.key)
 }

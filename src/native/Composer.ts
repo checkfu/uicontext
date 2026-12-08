@@ -17,7 +17,7 @@ import { Checkbox } from "./Checkbox.ts"
 import { Icon } from "./Icon.ts"
 import { Menu } from "./Menu.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
-import { a11yState } from "./AccessibilityState.ts"
+import { a11yState, tabRole } from "./AccessibilityState.ts"
 
 export { ComposerEvents, ComposerProps } from "../Composer.core.ts"
 
@@ -337,7 +337,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 								return Pressable(h, { ...(sending ? {} : { onPress: ComposerMessage.ChangedMode({ mode: m.id }) }), props: { disabled: sending, ...pressFeedback(s.pressed) } })
 									.key(m.id)
 									.style({ ...s.mode, ...(on ? s.modeOn : {}) })
-									.prop("role", "tab")
+									.prop("role", tabRole(themeOf(h).os))
 									.prop("accessibilityState", a11yState({ selected: on, disabled: sending }))
 									.children(h.text.style({ ...s.modeText, ...(on ? s.modeTextOn : {}) }).children(m.label))
 							}),

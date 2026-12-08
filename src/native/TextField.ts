@@ -52,6 +52,8 @@ export interface TextFieldOptions<M> {
 	readonly autoCapitalize?: "none" | "sentences" | "words" | "characters"
 	/** What the return key says. */
 	readonly returnKey?: "done" | "go" | "next" | "search" | "send"
+	/** takes the keyboard when it appears: the first field of a sheet that's for typing */
+	readonly autoFocus?: boolean
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string
 }
@@ -107,6 +109,7 @@ export const TextField = <M>(h: Native.H<M>, options: TextFieldOptions<M>) => {
 		.prop("keyboardType", options.keyboard ?? "default")
 		.prop("autoCapitalize", options.autoCapitalize ?? "sentences")
 		.prop("returnKeyType", options.returnKey)
+		.prop("autoFocus", options.autoFocus === true)
 		.prop("accessibilityLabel", options.required === true ? `${options.label}, required` : options.label)
 		.prop("accessibilityHint", hint === "" ? undefined : hint)
 		.prop("accessibilityState", a11yState({ disabled: options.disabled === true }))

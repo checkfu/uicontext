@@ -90,7 +90,7 @@ describe("inbox on native", () => {
 				yield* play.expect(role("button", { name: "ENG-4 Issue 4. Needs you. Change 4" })).toExist()
 				yield* play.expect(role("button", { name: "ENG-1 Issue 1. Change 1. Unread" })).toExist()
 				yield* play.fire(role("button", { name: "Allow" }), "press", { x: 0, y: 0 })
-				yield* play.fire(role("tab", { name: "Unread 1" }), "press", { x: 0, y: 0 })
+				yield* play.fire(role("button", { name: "Unread 1" }), "press", { x: 0, y: 0 })
 				yield* play.expect(Locator.text("ENG-2  Issue 2")).toBeAbsent()
 				yield* play.expect(Locator.text("ENG-1  Issue 1")).toExist()
 			}),

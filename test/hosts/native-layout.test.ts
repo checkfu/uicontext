@@ -88,7 +88,7 @@ const at = <A, E>(size: { readonly width: number; readonly height: number }, jou
 
 const drawerButton = role("button", { name: "Show navigation" })
 const sidebar = role("navigation")
-const tab = role("tab", { name: "Inbox" })
+const tab = role("button", { name: "Inbox" })
 
 describe("size classes", () => {
 	it("names a window by its width, as the browser's container queries do", () => {

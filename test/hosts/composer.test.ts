@@ -125,7 +125,7 @@ describe("composer on native", () => {
 	// what the field shows, and whether a mode's tab is on
 	const shown = (play: { readonly root: { readonly get: (l: Locator.Locator) => unknown } }) => (play.root.get(field) as { readonly props?: { readonly value?: unknown } }).props?.value
 	const selected = (play: { readonly root: { readonly get: (l: Locator.Locator) => unknown } }, name: string) =>
-		(play.root.get(role("tab", { name })) as { readonly props?: { readonly accessibilityState?: { readonly selected?: boolean } } }).props?.accessibilityState?.selected === true
+		(play.root.get(role("button", { name })) as { readonly props?: { readonly accessibilityState?: { readonly selected?: boolean } } }).props?.accessibilityState?.selected === true
 
 	it("types, taps a mention, and sends with the Send button", () =>
 		run(
@@ -163,7 +163,7 @@ describe("composer on native", () => {
 				const play = yield* Play.make(Host, { ...composer, running: true, formatting: true, modes: [{ id: "agent", label: "Agent" }, { id: "ask", label: "Ask" }] })
 				yield* play.fire(role("button", { name: "Stop" }), "press", press)
 				expect(play.root.model()?.heard).toContainEqual(ComposerEvents.RequestedStop())
-				yield* play.fire(role("tab", { name: "Ask" }), "press", press)
+				yield* play.fire(role("button", { name: "Ask" }), "press", press)
 				expect(selected(play, "Ask")).toBe(true)
 				expect(selected(play, "Agent")).toBe(false)
 				yield* play.fire(field, "input", { value: "ship it" })

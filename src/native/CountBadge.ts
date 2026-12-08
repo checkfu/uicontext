@@ -49,9 +49,13 @@ const styles = themed((t) => ({
 	accent: { backgroundColor: t.color.accent },
 	danger: { backgroundColor: t.color.danger },
 	dot: { minWidth: 8, width: 8, height: 8, paddingHorizontal: 0 },
-	// over an icon: a ring in the surface's color keeps it apart from what's under it
-	over: { position: "absolute", top: -6, start: "100%", marginStart: -12, borderWidth: 2, borderColor: t.color.panel, boxSizing: "content-box" },
-	overDot: { top: 0, marginStart: -8 },
+	// over an icon: a ring in the surface's color keeps it apart from what's under it. The badge hangs
+	// from a zero-width corner at the target's end edge, overlapping it by 12, so it sits at the top
+	// end corner of a target of any width (a percent offset doesn't resolve on iOS)
+	corner: { position: "absolute", top: -6, end: 0, width: 0, height: 0 },
+	cornerDot: { top: 0 },
+	over: { position: "absolute", top: 0, start: -12, borderWidth: 2, borderColor: t.color.panel, boxSizing: "content-box" },
+	overDot: { start: -8 },
 	anchor: { alignSelf: "flex-start" },
 } as const))
 
@@ -78,7 +82,7 @@ const draw = <M>(h: Native.H<M>, options: CountBadgeOptions, over: boolean) => {
 	const tone = options.tone ?? "accent"
 	const locale = options.locale ?? localeRead(h)?.locale
 	const words = countWords(locale === undefined ? options : { ...options, locale })
-	return h.view
+	const badge = h.view
 		.style({ ...s.badge, ...s[tone], ...(options.dot === true ? s.dot : {}), ...(over ? s.over : {}), ...(over && options.dot === true ? s.overDot : {}) })
 		.prop("accessible", words !== "")
 		.prop("accessibilityLabel", words)
@@ -90,6 +94,7 @@ const draw = <M>(h: Native.H<M>, options: CountBadgeOptions, over: boolean) => {
 				? null
 				: h.text.style({ ...s.text, color: ink(theme, tone) }).prop("numberOfLines", 1).children(countText(options.count ?? 0, options.max, locale)),
 		)
+	return over ? h.view.style({ ...s.corner, ...(options.dot === true ? s.cornerDot : {}) }).prop("pointerEvents", "none").children(badge) : badge
 }
 
 /** A count, or a dot, in a pill: "3", "99+". */

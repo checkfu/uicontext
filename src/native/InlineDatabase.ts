@@ -8,7 +8,7 @@ import { Button } from "./Button.ts"
 import { Icon, type IconName } from "./Icon.ts"
 import { TextField } from "./TextField.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
-import { a11yState } from "./AccessibilityState.ts"
+import { a11yState, tabRole } from "./AccessibilityState.ts"
 
 export { InlineDatabaseEvents, InlineDatabaseProps } from "../InlineDatabase.core.ts"
 
@@ -90,7 +90,7 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 						return Pressable(h, { onPress: InlineDatabaseMessage.ClickedView({ view: v.id }), props: { ...pressFeedback(s.tabPressed) } })
 							.key(v.id)
 							.style({ ...s.tab, ...(on ? s.tabOn : {}) })
-							.prop("role", "tab")
+							.prop("role", tabRole(themeOf(h).os))
 							.prop("accessibilityLabel", v.label)
 							.prop("accessibilityState", a11yState({ selected: on }))
 							.prop("testID", `database-view-${v.id}`)

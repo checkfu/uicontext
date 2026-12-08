@@ -54,7 +54,7 @@ describe("work on a phone", () => {
 				yield* play.expect(Locator.text("Send · Callum Reid").pipe(Locator.inside(ask))).toExist()
 
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
-				yield* play.fire(role("tab", { name: /^Scheduled/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Scheduled/u }), "press", press)
 				const triage = Locator.testId("scheduled-morning-triage")
 				yield* play.expect(role("heading", { name: "Morning inbox triage" })).toExist()
 				yield* play.fire(role("switch", { name: "Run Morning inbox triage on schedule" }), "change", { checked: false })
@@ -112,7 +112,7 @@ describe("work on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(WorkNative, RouterStack.props(WorkRoute))
-				yield* play.fire(role("tab", { name: /^Scheduled/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Scheduled/u }), "press", press)
 				yield* play.fire(Locator.testId("schedule-new"), "press", press)
 				yield* play.fire(Locator.testId("schedule-submit"), "press", press)
 				yield* play.expect(Locator.text("Name it, so you can find it later.")).toExist()
@@ -271,7 +271,7 @@ describe("bot console on a phone", () => {
 				yield* play.expect(role("checkbox", { name: /^Harbor & Pine/u }).pipe(Locator.inside(question))).toBeAbsent()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Needs input · 2" })).toExist()
-				yield* play.fire(role("tab", { name: /^Routines/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Routines/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Mae" })).toExist()
 			}),
 			{ routes: BotsRoute },
@@ -734,7 +734,7 @@ describe("doc workspace on a phone", () => {
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
 				const database = Locator.testId("database-s9")
 				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(database))).toExist()
-				yield* play.fire(role("tab", { name: "My tasks" }).pipe(Locator.inside(database)), "press", press)
+				yield* play.fire(role("button", { name: "My tasks" }).pipe(Locator.inside(database)), "press", press)
 				yield* play.expect(Locator.text("Pilot with two clinics").pipe(Locator.inside(database))).toExist()
 				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(database))).toBeAbsent()
 
