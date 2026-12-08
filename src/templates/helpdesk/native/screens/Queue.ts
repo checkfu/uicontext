@@ -4,6 +4,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -229,7 +230,7 @@ export const Queue = Native.component({
 									.style(s.option)
 									.prop("role", "radio")
 									.prop("accessibilityLabel", agent.id === me.id ? `${agent.name} (you)` : agent.name)
-									.prop("accessibilityState", { checked: false })
+									.prop("accessibilityState", a11yState({ checked: false }))
 									.children(
 										Avatar(h, { id: agent.id, name: agent.name, size: "sm", decorative: true }),
 										h.text.style(s.optionLabel).prop("numberOfLines", 1).children(agent.id === me.id ? `${agent.name} (you)` : agent.name),
