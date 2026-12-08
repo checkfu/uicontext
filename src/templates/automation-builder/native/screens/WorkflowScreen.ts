@@ -11,7 +11,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
-import { findPath, findStep, flatten, handlerLabel, handlerOf, numbering, placeOf, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
+import { changesBetween, findPath, findStep, flatten, handlerLabel, handlerOf, numbering, placeOf, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
 import { ROOT } from "../../../../domain/Flow.ts"
 import { addPath, addStep, duplicateStep, freshId, moveStep, removeStep, setDisabled } from "../../flowEdits.ts"
 import { editPath } from "../../domain/Workflow.ts"
@@ -119,6 +119,10 @@ const lines = (steps: ReadonlyArray<Step>, depth = 0, path: string = ROOT): Read
 	]),
 	{ kind: "add", path, index: steps.length, depth },
 ]
+
+/** Changes as lines under a version: the first three, and how many more. */
+const changeLines = (changes: ReadonlyArray<string>) =>
+	changes.length === 0 ? "No changes to the steps" : [...changes.slice(0, 3), ...(changes.length > 3 ? [`and ${changes.length - 3} more`] : [])].join("\n")
 
 const restore = (id: string, version: number) =>
 	RestoreVersion.make({ id, version }).pipe(Command.map(() => WorkflowMessage.Restored({ version })), Command.afterRefetch("3 seconds"))
@@ -403,11 +407,22 @@ export const WorkflowScreen = Native.component({
 							retry: WorkflowMessage.PressedRetry(),
 							ready: (versions) => versions.length === 0
 								? h.view.children(h.text.style(s.note).children("No versions yet. Publish the workflow to make its first."))
-								: h.view.style(s.versions).children(...versions.map((v) => h.view.key(String(v.number)).style(s.version).prop("testID", `version-${v.number}`).children(
+								: h.view.style(s.versions).children(
+									// what the draft would publish, then each version's changes from the one before
+									workflow.changed && (() => {
+										const live = versions.find((v) => v.number === workflow.live)
+										const pending = live === undefined ? [] : changesBetween(live.steps, workflow.steps)
+										return h.view.key("draft").style(s.version).children(h.view.style(s.versionText).children(
+											h.text.style(s.title).children("Draft"),
+											h.text.style(s.meta).children(live === undefined ? "Not published yet" : changeLines(pending)),
+										))
+									})(),
+									...versions.map((v, i) => h.view.key(String(v.number)).style(s.version).prop("testID", `version-${v.number}`).children(
 									h.view.style(s.versionText).children(
 										h.view.style(s.actions).children(h.text.style(s.title).children(`Version ${v.number}`), v.number === workflow.live && Badge(h, { label: "Live", tone: "success", size: "sm" })),
 										h.text.style(s.meta).children(`${v.by} · ${relativeTime(v.at, h.props.now)}`),
 										v.note !== "" && h.text.style(s.note).children(v.note),
+										i + 1 < versions.length && h.text.style(s.meta).children(changeLines(changesBetween(versions[i + 1]!.steps, v.steps))),
 									),
 									Button(h, { label: "Edit from here", size: "sm", emphasis: "soft", onPress: WorkflowMessage.PressedRestore({ version: v.number }), testID: `restore-${v.number}` }),
 								))),

@@ -1,6 +1,7 @@
 import type { MapperData, MapperField, StepPanelProps } from "../../StepPanel.core.ts"
 import type { StepPickerApp } from "../../domain/StepCatalog.ts"
 import { formatRun, parseClock, upcomingRuns } from "../../domain/Schedule.ts"
+import { formatTime } from "../../domain/Time.ts"
 import { accountChoices, appOf, apps, type Connection, eventOf, kindOf, operators, scheduleOf } from "./domain/Apps.ts"
 import { handlesErrors, ROOT } from "../../domain/Flow.ts"
 import {
@@ -43,7 +44,7 @@ export const clockReading = (step: Step, now: string | undefined): { readonly er
 	const zone = step.fields["zone"] || "UTC"
 	const [first, ...rest] = upcomingRuns({ ...schedule, time }, now, zone)
 	if (first === undefined) return undefined
-	const day = (iso: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: zone }).format(new Date(iso))
+	const day = (iso: string) => formatTime(iso, { locale: "en-US", timeZone: zone }, { month: "short", day: "numeric" })
 	const then = rest.length === 0 ? "" : `, then ${rest.map(day).join(" and ")}`
 	return { hint: `Next: ${formatRun(first, zone)}${then}${zone === "UTC" ? " (UTC)" : ""}.` }
 }

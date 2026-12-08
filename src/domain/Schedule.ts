@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { formatTime } from "./Time.ts"
 
 // Work an agent does on its own, on a schedule, with no host: the data, the sentence that says it,
 // and when it runs next. Each host draws the card and the form its own way.
@@ -144,4 +145,4 @@ export const upcomingRuns = (schedule: Schedule, now: string, timeZone = "UTC", 
 
 /** "Mon, Dec 14, 9:00 AM" in `timeZone`. */
 export const formatRun = (iso: string, timeZone = "UTC", locale = "en-US") =>
-	new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone }).format(new Date(iso))
+	formatTime(iso, { locale, timeZone }, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })

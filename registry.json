@@ -58180,6 +58180,11 @@
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
         },
         {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -58250,6 +58255,11 @@
           "path": "src/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -68579,6 +68589,11 @@
           "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
         },
         {
+          "path": "src/domain/Schedule.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
+        },
+        {
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
@@ -77059,6 +77074,11 @@
           "path": "src/domain/RunPolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RunPolicy.ts"
+        },
+        {
+          "path": "src/domain/Schedule.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
         },
         {
           "path": "src/domain/StepCatalog.ts",

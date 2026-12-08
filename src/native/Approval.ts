@@ -85,7 +85,7 @@ export const Approval = Native.component(ApprovalLogic).make({
 						h.text.style(s.title).prop("role", "heading").children(props.title),
 						h.view.style(s.asker).children(
 							Avatar(h, { id: props.actor.id, name: props.actor.name, agent, size: "xs" }),
-							h.text.style(s.askerText).children(t(h, "approval.nameWantsTo", { name: props.actor.name })),
+							h.text.style(s.askerText).children(props.tool === undefined ? t(h, "approval.askedBy", { name: props.actor.name }) : t(h, "approval.nameWantsTo", { name: props.actor.name })),
 							props.tool !== undefined && h.text.style(s.tool).prop("selectable", true).children(props.tool),
 						),
 					),

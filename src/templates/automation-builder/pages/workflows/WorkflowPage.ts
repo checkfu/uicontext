@@ -30,7 +30,7 @@ import { appOf, type Connection } from "../../domain/Apps.ts"
 import {
 	allPaths, assistant, AssistantTag, builder, ConnectionsTag, describeConditions, earlierSteps, editPath, editStep,
 	emptyConditions, emptyStep, triggerAddressOf, findPath, findStep, flatten, handlerLabel, numbering, type Path, pathProblem, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
-	StepTest, titleOf, type Version, type Workflow, WorkflowsTag,
+	StepTest, titleOf, type Version, type Workflow, WorkflowsTag, changesBetween, changesNote,
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
@@ -175,6 +175,7 @@ const styles = stylex.create({
 	versionHead: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: weight.semibold },
 	versionMeta: { fontSize: font.sm, color: color.muted },
 	versionNote: { margin: 0, marginTop: space.xs, fontSize: font.sm },
+	changes: { display: "flex", flexDirection: "column", gap: space.xxs, margin: 0, paddingInlineStart: space.lg, listStyleType: "disc", fontSize: font.sm, color: color.fg, overflowWrap: "anywhere" },
 	draftRow: { padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm },
 	deletePath: { alignSelf: "flex-start" },
 })
@@ -287,6 +288,15 @@ const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers:
 		}
 	})
 
+/** What changed between two versions, as a list; the first few, folded, in the versions list. */
+const ChangeList = <M>(h: Html.H<M>, changes: ReadonlyArray<string>, label: string, folded = false) =>
+	changes.length === 0
+		? h.p.attrs(sx(styles.hint)).children(folded ? "No changes to the steps." : "No changes to the steps since then.")
+		: h.ul.attrs({ "aria-label": label, ...sx(styles.changes) }).children(
+			...(folded ? changes.slice(0, 3) : changes.slice(0, 8)).map((c, i) => h.li.key(String(i)).children(c)),
+			changes.length > (folded ? 3 : 8) && h.li.key("more").attrs(sx(styles.hint)).children(`and ${changes.length - (folded ? 3 : 8)} more`),
+		)
+
 export const WorkflowPageNoDeps = Html.component({
 	name: "WorkflowPage",
 	props: WorkflowPageProps,
@@ -297,7 +307,8 @@ export const WorkflowPageNoDeps = Html.component({
 		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
 		assistant: { query: GetAssistant, args: ({ props }) => ({ id: props.id }) },
 		connections: { query: ListConnections, args: () => ({}) },
-		versions: { query: ListVersions, args: ({ props, model }) => (model.versions.open ? { id: props.id } : undefined) },
+		// the publish dialog reads the live version too, to say what changes
+		versions: { query: ListVersions, args: ({ props, model }) => (model.versions.open || model.publish.state !== "closed" ? { id: props.id } : undefined) },
 	},
 	restore: (model) => ({
 		...model, draft: null, saving: 0, testingWorkflow: false, testing: [], connecting: null, settingOn: false, notice: null,
@@ -531,6 +542,7 @@ export const WorkflowPageNoDeps = Html.component({
 		const savedText = saving ? "Saving…" : workflow === undefined ? "" : live === null ? "Draft saved" : workflow.changed ? `Draft saved · v${live} is live` : `v${live} is live`
 		const publishing = model.publish
 		const versions = AsyncResult.getOrElse(h.queries.versions, () => [] as ReadonlyArray<Version>)
+		const liveSteps = versions.find((v) => v.number === live)?.steps
 		const backButton = h.div.attrs(sx(styles.back)).children(Button(h, { size: "sm", emphasis: "ghost" }).on("click", WorkflowPageMessage.ClickedBackToSteps())
 			.children(h.span.attrs({ "aria-hidden": "true" }).children("‹ "), "Back to steps"))
 
@@ -672,8 +684,9 @@ export const WorkflowPageNoDeps = Html.component({
 								h.div.attrs(sx(styles.stack, styles.dialogBody)).children(h.p.attrs(sx(styles.hint)).children(live === null
 									? "The workflow starts running on its trigger as soon as it’s published."
 									: `Runs that start after this use the new version. Version ${live} stays in the history.`),
+								liveSteps !== undefined && ChangeList(h, changesBetween(liveSteps, steps), `Changes since version ${live}`),
 								FormField(h, { id: "publish-note", label: "What changed (optional)" }, (attrs) =>
-									Textarea(h).attrs({ ...attrs, rows: "3", placeholder: "Post big leads in #new-accounts" }).value(publishing.note)
+									Textarea(h).attrs({ ...attrs, rows: "3", placeholder: liveSteps === undefined ? "Post big leads in #new-accounts" : changesNote(changesBetween(liveSteps, steps)) || "What this version does differently" }).value(publishing.note)
 										.on("input", ({ value }) => WorkflowPageMessage.UpdatedPublishNote({ note: value })))),
 							],
 				footer: publishing.problems.length > 0
@@ -714,12 +727,13 @@ export const WorkflowPageNoDeps = Html.component({
 						copy: { Unreachable: "Couldn’t load versions." },
 						retry: WorkflowPageMessage.ClickedRetry(),
 						ready: () => h.ul.attrs({ "aria-label": "Versions", ...sx(styles.versions) }).children(
-							...versions.map((v) =>
+							...versions.map((v, i) =>
 								h.li.key(String(v.number)).attrs(sx(styles.version)).children(
 									h.div.children(
 										h.div.attrs(sx(styles.versionHead)).children(`Version ${v.number}`, v.number === live && StatusBadge(h, { tone: "success", label: "Live" })),
 										h.div.attrs(sx(styles.versionMeta)).children(`${v.by} · `, h.time.attrs({ datetime: v.at }).children(formatDateTime(v.at, { timeZone }))),
 										v.note !== "" && h.p.attrs(sx(styles.versionNote)).children(v.note),
+										i + 1 < versions.length && ChangeList(h, changesBetween(versions[i + 1]!.steps, v.steps), `Changes in version ${v.number}`, true),
 									),
 									Button(h, { size: "sm" }).attrs({ "aria-label": `Edit from version ${v.number}` })
 										.on("click", WorkflowPageMessage.ClickedRestore({ version: v.number })).children("Edit from here"),

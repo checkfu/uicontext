@@ -135,6 +135,7 @@ export const fr: Translation = {
 	"approval.approvalTitle": "Approbation : {title}",
 	"approval.expiredWithoutAnAnswer": "Expiré sans réponse",
 	"approval.nameWantsTo": "{name} souhaite",
+	"approval.askedBy": "Demandé par {name}",
 	"approval.someoneElseAnswersThis": "Quelqu’un d’autre y répond.",
 	"artifact.actions": "Actions",
 	"artifact.actionsForTitle": "Actions pour {title}",

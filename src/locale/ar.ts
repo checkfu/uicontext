@@ -136,6 +136,7 @@ export const ar: Translation = {
 	"approval.approvalTitle": "موافقة: {title}",
 	"approval.expiredWithoutAnAnswer": "انتهت الصلاحية دون رد",
 	"approval.nameWantsTo": "يريد {name}",
+	"approval.askedBy": "طلب من {name}",
 	"approval.someoneElseAnswersThis": "يجيب عن هذا شخص آخر.",
 	"artifact.actions": "الإجراءات",
 	"artifact.actionsForTitle": "إجراءات {title}",

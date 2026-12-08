@@ -1,10 +1,11 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import {
-	describeConditions, earlierSteps, editStep, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
+	changesBetween, changesNote, describeConditions, earlierSteps, editStep, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
 } from "../../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 import { clockReading } from "../../src/templates/automation-builder/stepSetup.ts"
+import { moveStep, removeStep } from "../../src/templates/automation-builder/flowEdits.ts"
 import { parseClock } from "../../src/domain/Schedule.ts"
 import { Workflows } from "../../src/templates/automation-builder/services/Workflows.ts"
 import { seedConnections, seedWorkflows } from "../../src/templates/automation-builder/services/seed.ts"
@@ -56,6 +57,15 @@ describe("workflow builder: domain", () => {
 		const late = editStep(digest.steps, "weekly", (s) => ({ ...s, fields: { ...s.fields, time: "25:00" } }))
 		expect(clockReading(findStep(late, "weekly")!, at)).toEqual({ error: "Use a time like 09:00 or 5:30 pm." })
 		expect(problemsOf(late, seedConnections)).toEqual([{ step: "weekly", text: "Fix the time" }])
+	})
+
+	it("says what changed between two versions in plain words", () => {
+		const digest = seedWorkflows.find((w) => w.id === "pipeline-digest")!.steps
+		expect(changesBetween(digest, digest)).toEqual([])
+		const edited = editStep(moveStep(removeStep(digest, "deal")!.steps, "root", 1, 2), "post", (s) => ({ ...s, fields: { ...s.fields, channel: "#wins" }, disabled: true }))
+		expect(changesBetween(digest, edited)).toEqual(["Changed Channel in 2. Send channel message", "Turned off 2. Send channel message", "Moved 3. Wait 5 minutes", "Removed Find the week’s top contact"])
+		expect(changesNote(changesBetween(digest, edited))).toBe("Changed Channel in 2. Send channel message, and 3 more changes")
+		expect(changesBetween(removeStep(digest, "wait")!.steps, digest)).toEqual(["Added 3. Wait 5 minutes"])
 	})
 })
 
