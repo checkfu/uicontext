@@ -320,7 +320,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	// a hairline along the card's foot fills as the file goes up
-	track: { position: "absolute", insetInline: space.sm, insetBlockEnd: 3, blockSize: 2, borderRadius: corner.pill, backgroundColor: color.line, overflow: "hidden" },
+	track: { position: "absolute", insetInline: space.sm, insetBlockEnd: 3, blockSize: 3, borderRadius: corner.pill, backgroundColor: color.hover, overflow: "hidden" },
 	fill: { blockSize: "100%", borderRadius: corner.pill, backgroundColor: color.accent, transformOrigin: "left", transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	scale: (fraction: number) => ({ transform: `scaleX(${fraction})` }),
 	// a file that didn't upload keeps its Remove showing

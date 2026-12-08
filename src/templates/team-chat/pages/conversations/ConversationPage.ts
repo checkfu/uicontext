@@ -1202,7 +1202,7 @@ const SparkIcon = <M>(h: Html.H<M>) => Svg(h, "M12 3v4M12 17v4M3 12h4M17 12h4M6 
 /** A stand-in file server: a megabyte a second, and a file over 5 MB drops halfway on its first try. */
 const chatTransport = simulatedTransport({
 	bytesPerSecond: 1_000_000,
-	fail: (file, attempt) => (file.size > 5_000_000 && attempt === 1 ? { at: 0.5, reason: "The connection dropped." } : undefined),
+	fail: (file, attempt) => (file.size > 5_000_000 && attempt === 1 ? { at: 0.5, reason: "Connection dropped." } : undefined),
 })
 
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
