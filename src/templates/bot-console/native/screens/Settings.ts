@@ -19,7 +19,7 @@ import { ChangeSettings } from "../../writes.ts"
 
 const SettingsMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
-	Changed: { change: SettingChange },
+	RequestedChange: { change: SettingChange },
 	SucceededChange: { request: Schema.String },
 	FailedChange: { request: Schema.String, reason: Schema.String },
 })
@@ -44,7 +44,7 @@ export const SettingsScreen = Native.component({
 	init: () => ({ outcome: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadBots.make()),
-		Changed: ($, { change }) => {
+		RequestedChange: ($, { change }) => {
 			const request = change._tag
 			return $.evolve({ outcome: pending(request) }).run(ChangeSettings.make({ bot: $.props.bot, change }).pipe(Command.match({
 				onSuccess: () => SettingsMessage.SucceededChange({ request }),
@@ -61,7 +61,7 @@ export const SettingsScreen = Native.component({
 		if (bot === undefined) return h.view.style(s.screen).children(h.text.style(s.hint).children("This bot doesn't exist."))
 		const busy = pendingOf(model.outcome)
 		const alerts = alertsState(bot, null)
-		const set = (change: SettingChange) => SettingsMessage.Changed({ change })
+		const set = (change: SettingChange) => SettingsMessage.RequestedChange({ change })
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			h.view.style(s.setting).children(
 				Switch(h, { key: "pin", checked: bot.pinned === true, disabled: busy === "Pin", label: "Pin to the top", onToggle: (on) => set({ _tag: "Pin", on }), testID: "setting-pin" }),

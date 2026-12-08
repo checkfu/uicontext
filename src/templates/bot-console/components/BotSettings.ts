@@ -33,7 +33,7 @@ const ReadPermission = Command.make("bot-console/ReadPermission", { args: {} }, 
 
 const BotSettingsMessage = UiSchema.TaggedEnum({
 	ReadPermission: { permission: NotificationPermission },
-	Changed: { change: Schema.Unknown },
+	RequestedChange: { change: Schema.Unknown },
 	ToggledAlerts: { on: Schema.Boolean },
 	AnsweredPermission: { permission: NotificationPermission },
 	SucceededChange: { request: Schema.String },
@@ -59,7 +59,7 @@ export const BotSettingsNoDeps = Html.component({
 	init: ($) => $.set({ permission: null, outcome: null }).run(ReadPermission.make({}).pipe(Command.map((permission) => BotSettingsMessage.ReadPermission({ permission })))),
 	update: {
 		ReadPermission: ($, { permission }) => $.evolve({ permission }),
-		Changed: ($, { change: c }) => {
+		RequestedChange: ($, { change: c }) => {
 			const setting = c as SettingChange
 			return $.evolve({ outcome: pending(setting._tag) }).run(change($.props.bot.id, setting))
 		},
@@ -77,7 +77,7 @@ export const BotSettingsNoDeps = Html.component({
 		const { bot, where } = h.props
 		const busy = pendingOf(model.outcome)
 		const alerts = alertsState(bot, model.permission)
-		const set = (c: SettingChange) => BotSettingsMessage.Changed({ change: c })
+		const set = (c: SettingChange) => BotSettingsMessage.RequestedChange({ change: c })
 		const refusal = model.outcome?._tag === "Refused" ? model.outcome.reason : null
 		const id = `settings-${where}`
 		return h.section.attrs({ "aria-labelledby": id, ...sx(styles.root) }).children(

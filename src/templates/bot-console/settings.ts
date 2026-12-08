@@ -24,8 +24,8 @@ export const alertsHint = (bot: Bot, state: AlertsState) => {
 	}
 }
 
-/** "Next check-in Tue 9:00 AM", or what an off rhythm means. */
+/** "Next check-in Tue, Dec 8, 9:00 AM", or what an off rhythm means. */
 export const checkInHint = (bot: Bot, locale = "en-US") =>
 	(bot.checkIn ?? "off") === "off" || bot.nextCheckIn === undefined
 		? `${bot.name} writes only when it has something for you.`
-		: `Next check-in ${formatTime(bot.nextCheckIn, { locale, timeZone }, { weekday: "short", hour: "numeric", minute: "2-digit" })}.`
+		: `Next check-in ${formatTime(bot.nextCheckIn, { locale, timeZone }, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.`
