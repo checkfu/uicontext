@@ -88,7 +88,7 @@ const ChannelModel = /* @__PURE__ */ Schema.Struct({
 	pickerCategory: EmojiCategory,
 	/** the reader's own message open for editing, with the text so far */
 	editing: Schema.NullOr(Schema.Struct({ message: Schema.String, draft: Schema.String })),
-	/** the row focus goes back to once an edit closes */
+	/** the row focus goes back to once an edit closes; null when the app opened it, and takes focus back */
 	returnTo: Schema.NullOr(Schema.String),
 	/** the stretch of a long history drawn once the reader scrolls back; null draws the newest page */
 	window: Schema.NullOr(Window),
@@ -905,7 +905,7 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 			const { start, end, gap } = drawn(messages, $.props, $.model.window)
 			const shown = at >= start && (gap === null || at < end || at >= tailStart(messages, $.props))
 			const window = shown ? $.model.window : windowOf(messages, $.props, Math.max(0, at - 10), at + PAGE)
-			return $.evolve({ ...closed, editing: { message, draft: found.body }, returnTo: message, window }).run(HtmlCommand.focus(EditBox, silent))
+			return $.evolve({ ...closed, editing: { message, draft: found.body }, returnTo: null, window }).run(HtmlCommand.focus(EditBox, silent))
 		},
 		// the reader neared the top of the drawn messages: draw a page above, and let go of the newest past a few pages
 		ReachedEarlier: ($, { before }) => {
@@ -934,15 +934,21 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 			const body = editing.draft.trim()
 			// an empty message isn't an edit: keep the box open, Save stays off
 			if (body === "") return $.model
-			const done = $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at(editing.message), silent))
+			// focus goes back to the message's Edit button, or to the app when it opened the edit
+			const done = $.model.returnTo === null
+				? $.evolve({ editing: null }).emit(ChannelEvents.FinishedEditRequest({ message: editing.message }))
+				: $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at(editing.message), silent))
 			return body === find($.props, editing.message)?.body.trim()
 				? done
 				: done.emit(ChannelEvents.RequestedEdit({ message: editing.message, body }))
 		},
-		CancelledEdit: ($) =>
-			$.model.editing === null
-				? $.model
-				: $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at($.model.editing.message), silent)),
+		CancelledEdit: ($) => {
+			const editing = $.model.editing
+			if (editing === null) return $.model
+			return $.model.returnTo === null
+				? $.evolve({ editing: null }).emit(ChannelEvents.FinishedEditRequest({ message: editing.message }))
+				: $.evolve({ editing: null }).run(HtmlCommand.focus(EditButton.at(editing.message), silent))
+		},
 		ClickedReaction: ($, { message, emoji, on }) =>
 			!canReact($.props) || find($.props, message) === undefined
 				? $.model

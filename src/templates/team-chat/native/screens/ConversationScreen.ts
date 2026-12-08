@@ -25,6 +25,7 @@ import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/
 import { typingIn, agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ScheduledTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
+import { GetDraft, KeepDraft } from "../../queries/SaveDraft.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
@@ -48,6 +49,7 @@ import { ChannelTools } from "./ChannelTools.ts"
 
 export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Sent: { text: Schema.String, broadcast: Schema.Boolean },
+	Drafted: { text: Schema.String },
 	PressedThread: { id: Schema.String },
 	PressedFollow: { on: Schema.Boolean },
 	PressedRetry: {},
@@ -276,11 +278,14 @@ export const ConversationScreen = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		me: { query: GetMe, args: () => ({}) },
 		scheduled: { query: GetScheduled, args: ($) => ($.props.thread === null ? {} : undefined) },
+		saved: { query: GetDraft, args: ($) => ($.props.thread === null ? { conversation: $.props.id } : undefined) },
 	},
 }).make({
 	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null,
 		tab: "messages" as const, scheduling: null, draft: { text: "", version: 0 }, note: null, scheduleError: null }),
 	update: {
+		// the conversation's own composer keeps a draft; a thread's reply doesn't
+		Drafted: ($, { text }) => ($.props.thread !== null ? $.model : $.run(KeepDraft.make({ conversation: $.props.id, text }))),
 		Sent: ($, { text, broadcast }) => {
 			const body = text.trim()
 			const detail = $.queries.detail
@@ -473,9 +478,10 @@ export const ConversationScreen = Native.component({
 					mentionables: people.map((p) => ({ id: p.id, name: p.name, kind: p.kind })),
 					emoji: true,
 					...(thread === null ? { schedule: sendLaterChoices(h.props.now, locale) } : { broadcast: "Also send to the conversation" }),
-					...(model.draft.version > 0 ? { initialDraft: model.draft.text } : {}),
+					...(model.draft.version > 0 ? { initialDraft: model.draft.text } : thread === null && AsyncResult.isSuccess(h.queries.saved) ? { initialDraft: h.queries.saved.value } : {}),
 				},
 				onEmit: only({
+					RequestedDraft: ({ text }) => ConversationScreenMessage.Drafted({ text }),
 					RequestedSend: ({ text, broadcast }) => ConversationScreenMessage.Sent({ text, broadcast: broadcast === true }),
 					RequestedSchedule: ({ preset, text }) => ConversationScreenMessage.RequestedSchedule({ preset, text }),
 				}),

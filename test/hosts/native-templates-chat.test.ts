@@ -79,6 +79,20 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("keeps a channel's draft when the reader leaves mid-word", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: /^channel design-crit/u }), "press", tap)
+				const channel = Locator.testId("conversation-design-crit")
+				yield* play.fire(field.pipe(Locator.inside(channel)), "input", { value: "Half a thou" })
+				yield* play.fire(role("button", { name: "Back to Northwind Labs" }), "press", tap)
+				yield* play.fire(role("link", { name: /^channel design-crit/u }), "press", tap)
+				yield* play.expect(channel).toExist()
+				expect(play.root.get(field.pipe(Locator.inside(channel))).props?.value).toBe("Half a thou")
+			}),
+		))
+
 	it("reacts to a message, and talks to an agent in bubbles", () =>
 		run(
 			Effect.gen(function* () {

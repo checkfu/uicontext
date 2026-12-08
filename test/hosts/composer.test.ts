@@ -143,6 +143,20 @@ describe("composer on native", () => {
 			}),
 		))
 
+	it("takes a draft that arrives after it opened, until something is typed", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Host, { ...composer, initialDraft: "" })
+				play.root.setProps({ ...composer, initialDraft: "saved on the way out" })
+				yield* play.expect(field).toExist()
+				expect(shown(play)).toBe("saved on the way out")
+				yield* play.fire(field, "input", { value: "saved on the way out, and more" })
+				play.root.setProps({ ...composer, initialDraft: "an older copy" })
+				yield* play.expect(field).toExist()
+				expect(shown(play)).toBe("saved on the way out, and more")
+			}),
+		))
+
 	it("formats the selection, switches modes, and stops a running agent", () =>
 		run(
 			Effect.gen(function* () {

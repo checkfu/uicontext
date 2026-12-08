@@ -547,6 +547,7 @@ const caretBack = (model: ComposerModel) => HtmlCommand.select(Draft, silent, { 
 export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message: ComposerBrowserMessage }).make({
 	subscriptions: ($) => [ComposerAgent($)],
 	update: {
+		ReceivedFocusRequest: ($) => $.run(focusDraft()).run(caretBack($.model)),
 		ClickedFormat: ($, { format }) =>
 			formatApplies($.model, $.props, format)
 				? $.run(focusDraft()).run(HtmlCommand.select(Draft, silent, { start: $.model.caret ?? 0, end: $.model.end ?? $.model.caret ?? 0 }))

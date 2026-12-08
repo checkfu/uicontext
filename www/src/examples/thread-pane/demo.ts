@@ -88,7 +88,7 @@ export const TriageThread = Html.component({
 			RequestedReaction: ({ message, emoji, on }: { readonly message: string; readonly emoji: string; readonly on: boolean }) =>
 				Message.Reacted({ message, emoji, on }),
 			RequestedDismiss: () => undefined,
-			RequestedEdit: () => undefined, RequestedSave: () => undefined, RequestedDelete: () => undefined, RequestedRetry: () => undefined, RequestedMarkUnread: () => undefined, RequestedPin: () => undefined, RequestedCopyLink: () => undefined, RequestedForward: () => undefined,
+			RequestedEdit: () => undefined, RequestedSave: () => undefined, RequestedDelete: () => undefined, RequestedRetry: () => undefined, RequestedMarkUnread: () => undefined, RequestedPin: () => undefined, RequestedCopyLink: () => undefined, RequestedForward: () => undefined, FinishedEditRequest: () => undefined,
 			RequestedAction: () => undefined,
 		}
 		return h.div.attrs(sx(styles.frame)).children(
