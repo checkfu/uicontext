@@ -9,6 +9,7 @@ import { RecordChart } from "../../../native/RecordChart.ts"
 import { themed, themeOf, pressFeedback } from "../../../native/Theme.ts"
 import { type Collection, schemaOf, shownView, tabsOf, viewsOf } from "../domain/Doc.ts"
 import { a11yState } from "../../../native/AccessibilityState.ts"
+import { TextLink } from "../../../native/TextLink.ts"
 
 // A page's blocks drawn for reading on a phone: headings, lists, to-dos, quotes, callouts, code,
 // pictures, and a database as the first records of the view it shows, its views as tabs and Open
@@ -90,7 +91,7 @@ const runs = <M>(h: Native.H<M>, s: Styles, content: ReadonlyArray<Inline>, open
 		const text = inline.mention === undefined ? inline.text : mentionText(inline.mention)
 		const run = h.text.key(`r${i}`).style(style)
 		return inline.mention?.kind === "page" && inline.mention.href !== undefined
-			? run.prop("role", "link").on("press", open(inline.mention.id)).children(text)
+			? TextLink(h, run, open(inline.mention.id)).children(text)
 			: run.children(text)
 	})
 

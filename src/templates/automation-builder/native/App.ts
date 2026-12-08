@@ -126,7 +126,8 @@ const BuilderShell = Native.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
-		Opened: ($, { href }) => Option.match(WorkflowRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
+		// a place from the tab bar or the drawer takes the screen's place, so it has no way back
+		Opened: ($, { href }) => Option.match(WorkflowRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.replace(WorkflowRoute, route).pipe(Command.asNoop)) }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(WorkflowRoute, model.stack, (navigation) => BuilderMessage.Navigated({ navigation })),

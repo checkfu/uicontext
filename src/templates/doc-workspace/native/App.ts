@@ -167,7 +167,8 @@ const DocShell = Native.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
-		Opened: ($, { href }) => Option.match(DocWorkspaceRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
+		// a place from the tab bar or the drawer takes the screen's place, so it has no way back
+		Opened: ($, { href }) => Option.match(DocWorkspaceRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.replace(DocWorkspaceRoute, route).pipe(Command.asNoop)) }),
 		PressedSearch: ($) => $.evolve({ searching: $.model.opened, opened: (n) => n + 1, drawer: false }),
 		ClosedSearch: ($) => $.evolve({ searching: null }),
 		OpenedHit: ($, { page, block }) => $.evolve({ searching: null }).run(push(pageRoute(page, block))),

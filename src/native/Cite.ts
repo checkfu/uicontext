@@ -4,6 +4,7 @@ import { type Citation, citationName, sourceHost, splitCitations } from "../Conv
 import { labels } from "../locale/labels.ts"
 import { citeLabels } from "../locale/en/cite.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { TextLink } from "./TextLink.ts"
 
 const { t } = labels(citeLabels)
 
@@ -51,7 +52,7 @@ export const CitedText = <M>(h: Native.H<M>, options: CitedTextOptions<M>) => {
 				.style({ ...s.marker, ...(part.unavailable === true ? s.gone : {}) })
 				.prop("accessibilityLabel", citationName(part))
 				.children(` ${part.label} `)
-			return options.onOpen === undefined || part.unavailable === true ? marker : marker.prop("role", "link").on("press", options.onOpen(part.id))
+			return options.onOpen === undefined || part.unavailable === true ? marker : TextLink(h, marker, options.onOpen(part.id))
 		}),
 	)
 }

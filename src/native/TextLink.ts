@@ -1,0 +1,23 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import type * as Native from "@effect/ui-native/Native"
+import type { View } from "effect/ui"
+
+// A link inside a run of text: a page mention in a doc, a URL in prose, a citation marker.
+//
+// Text nested in text never lays out on its own, so native reports its box as 0,0 with no size. A
+// press checks that the finger is still on the box when it lifts, and on that empty box it never
+// is: the tap was dropped. A link run takes the lift anywhere instead. A drag still scrolls and
+// cancels it, and it dims while held.
+//
+//   TextLink(h, h.text.key("r0").style(s.link).children("Travel"), Msg.OpenedPage({ id }))
+
+// past any screen: the run's own box is empty, so how far the finger moves can't be told
+const ANYWHERE = 100_000
+
+const held = { opacity: 0.5 }
+
+export const TextLink = <M>(
+	h: Native.H<M>,
+	run: Native.TextElement<M, never, Native.TextEvents, "text">,
+	onPress: View.Handler<M, Native.PressPayload>,
+) => Pressable(h, { element: run.prop("role", "link"), onPress, props: { pressRetentionOffset: ANYWHERE, pressedStyle: held } })

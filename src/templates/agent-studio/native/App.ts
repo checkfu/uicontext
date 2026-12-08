@@ -74,7 +74,8 @@ const StudioShell = Native.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
-		Opened: ($, { href }) => Option.match(StudioRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
+		// a place from the tab bar or the drawer takes the screen's place, so it has no way back
+		Opened: ($, { href }) => Option.match(StudioRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.replace(StudioRoute, route).pipe(Command.asNoop)) }),
 		PressedNew: ($) => $.evolve({ creating: $.model.opened, opened: (n) => n + 1, drawer: false }),
 		ClosedNew: ($) => $.evolve({ creating: null }),
 		CreatedWorkspace: ($, { id }) => $.evolve({ creating: null }).run(push(workspaceRoute(id))),
