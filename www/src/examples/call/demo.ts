@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import { only } from "../../../../src/Emit.ts"
 import { Call, CallLayout } from "../../../../src/Call.ts"
 import { liveRegion, sx } from "../../../../src/Sx.ts"
 import { color, corner, font } from "../../../../src/tokens.stylex.ts"
@@ -50,13 +51,13 @@ export const DesignReviewCall = Html.component({
 					startedAt: "2026-12-01T14:48:00Z",
 					now,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedMute: ({ muted }) => Message.Muted({ muted }),
 					RequestedVideo: ({ on }) => Message.Video({ on }),
 					RequestedShare: ({ on }) => Message.Shared({ on }),
 					RequestedLeave: () => Message.Left(),
 					RequestedLayout: ({ layout }) => Message.ChangedLayout({ layout }),
-				},
+				}),
 			})),
 		),
 })
