@@ -36,6 +36,8 @@ export const ApprovalProps = /* @__PURE__ */ Schema.Struct({
 	expires: Schema.optional(Schema.String),
 	/** whether the request is pending, answered (with the choice and who made it), expired or retired */
 	state: ApprovalState,
+	/** one of several cards: its keycaps show only while it has focus, where the keys work */
+	listed: Schema.optional(Schema.Boolean),
 	/** ⌘ on a Mac, Ctrl elsewhere, for the keycaps; true by default */
 	mac: Schema.optional(Schema.Boolean),
 	/** formats the answer's ISO time; the reader's own when left out */

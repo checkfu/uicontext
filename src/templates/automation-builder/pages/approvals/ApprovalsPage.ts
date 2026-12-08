@@ -72,7 +72,7 @@ export const ApprovalsPageNoDeps = Html.component({
 		const answered = all.filter((a) => a.state._tag !== "Pending")
 		const card = (a: (typeof all)[number]) => h.li.key(a.id).children(Approval(h, {
 			key: a.id,
-			props: approvalProps(a, model.outcomes.find((o) => o.request === a.id) ?? null, WorkflowRoute.print(runRoute(a.workflow, a.run)), timeZone),
+			props: { ...approvalProps(a, model.outcomes.find((o) => o.request === a.id) ?? null, WorkflowRoute.print(runRoute(a.workflow, a.run)), timeZone), listed: true },
 			onEmit: only({ RequestedPick: ({ choice }) => ApprovalsPageMessage.RequestedDecision({ id: a.id, choice }) }),
 		}))
 		return h.div.attrs(sx(frame.page)).children(
