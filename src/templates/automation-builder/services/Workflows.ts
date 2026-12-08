@@ -6,10 +6,9 @@ import type { Actor } from "../../../domain/Actor.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
-import { formatNumber } from "../../../domain/Format.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
-	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
+	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, readableValue, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
 } from "../domain/Workflow.ts"
 import {
@@ -247,18 +246,16 @@ export class Workflows extends Context.Service<Workflows, {
 						const approver = approverOf(s)
 						const decision = options.decisions?.[s.id] ?? (options.seeded === true && options.waits !== true ? { choice: "approved", actor: approver, at } : undefined)
 						if (decision === undefined) {
-							const request = resolve(s.fields.request ?? "", all)
+							const request = resolveReadable(s.fields.request ?? "", all)
 							const title = request === "" ? titleOf(s) : request
 							const { durationMs: _unfinished, ...asking } = base
 							out.push({ ...asking, status: "waiting", reason: `Waiting for ${approver.name}` })
 							state.asked.push({
 								id: `approval-${id}-${s.id}`, workflow: workflow.id, workflowTitle: workflow.title, run: id, step: s.id, title, approver, at,
-								fields: Object.entries(outputOf(all[0]!)).slice(0, 4).map(([path, value]) => {
-									const output = eventOf(all[0]!.app, all[0]!.event)?.outputs.find((o) => o.path === path)
-									// a number reads with its separators: 28,800
-									const shown = output?.type === "number" && value.trim() !== "" && Number.isFinite(Number(value)) ? formatNumber(Number(value), "en-US") : value
-									return { label: output?.label ?? path, value: shown }
-								}),
+								fields: Object.entries(outputOf(all[0]!)).slice(0, 4).map(([path, value]) => ({
+									label: eventOf(all[0]!.app, all[0]!.event)?.outputs.find((o) => o.path === path)?.label ?? path,
+									value: readableValue(all[0]!, path, value),
+								})),
 								state: { _tag: "Pending" },
 							})
 							state.halted = "waiting"

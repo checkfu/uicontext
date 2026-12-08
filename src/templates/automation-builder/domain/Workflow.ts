@@ -11,6 +11,7 @@ import { ConversationMessage } from "../../../Conversation.core.ts"
 import { ReplayField } from "../../../ReplayInput.core.ts"
 import { appOf, type Connection, eventOf, operatorLabel, scheduleOf } from "./Apps.ts"
 import { parseClock, scheduleSentence } from "../../../domain/Schedule.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // The workflow builder's nouns. A workflow is a trigger and the steps after it; a paths step
 // carries its paths and a loop its body, each a sequence of steps. The steps here are the draft;
@@ -400,6 +401,16 @@ export const resolve = (value: string, steps: ReadonlyArray<Step>) =>
 	value.replaceAll(TOKEN, (_all, step: string, path: string) => {
 		const found = steps.find((s) => s.id === step)
 		return found === undefined ? "" : path === ERROR_OUTPUT ? (found.test?.error ?? errorSample) : (outputOf(found)[path] ?? "")
+	})
+/** A sample value as a person reads it: a number output keeps its separators, 7,200. */
+export const readableValue = (step: Step, path: string, value: string) =>
+	eventOf(step.app, step.event)?.outputs.find((o) => o.path === path)?.type === "number" && value.trim() !== "" && Number.isFinite(Number(value))
+		? formatNumber(Number(value), "en-US") : value
+/** {@link resolve}, for text people read: "Invoice Acme for $7,200". */
+export const resolveReadable = (value: string, steps: ReadonlyArray<Step>) =>
+	value.replaceAll(TOKEN, (all, step: string, path: string) => {
+		const found = steps.find((s) => s.id === step)
+		return found === undefined || path === ERROR_OUTPUT ? resolve(all, steps) : readableValue(found, path, outputOf(found)[path] ?? "")
 	})
 const tokensIn = (value: string) => [...value.matchAll(TOKEN)].map((m) => ({ step: m[1]!, path: m[2]! }))
 
