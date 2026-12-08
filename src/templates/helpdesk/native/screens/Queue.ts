@@ -10,6 +10,8 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { TagInput } from "../../../../native/TagInput.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -19,7 +21,8 @@ import { localeSource } from "../../../../locale/key.ts"
 import { localeRead } from "../../../../locale/labels.ts"
 import { batchToasts, ChangeTickets, writeMessages } from "../../components/commands.ts"
 import { count } from "../../components/format.ts"
-import { me, priorities, QueueSort, queueSorts, QueueView, queueOrder, queueViews, searchQueue, slaSentence, slaState, slaText, sortQueue, statuses, statusLabel, team, type Ticket } from "../../domain/Helpdesk.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
+import { knownTags, me, priorities, QueueSort, queueSorts, QueueView, queueOrder, queueViews, searchQueue, slaSentence, slaState, slaText, sortQueue, statuses, statusLabel, team, type Ticket } from "../../domain/Helpdesk.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
@@ -28,7 +31,7 @@ import { HelpdeskRoute, ticketRoute, viewRoute } from "../../routes.ts"
 // The queue on a phone: its views as tabs, each view's tickets in working order (the nearest SLA
 // first), or by age or priority, narrowed by a search. A row shows the status, number, subject, the
 // customer's newest words, the SLA clock and who owns it; a tap opens the ticket over the queue. A
-// long press selects tickets to solve or take together, with Undo. Past 50 rows only what's on
+// long press selects tickets to solve, assign or tag together, with Undo. Past 50 rows only what's on
 // screen is drawn.
 
 const QueueMessage = UiSchema.TaggedEnum({
@@ -38,7 +41,11 @@ const QueueMessage = UiSchema.TaggedEnum({
 	LongPressedTicket: { id: Schema.String },
 	TypedSearch: { query: Schema.String },
 	PickedSort: { sort: Schema.String },
-	PressedBatch: { action: Schema.Literals(["solve", "assign-me"]) },
+	PressedBatch: { action: Schema.Literals(["solve", "assign", "tag"]) },
+	ClosedBatch: {},
+	PickedAssignee: { id: Schema.String },
+	ChangedBatchTags: { tags: Schema.Array(Schema.String) },
+	SubmittedTags: {},
 	PressedClear: {},
 	...writeMessages,
 })
@@ -58,6 +65,9 @@ const styles = themed((t) => ({
 	checkOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
 	tools: { paddingHorizontal: t.space.lg, paddingVertical: t.space.md, gap: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.xs, borderRadius: t.corner.control, borderCurve: "continuous" },
+	optionLabel: { ...t.type.body, fontSize: t.font.lg, flex: 1, color: t.color.fg },
+	sheetBody: { gap: t.space.md },
 	barText: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, flexGrow: 1 },
 	mark: { paddingTop: 2 },
 	text: { flex: 1, minWidth: 0, gap: 2 },
@@ -75,6 +85,12 @@ const statusGlyph = (ticket: Ticket) => {
 	return { _tag: "Ring" as const, color: s.color, progress: s.progress, label: s.label, ...(s.value === "solved" ? { mark: "check" as const } : {}), ...(s.value === "new" ? { dashed: true } : {}) }
 }
 
+/** The selected tickets as a batch write takes them, from what the list last loaded. */
+const selectedTickets = ($: { readonly model: { readonly selected: ReadonlyArray<string> }; readonly queries: { readonly tickets: AsyncResult.AsyncResult<ReadonlyArray<Ticket>, unknown> } }) =>
+	AsyncResult.getOrElse($.queries.tickets, () => [])
+		.filter((t) => $.model.selected.includes(t.id))
+		.map(({ id, status, assignee, tags }) => ({ id, status, assignee, tags }))
+
 export const Queue = Native.component({
 	name: "Queue",
 	props: QueueProps,
@@ -83,6 +99,8 @@ export const Queue = Native.component({
 		sort: QueueSort,
 		/** the tickets a long press selected; while any are, a tap selects rather than opens */
 		selected: Schema.Array(Schema.String),
+		/** the sheet that picks who the selected tickets go to, or the tags they get */
+		batch: Schema.NullOr(Schema.Struct({ mode: Schema.Literals(["assign", "tag"]), tags: Schema.Array(Schema.String) })),
 		seq: Schema.Number,
 	}),
 	message: QueueMessage,
@@ -92,7 +110,7 @@ export const Queue = Native.component({
 		customers: { query: ListCustomers, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ query: "", sort: "sla", selected: [], seq: 0 }),
+	init: () => ({ query: "", sort: "sla", selected: [], batch: null, seq: 0 }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDesk.make()),
 		// the tabs swap the view in place, so Back leaves the queue rather than walking its tabs
@@ -107,12 +125,20 @@ export const Queue = Native.component({
 		PickedSort: ($, { sort }) => $.evolve({ sort: Schema.is(QueueSort)(sort) ? sort : "sla" }),
 		PressedClear: ($) => $.evolve({ selected: [] }),
 		PressedBatch: ($, { action }) => {
-			const tickets = AsyncResult.getOrElse($.queries.tickets, () => [])
-				.filter((t) => $.model.selected.includes(t.id))
-				.map(({ id, status, assignee, tags }) => ({ id, status, assignee, tags }))
-			if (tickets.length === 0) return $.model
-			const change = action === "solve" ? { _tag: "Solve" as const } : { _tag: "Assign" as const, assignee: me.id }
-			return $.evolve({ selected: [] }).run(ChangeTickets.make({ change, tickets }).pipe(Command.afterRefetch("3 seconds")))
+			if (action !== "solve") return $.evolve({ batch: { mode: action, tags: [] } })
+			const tickets = selectedTickets($)
+			return tickets.length === 0 ? $.model : $.evolve({ selected: [] }).run(ChangeTickets.make({ change: { _tag: "Solve" }, tickets }).pipe(Command.afterRefetch("3 seconds")))
+		},
+		ClosedBatch: ($) => $.evolve({ batch: null }),
+		PickedAssignee: ($, { id }) => {
+			const tickets = selectedTickets($)
+			return tickets.length === 0 ? $.evolve({ batch: null }) : $.evolve({ batch: null, selected: [] }).run(ChangeTickets.make({ change: { _tag: "Assign", assignee: id }, tickets }).pipe(Command.afterRefetch("3 seconds")))
+		},
+		ChangedBatchTags: ($, { tags }) => $.evolve({ batch: (b) => (b === null ? null : { ...b, tags }) }),
+		SubmittedTags: ($) => {
+			const tags = $.model.batch?.tags ?? []
+			const tickets = selectedTickets($)
+			return tags.length === 0 || tickets.length === 0 ? $.model : $.evolve({ batch: null, selected: [] }).run(ChangeTickets.make({ change: { _tag: "Tag", tags }, tickets }).pipe(Command.afterRefetch("3 seconds")))
 		},
 		SettledBatch: ($, settled) => {
 			const seq = $.model.seq + 1
@@ -177,11 +203,47 @@ export const Queue = Native.component({
 		// what a long press starts: act on the selected tickets together
 		const bar = () =>
 			h.view.key("bar").style(s.bar).prop("role", "toolbar").prop("accessibilityLabel", "Selected tickets").children(
-				h.text.style(s.barText).prop("accessibilityLiveRegion", "polite").children(`${count(model.selected.length, "ticket", "tickets", locale)} selected`),
+				h.text.style(s.barText).prop("accessibilityLiveRegion", "polite").children(`${formatNumber(model.selected.length, locale)} selected`),
 				Button(h, { label: "Solve", size: "sm", tone: "primary", onPress: QueueMessage.PressedBatch({ action: "solve" }) }),
-				Button(h, { label: "Assign to me", size: "sm", emphasis: "outline", onPress: QueueMessage.PressedBatch({ action: "assign-me" }) }),
+				Button(h, { label: "Assign…", size: "sm", emphasis: "outline", onPress: QueueMessage.PressedBatch({ action: "assign" }) }),
+				Button(h, { label: "Tag…", size: "sm", emphasis: "outline", onPress: QueueMessage.PressedBatch({ action: "tag" }) }),
 				Button(h, { label: "Clear", size: "sm", emphasis: "ghost", onPress: QueueMessage.PressedClear() }),
 			)
+
+		const many = count(model.selected.length, "ticket", "tickets", locale)
+		const batchSheet = () => {
+			const batch = model.batch
+			return Sheet(h, {
+				key: "batch",
+				open: batch !== null,
+				title: batch?.mode === "tag" ? `Tag ${many}` : `Assign ${many}`,
+				onOpenChange: (open) => (open ? undefined : QueueMessage.ClosedBatch()),
+				children: batch === null
+					? null
+					: batch.mode === "assign"
+						? h.view.prop("role", "radiogroup").prop("accessibilityLabel", "Assignee").children(
+							// you first: taking tickets is the usual pick
+							[...team].sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id)).map((agent) =>
+								Pressable(h, { onPress: QueueMessage.PickedAssignee({ id: agent.id }), props: { pressedStyle: s.rowPressed } })
+									.key(agent.id)
+									.style(s.option)
+									.prop("role", "radio")
+									.prop("accessibilityLabel", agent.id === me.id ? `${agent.name} (you)` : agent.name)
+									.prop("accessibilityState", { checked: false })
+									.children(
+										Avatar(h, { id: agent.id, name: agent.name, size: "sm", decorative: true }),
+										h.text.style(s.optionLabel).prop("numberOfLines", 1).children(agent.id === me.id ? `${agent.name} (you)` : agent.name),
+									)),
+						)
+						: h.view.style(s.sheetBody).children(
+							h.text.style(s.preview).children("Each ticket keeps its tags and gets these."),
+							TagInput(h, { key: "tags", props: { label: "Tags", tags: batch.tags, suggestions: knownTags(all, []), placeholder: "Add a tag" }, onEmit: { RequestedChange: ({ tags }) => QueueMessage.ChangedBatchTags({ tags }) } }),
+						),
+				...(batch?.mode === "tag"
+					? { footer: Button(h, { label: `Tag ${many}`, tone: "primary", testID: "batch-tag", ...(batch.tags.length === 0 ? { disabled: true } : { onPress: QueueMessage.SubmittedTags() }) }) }
+					: {}),
+			})
+		}
 
 		const list = () => {
 			if (!AsyncResult.isSuccess(h.queries.tickets)) return h.view.style(s.screen).children(QueryView(h, h.queries.tickets, { label: "Loading tickets", fill: true, retry: QueueMessage.PressedRetry(), ready: () => null }))
@@ -206,7 +268,7 @@ export const Queue = Native.component({
 				items: queueViews.map((v) => ({ value: v.id, label: v.label, count: v.id === "solved" ? undefined : all.filter((t) => queueOrder(v.id, [t], me.id, now).length > 0).length })),
 				onChange: (picked) => QueueMessage.PickedView({ view: picked }),
 				panelMode: "shared",
-				panel: () => h.view.style(s.screen).children(selecting ? bar() : tools(), list()),
+				panel: () => h.view.style(s.screen).children(selecting ? bar() : tools(), list(), batchSheet()),
 			}),
 		)
 	},

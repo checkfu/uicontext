@@ -24,7 +24,7 @@ import { EditTicket } from "./commands.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
 import { ListFacts } from "../queries/ListFacts.ts"
 import { ChangeSettings } from "../writes.ts"
-import { ChangeTickets, PostToTicket, RestoreTickets, undoOf } from "../components/commands.ts"
+import { ChangeTickets, MergeTickets, PostToTicket, RestoreTickets, UnmergeTicket, undoOf, unmergeOf } from "../components/commands.ts"
 import { Articles, ArticleScreen } from "./screens/Articles.ts"
 import { CustomerScreen, Customers } from "./screens/Customers.ts"
 import { Orgs, OrgScreen } from "./screens/Orgs.ts"
@@ -44,7 +44,7 @@ const HelpdeskMessage = UiSchema.TaggedEnum({
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
-	/** a batch toast's Undo: the tickets as they were */
+	/** a batch's or a merge's Undo: the tickets as they were, or the merged one back on its own */
 	PressedUndo: { toast: Schema.String },
 })
 
@@ -124,7 +124,9 @@ const HelpdeskShell = Native.component({
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		PressedUndo: ($, { toast }) => {
 			const tickets = undoOf(toast)
-			return tickets === undefined ? $.model : $.run(RestoreTickets.make({ tickets }).pipe(Command.afterRefetch("3 seconds")))
+			if (tickets !== undefined) return $.run(RestoreTickets.make({ tickets }).pipe(Command.afterRefetch("3 seconds")))
+			const from = unmergeOf(toast)
+			return from === undefined ? $.model : $.run(UnmergeTicket.make({ from }).pipe(Command.afterRefetch("3 seconds")))
 		},
 		// a place from the drawer or the tab bar takes the bottom screen's place; over a record it pushes
 		Opened: ($, { href }) => Option.match(HelpdeskRoute.parse(href), {
@@ -164,8 +166,8 @@ const HelpdeskShell = Native.component({
 			] },
 		]
 		return Toaster(h, {
-			// the queue's batches put their tickets back from here, after the queue is gone
-			action: (toast) => (undoOf(toast.id) === undefined ? undefined : { label: "Undo", message: HelpdeskMessage.PressedUndo({ toast: toast.id }) }),
+			// batches and merges are undone from here, after the screen that made them is gone
+			action: (toast) => (undoOf(toast.id) === undefined && unmergeOf(toast.id) === undefined ? undefined : { label: "Undo", message: HelpdeskMessage.PressedUndo({ toast: toast.id }) }),
 			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					app: { name: "Fernhill Support", mark: "F", href: link(HelpdeskRoute.Queue()) },
@@ -196,7 +198,7 @@ const HelpdeskNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => HelpdeskShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(splitPush(isRecord), ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, ListOrgs.layer, GetOrg.layer, ListArticles.layer, GetArticle.layer, GetSettings.layer, ListFacts.layer, EditTicket.layer, PostToTicket.layer, ChangeSettings.layer, ChangeTickets.layer, RestoreTickets.layer)
+const services = Layer.mergeAll(splitPush(isRecord), ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, ListOrgs.layer, GetOrg.layer, ListArticles.layer, GetArticle.layer, GetSettings.layer, ListFacts.layer, EditTicket.layer, PostToTicket.layer, ChangeSettings.layer, ChangeTickets.layer, RestoreTickets.layer, MergeTickets.layer, UnmergeTicket.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const HelpdeskNative = HelpdeskNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(HelpdeskLive))))

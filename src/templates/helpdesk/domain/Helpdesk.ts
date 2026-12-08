@@ -442,6 +442,16 @@ export const searchQueue = (tickets: ReadonlyArray<Ticket>, query: string, custo
 	return tickets.filter((t) => `${t.id} ${t.subject} ${t.preview}`.toLowerCase().includes(needle) || (names.get(t.requester) ?? "").includes(needle))
 }
 
+/** The tickets `ticket` can merge into: the same requester's first, then the newest; a search finds any by number or subject. */
+export const mergeCandidates = (tickets: ReadonlyArray<Ticket>, ticket: Ticket, query: string): ReadonlyArray<Ticket> => {
+	const needle = query.trim().toLowerCase().replace(/^#/u, "")
+	return tickets
+		.filter((t) => t.id !== ticket.id && t.mergedInto === null)
+		.sort((a, b) => Number(b.requester === ticket.requester) - Number(a.requester === ticket.requester) || b.createdAt.localeCompare(a.createdAt))
+		.filter((t) => needle === "" ? t.requester === ticket.requester || t.status !== "solved" : `${t.id} ${t.subject}`.toLowerCase().includes(needle))
+		.slice(0, 30)
+}
+
 // --- tickets as records, for the List and the pickers ---------------------------------------------
 
 const toneOf = { ok: "gray", risk: "orange", breached: "red" } as const

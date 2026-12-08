@@ -73,7 +73,7 @@ describe("helpdesk on native", () => {
 		return queueOrder("unassigned", yield* desk.tickets, me.id, sampleNow)[0]!
 	}).pipe(Effect.provide(Helpdesk.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
-	it("searches the queue, solves two tickets together, and puts them back with Undo", async () => {
+	it("searches the queue, solves two tickets together and puts them back with Undo, then assigns and tags them", async () => {
 		const [one, two] = await Effect.gen(function* () {
 			const desk = yield* Helpdesk
 			return queueOrder("unassigned", yield* desk.tickets, me.id, sampleNow)
@@ -88,13 +88,51 @@ describe("helpdesk on native", () => {
 
 				yield* play.fire(Locator.testId(`ticket-row-${one!.id}`), "longPress", press)
 				yield* play.fire(Locator.testId(`ticket-row-${two!.id}`), "press", press)
-				yield* play.expect(Locator.text("2 tickets selected")).toExist()
+				yield* play.expect(Locator.text("2 selected")).toExist()
 				yield* play.fire(role("button", { name: "Solve" }), "press", press)
 				yield* play.expect(Locator.text("Solved 2 tickets")).toExist()
 				yield* play.expect(Locator.testId(`ticket-row-${one!.id}`)).toBeAbsent()
 				yield* play.fire(role("button", { name: "Undo" }), "press", press)
 				yield* play.expect(Locator.testId(`ticket-row-${one!.id}`)).toExist()
 				yield* play.expect(Locator.testId(`ticket-row-${two!.id}`)).toExist()
+
+				// the same two go to Theo, then get a tag
+				yield* play.fire(Locator.testId(`ticket-row-${one!.id}`), "longPress", press)
+				yield* play.fire(Locator.testId(`ticket-row-${two!.id}`), "press", press)
+				yield* play.fire(role("button", { name: "Assign…" }), "press", press)
+				yield* play.fire(role("radio", { name: "Theo Park" }), "press", press)
+				yield* play.expect(Locator.text("Assigned 2 tickets to Theo Park")).toExist()
+				yield* play.fire(role("tab", { name: /^All open/u }), "press", press)
+				yield* play.fire(Locator.testId(`ticket-row-${one!.id}`), "longPress", press)
+				yield* play.fire(role("button", { name: "Tag…" }), "press", press)
+				const tagField = Locator.make("tag field", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Add Tags"))
+				yield* play.fire(tagField, "input", { value: "vip," })
+				yield* play.fire(Locator.testId("batch-tag"), "press", press)
+				yield* play.expect(Locator.text(`Tagged #${one!.id} vip`)).toExist()
+			}),
+			{ routes: HelpdeskRoute },
+		)
+	})
+
+	it("merges a ticket into another, opens that one, and takes the merge back with Undo", async () => {
+		const [one, two] = await Effect.gen(function* () {
+			const desk = yield* Helpdesk
+			return queueOrder("unassigned", yield* desk.tickets, me.id, sampleNow)
+		}).pipe(Effect.provide(Helpdesk.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+		await run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(HelpdeskNative, RouterStack.props(HelpdeskRoute))
+				yield* play.fire(Locator.testId(`ticket-row-${one!.id}`), "press", press)
+				yield* play.fire(role("button", { name: "Merge into another ticket" }), "press", press)
+				const find = Locator.make("merge search", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Find a ticket" && n.props?.returnKeyType === "search"))
+				yield* play.fire(find, "input", { value: two!.id })
+				yield* play.fire(Locator.testId(`search-list-${two!.id}`), "press", press)
+				yield* play.fire(Locator.testId("merge-submit"), "press", press)
+				yield* play.expect(Locator.text(`Merged #${one!.id} into #${two!.id}`)).toExist()
+				yield* play.expect(role("heading", { name: `#${two!.id}` })).toExist()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(role("button", { name: "Merge into another ticket" })).toExist()
 			}),
 			{ routes: HelpdeskRoute },
 		)

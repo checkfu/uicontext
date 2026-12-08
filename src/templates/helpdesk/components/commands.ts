@@ -93,6 +93,19 @@ export class UnmergeTicket extends Command.Service<UnmergeTicket>()("helpdesk/Un
 	static readonly layer = this.toLayer(Helpdesk.useSync((desk) => ({ from }) => Effect.ignore(desk.unmerge(from))))
 }
 
+/** Merges `from` into `into`: its messages move over and it closes. */
+export class MergeTickets extends Command.Service<MergeTickets>()("helpdesk/MergeTickets", {
+	args: { from: Schema.String, into: Schema.String },
+	success: Schema.Void,
+	error: Schema.Union([HelpdeskRefused, HelpdeskNotFound]),
+	invalidates: () => [HelpdeskTag],
+}) {
+	static readonly layer = this.toLayer(Helpdesk.useSync((desk) => ({ from, into }) => desk.merge(from, into)))
+}
+
+/** The sentence a refused merge shows. */
+export const mergeRefusal = (error: HelpdeskRefused | HelpdeskNotFound) => (error._tag === "HelpdeskRefused" ? error.reason : `#${error.id} no longer exists.`)
+
 /** The toast id that carries a merge's Undo: "unmerge:3:4816". */
 export const unmergeId = (seq: number, from: string) => `unmerge:${seq}:${from}`
 export const unmergeOf = (toast: string) => {

@@ -27,13 +27,13 @@ import { choice, color, corner, font, motion, space, stroke, weight } from "../.
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { since } from "../../../shared/clock.ts"
 import { TrackWidth } from "../../../shared/width.ts"
-import { ChangeTickets, PostToTicket, undoId, unmergeId, UpdateTicket, writeMessages } from "../../components/commands.ts"
+import { ChangeTickets, MergeTickets, mergeRefusal, PostToTicket, undoId, unmergeId, UpdateTicket, writeMessages } from "../../components/commands.ts"
 import { Conversation } from "../../components/Conversation.ts"
 import { day, dueText, localDate } from "../../components/format.ts"
 import { TicketSide } from "../../components/TicketSide.ts"
 import { ChannelMark, SlaBadge, StatusMark } from "../../components/Tickets.ts"
 import {
-	appendReply, articleUrl, fillMacro, firstName, HelpdeskTag, me, NewPost, Post, priorityLabel, queueOrder, QueueView, queueViews, Status, statusLabel,
+	appendReply, articleUrl, fillMacro, firstName, me, mergeCandidates, NewPost, Post, priorityLabel, queueOrder, QueueView, queueViews, Status, statusLabel,
 	team, type Ticket, type TicketDetail, Viewer, knownTags,
 } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -101,18 +101,6 @@ export const TicketPageEvents = UiSchema.TaggedEnum({
 })
 
 // --- commands ----------------------------------------------------------------------------------------
-
-export class MergeTickets extends Command.Service<MergeTickets>()("helpdesk/MergeTickets", {
-	args: { from: Schema.String, into: Schema.String },
-	success: TicketPageMessage,
-	invalidates: () => [HelpdeskTag],
-}) {
-	static readonly layer = this.toLayer(Helpdesk.useSync((desk) => ({ from, into }) =>
-		desk.merge(from, into).pipe(Effect.match({
-			onSuccess: () => TicketPageMessage.SucceededMerge({ from, into }),
-			onFailure: (error) => TicketPageMessage.FailedMerge({ reason: error._tag === "HelpdeskRefused" ? error.reason : `#${error.id} no longer exists.` }),
-		}))))
-}
 
 /** Who else is on the ticket, as they come and go. */
 export class WatchPresence extends Command.Service<WatchPresence>()("helpdesk/WatchPresence", {
@@ -422,7 +410,10 @@ export const TicketPageNoDeps = Html.component({
 			// the newer ticket goes into the older one, so the conversation reads in order
 			const detail = detailOf($)!
 			const [from, into] = detail.ticket.createdAt > (AsyncResult.getOrElse($.queries.tickets, () => []).find((t) => t.id === duplicate.id)?.createdAt ?? "") ? [detail.ticket.id, duplicate.id] : [duplicate.id, detail.ticket.id]
-			return $.evolve({ duplicate: "merged" }).run(MergeTickets.make({ from, into }).pipe(Command.afterRefetch("3 seconds")))
+			return $.evolve({ duplicate: "merged" }).run(MergeTickets.make({ from, into }).pipe(Command.match({
+				onSuccess: () => TicketPageMessage.SucceededMerge({ from, into }),
+				onFailure: (error) => TicketPageMessage.FailedMerge({ reason: mergeRefusal(error) }),
+			}), Command.afterRefetch("3 seconds")))
 		},
 		OpenedMerge: ($) => $.evolve({ merge: { query: "", target: detailOf($)?.duplicate?.id ?? null, error: null, busy: false } }),
 		ClosedMerge: ($) => $.evolve({ merge: null }),
@@ -432,7 +423,11 @@ export const TicketPageNoDeps = Html.component({
 			const merge = $.model.merge
 			if (merge === null) return $.model
 			if (merge.target === null) return $.evolve({ merge: { ...merge, error: "Pick the ticket to merge into." } })
-			return $.evolve({ merge: { ...merge, busy: true, error: null } }).run(MergeTickets.make({ from: $.props.id, into: merge.target }).pipe(Command.afterRefetch("3 seconds")))
+			const [from, into] = [$.props.id, merge.target]
+			return $.evolve({ merge: { ...merge, busy: true, error: null } }).run(MergeTickets.make({ from, into }).pipe(Command.match({
+				onSuccess: () => TicketPageMessage.SucceededMerge({ from, into }),
+				onFailure: (error) => TicketPageMessage.FailedMerge({ reason: mergeRefusal(error) }),
+			}), Command.afterRefetch("3 seconds")))
 		},
 		SucceededMerge: ($, { from, into }) => {
 			const toasted = $.evolve({ merge: null }).send(ToastProvider, showToast({ id: unmergeId($.model.seq, from), title: `Merged #${from} into #${into}`, variant: "success" }))
@@ -682,11 +677,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 const MergeDialog = (h: H, model: TicketPageModel, ticket: Ticket, tickets: ReadonlyArray<Ticket>, props: TicketPageProps) => {
 	const merge = model.merge
 	const needle = merge?.query.trim().toLowerCase().replace(/^#/u, "") ?? ""
-	const candidates = tickets
-		.filter((t) => t.id !== ticket.id && t.mergedInto === null)
-		.sort((a, b) => Number(b.requester === ticket.requester) - Number(a.requester === ticket.requester) || b.createdAt.localeCompare(a.createdAt))
-		.filter((t) => needle === "" ? t.requester === ticket.requester || t.status !== "solved" : `${t.id} ${t.subject}`.toLowerCase().includes(needle))
-		.slice(0, 30)
+	const candidates = mergeCandidates(tickets, ticket, merge?.query ?? "")
 	return Dialog(h, {
 		open: merge !== null,
 		title: `Merge #${ticket.id} into another ticket`,
