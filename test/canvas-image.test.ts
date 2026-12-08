@@ -8,7 +8,7 @@ const model: CanvasViewportModel = {
 }
 const board: Shape = { id: "b", kind: "frame", name: "Board", parent: null, x: 0, y: 0, w: 400, h: 400 }
 const props: CanvasViewportProps = { label: "Page", shapes: [board], selection: [], tool: "select" }
-const image = (over: Partial<typeof CanvasViewportMessage.DroppedImage.Type> = {}) =>
+const image = (over: Partial<Parameters<typeof CanvasViewportMessage.DroppedImage>[0]> = {}) =>
 	CanvasViewportMessage.DroppedImage({ name: "Logo", src: "data:image/png;base64,AA", w: 200, h: 100, x: 100, y: 100, at: true, index: 0, ...over })
 
 describe("images dropped or pasted on the canvas", () => {
