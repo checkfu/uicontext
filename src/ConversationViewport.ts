@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "./Button.ts"
-import { sx } from "./Sx.ts"
+import { sx, varName } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, density, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -18,7 +18,8 @@ const { t } = labels(conversationViewportLabels)
 // below any sticky header, so the first new message reads whole; while the line is above the view a
 // pill leads back to it. When everything is read it opens flush at the bottom.
 //
-// Rows that should hold the reader's place carry `data-anchor`.
+// Rows that should hold the reader's place carry `data-anchor`. A row that arrives at the bottom while
+// the reader is there rises into place; rows drawn when it opens, or loaded above, just appear.
 
 const styles = stylex.create({
 	root: {
@@ -204,6 +205,32 @@ interface Options {
  */
 const roomAbove = (inset: number) => (inset > 0 ? inset : 12)
 
+/** Lets rows that arrive at the bottom rise into place; the reader's own and others' alike. */
+const arrivals = (viewport: HTMLElement, following: () => boolean) => {
+	const rows = () => viewport.querySelectorAll<HTMLElement>("[data-anchor]")
+	let last: Element | undefined = [...rows()].at(-1)
+	const observer = new MutationObserver((records) => {
+		const all = [...rows()]
+		const before = last
+		last = all.at(-1)
+		if (before === undefined || !before.isConnected || !following()) return
+		const added = new Set(records.flatMap((r) => [...r.addedNodes]))
+		const fresh = all.slice(all.indexOf(before) + 1).filter((row) => added.has(row) || [...added].some((n) => n.contains(row)))
+		if (fresh.length === 0) return
+		const look = getComputedStyle(viewport)
+		const enter = look.getPropertyValue(varName(motion.enter)).trim()
+		const duration = (parseFloat(enter) || 0.2) * (enter.endsWith("ms") ? 1 : 1000)
+		const easing = look.getPropertyValue(varName(motion.easeOut)).trim() || "ease-out"
+		const still = viewport.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches === true
+		for (const row of fresh) {
+			row.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration, easing })
+		}
+	})
+	const content = viewport.firstElementChild
+	if (content !== null) observer.observe(content, { childList: true, subtree: true })
+	return () => observer.disconnect()
+}
+
 function observeViewport(viewport: HTMLElement, options: Options) {
 	let following = true
 	let unreadAbove = false
@@ -316,6 +343,7 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 	open()
 
 	const stopWatching = watchScrollport(viewport, resized, sync)
+	const stopArrivals = arrivals(viewport, () => following)
 	sync()
 
 	return {
@@ -342,6 +370,7 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 		},
 		dispose: () => {
 			stopWatching()
+			stopArrivals()
 			for (const type of moved) viewport.removeEventListener(type, unsettle)
 		},
 	}
