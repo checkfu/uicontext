@@ -5,6 +5,7 @@ import type { ActivityEntry } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown } from "../../../Blocks.ts"
 import type { CommentThread } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
+import type { DocumentDetail } from "../domain/Documents.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import { type IssuePullRequest, members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
 import { addDays, type Cycle, type Initiative, type Project } from "../domain/Workspace.ts"
@@ -474,4 +475,46 @@ export const seedViews: ReadonlyArray<SavedView> = [
 		groupBy: "status", sort: [{ key: "priority", direction: "asc" }], ...columns,
 		filter: { match: "all", conditions: [{ key: "subscribers", op: "hasAny", value: ["kwame"] }] },
 	}) },
+]
+
+const docBlocks = (id: string, source: string) => {
+	let n = 0
+	return fromMarkdown(source, () => `${id}-b${n++}`)
+}
+
+/** Specs and notes beside the work: two on Checkout, one on an issue, a team handbook, one in the trash. */
+export const seedDocuments = (time: SampleTime): ReadonlyArray<DocumentDetail> => [
+	{
+		id: "doc-checkout-spec", title: "One-page checkout spec", icon: "🧾", home: { _tag: "Project", project: "checkout" },
+		author: "priya", updatedBy: "kwame", createdAt: time.instant("2026-10-21T10:00:00.000Z"), updatedAt: time.instant("2026-11-30T11:10:00.000Z"), trashed: false,
+		blocks: docBlocks("spec", "## Goal\nPeople pay in one page, with their saved card first.\n\n## Scope\n- Saved cards on top\n- Address and payment on one page\n- The total never changes after Pay\n\n## Not now\nGift cards and split payments."),
+		threads: [{ id: "t-spec-1", comments: [
+			{ id: "c-spec-1", actor: person("leo"), at: time.instant("2026-11-28T11:00:00.000Z"), body: "Do we show the saved card's expiry? Two cards expire in December for a lot of people." },
+			{ id: "c-spec-2", actor: person("priya"), at: time.instant("2026-11-28T12:30:00.000Z"), body: "Yes, and warn a month ahead." },
+		] }],
+	},
+	{
+		id: "doc-checkout-research", title: "Checkout interviews, November", icon: "🎙️", home: { _tag: "Project", project: "checkout" },
+		author: "sam", updatedBy: "sam", createdAt: time.instant("2026-11-05T09:00:00.000Z"), updatedAt: time.instant("2026-11-12T16:45:00.000Z"), trashed: false,
+		blocks: docBlocks("research", "Eight people, two devices each.\n\n- Six looked for the total before anything else\n- Five didn't trust a card they hadn't typed this session\n- Everyone missed the promo field"),
+		threads: [],
+	},
+	{
+		id: "doc-checkout-old", title: "Two-step checkout (old)", icon: "", home: { _tag: "Project", project: "checkout" },
+		author: "priya", updatedBy: "priya", createdAt: time.instant("2026-09-01T09:00:00.000Z"), updatedAt: time.instant("2026-10-20T09:00:00.000Z"), trashed: true,
+		blocks: docBlocks("old", "Replaced by the one-page spec."),
+		threads: [],
+	},
+	{
+		id: "doc-web40-repro", title: "Pay button repro steps", icon: "🐞", home: { _tag: "Issue", issue: "WEB-40" },
+		author: "leo", updatedBy: "leo", createdAt: time.instant("2026-11-29T15:00:00.000Z"), updatedAt: time.instant("2026-11-29T15:20:00.000Z"), trashed: false,
+		blocks: docBlocks("repro", "1. Add any item\n2. Pay with a card that declines\n3. Pay again: the button stays disabled"),
+		threads: [],
+	},
+	{
+		id: "doc-web-handbook", title: "Web team handbook", icon: "📘", home: { _tag: "Team", team: "web" },
+		author: "kwame", updatedBy: "priya", createdAt: time.instant("2026-08-01T09:00:00.000Z"), updatedAt: time.instant("2026-11-24T10:00:00.000Z"), trashed: false,
+		blocks: docBlocks("handbook", "## On call\nOne week each, handed over on Monday.\n\n## Reviews\nOne approval; two for checkout and auth."),
+		threads: [],
+	},
 ]

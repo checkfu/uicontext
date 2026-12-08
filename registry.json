@@ -64796,6 +64796,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/CycleProgress.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/DocumentList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/DocumentList.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/NewIssueDialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/NewIssueDialog.ts"
@@ -64839,6 +64844,11 @@
           "path": "src/templates/issue-tracker/domain/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Agent.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Documents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Documents.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
@@ -64901,6 +64911,16 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/cycles/CyclesPage.ts"
         },
         {
+          "path": "src/templates/issue-tracker/pages/documents/DocumentPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/documents/DocumentPage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/documents/DocumentsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/documents/DocumentsPage.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/pages/inbox/InboxPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/inbox/InboxPage.ts"
@@ -64939,6 +64959,11 @@
           "path": "src/templates/issue-tracker/pages/triage/TriagePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/triage/TriagePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/Documents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Documents.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetAgentWork.ts",
@@ -71910,6 +71935,11 @@
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
         },
         {
+          "path": "src/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Composer.core.ts"
+        },
+        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -71928,6 +71958,11 @@
           "path": "src/Detail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
+        },
+        {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
         },
         {
           "path": "src/Emit.ts",
@@ -72160,6 +72195,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
         },
         {
+          "path": "src/locale/en/editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
@@ -72320,6 +72360,11 @@
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
         },
         {
+          "path": "src/native/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Editor.ts"
+        },
+        {
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
@@ -72465,6 +72510,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Agent.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Documents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Documents.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
@@ -72508,6 +72558,11 @@
           "path": "src/templates/issue-tracker/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/main.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/Documents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Documents.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Inbox.ts",
@@ -72563,6 +72618,11 @@
           "path": "src/templates/issue-tracker/notifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/notifications.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/Documents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Documents.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetAgentWork.ts",

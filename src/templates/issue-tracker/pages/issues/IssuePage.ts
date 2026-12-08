@@ -44,6 +44,7 @@ import { RecordLinks } from "../../../../RecordLinks.ts"
 import { PullRequestCard } from "../../../../PullRequest.ts"
 import { Summary } from "../../../../Summary.ts"
 import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
+import { DocumentList } from "../../components/DocumentList.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
@@ -522,6 +523,7 @@ export const IssuePageNoDeps = Html.component({
 								}),
 							}),
 						),
+						DocumentList(h, { key: `docs:${issue.id}`, props: { home: { _tag: "Issue", issue: issue.id }, now: h.props.now } }),
 						h.div.attrs(sx(styles.section)).children(
 							Delegation(h, {
 								key: `agent:${issue.id}`,

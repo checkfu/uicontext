@@ -8,6 +8,7 @@ import { toggleReaction } from "../../../Channel.core.ts"
 import { normalizeUrl, type RecordLink, titleOf } from "../../../RecordLinks.core.ts"
 import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
+import { type DocumentCommentChange, type DocumentDetail, type DocumentHome, DocumentNotFound, type DocumentSummary, titleProblem } from "../domain/Documents.ts"
 import {
 	inverseRelation,
 	type IssueDetail,
@@ -42,6 +43,7 @@ import {
 	seedCounters,
 	seedCycles,
 	seedDescriptions,
+	seedDocuments,
 	seedIssues,
 	seedNotifications,
 	seedInitiatives,
@@ -120,6 +122,16 @@ export class Issues extends Context.Service<Issues, {
 	readonly suggestions: Effect.Effect<ReadonlyArray<TriageSuggestion>, Unreachable>
 	/** accepts a suggestion, with its value or another the model considered, or dismisses it */
 	readonly decideSuggestion: (id: string, decision: { readonly accept: boolean; readonly value: string }) => Effect.Effect<void, IssueRefused>
+	/** every document, without its content: the lists filter by where each lives */
+	readonly documents: Effect.Effect<ReadonlyArray<DocumentSummary>, Unreachable>
+	readonly document: (id: string) => Effect.Effect<DocumentDetail, DocumentNotFound | Unreachable>
+	/** a new, empty document in `home`; answers its id */
+	readonly createDocument: (create: { readonly home: DocumentHome; readonly title: string }) => Effect.Effect<string, IssueRefused>
+	/** replaces a document's title, icon and content; a document in the trash can't change */
+	readonly saveDocument: (save: { readonly id: string; readonly title: string; readonly icon: string; readonly blocks: ReadonlyArray<Block> }) => Effect.Effect<void, IssueRefused>
+	/** moves a document to the trash, or brings it back */
+	readonly trashDocument: (trash: { readonly id: string; readonly trashed: boolean }) => Effect.Effect<void, IssueRefused>
+	readonly changeDocumentComment: (id: string, change: DocumentCommentChange) => Effect.Effect<void, IssueRefused>
 }>()("issue-tracker/Issues") {
 	/**
 	 * An in-memory workspace with sample issues and a short delay on every call. It enforces the
@@ -146,6 +158,7 @@ export class Issues extends Context.Service<Issues, {
 		const inbox = yield* Ref.make(seedNotifications(time))
 		const counters = yield* Ref.make(seedCounters)
 		const ids = yield* Ref.make(0)
+		const documents = yield* Ref.make(seedDocuments(time))
 		// WEB-40 was handed to the agent as the workspace opened, so its page shows the agent at work
 		const runs = yield* Ref.make<Readonly<Record<string, SampleRun>>>({
 			"WEB-40": { session: "run-web40", startedAt: yield* sampleClock, said: [], stoppedAt: null, pull: 312 },
@@ -176,6 +189,17 @@ export class Issues extends Context.Service<Issues, {
 			const id = yield* freshId("activity")
 			const at = yield* now
 			yield* Ref.update(activity, (all) => ({ ...all, [issue]: [...(all[issue] ?? []), { id, actor: meActor, at, ...entry }] }))
+		})
+		const changeDocument = (id: string, f: (d: DocumentDetail) => DocumentDetail) =>
+			Ref.update(documents, (all) => all.map((d) => (d.id === id ? f(d) : d)))
+		const changeComments = (id: string, f: (c: Comment) => Comment) =>
+			changeDocument(id, (d) => ({ ...d, threads: d.threads.map((t) => ({ ...t, comments: t.comments.map(f) })) }))
+		/** a document that can change: one that exists and isn't in the trash */
+		const liveDocument = (id: string) => Effect.flatMap(Ref.get(documents), (all) => {
+			const doc = all.find((d) => d.id === id)
+			return doc === undefined ? Effect.fail(new IssueRefused({ reason: "This document no longer exists." }))
+				: doc.trashed ? Effect.fail(new IssueRefused({ reason: "Restore the document to change it." }))
+				: Effect.succeed(doc)
 		})
 		const changeThreads = (issue: string, change: (threads: ReadonlyArray<CommentThread>) => ReadonlyArray<CommentThread>) =>
 			Ref.update(threads, (all) => ({ ...all, [issue]: change(all[issue] ?? []) }))
@@ -491,6 +515,54 @@ export class Issues extends Context.Service<Issues, {
 				}
 				const answered: TriageSuggestion = { ...suggestion, status: accept ? "accepted" : "dismissed" }
 				yield* Ref.update(decided, (all) => [...all, answered])
+			})),
+			documents: read(Effect.map(Ref.get(documents), (all) => all.map(({ blocks: _, threads: _t, createdAt: _c, ...summary }) => summary))),
+			document: (id) => read(Effect.flatMap(Ref.get(documents), (all) => {
+				const found = all.find((d) => d.id === id)
+				return found === undefined ? Effect.fail(new DocumentNotFound({ id })) : Effect.succeed(found)
+			})),
+			createDocument: ({ home, title }) => roundTrip(Effect.gen(function* () {
+				const problem = titleProblem(title)
+				if (problem !== null) return yield* new IssueRefused({ reason: problem })
+				const id = yield* freshId("doc")
+				const at = yield* now
+				yield* Ref.update(documents, (all) => [...all, {
+					id, title: title.trim(), icon: "", home, author: meActor.id, updatedBy: meActor.id, createdAt: at, updatedAt: at, trashed: false, blocks: [], threads: [],
+				}])
+				return id
+			})),
+			saveDocument: ({ id, title, icon, blocks }) => roundTrip(Effect.gen(function* () {
+				const doc = yield* liveDocument(id)
+				const problem = titleProblem(title)
+				if (problem !== null) return yield* new IssueRefused({ reason: problem })
+				const at = yield* now
+				yield* changeDocument(doc.id, (d) => ({ ...d, title: title.trim(), icon, blocks, updatedBy: meActor.id, updatedAt: at }))
+			})),
+			trashDocument: ({ id, trashed }) => roundTrip(Effect.gen(function* () {
+				const doc = (yield* Ref.get(documents)).find((d) => d.id === id)
+				if (doc === undefined) return yield* new IssueRefused({ reason: "This document no longer exists." })
+				yield* changeDocument(doc.id, (d) => ({ ...d, trashed }))
+			})),
+			changeDocumentComment: (id, change) => roundTrip(Effect.gen(function* () {
+				const doc = yield* liveDocument(id)
+				const at = yield* now
+				switch (change._tag) {
+					case "Post": {
+						if (change.body.trim() === "") return yield* new IssueRefused({ reason: "Write something before you post." })
+						const comment: Comment = { id: yield* freshId("comment"), actor: meActor, at, body: change.body.trim(), mine: true }
+						const thread = change.thread ?? (yield* freshId("thread"))
+						return yield* changeDocument(doc.id, (d) => ({ ...d, threads: change.thread === null
+							? [...d.threads, { id: thread, comments: [comment] }]
+							: d.threads.map((t) => (t.id === thread ? { ...t, comments: [...t.comments, comment] } : t)) }))
+					}
+					case "Edit":
+						if (change.body.trim() === "") return yield* new IssueRefused({ reason: "A comment can’t be empty. Delete it instead." })
+						return yield* changeComments(doc.id, (c) => (c.id === change.comment ? { ...c, body: change.body.trim(), edited: true } : c))
+					case "React":
+						return yield* changeComments(doc.id, (c) => (c.id === change.comment ? { ...c, reactions: toggleReaction(c.reactions ?? [], change.emoji, change.on, meActor.name) } : c))
+					case "Delete":
+						return yield* changeDocument(doc.id, (d) => ({ ...d, threads: d.threads.map((t) => ({ ...t, comments: t.comments.filter((c) => c.id !== change.comment) })).filter((t) => t.comments.length > 0) }))
+				}
 			})),
 			agentWork: (id) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)

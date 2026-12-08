@@ -1,7 +1,9 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { AgentWorkTag } from "./domain/Agent.ts"
+import { DocumentCommentChange, DocumentHome, DocumentsTag } from "./domain/Documents.ts"
 import { InboxTag } from "./domain/Inbox.ts"
+import { Block } from "../../Blocks.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
 import { Cycle, CycleChange, Project, ProjectDraft, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
@@ -175,4 +177,43 @@ export class TrashProject extends Command.Service<TrashProject>()("issue-tracker
 	invalidates: () => [WorkspaceTag, IssuesTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => (trash) => issues.trashProject(trash)))
+}
+
+/** A new document in a project, an issue or a team; its id comes back. */
+export class CreateDocument extends Command.Service<CreateDocument>()("issue-tracker/CreateDocument", {
+	args: { home: DocumentHome, title: Schema.String },
+	success: Schema.String,
+	error: IssueRefused,
+	invalidates: () => [DocumentsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (create) => issues.createDocument(create)))
+}
+
+/** A document's title, icon and content. A save outlives the page: leaving mustn't cancel it. */
+export class SaveDocument extends Command.Service<SaveDocument>()("issue-tracker/SaveDocument", {
+	args: { id: Schema.String, title: Schema.String, icon: Schema.String, blocks: Schema.Array(Block) },
+	error: IssueRefused,
+	mode: "switch",
+	invalidates: () => [DocumentsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (save) => Effect.uninterruptible(issues.saveDocument(save))))
+}
+
+/** Moves a document to the trash, or brings it back. */
+export class TrashDocument extends Command.Service<TrashDocument>()("issue-tracker/TrashDocument", {
+	args: { id: Schema.String, trashed: Schema.Boolean },
+	error: IssueRefused,
+	invalidates: () => [DocumentsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (trash) => issues.trashDocument(trash)))
+}
+
+/** A comment on a document: post, react, edit or delete. */
+export class ChangeDocumentComment extends Command.Service<ChangeDocumentComment>()("issue-tracker/ChangeDocumentComment", {
+	args: { id: Schema.String, change: DocumentCommentChange },
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [DocumentsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, change }) => issues.changeDocumentComment(id, change)))
 }

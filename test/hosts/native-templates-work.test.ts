@@ -383,6 +383,28 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("opens a project's document, writes a new one, and restores one from the trash", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/projects/checkout")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.expect(Locator.testId("document-row-doc-checkout-spec")).toExist()
+				yield* play.fire(Locator.testId("document-trash"), "press", press)
+				yield* play.fire(Locator.testId("restore-doc-checkout-old"), "press", press)
+				yield* play.expect(Locator.testId("document-row-doc-checkout-old")).toExist()
+				yield* play.fire(Locator.testId("new-document"), "press", press)
+				yield* play.fire(Locator.testId("create-document"), "press", press)
+				yield* play.expect(Locator.text("Give the document a title.")).toExist()
+				yield* play.fire(Locator.testId("new-document-title"), "input", { value: "Launch plan" })
+				yield* play.fire(Locator.testId("create-document"), "press", press)
+				yield* play.expect(Locator.testId("document-title")).toExist()
+				yield* play.expect(Locator.text("No comments yet.")).toExist()
+				yield* play.fire(Locator.testId("trash-document"), "press", press)
+				yield* play.expect(Locator.text("This document is in the trash. Restore it to edit.")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("creates a project, renames it from its screen, and moves it to the trash", () =>
 		run(
 			Effect.gen(function* () {
