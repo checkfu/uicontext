@@ -49,12 +49,12 @@ export const FormBuilder = /* @__PURE__ */ Html.component(FormBuilderLogic).make
 		const form = props.form
 		const locked = props.readOnly !== undefined
 		const questions = questionsOf(props.fields, form, props.titleLabel)
-		const text = (key: string, label: string, value: string, on: (text: string) => typeof FormBuilderMessage.Type, area = false) =>
+		const text = (key: string, label: string, value: string, on: (text: string) => typeof FormBuilderMessage.Type, area = false, placeholder?: string) =>
 			h.label.key(key).attrs(sx(styles.field)).children(
 				label,
 				area
-					? Textarea(h, { size: "sm", style: styles.area }).attrs({ rows: "2", readonly: locked ? "" : undefined }).value(value).on("change", ({ value: v }) => on(v))
-					: Input(h, { size: "sm" }).attrs({ readonly: locked ? "" : undefined }).value(value).on("change", ({ value: v }) => on(v)),
+					? Textarea(h, { size: "sm", style: styles.area }).attrs({ rows: "2", readonly: locked ? "" : undefined, placeholder }).value(value).on("change", ({ value: v }) => on(v))
+					: Input(h, { size: "sm" }).attrs({ readonly: locked ? "" : undefined, placeholder }).value(value).on("change", ({ value: v }) => on(v)),
 			)
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 			text("title", t(h, "formBuilder.title"), form.title, (v) => FormBuilderMessage.EditedTitle({ text: v })),
@@ -66,7 +66,7 @@ export const FormBuilder = /* @__PURE__ */ Html.component(FormBuilderLogic).make
 				return h.li.key(q.key).attrs({ "data-testid": `form-question-${q.key}`, ...sx(styles.row) }).children(
 					h.div.attrs(sx(styles.line)).children(
 						Checkbox(h, {
-							checked: q.asked, disabled: locked,
+							key: `ask:${q.key}`, checked: q.asked, disabled: locked,
 							ariaLabel: t(h, "formBuilder.ask", { name: q.name }),
 							onToggle: () => FormBuilderMessage.ToggledAsked({ key: q.key }),
 						}),
@@ -78,7 +78,7 @@ export const FormBuilder = /* @__PURE__ */ Html.component(FormBuilderLogic).make
 						),
 						q.asked && !locked && h.span.attrs(sx(styles.end)).children(
 							Switch(h, {
-								size: "sm", checked: q.entry?.required === true, label: t(h, "formBuilder.required"),
+								key: `required:${q.key}`, size: "sm", checked: q.entry?.required === true, label: t(h, "formBuilder.required"),
 								onToggle: () => FormBuilderMessage.ToggledRequired({ key: q.key }),
 							}),
 							Button(h, { emphasis: "ghost", size: "sm", style: styles.move })
@@ -94,16 +94,16 @@ export const FormBuilder = /* @__PURE__ */ Html.component(FormBuilderLogic).make
 						),
 					),
 					open && h.div.key("edit").attrs(sx(styles.edit)).children(
-						text("question", t(h, "formBuilder.question"), q.entry?.label ?? "", (v) => FormBuilderMessage.EditedQuestion({ key: q.key, text: v })),
+						text("question", t(h, "formBuilder.question"), q.entry?.label ?? "", (v) => FormBuilderMessage.EditedQuestion({ key: q.key, text: v }), false, q.name),
 						text("help", t(h, "formBuilder.help"), q.entry?.help ?? "", (v) => FormBuilderMessage.EditedHelp({ key: q.key, text: v })),
 					),
 				)
 			})),
 			Switch(h, {
-				checked: isOpen(form), disabled: locked, label: t(h, "formBuilder.takingResponses"),
+				key: "open", checked: isOpen(form), disabled: locked, label: t(h, "formBuilder.takingResponses"),
 				onToggle: (open) => FormBuilderMessage.ToggledOpen({ open }),
 			}),
-			text("success", t(h, "formBuilder.afterSubmitting"), form.success ?? "", (v) => FormBuilderMessage.EditedSuccess({ text: v }), true),
+			text("success", t(h, "formBuilder.afterSubmitting"), form.success ?? "", (v) => FormBuilderMessage.EditedSuccess({ text: v }), true, t(h, "formBuilder.successPlaceholder")),
 		)
 	},
 })

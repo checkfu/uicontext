@@ -36,6 +36,7 @@ const styles = stylex.create({
 		padding: { default: space.xxl, "@container (max-width: 639px)": space.lg },
 		borderRadius: corner.card, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 	},
+	page: { paddingBlock: { default: space.xxl, "@container (max-width: 639px)": space.lg }, paddingInline: space.lg },
 	foot: { textAlign: "center", fontSize: font.xs, color: color.faint, paddingBlockEnd: space.xl },
 })
 
@@ -65,7 +66,7 @@ export const FormPageNoDeps = Html.component({
 					loading: () => h.div.attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading the form", shape: "text", count: 6 })),
 					copy: { Unreachable: "Couldn’t load this form.", PageNotFound: "This form doesn’t exist, or its link changed." },
 					retry: FormPageMessage.ClickedRetry(),
-					ready: ({ label, fields, form }) => h.div.attrs(sx(styles.card)).children(FormView(h, {
+					ready: ({ label, fields, form }) => h.div.attrs(sx(styles.page)).children(FormView(h, {
 						key: `form:${h.props.collection}`,
 						props: { label, records: [], fields, view: { layout: "form", form }, outcome: model.outcome },
 						onEmit: only({ RequestedSubmit: ({ request, values }) => FormPageMessage.Submitted({ request, values }) }),

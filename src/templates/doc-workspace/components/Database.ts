@@ -181,13 +181,13 @@ export const Database = Html.component({
 							Button(h, { emphasis: model.building ? "solid" : "outline", size: "sm" }).attrs({ "aria-pressed": `${model.building}` }).on("click", DatabaseMessage.ToggledBuilding())
 								.children(model.building ? "Done" : "Edit questions"),
 						),
-						h.div.attrs(sx(styles.formCard)).children(model.building
-							? FormBuilder(h, { key: `${key}:build`, props: { label: saved.label, fields, form, titleLabel: schema.title }, onEmit: { RequestedForm: ({ form }) => DatabaseMessage.ChangedForm({ form }) } })
+						model.building
+							? h.div.attrs(sx(styles.formCard)).children(FormBuilder(h, { key: `${key}:build`, props: { label: saved.label, fields, form, titleLabel: schema.title }, onEmit: { RequestedForm: ({ form }) => DatabaseMessage.ChangedForm({ form }) } }))
 							: FormView(h, {
 								key,
 								props: { label: saved.label, agentId, records, fields, view: { ...view, form }, outcome: model.formOutcome, locale },
 								onEmit: only({ RequestedSubmit: ({ request, values }) => DatabaseMessage.SubmittedForm({ request, values }) }),
-							})),
+							}),
 					)
 				}
 				case "chart":
