@@ -266,4 +266,18 @@ export const seedFile: DesignFile = {
 	snapshots: { "v-handoff": pages, "v-crit": beforeCrit },
 	collaborators,
 	me,
+	sharing: {
+		general: "restricted",
+		entries: [
+			{ id: me.id, name: me.name, kind: "person", role: "owner", lockedReason: "Owner", you: true },
+			{ id: "priya", name: "Priya Iyer", kind: "person", role: "edit" },
+			{ id: "tom", name: "Tom Okafor", kind: "person", role: "edit" },
+			{ id: "leah", name: "Leah Brandt", kind: "person", role: "view", detail: "Engineering" },
+		],
+	},
+	team: [
+		{ id: "sam", name: "Sam Rivera", kind: "person" },
+		{ id: "mei", name: "Mei Tanaka", kind: "person" },
+		{ id: "jonah", name: "Jonah Weiss", kind: "person" },
+	],
 }

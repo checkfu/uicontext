@@ -24,6 +24,7 @@ import { CanvasMode, CanvasTool, CanvasViewport, CanvasViewportEvents, framePres
 import { Badge } from "../../../Badge.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { Comments, CommentsEvents } from "../../../Comments.ts"
+import { Share } from "../../../Share.ts"
 import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../ContextMenu.ts"
 import { Menu } from "../../../Menu.ts"
@@ -36,7 +37,8 @@ import { Outcome } from "../../../domain/Outcome.ts"
 import { DesignInspector, type NumberField, type PaintListName } from "../components/DesignInspector.ts"
 import { detach, instanceShapes, reinstance, toComponent, variantsOf, variantWith } from "../components/instances.ts"
 import {
-	Animation, animationNames, DesignFile, DesignPage, DevStatus, type Interaction, interactionLabel, PinnedThread, resolveTokens, TokenMode, Trigger, triggerNames,
+	Animation, animationNames, changeSharing, DesignFile, DesignPage, DevStatus, fileGeneral, fileLink, fileRoles, FileSharing, type Interaction, interactionLabel, PinnedThread,
+	resolveTokens, shareCandidates, ShareChange, TokenMode, Trigger, triggerNames,
 } from "../domain/Design.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
@@ -137,6 +139,9 @@ const FilePageModel = Schema.Struct({
 	exported: Schema.NullOr(Schema.String),
 	/** the canvas's right-click menu */
 	canvasMenu: ContextMenuState,
+	/** who the file is shared with, as changed here, and whether the share dialog is open */
+	sharing: FileSharing,
+	sharingOpen: Schema.Boolean,
 })
 type FilePageModel = typeof FilePageModel.Type
 
@@ -256,6 +261,9 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	SucceededSave: { seq: Schema.Number },
 	FailedSave: { seq: Schema.Number },
 	MeasuredWidth: { width: Schema.Number },
+	ToggledShare: { open: Schema.Boolean },
+	RequestedShare: { change: ShareChange },
+	SavedSharing: {},
 	Ticked: {},
 	MovedPresence: {},
 })
@@ -282,6 +290,19 @@ export class SaveVersion extends Command.Service<SaveVersion>()("design-tool/Sav
 		design.saveVersion(id, name, pages, at).pipe(Effect.match({
 			onSuccess: () => FilePageMessage.SucceededSaveVersion({ saved: true }),
 			onFailure: () => FilePageMessage.SucceededSaveVersion({ saved: false }),
+		}))))
+}
+
+/** Saves who the file is shared with. */
+export class SaveSharing extends Command.Service<SaveSharing>()("design-tool/SaveSharing", {
+	args: { id: Schema.String, sharing: FileSharing },
+	success: FilePageMessage,
+	mode: "switch",
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ id, sharing }) =>
+		design.saveSharing(id, sharing).pipe(Effect.match({
+			onSuccess: () => FilePageMessage.SavedSharing(),
+			onFailure: () => FilePageMessage.SavedSharing(),
 		}))))
 }
 
@@ -792,7 +813,7 @@ export const FilePageNoDeps = Html.component({
 			prompt: "", runs: [], trail: [], versions: file.versions, viewing: null,
 			openRuns: [], naming: null, renamingPage: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
 			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
-			exportScale: 2 as const, exported: null, canvasMenu: contextMenuClosed,
+			exportScale: 2 as const, exported: null, canvasMenu: contextMenuClosed, sharing: file.sharing, sharingOpen: false,
 		}
 	},
 	subscriptions: ($) => [
@@ -1323,6 +1344,14 @@ export const FilePageNoDeps = Html.component({
 				return message.seq === m.saveSeq ? $.set({ ...m, save: "saved" }) : $.set(m)
 			case "FailedSave":
 				return message.seq === m.saveSeq ? $.set({ ...m, save: "failed" }) : $.set(m)
+			case "ToggledShare":
+				return $.set({ ...m, sharingOpen: message.open })
+			case "RequestedShare": {
+				const sharing = changeSharing(m.sharing, p.initialFile.team, message.change)
+				return sharing === m.sharing ? $.set(m) : $.set({ ...m, sharing }).run(SaveSharing.make({ id: p.initialFile.id, sharing }))
+			}
+			case "SavedSharing":
+				return $.set(m)
 			case "MeasuredWidth": {
 				const layout = layoutOf(message.width)
 				if (layout === m.layout) return $.set(m)
@@ -1608,7 +1637,35 @@ export const FilePageNoDeps = Html.component({
 					[...file.collaborators, file.me].map((c) => h.span.key(c.id).attrs({ title: c.name, ...sx(styles.face) }).children(Avatar(h, { id: c.id, name: c.name }, 24))),
 				),
 				!phone && Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedPresent()).children("Present"),
-				Button(h, { size: "sm", tone: "primary" }).children("Share"),
+				Button(h, { size: "sm", tone: "primary" }).on("click", FilePageMessage.ToggledShare({ open: true })).children("Share"),
+				Share(h, {
+					key: "share",
+					props: {
+						objectName: file.name,
+						agentId: `design-tool-share:${file.id}`,
+						roles: fileRoles,
+						maxRole: "owner",
+						defaultRole: "edit",
+						entries: m.sharing.entries,
+						candidates: shareCandidates(m.sharing, file.team),
+						inviteEmails: true,
+						keepOne: { role: "owner", message: "A file needs an owner." },
+						can: ["manage"],
+						layout: "dialog",
+						open: m.sharingOpen,
+						link: fileLink(file.id),
+						general: fileGeneral(m.sharing.general),
+					},
+					onEmit: {
+						RequestedAdd: ({ id, role }) => FilePageMessage.RequestedShare({ change: { _tag: "RequestedAdd", id, role } }),
+						RequestedRole: ({ id, role }) => FilePageMessage.RequestedShare({ change: { _tag: "RequestedRole", id, role } }),
+						RequestedRemove: ({ id }) => FilePageMessage.RequestedShare({ change: { _tag: "RequestedRemove", id } }),
+						RequestedGeneral: ({ value }) => FilePageMessage.RequestedShare({ change: { _tag: "RequestedGeneral", value } }),
+						RequestedInvite: ({ emails, role }) => FilePageMessage.RequestedShare({ change: { _tag: "RequestedInvite", emails, role } }),
+						RequestedInviteLink: () => undefined,
+						RequestedClose: () => FilePageMessage.ToggledShare({ open: false }),
+					},
+				}),
 			),
 			h.div.attrs(sx(styles.body, m.layout === "tablet" && styles.bodyTablet, phone && styles.bodyPhone)).children(
 				!phone && showLeft && leftPanel,
@@ -1951,6 +2008,6 @@ const inspectorEvents = {
 
 /** The editor with its Commands' services: saving, and the design agent. */
 export const FilePage = FilePageNoDeps.pipe(Component.provide(Layer.mergeAll(
-	Layer.mergeAll(SavePages.layer, SaveVersion.layer).pipe(Layer.provideMerge(DesignLive)),
+	Layer.mergeAll(SavePages.layer, SaveVersion.layer, SaveSharing.layer).pipe(Layer.provideMerge(DesignLive)),
 	GenerateDesign.layer.pipe(Layer.provideMerge(DesignAgentLive)),
 )))

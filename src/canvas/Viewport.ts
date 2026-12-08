@@ -255,6 +255,8 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 				const handled = (e: KeyboardEvent) => {
 					const mod = e.metaKey || e.ctrlKey
 					if (e.key === " " || e.key === "Backspace" || e.key === "Delete" || e.key.startsWith("Arrow") || e.key === "Escape" || e.key === "Enter") return true
+					// Tab steps through layers while one is selected and the canvas has focus; otherwise it leaves
+					if (e.key === "Tab" && !mod && !e.altKey && document.activeElement === node && node.getAttribute("data-selected") !== "0") return true
 					if (mod && /^[zydgacx=+\-0[\]]$/iu.test(e.key)) return true
 					if (e.shiftKey && /^[012]$/u.test(e.code.replace(/^Digit/u, ""))) return true
 					return false
@@ -1156,6 +1158,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 			"aria-label": props.label,
 			"data-canvas": "",
 			"data-tool": props.tool,
+			"data-selected": String(props.selection.length),
 			...sx(styles.root, cursorFor(props, model), dyn.dots(bgImage === "" ? "none" : bgImage, bgSize === "" ? "auto" : bgSize, bgPos === "" ? "0 0" : bgPos)),
 		}).onMount(Track()).children(
 			h.div.key("plane").attrs(sx(styles.plane, props.follow !== undefined && props.follow !== null && styles.following, dyn.transform(`translate(${round(ox, 2)}px, ${round(oy, 2)}px) scale(${camera.zoom})`))).children(

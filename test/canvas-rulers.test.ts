@@ -63,6 +63,11 @@ describe("dragging a guide on the canvas", () => {
 		expect(drag([301, 400], [8, 400])).toEqual([{ _tag: "RequestedGuides", guides: [] }])
 	})
 
+	it("saves nothing for a click on a guide that leaves it in place", () => {
+		const a = reduce(props, model, press(301, 400))
+		expect(reduce(props, a.model, release(301, 400)).events).toEqual([])
+	})
+
 	it("adds nothing for a press on a ruler, and nothing without edit", () => {
 		expect(drag([400, 10], [420, 12])).toEqual([])
 		expect(drag([400, 10], [400, 240], { ...props, can: ["comment"] })).toEqual([])
@@ -107,5 +112,27 @@ describe("dragging an auto-layout frame's spacing", () => {
 		const a = reduce(props, model, CanvasViewportMessage.PressedPointer({ x: 150, y: 96, button: 0, clicks: 1, target: "row", handle: "pad-bottom", label: false, ...keys }))
 		const b = reduce(props, a.model, CanvasViewportMessage.MovedPointer({ x: 150, y: 90, target: null, pressed: true, ...keys }))
 		expect(b.model.gesture).toMatchObject({ _tag: "Spacing", value: 14 })
+	})
+})
+
+describe("Tab through layers", () => {
+	const shapes: ReadonlyArray<Shape> = [
+		{ id: "f", kind: "frame", name: "F", parent: null, x: 0, y: 0, w: 300, h: 300 },
+		{ id: "a", kind: "rect", name: "A", parent: "f", x: 0, y: 0, w: 10, h: 10 },
+		{ id: "b", kind: "rect", name: "B", parent: "f", x: 20, y: 0, w: 10, h: 10, hidden: true },
+		{ id: "c", kind: "rect", name: "C", parent: "f", x: 40, y: 0, w: 10, h: 10 },
+	]
+	const model: CanvasViewportModel = {
+		camera: { x: 0, y: 0, zoom: 1 }, size: { w: 800, h: 600 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
+		editing: null, draft: "", holdDraft: false, revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
+	}
+	const tab = (selection: ReadonlyArray<string>, shift = false) =>
+		reduce({ label: "Page", shapes, selection, tool: "select" }, model, CanvasViewportMessage.PressedKey({ key: "Tab", repeat: false, shift, alt: false, mod: false })).events
+
+	it("selects the next sibling, skipping hidden ones, and wraps; Shift goes back", () => {
+		expect(tab(["a"])).toEqual([{ _tag: "RequestedSelect", ids: ["c"] }])
+		expect(tab(["c"])).toEqual([{ _tag: "RequestedSelect", ids: ["a"] }])
+		expect(tab(["a"], true)).toEqual([{ _tag: "RequestedSelect", ids: ["c"] }])
+		expect(tab([])).toEqual([])
 	})
 })

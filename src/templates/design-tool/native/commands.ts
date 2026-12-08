@@ -2,11 +2,12 @@ import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Unreachable } from "../../shared/sample.ts"
 import { Shape } from "../../../canvas/Scene.ts"
-import { FileNotFound, FilesTag, PinnedThread } from "../domain/Design.ts"
+import { FileNotFound, FileSharing, FilesTag, PinnedThread } from "../domain/Design.ts"
 import { Design } from "../services/Design.ts"
 
 // The phone's writes, over the same `Design` service as the browser's: a page's layers as they're
-// edited, and a comment, as a reply on a thread or a new thread pinned to a layer.
+// edited, a comment, as a reply on a thread or a new thread pinned to a layer, and who the file is
+// shared with.
 
 /** Adds `thread` to the file's comment threads, or replaces the one with its id. */
 export class SaveThread extends Command.Service<SaveThread>()("design-tool/native/SaveThread", {
@@ -45,4 +46,15 @@ export class SavePageList extends Command.Service<SavePageList>()("design-tool/n
 			const rest = f.pages.filter((p) => !pages.some((x) => x.id === p.id))
 			return Effect.asVoid(design.savePages(file, [...listed, ...rest], f.wires, f.dev, at))
 		})))
+}
+
+/** Saves who the file is shared with. */
+export class SaveSharing extends Command.Service<SaveSharing>()("design-tool/native/SaveSharing", {
+	args: { file: Schema.String, sharing: FileSharing },
+	success: Schema.Void,
+	error: Schema.Union([FileNotFound, Unreachable]),
+	invalidates: () => [FilesTag],
+	mode: "switch",
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ file, sharing }) => design.saveSharing(file, sharing)))
 }

@@ -5,11 +5,12 @@ import { CanvasWire, type Paint, Shape } from "../../../canvas/Scene.ts"
 import { CommentThread } from "../../../domain/Comment.ts"
 import { FileVersion } from "../../../domain/FileVersion.ts"
 import { Actor } from "../../../domain/Actor.ts"
+import { type RoleOption, ShareEntry } from "../../../domain/Share.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 
 // A design file: its pages, each a scene of frames and layers; the design tokens with their light
-// and dark values; prototype links between frames; comment threads pinned to the canvas; and its
-// saved versions.
+// and dark values; prototype links between frames; comment threads pinned to the canvas; its
+// saved versions; and who it's shared with.
 
 /** A page of the file: its shapes, and the ruler guides kept with it so every editor sees the same lines. */
 export const DesignPage = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, shapes: Schema.Array(Shape), guides: Schema.optional(Schema.Array(RulerGuide)) })
@@ -65,6 +66,64 @@ export type DevStatus = typeof DevStatus.Type
 export const Collaborator = /* @__PURE__ */ Schema.Struct({ ...Actor.fields, color: Schema.String })
 export type Collaborator = typeof Collaborator.Type
 
+/** Who the file is shared with, and whether anyone with its link may open it. */
+export const FileSharing = /* @__PURE__ */ Schema.Struct({ entries: Schema.Array(ShareEntry), general: Schema.Literals(["restricted", "link"]) })
+export type FileSharing = typeof FileSharing.Type
+
+export const fileRoles: ReadonlyArray<RoleOption> = [
+	{ value: "view", label: "Can view", description: "Look, comment and inspect" },
+	{ value: "edit", label: "Can edit", description: "Change the design" },
+	{ value: "owner", label: "Owner", description: "Edit, share and delete" },
+]
+
+/** The file's general access as the share dialog offers it. */
+export const fileGeneral = (value: FileSharing["general"]) => ({
+	value,
+	role: "view",
+	options: [
+		{ value: "restricted", label: "Only people invited", description: "Only the people above can open it" },
+		{ value: "link", label: "Anyone with the link", description: "Anyone with the link can view" },
+	],
+})
+
+/** The file's address, to copy. */
+export const fileLink = (id: string) => `https://design.example.com/file/${id}`
+
+/** What the share dialog asks for: add someone from the team or by email, change a role, remove someone, or set general access. */
+export const ShareChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("RequestedAdd", { id: Schema.String, role: Schema.String }),
+	Schema.TaggedStruct("RequestedRole", { id: Schema.String, role: Schema.String }),
+	Schema.TaggedStruct("RequestedRemove", { id: Schema.String }),
+	Schema.TaggedStruct("RequestedGeneral", { value: Schema.String }),
+	Schema.TaggedStruct("RequestedInvite", { emails: Schema.Array(Schema.String), role: Schema.String }),
+])
+export type ShareChange = typeof ShareChange.Type
+
+/** The sharing after a change; the owner's row stays as it is. */
+export const changeSharing = (sharing: FileSharing, team: ReadonlyArray<Actor>, change: ShareChange): FileSharing => {
+	switch (change._tag) {
+		case "RequestedAdd": {
+			const who = team.find((p) => p.id === change.id)
+			if (who === undefined || sharing.entries.some((e) => e.id === who.id)) return sharing
+			return { ...sharing, entries: [...sharing.entries, { id: who.id, name: who.name, kind: "person", role: change.role }] }
+		}
+		case "RequestedInvite": {
+			const fresh = change.emails.filter((email) => !sharing.entries.some((e) => e.id === email))
+			return { ...sharing, entries: [...sharing.entries, ...fresh.map((email) => ({ id: email, name: email, detail: "Invited", kind: "person" as const, role: change.role }))] }
+		}
+		case "RequestedRole":
+			return { ...sharing, entries: sharing.entries.map((e) => (e.id === change.id && e.lockedReason === undefined ? { ...e, role: change.role } : e)) }
+		case "RequestedRemove":
+			return { ...sharing, entries: sharing.entries.filter((e) => e.id !== change.id || e.lockedReason !== undefined) }
+		case "RequestedGeneral":
+			return { ...sharing, general: change.value === "link" ? "link" : "restricted" }
+	}
+}
+
+/** The team members not yet on the file, to add. */
+export const shareCandidates = (sharing: FileSharing, team: ReadonlyArray<Actor>) =>
+	team.filter((p) => !sharing.entries.some((e) => e.id === p.id)).map((p) => ({ id: p.id, name: p.name, kind: "person" as const }))
+
 export const DesignFile = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
@@ -82,6 +141,9 @@ export const DesignFile = /* @__PURE__ */ Schema.Struct({
 	snapshots: Schema.Record(Schema.String, Schema.Array(DesignPage)),
 	collaborators: Schema.Array(Collaborator),
 	me: Collaborator,
+	sharing: FileSharing,
+	/** the team: who can be added to the file */
+	team: Schema.Array(Actor),
 })
 export type DesignFile = typeof DesignFile.Type
 

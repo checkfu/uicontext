@@ -820,6 +820,8 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				case "Guiding": {
 					// a press on a ruler that never leaves it adds nothing
 					if (g.off && g.index < 0) return { model: done, events: [] }
+					// nor does a click on a guide that leaves it where it was
+					if (!g.off && g.index >= 0 && props.guides?.[g.index]?.at === g.at) return { model: done, events: [] }
 					return { model: done, events: [CanvasViewportEvents.RequestedGuides({ guides: dropGuide(props.guides ?? [], g, g.off) })] }
 				}
 				case "Moving": {
@@ -985,7 +987,15 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				}
 				return none
 			}
-			if (k === "Tab" && ids.length > 0) return none
+			// Tab and Shift+Tab step through the selection's siblings, in layer order
+			if (k === "Tab" && ids.length > 0 && !message.mod && !message.alt) {
+				const first = index.byId.get(ids[0]!)
+				const siblings = first === undefined ? [] : (index.children.get(first.parent ?? null) ?? []).filter((s) => !isHidden(index, s) && !isLocked(index, s))
+				const at = siblings.findIndex((s) => s.id === first?.id)
+				if (siblings.length < 2 || at < 0) return none
+				const next = siblings[(at + (message.shift ? -1 : 1) + siblings.length) % siblings.length]!
+				return { model: m, events: [select([next.id])] }
+			}
 			if (!edit) {
 				if (!message.mod && !message.alt && keysFor(props)[shortcut] !== undefined) {
 					const tool = keysFor(props)[shortcut]!

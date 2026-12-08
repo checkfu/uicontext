@@ -69936,6 +69936,7 @@
         "checkfu/uicontext/number-scrubber",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/segmented-control",
+        "checkfu/uicontext/sharing",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/sortable-list",
         "checkfu/uicontext/toolbar",
@@ -70051,6 +70052,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -80655,6 +80661,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/Share.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Share.core.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
@@ -80815,6 +80826,11 @@
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
         },
         {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -80843,6 +80859,11 @@
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
           "path": "src/locale/en/commandMenu.ts",
@@ -80900,6 +80921,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/reactions.ts"
         },
         {
+          "path": "src/locale/en/share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/share.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
@@ -80948,6 +80974,11 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
         },
         {
           "path": "src/native/Comments.ts",
@@ -81013,6 +81044,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Share.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -81103,6 +81139,11 @@
           "path": "src/templates/design-tool/native/screens/Pages.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/native/screens/Pages.ts"
+        },
+        {
+          "path": "src/templates/design-tool/native/screens/ShareSheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/native/screens/ShareSheet.ts"
         },
         {
           "path": "src/templates/design-tool/queries/GetFile.ts",
