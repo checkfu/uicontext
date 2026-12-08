@@ -145,9 +145,10 @@ export const Lightbox = Native.component(LightboxLogic, {
 		const viewer =
 			!model.open || item === undefined
 				? null
-				: Modal(h, { onRequestClose: () => LightboxCoreMessage.ChangedOpen({ open: false }), animationType: "fade", statusBarTranslucent: true })
+				: Modal(h, { onRequestClose: () => LightboxCoreMessage.ChangedOpen({ open: false }), animationType: theme.motion.move === 0 ? "none" : "fade", statusBarTranslucent: true })
 						.key(`${base}-viewer`)
-						.children(
+						// dark from edge to edge, under the status bar too, so its light text reads on it
+						.children(h.view.style(s.viewer).children(
 							SafeArea(h).style(s.viewer).prop("accessibilityViewIsModal", true).prop("accessibilityLabel", props.label).children(
 								h.view.style(s.bar).children(
 									h.text.style(s.count).prop("accessibilityLiveRegion", "polite").children(t(h, "lightbox.nOfN", { n: model.index + 1, n2: n })),
@@ -192,7 +193,7 @@ export const Lightbox = Native.component(LightboxLogic, {
 												),
 											),
 							),
-						)
+						))
 
 		return h.view.children(grid, viewer)
 	},
