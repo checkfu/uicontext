@@ -97,6 +97,7 @@ const filterWords = {
 } as const satisfies Record<RunFilter, LabelKey>
 
 const phone = "@container (max-width: 520px)"
+const medium = "@container (min-width: 521px) and (max-width: 880px)"
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, containerType: "inline-size" },
 	scroll: { overflowX: "auto" },
@@ -124,6 +125,10 @@ const styles = stylex.create({
 	body: { display: { default: null, [phone]: "block" } },
 	headRow: { display: { default: null, [phone]: "flex" } },
 	headCell: { display: { default: null, [phone]: "none" } },
+	// at medium width when it started and what it cost move under the run's title, so nothing scrolls beneath the actions
+	headCellWide: { display: { default: null, [phone]: "none", [medium]: "none" } },
+	cellWide: { display: { default: null, [phone]: "block", [medium]: "none" } },
+	mediumOnly: { display: { default: "none", [medium]: "block" } },
 	row: {
 		display: { default: null, [phone]: "grid" },
 		gridTemplateColumns: { default: null, [phone]: "auto auto minmax(0, 1fr) auto" },
@@ -156,6 +161,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		fontSize: font.xs,
 		fontWeight: weight.medium,
+		whiteSpace: "nowrap",
 		color: color.muted,
 		whiteSpace: "nowrap",
 		borderBottomWidth: stroke.hairline,
@@ -621,12 +627,15 @@ export const RunHistory = /* @__PURE__ */ Html.component({
 								h.span.attrs(sx(run.status === "failed" ? styles.reason : styles.sub)).children(run.reason),
 							refusalOf(run.outcome) !== null && h.span.attrs({ role: "alert", ...sx(styles.reason) }).children(refusalOf(run.outcome)),
 							run.onBehalfOf !== undefined && h.span.attrs(sx(styles.sub)).children(t(h, "runs.forName", { name: run.onBehalfOf.name })),
+							h.span.attrs(sx(styles.sub, styles.mediumOnly)).children(
+								[formatDateTime(run.startedAt, where), showCost && run.cost !== undefined ? formatAmount(run.cost, p.locale) : undefined].filter((x) => x !== undefined).join(" · "),
+							),
 						),
 					),
 					showTrigger && h.td.key("trigger").attrs(sx(styles.td, styles.muted, styles.wide)).children(run.trigger ?? ""),
 					h.td
 						.key("started")
-						.attrs(sx(styles.td, styles.muted, styles.cellPhone, styles.startedArea))
+						.attrs(sx(styles.td, styles.muted, styles.cellPhone, styles.cellWide, styles.startedArea))
 						.children(h.time.attrs({ datetime: run.startedAt }).children(formatDateTime(run.startedAt, where))),
 					showDuration &&
 						h.td
@@ -636,7 +645,7 @@ export const RunHistory = /* @__PURE__ */ Html.component({
 					showCost &&
 						h.td
 							.key("cost")
-							.attrs(sx(styles.td, styles.num, styles.cellPhone, styles.costArea))
+							.attrs(sx(styles.td, styles.num, styles.cellPhone, styles.cellWide, styles.costArea))
 							.children(run.cost === undefined ? "" : formatAmount(run.cost, p.locale)),
 					showActions && h.td.key("actions").attrs(sx(styles.td, styles.actionsCell, p.selected === run.id && styles.actionsSelected, styles.cellPhone, styles.actionsArea)).children(
 						h.div.attrs(sx(styles.actions, styles.actionsStart)).children(
@@ -724,10 +733,10 @@ export const RunHistory = /* @__PURE__ */ Html.component({
 							h.th.key("status").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(t(h, "runs.status")),
 							h.th.key("run").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(t(h, "runs.run")),
 							showTrigger && h.th.key("trigger").attrs({ scope: "col", ...sx(styles.th, styles.wide) }).children(t(h, "runs.trigger")),
-							h.th.key("started").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(t(h, "runs.started")),
+							h.th.key("started").attrs({ scope: "col", ...sx(styles.th, styles.headCellWide) }).children(t(h, "runs.started")),
 							showDuration &&
 								h.th.key("duration").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.wide) }).children(t(h, "runs.duration")),
-							showCost && h.th.key("cost").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.headCell) }).children(t(h, "runs.cost")),
+							showCost && h.th.key("cost").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.headCellWide) }).children(t(h, "runs.cost")),
 							showActions && h.th.key("actions").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(VisuallyHidden(h, "Actions")),
 						),
 					),
