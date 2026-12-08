@@ -404,7 +404,8 @@ const styles = stylex.create({
 	toolbar: {
 		display: "flex",
 		alignItems: "center",
-		gap: space.xxs,
+		// a phone's row is tight: a pixel between buttons keeps two pressed ones apart
+		gap: { default: space.xxs, [phone]: 1 },
 		padding: space.xs,
 		borderRadius: `calc(${corner.control} + 4px)`,
 		// on a phone the toolbar scrolls sideways rather than running off the screen, its edges fading

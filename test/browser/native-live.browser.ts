@@ -92,7 +92,7 @@ it("opens Compose over the mail list's day headings", async () => {
 
 it("goes back from a deal to the list", async () => {
 	const screen = await surface("crm", true)
-	await userEvent.click(await find<HTMLElement>(screen, "[role=tab][aria-label^=Deals]"))
+	await userEvent.click(await find<HTMLElement>(screen, "[role=button][aria-label^=Deals]"))
 	const row = await find<HTMLElement>(screen, "[data-testid^=record-]")
 	await userEvent.click(row)
 	const back = await find<HTMLElement>(screen, "[role=button][aria-label^=Back]")
