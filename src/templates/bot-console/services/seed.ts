@@ -85,7 +85,7 @@ const seats: ReadonlyArray<Seat> = [
 		bot: {
 			id: "wren", name: "Wren", persona: { shape: "drop", color: "teal" }, role: "Research", primary: false,
 			instructions: "Research what Bea asks with sources she can check. Every Wednesday, watch green coffee prices and importer offers, and flag lots that fit our espresso and filter blends.",
-			tools: ["browse", "docs", "sheets"], connections: ["mail"], where: ["Direct messages", "#sourcing"],
+			tools: ["browse", "docs", "sheets"], connections: ["mail", "chat"], where: ["Direct messages", "#sourcing"],
 		},
 		unread: true,
 		state: "waiting",
@@ -118,7 +118,7 @@ const seats: ReadonlyArray<Seat> = [
 		bot: {
 			id: "otto", name: "Otto", persona: { shape: "square", color: "blue" }, role: "Ops", primary: false, checkIn: "4h",
 			instructions: "Every evening, check green and roasted stock against the roast plan and open orders. Flag anything with under two weeks left, and draft reorders for Bea to approve. Watch for late shipments.",
-			tools: ["sheets", "order", "browse", "mail"], connections: ["inventory", "store", "mail"], where: ["Direct messages", "#roastery"],
+			tools: ["sheets", "order", "browse", "mail"], connections: ["inventory", "store", "mail", "chat"], where: ["Direct messages", "#roastery"], answersAll: ["roastery"],
 		},
 		state: "waiting",
 		job: {
@@ -134,7 +134,7 @@ const seats: ReadonlyArray<Seat> = [
 		bot: {
 			id: "mae", name: "Mae", persona: { shape: "pill", color: "green" }, role: "Support triage", primary: false,
 			instructions: "Twice each weekday, read new help desk tickets. Answer the simple ones with our saved replies, tag the rest, and draft replies for anything about refunds or damaged orders for Bea to approve.",
-			tools: ["tickets", "mail", "send"], connections: ["helpdesk", "mail", "store"], where: ["Direct messages", "#support"],
+			tools: ["tickets", "mail", "send"], connections: ["helpdesk", "mail", "store", "chat"], where: ["Direct messages", "#support"],
 		},
 		state: "waiting",
 		job: {

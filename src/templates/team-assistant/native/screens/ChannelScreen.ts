@@ -3,7 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { ChannelMessage } from "../../../../Channel.core.ts"
+import { ChannelMessage, toggleReaction } from "../../../../Channel.core.ts"
 import { Actor } from "../../../../domain/Actor.ts"
 import { Outcome } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
@@ -20,12 +20,13 @@ import { TeamAssistantRoute } from "../../routes.ts"
 import { Team } from "../../services/Team.ts"
 import { Loaded } from "../Loaded.ts"
 import { MessageRow } from "../MessageRow.ts"
-import { AnswerApproval, DismissMessage, PostMessage, PostReply } from "../../writes.ts"
+import { AnswerApproval, DismissMessage, PostMessage, PostReply, React } from "../../writes.ts"
 
 // A channel on a phone, or a thread in one: the messages, newest at the bottom, and the composer
 // under them. Mention @Scout and its answer streams in under a run status; Stop ends it. Scout's
 // approvals sit in the message that asks, with the choices to answer. A message's replies open its
-// thread as a screen of its own. What the reader sends shows at once, faded until it's stored.
+// thread as a screen of its own. What the reader sends shows at once, faded until it's stored; a
+// reaction shows at once too, and settles from the channel.
 
 export const ChannelScreenMessage = UiSchema.TaggedEnum({
 	Sent: { text: Schema.String, mentions: Schema.Array(Actor) },
@@ -36,6 +37,9 @@ export const ChannelScreenMessage = UiSchema.TaggedEnum({
 	FailedPost: { id: Schema.String, reason: Schema.String },
 	PressedThread: { id: Schema.String },
 	PressedDismiss: { message: Schema.String },
+	Reacted: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
+	SettledReact: { message: Schema.String, emoji: Schema.String },
+	ToggledPicker: { message: Schema.String, open: Schema.Boolean },
 	PickedApproval: { approval: Schema.String, message: Schema.String, digest: Schema.String, choice: Schema.String },
 	Answered: {},
 	FailedAnswer: { approval: Schema.String, reason: Schema.String },
@@ -64,6 +68,10 @@ const ChannelScreenModel = Schema.Struct({
 	/** Scout's answer while it writes */
 	working: Schema.NullOr(Working),
 	dismissed: Schema.Array(Schema.String),
+	/** the reader's reactions on their way, shown before the channel has them */
+	reactions: Schema.Array(Schema.Struct({ message: Schema.String, emoji: Schema.String, on: Schema.Boolean })),
+	/** the message whose emoji sheet is open */
+	picking: Schema.NullOr(Schema.String),
 	/** the reader's answer to an approval: on its way, or refused */
 	answer: Schema.NullOr(Outcome),
 	error: Schema.NullOr(Schema.String),
@@ -99,7 +107,7 @@ export const ChannelScreen = Native.component({
 		settings: { query: GetSettings, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ posts: [], working: null, dismissed: [], answer: null, error: null, sent: 0 }),
+	init: () => ({ posts: [], working: null, dismissed: [], reactions: [], picking: null, answer: null, error: null, sent: 0 }),
 	update: {
 		Sent: ($, { text, mentions }) => {
 			const body = text.trim()
@@ -136,6 +144,13 @@ export const ChannelScreen = Native.component({
 		PressedThread: ($, { id }) =>
 			$.run(Router.push(TeamAssistantRoute, TeamAssistantRoute.Thread({ params: { channel: $.props.channel, thread: id } })).pipe(Command.asNoop)),
 		PressedDismiss: ($, { message }) => $.evolve({ dismissed: (all) => [...all, message] }).run(DismissMessage.make({ message }).pipe(Command.asNoop)),
+		Reacted: ($, reaction) => $.evolve({ reactions: (all) => [...all, reaction], picking: null })
+			.run(React.make(reaction).pipe(Command.map(() => ChannelScreenMessage.SettledReact({ message: reaction.message, emoji: reaction.emoji })), Command.afterRefetch("3 seconds"))),
+		SettledReact: ($, { message, emoji }) => {
+			const index = $.model.reactions.findIndex((r) => r.message === message && r.emoji === emoji)
+			return index < 0 ? $.model : $.evolve({ reactions: (all) => all.filter((_, i) => i !== index) })
+		},
+		ToggledPicker: ($, { message, open }) => $.evolve({ picking: open ? message : null }),
 		PickedApproval: ($, { approval, message, digest, choice }) => {
 			if ($.model.answer?._tag === "Pending" || !AsyncResult.isSuccess($.queries.detail)) return $.model
 			const id = `${$.props.channel}-${$.queries.detail.value.next}-${$.model.sent}`
@@ -161,10 +176,20 @@ export const ChannelScreen = Native.component({
 			return h.view.style({ ...s.screen, justifyContent: "center" }).children(
 				EmptyState(h, { title: "This channel doesn't exist", hint: "It may have been archived, or the link is mistyped.", headingLevel: 2 }))
 		}
+		// the reader's reactions on their way, over what the channel has
+		const withMine = (m: ChannelMessage): ChannelMessage => {
+			const mine = model.reactions.filter((r) => r.message === m.id)
+			return mine.length === 0 ? m : { ...m, reactions: mine.reduce((all, r) => toggleReaction(all, r.emoji, r.on, me.name), m.reactions ?? []) }
+		}
+		const reacting = {
+			onReact: (message: string, emoji: string, on: boolean) => ChannelScreenMessage.Reacted({ message, emoji, on }),
+			picker: { open: model.picking, onOpenChange: (message: string, open: boolean) => ChannelScreenMessage.ToggledPicker({ message, open }) },
+		}
 		const list = (messages: ReadonlyArray<ChannelMessage>, approvals: ReadonlyArray<ChannelApproval>, header?: Native.NoTextInput<typeof ChannelScreenMessage.Type>) => {
-			const all = messages.filter((m) => !model.dismissed.includes(m.id))
+			const all = messages.filter((m) => !model.dismissed.includes(m.id)).map(withMine)
 			const options = {
 				sending,
+				...reacting,
 				onDismiss: (message: string) => ChannelScreenMessage.PressedDismiss({ message }),
 				extra: (m: ChannelMessage) => {
 					const approval = approvals.find((a) => a.message === m.id)
@@ -227,7 +252,7 @@ export const ChannelScreen = Native.component({
 							ready: ({ parent, replies }) => {
 								const stored = new Set(replies.map((m) => m.id))
 								return list([...replies, ...mine.filter((m) => !stored.has(m.id))], detail.approvals, h.view.style(s.parent).children(
-									MessageRow(h, parent, undefined, {}),
+									MessageRow(h, withMine(parent), undefined, reacting),
 									h.text.style(s.count).children(`${replies.length} ${replies.length === 1 ? "reply" : "replies"}`),
 								))
 							},

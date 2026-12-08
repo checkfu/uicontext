@@ -29,6 +29,15 @@ export class PostReply extends Command.Service<PostReply>()("team-assistant/Post
 	static readonly layer = this.toLayer(Team.useSync((team) => (reply) => team.reply(reply)))
 }
 
+/** Adds the person's reaction to a message (`on`), or takes it back. */
+export class React extends Command.Service<React>()("team-assistant/React", {
+	args: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
+	mode: "queue",
+	invalidates: () => [MessagesTag],
+}) {
+	static readonly layer = this.toLayer(Team.useSync((team) => (reaction) => team.react(reaction)))
+}
+
 /** Hides a message only the person can see. */
 export class DismissMessage extends Command.Service<DismissMessage>()("team-assistant/DismissMessage", {
 	args: { message: Schema.String },

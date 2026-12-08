@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { Bot, BotDraft, BotRefused, NewWebhook, SeatRole, SettingChange } from "./domain/Bot.ts"
+import { Bot, BotDraft, BotRefused, ChannelChange, NewWebhook, SeatRole, SettingChange } from "./domain/Bot.ts"
 import { MemoryTag } from "./queries/ListMemory.ts"
 import { SkillsTag } from "./queries/ListSkills.ts"
 import { PagesTag } from "./queries/ListPages.ts"
@@ -136,4 +136,12 @@ export class ChangeSettings extends Command.Service<ChangeSettings>()("bot-conso
 	error: BotRefused,
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeSettings(bot, change)))
+}
+
+/** Adds a bot to team chat or takes it out, and picks its channels. The bots stream carries the change. */
+export class ChangeChannels extends Command.Service<ChangeChannels>()("bot-console/ChangeChannels", {
+	args: { bot: Schema.String, change: ChannelChange },
+	error: BotRefused,
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeChannels(bot, change)))
 }

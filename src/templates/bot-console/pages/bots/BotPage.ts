@@ -26,6 +26,7 @@ import { ReportBody } from "../../components/Report.ts"
 import { SkillsPanel } from "../../components/SkillsPanel.ts"
 import { TeamPanel } from "../../components/TeamPanel.ts"
 import { SecretsPanel } from "../../components/SecretsPanel.ts"
+import { ChannelsPanel } from "../../components/ChannelsPanel.ts"
 import { RoutineWebhook } from "../../components/RoutineWebhook.ts"
 import { Bot, type BotRefused, type Entry, mentionedIn, possessive, Report, Routine, timeZone } from "../../domain/Bot.ts"
 import { screenImage } from "../../domain/screen.ts"
@@ -461,6 +462,7 @@ export const BotPageNoDeps = Html.component({
 				case "Skills": return SkillsPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
 				case "Team": return TeamPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
 				case "Secrets": return SecretsPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
+				case "Channels": return ChannelsPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
 				case "Routine": return routine === undefined
 					? h.p.attrs(sx(styles.none)).children("This routine was deleted.")
 					: h.div.attrs(sx(styles.routine)).children(RoutineEditor(h, {

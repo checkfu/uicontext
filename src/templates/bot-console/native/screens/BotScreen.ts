@@ -223,6 +223,7 @@ export const BotScreen = Native.component({
 				Button(h, { label: "Team", size: "sm", emphasis: "ghost", icon: Icon(h, "people", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Team({ params: { bot: h.props.bot } }) }) }),
 				Button(h, { label: "Secrets", size: "sm", emphasis: "ghost", icon: Icon(h, "key", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Secrets({ params: { bot: h.props.bot } }) }) }),
 				Button(h, { label: "Settings", size: "sm", emphasis: "ghost", icon: Icon(h, "settings", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Settings({ params: { bot: h.props.bot } }) }) }),
+				Button(h, { label: "Channels", size: "sm", emphasis: "ghost", icon: Icon(h, "chat", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Channels({ params: { bot: h.props.bot } }) }) }),
 				!showScreen && Button(h, { label: "Screen", size: "sm", emphasis: "ghost", icon: Icon(h, "monitor", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedScreen({ open: true }) }),
 			),
 			!showScreen && screen.control === "offered" && h.view.style(s.asks).prop("role", "alert").children(

@@ -47,6 +47,8 @@ export const Bot = /* @__PURE__ */ Schema.Struct({
 	checkIn: Schema.optional(Schema.Literals(["off", "4h", "daily", "weekly"])),
 	/** ISO 8601: its next check-in, while it has a rhythm */
 	nextCheckIn: Schema.optional(Schema.String),
+	/** in team chat, the channels where it answers every message; elsewhere it answers when mentioned */
+	answersAll: Schema.optional(Schema.Array(Schema.String)),
 })
 export type Bot = typeof Bot.Type
 
@@ -316,6 +318,42 @@ export const connections: ReadonlyArray<Connection> = [
 	{ id: "chat", name: "Team chat", description: "Channels where bots post and listen.", account: "Northfield", hints: /#[a-z]|\b(?:channels?|team chat)\b/iu },
 	{ id: "inventory", name: "Inventory", description: "Green and roasted stock, and the roast plan.", account: "Roastery sheet", hints: /\b(?:inventory|stock|beans?|roast|green)/iu },
 ]
+
+/** A channel in the team chat workspace. A private one takes a bot only by an invite from inside it. */
+export interface WorkspaceChannel {
+	readonly name: string
+	readonly topic: string
+	readonly members: number
+	readonly private?: boolean
+}
+
+/** The team chat workspace the "chat" connection opens, and its channels. */
+export const workspace = {
+	name: "Northfield",
+	channels: [
+		{ name: "general", topic: "Everyone, everything", members: 14 },
+		{ name: "leads", topic: "Wholesale leads and follow-ups", members: 5 },
+		{ name: "orders", topic: "Online orders that need a hand", members: 6 },
+		{ name: "cafes", topic: "The three cafés: takings, staff, supplies", members: 9 },
+		{ name: "roastery", topic: "Roast plan, stock and green coffee", members: 4 },
+		{ name: "sourcing", topic: "Farms, lots and samples", members: 3 },
+		{ name: "marketing", topic: "Posts, launches and the newsletter", members: 4 },
+		{ name: "support", topic: "Customer tickets and refunds", members: 5 },
+		{ name: "leadership", topic: "Owners only", members: 3, private: true },
+	] satisfies ReadonlyArray<WorkspaceChannel>,
+}
+
+/** What changes where a bot works in team chat. */
+export const ChannelChange = /* @__PURE__ */ Schema.Union([
+	/** adds it to the workspace, so people can mention it and add it to channels */
+	Schema.TaggedStruct("Connect", {}),
+	/** takes it out of the workspace and every channel */
+	Schema.TaggedStruct("Disconnect", {}),
+	Schema.TaggedStruct("Join", { channel: Schema.String, on: Schema.Boolean }),
+	/** answers every message in the channel, or only when mentioned */
+	Schema.TaggedStruct("AnswerAll", { channel: Schema.String, on: Schema.Boolean }),
+])
+export type ChannelChange = typeof ChannelChange.Type
 
 /** "Every day at 7:00 AM", or "Paused". */
 export const routineLine = (routine: Routine) =>
