@@ -6,7 +6,7 @@ import { NotifyValue, type NotifyChannel, type NotifyGroup } from "../../../Noti
 // a level of their own on, which events reach which channel, and when the daily digest goes out.
 
 /** How loudly: everything, mentions and replies, or only a direct mention. */
-export const WatchLevel = Schema.Literals(["all", "mentions", "off"])
+export const WatchLevel = /* @__PURE__ */ Schema.Literals(["all", "mentions", "off"])
 export type WatchLevel = typeof WatchLevel.Type
 
 export const watchChoices: ReadonlyArray<{ readonly id: WatchLevel; readonly label: string; readonly short: string; readonly hint: string }> = [
@@ -17,7 +17,7 @@ export const watchChoices: ReadonlyArray<{ readonly id: WatchLevel; readonly lab
 
 export const levelLabel = (level: WatchLevel) => watchChoices.find((c) => c.id === level)?.label ?? level
 
-export const NotifySettings = Schema.Struct({
+export const NotifySettings = /* @__PURE__ */ Schema.Struct({
 	workspace: WatchLevel,
 	/** pages with a level of their own, which beats the workspace's; their subpages follow them */
 	pages: Schema.Array(Schema.Struct({ page: Schema.String, title: Schema.String, level: WatchLevel })),
@@ -30,7 +30,7 @@ export const NotifySettings = Schema.Struct({
 })
 export type NotifySettings = typeof NotifySettings.Type
 
-export const NotifyChange = Schema.Struct({
+export const NotifyChange = /* @__PURE__ */ Schema.Struct({
 	workspace: Schema.optional(WatchLevel),
 	/** a page's own level, or null to follow the workspace again */
 	page: Schema.optional(Schema.Struct({ page: Schema.String, level: Schema.NullOr(WatchLevel) })),

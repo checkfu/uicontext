@@ -91,7 +91,7 @@ export const NotificationMatrix = Native.component(NotificationMatrixLogic).make
 										disabled: ch.unavailable !== undefined,
 										readOnly: lock !== undefined,
 										ariaLabel: t(h, "notificationMatrix.labelByName", { label: e.label, name: ch.name }),
-										description: lock ?? ch.unavailable,
+										...(lock ?? ch.unavailable) === undefined ? {} : { description: lock ?? ch.unavailable },
 										onToggle: () => NotificationMatrixMessage.ToggledCell({ event: e.id, channel: ch.id }),
 										testID: `${base}-${e.id}-${ch.id}`,
 									}))

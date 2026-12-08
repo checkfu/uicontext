@@ -65,7 +65,7 @@ const NotificationsPageNoDeps = Html.component({
 		ClickedFollowWorkspace: ($, { page }) => $.run(SetNotify.make({ change: { page: { page, level: null } } })),
 	},
 	view: (h) => {
-		const bar = PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Settings" }, { label: "Notifications" }] })
+		const bar = PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Settings" }, { label: "Notifications" }], heading: false })
 		const result = h.queries.notify
 		if (!AsyncResult.isSuccess(result)) {
 			return h.div.attrs(sx(frame.page)).children(bar, QueryView(h, result, {
