@@ -63074,9 +63074,7 @@
       "description": "Metro set up for Effect UI in an Expo app, an entry that mounts without React, and a first screen in the theme.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
-      ],
-      "devDependencies": [
+        "effect@4.2.0",
         "vite@8.3.8"
       ],
       "files": [
