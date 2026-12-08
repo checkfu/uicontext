@@ -232,6 +232,7 @@ export const Database = Html.component({
 			key: block,
 			props: {
 				block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, create: schema.create,
+				...(found.source === undefined ? {} : { linked: found.source.title }),
 				...(h.props.loading === true ? { loading: true } : {}), ...(full === true || readOnly !== undefined ? { openable: false } : {}), ...(readOnly === undefined ? {} : { can: [] }),
 			},
 			onEmit: only({

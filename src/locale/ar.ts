@@ -2090,6 +2090,7 @@ export const ar: Translation = {
 	"inlineAi.tryAgain": "إعادة المحاولة",
 	"inlineDatabase.databaseName": "اسم قاعدة البيانات",
 	"inlineDatabase.done": "تم",
+	"inlineDatabase.linkedTo": "مرتبطة بـ {source}",
 	"inlineDatabase.loadingTitle": "جارٍ تحميل {title}",
 	"inlineDatabase.new": "جديد",
 	"inlineDatabase.openAsAPage": "فتح كصفحة",

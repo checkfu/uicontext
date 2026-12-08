@@ -256,6 +256,23 @@ describe("company brain: sample Docs service", () => {
 			expect((yield* tasks()).get("task-1")?.["blockedBy"]).toEqual(["task-3"])
 		})))
 
+	it("shows a linked view of a database through its own views, and files its new records in the source", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const linked = (yield* docs.page("p-1on1")).collections["theo-tasks"]
+			expect(linked?.source).toEqual({ id: "tasks", title: "Launch tasks" })
+			expect(linked?.items.length).toBe((yield* docs.database("tasks")).collection.items.length)
+			expect((yield* docs.workspace).databases.map((d) => d.id)).not.toContain("theo-tasks")
+			const added = yield* docs.addRecord("theo-tasks")
+			expect((yield* docs.database("tasks")).collection.items.some((i) => i.id === added.id)).toBe(true)
+			yield* docs.editRecord("theo-tasks", added.id, "title", "Room import")
+			expect((yield* docs.database("tasks")).collection.items.find((i) => i.id === added.id)?.title).toBe("Room import")
+			const embed = yield* docs.createCollection("roadmap")
+			const made = (yield* docs.database(embed.id)).collection
+			expect(made.source?.id).toBe("roadmap")
+			expect(made.items.length).toBe((yield* docs.database("roadmap")).collection.items.length)
+		})))
+
 	it("keeps notification settings: the workspace level, a page's own level, channels and the digest hour", () =>
 		run(Effect.gen(function* () {
 			const docs = yield* Docs

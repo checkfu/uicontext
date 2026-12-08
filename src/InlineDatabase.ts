@@ -5,7 +5,7 @@ import { DatabaseLayout, DatabaseView } from "./domain/Database.ts"
 import { inlineKey, readingDirection } from "./direction/key.ts"
 import { InlineDatabaseEvents, InlineDatabaseLogic, InlineDatabaseMessage, InlineDatabaseProps, may, viewAfterKey } from "./InlineDatabase.core.ts"
 import { Menu } from "./Menu.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -87,6 +87,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	titleText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	linked: { flexShrink: 0, color: color.muted, fontWeight: weight.regular },
 	titleInput: {
 		boxSizing: "border-box",
 		width: "min(320px, 100%)",
@@ -201,6 +202,10 @@ const styles = stylex.create({
 	emptyText: { margin: 0 },
 })
 
+/** A linked view's arrow by the title. */
+const LinkedMark = <M>(h: Html.H<M>, source: string | undefined) =>
+	source !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.linked) }).children("↗")
+
 const LayoutIcon = <M>(h: Html.H<M>, layout: DatabaseLayout) =>
 	h.svg
 		.attrs({
@@ -252,15 +257,16 @@ export const InlineDatabase = /* @__PURE__ */ Html.component(InlineDatabaseLogic
 								})
 								.on("blur", InlineDatabaseMessage.BlurredTitle())
 						: h.h3
-								.attrs({ id: titleId, ...sx(styles.heading) })
+								.attrs({ id: titleId, title: p.linked === undefined ? undefined : t(h, "inlineDatabase.linkedTo", { source: p.linked }), ...sx(styles.heading) })
 								.children(
+									p.linked !== undefined && h.span.attrs(sx(visuallyHidden)).children(`${t(h, "inlineDatabase.linkedTo", { source: p.linked })}: `),
 									may(p, "edit")
 										? h.button
 												.ref(TitleButton)
 												.attrs({ type: "button", title: t(h, "inlineDatabase.rename"), ...sx(styles.titleButton) })
 												.on("click", InlineDatabaseMessage.ClickedTitle())
-												.children(h.span.attrs(sx(styles.titleText)).children(p.title))
-										: h.span.attrs(sx(styles.titleButton)).children(h.span.attrs(sx(styles.titleText)).children(p.title)),
+												.children(LinkedMark(h, p.linked), h.span.attrs(sx(styles.titleText)).children(p.title))
+										: h.span.attrs(sx(styles.titleButton)).children(LinkedMark(h, p.linked), h.span.attrs(sx(styles.titleText)).children(p.title)),
 								),
 					p.count !== undefined && h.span.attrs(sx(styles.count)).children(formatNumber(p.count)),
 					h.span.attrs(sx(styles.spacer)),

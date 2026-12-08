@@ -1680,11 +1680,14 @@ Questions go to @[person:sam] or @[person:jonas].`,
 		id: "p-1on1",
 		title: "1:1 with Theo",
 		icon: "☕",
+		database: { id: "theo-tasks", schema: "tasks", title: "Theo’s launch tasks" },
 		section: "private",
 		author: "freya",
 		created: "2026-07-07T16:00:00.000Z",
 		edited: "2026-11-24T17:00:00.000Z",
 		body: `Every other Tuesday at 15:00.
+
+@[database]
 
 ## November 24
 - SMS delay: backoff fix due December 6; Kofi owns it.

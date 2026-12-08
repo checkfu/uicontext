@@ -31,6 +31,11 @@ export const InlineDatabaseProps = /* @__PURE__ */ Schema.Struct({
 	loading: Schema.optional(Schema.Boolean),
 	/** offers Open, to show the collection as a page of its own; true by default. Off on that page */
 	openable: Schema.optional(Schema.Boolean),
+	/**
+	 * a linked view: the records are another database's, named here ("Launch tasks"), shown through
+	 * this block's own views. An arrow by the title says so.
+	 */
+	linked: Schema.optional(Schema.String),
 	/** what to say when `count` is 0, in place of the view: "No tasks in this view yet" */
 	empty: Schema.optional(Schema.String),
 })

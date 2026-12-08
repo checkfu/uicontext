@@ -1801,6 +1801,7 @@ export const fr: Translation = {
 	"inlineAi.tryAgain": "Réessayer",
 	"inlineDatabase.databaseName": "Nom de la base de données",
 	"inlineDatabase.done": "OK",
+	"inlineDatabase.linkedTo": "Liée à {source}",
 	"inlineDatabase.loadingTitle": "Chargement de {title}",
 	"inlineDatabase.new": "Nouveau",
 	"inlineDatabase.openAsAPage": "Ouvrir en tant que page",

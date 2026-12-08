@@ -180,6 +180,7 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 				return InlineDatabase(h, {
 					key: block.id,
 					props: { block: block.id, title: collection.title, views: tabsOf(viewsOf(collection)), view: saved.id, count: rows.length, create: schema.create, empty: `No ${schema.title.toLowerCase()}s in this view`,
+						...(collection.source === undefined ? {} : { linked: collection.source.title }),
 						...(options.readOnly === true ? { can: [], openable: false } : {}) },
 					onEmit: {
 						RequestedView: ({ view }) => options.onDatabase(id, { _tag: "View", view }),

@@ -240,12 +240,16 @@ const RevealBlock = Mount.makeStream("DocPage/RevealBlock", { args: { block: Sch
 		Stream.drain,
 	))
 
+/** The `/` command that makes a linked view of a database, before its id. */
+const LINKED = "linked:"
+
 export class CreateCollection extends Command.Service<CreateCollection>()("doc-workspace/CreateCollection", {
-	args: { block: Schema.String },
+	/** `source`: a linked view of that database */
+	args: { block: Schema.String, source: Schema.NullOr(Schema.String) },
 	success: PagePageMessage,
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ block }) =>
-		Effect.map(docs.createCollection, (embed) => PagePageMessage.CreatedCollection({ block, embed }))))
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ block, source }) =>
+		Effect.map(docs.createCollection(source ?? undefined), (embed) => PagePageMessage.CreatedCollection({ block, embed }))))
 }
 
 export class AddDatabase extends Command.Service<AddDatabase>()("doc-workspace/AddDatabase", {
@@ -503,7 +507,10 @@ export const PagePageNoDeps = Html.component({
 			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
 			return $.evolve({ body: blocks, base: saved === null ? $.model.base : othersOf($.model, saved), unsaved: true, edits: (n) => n + 1 })
 		},
-		PickedEditorCommand: ($, { command, block }) => (command === "database" ? $.run(CreateCollection.make({ block })) : $.model),
+		PickedEditorCommand: ($, { command, block }) =>
+			command === "database" ? $.run(CreateCollection.make({ block, source: null }))
+				: command.startsWith(LINKED) ? $.run(CreateCollection.make({ block, source: command.slice(LINKED.length) }))
+					: $.model,
 		CreatedCollection: ($, { block, embed }) => {
 			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
 			if (saved === null) return $.model
@@ -589,6 +596,7 @@ export const PagePageNoDeps = Html.component({
 		const { id, now } = h.props
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const tree = workspace?.pages ?? []
+		const sources = workspace?.databases ?? []
 		const favorite = workspace?.favorites.includes(id) === true
 		const detail = h.queries.detail
 		const loaded = AsyncResult.isSuccess(detail) ? detail.value : null
@@ -745,7 +753,11 @@ export const PagePageNoDeps = Html.component({
 									mentions: true,
 									mentionOptions: mentionOptions(tree),
 									dates: { now, reminders: true },
-									commands: [{ id: "database", label: "Database", description: "A table of records inside the page.", group: "Databases", glyph: "▦", keywords: ["table", "records", "inline"] }],
+									commands: [
+										{ id: "database", label: "Database", description: "A table of records inside the page.", group: "Databases", glyph: "▦", keywords: ["table", "records", "inline"] },
+										// a linked view of each database: its records, through views of this page's own
+										...sources.map((d) => ({ id: `${LINKED}${d.id}`, label: `Linked view of ${d.title}`, description: "Its records, with views of this page’s own.", group: "Databases", glyph: "↗", keywords: ["linked", "view", "database", d.title] })),
+									],
 									actions: [{ id: "comment", label: "Comment" }],
 									comments: shownAnchors,
 									activeComment: model.active,
