@@ -1,39 +1,37 @@
 import type * as Native from "@effect/ui-native/Native"
 import { type Theme, themed } from "../../../../native/Theme.ts"
-import { money, swatch } from "../../domain/Shop.ts"
+import { Drawing, Shape } from "../../../../native/Icon.ts"
+import { type ArtView, artScene } from "../../components/ProductArt.core.ts"
+import { money } from "../../domain/Shop.ts"
 import type { Cents, Fulfillment, Kind } from "../../domain/Store.ts"
 import type { Tone } from "../../../../variants.ts"
 
-// Small pieces the phone's screens share: a product's tile, a price with its sale, and where an
+// Small pieces the phone's screens share: a product's picture, a price with its sale, and where an
 // order stands in the shopper's words.
 
 const styles = themed((t) => ({
-	tile: { alignItems: "center", justifyContent: "center", borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line },
-	letter: { fontWeight: t.weight.semibold, opacity: 0.7 },
+	tile: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, overflow: "hidden" },
 	price: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
 	now: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"] },
 	sale: { color: t.color.danger },
 	was: { ...t.type.meta, color: t.color.muted, textDecorationLine: "line-through", fontVariant: ["tabular-nums"] },
 } as const))
 
-/** Dark ink on a light swatch, light on a dark one. */
-const inkOn = (hex: string) => {
-	const n = Number.parseInt(hex.slice(1), 16)
-	const lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255
-	return lum > 0.6 ? "#1c1917" : "#ffffff"
-}
-
-/** The product's color as a square, with the first letter of its kind: the sample ships no photos. */
-/** A product's square: `size` points wide, or "fill" for the width it's given. */
-export const Tile = <M>(h: Native.H<M>, theme: Theme, product: { readonly kind: Kind; readonly color: string | null }, size: number | "fill") => {
-	const fill = swatch(product.color)
-	const box = size === "fill" ? { width: "100%", aspectRatio: 1 } as const : { width: size, height: size }
-	return h.view
-		.style({ ...styles(theme).tile, ...box, backgroundColor: fill })
-		.prop("importantForAccessibility", "no-hide-descendants")
-		.prop("accessibilityElementsHidden", true)
-		.children(h.text.style({ ...styles(theme).letter, fontSize: size === "fill" ? 120 : Math.round(size * 0.4), color: inkOn(fill) }).children(product.kind.slice(0, 1).toUpperCase()))
-}
+/**
+ * A product's picture, as the browser draws it (../../components/ProductArt.core.ts): `size` points
+ * square, cropped from the 4:5 picture, or "fill" for the width it's given at 4:5.
+ */
+export const Tile = <M>(h: Native.H<M>, theme: Theme, product: { readonly kind: Kind; readonly color: string | null }, size: number | "fill", view?: ArtView) =>
+	h.view.style({ ...styles(theme).tile, ...(size === "fill" ? { width: "100%" } : { width: size, height: size }) }).children(
+		Drawing(h, { width: size, height: size === "fill" ? 500 : size, grid: { width: 400, height: 500 }, cover: true }, artScene(product.kind, product.color, view).map((shape, i) =>
+			Shape(h, {
+				key: String(i),
+				d: shape.d,
+				...(shape.fill === undefined ? {} : { fill: shape.fill }),
+				...(shape.stroke === undefined ? {} : { stroke: shape.stroke, strokeWidth: shape.width ?? 1 }),
+				...(shape.opacity === undefined ? {} : shape.stroke === undefined ? { fillOpacity: shape.opacity } : { strokeOpacity: shape.opacity }),
+			}))),
+	)
 
 /** "$48", or "$38 $48" with the old price struck through on sale; "From" when the variants differ. */
 export const Price = <M>(h: Native.H<M>, theme: Theme, price: { readonly min: Cents; readonly max?: Cents; readonly compareAt: Cents | null }) => {

@@ -143,6 +143,7 @@ const sheet = `
 [data-native-surface] [tabindex]:focus-visible, [data-native-surface] [role=switch]:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 [data-native-surface] [data-scroll] { scrollbar-width: none; overscroll-behavior: contain; isolation: isolate; }
 [data-native-surface] [data-scroll]::-webkit-scrollbar { display: none; }
+[data-native-surface] [data-paging] > * > * { scroll-snap-align: start; }
 [data-native-surface] [data-refresh]::after { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: native-spin .8s linear infinite; }
 @keyframes native-spin { to { transform: rotate(1turn); } }
 @keyframes native-slide { from { transform: translateY(100%); } }
@@ -226,7 +227,10 @@ export const makeSurface = (root: HTMLElement): Surface => {
 				break
 			case "scroll": {
 				const across = p["horizontal"] === true
-				el.style.cssText = `${css(p, true, true)};overflow-x:${across ? "auto" : "hidden"};overflow-y:${across ? "hidden" : "auto"}${hidden}`
+				// a paging scroll stops on a page, as a phone's does
+				const paging = p["pagingEnabled"] === true ? `;scroll-snap-type:${across ? "x" : "y"} mandatory` : ""
+				setAttr(el, "data-paging", p["pagingEnabled"] === true ? "" : undefined)
+				el.style.cssText = `${css(p, true, true)};overflow-x:${across ? "auto" : "hidden"};overflow-y:${across ? "hidden" : "auto"}${paging}${hidden}`
 				break
 			}
 			case "input":
@@ -252,6 +256,7 @@ export const makeSurface = (root: HTMLElement): Surface => {
 				const w = Number(p["vbWidth"] ?? p["bbWidth"] ?? 24)
 				const h = Number(p["vbHeight"] ?? p["bbHeight"] ?? w)
 				setAttr(el, "viewBox", `${Number(p["minX"] ?? 0)} ${Number(p["minY"] ?? 0)} ${w} ${h}`)
+				setAttr(el, "preserveAspectRatio", p["meetOrSlice"] === 1 ? "xMidYMid slice" : undefined)
 				el.style.cssText = `${css(p, false, true)};flex-shrink:0;display:block;overflow:visible${hidden}`
 				break
 			}
