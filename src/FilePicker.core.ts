@@ -206,7 +206,11 @@ export const sampleFiles: ReadonlyArray<SampleFile> = [
  * next files of the right kind, so picking again gives another. `answer` replaces what it does:
  * return null to cancel, or "denied".
  */
-export const sampleFilePicker = (files: ReadonlyArray<SampleFile> = sampleFiles, answer?: (from: PickFrom) => SourceAnswer) => {
+export const sampleFilePicker = (files: ReadonlyArray<SampleFile> = sampleFiles, answer?: (from: PickFrom) => SourceAnswer): Layer.Layer<PickFiles> =>
+	// each app that provides it starts over from the first file
+	Layer.unwrap(Effect.sync(() => samplePicker(files, answer)))
+
+const samplePicker = (files: ReadonlyArray<SampleFile>, answer: ((from: PickFrom) => SourceAnswer) | undefined) => {
 	const turns = { files: 0, photos: 0 }
 	const next = (from: PickFrom, accept: ReadonlyArray<string>, multiple: boolean): SourceAnswer => {
 		if (answer !== undefined) return answer(from)

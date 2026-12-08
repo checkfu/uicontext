@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { Component, UiSchema } from "effect/ui"
 import { Locator, Play, Story } from "effect/ui/testing"
-import { Effect, Schema } from "effect"
+import { Effect, type Layer, type Result, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { FilePickerMessage, filePickerLayer, PickedFile, PickFailed, PickFiles, sampleFilePicker, sampleFiles } from "../../src/FilePicker.core.ts"
 import { FilePicker, PickedFiles } from "../../src/native/FilePicker.ts"
@@ -11,11 +11,17 @@ import { role, run } from "./native.ts"
 // Picking files and photos on a phone: the pick Command over a source, the button that runs it and
 // says why a pick failed, and the list of what was chosen.
 
-const pick = (layer: ReturnType<typeof filePickerLayer>, args: Parameters<typeof PickFiles.make>[0]) =>
+type Args = Parameters<typeof PickFiles.make>[0]
+type Picked = Result.Result<ReadonlyArray<PickedFile>, PickFailed>
+
+/** Runs picks one after another over one build of `layer`. */
+const picks = (layer: Layer.Layer<PickFiles>, ...all: ReadonlyArray<Args>): Promise<ReadonlyArray<Picked>> =>
 	Effect.runPromise(Effect.gen(function* () {
 		const go = yield* PickFiles
-		return yield* go(args)
-	}).pipe(Effect.provide(layer), Effect.result))
+		return yield* Effect.forEach(all, (args) => Effect.result(go(args)))
+	}).pipe(Effect.provide(layer)) as Effect.Effect<ReadonlyArray<Picked>>)
+
+const pick = async (layer: Layer.Layer<PickFiles>, args: Args) => (await picks(layer, args))[0]!
 
 describe("PickFiles", () => {
 	it("fills in what a source leaves out, keeps one file unless asked for more, and reads text", async () => {
@@ -48,12 +54,10 @@ describe("PickFiles", () => {
 	})
 
 	it("sample: the next files each time, photos from the photos, text read from the sample", async () => {
-		const layer = sampleFilePicker()
-		const first = await pick(layer, { from: "files", accept: [".md"], read: "text" })
-		const second = await pick(layer, { from: "files", accept: [".md"], read: "text" })
-		expect(first._tag === "Success" && first.success[0]?.text).toContain("# Launch plan")
-		expect(second._tag === "Success" && second.success[0]?.name).toBe("Meeting notes.md")
-		const photos = await pick(layer, { from: "photos", multiple: true })
+		const [first, second, photos] = await picks(sampleFilePicker(), { from: "files", accept: [".md"], read: "text" }, { from: "files", accept: [".md"], read: "text" }, { from: "photos", multiple: true })
+		expect(first?._tag === "Success" && first.success[0]?.text).toContain("# Launch plan")
+		expect(second?._tag === "Success" && second.success[0]?.name).toBe("Meeting notes.md")
+		if (photos === undefined) throw new Error("no photos")
 		expect(photos._tag === "Success" && photos.success.map((f) => [f.name, f.width])).toEqual([["IMG_2041.jpg", 1200], ["IMG_2042.jpg", 1200]])
 	})
 })
@@ -76,7 +80,7 @@ describe("FilePicker", () => {
 		})))
 
 	const Message = UiSchema.TaggedEnum({ Picked: { files: Schema.Array(PickedFile) }, Removed: { id: Schema.String } })
-	const Screen = (layer: ReturnType<typeof filePickerLayer>) => {
+	const Screen = (layer: Layer.Layer<PickFiles>) => {
 		const Picker = FilePicker.pipe(Component.provide(layer))
 		return Native.component({ name: "PickScreen", model: Schema.Struct({ files: Schema.Array(PickedFile) }), message: Message, reads: { theme: themeSource } }).make({
 			init: () => ({ files: [] }),
