@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, pendingOf, refused } from "../../../../domain/Outcome.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Callout } from "../../../../native/Callout.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { Switch } from "../../../../native/Switch.ts"
@@ -15,7 +16,8 @@ import { WatchBots } from "../../queries/WatchBots.ts"
 import { ChangeChannels } from "../../writes.ts"
 
 // Where a bot works in team chat, on a phone: add it to the workspace, pick its channels, and
-// where it answers every message. Taking it out of the workspace asks first.
+// where it answers every message. Taking it out of the workspace asks first. On a bot you can't
+// change, it says why and the switches are off-limits.
 
 const ChannelsMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -71,25 +73,27 @@ export const ChannelsScreen = Native.component({
 		const ask = (change: ChannelChange) => ChannelsMessage.RequestedChange({ change })
 		const rows = channelRowsOf(bot)
 		const joined = rows.filter((r) => r.joined).length
+		const locked = bot.locked !== undefined
 		return h.view.style(s.screen).children(
 			h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 				h.text.style(s.hint).prop("accessibilityLiveRegion", "polite").children(channelsSummary(bot)),
+				locked && Callout(h, { tone: "info" }, bot.locked ?? ""),
 				!inWorkspace(bot)
-					? Button(h, { label: `Add to ${workspace.name}`, tone: "primary", busy: busy === "Connect", busyLabel: "Adding…", disabled: busy !== null, onPress: ask({ _tag: "Connect" }) })
+					? !locked && Button(h, { label: `Add to ${workspace.name}`, tone: "primary", busy: busy === "Connect", busyLabel: "Adding…", disabled: busy !== null, onPress: ask({ _tag: "Connect" }) })
 					: [
 						...rows.map((row) => h.view.key(row.name).style(s.row).children(
 							Switch(h, {
 								key: `join-${row.name}`, checked: row.joined, label: `#${row.name}`, testID: `channel-${row.name}`,
 								description: row.private === true && !row.joined ? `Private. Invite ${bot.name} from inside the channel.` : `${row.topic} · ${row.members} members`,
-								disabled: busy !== null || (row.private === true && !row.joined),
+								disabled: busy !== null || locked || (row.private === true && !row.joined),
 								onToggle: (on) => ask({ _tag: "Join", channel: row.name, on }),
 							}),
 							row.joined && h.view.style(s.answers).children(Switch(h, {
-								key: `all-${row.name}`, checked: row.answersAll, label: "Answer every message", disabled: busy !== null,
+								key: `all-${row.name}`, checked: row.answersAll, label: "Answer every message", disabled: busy !== null || locked,
 								onToggle: (on) => ask({ _tag: "AnswerAll", channel: row.name, on }),
 							})),
 						)),
-						h.view.key("disconnect").children(
+						!locked && h.view.key("disconnect").children(
 							Button(h, { label: `Remove from ${workspace.name}`, size: "sm", emphasis: "ghost", busy: busy === "Disconnect", busyLabel: "Removing…", disabled: busy !== null, onPress: ChannelsMessage.PressedDisconnect() }),
 						),
 					],

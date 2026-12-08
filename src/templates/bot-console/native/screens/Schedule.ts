@@ -15,7 +15,8 @@ import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { ChangeRoutine } from "../../writes.ts"
 
 // Every routine on a phone, under the bot that runs it: when it runs, when it runs next, a switch
-// to turn it off, and Run now. A refusal says why in a toast.
+// to turn it off, and Run now. A refusal says why in a toast. A bot you can't change says why under
+// its name and keeps its switches; Run now still works.
 
 const ScheduleMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -35,6 +36,7 @@ const styles = themed((t) => ({
 	line: { ...t.type.body, color: t.color.muted },
 	foot: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	next: { ...t.type.meta, color: t.color.faint, flex: 1 },
+	locked: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl, paddingBottom: t.space.sm },
 } as const))
 
 export const ScheduleScreen = Native.component({
@@ -82,13 +84,14 @@ export const ScheduleScreen = Native.component({
 				const mine = routines.filter((r) => r.bot === bot.id)
 				return mine.length === 0 ? [] : [
 					h.text.key(`h-${bot.id}`).style(s.heading).prop("role", "heading").children(bot.paused ? `${bot.name} · Paused` : bot.name),
+					bot.locked !== undefined && h.text.key(`locked-${bot.id}`).style(s.locked).children(bot.locked),
 					...mine.map((r) => {
 						const next = bot.paused ? undefined : nextRunOf(r, h.props.now)
 						const busy = model.busy.includes(r.id)
 						return h.view.key(r.id).style(s.row).prop("testID", `routine-${r.id}`).children(
 							h.view.style(s.top).children(
 								h.text.style(s.name).children(r.name),
-								Switch(h, { checked: r.active, ariaLabel: `${r.name} on`, disabled: busy || bot.paused, onToggle: (active) => ScheduleMessage.ToggledRoutine({ routine: r.id, active }) }),
+								Switch(h, { checked: r.active, ariaLabel: `${r.name} on`, disabled: busy || bot.paused || bot.locked !== undefined, onToggle: (active) => ScheduleMessage.ToggledRoutine({ routine: r.id, active }) }),
 							),
 							h.text.style(s.line).children(routineLine(r)),
 							h.view.style(s.foot).children(

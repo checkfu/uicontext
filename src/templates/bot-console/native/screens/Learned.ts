@@ -3,6 +3,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
+import { Callout } from "../../../../native/Callout.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { SkillLibrary } from "../../../../native/Skills.ts"
 import { skillRequest } from "../../../../Skills.core.ts"
@@ -13,14 +14,16 @@ import { timeZone } from "../../domain/Bot.ts"
 import { ListMemory } from "../../queries/ListMemory.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
+import { WatchBots } from "../../queries/WatchBots.ts"
 import { ChangeBotMemory, ChangeBotSkill, MemoryChange, SkillChange } from "../../writes.ts"
 
 // What a bot has learned, on a phone: its memory, to correct, forget, approve or reset as in the
-// browser, or its skills to switch on or off, keep when it drafted one, or remove.
+// browser, or its skills to switch on or off, keep when it drafted one, or remove. On a bot you
+// can't change, both are read-only under the reason.
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	memory: { padding: t.space.xl, paddingBottom: t.space.xxl },
+	memory: { padding: t.space.xl, paddingBottom: t.space.xxl, gap: t.space.lg },
 } as const))
 
 const LearnedMessage = UiSchema.TaggedEnum({
@@ -48,6 +51,7 @@ export const Learned = Native.component({
 	queries: {
 		memory: { query: ListMemory, args: ({ props }) => ({ bot: props.bot }) },
 		skills: { query: ListSkills, args: ({ props }) => ({ bot: props.bot }) },
+		bots: { query: WatchBots, args: () => ({}) },
 	},
 }).make({
 	init: () => ({ pending: null, refusal: null, outcome: null }),
@@ -76,13 +80,15 @@ export const Learned = Native.component({
 		const result: AsyncResult.AsyncResult<unknown, unknown> = memory ? h.queries.memory : h.queries.skills
 		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: memory ? "Loading its memory" : "Loading its skills", fill: true, retry: LearnedMessage.PressedRetry(), ready: () => null }))
 
+		const locked = AsyncResult.getOrElse(h.queries.bots, () => []).find((b) => b.id === h.props.bot)?.locked
+		const notice = locked !== undefined && Callout(h, { tone: "info" }, locked)
 		if (memory) {
 			const ask = (change: typeof MemoryChange.Type, request?: string) => LearnedMessage.RequestedMemory({ change, ...(request === undefined ? {} : { request }) })
-			return h.scroll.style(s.screen).contentContainerStyle(s.memory).keyboardShouldPersistTaps("handled").children(MemoryViewer(h, {
+			return h.scroll.style(s.screen).contentContainerStyle(s.memory).keyboardShouldPersistTaps("handled").children(notice, MemoryViewer(h, {
 				key: `memory-${h.props.bot}`,
 				props: {
 					id: h.props.bot, label: "Memory", entries: AsyncResult.getOrElse(h.queries.memory, () => []),
-					can: ["correct", "forget", "approve", "reset"], timeZone,
+					can: locked !== undefined ? [] : ["correct", "forget", "approve", "reset"], timeZone,
 					empty: { title: "Nothing remembered yet", hint: "Tell it something to keep, in its conversation." },
 					resetText: "Everything it remembers. It starts from nothing in its next conversation.",
 					pending: model.pending, refusal: model.refusal, outcome: model.outcome,
@@ -97,11 +103,11 @@ export const Learned = Native.component({
 			}))
 		}
 		const skill = (change: typeof SkillChange.Type) => LearnedMessage.RequestedSkill({ change, request: skillRequest(change._tag.toLowerCase(), change.skill) })
-		return h.scroll.style(s.screen).contentContainerStyle(s.memory).keyboardShouldPersistTaps("handled").children(SkillLibrary(h, {
+		return h.scroll.style(s.screen).contentContainerStyle(s.memory).keyboardShouldPersistTaps("handled").children(notice, SkillLibrary(h, {
 			key: `skills-${h.props.bot}`,
 			props: {
 				id: h.props.bot, label: "Skills", skills: AsyncResult.getOrElse(h.queries.skills, () => []),
-				can: ["enable", "accept", "delete"], outcome: model.outcome,
+				can: locked !== undefined ? [] : ["enable", "accept", "delete"], outcome: model.outcome,
 				empty: { title: "No skills yet", hint: "Show it how you do something once, and it saves the steps as a skill." },
 			},
 			onEmit: only({

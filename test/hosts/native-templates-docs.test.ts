@@ -257,6 +257,42 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("shows a coworker's bot read-only, with the reason, on each screen that changes it", () =>
+		run(
+			Effect.gen(function* () {
+				const router = yield* Router.Router
+				yield* router.navigate("/bots")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.fire(role("button", { name: "Add" }).pipe(Locator.inside(Locator.testId("shelf-tally"))), "press", press)
+				yield* play.expect(Locator.testId("bot-row-tally")).toExist()
+				const reason = Locator.text("Only Tomás Lind and managers can change Tally.")
+				yield* router.navigate("/bots/tally/secrets")
+				yield* play.expect(reason).toExist()
+				yield* play.expect(Locator.text("Add a secret or change a value on the web.")).toBeAbsent()
+				yield* router.navigate("/bots/tally/channels")
+				yield* play.expect(reason).toExist()
+				yield* play.expect(role("button", { name: "Add to Northfield" })).toBeAbsent()
+				yield* router.navigate("/bots/tally/skills")
+				yield* play.expect(reason).toExist()
+				yield* router.navigate("/bots/tally/team")
+				yield* play.expect(reason).toExist()
+				yield* play.expect(Locator.text("Only Tomás Lind can change this.")).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
+	it("lets the owner say only they can change a bot", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/bots/mae/team")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.fire(Locator.testId("setting-policy"), "press", press)
+				yield* play.fire(role("radio", { name: "Only the owner" }), "press", press)
+				yield* play.expect(role("button", { name: "Who can change it: Only the owner" })).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("adds a bot to team chat and brings it into a channel", () =>
 		run(
 			Effect.gen(function* () {

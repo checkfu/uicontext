@@ -91,13 +91,16 @@ export const SecretsScreen = Native.component({
 		const s = styles(themeOf(h))
 		if (!AsyncResult.isSuccess(h.queries.secrets)) return h.view.style(s.screen).children(QueryView(h, h.queries.secrets, { label: "Loading the secrets", fill: true, retry: SecretsMessage.PressedRetry(), ready: () => null }))
 		const secrets = h.queries.secrets.value
-		const name = AsyncResult.getOrElse(h.queries.bots, () => []).find((b) => b.id === h.props.bot)?.name ?? "This bot"
+		const found = AsyncResult.getOrElse(h.queries.bots, () => []).find((b) => b.id === h.props.bot)
+		const name = found?.name ?? "This bot"
+		const locked = found?.locked
 		const logins = loginsOf(secrets)
 		const inFlight = pendingOf(model.outcome)
 		const refusalFor = (request: string) => (model.outcome?._tag === "Refused" && model.outcome.request === request ? model.outcome.reason : null)
 		const removing = secrets.find((x) => x.id === model.removing)
 		const saved = (x: BotSecret) => `Saved ${formatTime(x.savedAt, { locale: "en-US", timeZone }, { month: "short", day: "numeric" })} by ${x.savedBy}`
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			locked !== undefined && Callout(h, { tone: "info" }, locked),
 			h.text.style(s.hint).children(`${name} writes a secret's name, like $PORTLINE_API_KEY. The vault puts the value in on the way to that one site, so ${name} never sees it.`),
 			h.view.style(s.section).children(
 				h.text.style(s.heading).prop("role", "heading").children("Website logins"),
@@ -126,7 +129,7 @@ export const SecretsScreen = Native.component({
 					return h.view.key(a.app).style(s.row).children(
 						Switch(h, {
 							key: `share-${a.app}`, checked: a.sharedBy !== null, label: a.name, testID: `share-${a.app}`,
-							description: accountLine(name, a), disabled: inFlight !== null,
+							description: accountLine(name, a), disabled: inFlight !== null || locked !== undefined,
 							onToggle: (shared) => SecretsMessage.ToggledShare({ app: a.app, shared }),
 						}),
 						refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
@@ -142,12 +145,12 @@ export const SecretsScreen = Native.component({
 						h.view.style(s.rowHead).children(h.text.style(s.code).children(x.name), h.text.style(s.meta).children(x.kind === "key" ? "Key" : "Login")),
 						h.text.style(s.meta).children(x.kind === "key" ? `Sent only to ${x.host}` : `${x.username ?? ""} · ${x.host}`),
 						h.text.style(s.meta).children(saved(x)),
-						h.view.style(s.actions).children(Button(h, { label: "Remove", size: "sm", emphasis: "ghost", busy: inFlight === x.id, busyLabel: "Removing…", disabled: inFlight !== null, onPress: SecretsMessage.PressedRemove({ secret: x.id }) })),
+						locked === undefined && h.view.style(s.actions).children(Button(h, { label: "Remove", size: "sm", emphasis: "ghost", busy: inFlight === x.id, busyLabel: "Removing…", disabled: inFlight !== null, onPress: SecretsMessage.PressedRemove({ secret: x.id }) })),
 						refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
 					)
 				}),
 			),
-			Callout(h, { tone: "neutral" }, "Add a secret or change a value on the web. It goes straight into the vault, and nobody can read it back."),
+			locked === undefined && Callout(h, { tone: "neutral" }, "Add a secret or change a value on the web. It goes straight into the vault, and nobody can read it back."),
 			ConfirmDialog(h, {
 				key: "remove-secret",
 				open: removing !== undefined,
