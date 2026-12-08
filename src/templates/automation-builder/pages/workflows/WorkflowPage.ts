@@ -454,7 +454,7 @@ export const WorkflowPageNoDeps = Html.component({
 			case "SucceededDuplicate":
 				return $.run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id: message.id } })).pipe(Command.asNoop))
 			case "ClickedPublish":
-				return workflow === undefined ? m : $.evolve({ publish: { state: "open", note: "", problems: publishProblemsOf(steps, connections) } })
+				return workflow === undefined || (workflow.live !== null && !workflow.changed && m.saving === 0) ? m : $.evolve({ publish: { state: "open", note: "", problems: publishProblemsOf(steps, connections) } })
 			case "UpdatedPublishNote":
 				return $.evolve({ publish: (p) => ({ ...p, note: message.note }) })
 			case "SubmittedPublish":
@@ -556,6 +556,7 @@ export const WorkflowPageNoDeps = Html.component({
 		const panel = model.assistant
 		const live = workflow?.live ?? null
 		const saving = model.saving > 0
+		const upToDate = workflow !== undefined && live !== null && !workflow.changed && !saving
 		const savedText = saving ? "Saving…" : workflow === undefined ? "" : live === null ? "Draft saved" : workflow.changed ? `Draft saved · v${live} is live` : `v${live} is live`
 		const publishing = model.publish
 		const versions = AsyncResult.getOrElse(h.queries.versions, () => [] as ReadonlyArray<Version>)
@@ -580,8 +581,9 @@ export const WorkflowPageNoDeps = Html.component({
 						.children(FrameIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
 					Button(h, { size: "sm" }).attrs({ "aria-label": "Test workflow", disabled: model.testingWorkflow || workflow === undefined ? "" : undefined })
 						.on("click", WorkflowPageMessage.ClickedTestWorkflow()).children(FrameIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(model.testingWorkflow ? "Testing…" : "Test")),
-					Button(h, { tone: "primary", size: "sm" }).attrs({ disabled: workflow === undefined || publishing.state === "sending" ? "" : undefined })
-						.on("click", WorkflowPageMessage.ClickedPublish()).children(live === null ? "Publish" : workflow?.changed === true ? "Publish changes" : "Publish"),
+					// once the draft matches the live version there's nothing to publish
+					Button(h, { tone: "primary", size: "sm" }).attrs({ disabled: workflow === undefined || publishing.state === "sending" || upToDate ? "" : undefined })
+						.on("click", WorkflowPageMessage.ClickedPublish()).children(live === null ? "Publish" : upToDate ? "Published" : "Publish changes"),
 				],
 			}),
 			QueryView(h, result, {
