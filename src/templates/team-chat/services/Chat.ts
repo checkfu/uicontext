@@ -381,6 +381,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 	const myPresence = (now: string) => (state.pausedUntil !== null || isQuiet(state.prefs.quiet, now, me.timeZone) ? "dnd" as const : state.away ? "away" as const : "active" as const)
 	const rowOf = (c: Conversation): SidebarRow => {
 		const unread = unreadIn(c)
+		const last = (state.messages[c.id] ?? []).findLast((m) => m.deleted !== true && m.ephemeral !== true)
+		const said = last === undefined ? "" : plain(last.body || last.card?.title || (last.attachments?.length ? `Sent ${last.attachments.length === 1 ? "a file" : `${last.attachments.length} files`}` : ""))
 		const direct = isDirect(c) && c.kind !== "app"
 		const other = state.people.find((p) => p.id === (seed.dmPerson[c.id] ?? c.members.find((m) => m !== me.id)))
 		const count = direct ? unread.length : unread.filter((m) => mentions(m.body, me) || keywordIn(m.body, state.prefs.keywords) !== null).length
@@ -396,6 +398,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			...(c.kind === "dm" && other !== undefined ? { presence: other.presence, ...(other.status === undefined ? {} : { status: other.status.emoji }) } : {}),
 			...((state.drafts[c.id] ?? "").trim() !== "" ? { draft: true } : {}),
 			...(state.call !== null && state.call.conversation === c.id && state.call.participants.length > 0 ? { live: state.call.participants.length } : {}),
+			...(last === undefined || said === "" ? {} : { preview: clip(last.actor.id === me.id ? `You: ${said}` : c.kind === "group" ? `${last.actor.name.split(" ")[0]}: ${said}` : said, 120), at: last.at }),
 			...(c.kind === "group" ? { people: c.members.filter((m) => m !== me.id).flatMap((id) => state.people.filter((p) => p.id === id).map((p) => ({ id: p.id, name: p.name }))) } : {}),
 		}
 	}
