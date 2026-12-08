@@ -52,7 +52,8 @@ export const preloadPreview = (slug: string): Promise<void> => {
 
 export const Preview = Html.component({
 	name: "ComponentPreview",
-	props: Schema.Struct({ slug: Schema.String, item: Schema.String }),
+	/** `nativeOnly`: the piece has no browser view, so the phone is the only preview */
+	props: Schema.Struct({ slug: Schema.String, item: Schema.String, nativeOnly: Schema.optional(Schema.Boolean) }),
 	model: Schema.Struct({ phone: Schema.Boolean, toggled: Schema.Boolean, dialog: Schema.Boolean }),
 	message: Message,
 	restore: false,
@@ -121,8 +122,9 @@ export const Preview = Html.component({
 		}
 		// The preview follows the page's color-scheme, which `<html data-appearance>` sets.
 		const section = isSectionSlug(slug)
-		const phoned = hasPhone(slug)
-		const onPhone = phoned && phone
+		const nativeOnly = h.props.nativeOnly === true
+		const phoned = hasPhone(slug) && !nativeOnly
+		const onPhone = nativeOnly || (phoned && phone)
 		const stageAttrs = sx(stage.root, stage.top, section && stage.section, stageMarker)
 		const tab = (option: boolean, label: string) =>
 			h.button.key(label).attrs({ type: "button", "aria-pressed": `${option === onPhone}`, ...sx(lineTabs.tab) }).on("click", Message.PickedPhone({ phone: option })).children(label)
@@ -131,7 +133,7 @@ export const Preview = Html.component({
 				phoned
 					? h.div.attrs({ role: "group", "aria-label": "Show on", "data-copy-skip": "", ...sx(lineTabs.row) }).onMount(TrackIndicator({})).children(tab(false, "Preview"), tab(true, "Native"))
 					: h.div.attrs({ "data-copy-skip": "", ...sx(lineTabs.row) }).children(
-						h.span.attrs({ "aria-current": "true", ...sx(lineTabs.tab, lineTabs.current) }).children("Preview"),
+						h.span.attrs({ "aria-current": "true", ...sx(lineTabs.tab, lineTabs.current) }).children(nativeOnly ? "Native" : "Preview"),
 					),
 			),
 			h.div.attrs({ "data-example-panel": "", ...sx(frame.panel) }).children(

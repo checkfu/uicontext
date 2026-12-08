@@ -27,6 +27,10 @@ import type { AccordionItemData, AccordionOptions as WebAccordionOptions, Disclo
 import type { AccordionOptions, DisclosureOptions } from "../../src/native/Accordion.ts"
 import type { ReviewItemOptions as WebReviewItemOptions, ReviewSummaryOptions as WebReviewSummaryOptions } from "../../src/ReviewSummary.ts"
 import type { ReviewItemOptions, ReviewSummaryOptions } from "../../src/native/ReviewSummary.ts"
+import type { PermissionList as WebPermissionList, PermissionRequestOptions as WebPermissionRequestOptions } from "../../src/PermissionSheet.ts"
+import type { PermissionListOptions, PermissionRequestOptions } from "../../src/native/PermissionSheet.ts"
+import type { DeliverableCardOptions as WebDeliverableCardOptions } from "../../src/Deliverable.ts"
+import type { DeliverableCardOptions } from "../../src/native/Deliverable.ts"
 import { Avatar, type AvatarOptions } from "../../src/native/Avatar.ts"
 import { CitedText, SourceList, type SourceListOptions } from "../../src/native/Cite.ts"
 import type { SourceList as WebSourceList } from "../../src/Cite.ts"
@@ -92,6 +96,9 @@ parity<Accepts<Omit<DisclosureOptions<never>, "children">, Omit<WebDisclosureOpt
 // a phone has no heading levels
 parity<Accepts<ReviewSummaryOptions<never>, Omit<WebReviewSummaryOptions<never>, "style" | "headingLevel">>>(true)
 parity<Accepts<ReviewItemOptions, Omit<WebReviewItemOptions, "headingLevel">>>(true)
+parity<Accepts<PermissionListOptions<never>, Omit<Parameters<typeof WebPermissionList<never>>[1], "style">>>(true)
+parity<Accepts<PermissionRequestOptions<never>, Omit<WebPermissionRequestOptions<never>, "style">>>(true)
+parity<Accepts<DeliverableCardOptions<never>, Omit<WebDeliverableCardOptions<never>, "style">>>(true)
 parity<Accepts<ChipListOptions, Omit<WebChipListOptions, "style">>>(true)
 parity<Accepts<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
 parity<Accepts<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)

@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
-import { Component, UiSchema } from "effect/ui"
+import { Command, Component, UiSchema } from "effect/ui"
 import { Locator, type Play } from "effect/ui/testing"
-import { Cause, type Effect, Redacted, Schema } from "effect"
+import { Cause, Effect, Redacted, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { CommandItem } from "../../src/CommandMenu.core.ts"
 import type { GalleryProps } from "../../src/Gallery.core.ts"
@@ -90,6 +90,9 @@ import { CheckboxGroup } from "../../src/native/CheckboxGroup.ts"
 import { Chip, ChipList } from "../../src/native/Chip.ts"
 import { Accordion, Disclosure } from "../../src/native/Accordion.ts"
 import { ReviewSummary } from "../../src/native/ReviewSummary.ts"
+import { PullToRefresh } from "../../src/native/PullToRefresh.ts"
+import { type AppAccess, PermissionList, PermissionRequest } from "../../src/native/PermissionSheet.ts"
+import { DeliverableCard, DeliverableViewer } from "../../src/native/Deliverable.ts"
 import { CommandMenu } from "../../src/native/CommandMenu.ts"
 import { ContextMenu } from "../../src/native/ContextMenu.ts"
 import { CountBadge, CountOverlay } from "../../src/native/CountBadge.ts"
@@ -505,6 +508,42 @@ const customers = [
 	{ id: "enterprise", label: "Enterprise", value: 74 },
 ]
 
+// a list that reloads when pulled: the reload takes a moment, then a new row is on top
+const PullMessage = UiSchema.TaggedEnum({ Pulled: {}, Reloaded: {} })
+const Reload = Command.make("PullDemo.reload", { args: {} }, () => Effect.as(Effect.sleep("1200 millis"), PullMessage.Reloaded()))
+const pulled = ["Invoice #1043 paid", "Maya replied to the brief", "Build 812 passed", "Q4 plan shared with you", "Ben left a comment", "Renewal call moved to 3 PM"]
+const PullDemo = Native.component({
+	name: "PullDemo",
+	model: Schema.Struct({ refreshing: Schema.Boolean, rounds: Schema.Number }),
+	message: PullMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ refreshing: false, rounds: 0 }),
+	update: {
+		Pulled: ($) => ($.model.refreshing ? $.model : $.evolve({ refreshing: true }).run(Reload.make({}))),
+		Reloaded: ($) => $.evolve({ refreshing: false, rounds: (n) => n + 1 }),
+	},
+	view: (h, model) => {
+		const s = styles(themeOf(h))
+		const rows = [...pulled.slice(0, model.rounds).reverse(), "Weekly digest sent", "Ada joined the workspace", "Invoice #1042 paid", "Design review moved to Thursday"].slice(0, 10)
+		return h.scroll.style({ flex: 1 }).contentContainerStyle(s.body).children(
+			PullToRefresh(h, { refreshing: model.refreshing, onRefresh: PullMessage.Pulled() }),
+			...rows.map((text, i) => h.text.key(`${model.rounds}-${i}`).style(s.line).children(text)),
+		)
+	},
+})
+
+const deliverableDeck = {
+	_tag: "Slides" as const,
+	slides: [
+		{ title: "Q4 plan", eyebrow: "Planning", subtitle: "Where we grow next quarter", cover: true },
+		{ title: "Revenue by region", eyebrow: "Forecast", stats: [{ value: "$2.4M", label: "Current ARR" }, { value: "+18%", label: "Next quarter" }],
+			chart: { label: "ARR by region", bars: [{ label: "NA", value: 1.2, display: "$1.2M", highlight: true }, { label: "EU", value: 0.8, display: "$0.8M" }, { label: "APAC", value: 0.4, display: "$0.4M" }] },
+			source: "Billing, Nov 30" },
+		{ title: "Next steps", bullets: ["Close the Halden pilot by Jan 15", "Hire two account managers", "Ship audit logs"] },
+	],
+}
+
 export const demos: Readonly<Record<string, Demo>> = {
 	"line-chart": screen((h) => Chart(h, { type: "line", label: "Revenue and costs", series: [seriesOf("revenue", "Revenue", revenue), seriesOf("costs", "Costs", costs, { line: "dashed" })], format: usd, width: 340, onSelect: none })),
 	"area-chart": screen((h) => Chart(h, { type: "area", label: "Revenue by plan", stacked: "stacked", series: [seriesOf("pro", "Pro", costs), seriesOf("team", "Team", revenue.map((v) => v / 2))], format: usd, width: 340, curve: "smooth" })),
@@ -655,6 +694,24 @@ export const demos: Readonly<Record<string, Demo>> = {
 			onMore: s.to("shown", s.get("shown", 2) + 2),
 		}),
 	),
+	"pull-to-refresh": scene((h) => PullDemo(h, {})),
+	"permission-sheet": screen(
+		(h) => PermissionRequest(h, {
+			agent: "Work", state: "pending", onAllow: noop, onDeny: noop, note: "You'll be asked again next task.",
+			apps: [{ id: "mail", name: "Mail", mark: { letter: "M", tone: "red" }, scope: "full", warning: "Can send email as you" }, { id: "ledger", name: "Accounting", mark: { letter: "A", tone: "orange" }, scope: "view" }],
+		}),
+		(h, s) => PermissionList(h, {
+			apps: [
+				{ id: "files", name: "Files", mark: { letter: "F", tone: "blue" }, description: "Read and edit files in your drive", access: s.get("files", "always") as AppAccess },
+				{ id: "chat", name: "Team chat", mark: { letter: "T", tone: "purple" }, description: "Read channels and post messages", access: s.get("chat", "ask") as AppAccess },
+				{ id: "crm", name: "CRM", mark: { letter: "R", tone: "yellow" }, description: "Read accounts and deals", access: "ask", disconnected: true },
+			],
+			onChange: (app, access) => s.to(app, access),
+		}),
+	),
+	"deliverable-viewer": scene((h, s) => s.get("open", false)
+		? DeliverableViewer(h, { key: "deck", props: { id: "deck", name: "Q4-Plan.pptx", content: deliverableDeck }, onEmit: { RequestedClose: () => s.to("open", false) } })
+		: h.view.style(styles(themeOf(h)).body).children(DeliverableCard(h, { name: "Q4-Plan.pptx", content: deliverableDeck, onOpen: s.to("open", true) }))),
 	skeleton: screen(
 		(h) => SkeletonGroup(h, { label: "Loading issues" }).children(Skeleton(h, { shape: "circle" }), Skeleton(h, { text: "base", lines: 3 })),
 		(h) => SkeletonList(h, { label: "Loading members", shape: "rows", count: 3 }),

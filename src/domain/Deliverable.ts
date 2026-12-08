@@ -82,3 +82,15 @@ export const deliverableFormat = (name: string) => /\.([a-z0-9]+)$/iu.exec(name)
 /** How many pages the reader steps through; a spreadsheet has none. */
 export const pageCount = (content: DeliverableContent) =>
 	content._tag === "Slides" ? content.slides.length : content._tag === "Document" ? content.pages.length : 0
+
+/** A sheet's column letter: A … Z, AA … */
+export const columnLetter = (index: number): string => {
+	let n = index + 1
+	let out = ""
+	while (n > 0) {
+		const r = (n - 1) % 26
+		out = String.fromCharCode(65 + r) + out
+		n = Math.floor((n - 1) / 26)
+	}
+	return out
+}

@@ -3,6 +3,7 @@
 // Plain data, so the Vite config and the server entry can both import it.
 import { blocks } from "../../scripts/blocks.ts"
 import { catalog, renamed } from "../../scripts/catalog.ts"
+import { nativeOnly } from "../../scripts/hosts.ts"
 import { starters } from "../../scripts/starters.ts"
 import { themeNames, themeValues } from "../../src/themeValues.ts"
 
@@ -58,16 +59,22 @@ export const movedPages: ReadonlyArray<readonly [from: string, to: string]> = [
 	...Object.entries(itemGuides).map(([slug, to]) => [`/docs/components/${slug}`, to] as const),
 ]
 
-const componentEntries = Object.values(catalog).flatMap((entries) => Object.entries(entries)).filter(([slug]) => !Object.hasOwn(itemGuides, slug))
+// a piece only Effect UI Native has installs as `<slug>-native`
+const nativePages = Object.entries(nativeOnly).flatMap(([slug, piece]) => (piece.page === undefined ? [] : [[slug, [piece.title, piece.description]] as const]))
+const componentEntries = [
+	...Object.values(catalog).flatMap((entries) => Object.entries(entries)).filter(([slug]) => !Object.hasOwn(itemGuides, slug)),
+	...nativePages,
+]
 const componentCount = componentEntries.length
 
 const componentPage = (slug: string): Page | undefined => {
 	const entry = componentEntries.find(([key]) => key === slug)
 	if (entry === undefined) return undefined
 	const [, [title, description]] = entry
+	const native = nativePages.some(([key]) => key === slug)
 	return {
-		title: `${title} — Effect UI component`,
-		description: `${description} Install the editable source with npx shadcn@latest add https://uicontext.com/r/${slug}.json.`,
+		title: native ? `${title} — Effect UI Native component` : `${title} — Effect UI component`,
+		description: `${description} Install the editable source with npx shadcn@latest add https://uicontext.com/r/${native ? `${slug}-native` : slug}.json.`,
 		path: `/docs/components/${slug}`,
 		crumbs: [docs, componentsCrumb, { name: title, path: `/docs/components/${slug}` }],
 		kind: "component",

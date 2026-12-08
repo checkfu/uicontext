@@ -1,5 +1,5 @@
 import type { NativeNode, UIManager } from "@effect/ui-native/NativeHost"
-import { css, lines, pictureTint, type Props, sans, textBlock } from "./css.ts"
+import { argb, css, lines, pictureTint, type Props, sans, textBlock } from "./css.ts"
 
 // The surface a native app draws on, made of the page's own elements: the part of the platform's
 // renderer the native host talks to, so the real host, the kit's touch handling and every view run
@@ -69,7 +69,8 @@ const kindOf = (viewName: string): Kind => {
 }
 
 // the views this surface draws besides the core ones, for the kit's checks of what the app registered
-// a pull-to-refresh draws nothing here: a mouse has no pull, and the screens keep their own reload
+// a pull-to-refresh is a spinner at the top of its scroll view while it refreshes; a mouse pulls by
+// dragging the list down from its top
 const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGPath", "PullToRefreshView"])
 
 // ---- accessibility: the native props a screen reader reads, as ARIA ---------------------------------
@@ -106,6 +107,14 @@ const describe = (el: Element, p: Props, pressable: boolean) => {
 	setAttr(el, "tabindex", pressable && !hidden && state["disabled"] !== true ? "0" : undefined)
 }
 
+// a pull-to-refresh's spinner, in the list's own flow above its rows while it refreshes
+const refreshing = (el: HTMLElement, on: boolean, tint: unknown) => {
+	setAttr(el, "data-refresh", on ? "" : undefined)
+	setAttr(el, "role", on ? "progressbar" : undefined)
+	setAttr(el, "aria-label", on ? "Refreshing" : undefined)
+	el.style.cssText = on ? `display:flex;align-items:center;justify-content:center;height:48px;flex-shrink:0;color:${tint === undefined ? "GrayText" : argb(tint)}` : "display:none"
+}
+
 const handles = (handle: NativeNode, ...events: ReadonlyArray<string>) => events.some((event) => handle.events?.handlers[event] !== undefined)
 
 // a brush of react-native-svg: none, the view's `color`, or a color
@@ -134,6 +143,8 @@ const sheet = `
 [data-native-surface] [tabindex]:focus-visible, [data-native-surface] [role=switch]:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 [data-native-surface] [data-scroll] { scrollbar-width: none; overscroll-behavior: contain; isolation: isolate; }
 [data-native-surface] [data-scroll]::-webkit-scrollbar { display: none; }
+[data-native-surface] [data-refresh]::after { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: native-spin .8s linear infinite; }
+@keyframes native-spin { to { transform: rotate(1turn); } }
 @keyframes native-slide { from { transform: translateY(100%); } }
 @keyframes native-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { [data-native-surface] [data-modal] { animation: none !important; } }
@@ -257,6 +268,10 @@ export const makeSurface = (root: HTMLElement): Surface => {
 				return
 			}
 			default: {
+				if (e.viewName === "PullToRefreshView") {
+					refreshing(el, p["refreshing"] === true, p["tintColor"])
+					return
+				}
 				const sticky = e.viewName === "EffectUIStickyHeader" ? ";position:sticky;top:0" : ""
 				el.style.cssText = `${css(p, true, true)}${sticky}${pointerEventsOf(p)}${hidden}`
 			}
@@ -592,6 +607,20 @@ export const makeSurface = (root: HTMLElement): Surface => {
 	// a scroll view a mouse drags, as a finger would; a touch screen's own scrolling needs no help
 	let drag: { readonly e: Entry; readonly el: HTMLElement; readonly across: boolean; x: number; y: number; t: number; v: number } | undefined
 
+	// a list dragged down from its top: how far, and the refresh control it fires past the threshold
+	let pull: { readonly el: HTMLElement; readonly control: Entry; readonly y: number; by: number } | undefined
+	const PULL = 64
+	const pullFor = (from: HTMLElement, dx: number, dy: number) => {
+		if (dy < 10 || Math.abs(dx) > dy) return undefined
+		for (let el: HTMLElement | null = from; el !== null && el !== root; el = el.parentElement) {
+			if (!el.hasAttribute("data-scroll") || el.style.overflowX === "auto") continue
+			if (el.scrollTop > 0) return undefined
+			const control = [...el.children].map((kid) => byNode.get(kid)).find((kid) => kid?.viewName === "PullToRefreshView")
+			return control === undefined || !handles(control.handle, "refresh") ? undefined : { el, control }
+		}
+		return undefined
+	}
+
 	const scrollerFor = (from: HTMLElement, dx: number, dy: number) => {
 		const across = Math.abs(dx) > Math.abs(dy)
 		if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return undefined
@@ -623,6 +652,16 @@ export const makeSurface = (root: HTMLElement): Surface => {
 		const touch = touchOf(event)
 		emit(down.e, "topTouchMove", { touches: [touch], changedTouches: [touch] })
 		if (!down.mouse) return
+		if (pull === undefined && drag === undefined && !responder) {
+			const found = pullFor(down.e.node as HTMLElement, event.clientX - down.x, event.clientY - down.y)
+			if (found !== undefined) pull = { ...found, y: event.clientY, by: 0 }
+		}
+		if (pull !== undefined) {
+			// the list follows the finger at half its speed, as a rubber band does
+			pull.by = Math.max(0, (event.clientY - pull.y) / scale().by)
+			pull.el.style.transform = `translateY(${Math.min(pull.by / 2, PULL)}px)`
+			return
+		}
 		if (drag === undefined && !responder) {
 			const found = scrollerFor(down.e.node as HTMLElement, event.clientX - down.x, event.clientY - down.y)
 			const e = found === undefined ? undefined : byNode.get(found.el)
@@ -648,6 +687,17 @@ export const makeSurface = (root: HTMLElement): Surface => {
 		down = undefined
 		const touch = touchOf(event)
 		emit(e, event.type === "pointercancel" ? "topTouchCancel" : "topTouchEnd", { touches: [], changedTouches: [touch] })
+		if (pull !== undefined) {
+			const { el, control, by } = pull
+			pull = undefined
+			el.style.transform = ""
+			if (by / 2 >= PULL && event.type !== "pointercancel") {
+				// as on a device, the control spins at once; the app's `refreshing: false` stops it
+				refreshing(control.node as HTMLElement, true, undefined)
+				emit(control, "topRefresh", {})
+			}
+			return
+		}
 		if (drag === undefined) return
 		const { e: scroller, el, across, v } = drag
 		drag = undefined

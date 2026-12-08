@@ -360,7 +360,14 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			trail: [{ href: componentIndex, label: "Components" }, category === undefined ? { label: "" } : { href: `${componentIndex}#${category.id}`, label: category.title }],
 			title: item.title,
 			description: item.description,
-			after: [
+			after: item.nativeOnly !== undefined ? [
+				h.p.attrs(sx(prose.instead)).children(item.nativeOnly),
+				h.div.attrs({ id: "installation", ...sx(install.row) }).children(
+					NativeLabel(h),
+					ComponentReference(h, { key: `${item.slug}-native:install`, props: { slug: `${item.slug}-native`, part: "install" }, fallback }),
+					h.a.attrs({ href: sourceHref(item.sources[0] ?? ""), "data-copy-skip": "", ...sx(install.source) }).children("Source", Icon(h, "diagonal", 13)),
+				),
+			] : [
 				Instead(h, item),
 				h.div.attrs({ id: "installation", ...sx(install.row) }).children(
 					ComponentReference(h, { key: `${item.slug}:install`, props: { slug: item.slug, part: "install" }, fallback }),
@@ -375,7 +382,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 		}),
 		h.section.attrs({ id: "preview", "aria-label": `${item.title} example`, ...prerenderedPreviewAttrs, ...sx(prose.section, install.preview) }).children(
 			folder?.demo === undefined
-				? Preview(h, { key: item.slug, props: { slug: previewOf(item.slug), item: item.slug } })
+				? Preview(h, { key: item.slug, props: { slug: previewOf(item.slug), item: item.slug, ...(item.nativeOnly === undefined ? {} : { nativeOnly: true }) } })
 				: ExampleBlock(h, { key: folder.demo.file, props: { slug: item.slug, name: folder.demo.name, tools: true }, fallback }),
 		),
 		folder?.usage === undefined ? null : Section(h, "usage", "Usage", [usageSource(folder.usage)(h, { key: folder.usage, fallback })]),
