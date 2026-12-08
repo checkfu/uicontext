@@ -61,7 +61,9 @@ import {
 	triggerRange,
 	typeInField,
 	blockColorLabels,
+	blockItems,
 } from "../Editor.core.ts"
+import { searchMatches } from "../Menu.core.ts"
 import { compactLayout, layoutSource, type LayoutValue } from "../layout/key.ts"
 import { localeSource } from "../locale/key.ts"
 import { labels } from "../locale/labels.ts"
@@ -84,6 +86,7 @@ const { t } = labels(editorLabels)
 // another kind, indents a list item and closes the keyboard. "/" opens the block menu as a sheet;
 // "@" offers people and pages in the toolbar. A long press picks a block up; carried a step across,
 // it nests under the block above. On a tablet, columns sit side by side (the layout provider's size).
+// A hardware keyboard's Tab nests the block and Escape opens its actions, which search like the web's.
 //
 //   Editor(h, { key: "body", props: { id: "page-1", label: "Page", blocks: model.blocks },
 //     onEmit: { RequestedChange: ({ blocks }) => Msg.EditedBody({ blocks }) } })
@@ -162,6 +165,10 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a moment after that, with no carry: the block's actions open */
 	SettledRelease: { block: Schema.String },
 	PickedBlockAction: { action: BlockAction },
+	/** a kind the actions' search found ("Turn into Heading 1"): the block becomes it */
+	PickedTurnType: { type: Schema.String },
+	/** Tab or Escape from a hardware keyboard, in a field */
+	PressedKey: { block: Schema.String, key: Schema.Literals(["Tab", "Escape"]) },
 	/** a color from "Color", or "default" for none */
 	PickedColor: { color: Schema.String },
 	/** one of the app's actions (Comment), on the whole block */
@@ -196,6 +203,9 @@ const SeedIds = Command.make("Editor.seedIds", { args: {} }, () =>
 /** A press's release is told apart from the start of a carry, which also ends the press. */
 const SettleRelease = Command.make("Editor.settleRelease", { args: { block: Schema.String } }, ({ block }) =>
 	Effect.sleep("80 millis").pipe(Effect.as(EditorMessage.SettledRelease({ block }))))
+
+/** The kinds a text block can turn into, as the web's Turn into lists them. */
+const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.columns === undefined)
 
 const FORMATS: ReadonlyArray<readonly [typeof Format.Type, string, "editor.bold" | "editor.italic" | "editor.strikethrough" | "editor.code"]> = [
 	["bold", "B", "editor.bold"],
@@ -364,9 +374,12 @@ export const Editor = Native.component({
 				const text = fieldText(found)
 				return $.evolve({ draft: { block, text, selection: { start: text.length, end: text.length } }, trigger: null, target: block }).run(FocusTarget.make({}))
 			},
-			TypedText: ({ block, text }) => {
+			TypedText: ({ block, text: raw }) => {
 				const found = find(block)
 				if (found === undefined) return $.model
+				// a hardware Tab nests the block (PressedKey); the tab it typed into the field goes
+				const text = found.type === "code" ? raw : raw.replaceAll("\t", "")
+				if (text !== raw && model.draft?.block === block && model.draft.text === text) return $.model
 				// the text after the caret stays put as someone types
 				const before = model.draft?.block === block ? model.draft : null
 				const tail = before === null ? 0 : Math.max(0, before.text.length - before.selection.end)
@@ -496,6 +509,20 @@ export const Editor = Native.component({
 						return change(next, focusedId === sheet.block ? (focus !== undefined && isTextBlock(focus) ? focus.id : null) : focusedId, { sheet: null })
 					}
 				}
+			},
+			PickedTurnType: ({ type }) => {
+				const sheet = model.sheet
+				const block = sheet === null ? undefined : find(sheet.block)
+				const item = turnable.find((i) => i.type === type)
+				if (sheet === null || block === undefined || item === undefined || !isTextBlock(block)) return $.model
+				return change(setType(blocks, sheet.block, item.type), focusedId, { sheet: null })
+			},
+			// a tablet's keyboard: Tab nests the block under the one above; Escape opens its actions
+			PressedKey: ({ block, key }) => {
+				if (find(block) === undefined || props.readOnly === true) return $.model
+				if (key === "Escape") return $.evolve({ sheet: { mode: "actions", block, query: "" } })
+				const next = indentBlocks(blocks, [block], 1)
+				return next === blocks ? $.model : change(next, block)
 			},
 			PickedColor: ({ color }) => {
 				const sheet = model.sheet
@@ -724,7 +751,10 @@ export const Editor = Native.component({
 				.on("input", ({ value }) => EditorMessage.TypedText({ block: block.id, text: value }))
 				.on("selectionChange", ({ selection }) => EditorMessage.MovedSelection({ block: block.id, start: selection.start, end: selection.end }))
 				.on("submit", EditorMessage.PressedReturn({ block: block.id }))
-				.on("keyPress", ({ key }) => (key === "Backspace" ? EditorMessage.PressedBackspace({ block: block.id }) : undefined))
+				.on("keyPress", ({ key }) =>
+					key === "Backspace" ? EditorMessage.PressedBackspace({ block: block.id })
+					: key === "Escape" || (key === "Tab" && block.type !== "code") ? EditorMessage.PressedKey({ block: block.id, key })
+					: undefined)
 			return model.target === block.id ? input.ref(Target) : input
 		}
 
@@ -835,6 +865,11 @@ export const Editor = Native.component({
 				["delete", "✕", t(h, "editor.delete"), true] as const,
 			]
 		}
+		// the actions' search: the actions, and the kinds and colors under Turn into and Color
+		const query = sheet?.mode === "actions" ? sheet.query.trim() : ""
+		const found = (label: string) => query === "" || searchMatches(label, query)
+		const foundTypes = query === "" || sheetBlock === undefined || !isTextBlock(sheetBlock) ? [] : localBlockItems(h).filter((i) => i.columns === undefined && turnable.some((x) => x.type === i.type) && searchMatches(`${t(h, "editor.turnInto")} ${i.label}`, query))
+		const foundColors = query === "" ? [] : BlockColor.literals.filter((tone) => searchMatches(`${t(h, "editor.color")} ${blockColorLabels[tone]}`, query))
 		const tile = (text: string) => h.view.style(s.tile).prop("importantForAccessibility", "no").children(h.text.style(s.tileText).children(text))
 		const menuRow = (item: MenuItem) => {
 			const [glyphText, label, description] =
@@ -915,7 +950,18 @@ export const Editor = Native.component({
 									.children(tile(page.icon ?? "📄"), h.text.style(s.itemLabel).prop("numberOfLines", 1).children(page.label)),
 							),
 						) : acting ? h.view.children(
-							...blockActions(sheet?.block).map(([action, glyphText, label, danger]) =>
+							h.input
+								.style(s.search)
+								.value(sheet?.query ?? "")
+								.placeholder(t(h, "editor.searchActions"))
+								.prop("placeholderTextColor", theme.color.faint)
+								.prop("selectionColor", theme.color.accent)
+								.prop("autoCapitalize", "none")
+								.prop("autoCorrect", false)
+								.prop("accessibilityLabel", t(h, "editor.searchActions"))
+								.prop("testID", "editor-search-actions")
+								.on("input", ({ value }) => EditorMessage.TypedQuery({ query: value })),
+							...blockActions(sheet?.block).filter(([, , label]) => found(label)).map(([action, glyphText, label, danger]) =>
 								Pressable(h, { onPress: EditorMessage.PickedBlockAction({ action }), props: { ...pressFeedback(s.pressed) } })
 									.key(action)
 									.style(s.item)
@@ -924,7 +970,7 @@ export const Editor = Native.component({
 									.prop("testID", `block-action-${action}`)
 									.children(tile(glyphText), h.text.style(danger ? s.danger : s.itemLabel).children(label)),
 							),
-							...appActions.map((a) =>
+							...appActions.filter((a) => found(a.label)).map((a) =>
 								Pressable(h, { onPress: EditorMessage.PickedAppAction({ action: a.id }), props: { ...pressFeedback(s.pressed) } })
 									.key(`action:${a.id}`)
 									.style(s.item)
@@ -933,6 +979,26 @@ export const Editor = Native.component({
 									.prop("testID", `block-action-app-${a.id}`)
 									.children(tile(a.id === "comment" ? "💬" : "✦"), h.text.style(s.itemLabel).children(a.label)),
 							),
+							...foundTypes.map((i) =>
+								Pressable(h, { onPress: EditorMessage.PickedTurnType({ type: i.type }), props: { ...pressFeedback(s.pressed) } })
+									.key(`turn:${i.type}`)
+									.style(s.item)
+									.prop("role", "button")
+									.prop("accessibilityLabel", `${t(h, "editor.turnInto")} ${i.label}`)
+									.prop("testID", `block-action-turn-${i.type}`)
+									.children(tile(i.glyph), h.text.style(s.itemLabel).children(i.label)),
+							),
+							...foundColors.map((tone) =>
+								Pressable(h, { onPress: EditorMessage.PickedColor({ color: tone }), props: { ...pressFeedback(s.pressed) } })
+									.key(`color:${tone}`)
+									.style(s.item)
+									.prop("role", "button")
+									.prop("accessibilityLabel", `${t(h, "editor.color")} ${blockColorLabels[tone]}`)
+									.prop("testID", `block-action-color-${tone}`)
+									.children(h.view.style(s.tile).prop("importantForAccessibility", "no").children(h.view.style({ ...s.swatch, backgroundColor: toneOf(tone) })), h.text.style(s.itemLabel).children(blockColorLabels[tone])),
+							),
+							query !== "" && blockActions(sheet?.block).every(([, , label]) => !found(label)) && appActions.every((a) => !found(a.label)) && foundTypes.length === 0 && foundColors.length === 0 &&
+								h.text.style(s.empty).children(t(h, "editor.noResults")),
 						) : h.view.children(
 							h.input
 								.style(s.search)

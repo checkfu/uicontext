@@ -408,3 +408,53 @@ describe("depth and columns on native", () => {
 			}),
 		))
 })
+
+describe("block actions and a tablet's keyboard on native", () => {
+	const blocks: ReadonlyArray<Block> = [
+		{ id: "a", type: "bulleted", content: [{ text: "One" }] },
+		{ id: "b", type: "bulleted", content: [{ text: "Two" }] },
+	]
+	const open = (play: Played & Play.Play<unknown, unknown, unknown, unknown>, id: string) =>
+		Effect.gen(function* () {
+			yield* play.fire(Locator.testId(`text-${id}`), "longPress", press)
+			yield* play.fire(Locator.testId(`text-${id}`), "pressOut", press)
+			yield* Effect.sleep("200 millis")
+		})
+
+	it("searches a block's actions, kinds and colors included", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks })
+				yield* open(play as never, "b")
+				yield* play.fire(Locator.testId("editor-search-actions"), "input", { value: "dup" })
+				yield* play.expect(Locator.testId("block-action-duplicate")).toHaveCount(1)
+				yield* play.expect(Locator.testId("block-action-delete")).toBeAbsent()
+				yield* play.fire(Locator.testId("editor-search-actions"), "input", { value: "head" })
+				yield* play.fire(Locator.testId("block-action-turn-heading2"), "press", press)
+				expect(latest(play).find((b) => b.id === "b")?.type).toBe("heading2")
+				yield* open(play as never, "a")
+				yield* play.fire(Locator.testId("editor-search-actions"), "input", { value: "red" })
+				yield* play.fire(Locator.testId("block-action-color-red"), "press", press)
+				expect(latest(play).find((b) => b.id === "a")?.color).toBe("red")
+				yield* open(play as never, "a")
+				yield* play.fire(Locator.testId("editor-search-actions"), "input", { value: "zzz" })
+				yield* play.expect(Locator.text("No results")).toHaveCount(1)
+			}),
+		))
+
+	it("nests on Tab and opens the block's actions on Escape", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks })
+				yield* play.fire(Locator.testId("text-b"), "press", press)
+				yield* play.fire(Locator.testId("block-b"), "focus", {})
+				yield* play.fire(Locator.testId("block-b"), "keyPress", { key: "Tab" })
+				expect(latest(play).find((b) => b.id === "b")?.indent).toBe(1)
+				// the tab the field typed doesn't stay in the text
+				yield* play.fire(Locator.testId("block-b"), "input", { value: "\tTwo" })
+				expect(value(play, "b")).toBe("Two")
+				yield* play.fire(Locator.testId("block-b"), "keyPress", { key: "Escape" })
+				yield* play.expect(Locator.testId("block-action-duplicate")).toHaveCount(1)
+			}),
+		))
+})
