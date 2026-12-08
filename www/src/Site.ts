@@ -335,6 +335,11 @@ export const SiteRoute = Route.union({
  * server nodes only when its module is already loaded; otherwise it shows the fallback until the
  * module arrives. The browser entry waits for this before it hydrates.
  */
+const codeSplit = new Set<string>(["Home", "ThemeEditor", "Themes", "Theme", "Quality", "ItemGuide", "Component", "Block", "BlockPreview", "BlockPreviewFixture", "BlockPreviewAt"])
+
+/** Whether the page at `route` has code-split modules to load first; the guides render at once. */
+export const loadsCode = (route: typeof SiteRoute.Type) => codeSplit.has(route._tag)
+
 export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> => {
 	if (route._tag === "Home") return Landing.preload()
 	if (route._tag === "ThemeEditor" || (route._tag === "Themes" && route.search.theme !== undefined)) return ThemeEditor.preload()
@@ -392,6 +397,18 @@ const ToggleAppearance = Command.make("uicontext/ToggleAppearance", {}, () =>
  */
 const LoadRoute = Command.make("uicontext/LoadRoute", { args: { route: SiteRoute } }, ({ route }) =>
 	Effect.promise(() => preloadRoute(route).catch(() => undefined)).pipe(Effect.as(Message.CompletedLoadRoute({ route }))),
+)
+
+// The router scrolls to a link's `#hash` as the navigation settles, while a page that loads code
+// first isn't drawn yet. Once it is, its target gets the scroll the router couldn't give it.
+const ScrollToHash = Command.make("uicontext/ScrollToHash", {}, () =>
+	Effect.callback<void>((resume) => {
+		requestAnimationFrame(() => {
+			const id = decodeURIComponent(location.hash.slice(1))
+			if (id !== "") document.getElementById(id)?.scrollIntoView()
+			resume(Effect.void)
+		})
+	}),
 )
 
 const github = repository
@@ -522,10 +539,12 @@ const SiteNoDeps = Html.component({
 			// the same page with a new search keeps rendering in step, so a field the search feeds keeps its caret
 			route._tag === $.model.route._tag && SiteRoute.printPath(route) === SiteRoute.printPath($.model.route)
 				? $.evolve({ route, next: route, menu: false })
+				// a page with nothing to load is drawn in this update, so the router finds its `#hash`
+				: !loadsCode(route) ? $.evolve({ route, next: route, menu: false })
 				: $.evolve({ next: route, menu: false }).run(LoadRoute.make({ route })),
 		// a later navigation wins over a slower earlier one
 		CompletedLoadRoute: ($, { route }) =>
-			SiteRoute.print(route) === SiteRoute.print($.model.next) ? $.evolve({ route }) : $.model,
+			SiteRoute.print(route) === SiteRoute.print($.model.next) ? $.evolve({ route }).run(ScrollToHash.make().pipe(Command.asNoop)) : $.model,
 		ClickedMenu: ($) => $.evolve({ menu: (open) => !open }),
 		ToggledMenu: ($, { open }) => $.evolve({ menu: open }),
 		ClickedMenuLink: ($) => $.evolve({ menu: false }),
