@@ -413,6 +413,29 @@ describe("crm on native", () => {
 			{ routes: CrmRoute },
 		))
 
+	it("moves a deal on its stage path, sets its next step with a day, and marks it done", () =>
+		run(
+			Effect.gen(function* () {
+				const { deal } = book
+				const next = deal.stage === "negotiation" ? "proposal" : "negotiation"
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* (yield* Router.Router).navigate(`/deals/${deal.id}`)
+				yield* play.fire(Locator.testId(`stage-${next}`), "press", press)
+				yield* TestHost.settle
+				yield* play.expect(role("button", { name: `Stage: ${stageLabel(next)}` })).toExist()
+
+				yield* play.fire(Locator.testId("next-step"), "input", { value: "Send the security review" })
+				yield* play.fire(Locator.testId("next-step-save"), "press", press)
+				yield* TestHost.settle
+				yield* play.expect(Locator.testId("next-step-save")).toBeAbsent()
+				yield* play.fire(Locator.testId("next-step-done"), "press", press)
+				yield* TestHost.settle
+				yield* play.expect(Locator.text("Every open deal needs a next step. Add one so it doesn’t stall.")).toExist()
+				yield* play.expect(Locator.text("Done: Send the security review")).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
+
 	it("pulls the inbox down to fetch it again, and keeps its rows", () =>
 		run(
 			Effect.gen(function* () {
