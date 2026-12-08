@@ -1,6 +1,7 @@
 import * as AccessibilityInfo from "@effect/ui-native/kit/AccessibilityInfo"
 import * as Appearance from "@effect/ui-native/kit/Appearance"
 import * as Dimensions from "@effect/ui-native/kit/Dimensions"
+import * as StatusBar from "@effect/ui-native/kit/StatusBar"
 import * as Native from "@effect/ui-native/Native"
 import type { View } from "effect/ui"
 import { Subscription, UiSchema } from "effect/ui"
@@ -246,7 +247,9 @@ const ThemeOwner = Native.component({
 		ChangedReduceMotion: ($, { enabled }) => $.evolve({ reduceMotion: enabled }),
 		FoundDevice: ($, { os, scale }) => $.evolve({ os, scale }),
 	},
-	subscriptions: ({ props }) => [
+	subscriptions: ({ props, model }) => [
+		// the status bar's text and icons in the scheme's contrast; Android draws the app under them
+		StatusBar.configure({ style: valueOf(props, model).scheme === "dark" ? "light-content" : "dark-content" }),
 		props.scheme === "light" || props.scheme === "dark"
 			? null
 			: Appearance.onChange((scheme) => ThemeMessage.ChangedSystemScheme({ scheme })),

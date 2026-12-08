@@ -24,7 +24,16 @@ const cached = <F>(cache: Map<string, F>, key: string, make: () => F): F => {
 export const formatNumber = (n: number, locale?: string, options?: Intl.NumberFormatOptions): string => {
 	if (!Number.isFinite(n)) return "—"
 	const key = `${locale ?? ""}|${options === undefined ? "" : JSON.stringify(options)}`
-	return cached(numberFormats, key, () => new Intl.NumberFormat(locale, options)).format(n)
+	const format = cached(numberFormats, key, () => new Intl.NumberFormat(locale, options))
+	return options?.notation === "compact" && format.resolvedOptions().notation !== "compact" ? compact(n, locale, options) : format.format(n)
+}
+
+// Android's JavaScript engine ignores compact notation and writes "$835,000.0": scale the number
+// and add the short scale's letter instead, as the browser's English does
+const scales = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]] as const
+const compact = (n: number, locale: string | undefined, { notation: _, ...options }: Intl.NumberFormatOptions): string => {
+	const [size, letter] = scales.find(([size]) => Math.abs(n) >= size) ?? [1, ""]
+	return `${formatNumber(n / size, locale, { minimumFractionDigits: 0, maximumFractionDigits: size === 1 ? 0 : 1, ...options })}${letter}`
 }
 
 /** An amount of money: `formatMoney(1250)` reads "$1,250.00"; pass `{ maximumFractionDigits: 0 }` for whole amounts. */

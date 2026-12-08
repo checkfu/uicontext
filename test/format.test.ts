@@ -72,3 +72,22 @@ describe("relativeTime", () => {
 		expect(relativeTime("2024-11-03T12:00:00Z", now, format)).toBe("Nov 3, 2024")
 	})
 })
+
+describe("compact numbers where the engine ignores compact notation", () => {
+	it("scales and adds the letter, as the browser writes it", () => {
+		const resolved = Intl.NumberFormat.prototype.resolvedOptions
+		// Android's engine answers a compact format as a standard one
+		Intl.NumberFormat.prototype.resolvedOptions = function (this: Intl.NumberFormat) {
+			return { ...resolved.call(this), notation: "standard" }
+		}
+		try {
+			const money = { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 } as const
+			expect(formatNumber(835_000, "en-US", money)).toBe("$835K")
+			expect(formatNumber(320_400, "en-US", money)).toBe("$320.4K")
+			expect(formatNumber(1_250_000, "en-US", money)).toBe("$1.3M")
+			expect(formatNumber(950, "en-US", money)).toBe("$950")
+		} finally {
+			Intl.NumberFormat.prototype.resolvedOptions = resolved
+		}
+	})
+})
