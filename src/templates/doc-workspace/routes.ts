@@ -19,6 +19,8 @@ export const DocWorkspaceRoute = Route.union({
 	/** a teamspace's members and permissions */
 	Teamspace: Route.make("/teamspaces/:id", { params: { id: Schema.String } }),
 	Trash: Route.make("/trash"),
+	/** a Markdown or CSV file, made a page */
+	Import: Route.make("/import"),
 	/** what reaches the person, where and how often */
 	Notifications: Route.make("/settings/notifications"),
 	/** a published page as anyone with its link reads it, with no sign-in; `page` is one under it */
@@ -38,6 +40,7 @@ export const databaseRoute = (id: string) => DocWorkspaceRoute.Database({ params
 export const databaseHref = (id: string) => DocWorkspaceRoute.print(databaseRoute(id))
 export const homeHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Home())
 export const trashHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Trash())
+export const importHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Import())
 export const todayHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Today())
 export const askHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Ask())
 export const inboxHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Inbox())

@@ -1,0 +1,101 @@
+import type { Item, Property, Value } from "./Record.ts"
+
+// Comma-separated files, read: `parseCsv` splits one into its header and rows (commas, semicolons
+// or tabs, quoted or not, from any spreadsheet), and `csvTable` turns it into a database's fields
+// and records, guessing each column's kind from its values. No host.
+
+export interface ParsedCsv {
+	readonly headers: ReadonlyArray<string>
+	readonly rows: ReadonlyArray<ReadonlyArray<string>>
+}
+
+/** The separator a file uses: whichever of , ; tab | appears most in its first line, outside quotes. */
+export const detectDelimiter = (text: string): string => {
+	const firstLine: Array<string> = []
+	let quoted = false
+	for (const char of text) {
+		if (char === "\"") quoted = !quoted
+		else if (!quoted && (char === "\n" || char === "\r")) break
+		else if (!quoted) firstLine.push(char)
+	}
+	const counts = [",", ";", "\t", "|"].map((d) => [d, firstLine.filter((c) => c === d).length] as const)
+	const best = counts.reduce((a, b) => (b[1] > a[1] ? b : a))
+	return best[1] === 0 ? "," : best[0]
+}
+
+/** A CSV's header and rows: quotes, doubled quotes, line breaks inside quotes and a leading BOM all handled. */
+export const parseCsv = (input: string, delimiter = detectDelimiter(input)): ParsedCsv => {
+	const text = input.startsWith("﻿") ? input.slice(1) : input
+	const records: Array<Array<string>> = []
+	let record: Array<string> = []
+	let cell = ""
+	let quoted = false
+	for (let i = 0; i < text.length; i++) {
+		const char = text[i]!
+		if (quoted) {
+			if (char === "\"" && text[i + 1] === "\"") {
+				cell += "\""
+				i++
+			} else if (char === "\"") quoted = false
+			else cell += char
+		} else if (char === "\"" && cell === "") quoted = true
+		else if (char === delimiter) {
+			record.push(cell)
+			cell = ""
+		} else if (char === "\n" || char === "\r") {
+			if (char === "\r" && text[i + 1] === "\n") i++
+			record.push(cell)
+			records.push(record)
+			record = []
+			cell = ""
+		} else cell += char
+	}
+	if (cell !== "" || record.length > 0) {
+		record.push(cell)
+		records.push(record)
+	}
+	const filled = records.filter((r) => r.some((c) => c.trim() !== ""))
+	const [head = [], ...rows] = filled
+	return { headers: head.map((h, i) => h.trim() === "" ? `Column ${i + 1}` : h.trim()), rows }
+}
+
+const NUMBER = /^-?\d+(?:[.,]\d+)?$/u
+const DAY = /^\d{4}-\d{2}-\d{2}$/u
+const CHECK = /^(?:true|false|yes|no|x|)$/iu
+
+/** The kind a column's values read as: number, date (ISO days), checkbox, a few choices, or text. */
+const kindOf = (values: ReadonlyArray<string>): Property["kind"] => {
+	const filled = values.map((v) => v.trim()).filter((v) => v !== "")
+	if (filled.length === 0) return "text"
+	if (filled.every((v) => NUMBER.test(v))) return "number"
+	if (filled.every((v) => DAY.test(v))) return "date"
+	if (values.every((v) => CHECK.test(v.trim())) && filled.some((v) => /^(?:true|yes|x)$/iu.test(v))) return "checkbox"
+	const distinct = new Set(filled)
+	return filled.length >= 4 && distinct.size <= Math.min(8, filled.length / 2) ? "select" : "text"
+}
+
+const valueOf = (kind: Property["kind"], raw: string): Value => {
+	const v = raw.trim()
+	if (v === "") return kind === "checkbox" ? false : null
+	if (kind === "number") return Number(v.replace(",", "."))
+	if (kind === "checkbox") return /^(?:true|yes|x)$/iu.test(v)
+	return v
+}
+
+/** A database from a CSV: its first column is the records' titles, the rest are fields of guessed kinds. */
+export const csvTable = (csv: ParsedCsv, idOf: (row: number) => string): { readonly title: string; readonly fields: ReadonlyArray<Property>; readonly items: ReadonlyArray<Item> } => {
+	const [title = "Name", ...rest] = csv.headers
+	const keys = rest.map((label, i) => `${label.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-").replaceAll(/^-|-$/gu, "") || "field"}-${i + 1}`)
+	const fields = rest.map((label, i): Property => {
+		const column = csv.rows.map((r) => r[i + 1] ?? "")
+		const kind = kindOf(column)
+		const choices = kind === "select" ? [...new Set(column.map((v) => v.trim()).filter((v) => v !== ""))] : []
+		return { key: keys[i]!, label, kind, ...(kind === "select" ? { options: choices.map((c) => ({ value: c, label: c })) } : {}) }
+	})
+	const items = csv.rows.map((row, n): Item => ({
+		id: idOf(n),
+		title: (row[0] ?? "").trim(),
+		values: Object.fromEntries(fields.map((f, i) => [f.key, valueOf(f.kind, row[i + 1] ?? "")])),
+	}))
+	return { title, fields, items }
+}

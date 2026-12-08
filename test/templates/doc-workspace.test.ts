@@ -4,7 +4,7 @@ import { noFilters } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
-import { browsable, me, outsidePages, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
+import { browsable, fieldsOf, me, outsidePages, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
 import { DocWorkspaceRoute, formHref, notificationsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
@@ -284,6 +284,20 @@ describe("company brain: sample Docs service", () => {
 			yield* docs.editPage("p-deploy", { blocks })
 			const other = (yield* docs.page("p-1on1")).page.blocks.filter((b) => b.synced === "freeze")
 			expect(other.map((b) => b.content[0]?.text)).toEqual(["Freeze moved to December 22."])
+		})))
+
+	it("imports Markdown as a page and a CSV as a database of its rows", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const notes = yield* docs.importFile("notes.md", "# Kickoff\n\n- Agree on scope\n- Pick a date")
+			expect(notes.title).toBe("Kickoff")
+			expect(notes.blocks.map((b) => b.type)).toEqual(["bulleted", "bulleted"])
+			const sheet = yield* docs.importFile("Vendors.csv", "Vendor,Cost\nNorthwind,120\nFabrikam,80\n")
+			expect(sheet.title).toBe("Vendors")
+			const embed = sheet.blocks[0]!.embed!
+			const { collection } = yield* docs.database(embed.id)
+			expect(collection.items.map((i) => [i.title, Object.values(i.values)[0]])).toEqual([["Northwind", 120], ["Fabrikam", 80]])
+			expect(fieldsOf(collection).map((f) => f.kind)).toEqual(["number"])
 		})))
 
 	it("keeps notification settings: the workspace level, a page's own level, channels and the digest hour", () =>

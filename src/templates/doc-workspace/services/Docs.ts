@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { Item, SavedView, Value } from "../../../domain/Record.ts"
-import { type Block, type Embed, insertDatabase, plainText, syncedContents, syncedRuns, withSynced } from "../../../Blocks.ts"
+import { csvTable, parseCsv } from "../../../domain/Csv.ts"
+import { type Block, type Embed, fromMarkdown, insertDatabase, plainText, syncedContents, syncedRuns, withSynced } from "../../../Blocks.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
 import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
@@ -95,6 +96,11 @@ export class Docs extends Context.Service<Docs, {
 	readonly dailyNote: (note: { readonly day: string; readonly title: string; readonly section: "workspace" | "private" }) => Effect.Effect<string>
 	readonly createPage: (place: { readonly parent: string | null; readonly section: "workspace" | "private" }) => Effect.Effect<Page>
 	readonly editPage: (id: string, patch: PagePatch) => Effect.Effect<void, PageNotFound>
+	/**
+	 * makes a private page from a file: Markdown as its text (a first heading is its title), a CSV as
+	 * a database of its rows. Answers the page
+	 */
+	readonly importFile: (name: string, text: string) => Effect.Effect<Page>
 	/** saves what's unsaved as the person leaves: it can't wait for an answer, so a real service sends it with `keepalive` */
 	readonly keepPage: (id: string, patch: PagePatch) => Effect.Effect<void>
 	readonly movePage: (move: PageMove) => Effect.Effect<void>
@@ -304,7 +310,7 @@ export class Docs extends Context.Service<Docs, {
 			const c = s.collections[id]
 			if (c?.source === undefined) return c
 			const from = s.collections[c.source.id]
-			return from === undefined ? { ...c, items: [] } : { ...c, schema: from.schema ?? "tasks", items: from.items, source: { id: c.source.id, title: from.title } }
+			return from === undefined ? { ...c, items: [] } : { ...c, schema: from.schema ?? "tasks", ...(from.table === undefined ? {} : { table: from.table }), items: from.items, source: { id: c.source.id, title: from.title } }
 		}
 		const shown = (s: State, ids: ReadonlyArray<string>) =>
 			Object.fromEntries(ids.flatMap((c) => { const r = resolved(s, c); return r === undefined ? [] : [[c, r]] }))
@@ -371,6 +377,26 @@ export class Docs extends Context.Service<Docs, {
 				yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], edited: { ...s.edited, [page.id]: at } }))
 				return page
 			})),
+			importFile: (name, text) => roundTrip(Effect.gen(function* () {
+				const at = yield* now
+				const pageId = yield* id("page")
+				const base = name.replace(/\.[^.]*$/u, "").trim() || "Imported"
+				let n = 0
+				const blockId = () => `${pageId}-${++n}`
+				if (/\.(?:csv|tsv)$/iu.test(name)) {
+					const collection = yield* id("db")
+					const table = csvTable(parseCsv(text), (row) => `${collection}-r${row}`)
+					const made: Collection = { title: base, items: table.items, view: "all", table: { title: table.title, fields: table.fields } }
+					const page: Page = { id: pageId, title: base, icon: "📊", blocks: [{ id: blockId(), type: "database", content: [], embed: { kind: "database", id: collection, title: base } }], author: me.id, createdAt: at, section: "private" }
+					yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], collections: { ...s.collections, [collection]: made }, edited: { ...s.edited, [page.id]: at } }))
+					return page
+				}
+				const blocks = fromMarkdown(text.trim(), blockId)
+				const heading = blocks[0]?.type === "heading1" ? plainText(blocks[0].content).trim() : ""
+				const page: Page = { id: pageId, title: heading || base, blocks: heading === "" ? blocks : blocks.slice(1), author: me.id, createdAt: at, section: "private" }
+				yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], edited: { ...s.edited, [page.id]: at } }))
+				return page
+			})),
 			editPage: (page, patch) => roundTrip(Effect.andThen(edit(page, patched(patch)), patch.blocks === undefined && patch.title === undefined ? Effect.void : snapshot(page))),
 			// no round trip: the page that sends it may be gone before an answer would come
 			keepPage: (page, patch) => Effect.ignore(Effect.andThen(edit(page, patched(patch)), snapshot(page))),
@@ -418,7 +444,7 @@ export class Docs extends Context.Service<Docs, {
 				const from = origin === undefined ? undefined : s0.collections[origin]
 				const made: Collection = origin === undefined || from === undefined
 					? { title: "Untitled database", schema: "tasks", items: [], view: "all" }
-					: { title: from.title, schema: from.schema ?? "tasks", items: [], view: shownView(from).id, views: viewsOf(from), source: { id: origin, title: "" } }
+					: { title: from.title, schema: from.schema ?? "tasks", ...(from.table === undefined ? {} : { table: from.table }), items: [], view: shownView(from).id, views: viewsOf(from), source: { id: origin, title: "" } }
 				yield* Ref.update(state, (s) => ({ ...s, collections: { ...s.collections, [collection]: made } }))
 				return { kind: "database", id: collection, title: made.title } satisfies Embed
 			})),

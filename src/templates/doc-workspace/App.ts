@@ -32,9 +32,10 @@ import { TeamspacePage } from "./pages/teamspaces/TeamspacePage.ts"
 import { TeamspacesPage } from "./pages/teamspaces/TeamspacesPage.ts"
 import { TodayPage } from "./pages/today/TodayPage.ts"
 import { TrashPage } from "./pages/trash/TrashPage.ts"
+import { ImportPage } from "./pages/import/ImportPage.ts"
 import { GetInbox } from "./queries/GetInbox.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
-import { DocWorkspaceRoute, homeHref, inboxHref, notificationsHref, pageHref, SIDEBAR, teamspacesHref, todayHref, trashHref } from "./routes.ts"
+import { DocWorkspaceRoute, homeHref, importHref, inboxHref, notificationsHref, pageHref, SIDEBAR, teamspacesHref, todayHref, trashHref } from "./routes.ts"
 import { DocsFixture, DocsLive } from "./services/Docs.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { labels, localeSource } from "../../Locale.ts"
@@ -269,6 +270,7 @@ export const DocWorkspaceNoDeps = Html.component({
 			Teamspaces: () => TeamspacesPage(h, { key: "teamspaces" }),
 			Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),
 			Trash: () => TrashPage(h, { key: "trash" }),
+			Import: () => ImportPage(h, { key: "import" }),
 			Notifications: () => NotificationsPage(h, { key: "notifications" }),
 			Today: () => TodayPage(h, { key: "today" }),
 			Public: () => null,
@@ -336,7 +338,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					agentId: "doc-workspace-shell",
 					sidebarId: SIDEBAR,
 					account: h.props.account ?? { name: me.name, meta: "Head of Product" },
-					current: route._tag === "Trash" ? "trash" : daily ? "today" : route._tag === "Teamspaces" ? "teamspaces" : route._tag === "Notifications" ? "notifications" : undefined,
+					current: route._tag === "Trash" ? "trash" : route._tag === "Import" ? "import" : daily ? "today" : route._tag === "Teamspaces" ? "teamspaces" : route._tag === "Notifications" ? "notifications" : undefined,
 					sidebarTop: [
 						h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
 							h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", search)
@@ -355,6 +357,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					sections: [{ items: [
 						{ id: "teamspaces", label: "Browse teamspaces", href: teamspacesHref(), icon: "people" },
 						{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
+						{ id: "import", label: "Import", href: importHref(), icon: "upload" },
 						{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: trashed },
 						{ id: "notifications", label: "Notifications", href: notificationsHref(), icon: "bell" },
 					] }],
