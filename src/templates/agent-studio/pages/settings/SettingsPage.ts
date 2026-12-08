@@ -54,6 +54,7 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	Saved: { what: Schema.Literals(["repo", "prompts", "connection"]) },
 	Refused: { what: Schema.Literals(["repo", "prompts", "connection"]), reason: Schema.String },
 })
+type SettingsPageMessage = typeof SettingsPageMessage.Type
 
 const SettingsPageModel = Schema.Struct({
 	/** the repository whose form shows; the first when null */
@@ -271,7 +272,7 @@ export const SettingsPageNoDeps = Html.component({
 							h.div.attrs(sx(styles.promptHead)).children(
 								h.div.attrs(sx(styles.grow)).children(FormField(h, { id: `prompt-${i}-name`, label: "Command", ...(p.name !== "" && problems[i] != null && problems[i] !== "Write the prompt." ? { error: problems[i]! } : {}) }, (attrs) =>
 									Input(h, { style: styles.mono }).attrs({ ...attrs, spellcheck: "false", placeholder: "review" }).value(p.name).on("input", ({ value }) => SettingsPageMessage.EditedPrompt({ index: i, field: "name", text: value })))),
-								Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).attrs({ "aria-label": `Remove ${p.name === "" ? "this prompt" : `/${p.name}`}` }).on("click", SettingsPageMessage.ClickedRemovePrompt({ index: i })).children("Remove"),
+								Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Remove ${p.name === "" ? "this prompt" : `/${p.name}`}` }).on("click", SettingsPageMessage.ClickedRemovePrompt({ index: i })).children("Remove"),
 							),
 							FormField(h, { id: `prompt-${i}-description`, label: "Description", optional: true }, (attrs) =>
 								Input(h).attrs(attrs).value(p.description ?? "").on("input", ({ value }) => SettingsPageMessage.EditedPrompt({ index: i, field: "description", text: value }))),
