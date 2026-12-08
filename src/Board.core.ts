@@ -1,5 +1,6 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { formatNumber } from "./domain/Format.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { FieldShortcut, Item, Property, RecordViewEvents, type Value, ViewInput, viewOf } from "./domain/Record.ts"
 import {
@@ -231,7 +232,8 @@ export const sumOf = (items: ReadonlyArray<Item>, key: string) =>
 export const shortTotal = (field: Property, value: number, locale: string | undefined) => {
 	const currency = field.format?.style === "currency" ? field.format.currency ?? "USD" : undefined
 	try {
-		return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1, ...(currency === undefined ? {} : { style: "currency", currency }) }).format(value)
+		// through formatNumber, which writes compact money where the engine won't (Android)
+		return formatNumber(value, locale, { notation: "compact", maximumFractionDigits: 1, ...(currency === undefined ? {} : { style: "currency", currency }) })
 	} catch {
 		return formatValue(field, value, locale)
 	}
