@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { IconName } from "../../../icons/paths.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -13,14 +13,15 @@ import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
-import { inBox, type Label, MailTag, me, type SystemBox, systemBoxes } from "../domain/Mail.ts"
+import { inBox, type Label, me, type SystemBox, systemBoxes } from "../domain/Mail.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
 import { GetThread } from "../queries/GetThread.ts"
 import { ListLabels } from "../queries/ListLabels.ts"
 import { ListThreads } from "../queries/ListThreads.ts"
 import { boxRoute, MailRoute } from "../routes.ts"
-import { Mail, MailLive } from "../services/Mail.ts"
-import { ChangeThreads, MarkRead, SaveSettings, SendDraft } from "../writes.ts"
+import { MailLive } from "../services/Mail.ts"
+import { BlockSender, CancelScheduled, ChangeThreads, CreateLabel, MarkRead, RespondInvite, SaveSettings, SendDraft, UndoLast, Unsubscribe } from "../writes.ts"
+import { ListOutbox } from "../queries/ListOutbox.ts"
 import { MailList } from "./screens/MailList.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
 import { ThreadScreen } from "./screens/Thread.ts"
@@ -42,17 +43,6 @@ const EmailNativeMessage = UiSchema.TaggedEnum({
 	/** a link in the drawer */
 	Opened: { href: Schema.String },
 })
-
-/** Puts a change back, or takes a queued message back before it goes. */
-class UndoToast extends Command.Service<UndoToast>()("email/native/UndoToast", {
-	args: { toast: Schema.String },
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ toast }) => {
-		const [kind, id = ""] = toast.split(":")
-		return Effect.ignore(kind === "send" ? mail.cancelSend(id) : mail.undo(id))
-	}))
-}
 
 /** The routes that open in the detail pane on a split screen. */
 const isRecord = (route: MailRoute) => route._tag === "Thread" || route._tag === "LabelThread" || route._tag === "SearchThread"
@@ -126,7 +116,11 @@ const EmailShell = Native.component({
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(MailRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
-		PressedUndo: ($, { toast }) => $.run(UndoToast.make({ toast })),
+		PressedUndo: ($, { toast }) => {
+			// a change's receipt is put back; a queued message is taken back before it goes
+			const [kind, id = ""] = toast.split(":")
+			return kind === "send" ? $.run(CancelScheduled.make({ id }).pipe(Command.asNoop)) : $.run(UndoLast.make({ receipt: id }).pipe(Command.asNoop))
+		},
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		PressedSearch: ($) => $.run(Router.push(MailRoute, MailRoute.Search({ search: { q: "" } })).pipe(Command.asNoop)),
@@ -192,7 +186,8 @@ const EmailNativeNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => EmailShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(splitPush(isRecord), ListThreads.layer, ListLabels.layer, GetThread.layer, GetSettings.layer, SaveSettings.layer, ChangeThreads.layer, MarkRead.layer, SendDraft.layer, UndoToast.layer)
+const services = Layer.mergeAll(splitPush(isRecord), ListThreads.layer, ListLabels.layer, GetThread.layer, GetSettings.layer, SaveSettings.layer, ChangeThreads.layer, MarkRead.layer, SendDraft.layer, UndoLast.layer,
+	ListOutbox.layer, CancelScheduled.layer, BlockSender.layer, CreateLabel.layer, RespondInvite.layer, Unsubscribe.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const EmailNative = EmailNativeNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(MailLive))))

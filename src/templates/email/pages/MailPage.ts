@@ -1,7 +1,7 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
@@ -28,7 +28,6 @@ import {
 	inBox,
 	type Label,
 	leavesBox,
-	MailTag,
 	parseSearch,
 	searchOperators,
 	searchWords,
@@ -52,13 +51,13 @@ import { ListOutbox } from "../queries/ListOutbox.ts"
 import { ListThreads } from "../queries/ListThreads.ts"
 import { ReloadMail } from "../queries/ReloadMail.ts"
 import { href, listRoute, MailRoute, SIDEBAR, threadRoute } from "../routes.ts"
-import { Mail, MailLive } from "../services/Mail.ts"
+import { MailLive } from "../services/Mail.ts"
 import { Tabs } from "../../../Tabs.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { SidebarButton } from "../../../AppShell.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
-import { ChangeThreads } from "../writes.ts"
+import { BlockSender, CancelScheduled, ChangeThreads, CreateLabel, UndoLast } from "../writes.ts"
 import { ColorDot } from "../../../ColorDot.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
@@ -133,45 +132,10 @@ export const MailPageEvents = UiSchema.TaggedEnum({
 
 // --- Commands ---------------------------------------------------------------------------------------
 
-/** Takes the last change back (z). */
-export class UndoLast extends Command.Service<UndoLast>()("email/UndoLast", {
-	args: { receipt: Schema.String },
-	success: MailPageMessage,
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ receipt }) =>
-		mail.undo(receipt).pipe(Effect.match({ onSuccess: () => MailPageMessage.SucceededUndo(), onFailure: (e) => MailPageMessage.FailedUndo({ reason: e.reason }) }))))
-}
-
-export class BlockSender extends Command.Service<BlockSender>()("email/BlockSender", {
-	args: { email: Schema.String, name: Schema.String },
-	success: MailPageMessage,
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ email, name }) =>
-		mail.block(email).pipe(Effect.match({
-			onSuccess: (receipt) => MailPageMessage.SucceededBlock({ receipt, name }),
-			onFailure: (e) => MailPageMessage.FailedChange({ request: `block:${email}`, reason: e.reason }),
-		}))))
-}
-
-export class CreateLabel extends Command.Service<CreateLabel>()("email/CreateLabel", {
-	args: { name: Schema.String },
-	success: MailPageMessage,
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ name }) =>
-		mail.createLabel(name).pipe(Effect.match({ onSuccess: (label) => MailPageMessage.SucceededCreateLabel({ label }), onFailure: (e) => MailPageMessage.FailedCreateLabel({ reason: e.reason }) }))))
-}
-
-export class CancelScheduled extends Command.Service<CancelScheduled>()("email/CancelScheduled", {
-	args: { id: Schema.String },
-	success: MailPageMessage,
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ id }) =>
-		mail.cancelSend(id).pipe(Effect.match({ onSuccess: (draft) => MailPageMessage.SucceededCancelSend({ draft }), onFailure: (e) => MailPageMessage.FailedCancelSend({ reason: e.reason }) }))))
-}
+const createLabel = (name: string) => CreateLabel.make({ name }).pipe(Command.match({
+	onSuccess: (label) => MailPageMessage.SucceededCreateLabel({ label }),
+	onFailure: (e) => MailPageMessage.FailedCreateLabel({ reason: e.reason }),
+}))
 
 const Search = Html.ref("Mail.search", "input")
 const LabelFilter = Html.ref("Mail.labelFilter", "input")
@@ -400,7 +364,7 @@ const pickSuggestion = (token: string) => MailPageDef.update(($) => {
 
 const undoLast = MailPageDef.update(($) => ($.model.receipt === null
 	? $.evolve({ seq: (n) => n + 1 }).send(ToastProvider, showToast({ id: `nothing:${$.model.seq}`, title: "Nothing to undo" }))
-	: $.run(UndoLast.make({ receipt: $.model.receipt }))))
+	: $.run(UndoLast.make({ receipt: $.model.receipt }).pipe(Command.match({ onSuccess: () => MailPageMessage.SucceededUndo(), onFailure: (e) => MailPageMessage.FailedUndo({ reason: e.reason }) })))))
 
 const reply = (key: "r" | "a" | "f") => MailPageDef.update(($) => {
 	const id = $.props.open ?? $.model.cursor
@@ -533,7 +497,7 @@ export const MailPageNoDeps = MailPageDef.make({
 			const labels = AsyncResult.getOrElse($.queries.labels, () => [])
 			const shown = labels.filter((x) => x.name.toLowerCase().includes(typed.toLowerCase()))
 			// Enter on a name no label has makes that label
-			if (typed !== "" && shown.length === 0) return $.run(CreateLabel.make({ name: typed }))
+			if (typed !== "" && shown.length === 0) return $.run(createLabel(typed))
 			// Enter on a filtered list, with nothing ticked yet, applies the first label it shows
 			const untouched = Object.entries(l.states).every(([id, state]) => l.initial[id] === state)
 			if (typed !== "" && untouched && shown[0] !== undefined && l.states[shown[0].id] !== "on") {
@@ -546,7 +510,7 @@ export const MailPageNoDeps = MailPageDef.make({
 		ClosedLabels: ($) => $.evolve({ labeling: null }),
 		ClickedCreateLabel: ($) => {
 			const typed = $.model.labeling?.filter.trim() ?? ""
-			return typed === "" ? $.model : $.run(CreateLabel.make({ name: typed }))
+			return typed === "" ? $.model : $.run(createLabel(typed))
 		},
 		SucceededCreateLabel: ($, { label }) => $.evolve({
 			labeling: (l) => (l === null ? null : { ...l, filter: "", states: { ...l.states, [label.id]: "on" }, initial: { ...l.initial, [label.id]: "off" } }),
@@ -565,7 +529,10 @@ export const MailPageNoDeps = MailPageDef.make({
 		},
 		ChangedThread: ($, { change }) => ($.props.open === null ? $.model : $.combine(changeThreads([$.props.open], change))),
 		RepliedThread: ($, { mode, source }) => $.combine(compose(replyDraft(mode, source, draftId($), $.props.now, $.props.signature), "body")),
-		RequestedBlock: ($, { email, name }) => $.run(BlockSender.make({ email, name }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedBlock: ($, { email, name }) => $.run(BlockSender.make({ email }).pipe(Command.match({
+			onSuccess: (receipt) => MailPageMessage.SucceededBlock({ receipt, name }),
+			onFailure: (e) => MailPageMessage.FailedChange({ request: `block:${email}`, reason: e.reason }),
+		}), Command.afterRefetch("3 seconds"))),
 		SucceededBlock: ($, { receipt, name }) => {
 			const open = $.props.open
 			const next = open === null ? null : nextAfter(listing($).flat, open, [open])
@@ -579,7 +546,7 @@ export const MailPageNoDeps = MailPageDef.make({
 			const draft = AsyncResult.getOrElse($.queries.drafts, () => []).find((d) => d.id === id)
 			return draft === undefined ? $.model : $.emit(MailPageEvents.RequestedCompose({ draft, focus: "body" }))
 		},
-		ClickedCancelScheduled: ($, { id }) => $.run(CancelScheduled.make({ id })),
+		ClickedCancelScheduled: ($, { id }) => $.run(CancelScheduled.make({ id }).pipe(Command.match({ onSuccess: (draft) => MailPageMessage.SucceededCancelSend({ draft }), onFailure: (e) => MailPageMessage.FailedCancelSend({ reason: e.reason }) }))),
 		SucceededCancelSend: ($, { draft }) => $.evolve({ seq: (n) => n + 1 })
 			.send(ToastProvider, showToast({ id: `unscheduled:${$.model.seq}`, title: "Send canceled", description: "It’s a draft again." }))
 			.emit(MailPageEvents.RequestedCompose({ draft, focus: "body" })),

@@ -23,7 +23,8 @@ import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
 import { MailRoute, threadRoute } from "../../routes.ts"
 import { ReloadMail } from "../../queries/ReloadMail.ts"
-import { ChangeThreads } from "../../writes.ts"
+import { CancelScheduled, ChangeThreads } from "../../writes.ts"
+import { ListOutbox } from "../../queries/ListOutbox.ts"
 import { Compose } from "./Compose.ts"
 
 // A mailbox on a phone: the inbox split into Important and Other, any other box or label, or search
@@ -45,6 +46,9 @@ const MailListMessage = UiSchema.TaggedEnum({
 	PickedRowAction: { id: Schema.String, action: Schema.String },
 	SucceededChange: { receipt: ChangeReceipt, title: Schema.String },
 	FailedChange: { reason: Schema.String },
+	PressedCancelSend: { id: Schema.String },
+	CanceledSend: { draft: Draft },
+	FailedCancelSend: { reason: Schema.String },
 })
 
 const MailListProps = Schema.Struct({
@@ -109,6 +113,7 @@ const styles = themed((t) => ({
 	subject: { ...t.type.body, color: t.color.fg },
 	snippet: { ...t.type.body, color: t.color.muted },
 	compose: { position: "absolute", end: t.space.xl, bottom: t.space.xl },
+	scheduled: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 } as const))
 
 export const MailList = Native.component({
@@ -120,6 +125,7 @@ export const MailList = Native.component({
 	queries: {
 		threads: { query: ListThreads, args: () => ({}) },
 		labels: { query: ListLabels, args: () => ({}) },
+		outbox: { query: ListOutbox, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ split: "important", search: $.props.query ?? "", composing: null, seq: 0, acting: null }),
@@ -133,6 +139,12 @@ export const MailList = Native.component({
 		SentMessage: ($, { outgoing }) =>
 			$.evolve({ composing: null }).send(ToastProvider, showToast({ id: `send:${outgoing.id}`, title: "Sending…", variant: "success" })),
 		ClosedCompose: ($) => $.evolve({ composing: null }),
+		PressedCancelSend: ($, { id }) => $.run(CancelScheduled.make({ id }).pipe(Command.match({
+			onSuccess: (draft) => MailListMessage.CanceledSend({ draft }),
+			onFailure: (e) => MailListMessage.FailedCancelSend({ reason: e.reason }),
+		}))),
+		CanceledSend: ($, { draft }) => $.send(ToastProvider, showToast({ id: `unscheduled:${draft.id}`, title: "Send canceled", description: "It's a draft again." })),
+		FailedCancelSend: ($, { reason }) => $.send(ToastProvider, showToast({ id: "unscheduled-failed", title: "Couldn't cancel the send", description: reason, variant: "danger" })),
 		LongPressedRow: ($, { id }) => $.evolve({ acting: id }),
 		ClosedRowActions: ($) => $.evolve({ acting: null }),
 		PickedRowAction: ($, { id, action }) => {
@@ -188,7 +200,24 @@ export const MailList = Native.component({
 
 		// the headings and rows in one list, each heading pinned while its rows pass under it
 		const entries = groups.flatMap((g) => [{ key: `g-${g.key}`, group: g.label } as const, ...g.rows.map((t) => ({ key: t.id, thread: t }) as const)])
-		const body = !AsyncResult.isSuccess(threads)
+		// scheduled mail is the outbox's, not conversations: each says when it goes, with Cancel send
+		const outbox = AsyncResult.getOrElse(h.queries.outbox, () => []).filter((o) => o.at > now)
+		const scheduled = () => !AsyncResult.isSuccess(h.queries.outbox)
+			? QueryView(h, h.queries.outbox, { label: "Loading scheduled mail", fill: true, retry: MailListMessage.PressedRetry(), ready: () => null })
+			: outbox.length === 0
+				? EmptyState(h, { title: "Nothing scheduled", hint: "Mail set to go later shows here." })
+				: h.scroll.style(s.list).contentContainerStyle(s.content).children(...outbox.map((o) => {
+						const to = `To ${o.draft.to.map(displayName).join(", ")}`
+						const goes = `${o.draft.subject || "(no subject)"} · goes ${laterTime(o.at, now).replace(/^(Today|Tomorrow)/u, (w) => w.toLowerCase())}`
+						return h.view.key(o.id).style(s.scheduled).prop("testID", `scheduled-${o.id}`).children(
+							h.view.style(s.text).prop("accessible", true).prop("accessibilityLabel", `${to}. ${goes}`).children(
+								h.text.style({ ...s.from, ...s.strong }).prop("numberOfLines", 1).children(to),
+								h.text.style(s.snippet).prop("numberOfLines", 2).children(goes),
+							),
+							Button(h, { label: "Cancel send", size: "sm", onPress: MailListMessage.PressedCancelSend({ id: o.id }), testID: `cancel-send-${o.id}` }),
+						)
+					}))
+		const body = box === "scheduled" && !searching ? scheduled() : !AsyncResult.isSuccess(threads)
 			? QueryView(h, threads, { label: "Loading mail", fill: true, retry: MailListMessage.PressedRetry(), ready: () => null })
 			: entries.length === 0
 				? EmptyState(h, searching

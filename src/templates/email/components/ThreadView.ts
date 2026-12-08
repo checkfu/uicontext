@@ -2,7 +2,7 @@ import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../Avatar.ts"
 import { Button, buttonStyle } from "../../../Button.ts"
@@ -24,7 +24,6 @@ import {
 	InviteResponse,
 	isMe,
 	type Label,
-	MailTag,
 	type Message,
 	snippetOf,
 	type Thread,
@@ -32,7 +31,7 @@ import {
 } from "../domain/Mail.ts"
 import { GetThread } from "../queries/GetThread.ts"
 import { ReloadMail } from "../queries/ReloadMail.ts"
-import { Mail, MailLive } from "../services/Mail.ts"
+import { MailLive } from "../services/Mail.ts"
 import { ReplyMode, ReplySource } from "./drafts.ts"
 import { bytes, eventSpan, fullTime, listTime } from "./format.ts"
 import { IconButton, LabelChip, MailIcon } from "./parts.ts"
@@ -41,7 +40,7 @@ import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
-import { MarkRead } from "../writes.ts"
+import { MarkRead, RespondInvite, Unsubscribe } from "../writes.ts"
 
 // One conversation, as it's read: the subject with its labels and star, then the messages oldest
 // first. The newest message and any unread ones are open; earlier ones fold to a line, and a long
@@ -84,27 +83,6 @@ export const ThreadViewEvents = UiSchema.TaggedEnum({
 	RequestedBlock: { email: Schema.String, name: Schema.String },
 	RequestedUnsubscribe: { list: Schema.String },
 })
-
-/** Answers an invitation. */
-export class RespondInvite extends Command.Service<RespondInvite>()("email/RespondInvite", {
-	args: { message: Schema.String, response: InviteResponse },
-	success: ThreadViewMessage,
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ message, response }) =>
-		mail.respond(message, response).pipe(Effect.match({
-			onSuccess: () => ThreadViewMessage.SucceededRespond({ message }),
-			onFailure: () => ThreadViewMessage.FailedRespond({ message }),
-		}))))
-}
-
-/** Leaves a mailing list. */
-export class Unsubscribe extends Command.Service<Unsubscribe>()("email/Unsubscribe", {
-	args: { thread: Schema.String },
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ thread }) => Effect.ignore(mail.unsubscribe(thread))))
-}
 
 const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
@@ -264,7 +242,10 @@ export const ThreadViewNoDeps = Html.component({
 		ClickedAttachment: ($, { attachment }) => $.evolve({ preview: attachment }),
 		ClosedPreview: ($) => $.evolve({ preview: null }),
 		PickedResponse: ($, { message, response }) =>
-			$.evolve({ responses: (r) => ({ ...r, [message]: response }) }).run(RespondInvite.make({ message, response })),
+			$.evolve({ responses: (r) => ({ ...r, [message]: response }) }).run(RespondInvite.make({ message, response }).pipe(Command.match({
+				onSuccess: () => ThreadViewMessage.SucceededRespond({ message }),
+				onFailure: () => ThreadViewMessage.FailedRespond({ message }),
+			}))),
 		SucceededRespond: ($) => $.model,
 		FailedRespond: ($, { message }) => $.evolve({ responses: (r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== message)) }),
 		ClickedUnsubscribe: ($) => {

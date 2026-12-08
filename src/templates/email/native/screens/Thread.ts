@@ -14,19 +14,23 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { replyDraft, ReplyMode } from "../../components/drafts.ts"
 import { snoozeActions, threadActions } from "../../components/actions.ts"
-import { bytes, fullTime, laterTime } from "../../components/format.ts"
-import { ChangeReceipt, changeSentence, displayName, Draft, type Message, Outgoing, snippetOf, type Thread, ThreadChange } from "../../domain/Mail.ts"
+import { bytes, eventSpan, fullTime, laterTime } from "../../components/format.ts"
+import { type Address, ChangeReceipt, changeSentence, count, displayName, Draft, InviteResponse, isMe, Label, type Message, Outgoing, snippetOf, type Thread, ThreadChange } from "../../domain/Mail.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
-import { ChangeThreads, MarkRead } from "../../writes.ts"
+import { BlockSender, ChangeThreads, CreateLabel, MarkRead, RespondInvite, Unsubscribe } from "../../writes.ts"
 import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { Compose } from "./Compose.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
+import { formatTime } from "../../../../domain/Time.ts"
+import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { TextField } from "../../../../native/TextField.ts"
 
 // A conversation on a phone, pushed over its mailbox. Earlier messages fold to a line; a press opens
 // one. The bar at the bottom archives, deletes, stars and replies, and More holds the rest: mark
-// unread, labels, snooze, spam, reply all and forward. A change that takes the conversation out of
-// its box goes back to the list, with Undo in a toast.
+// unread, labels, snooze, spam, blocking a sender, reply all and forward. A change that takes the
+// conversation out of its box goes back to the list, with Undo in a toast. An invitation answers
+// Going? in place, and a mailing list offers Unsubscribe; the labels sheet makes new labels.
 
 const ThreadMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -42,7 +46,21 @@ const ThreadMessage = UiSchema.TaggedEnum({
 	ClosedLabels: {},
 	SentReply: { outgoing: Outgoing },
 	ClosedReply: {},
+	PickedResponse: { message: Schema.String, response: InviteResponse },
+	Responded: {},
+	FailedRespond: { message: Schema.String },
+	PressedUnsubscribe: {},
+	PressedConfirm: {},
+	ClosedConfirm: {},
+	Unsubscribed: { list: Schema.String },
+	Blocked: { receipt: ChangeReceipt, name: Schema.String },
+	TypedLabel: { name: Schema.String },
+	PressedCreateLabel: {},
+	CreatedLabel: { label: Label },
+	FailedLabel: { reason: Schema.String },
 })
+
+const Confirm = Schema.Union([Schema.TaggedStruct("Unsubscribe", { list: Schema.String }), Schema.TaggedStruct("Block", { email: Schema.String, name: Schema.String })])
 
 const ThreadProps = Schema.Struct({
 	/** the mailbox it was opened from: a system box's id or `label:<id>` */
@@ -60,7 +78,22 @@ const ThreadModel = Schema.Struct({
 	busy: Schema.Boolean,
 	/** the labels being picked, while the sheet is open */
 	labeling: Schema.NullOr(Schema.Array(Schema.String)),
+	/** a new label's name, typed in the labels sheet, and why it couldn't be made */
+	newLabel: Schema.String,
+	labelError: Schema.NullOr(Schema.String),
+	/** answers to invitations, ahead of the refetch */
+	responses: Schema.Record(Schema.String, InviteResponse),
+	unsubscribed: Schema.Boolean,
+	confirm: Schema.NullOr(Confirm),
 })
+
+/** The people who wrote in the conversation, me left out, each once. */
+const senders = (thread: Thread): ReadonlyArray<Address> => {
+	const seen = new Set<string>()
+	return thread.messages.map((m) => m.from).filter((a) => !isMe(a) && !seen.has(a.email) && (seen.add(a.email), true))
+}
+
+const answers: ReadonlyArray<{ readonly value: InviteResponse; readonly label: string }> = [{ value: "yes", label: "Yes" }, { value: "maybe", label: "Maybe" }, { value: "no", label: "No" }]
 
 const back = Router.Back.make().pipe(Command.asNoop)
 
@@ -86,6 +119,19 @@ const styles = themed((t) => ({
 	fileName: { ...t.type.meta, color: t.color.fg },
 	bar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	tools: { flexDirection: "row", gap: t.space.xs },
+	invite: { backgroundColor: t.color.panel, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, padding: t.space.lg, gap: t.space.md },
+	inviteHead: { flexDirection: "row", gap: t.space.md },
+	inviteDate: { width: 48, alignItems: "center", paddingVertical: t.space.xs, borderRadius: t.corner.control, backgroundColor: t.color.app },
+	inviteMonth: { ...t.type.meta, color: t.color.danger, fontWeight: t.weight.semibold },
+	inviteDay: { ...t.type.pageTitle, color: t.color.fg },
+	inviteText: { flex: 1, minWidth: 0, gap: t.space.xxs },
+	inviteTitle: { ...t.type.cardTitle, color: t.color.fg },
+	meta: { ...t.type.meta, color: t.color.muted },
+	mailingList: { gap: t.space.sm, paddingVertical: t.space.sm, alignItems: "flex-start" },
+	sheet: { gap: t.space.lg },
+	newLabel: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm },
+	grow: { flex: 1, minWidth: 0 },
+	error: { ...t.type.meta, color: t.color.danger },
 } as const))
 
 /** Changes the conversation, and says so; one that leaves the box goes back to it. */
@@ -111,7 +157,7 @@ export const ThreadScreen = Native.component({
 	reads: { theme: themeSource },
 	queries: { thread: { query: GetThread, args: ({ props }) => ({ id: props.id }) }, labels: { query: ListLabels, args: () => ({}) } },
 }).make({
-	init: ($) => $.set({ toggled: [], replying: null, seq: 0, busy: false, labeling: null }).run(MarkRead.make({ id: $.props.id })),
+	init: ($) => $.set({ toggled: [], replying: null, seq: 0, busy: false, labeling: null, newLabel: "", labelError: null, responses: {}, unsubscribed: false, confirm: null }).run(MarkRead.make({ id: $.props.id })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadMail.make()),
 		PressedMessage: ($, { id }) => $.evolve({ toggled: (t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]) }),
@@ -126,7 +172,12 @@ export const ThreadScreen = Native.component({
 		PickedMore: ($, { value }) => {
 			const thread = AsyncResult.getOrElse($.queries.thread, () => null)
 			if (thread === null) return $.model
-			if (value === "labels") return $.evolve({ labeling: thread.labels })
+			if (value === "labels") return $.evolve({ labeling: thread.labels, newLabel: "", labelError: null })
+			if (value === "unsubscribe") return thread.list === null ? $.model : $.evolve({ confirm: { _tag: "Unsubscribe", list: thread.list.name } })
+			if (value.startsWith("block:")) {
+				const sender = senders(thread).find((a) => `block:${a.email}` === value)
+				return sender === undefined ? $.model : $.evolve({ confirm: { _tag: "Block", email: sender.email, name: displayName(sender) } })
+			}
 			if (value === "replyAll" || value === "forward") return $.evolve({ replying: replyTo(thread, value, $.model.seq, $.props.now), seq: (n) => n + 1 })
 			const action = [...threadActions(thread), ...snoozeActions($.props.now)].find((a) => a.id === value)
 			if (action === undefined) return $.model
@@ -151,6 +202,45 @@ export const ThreadScreen = Native.component({
 			return closed.evolve({ busy: leaves }).run(changeOf($.props.id, labelChange, title, leaves))
 		},
 		ClosedLabels: ($) => $.evolve({ labeling: null }),
+		TypedLabel: ($, { name }) => $.evolve({ newLabel: name, labelError: null }),
+		PressedCreateLabel: ($) => {
+			const name = $.model.newLabel.trim()
+			return name === "" ? $.model : $.run(CreateLabel.make({ name }).pipe(Command.match({
+				onSuccess: (label) => ThreadMessage.CreatedLabel({ label }),
+				onFailure: (e) => ThreadMessage.FailedLabel({ reason: e.reason }),
+			})))
+		},
+		// a new label starts picked
+		CreatedLabel: ($, { label }) => $.evolve({ newLabel: "", labelError: null, labeling: (l) => (l === null ? l : [...l, label.id]) }),
+		FailedLabel: ($, { reason }) => $.evolve({ labelError: reason }),
+		PickedResponse: ($, { message, response }) => $.evolve({ responses: (r) => ({ ...r, [message]: response }) }).run(RespondInvite.make({ message, response }).pipe(Command.match({
+			onSuccess: () => ThreadMessage.Responded(),
+			onFailure: () => ThreadMessage.FailedRespond({ message }),
+		}))),
+		Responded: ($) => $.model,
+		FailedRespond: ($, { message }) => $.evolve({ responses: (r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== message)) })
+			.send(ToastProvider, showToast({ id: `respond:${message}`, title: "Couldn't send your answer", variant: "danger" })),
+		PressedUnsubscribe: ($) => {
+			const thread = AsyncResult.getOrElse($.queries.thread, () => null)
+			return thread?.list === null || thread === null ? $.model : $.evolve({ confirm: { _tag: "Unsubscribe", list: thread.list.name } })
+		},
+		ClosedConfirm: ($) => $.evolve({ confirm: null }),
+		PressedConfirm: ($) => {
+			const confirm = $.model.confirm
+			if (confirm === null) return $.model
+			if (confirm._tag === "Unsubscribe") {
+				return $.evolve({ confirm: null, unsubscribed: true }).run(Unsubscribe.make({ thread: $.props.id }).pipe(Command.map(() => ThreadMessage.Unsubscribed({ list: confirm.list }))))
+			}
+			return $.evolve({ confirm: null, busy: true }).run(BlockSender.make({ email: confirm.email }).pipe(Command.match({
+				onSuccess: (receipt) => ThreadMessage.Blocked({ receipt, name: confirm.name }),
+				onFailure: (e) => ThreadMessage.FailedChange({ reason: e.reason }),
+			})))
+		},
+		Unsubscribed: ($, { list }) => $.send(ToastProvider, showToast({ id: `unsubscribed:${list}`, title: `Unsubscribed from ${list}`, variant: "success" })),
+		// blocking moves the conversation to Spam, so it goes back to its box, with Undo
+		Blocked: ($, { receipt, name }) => $.evolve({ busy: false })
+			.send(ToastProvider, showToast({ id: `change:${receipt.id}`, title: `Blocked ${name}`, description: "Their mail goes to Spam.", variant: "success" }))
+			.run(back),
 		PressedReply: ($, { mode }) => {
 			const thread = AsyncResult.getOrElse($.queries.thread, () => null)
 			return thread === null ? $.model : $.evolve({ replying: replyTo(thread, mode, $.model.seq, $.props.now), seq: (n) => n + 1 })
@@ -174,8 +264,7 @@ export const ThreadScreen = Native.component({
 		const message = (m: Message, index: number) => {
 			const open = openByDefault(thread, m, index) !== model.toggled.includes(m.id)
 			const when = fullTime(m.at, now)
-			return Pressable(h, { onPress: ThreadMessage.PressedMessage({ id: m.id }), props: { pressedStyle: s.cardPressed } })
-				.key(m.id)
+			const card = Pressable(h, { onPress: ThreadMessage.PressedMessage({ id: m.id }), props: { pressedStyle: s.cardPressed } })
 				.style(s.card)
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${displayName(m.from)}, ${when}${open ? "" : `. ${snippetOf(m.body)}`}`)
@@ -193,7 +282,39 @@ export const ThreadScreen = Native.component({
 					open && m.attachments.length > 0 && h.view.style(s.files).children(m.attachments.map((a) =>
 						h.view.key(a.id).style(s.file).children(Icon(h, "files", 14), h.text.style(s.fileName).prop("numberOfLines", 1).children(`${a.name} · ${bytes(a.size)}`)))),
 				)
+			// the invitation sits outside the card, so its answers aren't folded into the card's button
+			return h.view.key(m.id).style({ gap: theme.space.sm }).children(card, open && m.invite !== null && invitation(m))
 		}
+		const invitation = (m: Message) => {
+			const invite = m.invite!
+			const start = new Date(invite.start)
+			const response = model.responses[m.id] ?? invite.response
+			return h.view.style(s.invite).prop("testID", `invite-${m.id}`).children(
+				h.view.style(s.inviteHead).children(
+					h.view.style(s.inviteDate).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
+						h.text.style(s.inviteMonth).children(formatTime(start, {}, { month: "short" })),
+						h.text.style(s.inviteDay).children(formatTime(start, {}, { day: "numeric" })),
+					),
+					h.view.style(s.inviteText).children(
+						h.text.style(s.inviteTitle).prop("role", "heading").children(invite.title),
+						h.text.style(s.meta).children(eventSpan(invite.start, invite.end)),
+						invite.location !== null && h.text.style(s.meta).children(invite.location),
+						h.text.style(s.meta).children(`${displayName(invite.organizer)} is organizing · ${count(invite.guests, "guest", "guests")}`),
+					),
+				),
+				SegmentedControl(h, {
+					key: `going-${m.id}`,
+					label: "Going?",
+					fullWidth: true,
+					value: response,
+					options: answers,
+					onChange: (value) => ThreadMessage.PickedResponse({ message: m.id, response: answers.find((x) => x.value === value)?.value ?? "maybe" }),
+					testID: `going-${m.id}`,
+				}),
+			)
+		}
+		const list = thread.list !== null && !thread.list.unsubscribed && !model.unsubscribed ? thread.list : null
+		const confirm = model.confirm
 		const inInbox = thread.inbox && !thread.trash && !thread.spam
 		const tool = (label: string, icon: Parameters<typeof Icon>[1], onPress: typeof ThreadMessage.Type, on = false) =>
 			Button(h, { label, iconOnly: true, emphasis: "ghost", icon: Icon(h, icon, { size: 20, ...(on ? { color: theme.color.warning } : {}) }), onPress, disabled: model.busy, testID: `thread-${label.toLowerCase().replace(/\s+/gu, "-")}` },
@@ -203,6 +324,10 @@ export const ThreadScreen = Native.component({
 			h.scroll.style(s.list).contentContainerStyle(s.content).children(
 				h.text.style(s.subject).prop("role", "heading").children(thread.subject),
 				...thread.messages.map(message),
+				list !== null && h.view.key("list").style(s.mailingList).children(
+					h.text.style(s.meta).children(`You get this because you're subscribed to ${list.name}.`),
+					Button(h, { label: "Unsubscribe", size: "sm", onPress: ThreadMessage.PressedUnsubscribe(), testID: "thread-unsubscribe" }),
+				),
 			),
 			h.view.style(s.bar).children(
 				h.view.style(s.tools).children(
@@ -223,6 +348,8 @@ export const ThreadScreen = Native.component({
 								...threadActions(thread).filter((a) => a.id !== "archive" && a.id !== "inbox" && a.id !== "trash" && a.id !== "star")
 									.map((a) => ({ _tag: "Item" as const, value: a.id, label: a.label })),
 								{ _tag: "Item", value: "labels", label: "Labels…" },
+								...(list === null ? [] : [{ _tag: "Item" as const, value: "unsubscribe", label: "Unsubscribe" }]),
+								...senders(thread).slice(0, 3).map((a) => ({ _tag: "Item" as const, value: `block:${a.email}`, label: `Block ${displayName(a)}` })),
 								{ _tag: "Submenu", value: "snooze", label: "Snooze", entries: snoozeActions(now).map((a) => ({ _tag: "Item" as const, value: a.id, label: a.label })) },
 								{ _tag: "Separator" },
 								{ _tag: "Item", value: "replyAll", label: "Reply all" },
@@ -239,15 +366,33 @@ export const ThreadScreen = Native.component({
 				open: model.labeling !== null,
 				title: "Labels",
 				onOpenChange: (open) => (open ? undefined : ThreadMessage.ClosedLabels()),
-				children: [CheckboxGroup(h, {
-					legend: "Label this conversation",
-					options: AsyncResult.getOrElse(h.queries.labels, () => []).map((l) => ({ value: l.id, label: l.name })),
-					value: model.labeling ?? [],
-					onChange: (labels) => ThreadMessage.ChangedLabels({ labels }),
-				})],
+				children: [h.view.key("labels").style(s.sheet).children(
+					CheckboxGroup(h, {
+						legend: "Label this conversation",
+						options: AsyncResult.getOrElse(h.queries.labels, () => []).map((l) => ({ value: l.id, label: l.name })),
+						value: model.labeling ?? [],
+						onChange: (labels) => ThreadMessage.ChangedLabels({ labels }),
+					}),
+					h.view.style(s.newLabel).children(
+						h.view.style(s.grow).children(TextField(h, { key: "new-label", label: "New label", value: model.newLabel, placeholder: "Newsletters", autoCapitalize: "words", onChange: (name) => ThreadMessage.TypedLabel({ name }), onSubmit: ThreadMessage.PressedCreateLabel(), ...(model.labelError === null ? {} : { error: model.labelError }), testID: "new-label" })),
+						Button(h, { label: "Create", disabled: model.newLabel.trim() === "", onPress: ThreadMessage.PressedCreateLabel(), testID: "create-label" }),
+					),
+				)],
 				footer: [
 					Button(h, { label: "Cancel", emphasis: "ghost", onPress: ThreadMessage.ClosedLabels() }).key("cancel"),
 					Button(h, { label: "Save", tone: "accent", onPress: ThreadMessage.PressedSaveLabels() }).key("save"),
+				],
+			}),
+			Sheet(h, {
+				key: "confirm",
+				open: confirm !== null,
+				title: confirm?._tag === "Block" ? `Block ${confirm.name}?` : `Unsubscribe from ${confirm?.list ?? "this list"}?`,
+				description: confirm?._tag === "Block" ? `Mail from ${confirm.email} will go to Spam, starting with what's here. You can undo this.` : "You'll stop getting its mail. What's already here stays.",
+				onOpenChange: (open) => (open ? undefined : ThreadMessage.ClosedConfirm()),
+				children: [],
+				footer: [
+					Button(h, { label: "Cancel", emphasis: "ghost", onPress: ThreadMessage.ClosedConfirm() }).key("cancel"),
+					Button(h, { label: confirm?._tag === "Block" ? "Block" : "Unsubscribe", tone: confirm?._tag === "Block" ? "danger" : "accent", onPress: ThreadMessage.PressedConfirm(), testID: "confirm" }).key("confirm"),
 				],
 			}),
 			model.replying !== null && Compose(h, {

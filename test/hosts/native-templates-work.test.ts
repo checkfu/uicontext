@@ -2,9 +2,9 @@ import { TestDevice } from "@effect/ui-native/testing"
 import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
-import { describe, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import { isImportant } from "../../src/templates/email/components/listing.ts"
-import { inBox, sortTime } from "../../src/templates/email/domain/Mail.ts"
+import { displayName, inBox, sortTime } from "../../src/templates/email/domain/Mail.ts"
 import { EmailNative } from "../../src/templates/email/native/App.ts"
 import { MailRoute } from "../../src/templates/email/routes.ts"
 import { Mail } from "../../src/templates/email/services/Mail.ts"
@@ -40,6 +40,18 @@ const firstImportant = await Effect.gen(function* () {
 	// a label it doesn't have yet
 	const label = (yield* mail.labels).find((l) => !first.labels.includes(l.id))!
 	return { ...first, label: label.name }
+}).pipe(Effect.provide(Mail.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+/** An invitation in the inbox and its sender, a mailing list's conversation, and a scheduled message. */
+const invited = await Effect.gen(function* () {
+	const mail = yield* Mail
+	const now = new Date(yield* sampleClock).toISOString()
+	const threads = yield* Effect.forEach(yield* mail.threads, (t) => mail.thread(t.id))
+	const withInvite = threads.find((t) => t.inbox && t.messages.some((m) => m.invite !== null))!
+	const message = withInvite.messages.find((m) => m.invite !== null)!
+	const list = threads.find((t) => t.inbox && t.list !== null && !t.list.unsubscribed)!
+	const scheduled = (yield* mail.outbox).find((o) => o.at > now)!
+	return { thread: withInvite.id, message: message.id, sender: displayName(message.from), list: list.id, scheduled: scheduled.id }
 }).pipe(Effect.provide(Mail.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("email on native", () => {
@@ -187,6 +199,62 @@ describe("email on native", () => {
 				yield* play.expect(Locator.text("Sending…")).toExist()
 				yield* play.expect(Locator.testId("compose-to")).toBeAbsent()
 				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
+			}),
+			{ routes: MailRoute },
+		))
+
+	it("answers an invitation, then blocks its sender from More, with Undo", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
+				yield* (yield* Router.Router).navigate(`/mail/inbox/${invited.thread}`)
+				const yes = Locator.testId(`going-${invited.message}-yes`)
+				yield* play.fire(yes, "press", press)
+				yield* play.expect(yes).toExist()
+				expect(Locator.all(play.root.container, yes)[0]?.props?.["accessibilityState"]).toMatchObject({ checked: true })
+				yield* play.fire(role("button", { name: "More" }), "press", press)
+				yield* play.fire(role("menuitem", { name: `Block ${invited.sender}` }), "press", press)
+				yield* play.fire(Locator.testId("confirm"), "press", press)
+				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
+				yield* play.expect(Locator.text(`Blocked ${invited.sender}`)).toExist()
+				yield* play.expect(Locator.testId(`mail-row-${invited.thread}`)).toBeAbsent()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.expect(Locator.testId(`mail-row-${invited.thread}`)).toExist()
+			}),
+			{ routes: MailRoute },
+		))
+
+	it("unsubscribes from a mailing list, and makes a label from the labels sheet", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* (yield* Router.Router).navigate(`/mail/inbox/${invited.list}`)
+				yield* play.fire(Locator.testId("thread-unsubscribe"), "press", press)
+				yield* play.fire(Locator.testId("confirm"), "press", press)
+				yield* play.expect(Locator.make("unsubscribed", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).startsWith("Unsubscribed from ")))).toExist()
+				yield* play.expect(Locator.testId("thread-unsubscribe")).toBeAbsent()
+
+				yield* play.fire(role("button", { name: "More" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Labels…" }), "press", press)
+				yield* play.fire(Locator.testId("new-label"), "input", { value: "Newsletters" })
+				yield* play.fire(Locator.testId("create-label"), "press", press)
+				const made = role("checkbox", { name: "Newsletters" })
+				yield* play.expect(made).toExist()
+				expect(Locator.all(play.root.container, made)[0]?.props?.["accessibilityState"]).toMatchObject({ checked: true })
+			}),
+			{ routes: MailRoute },
+		))
+
+	it("cancels a scheduled send, which goes back to Drafts", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* (yield* Router.Router).navigate("/mail/scheduled")
+				yield* play.fire(Locator.testId(`cancel-send-${invited.scheduled}`), "press", press)
+				yield* play.expect(Locator.text("Send canceled")).toExist()
+				yield* play.expect(Locator.testId(`scheduled-${invited.scheduled}`)).toBeAbsent()
+				yield* play.expect(Locator.text("Nothing scheduled")).toExist()
 			}),
 			{ routes: MailRoute },
 		))
