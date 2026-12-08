@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { formatTime } from "./Time.ts"
 
 // Work an agent does on its own, on a schedule, with no host: the data, the sentence that says it,
 // and when it runs next. Each host draws the card and the form its own way.
@@ -110,3 +111,38 @@ export const nextRun = (schedule: Schedule, now: string, timeZone = "UTC"): stri
 	}
 	return undefined
 }
+
+/**
+ * A time as people type it, as "HH:MM" (24-hour): "9", "9:30", "09:00", "5pm", "5:30 PM", "17:00".
+ * Undefined when it isn't one.
+ */
+export const parseClock = (text: string): string | undefined => {
+	const match = /^\s*(\d{1,2})(?:[:.](\d{2}))?\s*([ap])?\.?\s*m?\.?\s*$/iu.exec(text)
+	if (match === null) return undefined
+	let hours = Number(match[1])
+	const minutes = match[2] === undefined ? 0 : Number(match[2])
+	const half = match[3]?.toLowerCase()
+	if (minutes > 59) return undefined
+	if (half !== undefined) {
+		if (hours < 1 || hours > 12) return undefined
+		hours = (hours % 12) + (half === "p" ? 12 : 0)
+	} else if (hours > 23) return undefined
+	return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`
+}
+
+/** The next `count` runs after `now`, as ISO 8601, in order: fewer when the schedule ends. */
+export const upcomingRuns = (schedule: Schedule, now: string, timeZone = "UTC", count = 3): ReadonlyArray<string> => {
+	const runs: Array<string> = []
+	let from = now
+	while (runs.length < count) {
+		const next = nextRun(schedule, from, timeZone)
+		if (next === undefined) break
+		runs.push(next)
+		from = new Date(Date.parse(next) + 60_000).toISOString()
+	}
+	return runs
+}
+
+/** "Mon, Dec 14, 9:00 AM" in `timeZone`. */
+export const formatRun = (iso: string, timeZone = "UTC", locale = "en-US") =>
+	formatTime(iso, { locale, timeZone }, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })

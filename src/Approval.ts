@@ -237,7 +237,7 @@ export const Approval = /* @__PURE__ */ Html.component(ApprovalLogic).make({
 						h.h3.attrs(sx(styles.title)).children(title),
 						h.div.attrs(sx(styles.asker)).children(
 							Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 16),
-							h.span.children(t(h, "approval.nameWantsTo", { name: actor.name })),
+							h.span.children(h.props.tool === undefined ? t(h, "approval.askedBy", { name: actor.name }) : t(h, "approval.nameWantsTo", { name: actor.name })),
 							h.props.tool !== undefined && h.code.attrs(sx(styles.tool)).children(h.props.tool),
 						),
 					),

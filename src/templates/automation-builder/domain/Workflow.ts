@@ -9,7 +9,8 @@ import { RunStep, RunSummary } from "../../../domain/Run.ts"
 import { RunPolicy } from "../../../domain/RunPolicy.ts"
 import { ConversationMessage } from "../../../Conversation.core.ts"
 import { ReplayField } from "../../../ReplayInput.core.ts"
-import { appOf, type Connection, eventOf, operatorLabel } from "./Apps.ts"
+import { appOf, type Connection, eventOf, operatorLabel, scheduleOf } from "./Apps.ts"
+import { parseClock, scheduleSentence } from "../../../domain/Schedule.ts"
 
 // The workflow builder's nouns. A workflow is a trigger and the steps after it; a paths step
 // carries its paths and a loop its body, each a sequence of steps. The steps here are the draft;
@@ -336,7 +337,20 @@ export const errorSample = "The app refused the request: rate limit reached."
 
 /** The step's name: what the builder called it, or what it does. */
 export const titleOf = (step: Step) =>
-	step.title ?? eventOf(step.app, step.event)?.label ?? (step.kind === "trigger" ? "Choose a trigger" : "Choose an app and event")
+	step.title ?? setupTitle(step) ?? eventOf(step.app, step.event)?.label ?? (step.kind === "trigger" ? "Choose a trigger" : "Choose an app and event")
+
+/** A title from a step's setup, where it says more than its event: "Every Monday at 9:00 AM", "Wait 5 minutes". */
+const setupTitle = (step: Step): string | undefined => {
+	const schedule = scheduleOf(step)
+	const time = schedule === undefined ? undefined : parseClock(schedule.time)
+	if (schedule !== undefined && time !== undefined) return scheduleSentence({ ...schedule, time })
+	if (step.app === "delay" && step.event === "for") {
+		const amount = Number(step.fields["amount"])
+		const unit = step.fields["unit"] ?? ""
+		if (Number.isFinite(amount) && amount > 0 && unit !== "") return `Wait ${amount} ${amount === 1 ? unit.replace(/s$/u, "") : unit}`
+	}
+	return undefined
+}
 
 /**
  * The steps whose data this one can use: every step a run has finished before it reaches this one.
@@ -425,6 +439,8 @@ export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: Rea
 	}
 	const empty = event.fields.find((f) => f.required === true && (f.kind === "conditions" ? !hasRules(step.fields[f.id] ?? "") : (step.fields[f.id] ?? "").trim() === ""))
 	if (empty !== undefined) return `Fill in ${empty.label}`
+	const schedule = scheduleOf(step)
+	if (schedule !== undefined && parseClock(schedule.time) === undefined) return "Fix the time"
 	const earlier = earlierSteps(all, step.id) ?? []
 	const known = new Set(earlier.map((s) => s.id))
 	const used = Object.values(step.fields).flatMap(tokensIn)
@@ -478,3 +494,67 @@ export const problemsOf = (steps: ReadonlyArray<Step>, connections: ReadonlyArra
 /** The steps with fresh ids, for a copy: `make` is called once per id. */
 export const copySteps = (steps: ReadonlyArray<Step>, make: (old: string) => string): ReadonlyArray<Step> =>
 	steps.map((s) => ({ ...s, id: make(s.id), test: null, paths: s.paths.map((p) => ({ ...p, id: make(p.id), steps: copySteps(p.steps, make) })) }))
+
+/**
+ * What changed from one version's steps to another's, in plain words, in step order: "Added 3. Wait
+ * 5 minutes", "Changed Message in 4. Send channel message", "Removed Send email". Steps are matched by
+ * id, so a renamed or moved step is one change, not a removal and an addition.
+ */
+export const changesBetween = (before: ReadonlyArray<Step>, after: ReadonlyArray<Step>): ReadonlyArray<string> => {
+	const old = new Map(flatten(before).map((s) => [s.id, s]))
+	const oldPaths = new Map(allPaths(before).map((p) => [p.id, p]))
+	// in each sequence, the steps that kept their order relative to the most others stayed; the rest moved
+	const moved = new Set<string>()
+	const sequences = (steps: ReadonlyArray<Step>): ReadonlyArray<ReadonlyArray<Step>> => [steps, ...allPaths(steps).map((p) => p.steps)]
+	const oldSequence = new Map(sequences(before).flatMap((seq) => seq.map((x, k) => [x.id, [placeOf(before, x.id)?.path ?? "", k] as const])))
+	for (const seq of sequences(after)) {
+		const path = seq.length === 0 ? "" : (placeOf(after, seq[0]!.id)?.path ?? "")
+		const kept = seq.filter((x) => oldSequence.get(x.id)?.[0] === path)
+		for (const x of seq) if (old.has(x.id) && oldSequence.get(x.id)?.[0] !== path) moved.add(x.id)
+		// the longest run of kept steps still in their old order
+		const ranks = kept.map((x) => oldSequence.get(x.id)![1])
+		const best = ranks.map(() => 1)
+		const prev = ranks.map(() => -1)
+		ranks.forEach((r, i) => { for (let j = 0; j < i; j++) if (ranks[j]! < r && best[j]! + 1 > best[i]!) { best[i] = best[j]! + 1; prev[i] = j } })
+		let at = best.indexOf(Math.max(0, ...best))
+		const stayed = new Set<number>()
+		while (at !== -1) { stayed.add(at); at = prev[at]! }
+		kept.forEach((x, i) => { if (!stayed.has(i)) moved.add(x.id) })
+	}
+	const numbers = numbering(after)
+	const now = flatten(after)
+	const named = (s: Step, n: ReadonlyMap<string, string>) => `${n.get(s.id) ?? ""}. ${titleOf(s)}`
+	const out: Array<string> = []
+	for (const s of now) {
+		const was = old.get(s.id)
+		const name = named(s, numbers)
+		if (was === undefined) {
+			out.push(`Added ${name}`)
+			continue
+		}
+		if (was.app !== s.app || was.event !== s.event) out.push(`Changed what ${name} does`)
+		else {
+			const fields = eventOf(s.app, s.event)?.fields ?? []
+			const keys = [...new Set([...Object.keys(was.fields), ...Object.keys(s.fields)])]
+			const edited = keys.filter((k) => (was.fields[k] ?? "") !== (s.fields[k] ?? "")).map((k) => fields.find((f) => f.id === k)?.label ?? k)
+			if (edited.length > 0) out.push(`Changed ${edited.join(", ")} in ${name}`)
+		}
+		if (was.account !== s.account && was.app === s.app) out.push(`Changed the account of ${name}`)
+		if (was.title !== s.title && was.title !== null && s.title !== null) out.push(`Renamed ${titleOf(was)} to ${titleOf(s)}`)
+		if (was.disabled !== s.disabled) out.push(`${s.disabled ? "Turned off" : "Turned on"} ${name}`)
+		if (moved.has(s.id)) out.push(`Moved ${name}`)
+		for (const p of s.paths) {
+			const wasPath = oldPaths.get(p.id)
+			if (wasPath === undefined) out.push(`Added the path ${p.label} to ${name}`)
+			else if (wasPath.conditions !== p.conditions) out.push(`Changed the rules of ${p.label}`)
+		}
+		for (const p of was.paths) if (!s.paths.some((x) => x.id === p.id)) out.push(`Removed the path ${p.label} from ${name}`)
+	}
+	const kept = new Set(now.map((s) => s.id))
+	for (const s of flatten(before)) if (!kept.has(s.id)) out.push(`Removed ${titleOf(s)}`)
+	return out
+}
+
+/** Changes as a version's note: the first, and how many more. */
+export const changesNote = (changes: ReadonlyArray<string>): string =>
+	changes.length === 0 ? "" : changes.length === 1 ? changes[0]! : `${changes[0]}, and ${changes.length - 1} more ${changes.length === 2 ? "change" : "changes"}`

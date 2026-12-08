@@ -124,7 +124,7 @@ export const StepScreen = Native.component({
 		const connections = AsyncResult.getOrElse(h.queries.connections, () => [] as ReadonlyArray<Connection>)
 		const numbers = numbering(steps)
 		const props = step !== undefined
-			? setupOf(step, steps, numbers, connections, { testing: model.testing ? [step.id] : [], connecting: model.connecting ? step.id : null, recent: [] }, workflow.id)
+			? setupOf(step, steps, numbers, connections, { testing: model.testing ? [step.id] : [], connecting: model.connecting ? step.id : null, recent: [], now: h.props.now }, workflow.id)
 			: path !== undefined && owner !== undefined ? pathSetupOf(path, owner, steps, numbers, workflow.id) : undefined
 		if (props === undefined) return h.view.style(s.screen).children(h.text.style({ ...s.note, padding: 20 }).children("This step is gone. It may have been removed."))
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", `step-screen-${props.id}`).children(

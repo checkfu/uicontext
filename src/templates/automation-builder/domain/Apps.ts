@@ -3,10 +3,41 @@ import type { FlowStepKind } from "../../../domain/Flow.ts"
 import { conditionOperators, type MapperDataType, type MapperOperator } from "../../../domain/Conditions.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { ordinal, type Schedule, weekdays } from "../../../domain/Schedule.ts"
 
 // The catalog: every app and built-in tool a step can use, what each event asks for, what it
 // returns, and the sample records a trigger finds. It's configuration the app owns; add your
 // integrations here and the step picker, the field mapping and the sample runner all offer them.
+
+const weekdayNames = [...weekdays.slice(1), weekdays[0]]
+
+/** A schedule's time, typed as people write it: "9:00", "5:30 pm". */
+const clockField: FieldSpec = { id: "time", label: "Time", kind: "text", required: true, placeholder: "09:00" }
+
+/** The time zones a schedule can keep; none is UTC. */
+export const scheduleZones = [
+	["America/Los_Angeles", "Los Angeles"], ["America/Denver", "Denver"], ["America/Chicago", "Chicago"], ["America/New_York", "New York"],
+	["America/Sao_Paulo", "São Paulo"], ["Europe/London", "London"], ["Europe/Berlin", "Berlin"], ["Africa/Lagos", "Lagos"], ["Asia/Dubai", "Dubai"],
+	["Asia/Kolkata", "India"], ["Asia/Singapore", "Singapore"], ["Asia/Tokyo", "Tokyo"], ["Australia/Sydney", "Sydney"],
+] as const
+
+const zoneField: FieldSpec = {
+	id: "zone", label: "Time zone", kind: "select", placeholder: "UTC",
+	options: [{ value: "UTC", label: "UTC" }, ...scheduleZones.map(([value, label]) => ({ value, label }))],
+}
+
+/** A schedule trigger's schedule, read from its event and fields; undefined for any other step. */
+export const scheduleOf = (step: { readonly app: string; readonly event: string; readonly fields: Readonly<Record<string, string>> }): Schedule | undefined => {
+	if (step.app !== "schedule") return undefined
+	const time = step.fields["time"] ?? ""
+	switch (step.event) {
+		case "daily": return { repeat: "daily", time }
+		case "weekdays": return { repeat: "weekdays", time }
+		case "weekly": return { repeat: "weekly", time, day: Math.max(0, weekdays.findIndex((d) => d.toLowerCase() === step.fields["day"])) }
+		case "monthly": return { repeat: "monthly", time, day: Number(step.fields["date"] ?? "1") || 1 }
+		default: return undefined
+	}
+}
 
 export interface FieldSpec {
 	readonly id: string
@@ -181,17 +212,34 @@ export const apps: ReadonlyArray<AppSpec> = [
 			{
 				id: "weekly", label: "Every week", kind: "trigger", description: "On a day of the week, at a time.",
 				fields: [
-					{ id: "day", label: "Day", kind: "select", required: true, options: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((d) => ({ value: d.toLowerCase(), label: d })) },
-					{ id: "time", label: "Time", kind: "text", required: true, placeholder: "09:00" },
+					{ id: "day", label: "Day", kind: "select", required: true, options: weekdayNames.map((d) => ({ value: d.toLowerCase(), label: d })) },
+					clockField,
+					zoneField,
 				],
 				outputs: [{ path: "week", label: "Week number", type: "number", sample: "48" }, { path: "date", label: "Date", type: "date", sample: "2026-11-30" }],
 				samples: [{ id: "next", label: "Monday, November 30", detail: "Week 48", values: { week: "48", date: "2026-11-30" } }],
 			},
 			{
 				id: "daily", label: "Every day", kind: "trigger", description: "Each day at a time.",
-				fields: [{ id: "time", label: "Time", kind: "text", required: true, placeholder: "09:00" }],
+				fields: [clockField, zoneField],
 				outputs: [{ path: "date", label: "Date", type: "date", sample: "2026-11-30" }],
 				samples: [{ id: "next", label: "Monday, November 30", detail: "09:00", values: { date: "2026-11-30" } }],
+			},
+			{
+				id: "weekdays", label: "Every weekday", kind: "trigger", description: "Monday to Friday, at a time.",
+				fields: [clockField, zoneField],
+				outputs: [{ path: "date", label: "Date", type: "date", sample: "2026-11-30" }],
+				samples: [{ id: "next", label: "Monday, November 30", detail: "09:00", values: { date: "2026-11-30" } }],
+			},
+			{
+				id: "monthly", label: "Every month", kind: "trigger", description: "On a date each month, at a time.",
+				fields: [
+					{ id: "date", label: "Date", kind: "select", required: true, options: Array.from({ length: 28 }, (_, i) => ({ value: String(i + 1), label: ordinal(i + 1) })) },
+					clockField,
+					zoneField,
+				],
+				outputs: [{ path: "date", label: "Date", type: "date", sample: "2026-12-01" }],
+				samples: [{ id: "next", label: "Tuesday, December 1", detail: "09:00", values: { date: "2026-12-01" } }],
 			},
 		],
 	},

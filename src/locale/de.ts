@@ -144,6 +144,7 @@ export const de: Translation = {
 	"approval.approvalTitle": "Genehmigung: {title}",
 	"approval.expiredWithoutAnAnswer": "Ohne Antwort abgelaufen",
 	"approval.nameWantsTo": "{name} möchte",
+	"approval.askedBy": "Angefragt von {name}",
 	"approval.someoneElseAnswersThis": "Jemand anderes beantwortet dies.",
 	"artifact.actions": "Aktionen",
 	"artifact.actionsForTitle": "Aktionen für {title}",

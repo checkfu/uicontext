@@ -17,7 +17,7 @@ import { UsageMeter } from "../../../../Usage.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Tabs } from "../../../../Tabs.ts"
 import { Switch } from "../../../../Switch.ts"
-import { sx, liveRegion } from "../../../../Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
@@ -151,7 +151,6 @@ const styles = stylex.create({
 	clear: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong, minHeight: `calc(${density.control} - 4px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
-	count: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(20rem, 26rem)", [stacked]: "minmax(0, 1fr)" },
 		flexGrow: 1, minHeight: 0, overflowY: { default: "hidden", [stacked]: "auto" }, overscrollBehavior: "contain" },
 	list: { display: "grid", alignContent: "start", gap: space.md, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: { default: space.xl, [narrow]: space.lg } },
@@ -339,8 +338,9 @@ export const HistoryPageNoDeps = Html.component({
 			search.workflow !== undefined && { key: "workflow", label: `Workflow: ${workflows.find((w) => w.id === search.workflow)?.title ?? search.workflow}`, clear: HistoryPageMessage.PickedWorkflow({ workflow: "" }) },
 			search.range !== undefined && { key: "range", label: rangeWords[search.range], clear: HistoryPageMessage.PickedRange({ range: "" }) },
 		].filter((c) => c !== false)
+		const countText = `${plural(shown.length, "run", "runs", localeOf(h, undefined) ?? "en-US")}${chips.length > 0 ? ` of ${formatNumber(entries.length, localeOf(h, undefined) ?? "en-US")}` : ""}`
 		const list = (status: "loading" | "ready") => RunHistory(h, { props: {
-			label: "Runs", agentId: "runs:all", runs, selected: selectedId, selectable: true, filters: false, status, timeZone, hideColumns: ["trigger"], hasMore: shown.length > model.limit,
+			label: status === "ready" ? countText : "Runs", agentId: "runs:all", runs, selected: selectedId, selectable: true, filters: false, status, timeZone, hideColumns: ["trigger"], hasMore: shown.length > model.limit,
 		}, onEmit: only({
 			RequestedOpen: ({ id }) => HistoryPageMessage.OpenedRun({ id }),
 			RequestedReplay: ({ ids, from }) => HistoryPageMessage.RequestedReplay({ ids, from }),
@@ -390,8 +390,8 @@ export const HistoryPageNoDeps = Html.component({
 					),
 					h.div.key("split").attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list, search.run !== undefined && styles.away)).children(
-							h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.count) }).children(
-								AsyncResult.isSuccess(history) ? `${plural(shown.length, "run", "runs", localeOf(h, undefined) ?? "en-US")}${chips.length > 0 ? ` of ${formatNumber(entries.length, localeOf(h, undefined) ?? "en-US")}` : ""}` : null),
+							// the count is the list's heading; this says it again when a filter changes it
+							h.p.attrs({ role: "status", ...sx(visuallyHidden) }).children(AsyncResult.isSuccess(history) ? countText : null),
 							QueryView(h, history, {
 								label: "Loading runs",
 								fill: true,
