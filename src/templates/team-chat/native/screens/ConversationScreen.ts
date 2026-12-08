@@ -580,11 +580,27 @@ export const ConversationScreen = Native.component({
 			})
 		}
 		const loaded = AsyncResult.isSuccess(h.queries.detail) ? h.queries.detail.value.conversation : undefined
-		const tool = model.tab === "messages" || thread !== null || loaded === undefined || me === undefined || !loaded.members.includes(me.id)
-			|| (loaded.kind !== "public" && loaded.kind !== "private") ? null : model.tab
+		const channel = thread !== null || loaded === undefined || me === undefined || !loaded.members.includes(me.id)
+			|| (loaded.kind !== "public" && loaded.kind !== "private") ? undefined : loaded
+		const tool = channel === undefined || model.tab === "messages" ? null : model.tab
+		const head = channel !== undefined && h.view.children(
+			Pressable(h, { onPress: ConversationScreenMessage.PressedDetails(), props: { pressedStyle: s.pressed } })
+				.prop("role", "button").prop("testID", "channel-details").prop("aria-label", `${conversationTitle(channel)} details, ${channel.memberCount} members`)
+				.style(s.detailsRow)
+				.children(
+					h.text.style(s.detailsTopic).prop("numberOfLines", 1).children(channel.topic ?? conversationTitle(channel)),
+					h.text.style(s.detailsCount).children(`${channel.memberCount} members ›`),
+				),
+			h.view.style(s.tabs).children(SegmentedControl(h, {
+				label: "Show", value: model.tab, fullWidth: true, size: "sm", testID: "channel-tabs",
+				options: [{ value: "messages", label: "Messages" }, { value: "canvas", label: "Canvas" }, { value: "list", label: "List" }],
+				onChange: (tab) => ConversationScreenMessage.PickedTab({ tab }),
+			})),
+		)
 		return h.view.style(s.screen).prop("testID", thread === null ? `conversation-${h.props.id}` : `thread-${thread}`).children(
 			forwardSheet,
 			scheduleSheet,
+			head,
 			Loaded(h, h.queries.detail, {
 				label: "Loading messages",
 				failed: "Couldn't load this conversation.",
@@ -605,29 +621,14 @@ export const ConversationScreen = Native.component({
 						)
 					}
 					const channelLike = detail.conversation.kind === "public" || detail.conversation.kind === "private"
-					const detailsRow = () =>
-							Pressable(h, { onPress: ConversationScreenMessage.PressedDetails(), props: { pressedStyle: s.pressed } })
-								.prop("role", "button").prop("testID", "channel-details").prop("aria-label", `${name} details, ${detail.conversation.memberCount} members`)
-								.style(s.detailsRow)
-								.children(
-									h.text.style(s.detailsTopic).prop("numberOfLines", 1).children(detail.conversation.topic ?? name),
-									h.text.style(s.detailsCount).children(`${detail.conversation.memberCount} members ›`),
-								)
 					if (thread === null) {
 						const field = isDm(detail.conversation) || detail.conversation.kind === "app" ? `Message ${detail.conversation.name}` : `Message ${name}`
 						const body = readOnly
 							? timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers)
 							: ChatScreen(h, { thread: timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers), composer: composer(field) })
+						// the channel's details row and tabs show above, and its Canvas and List below, outside the messages' load
 						if (channelLike) {
-							const tabs = h.view.style(s.tabs).children(SegmentedControl(h, {
-								label: "Show", value: model.tab, fullWidth: true, size: "sm", testID: "channel-tabs",
-								options: [{ value: "messages", label: "Messages" }, { value: "canvas", label: "Canvas" }, { value: "list", label: "List" }],
-								onChange: (tab) => ConversationScreenMessage.PickedTab({ tab }),
-							}))
-							// the Canvas and List tabs show below, outside the messages' load
 							return h.view.style(model.tab === "messages" ? s.screen : {}).children(
-								detailsRow(),
-								tabs,
 								model.tab === "messages" ? body : null,
 								detailsSheet(detail.conversation, sharedFiles(detail.messages).length),
 							)
