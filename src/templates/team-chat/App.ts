@@ -250,6 +250,14 @@ export const TeamChatNoDeps = Html.component({
 	reads: { locale: localeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) }, me: { query: GetMe, args: () => ({}) } },
 	restore: (model) => ({ ...model, statusOpen: false }),
+}).make({
+	init: ($) => {
+		const route = $.props.route ?? TeamChatRoute.Home()
+		return {
+			route, now: sampleNow, last: conversationOf(route) ?? "general", collapsed: [], unreadsOnly: null, moves: [], statusOpen: false,
+			call: { muted: false, video: false, sharing: false, layout: "bar" as const }, recap: null, jump: "",
+		}
+	},
 	// the tab says what's open and, unless the reader turned it off, how much waits: "(3) #design-crit"
 	head: ($) => {
 		const workspace = AsyncResult.getOrElse($.queries.workspace, () => undefined)
@@ -258,14 +266,6 @@ export const TeamChatNoDeps = Html.component({
 		const conversation = open === undefined ? undefined : workspace?.conversations.find((c) => c.id === open)
 		const title = conversation === undefined ? routeTitle[$.model.route._tag] : conversation.kind === "public" || conversation.kind === "private" ? `#${conversation.name}` : conversation.name
 		return [Head.title(titleWithCount(title, badge && workspace !== undefined ? unreadBadge(workspace.sections) : 0))]
-	},
-}).make({
-	init: ($) => {
-		const route = $.props.route ?? TeamChatRoute.Home()
-		return {
-			route, now: sampleNow, last: conversationOf(route) ?? "general", collapsed: [], unreadsOnly: null, moves: [], statusOpen: false,
-			call: { muted: false, video: false, sharing: false, layout: "bar" as const }, recap: null, jump: "",
-		}
 	},
 	subscriptions: ($) => [
 		Router.subscription(TeamChatRoute, $.model.route, (route) => TeamChatMessage.ChangedRoute({ route })),
