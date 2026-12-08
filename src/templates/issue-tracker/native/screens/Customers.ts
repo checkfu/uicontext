@@ -26,6 +26,7 @@ import { AddRequest, RemoveRequest } from "../../writes.ts"
 
 const push = pushTo(IssueTrackerRoute)
 const usd = (n: number) => formatMoney(n, "USD", { maximumFractionDigits: 0 })
+const requestsWord = (n: number) => `${n} ${n === 1 ? "request" : "requests"}`
 const noGlyph = { _tag: "Text", text: "" } as const
 
 const styles = themed((t) => ({
@@ -171,10 +172,10 @@ const CustomersScreenNoDeps = Native.component({
 				const summary = customerSummary(c.id, data, issues)
 				return Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { pressedStyle: s.pressed } })
 					.key(c.id).style(i === 0 ? { ...s.row, ...s.first } : s.row).prop("role", "link").prop("testID", `customer-row-${c.id}`)
-					.prop("accessibilityLabel", `${c.name}, ${tierLabel[c.tier]}, ${usd(c.revenue)} a year, ${summary.requests.length} requests, ${summary.open} open`)
+					.prop("accessibilityLabel", `${c.name}, ${tierLabel[c.tier]}, ${usd(c.revenue)} a year, ${requestsWord(summary.requests.length)}, ${summary.open} open`)
 					.children(
 						h.view.style(s.line).children(h.text.style(s.name).prop("numberOfLines", 1).children(c.name), h.text.style(s.number).children(usd(c.revenue))),
-						h.text.style(s.meta).prop("numberOfLines", 1).children(`${tierLabel[c.tier]} · ${personName(c.owner)} · ${summary.requests.length} requests, ${summary.open} open`),
+						h.text.style(s.meta).prop("numberOfLines", 1).children(`${tierLabel[c.tier]} · ${personName(c.owner)} · ${requestsWord(summary.requests.length)}, ${summary.open} open`),
 					)
 			}))),
 		}))
@@ -215,7 +216,7 @@ const CustomerScreenNoDeps = Native.component({
 					h.view.style(s.section).children(
 						h.text.style(s.title).prop("role", "heading").children(customer.name),
 						h.text.style(s.meta).children(`${tierLabel[customer.tier]} · ${usd(customer.revenue)} a year · ${personName(customer.owner)}`),
-						h.text.style(s.meta).children(`${summary.issues} issues asked for, ${summary.open} still open`),
+						h.text.style(s.meta).children(`${summary.issues} ${summary.issues === 1 ? "issue" : "issues"} asked for, ${summary.open} still open`),
 					),
 					h.text.style(s.heading).prop("role", "heading").children("Requests"),
 					summary.requests.length === 0
