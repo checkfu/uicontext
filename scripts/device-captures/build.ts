@@ -23,7 +23,7 @@ const { app, templates } = await makeNativeApp(work)
 for (const name of templates) {
 	const source = await readFile(join(app, entryOf(name)), "utf8")
 	assert.equal(source.split("NativeApp.register(").length, 2, `${name}'s entry registers one app`)
-	await writeFile(join(app, entryOf(name).replace(/main\.ts$/u, "capture.ts")), source.replace("NativeApp.register(", "export const app = ("))
+	await writeFile(join(app, entryOf(name).replace(/main\.ts$/u, "capture.ts")), `${source.replace("NativeApp.register(", "export const app = keep(")}\nfunction keep<A>(app: A): A {\n\treturn app\n}\n`)
 }
 await writeFile(join(app, "index.js"), [
 	`import * as Linking from "@effect/ui-native/kit/Linking"`,
