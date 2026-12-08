@@ -131,6 +131,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				agentId: "agents reach the browser's channel; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				editRequest: "Up in an empty composer opens an edit; a phone has no Up key, and Edit sits in the message's sheet",
 				maxHeight: "a phone's screen sizes the timeline",
+				customEmoji: "a phone shows a custom emoji as its :name: for now: the native message text and reaction chips draw no inline pictures yet",
 			},
 		},
 	},
