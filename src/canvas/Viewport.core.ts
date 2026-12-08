@@ -17,7 +17,7 @@ import { dragPart, nodeAt, partAt, placePath, smoothNode, toggleSmooth } from ".
 import { stickyHeight } from "./Sketch.ts"
 import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
 import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
-import { dropGuide, guideAt, overRuler, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
+import { dropGuide, guideAt, overRuler, RULER, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
 import { FlowSlot, flowChanges, flowSlot, flowStep } from "./FlowDrop.ts"
 import { gridSnapLines } from "./LayoutGrid.ts"
 import { type Gap, type Guide, type SnapLine, snapEdges, snapMove } from "./Snap.ts"
@@ -116,6 +116,8 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	/** draw frames' layout grids and snap to them; on by default */
 	layoutGrids: Schema.optional(Schema.Boolean),
 	minimap: Schema.optional(Schema.Boolean),
+	/** screen pixels that bars floating over the canvas cover on each side; fitting to the page or a selection keeps clear of them */
+	insets: Schema.optional(Schema.Struct({ top: Schema.optional(Schema.Number), right: Schema.optional(Schema.Number), bottom: Schema.optional(Schema.Number), left: Schema.optional(Schema.Number) })),
 	/**
 	 * Fit a shape (its id) or everything ("all") into view. Each new value moves the camera once;
 	 * add a suffix after a colon ("home:2") to ask again for the same shape.
@@ -511,6 +513,9 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		if (shape === undefined || !edit || (shape.kind !== "text" && shape.kind !== "sticky" && !labelled)) return none
 		return { model: { ...m, editing: shape.id, draft: shape.text ?? "", gesture: idle }, events: [select([id])], focusDraft: true }
 	}
+	// what fitting keeps clear of: the bars floating over the canvas, and the rulers
+	const ruler = props.rulers === true ? RULER : 0
+	const insets = { ...props.insets, top: Math.max(props.insets?.top ?? 0, ruler), left: Math.max(props.insets?.left ?? 0, ruler) }
 	const fitTo = (target: string, size: { readonly w: number; readonly h: number }): Camera | null => {
 		const bounds = target === "all"
 			? union((index.children.get(null) ?? []).filter((s) => !isHidden(index, s)).map((s) => boundsOf(index, s)))
@@ -520,7 +525,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		const narrow = size.w < 560 && size.h > size.w && bounds.w / bounds.h > size.w / size.h
 		// …but not below half size: a wide board fitted whole on a phone is too small to read
 		if (target === "all" && narrow) return fitWidth(bounds, size, { maxZoom: 1, minZoom: 0.5 })
-		return fitBounds(bounds, size, { maxZoom: target === "all" ? 1 : 8, padding: Math.min(64, size.w / 8) })
+		return fitBounds(bounds, size, { maxZoom: target === "all" ? 1 : 8, padding: Math.min(64, size.w / 8), insets })
 	}
 	const fit = (target: string): Camera | null => {
 		const bounds = target === "all"
@@ -528,7 +533,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			: target === "selection" ? selectionBounds(index, props.selection)
 			: index.byId.has(target) ? boundsOf(index, index.byId.get(target)!) : null
 		if (bounds === null || m.size.w === 0) return null
-		return fitBounds(bounds, m.size, { maxZoom: target === "all" ? 1 : 8 })
+		return fitBounds(bounds, m.size, { maxZoom: target === "all" ? 1 : 8, insets })
 	}
 	const zoomCenter = (zoom: number) => zoomAt(m.camera, { x: m.size.w / 2, y: m.size.h / 2 }, zoom)
 	const moved = (camera: Camera): Result => ({ model: { ...m, camera, pendingReveal: null }, events: [CanvasViewportEvents.RequestedMoveCamera({ camera })] })

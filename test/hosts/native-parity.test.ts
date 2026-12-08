@@ -141,6 +141,7 @@ describe("native parity", () => {
 				idPrefix: /\bNative\.component\(CanvasViewportLogic\b/u,
 				image: /\bNative\.component\(CanvasViewportLogic\b/u,
 				reportPointer: /\bNative\.component\(CanvasViewportLogic\b/u,
+				insets: /\bNative\.component\(CanvasViewportLogic\b/u,
 				// the core decides when the text bar shows
 				textBar: /\bshowsTextBar\(props\b/u,
 				// an approval's answer in flight, or refused, is its core's rule

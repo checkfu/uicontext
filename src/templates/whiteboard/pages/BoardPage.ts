@@ -1090,6 +1090,8 @@ export const BoardPageNoDeps = Html.component({
 				sketch: m.sketch,
 				background: presenting ? "plain" : "dots",
 				minimap: !presenting && !m.phone && m.panel === "none",
+				// the bars float over the board: fitting keeps clear of them, and of the side panel when it's open
+				insets: presenting ? {} : m.phone ? { top: 112, bottom: 72 } : { top: m.stage.w < 1200 ? 116 : 60, bottom: 60, left: 72, right: m.panel === "none" ? 0 : 344 },
 				reveal: m.reveal,
 				image: m.image,
 				follow: followed?.cursor ?? null,
