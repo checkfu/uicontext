@@ -1,3 +1,4 @@
+import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import { formatBytes } from "../../../../domain/Upload.ts"
 import { middleTruncate } from "../../../../domain/Format.ts"
@@ -227,47 +228,51 @@ export const BotScreen = Native.component({
 				}),
 			}),
 		)
-		return h.view.style(s.screen).prop("testID", `bot-${h.props.bot}`).children(
-			h.scroll.horizontal(true).style(s.toolsBar).contentContainerStyle(s.tools).prop("showsHorizontalScrollIndicator", false).prop("role", "toolbar").prop("accessibilityLabel", `About ${name}`).children(
-				Button(h, { label: "Memory", size: "sm", emphasis: "ghost", icon: Icon(h, "brain", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Memory({ params: { bot: h.props.bot } }) }) }),
-				Button(h, { label: "Skills", size: "sm", emphasis: "ghost", icon: Icon(h, "spark", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Skills({ params: { bot: h.props.bot } }) }) }),
-				Button(h, { label: "Team", size: "sm", emphasis: "ghost", icon: Icon(h, "people", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Team({ params: { bot: h.props.bot } }) }) }),
-				Button(h, { label: "Secrets", size: "sm", emphasis: "ghost", icon: Icon(h, "key", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Secrets({ params: { bot: h.props.bot } }) }) }),
-				Button(h, { label: "Settings", size: "sm", emphasis: "ghost", icon: Icon(h, "settings", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Settings({ params: { bot: h.props.bot } }) }) }),
-				Button(h, { label: "Channels", size: "sm", emphasis: "ghost", icon: Icon(h, "chat", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Channels({ params: { bot: h.props.bot } }) }) }),
-				!showScreen && Button(h, { label: "Screen", size: "sm", emphasis: "ghost", icon: Icon(h, "monitor", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedScreen({ open: true }) }),
-			),
-			!showScreen && screen.control === "offered" && h.view.style(s.asks).prop("role", "alert").children(
-				h.text.style(s.asksText).children(screen.note ?? `${name} needs you on its computer.`),
-				Button(h, { label: "Take over", size: "sm", tone: "primary", onPress: BotScreenMessage.RequestedControl({ who: "person" }) }),
-			),
-			showScreen ? computer : entries.length === 0
-				? h.view.style(s.list).children(EmptyState(h, { title: `Say hello to ${bot?.name ?? "this bot"}`, hint: bot?.role ?? "Ask it anything it can do.", headingLevel: 2 }))
-				: VirtualList(h, {
-					props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: entries.length, followEnd: true, scrollTo: { target: { _tag: "End" } } },
-					view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", "Conversation")).children(
-						v.items.map((index) => v.item({ element: entry(entries[index]!), index })),
-					),
-				}),
-			model.error !== null && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
-			h.view.style(s.composer).children(
-				Composer(h, {
-					key: "composer",
-					props: {
-						label: `Message ${bot?.name ?? "the bot"}`,
-						placeholder: bot === undefined ? "Message" : `Message ${bot.name}`,
-						running: session.running,
-						disabledReason: bot?.paused === true ? "Paused bots take no messages." : null,
-						// "/" runs one of its skills; "@" brings in another bot or names one of its apps, as on the web
-						commands: skillCommands(AsyncResult.getOrElse(h.queries.skills, () => [])),
-						mentionables: [...bots.filter((b) => b.id !== h.props.bot).map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })), ...(bot === undefined ? [] : appMentions(bot))],
-					},
-					onEmit: only({
-						RequestedSend: ({ text }) => BotScreenMessage.Sent({ text, mentions: mentionedIn(text, bots) }),
-						RequestedStop: () => BotScreenMessage.PressedStop(),
+		// the composer rises above the keyboard, so what's typed stays in sight
+		return KeyboardAvoidingView(h, {
+			props: { behavior: "padding" },
+			view: (avoiding) => avoiding.root(h.view.style(s.screen).prop("testID", `bot-${h.props.bot}`)).children(
+				h.scroll.horizontal(true).style(s.toolsBar).contentContainerStyle(s.tools).prop("showsHorizontalScrollIndicator", false).prop("role", "toolbar").prop("accessibilityLabel", `About ${name}`).children(
+					Button(h, { label: "Memory", size: "sm", emphasis: "ghost", icon: Icon(h, "brain", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Memory({ params: { bot: h.props.bot } }) }) }),
+					Button(h, { label: "Skills", size: "sm", emphasis: "ghost", icon: Icon(h, "spark", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Skills({ params: { bot: h.props.bot } }) }) }),
+					Button(h, { label: "Team", size: "sm", emphasis: "ghost", icon: Icon(h, "people", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Team({ params: { bot: h.props.bot } }) }) }),
+					Button(h, { label: "Secrets", size: "sm", emphasis: "ghost", icon: Icon(h, "key", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Secrets({ params: { bot: h.props.bot } }) }) }),
+					Button(h, { label: "Settings", size: "sm", emphasis: "ghost", icon: Icon(h, "settings", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Settings({ params: { bot: h.props.bot } }) }) }),
+					Button(h, { label: "Channels", size: "sm", emphasis: "ghost", icon: Icon(h, "chat", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Channels({ params: { bot: h.props.bot } }) }) }),
+					!showScreen && Button(h, { label: "Screen", size: "sm", emphasis: "ghost", icon: Icon(h, "monitor", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedScreen({ open: true }) }),
+				),
+				!showScreen && screen.control === "offered" && h.view.style(s.asks).prop("role", "alert").children(
+					h.text.style(s.asksText).children(screen.note ?? `${name} needs you on its computer.`),
+					Button(h, { label: "Take over", size: "sm", tone: "primary", onPress: BotScreenMessage.RequestedControl({ who: "person" }) }),
+				),
+				showScreen ? computer : entries.length === 0
+					? h.view.style(s.list).children(EmptyState(h, { title: `Say hello to ${bot?.name ?? "this bot"}`, hint: bot?.role ?? "Ask it anything it can do.", headingLevel: 2 }))
+					: VirtualList(h, {
+						props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: entries.length, followEnd: true, scrollTo: { target: { _tag: "End" } } },
+						view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", "Conversation")).children(
+							v.items.map((index) => v.item({ element: entry(entries[index]!), index })),
+						),
 					}),
-				}),
+				model.error !== null && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
+				h.view.style(s.composer).children(
+					Composer(h, {
+						key: "composer",
+						props: {
+							label: `Message ${bot?.name ?? "the bot"}`,
+							placeholder: bot === undefined ? "Message" : `Message ${bot.name}`,
+							running: session.running,
+							disabledReason: bot?.paused === true ? "Paused bots take no messages." : null,
+							// "/" runs one of its skills; "@" brings in another bot or names one of its apps, as on the web
+							commands: skillCommands(AsyncResult.getOrElse(h.queries.skills, () => [])),
+							mentionables: [...bots.filter((b) => b.id !== h.props.bot).map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })), ...(bot === undefined ? [] : appMentions(bot))],
+						},
+						onEmit: only({
+							RequestedSend: ({ text }) => BotScreenMessage.Sent({ text, mentions: mentionedIn(text, bots) }),
+							RequestedStop: () => BotScreenMessage.PressedStop(),
+						}),
+					}),
+				),
 			),
-		)
+		})
 	},
 })
