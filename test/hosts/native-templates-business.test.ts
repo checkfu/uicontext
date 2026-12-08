@@ -555,6 +555,21 @@ describe("tables on native", () => {
 			{ routes: TablesRoute },
 		))
 
+	it("shows a board view as columns and a calendar view as a month, and opens a card", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
+				yield* (yield* Router.Router).navigate("/tables/companies/views/pipeline")
+				yield* play.expect(Locator.testId(`card-${base.company.id}`)).toExist()
+				yield* play.fire(Locator.testId(`card-${base.company.id}`), "press", press)
+				yield* play.expect(role("button", { name: `Title: ${base.company.title}. Edit` })).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* (yield* Router.Router).navigate("/tables/companies/views/renewals")
+				yield* play.expect(role("button", { name: "Next month" })).toExist()
+			}),
+			{ routes: TablesRoute },
+		))
+
 	it("fills the intake form: says what's missing, then takes the response and offers another", () =>
 		run(
 			Effect.gen(function* () {
