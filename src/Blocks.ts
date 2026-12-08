@@ -1502,7 +1502,7 @@ const placeGroup = (rest: ReadonlyArray<Block>, group: ReadonlyArray<Block>, at:
 }
 
 /**
- * Alt+Shift+Up and Down: moves the chosen blocks (with their children) past the block above or below
+ * Mod+Shift+Up and Down: moves the chosen blocks (with their children) past the block above or below
  * at the same level. At the top or the bottom it leaves the document as it was.
  */
 export const moveBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<string>, delta: -1 | 1): ReadonlyArray<Block> => {
@@ -1526,8 +1526,33 @@ export const moveBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<stri
 }
 
 /**
+ * The depths blocks dropped before `before` (null: the end) can take: from one level under the
+ * block that follows them, so it stays nested where it was, to one level under the block above, as
+ * a toggle's or a list item's child. The blocks being moved don't count as above or below.
+ */
+export const dropDepths = (
+	blocks: ReadonlyArray<Block>,
+	ids: ReadonlyArray<string>,
+	before: string | null,
+): { readonly min: number; readonly max: number } => {
+	const span = spanOf(blocks, ids)
+	const rest = span === null ? blocks : [...blocks.slice(0, span.start), ...blocks.slice(span.end)]
+	const target = before === null ? -1 : indexOf(blocks, before)
+	// before one of the blocks that move: where they are now
+	const at = span !== null && target >= span.start && target < span.end ? span.start : before === null ? rest.length : indexOf(rest, before)
+	if (at < 0) return { min: 0, max: 0 }
+	const above = rest[at - 1]
+	const below = rest[at]
+	const max = above === undefined ? 0 : Math.min(MAX_INDENT, indentOf(above) + 1)
+	const min = below === undefined ? 0 : Math.min(max, Math.max(0, indentOf(below) - 1))
+	return { min, max }
+}
+
+/**
  * A drop: moves the chosen blocks (with their children) before the block `before`, or to the end
- * with null. A drop inside what moves changes nothing.
+ * with null. Given `depth`, the first block lands at that depth (kept within `dropDepths`) and the
+ * rest keep their nesting under it: a drop into a toggle, or out of one. A drop that leaves every
+ * block where it was changes nothing.
  */
 export const moveBlocksTo = (
 	blocks: ReadonlyArray<Block>,
@@ -1535,10 +1560,12 @@ export const moveBlocksTo = (
 	before: string | null,
 	/** the column they go into; `null` takes them out of columns; left out, they keep theirs */
 	column?: number | null,
+	depth?: number,
 ): ReadonlyArray<Block> => {
 	const span = spanOf(blocks, ids)
 	if (span === null) return blocks
 	const target = before === null ? blocks.length : indexOf(blocks, before)
+	if (target < 0 || (target > span.start && target < span.end)) return blocks
 	const recolumn = (b: Block): Block => {
 		if (column === undefined || b.column === (column ?? undefined)) return b
 		if (column !== null) return { ...b, column }
@@ -1546,17 +1573,16 @@ export const moveBlocksTo = (
 		return rest
 	}
 	const moved = blocks.slice(span.start, span.end)
-	const changes = column !== undefined && moved.some((b) => b.column !== (column ?? undefined))
-	if (target < 0 || (target > span.start && target < span.end) || ((target === span.start || target === span.end) && !changes)) {
-		return blocks
-	}
-	if (target === span.start || target === span.end) {
-		return [...blocks.slice(0, span.start), ...moved.map(recolumn), ...blocks.slice(span.end)]
-	}
-	const group = moved.map(recolumn)
 	const rest = [...blocks.slice(0, span.start), ...blocks.slice(span.end)]
-	const at = before === null ? rest.length : indexOf(rest, before)
-	return placeGroup(rest, group, at)
+	const at = target === span.start || target === span.end ? span.start : before === null ? rest.length : indexOf(rest, before)
+	let group = moved.map(recolumn)
+	if (depth !== undefined) {
+		const range = dropDepths(blocks, ids, before)
+		const shift = Math.max(range.min, Math.min(range.max, depth)) - indentOf(group[0]!)
+		if (shift !== 0) group = group.map((b) => setIndent(b, indentOf(b) + shift))
+	}
+	const next = placeGroup(rest, group, at)
+	return next.every((b, i) => b === blocks[i]) ? blocks : next
 }
 
 // ---------------------------------------------------------------------------

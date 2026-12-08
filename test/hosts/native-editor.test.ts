@@ -17,6 +17,7 @@ const props = { id: "page", label: "Page", blocks: doc, mentions: true, mentionO
 
 type Played = { readonly root: { readonly get: (l: Locator.Locator) => unknown; readonly emitted: ReadonlyArray<unknown> } }
 const value = (play: Played, id: string) => (play.root.get(Locator.testId(`block-${id}`)) as { readonly props?: { readonly value?: unknown } }).props?.value
+const plainTextOf = (b: Block) => b.content.map((i) => i.text).join("")
 /** The blocks the editor reported last. */
 const latest = (play: Played) =>
 	(play.root.emitted.filter((e): e is { readonly _tag: "RequestedChange"; readonly blocks: ReadonlyArray<Block> } => (e as { readonly _tag: string })._tag === "RequestedChange").at(-1)?.blocks ?? [])
@@ -217,6 +218,43 @@ describe("moving blocks on native", () => {
 				yield* play.fire(Locator.testId("drag-d"), "pan", gesture(-45))
 				yield* play.fire(Locator.testId("drag-d"), "panEnd", gesture(-45))
 				expect(latest(play).map((b) => b.id)).toEqual(["d", "a", "e", "b", "c"])
+			}),
+		))
+
+	it("opens a block's actions when a long press lets go without carrying it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: rows })
+				yield* play.fire(Locator.testId("text-b"), "longPress", press)
+				yield* play.fire(Locator.testId("text-b"), "pressOut", press)
+				// a moment later, with no carry, its actions open
+				yield* Effect.sleep("200 millis")
+				yield* play.expect(Locator.testId("block-action-duplicate")).toHaveCount(1)
+				yield* play.fire(Locator.testId("block-action-duplicate"), "press", press)
+				const copied = latest(play)
+				expect(copied.map((b) => plainTextOf(b))).toEqual(["One", "Two", "Two, nested", "Two", "Two, nested", "", "Three"])
+				yield* play.fire(Locator.testId("text-a"), "longPress", press)
+				yield* play.fire(Locator.testId("text-a"), "pressOut", press)
+				yield* Effect.sleep("200 millis")
+				yield* play.expect(Locator.testId("block-action-delete")).toHaveCount(1)
+				// the first block can't move up
+				yield* play.expect(Locator.testId("block-action-moveUp")).toBeAbsent()
+				yield* play.fire(Locator.testId("block-action-moveDown"), "press", press)
+				expect(latest(play).map((b) => plainTextOf(b)).slice(0, 4)).toEqual(["Two", "Two, nested", "One", "Two"])
+			}),
+		))
+
+	it("a long press that carries the block doesn't open its actions", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: rows })
+				yield* play.fire(Locator.testId("text-e"), "longPress", press)
+				yield* play.fire(Locator.testId("drag-e"), "pan", gesture(-30))
+				// the carry took the touch, which ended the press
+				yield* play.fire(Locator.testId("text-e"), "pressOut", press)
+				yield* Effect.sleep("200 millis")
+				yield* play.expect(Locator.testId("block-action-delete")).toBeAbsent()
+				yield* play.fire(Locator.testId("drag-e"), "panEnd", gesture(-30))
 			}),
 		))
 

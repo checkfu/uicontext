@@ -9,6 +9,7 @@ import { Effect, Option, Random, Schema } from "effect"
 import {
 	Block,
 	deleteBlocks,
+	duplicateBlocks,
 	backspaceAtStart,
 	indentBlocks,
 	indentOf,
@@ -78,11 +79,18 @@ const Selection = /* @__PURE__ */ Schema.Struct({ start: Schema.Number, end: Sch
 const Draft = /* @__PURE__ */ Schema.Struct({ block: Schema.String, text: Schema.String, selection: Selection })
 
 const SheetState = /* @__PURE__ */ Schema.Struct({
-	/** `slash`: "/" typed in a field; `insert`: a block under this one; `turn`: this one, as another kind */
-	mode: Schema.Literals(["slash", "insert", "turn"]),
+	/**
+	 * `slash`: "/" typed in a field; `insert`: a block under this one; `turn`: this one, as another
+	 * kind; `actions`: what can be done to this block, after a long press that didn't carry it
+	 */
+	mode: Schema.Literals(["slash", "insert", "turn", "actions"]),
 	block: Schema.String,
 	query: Schema.String,
 })
+
+/** What a long press on a block offers. */
+const BlockAction = /* @__PURE__ */ Schema.Literals(["turn", "duplicate", "moveUp", "moveDown", "delete"])
+type BlockAction = typeof BlockAction.Type
 
 const EditorModel = /* @__PURE__ */ Schema.Struct({
 	/** the blocks as edited here, until the app sends back blocks other than those they came from */
@@ -97,8 +105,11 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	recent: Schema.Array(Schema.String),
 	/** each row's top and height, for where a carried block lands */
 	boxes: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number })),
-	/** the block a long press picked up, and how far it has been carried */
-	drag: Schema.NullOr(Schema.Struct({ block: Schema.String, dy: Schema.Number })),
+	/**
+	 * the block a long press picked up, and how far it has been carried; `released`: let go before
+	 * it moved, so its actions open unless a carry starts right after
+	 */
+	drag: Schema.NullOr(Schema.Struct({ block: Schema.String, dy: Schema.Number, moved: Schema.Boolean, released: Schema.Boolean })),
 	seed: Schema.String,
 	minted: Schema.Number,
 })
@@ -127,6 +138,11 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** where the carried block lands: before this block, or at the end with null */
 	Dropped: { before: Schema.NullOr(Schema.String) },
 	CancelledDrag: {},
+	/** the finger left a block a long press picked up */
+	ReleasedBlock: { block: Schema.String },
+	/** a moment after that, with no carry: the block's actions open */
+	SettledRelease: { block: Schema.String },
+	PickedBlockAction: { action: BlockAction },
 	PressedMove: { block: Schema.String, delta: Schema.Literals([1, -1]) },
 	PickedItem: { key: Schema.String },
 	PickedMention: { kind: Schema.String, id: Schema.String },
@@ -151,6 +167,10 @@ const FocusTarget = Command.make("Editor.focusTarget", { args: {} }, () =>
 /** Picks this editor's random prefix for the blocks it makes, so they don't meet ids made before. */
 const SeedIds = Command.make("Editor.seedIds", { args: {} }, () =>
 	Random.nextIntBetween(0, 36 ** 6).pipe(Effect.map((n) => EditorMessage.Seeded({ seed: n.toString(36) }))))
+
+/** A press's release is told apart from the start of a carry, which also ends the press. */
+const SettleRelease = Command.make("Editor.settleRelease", { args: { block: Schema.String } }, ({ block }) =>
+	Effect.sleep("80 millis").pipe(Effect.as(EditorMessage.SettledRelease({ block }))))
 
 const FORMATS: ReadonlyArray<readonly [typeof Format.Type, string, "editor.bold" | "editor.italic" | "editor.strikethrough" | "editor.code"]> = [
 	["bold", "B", "editor.bold"],
@@ -393,8 +413,40 @@ export const Editor = Native.component({
 			ClosedSheet: () => $.evolve({ sheet: null, trigger: null }),
 			Seeded: ({ seed }) => $.evolve({ seed }),
 			MeasuredBlock: ({ block, y, height }) => $.evolve({ boxes: { ...model.boxes, [block]: { y, height } } }),
-			StartedDrag: ({ block }) => (props.readOnly === true || find(block) === undefined ? $.model : $.evolve({ drag: { block, dy: 0 } })),
-			Dragged: ({ dy }) => (model.drag === null ? $.model : $.evolve({ drag: { ...model.drag, dy } })),
+			StartedDrag: ({ block }) => (props.readOnly === true || find(block) === undefined ? $.model : $.evolve({ drag: { block, dy: 0, moved: false, released: false } })),
+			Dragged: ({ dy }) => (model.drag === null ? $.model : $.evolve({ drag: { ...model.drag, dy, moved: model.drag.moved || Math.abs(dy) > 4, released: false } })),
+			ReleasedBlock: ({ block }) => {
+				const drag = model.drag
+				return drag === null || drag.block !== block || drag.moved ? $.model : $.evolve({ drag: { ...drag, released: true } }).run(SettleRelease.make({ block }))
+			},
+			SettledRelease: ({ block }) => {
+				const drag = model.drag
+				if (drag === null || drag.block !== block || !drag.released || drag.moved) return $.model
+				return $.evolve({ drag: null, sheet: { mode: "actions", block, query: "" } })
+			},
+			PickedBlockAction: ({ action }) => {
+				const sheet = model.sheet
+				if (sheet === null || find(sheet.block) === undefined) return $.model
+				switch (action) {
+					case "turn":
+						return $.evolve({ sheet: { ...sheet, mode: "turn" } })
+					case "duplicate": {
+						const copy = duplicateBlocks(blocks, [sheet.block], ids.make)
+						return change(copy.blocks, focusedId, { sheet: null })
+					}
+					case "moveUp":
+					case "moveDown": {
+						const next = moveBlocks(blocks, [sheet.block], action === "moveUp" ? -1 : 1)
+						return next === blocks ? $.evolve({ sheet: null }) : change(next, focusedId, { sheet: null })
+					}
+					case "delete": {
+						const index = blocks.findIndex((b) => b.id === sheet.block)
+						const next = deleteBlocks(blocks, [sheet.block], ids.make)
+						const focus = next[Math.max(0, index - 1)]
+						return change(next, focusedId === sheet.block ? (focus !== undefined && isTextBlock(focus) ? focus.id : null) : focusedId, { sheet: null })
+					}
+				}
+			},
 			// the view works out where it lands, from the rows it has drawn
 			Dropped: ({ before }) => {
 				const drag = model.drag
@@ -462,7 +514,12 @@ export const Editor = Native.component({
 						element: body,
 						props: { threshold: carried ? 0 : 10_000, capture: carried },
 						onMove: (g) => (carried ? EditorMessage.Dragged({ dy: g.dy }) : undefined),
-						onEnd: () => (!carried ? undefined : landing === undefined ? EditorMessage.CancelledDrag() : EditorMessage.Dropped({ before: landing })),
+						onEnd: () =>
+							!carried || drag === null ? undefined
+							// held and let go where it was: its actions
+							: !drag.moved ? EditorMessage.ReleasedBlock({ block: block.id })
+							: landing === undefined ? EditorMessage.CancelledDrag()
+							: EditorMessage.Dropped({ before: landing }),
 						onCancel: () => (carried ? EditorMessage.CancelledDrag() : undefined),
 					}),
 				)
@@ -490,7 +547,7 @@ export const Editor = Native.component({
 			if (!own && model.target !== block.id && block.content.length > 0 && block.type !== "code") {
 				const text = h.text.style({ ...s.field, ...s.shown, ...style }).children(...runs(block))
 				return editable
-					? Pressable(h, { onPress: EditorMessage.PressedBlock({ block: block.id }), onLongPress: EditorMessage.StartedDrag({ block: block.id }), props: { delayLongPress: 300 } })
+					? Pressable(h, { onPress: EditorMessage.PressedBlock({ block: block.id }), onLongPress: EditorMessage.StartedDrag({ block: block.id }), onPressOut: EditorMessage.ReleasedBlock({ block: block.id }), props: { delayLongPress: 300 } })
 							.style(s.grow)
 							.prop("accessibilityActions", moves)
 							.on("accessibilityAction", ({ actionName }) => moved(block.id, actionName))
@@ -529,7 +586,7 @@ export const Editor = Native.component({
 		/** A row with no field: a long press picks it up. */
 		const held = (block: Block, label: string, child: Native.ViewElement<EditorMessage, never, Native.ViewEvents, string> | Native.TextElement<EditorMessage, never, Native.TextEvents, string>) =>
 			editable
-				? Pressable(h, { onLongPress: EditorMessage.StartedDrag({ block: block.id }), props: { delayLongPress: 300 } })
+				? Pressable(h, { onLongPress: EditorMessage.StartedDrag({ block: block.id }), onPressOut: EditorMessage.ReleasedBlock({ block: block.id }), props: { delayLongPress: 300 } })
 						.style(s.row)
 						.prop("accessibilityLabel", label)
 						.prop("accessibilityActions", moves)
@@ -613,8 +670,21 @@ export const Editor = Native.component({
 			)
 
 		const sheet = model.sheet
-		const items = sheet === null ? [] : fieldMenuItems(props, { kind: "slash", block: sheet.block, from: 0, query: sheet.query }, model.recent, h)
+		const acting = sheet?.mode === "actions"
+		const items = sheet === null || acting ? [] : fieldMenuItems(props, { kind: "slash", block: sheet.block, from: 0, query: sheet.query }, model.recent, h)
 		const groups = [...new Set(items.map((i) => i.group))]
+		/** What a long press offers for a block: only the moves it can make, and turning text into another kind. */
+		const blockActions = (id: string | undefined): ReadonlyArray<readonly [BlockAction, string, string, boolean]> => {
+			const block = id === undefined ? undefined : blocks.find((b) => b.id === id)
+			if (block === undefined) return []
+			return [
+				...(isTextBlock(block) ? [["turn", "Aa", t(h, "editor.turnInto"), false] as const] : []),
+				["duplicate", "⧉", t(h, "editor.duplicate"), false] as const,
+				...(moveBlocks(blocks, [block.id], -1) === blocks ? [] : [["moveUp", "↑", t(h, "editor.moveUp"), false] as const]),
+				...(moveBlocks(blocks, [block.id], 1) === blocks ? [] : [["moveDown", "↓", t(h, "editor.moveDown"), false] as const]),
+				["delete", "✕", t(h, "editor.delete"), true] as const,
+			]
+		}
 		const tile = (text: string) => h.view.style(s.tile).prop("importantForAccessibility", "no").children(h.text.style(s.tileText).children(text))
 		const menuRow = (item: MenuItem) => {
 			const [glyphText, label, description] =
@@ -660,9 +730,19 @@ export const Editor = Native.component({
 					Sheet(h, {
 						key: "menu",
 						open: sheet !== null,
-						title: sheet?.mode === "turn" ? t(h, "editor.turnInto") : t(h, "editor.insert"),
+						title: sheet?.mode === "turn" ? t(h, "editor.turnInto") : acting ? t(h, "editor.blockActions") : t(h, "editor.insert"),
 						onOpenChange: (open) => (open ? undefined : EditorMessage.ClosedSheet()),
-						children: h.view.children(
+						children: acting ? h.view.children(
+							...blockActions(sheet?.block).map(([action, glyphText, label, danger]) =>
+								Pressable(h, { onPress: EditorMessage.PickedBlockAction({ action }), props: { pressedStyle: s.pressed } })
+									.key(action)
+									.style(s.item)
+									.prop("role", "button")
+									.prop("accessibilityLabel", label)
+									.prop("testID", `block-action-${action}`)
+									.children(tile(glyphText), h.text.style(danger ? s.danger : s.itemLabel).children(label)),
+							),
+						) : h.view.children(
 							h.input
 								.style(s.search)
 								.value(sheet?.query ?? "")

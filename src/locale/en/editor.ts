@@ -42,6 +42,7 @@ export const editorLabels = {
 	"editor.copyLinkToBlock": "Copy link to block",
 	"editor.default": "Default",
 	"editor.delete": "Delete",
+	"editor.duplicate": "Duplicate",
 	"editor.done": "Done",
 	"editor.dragToMoveClick": "Drag to move, click for actions",
 	"editor.edit": "Edit",

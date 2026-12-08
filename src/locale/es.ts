@@ -1264,6 +1264,7 @@ export const es: Translation = {
 	"editor.copyLinkToBlock": "Copiar enlace al bloque",
 	"editor.default": "Predeterminado",
 	"editor.delete": "Eliminar",
+	"editor.duplicate": "Duplicar",
 	"editor.done": "Listo",
 	"editor.dragToMoveClick": "Arrastra para mover, haz clic para ver acciones",
 	"editor.edit": "Editar",

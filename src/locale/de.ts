@@ -1264,6 +1264,7 @@ export const de: Translation = {
 	"editor.copyLinkToBlock": "Link zum Block kopieren",
 	"editor.default": "Standard",
 	"editor.delete": "Löschen",
+	"editor.duplicate": "Duplizieren",
 	"editor.done": "Fertig",
 	"editor.dragToMoveClick": "Zum Verschieben ziehen, für Aktionen klicken",
 	"editor.edit": "Bearbeiten",
