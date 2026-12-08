@@ -12,6 +12,7 @@ export const template = {
 		{ path: "/pages/:id", title: "Page", description: "Blocks with handles, `/` and `@`, databases, comments on a phrase, verification, history, analytics, Publish to web, a table of contents and backlinks. `?block=` opens it at a block. A page you can't open asks for access." },
 		{ path: "/ask", title: "Ask", description: "Questions answered from the workspace, each part citing the page and block it came from, with follow-ups." },
 		{ path: "/inbox", title: "Inbox", description: "Requests for access to let in or decline, your pages whose verification runs out, and mentions of you." },
+		{ path: "/teamspaces", title: "Teamspaces", description: "Every teamspace you may find: yours, open ones to join, closed ones to ask to join." },
 		{ path: "/teamspaces/:id", title: "Teamspace", description: "Who can find the teamspace, what members may do with its pages, and its members." },
 		{ path: "/trash", title: "Trash", description: "Trashed pages with their subpages, to restore or delete for good." },
 		{ path: "/public/:link", title: "Public page", description: "A page published to the web, read-only for anyone with the link: its body, databases and the pages under it." },

@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ChatTag, type Collection, type DatabaseDetail, me, NewComment, type PageDetail, PagePatch, PagesTag, TrashTag, TreeTag } from "./domain/Doc.ts"
+import { ChatTag, type Collection, type DatabaseDetail, me, NewComment, type PageDetail, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { SavedView, Value } from "../../domain/Record.ts"
 import { GetChat } from "./queries/GetChat.ts"
@@ -289,4 +289,47 @@ export class AnswerRequest extends Command.Service<AnswerRequest>()("doc-workspa
 	optimistic: ({ request }) => [GetInbox.patch({}, (items) => items.filter((i) => i.access?.request !== request))],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ request, role }) => docs.answerRequest(request, role)))
+}
+
+const patchTeamspace = (id: string, change: (t: Teamspace) => Teamspace) =>
+	GetWorkspace.patchAll((w) => ({ ...w, teamspaces: w.teamspaces.map((t) => (t.id === id ? change(t) : t)) }))
+
+/** Changes a teamspace: who may find and join it, what members may do, and its members. */
+export class EditTeamspace extends Command.Service<EditTeamspace>()("doc-workspace/EditTeamspace", {
+	args: {
+		teamspace: Schema.String,
+		access: Schema.optional(TeamspaceAccess),
+		pageAccess: Schema.optional(Schema.String),
+		role: Schema.optional(Schema.Struct({ person: Schema.String, role: TeamspaceRole })),
+		remove: Schema.optional(Schema.String),
+		add: Schema.optional(Schema.String),
+	},
+	mode: "queue",
+	invalidates: () => [TreeTag],
+	optimistic: ({ teamspace, access, pageAccess, role, remove, add }) => [patchTeamspace(teamspace, (t) => ({
+		...t,
+		...(access === undefined ? {} : { access }),
+		...(pageAccess === undefined ? {} : { pageAccess }),
+		members: [
+			...t.members.filter((m) => m.person !== remove).map((m) => (role !== undefined && m.person === role.person ? { ...m, role: role.role } : m)),
+			...(add === undefined || t.members.some((m) => m.person === add) ? [] : [{ person: add, role: "member" as const }]),
+		],
+	}))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ teamspace, ...change }) => docs.editTeamspace(teamspace, {
+		...(change.access === undefined ? {} : { access: change.access }),
+		...(change.pageAccess === undefined ? {} : { pageAccess: change.pageAccess }),
+		...(change.role === undefined ? {} : { role: change.role }),
+		...(change.remove === undefined ? {} : { remove: change.remove }),
+		...(change.add === undefined ? {} : { add: change.add }),
+	})))
+}
+
+/** Asks a closed teamspace's owners to let the person in. */
+export class AskToJoin extends Command.Service<AskToJoin>()("doc-workspace/AskToJoin", {
+	args: { teamspace: Schema.String },
+	invalidates: () => [TreeTag],
+	optimistic: ({ teamspace }) => [GetWorkspace.patchAll((w) => ({ ...w, asked: [...w.asked.filter((id) => id !== teamspace), teamspace] }))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ teamspace }) => docs.askToJoin(teamspace)))
 }

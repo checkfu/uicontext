@@ -65366,6 +65366,7 @@
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/avatar",
+        "checkfu/uicontext/badge",
         "checkfu/uicontext/board",
         "checkfu/uicontext/breadcrumbs",
         "checkfu/uicontext/button",
@@ -65643,6 +65644,11 @@
           "path": "src/templates/doc-workspace/pages/teamspaces/TeamspacePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/teamspaces/TeamspacePage.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/pages/teamspaces/TeamspacesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/teamspaces/TeamspacesPage.ts"
         },
         {
           "path": "src/templates/doc-workspace/pages/today/TodayPage.ts",
@@ -73350,6 +73356,11 @@
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
           "path": "src/native/Board.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Board.ts"
@@ -73593,6 +73604,11 @@
           "path": "src/templates/doc-workspace/native/screens/TeamspaceScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/TeamspaceScreen.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/native/screens/TeamspacesScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/TeamspacesScreen.ts"
         },
         {
           "path": "src/templates/doc-workspace/native/screens/TodayScreen.ts",

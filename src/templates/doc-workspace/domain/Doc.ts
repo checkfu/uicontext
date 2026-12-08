@@ -199,8 +199,52 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	info: Schema.Record(Schema.String, PageInfo),
 	/** pages the person opened lately, newest first */
 	recent: Schema.Array(Schema.String),
+	/** closed teamspaces the person asked to join */
+	asked: Schema.Array(Schema.String),
 })
 export type Workspace = typeof Workspace.Type
+
+/** Where a person stands with a teamspace: in it, free to join, able to ask, or asked; null for a private one they aren't in. */
+export type Standing = "member" | "join" | "ask" | "asked"
+export const standingOf = (t: Teamspace, person: string, asked: ReadonlyArray<string>): Standing | null =>
+	t.members.some((m) => m.person === person) ? "member"
+		: t.access === "open" ? "join"
+			: t.access === "closed" ? (asked.includes(t.id) ? "asked" : "ask")
+				: null
+
+/** The teamspaces a person may find, theirs first, then ones to join, then ones to ask to join. */
+export const browsable = (teamspaces: ReadonlyArray<Teamspace>, person: string, asked: ReadonlyArray<string>) => {
+	const rank: Readonly<Record<Standing, number>> = { member: 0, join: 1, ask: 2, asked: 2 }
+	return teamspaces
+		.flatMap((teamspace) => {
+			const standing = standingOf(teamspace, person, asked)
+			return standing === null ? [] : [{ teamspace, standing }]
+		})
+		.toSorted((a, b) => rank[a.standing] - rank[b.standing])
+}
+/** A teamspace's members in a line: "Iris Park, Sam Ortiz and 1 more". */
+export const membersLine = (t: Teamspace) => {
+	const names = t.members.slice(0, 2).map((m) => nameOf(m.person))
+	const rest = t.members.length - names.length
+	return rest > 0 ? `${names.join(", ")} and ${rest} more` : names.join(" and ")
+}
+
+/** The pages of teamspaces a person isn't in, by id: the sidebar leaves them out until they join. */
+export const outsidePages = (pages: ReadonlyArray<{ readonly id: string; readonly parent?: string | null | undefined }>, teamspaces: ReadonlyArray<Teamspace>, person: string) => {
+	const roots = new Set(teamspaces.filter((t) => !t.members.some((m) => m.person === person)).map((t) => t.page))
+	if (roots.size === 0) return new Set<string>()
+	const parentOf = new Map(pages.map((p) => [p.id, p.parent ?? null]))
+	const top = (id: string) => {
+		let at = id
+		for (let i = 0; i < 64; i++) {
+			const up = parentOf.get(at) ?? null
+			if (up === null) return at
+			at = up
+		}
+		return at
+	}
+	return new Set(pages.filter((p) => roots.has(top(p.id))).map((p) => p.id))
+}
 
 /** Who the page is shared with, and what everyone else in the workspace may do. */
 export const Sharing = /* @__PURE__ */ Schema.Struct({ entries: Schema.Array(ShareEntry), general: Schema.String })

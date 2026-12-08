@@ -1,4 +1,4 @@
-import { Command, Component, UiSchema } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
@@ -12,11 +12,12 @@ import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
-import { accessOptions, me, nameOf, people, roles, type Teamspace, TeamspaceAccess, TeamspaceRole, teamspaceRoles, TreeTag } from "../../domain/Doc.ts"
+import { accessOptions, me, nameOf, people, roles, TeamspaceAccess, TeamspaceRole, teamspaceRoles } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
-import { Docs, DocsLive } from "../../services/Docs.ts"
+import { DocsLive } from "../../services/Docs.ts"
+import { EditTeamspace } from "../../writes.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
 
@@ -33,38 +34,6 @@ export const TeamspacePageMessage = UiSchema.TaggedEnum({
 	AddedMember: { person: Schema.String },
 })
 
-const patchTeamspace = (id: string, change: (t: Teamspace) => Teamspace) =>
-	GetWorkspace.patchAll((w) => ({ ...w, teamspaces: w.teamspaces.map((t) => (t.id === id ? change(t) : t)) }))
-
-export class EditTeamspace extends Command.Service<EditTeamspace>()("doc-workspace/EditTeamspace", {
-	args: {
-		teamspace: Schema.String,
-		access: Schema.optional(TeamspaceAccess),
-		pageAccess: Schema.optional(Schema.String),
-		role: Schema.optional(Schema.Struct({ person: Schema.String, role: TeamspaceRole })),
-		remove: Schema.optional(Schema.String),
-		add: Schema.optional(Schema.String),
-	},
-	mode: "queue",
-	invalidates: () => [TreeTag],
-	optimistic: ({ teamspace, access, pageAccess, role, remove, add }) => [patchTeamspace(teamspace, (t) => ({
-		...t,
-		...(access === undefined ? {} : { access }),
-		...(pageAccess === undefined ? {} : { pageAccess }),
-		members: [
-			...t.members.filter((m) => m.person !== remove).map((m) => (role !== undefined && m.person === role.person ? { ...m, role: role.role } : m)),
-			...(add === undefined || t.members.some((m) => m.person === add) ? [] : [{ person: add, role: "member" as const }]),
-		],
-	}))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ teamspace, ...change }) => docs.editTeamspace(teamspace, {
-		...(change.access === undefined ? {} : { access: change.access }),
-		...(change.pageAccess === undefined ? {} : { pageAccess: change.pageAccess }),
-		...(change.role === undefined ? {} : { role: change.role }),
-		...(change.remove === undefined ? {} : { remove: change.remove }),
-		...(change.add === undefined ? {} : { add: change.add }),
-	})))
-}
 
 const TeamspacePageProps = Schema.Struct({ id: Schema.String })
 

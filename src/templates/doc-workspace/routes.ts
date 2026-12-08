@@ -14,6 +14,8 @@ export const DocWorkspaceRoute = Route.union({
 	Ask: Route.make("/ask"),
 	/** verification reminders and mentions */
 	Inbox: Route.make("/inbox"),
+	/** every teamspace the person may find: the ones they're in, ones to join, ones to ask to join */
+	Teamspaces: Route.make("/teamspaces"),
 	/** a teamspace's members and permissions */
 	Teamspace: Route.make("/teamspaces/:id", { params: { id: Schema.String } }),
 	Trash: Route.make("/trash"),
@@ -38,6 +40,7 @@ export const inboxHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Inbox()
 export const publicRoute = (link: string, page?: string | null) =>
 	DocWorkspaceRoute.Public({ params: { link }, search: page == null ? {} : { page } })
 export const publicHref = (link: string, page?: string | null) => DocWorkspaceRoute.print(publicRoute(link, page))
+export const teamspacesHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspaces())
 export const teamspaceHref = (id: string) => DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id } }))
 
 /** The sidebar's id: on a phone it is a drawer, opened from the button that leads each page's header */

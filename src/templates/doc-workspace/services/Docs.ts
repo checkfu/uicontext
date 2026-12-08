@@ -138,6 +138,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly analytics: (id: string) => Effect.Effect<PageAnalytics, PageNotFound | Unreachable>
 	// teamspaces
 	readonly editTeamspace: (id: string, change: TeamspaceChange) => Effect.Effect<void>
+	/** asks a closed teamspace's owners to let the person in */
+	readonly askToJoin: (id: string) => Effect.Effect<void>
 	// the web
 	/** puts a page and the pages under it on the web, changes whether search engines may list it, or takes it off */
 	readonly publishPage: (id: string, change: { readonly published: boolean; readonly indexing: boolean }) => Effect.Effect<void, PageNotFound>
@@ -180,6 +182,7 @@ export class Docs extends Context.Service<Docs, {
 			readonly requests: ReadonlyArray<AccessRequest>
 			/** the person's own requests, by page */
 			readonly mine: Readonly<Record<string, MyRequest>>
+			readonly asked: ReadonlyArray<string>
 			readonly next: number
 		}
 		const time = yield* sampleTime
@@ -203,6 +206,7 @@ export class Docs extends Context.Service<Docs, {
 			locked: lockedSeed(time),
 			requests: requestsSeed(time),
 			mine: {},
+			asked: [],
 			next: 1,
 		})
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
@@ -278,6 +282,7 @@ export class Docs extends Context.Service<Docs, {
 				teamspaces: s.teamspaces,
 				info: Object.fromEntries(s.pages.map((p) => [p.id, infoOf(s, p)])),
 				recent: s.recent.filter((id) => s.pages.some((p) => p.id === id)),
+				asked: s.asked,
 			}))),
 			page: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
@@ -521,6 +526,7 @@ export class Docs extends Context.Service<Docs, {
 					],
 				}),
 			}))),
+			askToJoin: (teamspace) => roundTrip(Ref.update(state, (s) => ({ ...s, asked: [...s.asked.filter((id) => id !== teamspace), teamspace] }))),
 			publishPage: (page, { published, indexing }) => roundTrip(Effect.gen(function* () {
 				const at = yield* now
 				const s = yield* Ref.get(state)

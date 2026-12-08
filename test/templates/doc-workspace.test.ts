@@ -4,6 +4,7 @@ import { noFilters } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
+import { browsable, me, outsidePages, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { DocWorkspaceRoute, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -26,11 +27,11 @@ describe("company brain: sample Docs service", () => {
 			expect(workspace.pages.map((p) => p.title)).toEqual(expect.arrayContaining(["", "x", "Benachrichtigungseinstellungen"]))
 		}).pipe(Effect.provide(Docs.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(DocsFixture, "worst"))))))
 
-	it("lists the tree in five teamspaces, with each page's facts", () =>
+	it("lists the tree in seven teamspaces, with each page's facts", () =>
 		run(Effect.gen(function* () {
 			const workspace = yield* (yield* Docs).workspace
 			expect(workspace.pages.length).toBeGreaterThanOrEqual(55)
-			expect(workspace.teamspaces.map((t) => t.name)).toEqual(["Company", "Engineering", "Product", "People", "Sales"])
+			expect(workspace.teamspaces.map((t) => t.name)).toEqual(["Company", "Engineering", "Product", "People", "Sales", "Design", "Finance"])
 			for (const t of workspace.teamspaces) expect(workspace.pages.find((p) => p.id === t.page)?.parent ?? null).toBeNull()
 			expect(workspace.pages.find((p) => p.id === "p-spec")).toMatchObject({ title: "Shared calendars spec", parent: "p-product", href: "/pages/p-spec" })
 			expect(workspace.info["p-handbook"]).toMatchObject({ kind: "wiki", owner: "ana" })
@@ -201,6 +202,19 @@ describe("company brain: sample Docs service", () => {
 			expect(eng.members.find((m) => m.person === "priya")?.role).toBe("owner")
 			expect(eng.members.map((m) => m.person)).toContain("grace")
 			expect(eng.members.map((m) => m.person)).not.toContain("iris")
+		})))
+
+	it("browses teamspaces: joins an open one, whose pages join the tree, and asks to join a closed one", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const before = yield* docs.workspace
+			expect(browsable(before.teamspaces, me.id, before.asked).map((b) => `${b.teamspace.id}:${b.standing}`).slice(-2)).toEqual(["t-design:join", "t-finance:ask"])
+			expect([...outsidePages(before.pages, before.teamspaces, me.id)].toSorted()).toEqual(["p-budget", "p-crit", "p-design", "p-finance"])
+			yield* docs.editTeamspace("t-design", { add: me.id })
+			yield* docs.askToJoin("t-finance")
+			const after = yield* docs.workspace
+			expect([...outsidePages(after.pages, after.teamspaces, me.id)].toSorted()).toEqual(["p-budget", "p-finance"])
+			expect(standingOf(after.teamspaces.find((t) => t.id === "t-finance")!, me.id, after.asked)).toBe("asked")
 		})))
 })
 

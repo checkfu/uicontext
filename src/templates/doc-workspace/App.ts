@@ -21,17 +21,18 @@ import { pageTreeLabels } from "../../locale/en/pageTree.ts"
 import { AskPanel } from "./components/AskPanel.ts"
 import { PagesSidebar } from "./components/PagesSidebar.ts"
 import { SearchModal } from "./components/SearchModal.ts"
-import { company, homePage, me } from "./domain/Doc.ts"
+import { company, homePage, me, outsidePages } from "./domain/Doc.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
 import { DatabasePage } from "./pages/databases/DatabasePage.ts"
 import { PagePage } from "./pages/pages/PagePage.ts"
 import { PublicPage } from "./pages/public/PublicPage.ts"
 import { TeamspacePage } from "./pages/teamspaces/TeamspacePage.ts"
+import { TeamspacesPage } from "./pages/teamspaces/TeamspacesPage.ts"
 import { TodayPage } from "./pages/today/TodayPage.ts"
 import { TrashPage } from "./pages/trash/TrashPage.ts"
 import { GetInbox } from "./queries/GetInbox.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
-import { DocWorkspaceRoute, homeHref, inboxHref, pageHref, SIDEBAR, todayHref, trashHref } from "./routes.ts"
+import { DocWorkspaceRoute, homeHref, inboxHref, pageHref, SIDEBAR, teamspacesHref, todayHref, trashHref } from "./routes.ts"
 import { DocsFixture, DocsLive } from "./services/Docs.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { labels, localeSource } from "../../Locale.ts"
@@ -222,6 +223,9 @@ export const DocWorkspaceNoDeps = Html.component({
 		const mentions = waiting.filter((item) => item.kind === "mention").length
 		const tree = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : null
 		const home = tree === null ? homePage : homeOf(tree.pages)
+		// the pages of teamspaces the person is in, and their own
+		const outside = tree === null ? new Set<string>() : outsidePages(tree.pages, tree.teamspaces, me.id)
+		const joined = (tree?.pages ?? []).filter((p) => !outside.has(p.id))
 		const current = route._tag === "Page" ? route.params.id : route._tag === "Home" ? home : null
 		const pageId = current
 		// the open page, which a new page can go inside
@@ -254,6 +258,7 @@ export const DocWorkspaceNoDeps = Html.component({
 			Database: (route) => DatabasePage(h, { key: `database:${route.params.id}`, props: { id: route.params.id, now } }),
 			Ask: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Ask AI" }] }), askPanel("page")),
 			Inbox: () => InboxPage(h, { key: "inbox", props: { now } }),
+			Teamspaces: () => TeamspacesPage(h, { key: "teamspaces" }),
 			Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),
 			Trash: () => TrashPage(h, { key: "trash" }),
 			Today: () => TodayPage(h, { key: "today" }),
@@ -283,7 +288,7 @@ export const DocWorkspaceNoDeps = Html.component({
 						{ id: "today", label: t(h, "hostFrame.today"), href: todayHref() },
 						{ id: "trash", label: t(h, "hostFrame.trash"), href: trashHref(), count: trashed },
 					],
-					more: pageGroups(h, tree?.pages ?? [], tree?.favorites ?? []),
+					more: pageGroups(h, joined, tree?.favorites ?? []),
 					// a page shows as its top-level page, the one the menu lists
 					current: route._tag === "Home" ? "home" : route._tag === "Inbox" ? "inbox" : route._tag === "Trash" ? "trash" : daily ? "today"
 						: route._tag === "Page" ? (ancestorsOf(tree?.pages ?? [], route.params.id).at(-1) ?? route.params.id) : undefined,
@@ -321,7 +326,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					agentId: "doc-workspace-shell",
 					sidebarId: SIDEBAR,
 					account: h.props.account ?? { name: me.name, meta: "Head of Product" },
-					current: route._tag === "Trash" ? "trash" : daily ? "today" : undefined,
+					current: route._tag === "Trash" ? "trash" : daily ? "today" : route._tag === "Teamspaces" ? "teamspaces" : undefined,
 					sidebarTop: [
 						h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
 							h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", search)
@@ -338,6 +343,7 @@ export const DocWorkspaceNoDeps = Html.component({
 						PagesSidebar(h, { key: "tree", props: { current } }),
 					],
 					sections: [{ items: [
+						{ id: "teamspaces", label: "Browse teamspaces", href: teamspacesHref(), icon: "people" },
 						{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
 						{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: trashed },
 					] }],

@@ -9,7 +9,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
-import { PageMove, pageLink, PagesTag, TreeTag } from "../domain/Doc.ts"
+import { me, outsidePages, PageMove, pageLink, PagesTag, TreeTag } from "../domain/Doc.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute } from "../routes.ts"
@@ -123,19 +123,23 @@ export const PagesSidebarNoDeps = Html.component({
 		loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading pages", shape: "rows", count: 7 })),
 		copy: { Unreachable: "Couldn’t load the pages." },
 		retry: PagesSidebarMessage.ClickedRetry(),
-		ready: ({ pages, favorites }) => PageTree(h, {
-			props: { label: "Pages", agentId: "doc-workspace-pages", pages, favorites, current: h.props.current, sectionLabels: { workspace: "Teamspaces" } },
-			onEmit: only({
-				RequestedOpen: ({ page }) => PagesSidebarMessage.RequestedOpenPage({ page }),
-				RequestedCreate: ({ parent, section }) => PagesSidebarMessage.RequestedCreatePage({ parent, section }),
-				RequestedRename: ({ page, title }) => PagesSidebarMessage.RequestedRenamePage({ page, title }),
-				RequestedMove: (move) => PagesSidebarMessage.RequestedMovePage(move),
-				RequestedFavorite: ({ page, favorite }) => PagesSidebarMessage.RequestedFavoritePage({ page, favorite }),
-				RequestedDuplicate: ({ page }) => PagesSidebarMessage.RequestedDuplicatePage({ page }),
-				RequestedDelete: ({ page }) => PagesSidebarMessage.RequestedTrashPage({ page }),
-				RequestedCopyLink: ({ page }) => PagesSidebarMessage.RequestedCopyPageLink({ page }),
-			}),
-		}),
+		ready: ({ pages, favorites, teamspaces }) => {
+			// a teamspace's pages join the tree once the person joins it
+			const outside = outsidePages(pages, teamspaces, me.id)
+			return PageTree(h, {
+				props: { label: "Pages", agentId: "doc-workspace-pages", pages: outside.size === 0 ? pages : pages.filter((p) => !outside.has(p.id)), favorites, current: h.props.current, sectionLabels: { workspace: "Teamspaces" } },
+				onEmit: only({
+					RequestedOpen: ({ page }) => PagesSidebarMessage.RequestedOpenPage({ page }),
+					RequestedCreate: ({ parent, section }) => PagesSidebarMessage.RequestedCreatePage({ parent, section }),
+					RequestedRename: ({ page, title }) => PagesSidebarMessage.RequestedRenamePage({ page, title }),
+					RequestedMove: (move) => PagesSidebarMessage.RequestedMovePage(move),
+					RequestedFavorite: ({ page, favorite }) => PagesSidebarMessage.RequestedFavoritePage({ page, favorite }),
+					RequestedDuplicate: ({ page }) => PagesSidebarMessage.RequestedDuplicatePage({ page }),
+					RequestedDelete: ({ page }) => PagesSidebarMessage.RequestedTrashPage({ page }),
+					RequestedCopyLink: ({ page }) => PagesSidebarMessage.RequestedCopyPageLink({ page }),
+				}),
+			})
+		},
 	})),
 })
 

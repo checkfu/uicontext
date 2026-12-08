@@ -133,6 +133,10 @@ export const teamspacesSeed: ReadonlyArray<Teamspace> = [
 		description: "Hiring, onboarding, pay and growth.", members: members(["ana"], ["grace", "jonas", "freya"]) },
 	{ id: "t-sales", name: "Sales", icon: "📈", page: "p-sales", access: "closed", pageAccess: "edit",
 		description: "Accounts, the playbook and pricing approvals.", members: members(["sam"], ["lena", "jonas", "freya"]) },
+	{ id: "t-design", name: "Design", icon: "🎨", page: "p-design", access: "open", pageAccess: "edit",
+		description: "Research, the design system and critique.", members: members(["iris"], ["sam", "priya"]) },
+	{ id: "t-finance", name: "Finance", icon: "🧾", page: "p-finance", access: "closed", pageAccess: "view",
+		description: "Budgets, forecasts and the month-end close.", members: members(["jonas"], ["ana", "grace"]) },
 ]
 
 export const trashSeed = (time: SampleTime): ReadonlyArray<{ readonly page: Page; readonly children: ReadonlyArray<Page>; readonly deletedAt: string }> => [

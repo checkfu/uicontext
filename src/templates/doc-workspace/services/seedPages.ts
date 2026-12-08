@@ -1695,4 +1695,53 @@ Questions go to @[person:sam] or @[person:jonas].`,
 - Deploy freeze dates confirmed: December 21 to January 2.
 - Theo wants a staging dataset the size of production before Q1.`,
 	},
+	// ── Teamspaces Freya isn't in ───────────────────────────────────────────────────────────────
+	{
+		id: "p-design",
+		title: "Design",
+		icon: "🎨",
+		section: "workspace",
+		author: "iris",
+		created: "2026-03-02T09:00:00.000Z",
+		edited: "2026-11-18T15:00:00.000Z",
+		body: `How the product looks, reads and feels.
+
+- @[page:p-crit]`,
+	},
+	{
+		id: "p-crit",
+		title: "Design critique",
+		icon: "🖍️",
+		parent: "p-design",
+		author: "iris",
+		created: "2026-05-11T10:00:00.000Z",
+		edited: "2026-11-27T11:00:00.000Z",
+		body: `Thursdays at 14:00. Bring work in progress, not finished work.
+
+## Ground rules
+- Say what the design is for before showing it.
+- Feedback names the problem, not the fix.`,
+	},
+	{
+		id: "p-finance",
+		title: "Finance",
+		icon: "🧾",
+		section: "workspace",
+		author: "jonas",
+		created: "2026-02-10T09:00:00.000Z",
+		edited: "2026-11-20T16:00:00.000Z",
+		body: `Budgets, forecasts and the month-end close.
+
+- @[page:p-budget]`,
+	},
+	{
+		id: "p-budget",
+		title: "Budget 2027",
+		icon: "📊",
+		parent: "p-finance",
+		author: "jonas",
+		created: "2026-09-01T09:00:00.000Z",
+		edited: "2026-11-28T10:00:00.000Z",
+		body: `Draft budget for 2027, by team. Numbers lock on December 15.`,
+	},
 ]

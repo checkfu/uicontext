@@ -532,6 +532,22 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("browses teamspaces, joins an open one and asks to join a closed one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/teamspaces")
+				yield* play.expect(Locator.testId("teamspace-t-company")).toExist()
+				yield* play.fire(Locator.testId("ask-t-finance"), "press", press)
+				yield* play.expect(Locator.text("Asked")).toExist()
+				yield* play.fire(Locator.testId("join-t-design"), "press", press)
+				yield* play.expect(Locator.testId("join-t-design")).toBeAbsent()
+				yield* play.fire(Locator.testId("teamspace-t-design"), "press", press)
+				yield* play.expect(role("heading", { name: "Design" })).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("finds a page with search, edits a line, stars it, and goes back to the wiki", () =>
 		run(
 			Effect.gen(function* () {
