@@ -16,10 +16,11 @@ import { Dropzone } from "../../../../upload/Dropzone.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { parseCsv } from "../../components/csv.ts"
 import { count } from "../../components/format.ts"
-import { CrmTag, type ImportRow } from "../../domain/Crm.ts"
+import { checkRows, guess, mappingProblem, sampleCsv, Target, targets } from "../../domain/Import.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { CrmRoute, SIDEBAR } from "../../routes.ts"
-import { Crm, CrmLive } from "../../services/Crm.ts"
+import { CrmLive } from "../../services/Crm.ts"
+import { ImportPeople } from "../../writes.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
@@ -28,13 +29,6 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 // person's field by its header, and every match can be changed; the review says which rows can't
 // come in and why (no name, an email that isn't one, someone already here); then the import adds
 // the people, and companies for names it doesn't know.
-
-const Target = Schema.Literals(["name", "email", "title", "phone", "company", "skip"])
-type Target = typeof Target.Type
-const targets: ReadonlyArray<{ readonly value: Target; readonly label: string }> = [
-	{ value: "name", label: "Name" }, { value: "email", label: "Email" }, { value: "title", label: "Job title" },
-	{ value: "phone", label: "Phone" }, { value: "company", label: "Company" }, { value: "skip", label: "Don’t import" },
-]
 
 const Step = Schema.Literals(["upload", "map", "review", "done"])
 
@@ -58,59 +52,6 @@ const ReadFile = Command.make("crm/ReadFile", { args: { file: Schema.instanceOf(
 		onSuccess: (text) => ImportPageMessage.SucceededReadFile({ name: file.name, text }),
 		onFailure: () => ImportPageMessage.FailedReadFile({ reason: `${file.name} couldn’t be read. Save it as CSV (UTF-8) and try again.` }),
 	})))
-
-export class ImportPeople extends Command.Service<ImportPeople>()("crm/ImportPeople", {
-	args: { rows: Schema.Array(Schema.Struct({ name: Schema.String, email: Schema.String, title: Schema.String, phone: Schema.String, company: Schema.String })) },
-	success: ImportPageMessage,
-	invalidates: () => [CrmTag],
-}) {
-	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ rows }) =>
-		crm.importPeople(rows).pipe(Effect.match({ onSuccess: (r) => ImportPageMessage.SucceededImport(r), onFailure: ({ reason }) => ImportPageMessage.FailedImport({ reason }) }))))
-}
-
-/** A small export from another tool, with the problems real files have. */
-export const sampleCsv = [
-	"Full name,Work email,Job title,Organization,Mobile",
-	"Rosa Delacroix,rosa.delacroix@harbourline.example,Head of Operations,Harbourline Shipping,+1 (555) 301-2210",
-	"Theo Marchetti,theo@copperline.example,Data lead,Copperline Analytics,",
-	"\"Okoye, Adaeze\",adaeze.okoye@greenfield.example,\"VP, Finance\",Greenfield Grocers,+44 20 7946 0958",
-	"Lars Pettersen,lars.pettersen@at-greenfield,Store manager,Greenfield Grocers,",
-	",nobody@unknown.example,Intern,Greenfield Grocers,",
-	"Mina Sato,mina.sato@yarrowlabs.example,Research director,Yarrow Labs,+1 (555) 778-0142",
-	"Mina Sato,mina.sato@yarrowlabs.example,Research director,Yarrow Labs,+1 (555) 778-0142",
-	"Jun Park,jun.park@quillmark.example,Editor in chief,Quillmark Publishing,",
-].join("\n")
-
-const guess = (header: string): Target => {
-	const h = header.toLowerCase()
-	if (/e-?mail/u.test(h)) return "email"
-	if (/(full )?name|contact|person/u.test(h) && !/company|org|account/u.test(h)) return "name"
-	if (/title|role|position/u.test(h)) return "title"
-	if (/phone|mobile|tel/u.test(h)) return "phone"
-	if (/company|organi[sz]ation|account|employer/u.test(h)) return "company"
-	return "skip"
-}
-
-const emailLike = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
-
-interface Checked { readonly line: number; readonly row: ImportRow; readonly problem: string | null; readonly skip: string | null }
-
-/** Each data row as a person, with what's wrong with it, if anything. */
-export const checkRows = (rows: ReadonlyArray<ReadonlyArray<string>>, mapping: ReadonlyArray<Target>, known: ReadonlySet<string>): ReadonlyArray<Checked> => {
-	const seen = new Set<string>()
-	return rows.slice(1).map((cells, i) => {
-		const value = (target: Target) => {
-			const at = mapping.indexOf(target)
-			return at < 0 ? "" : (cells[at] ?? "").trim()
-		}
-		const row: ImportRow = { name: value("name"), email: value("email"), title: value("title"), phone: value("phone"), company: value("company") }
-		const email = row.email.toLowerCase()
-		const problem = row.name === "" ? "No name" : row.email !== "" && !emailLike.test(row.email) ? `“${row.email}” isn’t an email address` : null
-		const skip = problem !== null ? null : email !== "" && known.has(email) ? "Already a contact" : email !== "" && seen.has(email) ? "Listed twice in the file" : null
-		if (email !== "") seen.add(email)
-		return { line: i + 2, row, problem, skip }
-	})
-}
 
 const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
@@ -147,13 +88,6 @@ const ImportPageModel = Schema.Struct({
 	result: Schema.NullOr(Schema.Struct({ created: Schema.Number, companies: Schema.Number, duplicates: Schema.Number, skipped: Schema.Number })),
 })
 type ImportPageModel = typeof ImportPageModel.Type
-
-const mappingProblem = (mapping: ReadonlyArray<Target>) => {
-	if (!mapping.includes("name")) return "Pick the column that holds each person’s name."
-	const used = mapping.filter((t) => t !== "skip")
-	const twice = used.find((t, i) => used.indexOf(t) !== i)
-	return twice === undefined ? null : `Two columns are set to ${targets.find((t) => t.value === twice)?.label ?? twice}. Pick one.`
-}
 
 const ImportAgent = Agent.contract({
 	component: "ImportPage",
@@ -213,7 +147,10 @@ export const ImportPageNoDeps = Html.component({
 			const ready = checked.filter((c) => c.problem === null && c.skip === null).map((c) => c.row)
 			if (ready.length === 0) return $.evolve({ error: "No rows are ready to import. Fix the file and upload it again." })
 			return $.evolve({ importing: true, error: null, result: { created: 0, companies: 0, duplicates: 0, skipped: checked.length - ready.length } })
-				.run(ImportPeople.make({ rows: ready }))
+				.run(ImportPeople.make({ rows: ready }).pipe(Command.match({
+					onSuccess: (r) => ImportPageMessage.SucceededImport(r),
+					onFailure: ({ reason }) => ImportPageMessage.FailedImport({ reason }),
+				})))
 		},
 		SucceededImport: ($, r) => $.evolve({ importing: false, step: "done", result: (prev) => ({ ...r, skipped: (prev?.skipped ?? 0) }) }),
 		FailedImport: ($, { reason }) => $.evolve({ importing: false, error: reason }),

@@ -13,7 +13,9 @@ import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
+import { sampleFilePicker, sampleTextFile } from "../../../FilePicker.core.ts"
 import { me, Stage } from "../domain/Crm.ts"
+import { sampleCsv } from "../domain/Import.ts"
 import { GetCompany } from "../queries/GetCompany.ts"
 import { GetDeal } from "../queries/GetDeal.ts"
 import { GetPerson } from "../queries/GetPerson.ts"
@@ -26,6 +28,7 @@ import { ListViews } from "../queries/ListViews.ts"
 import { CrmRoute } from "../routes.ts"
 import { CrmLive } from "../services/Crm.ts"
 import { CreateTask } from "./commands.ts"
+import { ImportScreen } from "./screens/Import.ts"
 import { EmailScreen, InboxScreen } from "./screens/Inbox.ts"
 import { NewDeal } from "./screens/NewDeal.ts"
 import { PipelineScreen } from "./screens/Pipeline.ts"
@@ -33,12 +36,12 @@ import { CompanyScreen, DealScreen, PersonScreen } from "./screens/Record.ts"
 import { Records } from "./screens/Records.ts"
 import { ReportsScreen } from "./screens/Reports.ts"
 import { TasksScreen } from "./screens/Tasks.ts"
-import { CreateDeal, DeleteDealView, EditRecord, LogTouch, SaveDealView, SetTaskDone, undoFailure, undoOf, UndoMove } from "../writes.ts"
+import { CreateDeal, DeleteDealView, EditRecord, ImportPeople, LogTouch, SaveDealView, SetTaskDone, undoFailure, undoOf, UndoMove } from "../writes.ts"
 
 // The CRM on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // The pipeline, deals, companies, people and tasks are the tab bar; the drawer adds the inbox,
 // reports and the deals' saved views. A record pushes over its list, and its related records over
-// it. New deal is on every screen's bar. Import stays on the web, and says so. On a tablet the places
+// it. New deal is on every screen's bar. On a tablet the places
 // sit in a sidebar, and held sideways a record opens beside the list it came from.
 
 const CrmMessage = UiSchema.TaggedEnum({
@@ -128,8 +131,7 @@ const screen = (s: Native.H<never>, route: CrmRoute, now: string, width: number)
 		Email: ({ params }) => EmailScreen(s, { key: `email:${params.id}`, props: { id: params.id, now } }),
 		Tasks: () => TasksScreen(s, { key: "tasks", props: { now } }),
 		Reports: () => ReportsScreen(s, { key: "reports", props: { now, width } }),
-		// a spreadsheet import needs a file and a wide table: it stays on the web
-		Import: () => WebOnly(s, { title: "Import contacts", href: webUrl("crm", CrmRoute.print(CrmRoute.Import())), why: "Importing starts from a CSV file, which the phone app can't open yet." }),
+		Import: () => ImportScreen(s, { key: "import", props: {} }),
 		NotFound: () => WebOnly(s, { title: "This page isn't on the phone", href: webUrl("crm", CrmRoute.print(route)) }),
 	})
 
@@ -244,7 +246,9 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListDeals.layer, ListCompanies.layer, ListPeople.layer, ListViews.layer, ListEmails.layer, ListTasks.layer,
 	GetDeal.layer, GetCompany.layer, GetPerson.layer, SaveDealView.layer, DeleteDealView.layer,
-	EditRecord.layer, CreateDeal.layer, CreateTask.layer, SetTaskDone.layer, LogTouch.layer, UndoMove.layer,
+	EditRecord.layer, CreateDeal.layer, CreateTask.layer, SetTaskDone.layer, LogTouch.layer, UndoMove.layer, ImportPeople.layer,
+	// the sample's export; an app gives its own pickers with `filePickerLayer`
+	sampleFilePicker([sampleTextFile("contacts-export.csv", "text/csv", sampleCsv)]),
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

@@ -69258,6 +69258,11 @@
           "target": "~/src/ui/uicontext/components/templates/crm/domain/Crm.ts"
         },
         {
+          "path": "src/templates/crm/domain/Import.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/domain/Import.ts"
+        },
+        {
           "path": "src/templates/crm/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/main.ts"
@@ -78380,6 +78385,16 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/RecordList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordList.core.ts"
@@ -78485,6 +78500,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -78518,6 +78538,11 @@
           "path": "src/locale/en/board.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/board.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
         },
         {
           "path": "src/locale/en/chart.ts",
@@ -78558,6 +78583,11 @@
           "path": "src/locale/en/dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
         },
         {
           "path": "src/locale/en/filter.ts",
@@ -78610,6 +78640,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
         },
         {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -78653,6 +78688,11 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
         },
         {
           "path": "src/native/Chart.ts",
@@ -78705,6 +78745,11 @@
           "target": "~/src/ui/uicontext/components/native/Fields.ts"
         },
         {
+          "path": "src/native/FilePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FilePicker.ts"
+        },
+        {
           "path": "src/native/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Glyph.ts"
@@ -78718,6 +78763,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/PullToRefresh.ts",
@@ -78790,6 +78840,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/crm/components/csv.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/components/csv.ts"
+        },
+        {
           "path": "src/templates/crm/components/format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/components/format.ts"
@@ -78798,6 +78853,11 @@
           "path": "src/templates/crm/domain/Crm.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/domain/Crm.ts"
+        },
+        {
+          "path": "src/templates/crm/domain/Import.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/domain/Import.ts"
         },
         {
           "path": "src/templates/crm/native/App.ts",
@@ -78818,6 +78878,11 @@
           "path": "src/templates/crm/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/native/main.ts"
+        },
+        {
+          "path": "src/templates/crm/native/screens/Import.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/native/screens/Import.ts"
         },
         {
           "path": "src/templates/crm/native/screens/Inbox.ts",
