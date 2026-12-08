@@ -24235,6 +24235,11 @@
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
         },
         {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -61902,6 +61907,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -69324,6 +69334,11 @@
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
         },
         {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -69994,6 +70009,11 @@
           "path": "src/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -71964,6 +71984,11 @@
           "path": "src/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/count.ts",

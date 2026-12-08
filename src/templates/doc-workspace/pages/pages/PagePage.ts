@@ -801,7 +801,7 @@ export const PagePageNoDeps = Html.component({
 										...syncedBlocks.filter((b) => !page.blocks.some((x) => x.synced === b.id)).map((b) => ({ id: `${SYNCED}${b.id}`, label: `Synced: ${syncedName(b.blocks)}`, description: `Alike here and in ${tree.find((p) => p.id === b.page)?.title || "Untitled"}.`, group: "Synced blocks", glyph: "⟳", keywords: ["synced", "block", "copy"] })),
 										...sources.map((d) => ({ id: `${LINKED}${d.id}`, label: `Linked view of ${d.title}`, description: "Its records, with views of this page’s own.", group: "Databases", glyph: "↗", keywords: ["linked", "view", "database", d.title] })),
 									],
-									actions: [{ id: "comment", label: "Comment" }],
+									actions: [{ id: "comment", label: "Comment", icon: "chat" }],
 									comments: shownAnchors,
 									activeComment: model.active,
 									held: model.draft?.range ?? null,

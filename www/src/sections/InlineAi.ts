@@ -145,7 +145,7 @@ export const InlineAiSection = Html.component({
 								id: "gallery-ai-doc",
 								label: "Draft",
 								blocks: model.blocks,
-								actions: [{ id: "ask-ai", label: "Ask AI", agent: true }],
+								actions: [{ id: "ask-ai", label: "Ask AI", agent: true, icon: "spark" }],
 								held: model.held,
 								aside: model.held !== null,
 							},

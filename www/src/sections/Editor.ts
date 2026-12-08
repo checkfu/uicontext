@@ -170,8 +170,8 @@ export const EditorSection = Html.component({
 									},
 								],
 								actions: [
-									{ id: "ask-ai", label: "Ask AI", agent: true },
-									{ id: "comment", label: "Comment" },
+									{ id: "ask-ai", label: "Ask AI", agent: true, icon: "spark" },
+									{ id: "comment", label: "Comment", icon: "chat" },
 									{ id: "share", label: "Share quote", consequential: true },
 								],
 							},

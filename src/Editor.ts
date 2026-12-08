@@ -72,6 +72,7 @@ import {
 	blockColorLabels,
 } from "./Editor.core.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { iconPaths } from "./icons/paths.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { editorLabels } from "./locale/en/editor.ts"
@@ -323,6 +324,7 @@ const EditorAgent = contract({
 // Styles
 // ---------------------------------------------------------------------------
 
+const phone = "@media (max-width: 480px)"
 const styles = stylex.create({
 	wrap: { position: "relative" },
 	root: { position: "relative", minHeight: "1.5em", cursor: "text" },
@@ -440,6 +442,9 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 	},
 	toolPressed: { color: color.fg, backgroundColor: color.selected },
+	// on a phone the toolbar trades words for icons, so every button fits without scrolling
+	wideOnly: { display: { default: "inline", [phone]: "none" } },
+	narrowOnly: { display: { default: "none", [phone]: "block" }, inlineSize: 16, blockSize: 16, flexShrink: 0 },
 	// the Color button's "A", in the selection's color, over its highlight when it has one
 	colorGlyph: { fontWeight: weight.semibold, paddingInline: 2, borderRadius: `calc(${corner.tag} / 2)`, lineHeight: 1.3 },
 	colorBehind: { backgroundColor: tint.fgSoft },
@@ -450,8 +455,11 @@ const styles = stylex.create({
 	u: { textDecorationLine: "underline" },
 	s: { textDecorationLine: "line-through" },
 	mono: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.sm },
-	sep: { width: 1, alignSelf: "stretch", marginBlock: space.xs, marginInline: space.xxs, backgroundColor: color.line },
+	sep: { display: { default: null, [phone]: "none" }, width: 1, alignSelf: "stretch", marginBlock: space.xs, marginInline: space.xxs, backgroundColor: color.line },
 	turn: {
+		// as wide as the type it shows, not its longest option
+		fieldSizing: "content",
+		maxInlineSize: { default: null, [phone]: 112 },
 		height: 28,
 		paddingInline: space.sm,
 		borderWidth: 0,
@@ -1285,10 +1293,14 @@ export const Editor = /* @__PURE__ */ Html.component({
 				.map((action) =>
 					h.button
 						.key(action.id)
-						.attrs({ type: "button", ...sx(styles.tool, action.agent && styles.toolAgent) })
+						.attrs({ type: "button", ...(action.icon === undefined ? {} : { "aria-label": action.label }), ...sx(styles.tool, action.agent && styles.toolAgent) })
 						.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 						.on("click", EditorMessage.ClickedAction({ action: action.id }))
-						.children(action.agent === true ? `✦ ${action.label}` : action.label),
+						.children(
+							action.icon === undefined
+								? action.agent === true ? `✦ ${action.label}` : action.label
+								: [ToolIcon(h, iconPaths[action.icon], 24), h.span.attrs(sx(styles.wideOnly)).children(action.agent === true ? `✦ ${action.label}` : action.label)],
+						),
 				)
 		const tool = (label: string, mark: Mark, glyph: string, style: Style) =>
 			h.button
@@ -1605,7 +1617,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 										})
 										.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 										.on("click", EditorMessage.ClickedLinkButton())
-										.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.u) }).children(t(h, "editor.link"))),
+										.children(ToolIcon(h, iconPaths.link, 24), h.span.attrs({ "aria-hidden": "true", ...sx(styles.u, styles.wideOnly) }).children(t(h, "editor.link"))),
 									ColorMenu(h, model, range === null ? undefined : rangeColor(p.blocks, range, "color"), range === null ? undefined : rangeColor(p.blocks, range, "highlight")),
 									appActions(false).length > 0 && h.span.attrs({ role: "separator", ...sx(styles.sep) }),
 									...appActions(false),
@@ -1620,6 +1632,12 @@ export const Editor = /* @__PURE__ */ Html.component({
 			)
 	},
 })
+
+/** A toolbar button's icon, drawn only on a phone, where it stands in for the button's word. */
+const ToolIcon = (h: Html.H<EditorMessage>, d: string, grid: number) =>
+	h.svg
+		.attrs({ viewBox: `0 0 ${grid} ${grid}`, "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w200, styles.narrowOnly) })
+		.children(h.path.attr("d", d))
 
 /** The toolbar's Color menu: the text's color, and the color behind it. */
 const ColorMenu = (h: Html.H<EditorMessage>, model: EditorModel, text: BlockColor | undefined, behind: BlockColor | undefined) => {
