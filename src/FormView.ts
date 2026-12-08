@@ -715,6 +715,7 @@ const Control = (
 		"aria-invalid": invalid ? ("true" as const) : undefined,
 		"aria-required": asked.required ? ("true" as const) : undefined,
 	})
+	// reading-order arrows: the core (FormView.core.ts) turns the key with inlineKey
 	const arrows = (from: string) => ({ key }: { readonly key: string }) =>
 		["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(key)
 			? FormViewMessage.PressedChoiceKey({ field: asked.key, from, pressed: key })

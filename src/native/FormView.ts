@@ -32,7 +32,7 @@ export { FormViewEvents, FormViewLogic, FormViewMessage, FormViewProps } from ".
 
 const { t } = labels(formViewLabels)
 
-type FormViewMessage = typeof FormViewMessage.Type
+type Message = typeof FormViewMessage.Type
 
 // Form View on a phone: the questions a collection's form asks, a control for each kind, and the
 // submit, over the browser's core (../FormView.core.ts). Errors show after the first submit, with a
@@ -110,7 +110,7 @@ export const FormView = Native.component(FormViewLogic).make({
 		const update = (field: string) => (value: Value) => FormViewMessage.UpdatedField({ field, value })
 
 		/** a question that isn't a text field: its label, help, control and error */
-		const labeled = <R>(asked: Asked, control: Native.NoTextInput<FormViewMessage, R>, error: string | undefined) =>
+		const labeled = <R>(asked: Asked, control: Native.NoTextInput<Message, R>, error: string | undefined) =>
 			h.view.key(asked.key).style(s.field).prop("testID", `question-${asked.key}`).children(
 				h.text.style(s.label).prop("importantForAccessibility", "no").children(asked.label, asked.required && h.text.style(s.star).children(" *")),
 				asked.help !== undefined && h.text.style(s.help).children(asked.help),
