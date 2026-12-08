@@ -106,7 +106,7 @@ describe("team chat at each size", () => {
 	it("on a phone: tabs, and the channel over the list", () =>
 		at("phone", TeamChatNative, TeamChatRoute, (play) =>
 			Effect.gen(function* () {
-				yield* play.expect(role("tab", { name: "DMs, 3 items" })).toExist()
+				yield* play.expect(role("button", { name: "DMs, 3 items" })).toExist()
 				yield* play.expect(sidebar).toBeAbsent()
 				yield* play.fire(channel, "press", tap)
 				yield* play.expect(open).toExist()
@@ -119,7 +119,7 @@ describe("team chat at each size", () => {
 		at("phoneSideways", TeamChatNative, TeamChatRoute, (play) =>
 			Effect.gen(function* () {
 				yield* play.expect(sidebar).toExist()
-				yield* play.expect(role("tab", { name: "DMs, 3 items" })).toBeAbsent()
+				yield* play.expect(role("button", { name: "DMs, 3 items" })).toBeAbsent()
 				yield* play.expect(role("link", { name: "DMs, 3" })).toExist()
 				yield* play.fire(channel, "press", tap)
 				yield* play.expect(open).toExist()
@@ -141,7 +141,7 @@ describe("team chat at each size", () => {
 		at("spanned", TeamChatNative, TeamChatRoute, (play) =>
 			Effect.gen(function* () {
 				yield* play.expect(sidebar).toBeAbsent()
-				yield* play.expect(role("tab", { name: "DMs, 3 items" })).toExist()
+				yield* play.expect(role("button", { name: "DMs, 3 items" })).toExist()
 				yield* play.fire(channel, "press", tap)
 				yield* play.expect(open).toExist()
 				yield* play.expect(role("heading", { name: "Northwind Labs" })).toExist()
@@ -160,7 +160,7 @@ describe("crm at each size", () => {
 	it("on a phone: the company pushes over the list, with the way back", () =>
 		at("phone", CrmNative, CrmRoute, (play) =>
 			Effect.gen(function* () {
-				yield* play.fire(role("tab", { name: /^Companies/u }), "press", tap)
+				yield* play.fire(role("button", { name: /^Companies/u }), "press", tap)
 				yield* play.fire(row, "press", tap)
 				yield* play.expect(role("heading", { name: "Company" })).toExist()
 				yield* play.expect(role("heading", { name: "Companies" })).toBeAbsent()
@@ -233,7 +233,7 @@ describe("storefront at each size", () => {
 	it("on a phone: the order pushes over the account", () =>
 		at("phone", StorefrontNative, StoreRoute, (play) =>
 			Effect.gen(function* () {
-				yield* play.fire(role("tab", { name: /^Account/u }), "press", tap)
+				yield* play.fire(role("button", { name: /^Account/u }), "press", tap)
 				yield* play.fire(firstOrder, "press", tap)
 				yield* play.expect(role("heading", { name: "Order" })).toExist()
 				yield* play.expect(role("heading", { name: "Account" })).toBeAbsent()

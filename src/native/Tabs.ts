@@ -2,6 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { formatNumber } from "../domain/Format.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { tabRole } from "./AccessibilityState.ts"
 
 // Tabs on a phone: a row of tabs over their panels, the current one a lifted chip on a quiet well, or
 // marked by a bar under it along a rule. The row scrolls sideways when the tabs outgrow the screen.
@@ -118,7 +119,7 @@ export const Tabs = <M, V extends string, R = never>(h: Native.H<M>, options: Ta
 				...(current ? (under ? s.underCurrent : s.current) : {}),
 				...(disabled ? s.disabled : {}),
 			})
-			.prop("role", "tab")
+			.prop("role", tabRole(themeOf(h).os))
 			.prop("accessibilityState", disabled ? { selected: current, disabled: true } : { selected: current })
 			.prop("accessibilityLabel", counted ? `${item.label} ${formatNumber(item.count!)}` : item.label)
 			.children(

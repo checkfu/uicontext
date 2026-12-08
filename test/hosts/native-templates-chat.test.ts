@@ -52,7 +52,7 @@ describe("team chat on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
 				yield* play.expect(role("heading", { name: "Northwind Labs" })).toExist()
-				yield* play.expect(role("tab", { name: "DMs, 3 items" })).toExist()
+				yield* play.expect(role("button", { name: "DMs, 3 items" })).toExist()
 				yield* play.fire(role("link", { name: "channel design-crit, unread, 1 mention" }), "press", tap)
 				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
 
@@ -116,7 +116,7 @@ describe("team chat on a phone", () => {
 				yield* play.expect(Locator.text("🎉").pipe(Locator.inside(message))).toExist()
 
 				// a tab over a pushed screen goes back to its root
-				yield* play.fire(role("tab", { name: "Home" }), "press", tap)
+				yield* play.fire(role("button", { name: "Home" }), "press", tap)
 				expect((yield* Router.Router).location().index).toBe(0)
 				yield* play.fire(role("link", { name: "Scout" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Scout" })).toExist()
@@ -142,7 +142,7 @@ describe("team chat on a phone", () => {
 				yield* play.fire(Locator.testId("forward-note"), "input", { value: "Worth a look" })
 				yield* play.fire(role("button", { name: "Forward" }), "press", tap)
 				yield* play.expect(role("radio", { name: "#general" })).toBeAbsent()
-				yield* play.fire(role("tab", { name: "Home" }), "press", tap)
+				yield* play.fire(role("button", { name: "Home" }), "press", tap)
 				yield* play.fire(role("link", { name: /^channel general\b/u }), "press", tap)
 				const general = Locator.testId("conversation-general")
 				yield* play.expect(Locator.text("Worth a look").pipe(Locator.inside(general))).toExist()
@@ -161,7 +161,7 @@ describe("team chat on a phone", () => {
 				yield* play.fire(Locator.testId("join-channel"), "press", tap)
 				yield* play.expect(Locator.testId("join-channel")).toBeAbsent()
 				yield* play.expect(field.pipe(Locator.inside(channel))).toExist()
-				yield* play.fire(role("tab", { name: "Home" }), "press", tap)
+				yield* play.fire(role("button", { name: "Home" }), "press", tap)
 				yield* play.expect(role("link", { name: /^channel data-science/u })).toExist()
 				yield* play.fire(role("link", { name: "Browse channels" }), "press", tap)
 				yield* play.fire(role("button", { name: "Create channel" }), "press", tap)
@@ -271,7 +271,7 @@ describe("team chat on a phone", () => {
 				yield* play.expect(Locator.testId("sign-out")).toHaveCount(1)
 				yield* play.fire(Locator.testId("sign-out"), "press", tap)
 				yield* play.expect(Locator.testId("sign-in")).toExist()
-				yield* play.expect(role("tab", { name: "You" })).toBeAbsent()
+				yield* play.expect(role("button", { name: "You" })).toBeAbsent()
 			}),
 		))
 
@@ -296,7 +296,7 @@ describe("team chat on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
-				yield* play.fire(role("tab", { name: /^DMs/u }), "press", tap)
+				yield* play.fire(role("button", { name: /^DMs/u }), "press", tap)
 				yield* play.fire(role("link", { name: "New message" }), "press", tap)
 				yield* play.fire(Locator.testId("new-message-search"), "input", { value: "ro" })
 				yield* play.fire(role("checkbox", { name: /Rosa/u }), "press", tap)
@@ -313,7 +313,7 @@ describe("team chat on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
 				yield* TestClock.adjust("10 millis")
-				yield* play.fire(role("tab", { name: /^DMs/u }), "press", tap)
+				yield* play.fire(role("button", { name: /^DMs/u }), "press", tap)
 				yield* play.fire(role("link", { name: /Ben Okafor/u }), "press", tap)
 				const dm = Locator.testId("conversation-dm-ben")
 				const presence = () => Locator.textOf(Locator.testId("dm-presence").all(play.root.container)[0]!)
@@ -376,12 +376,12 @@ describe("team chat on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
-				yield* play.fire(role("tab", { name: "DMs, 3 items" }), "press", tap)
+				yield* play.fire(role("button", { name: "DMs, 3 items" }), "press", tap)
 				yield* play.expect(role("heading", { name: "DMs" })).toExist()
 				yield* play.expect(role("link", { name: /^channel / })).toHaveCount(0)
-				yield* play.fire(role("tab", { name: /^Activity/ }), "press", tap)
+				yield* play.fire(role("button", { name: /^Activity/ }), "press", tap)
 				yield* play.expect(role("heading", { name: "Activity" })).toExist()
-				yield* play.fire(role("tab", { name: "You" }), "press", tap)
+				yield* play.fire(role("button", { name: "You" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Maya Chen" })).toExist()
 				expect((yield* Router.Router).location().index).toBe(0)
 			}),

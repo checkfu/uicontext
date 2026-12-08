@@ -412,7 +412,7 @@ describe("issue tracker on native", () => {
 				yield* play.expect(Locator.testId("result-MOB-42")).toBeAbsent()
 				yield* play.fire(Locator.testId("result-PLT-44"), "press", press)
 				yield* play.expect(role("heading", { name: "PLT-44" })).toExist()
-				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Back(?!log)/u }), "press", press)
 				yield* play.expect(Locator.testId("result-PLT-44")).toExist()
 				yield* play.expect(role("heading", { name: "PLT-44" })).toBeAbsent()
 			}),
@@ -564,7 +564,7 @@ describe("issue tracker on native", () => {
 				yield* play.fire(Locator.testId("detail-status"), "press", press)
 				yield* play.fire(role("radio", { name: "In Progress" }), "press", press)
 				yield* play.expect(role("button", { name: "Status: In Progress" })).toExist()
-				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Back(?!log)/u }), "press", press)
 				// it moved to In Progress, further down the list than the screen draws
 				yield* play.expect(role("heading", { name: "Issues" })).toExist()
 				yield* play.expect(Locator.testId("detail-status")).toBeAbsent()
@@ -710,7 +710,7 @@ describe("issue tracker on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* play.fire(role("tab", { name: /^Inbox/u }), "press", press)
+				yield* play.fire(role("button", { name: /^Inbox/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
 				yield* play.fire(Locator.testId(`inbox-row-${triaged.note.id}`), "press", press)
 				yield* play.expect(role("heading", { name: triaged.note.issue })).toExist()
