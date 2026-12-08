@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -55,7 +56,7 @@ const styles = themed((t) => ({
 
 export const WorkspaceList = Native.component({
 	name: "WorkspaceList",
-	props: Schema.Struct({ now: Schema.String }),
+	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ archived: Schema.Boolean, query: Schema.optional(Schema.String) }),
 	message: WorkspaceListMessage,
 	reads: { theme: themeSource },
@@ -86,13 +87,13 @@ export const WorkspaceList = Native.component({
 		const s = styles(theme)
 		const result = h.queries.workspaces
 		const now = h.props.now
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading workspaces", fill: true, retry: WorkspaceListMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading workspaces", fill: true, retry: WorkspaceListMessage.PressedRetry(), ready: () => null }))
 		const workspaces = result.value
 		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
 		const active = workspaces.filter((w) => !w.archived)
 		const archived = workspaces.filter((w) => w.archived)
 		if (active.length === 0 && archived.length === 0) {
-			return h.view.style(s.screen).children(h.view.style(s.empty).children(EmptyState(h, {
+			return h.view.style(s.screen).children(LargeTitle(h, h.props.page), h.view.style(s.empty).children(EmptyState(h, {
 				title: repos.length === 0 ? "No repositories yet" : "No workspaces yet",
 				hint: repos.length === 0 ? "Connect a repository to start an agent on it." : "Tap New workspace to start an agent on a task.",
 			})))
@@ -131,7 +132,8 @@ export const WorkspaceList = Native.component({
 		const repoIds = [...new Set([...repos.map((r) => r.id), ...active.map((w) => w.repo)])]
 		// on the list: no workspace is open, New is on the bar and this is home
 		const commands = studioCommands(workspaces, undefined, model.query ?? "", true).filter((c) => c.id !== "new" && c.id !== "home")
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, h.props.page)).children(
+			LargeTitle(h, h.props.page),
 			h.view.key("search").style(s.search).children(CommandMenu(h, {
 				key: "commands",
 				props: { label: "Commands", trigger: "Search chats or go to…", placeholder: "Search chats, or go to a workspace…", commands, agentId: "agent-studio-phone-commands" },

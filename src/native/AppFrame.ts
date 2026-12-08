@@ -8,6 +8,7 @@ import { appFrameLabels } from "../locale/en/appFrame.ts"
 import { pageHeaderLabels } from "../locale/en/pageHeader.ts"
 import { shellAt } from "./AppShell.ts"
 import { Icon, PathIcon } from "./Icon.ts"
+import { fadeInPast, type Page } from "./LargeTitle.ts"
 import { type LayoutValue, navigationBeside, WithLayout } from "./Layout.ts"
 import { TabBar } from "./TabBar.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
@@ -97,6 +98,11 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	 * a screen that is its own heading, such as a document or a canvas. A pushed screen's is small.
 	 */
 	readonly largeTitle?: boolean | undefined
+	/**
+	 * the top screen's page (LargeTitle.ts), when it draws its large title at the top of its list:
+	 * the title then scrolls away with the list and the bar's small one fades in
+	 */
+	readonly page?: Page | undefined
 	/** buttons at the end of the bar */
 	readonly actions?: Native.NoTextInput<M, Actions>
 	/** whether the drawer is open, and what asks to change it; the caller keeps it */
@@ -151,6 +157,7 @@ const styles = themed((t) => ({
 	// under it; a pushed screen's sits small in the bar's middle, clear of its buttons
 	barIos: { minHeight: BAR, paddingHorizontal: t.space.xs },
 	barOpen: { borderBottomWidth: 0 },
+	barLine: { position: "absolute", start: 0, end: 0, bottom: 0, height: t.stroke.hairline, backgroundColor: t.color.line },
 	inlineBox: { position: "absolute", top: 0, bottom: 0, start: INLINE_CLEAR, end: INLINE_CLEAR, justifyContent: "center" },
 	inline: {
 		textAlign: "center",
@@ -294,6 +301,19 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 	// on iOS a first screen's title is large under the bar; a pushed one's small in its middle
 	const large = ios && back === undefined && options.title !== undefined && options.largeTitle !== false
 	const title = options.title
+	const page = options.page
+	// the small title in the bar's middle: a pushed screen's, or a first screen's once its large
+	// title has scrolled under the bar; the large one is then the heading
+	const inlineTitle = (text: string, followed?: Page) =>
+		h.view.key(followed === undefined ? "inline" : `inline:${followed.scroll}`).style(s.inlineBox).prop("pointerEvents", "none").children(
+			h.text.style(s.inline).prop("role", followed === undefined ? "heading" : undefined).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(text),
+		)
+	const inline =
+		title === undefined || (large && page === undefined)
+			? null
+			: large && page !== undefined
+				? fadeInPast(inlineTitle(title, page).prop("importantForAccessibility", "no-hide-descendants"), page)
+				: inlineTitle(title)
 	const header =
 		title === undefined && lead === null && options.actions === undefined
 			? undefined
@@ -305,11 +325,12 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 					)
 				: h.view.children(
 						h.view.style({ ...s.bar, ...s.barIos, ...(large ? s.barOpen : {}) }).children(
-							title !== undefined && !large && h.view.style(s.inlineBox).prop("pointerEvents", "none").children(h.text.style(s.inline).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(title)),
+							inline,
 							lead,
 							options.actions !== undefined && h.view.style(s.actions).children(options.actions),
+							large && page !== undefined && fadeInPast(h.view.key(`line:${page.scroll}`).style(s.barLine).prop("pointerEvents", "none"), page),
 						),
-						large && h.text.style(s.large).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(title),
+						large && page === undefined && h.text.style(s.large).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(title),
 					)
 
 	const tabBar = (tabs: ReadonlyArray<FrameLink>) => {
@@ -360,7 +381,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 					detailHeader:
 						options.detailTitle !== undefined &&
 						(theme.os === "ios"
-							? h.view.style({ ...s.bar, ...s.barIos }).children(h.view.style(s.inlineBox).prop("pointerEvents", "none").children(h.text.style(s.inline).prop("role", "heading").prop("numberOfLines", 1).prop("maxFontSizeMultiplier", BAR_TEXT_MAX).children(options.detailTitle)))
+							? h.view.style({ ...s.bar, ...s.barIos }).children(inlineTitle(options.detailTitle))
 							: h.view.style(s.bar).children(h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(options.detailTitle))),
 				}),
 		header,

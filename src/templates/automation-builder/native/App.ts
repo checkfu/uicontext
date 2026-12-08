@@ -4,6 +4,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { type Page, pageOf } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -69,8 +70,8 @@ const push = pushTo(WorkflowRoute)
 
 
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: WorkflowRoute, now: string) => {
-	const list = (folder: string | null) => WorkflowList(s, { key: "list", props: { folder, now } })
+const screen = (s: Native.H<never>, route: WorkflowRoute, now: string, page?: Page) => {
+	const list = (folder: string | null) => WorkflowList(s, { key: "list", props: { folder, now, ...(page === undefined ? {} : { page }) } })
 	return WorkflowRoute.match(route, {
 		Workflows: ({ search }) => list(search.folder ?? null),
 		Workflow: ({ params, search }) => search.assistant !== undefined
@@ -134,13 +135,6 @@ const BuilderShell = Native.component({
 		clock((now) => BuilderMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
-		const panes = stackPanes(h, {
-			entries: model.stack,
-			isRecord,
-			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
-			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a workflow or a run from the list." }),
-		})
-		const top = topOf(panes.list)
 		const workflows = AsyncResult.getOrElse(h.queries.workflows, () => [])
 		const folders = AsyncResult.getOrElse(h.queries.folders, () => [])
 		const failing = workflows.reduce((n, w) => n + w.failing, 0)
@@ -178,6 +172,17 @@ const BuilderShell = Native.component({
 				default: return "Workflows"
 			}
 		}
+		// the workflows list draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<WorkflowRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && entry.route._tag === "Workflows" && entry.route.search.folder === undefined ? pageOf(entry, title(entry.route)) : undefined
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord,
+			screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, model.now, pageFor(entry)),
+			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a workflow or a run from the list." }),
+		})
+		const top = topOf(panes.list)
+		const first = panes.list.length === 1 ? panes.list[0] : undefined
 		return Toaster(h, {
 			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
@@ -186,6 +191,7 @@ const BuilderShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(topOf(model.stack)),
 					title: title(top),
+					page: first === undefined ? undefined : pageFor(first),
 					account: { name: builder.name, meta: "Workspace" },
 					navigate: (href) => BuilderMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => BuilderMessage.ChangedDrawer({ open }) },

@@ -3,6 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { type Page, pageOf } from "../../../native/LargeTitle.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
@@ -95,6 +96,9 @@ const StudioShell = Native.component({
 			{ id: "settings", label: "Settings", href: link(StudioRoute.Settings()), icon: "settings" },
 		] }
 		const title = top._tag === "Workspace" ? workspaces.find((w) => w.id === top.params.id)?.title ?? "Workspace" : top._tag === "Usage" ? "Usage" : top._tag === "Settings" ? "Settings" : "Workspaces"
+		// the workspaces list draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<StudioRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && entry.route._tag === "Home" ? pageOf(entry, "Workspaces") : undefined
 		return Toaster(h, {
 			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
@@ -103,6 +107,7 @@ const StudioShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(top),
 					title,
+					page: model.stack.length === 1 ? pageFor(model.stack[0]!) : undefined,
 					account: { name: me.name, meta: me.meta },
 					navigate: (href) => StudioMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => StudioMessage.ChangedDrawer({ open }) },
@@ -111,9 +116,12 @@ const StudioShell = Native.component({
 					main: Stack(h, {
 						transition: screenTransition(h),
 						entries: model.stack,
-						screen: (s, { route }) =>
-							StudioRoute.match(route, {
-								Home: () => WorkspaceList(s, { key: "list", props: { now: model.now } }),
+						screen: (s, entry) =>
+							StudioRoute.match(entry.route, {
+								Home: () => {
+									const page = pageFor(entry)
+									return WorkspaceList(s, { key: "list", props: { now: model.now, ...(page === undefined ? {} : { page }) } })
+								},
 								Workspace: ({ params, search }) => WorkspaceScreen(s, { key: `workspace:${params.id}`, props: { id: params.id, now: model.now, ...(search.pane === undefined ? {} : { pane: search.pane }) } }),
 								Usage: () => Usage(s, { key: "usage", props: {} }),
 								Settings: () => Settings(s, { key: "settings", props: {} }),

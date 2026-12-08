@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import type { Tone } from "../../../../variants.ts"
@@ -38,7 +39,7 @@ const tone = (w: WorkflowSummary): Tone => (w.status === "on" ? "success" : w.st
 
 export const WorkflowList = Native.component({
 	name: "WorkflowList",
-	props: Schema.Struct({ folder: Schema.NullOr(Schema.String), now: Schema.String }),
+	props: Schema.Struct({ folder: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ sharing: Schema.Boolean }),
 	message: WorkflowListMessage,
 	reads: { theme: themeSource },
@@ -60,11 +61,12 @@ export const WorkflowList = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		if (!AsyncResult.isSuccess(h.queries.workflows)) return h.view.style(s.screen).children(QueryView(h, h.queries.workflows, { label: "Loading workflows", fill: true, retry: WorkflowListMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(h.queries.workflows)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, h.queries.workflows, { label: "Loading workflows", fill: true, retry: WorkflowListMessage.PressedRetry(), ready: () => null }))
 		const folder = h.props.folder
 		const all = AsyncResult.getOrElse(h.queries.workflows, () => [])
 		const rows = folder === null ? all : all.filter((w) => w.folder === folder)
 		const shown = folder === null ? undefined : AsyncResult.getOrElse(h.queries.folders, () => []).find((f) => f.id === folder)
+		const page = h.props.page
 		const sharing = shown === undefined ? null : h.view.children(
 			Row(h, {
 				title: "Sharing",
@@ -82,7 +84,7 @@ export const WorkflowList = Native.component({
 				},
 			}),
 		)
-		if (rows.length === 0) return h.view.style(s.screen).children(sharing, EmptyState(h, { title: "No workflows here", hint: "Workflows filed in this folder show here." }))
+		if (rows.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), sharing, EmptyState(h, { title: "No workflows here", hint: "Workflows filed in this folder show here." }))
 		const meta = (w: WorkflowSummary) => {
 			const last = w.lastRun === null ? "Never ran" : `Ran ${since(w.lastRun.startedAt, h.props.now)}`
 			return `${w.steps} steps · ${last}`
@@ -91,7 +93,8 @@ export const WorkflowList = Native.component({
 			key: folder ?? "all",
 			props: { keys: rows.map((w) => w.id), itemSize: ROW, initialCount: 16 },
 			view: (vl) =>
-				vl.list(h.scroll.style(s.screen).contentContainerStyle(s.content)).children(
+				vl.list(h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page))).children(
+					LargeTitle(h, page),
 					vl.items.map((index) => {
 						const w = rows[index]!
 						return vl.item({ element: h.view.key(w.id), index }).children(

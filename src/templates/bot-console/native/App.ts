@@ -6,6 +6,7 @@ import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { type Page, pageOf } from "../../../native/LargeTitle.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
@@ -92,9 +93,9 @@ const currentLink = (route: BotsRoute): string | undefined => {
 }
 
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: BotsRoute, now: string) =>
+const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) =>
 	BotsRoute.match(route, {
-		Today: () => Today(s, { key: "today", props: { now } }),
+		Today: () => Today(s, { key: "today", props: { now, ...(page === undefined ? {} : { page }) } }),
 		Directory: () => Directory(s, { key: "bots", props: { now } }),
 		Schedule: () => ScheduleScreen(s, { key: "routines", props: { now } }),
 		Bot: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
@@ -153,13 +154,6 @@ const BotsShell = Native.component({
 	],
 	view: (h, model) => {
 		const now = model.now
-		const panes = stackPanes(h, {
-			entries: model.stack,
-			isRecord,
-			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, now),
-			empty: EmptyState(h, { title: "No bot open", hint: "Pick a bot or a report from the list." }),
-		})
-		const top = topOf(panes.list)
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
 		const waiting = AsyncResult.getOrElse(h.queries.waiting, () => []).length
 		const nameOf = (id: string) => bots.find((b) => b.id === id)?.name ?? "Bot"
@@ -195,6 +189,16 @@ const BotsShell = Native.component({
 			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }, { id: "usage", label: "Usage", href: usageHref(), icon: "chart" }] },
 			{ label: "Bots", items: bots.map((b) => ({ id: `bot:${b.id}`, label: b.name, href: botHref(b.id), icon: "bot" as const })) },
 		]
+		// the day's list draws its large title and scrolls it away
+		const pageFor = (entry: RouterStack.Entry<BotsRoute>): Page | undefined =>
+			entry.id === model.stack[0]?.id && entry.route._tag === "Today" ? pageOf(entry, titleOf(entry.route)) : undefined
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord,
+			screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screen(s, entry.route, now, pageFor(entry)),
+			empty: EmptyState(h, { title: "No bot open", hint: "Pick a bot or a report from the list." }),
+		})
+		const top = topOf(panes.list)
 		return Toaster(h, {
 			action: (toast) => (toast.id.startsWith("created:") ? { label: "Open", message: BotsMessage.PressedOpenBot({ bot: toast.id.slice("created:".length) }) } : undefined),
 			// one view around the frame and the sheet, so the toaster sees what both need
@@ -205,6 +209,7 @@ const BotsShell = Native.component({
 					tabBar: places.items,
 					current: currentLink(topOf(model.stack)),
 					title: titleOf(top),
+					page: panes.list.length === 1 ? pageFor(panes.list[0]!) : undefined,
 					account: { name: me.name, meta: company },
 					navigate: (href) => BotsMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => BotsMessage.ChangedDrawer({ open }) },
