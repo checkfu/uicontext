@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { sceneToSvg } from "../src/canvas/Export.ts"
 import { hitsShape } from "../src/canvas/Hit.ts"
-import { hitsPath, pathBounds, pathData, placePath, smoothNode } from "../src/canvas/Path.ts"
+import { dragPart, hitsPath, partAt, pathBounds, pathData, placePath, smoothNode, toggleSmooth } from "../src/canvas/Path.ts"
 import { indexScene, resizeChanges, type Shape, type VectorPath } from "../src/canvas/Scene.ts"
 import { CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, idle, reduce } from "../src/canvas/Viewport.core.ts"
 
@@ -79,5 +79,50 @@ describe("the pen tool", () => {
 		expect(reduce(props, two.model, press(300, 300, 2)).events[0]).toMatchObject({ changes: [{ shapes: [{ path: { closed: false } }] }] })
 		const one = run([press(0, 0), release(0, 0)])
 		expect(reduce(props, one.model, CanvasViewportMessage.PressedKey({ key: "Escape", repeat: false, shift: false, alt: false, mod: false })).events).toEqual([])
+	})
+})
+
+describe("editing a path's nodes", () => {
+	const shape: Shape = { id: "v", kind: "path", name: "Vector", parent: null, x: 100, y: 100, w: 100, h: 80, path: triangle, fills: [{ id: "f", color: "#D9D9D9" }] }
+	const props: CanvasViewportProps = { label: "Page", shapes: [shape], selection: ["v"], tool: "select" }
+	const start: CanvasViewportModel = {
+		camera: { x: 0, y: 0, zoom: 1 }, size: { w: 800, h: 600 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
+		editing: null, draft: "", holdDraft: false, revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
+	}
+	const press = (x: number, y: number, clicks = 1) => CanvasViewportMessage.PressedPointer({ x, y, button: 0, clicks, target: null, handle: null, label: false, shift: false, alt: false, mod: false })
+	const key = (k: string) => CanvasViewportMessage.PressedKey({ key: k, repeat: false, shift: false, alt: false, mod: false })
+	const open = reduce(props, start, key("Enter")).model
+
+	it("finds handles before nodes, drags with a mirrored partner, and toggles smooth", () => {
+		expect(partAt(arc.nodes, { x: 1, y: 1 }, 4)).toEqual({ node: 0, part: "out" })
+		expect(partAt(arc.nodes, { x: 99, y: 51 }, 4)).toEqual({ node: 1, part: "node" })
+		expect(dragPart(arc.nodes[1]!, "in", { x: 100, y: 20 }, true)).toEqual({ x: 100, y: 50, in: { x: 0, y: -30 } })
+		expect(dragPart({ x: 0, y: 0, in: { x: -5, y: 0 }, out: { x: 5, y: 0 } }, "out", { x: 0, y: 10 }, true)).toEqual({ x: 0, y: 0, in: { x: 0, y: -10 }, out: { x: 0, y: 10 } })
+		expect(toggleSmooth(triangle, 1)).toMatchObject({ x: 100, y: 0, out: { x: 12.5, y: 20 } })
+		expect(toggleSmooth(arc, 0)).toEqual({ x: 0, y: 50 })
+	})
+
+	it("opens with Enter, moves a node and refits the layer, and closes with Escape", () => {
+		expect(open.gesture).toEqual({ _tag: "PathEditing", id: "v", active: null, drag: null })
+		const pressed = reduce(props, open, press(200, 100)).model
+		const moved = reduce(props, pressed, CanvasViewportMessage.MovedPointer({ x: 260, y: 90, target: null, pressed: true, shift: false, alt: false, mod: false })).model
+		const done = reduce(props, moved, CanvasViewportMessage.ReleasedPointer({ x: 260, y: 90, target: null, shift: false, alt: false, mod: false }))
+		expect(done.model.gesture).toMatchObject({ _tag: "PathEditing", active: 1, drag: null })
+		expect(done.events[0]).toMatchObject({ _tag: "RequestedChange", changes: [{ _tag: "Patch", patches: [{ id: "v", patch: { x: 100, y: 90, w: 160, h: 90 } }] }] })
+		expect(reduce(props, done.model, key("Escape")).model.gesture).toEqual(idle)
+	})
+
+	it("deletes the pressed node, keeps two, and lets a press elsewhere end the editing", () => {
+		const pressed = reduce(props, open, press(150, 180)).model
+		const released = reduce(props, pressed, CanvasViewportMessage.ReleasedPointer({ x: 150, y: 180, target: null, shift: false, alt: false, mod: false }))
+		expect(released.events).toEqual([])
+		expect(JSON.stringify(reduce(props, released.model, key("Backspace")).events)).toContain('"nodes":[{"x":0,"y":0},{"x":100,"y":0}]')
+		const away = reduce(props, open, press(500, 500))
+		expect(away.model.gesture._tag).toBe("Marquee")
+	})
+
+	it("opens on a double-click", () => {
+		const hit = CanvasViewportMessage.PressedPointer({ x: 150, y: 101, button: 0, clicks: 2, target: "v", handle: null, label: false, shift: false, alt: false, mod: false })
+		expect(reduce(props, start, hit).model.gesture).toMatchObject({ _tag: "PathEditing", id: "v" })
 	})
 })

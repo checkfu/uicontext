@@ -290,7 +290,7 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 	const ids = selection.filter((id) => !isLocked(index, index.byId.get(id)!))
 	const single = ids.length === 1 ? live.byId.get(ids[0]!) : undefined
 	const box = single !== undefined && !isConnector(single) ? { x: single.x, y: single.y, w: single.w, h: single.h } : selectionBounds(live, ids)
-	if (editable && box !== null && ids.length > 0 && g._tag !== "Moving") {
+	if (editable && box !== null && ids.length > 0 && g._tag !== "Moving" && g._tag !== "PathEditing") {
 		const rotation = single !== undefined && !isConnector(single) ? (single.rotation ?? 0) : 0
 		const at = handlePoints(camera, box, rotation)
 		for (const name of ["nw", "ne", "se", "sw"] as const) {
@@ -322,6 +322,23 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 		nodes.forEach((n, i) => {
 			const r = i === 0 && nodes.length >= 2 ? 6 : 4.5
 			paths.push(Path(h, { key: `pen-node-${i}`, d: `M${n.x - r},${n.y - r}h${r * 2}v${r * 2}h${-r * 2}Z`, fill: theme.color.panel, stroke: accent, strokeWidth: 1.5 }))
+		})
+	}
+	const editing = g._tag === "PathEditing" ? live.byId.get(g.id) : undefined
+	if (g._tag === "PathEditing" && editing?.path !== undefined) {
+		// the path's nodes and handles, the last pressed filled
+		const nodes = (g.drag?.nodes ?? editing.path.nodes).map((n) => {
+			const at = toScreen(camera, { x: editing.x + n.x, y: editing.y + n.y })
+			return { x: at.x, y: at.y, ...(n.in && { in: { x: n.in.x * camera.zoom, y: n.in.y * camera.zoom } }), ...(n.out && { out: { x: n.out.x * camera.zoom, y: n.out.y * camera.zoom } }) }
+		})
+		paths.push(Path(h, { key: "path-edit", d: pathData({ nodes, closed: editing.path.closed }), stroke: accent, strokeWidth: 1.5 }))
+		nodes.forEach((n, i) => {
+			for (const [side, v] of [["in", n.in], ["out", n.out]] as const) {
+				if (v === undefined) continue
+				paths.push(Path(h, { key: `path-arm-${side}-${i}`, d: polyline([n, { x: n.x + v.x, y: n.y + v.y }]), stroke: accent, strokeWidth: 1 }))
+				paths.push(Path(h, { key: `path-handle-${side}-${i}`, d: `M${n.x + v.x - 4},${n.y + v.y - 4}h8v8h-8Z`, fill: theme.color.panel, stroke: accent, strokeWidth: 1.5 }))
+			}
+			paths.push(Path(h, { key: `path-node-${i}`, d: `M${n.x - 5},${n.y - 5}h10v10h-10Z`, fill: i === g.active ? accent : theme.color.panel, stroke: accent, strokeWidth: 1.5 }))
 		})
 	}
 	const guides = g._tag === "Moving" || g._tag === "Resizing" ? g.guides : []
@@ -382,13 +399,16 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			const ids = topmost(index, props.selection).filter((id) => index.byId.has(id) && !isLocked(index, index.byId.get(id)!))
 			const single = ids.length === 1 ? index.byId.get(ids[0]!) : undefined
 			const box = single !== undefined && !isConnector(single) ? { x: single.x, y: single.y, w: single.w, h: single.h } : selectionBounds(index, ids)
-			const handle = props.tool === "select" && canEdit(props) && box !== null
+			const editingPath = model.gesture._tag === "PathEditing"
+			const handle = props.tool === "select" && canEdit(props) && box !== null && !editingPath
 				? handleAt(camera, box, single !== undefined && !isConnector(single) ? (single.rotation ?? 0) : 0, p, { resizable: true, rotatable: ids.length === 1, reach: HANDLE_REACH })
 				: null
 			const target = shapeAt(index, world, { zoom: camera.zoom, slop: FINGER_SLOP })
 			const empty = props.tool === "select" && handle === null && pickAt(index, world, { zoom: camera.zoom, slop: FINGER_SLOP, scope: model.scope }) === null
+			// a finger has no double-click: a tap on the selected path opens its nodes
+			const again = !editingPath && single?.kind === "path" && target === single.id
 			return CanvasViewportMessage.PressedPointer({
-				...p, button: empty ? 1 : 0, clicks: 1, target, handle, label: false, shift: false, alt: false, mod: false,
+				...p, button: empty && !editingPath ? 1 : 0, clicks: again ? 2 : 1, target, handle, label: false, shift: false, alt: false, mod: false,
 			})
 		}
 		const targetAt = (x: number, y: number) => shapeAt(index, toWorld(camera, local(x, y)), { zoom: camera.zoom, slop: FINGER_SLOP })

@@ -103,3 +103,41 @@ export const smoothNode = (node: PathNode, to: Point): PathNode => {
 	if (Math.hypot(dx, dy) < 0.5) return { x: node.x, y: node.y }
 	return { x: node.x, y: node.y, out: { x: dx, y: dy }, in: { x: -dx, y: -dy } }
 }
+
+/** What a press on a path being edited takes: a node, or one of its handles. */
+export type PathPart = "node" | "in" | "out"
+
+/** The node or handle under a point, handles first since they sit over the curve; null for none. */
+export const partAt = (nodes: ReadonlyArray<PathNode>, p: Point, reach: number): { readonly node: number; readonly part: PathPart } | null => {
+	for (let i = 0; i < nodes.length; i++) {
+		const n = nodes[i]!
+		for (const part of ["out", "in"] as const) {
+			const h = n[part]
+			if (h !== undefined && Math.hypot(n.x + h.x - p.x, n.y + h.y - p.y) <= reach) return { node: i, part }
+		}
+	}
+	const node = nodeAt(nodes, p, reach)
+	return node < 0 ? null : { node, part: "node" }
+}
+
+/**
+ * A node with a part dragged to `to`: the node carries its handles along; a handle turns the curve,
+ * and its partner mirrors it unless `mirror` is off.
+ */
+export const dragPart = (node: PathNode, part: PathPart, to: Point, mirror: boolean): PathNode => {
+	if (part === "node") return { ...node, x: to.x, y: to.y }
+	const h = { x: to.x - node.x, y: to.y - node.y }
+	const other = part === "out" ? "in" : "out"
+	return { ...node, [part]: h, ...(mirror && node[other] !== undefined && { [other]: { x: 0 - h.x, y: 0 - h.y } }) }
+}
+
+/** A corner node made smooth, its handles along its neighbours' line, or a smooth node made a corner. */
+export const toggleSmooth = (path: VectorPath, i: number): PathNode => {
+	const n = path.nodes[i]!
+	if (n.in !== undefined || n.out !== undefined) return { x: n.x, y: n.y }
+	const count = path.nodes.length
+	const prev = path.nodes[path.closed ? (i - 1 + count) % count : Math.max(0, i - 1)]!
+	const next = path.nodes[path.closed ? (i + 1) % count : Math.min(count - 1, i + 1)]!
+	const dx = (next.x - prev.x) / 4, dy = (next.y - prev.y) / 4
+	return smoothNode(n, { x: n.x + dx, y: n.y + dy })
+}

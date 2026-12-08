@@ -867,6 +867,24 @@ const PenPreview = (h: H, camera: Camera, nodes: ReadonlyArray<PathNode>, pointe
 	)
 }
 
+/** A path open for editing: its curve, each node's handles, and the nodes, the last pressed filled. */
+const PathNodes = (h: H, camera: Camera, origin: Point, nodes: ReadonlyArray<PathNode>, closed: boolean, active: number | null) => {
+	const screen = nodes.map((n) => {
+		const at = toScreen(camera, { x: origin.x + n.x, y: origin.y + n.y })
+		const scale = (v: { readonly x: number; readonly y: number } | undefined) => v === undefined ? undefined : { x: v.x * camera.zoom, y: v.y * camera.zoom }
+		return { x: at.x, y: at.y, ...(n.in && { in: scale(n.in)! }), ...(n.out && { out: scale(n.out)! }) }
+	})
+	const arm = (key: string, n: { readonly x: number; readonly y: number }, v: { readonly x: number; readonly y: number } | undefined) => v === undefined ? [] : [
+		h.line.key(`${key}-l`).attrs({ x1: String(n.x), y1: String(n.y), x2: String(n.x + v.x), y2: String(n.y + v.y), stroke: "currentColor", "stroke-width": "1" }),
+		h.circle.key(`${key}-c`).attrs({ cx: String(n.x + v.x), cy: String(n.y + v.y), r: "3.5", fill: "white", stroke: "currentColor", "stroke-width": "1.5" }),
+	]
+	return h.g.key("path-nodes").attrs(sx(overlayTone.selection)).children(
+		h.path.key("curve").attrs({ d: pathData({ nodes: screen, closed }), fill: "none", stroke: "currentColor", "stroke-width": "1.5" }),
+		...screen.flatMap((n, i) => [...arm(`in${i}`, n, n.in), ...arm(`out${i}`, n, n.out)]),
+		...screen.map((n, i) => h.rect.key(`n${i}`).attrs({ x: String(n.x - 4), y: String(n.y - 4), width: "8", height: "8", fill: i === active ? "currentColor" : "white", stroke: "currentColor", "stroke-width": "1.5" })),
+	)
+}
+
 const GuideLines = (h: H, camera: Camera, guides: ReadonlyArray<Guide>, gaps: ReadonlyArray<Gap>) => [
 	...guides.map((g, i) => {
 		const a = toScreen(camera, g.axis === "x" ? { x: g.at, y: g.from } : { x: g.from, y: g.at })
@@ -1026,7 +1044,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 			: []
 		const allMeasures = [...measures, ...parentMeasure]
 		const resizing = gesture._tag === "Resizing" ? gesture : null
-		const showHandles = mode === "design" && edit && gesture._tag !== "Moving" && selection.every((id) => !isLocked(index, index.byId.get(id)!))
+		const showHandles = mode === "design" && edit && gesture._tag !== "Moving" && gesture._tag !== "PathEditing" && selection.every((id) => !isLocked(index, index.byId.get(id)!))
 		const singleConnector = selectionShape !== undefined && isConnector(selectionShape)
 		const guides = gesture._tag === "Moving" ? gesture.guides : resizing?.guides ?? []
 		const gaps = gesture._tag === "Moving" ? gesture.gaps : []
@@ -1188,6 +1206,10 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 				h.g.key("guides").attrs(sx(overlayTone.guide)).children(GuideLines(h, camera, guides, gaps)),
 				h.g.key("measures").attrs(sx(overlayTone.measure)).children(MeasureLines(h, camera, allMeasures)),
 				gesture._tag === "Penning" && PenPreview(h, camera, gesture.nodes, model.pointer, gesture.dragging),
+				gesture._tag === "PathEditing" && (() => {
+					const s = live.byId.get(gesture.id)
+					return s?.path === undefined ? null : PathNodes(h, camera, s, gesture.drag?.nodes ?? s.path.nodes, s.path.closed, gesture.active)
+				})(),
 				(gesture._tag === "Lasering" || model.trail.length > 0) && h.path.key("laser").attrs({
 					d: inkPath((gesture._tag === "Lasering" ? gesture.points : model.trail).map(([x, y]) => { const s = toScreen(camera, { x, y }); return [s.x, s.y] as const })),
 					fill: "none", stroke: "#ff3b30", "stroke-width": "4", "stroke-linecap": "round", "stroke-linejoin": "round", opacity: gesture._tag === "Lasering" ? "0.9" : "0",

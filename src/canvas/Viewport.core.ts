@@ -11,9 +11,9 @@ import { isBoard, marqueeCandidates, pickTarget } from "./Hit.ts"
 import {
 	ancestorsOf, applyChanges, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, create, Dash, descendantsOf, FillStyle,
 	HandleName, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, PathNode, reparent,
-	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, type TextStyle, topmost,
+	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, type TextStyle, topmost, type VectorPath,
 } from "./Scene.ts"
-import { nodeAt, placePath, smoothNode } from "./Path.ts"
+import { dragPart, nodeAt, partAt, placePath, smoothNode, toggleSmooth } from "./Path.ts"
 import { stickyHeight } from "./Sketch.ts"
 import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
 import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
@@ -164,6 +164,15 @@ export const Gesture = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Drawing", { points: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])) }),
 	/** the pen tool's path so far, in world units: a press adds a node, a drag pulls out its curve */
 	Schema.TaggedStruct("Penning", { nodes: Schema.Array(PathNode), dragging: Schema.Boolean }),
+	/**
+	 * a path's nodes open for editing: `active` is the node last pressed, for Delete; `drag` is a node
+	 * or handle on the move, with the nodes as they now are, in the shape's own units
+	 */
+	Schema.TaggedStruct("PathEditing", {
+		id: Schema.String,
+		active: Schema.NullOr(Schema.Number),
+		drag: Schema.NullOr(Schema.Struct({ node: Schema.Number, part: Schema.Literals(["node", "in", "out"]), nodes: Schema.Array(PathNode), moved: Schema.Boolean })),
+	}),
 	Schema.TaggedStruct("Erasing", { ids: Schema.Array(Schema.String) }),
 	Schema.TaggedStruct("Linking", { from: Schema.String, current: P, to: Schema.NullOr(Schema.String) }),
 	Schema.TaggedStruct("Lasering", { points: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])) }),
@@ -415,6 +424,18 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			events: [change([create([board === null ? shape : { ...shape, parent: board }])]), select([id]), CanvasViewportEvents.RequestedTool({ tool: "select" })],
 		}
 	}
+	/** The path being edited, when it's still there to edit: unturned, so its own units run with the page's. */
+	const editablePath = (id: string) => {
+		const s = index.byId.get(id)
+		return s === undefined || s.path === undefined || !edit || isLocked(index, s) || (s.rotation ?? 0) !== 0 ? undefined : { shape: s, path: s.path }
+	}
+	/** Edited nodes, in the shape's units, written back: the layer moves and grows to fit the new curve. */
+	const commitPath = (e: { readonly shape: Shape; readonly path: VectorPath }, nodes: ReadonlyArray<PathNode>): ViewportEvent => {
+		const placed = placePath({ ...e.path, nodes: nodes.map((n) => ({ ...n, x: n.x + e.shape.x, y: n.y + e.shape.y })) })
+		return change([patch([{ id: e.shape.id, patch: { x: placed.x, y: placed.y, w: placed.w, h: placed.h, path: placed.path } }])], `path:${e.shape.id}`)
+	}
+	const startPathEdit = (id: string): Result =>
+		editablePath(id) === undefined ? none : { model: { ...m, gesture: { _tag: "PathEditing", id, active: null, drag: null } }, events: [select([id])] }
 	const world = (x: number, y: number) => toWorld(m.camera, { x, y })
 	const view = visibleBounds(m.camera, m.size)
 	const finishDraft = (): Result => {
@@ -508,6 +529,22 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			const pre = finished === null ? base : { ...base, editing: null, draft: "" }
 			const preEvents = finished?.events ?? []
 			const out = (model: CanvasViewportModel, events: ReadonlyArray<ViewportEvent> = []): Result => ({ model, events: [...preEvents, ...events] })
+			if (m.gesture._tag === "PathEditing" && props.tool === "select" && !m.space) {
+				const g = m.gesture
+				const e = editablePath(g.id)
+				const hit = e === undefined ? null : partAt(e.path.nodes, { x: p.x - e.shape.x, y: p.y - e.shape.y }, PEN_CLOSE_PX / m.camera.zoom)
+				if (e !== undefined && hit !== null) {
+					// a double-click on a node turns a corner smooth, or a curve back into a corner
+					if (message.clicks >= 2 && hit.part === "node") {
+						const nodes = e.path.nodes.map((n, i) => (i === hit.node ? toggleSmooth(e.path, i) : n))
+						return out({ ...pre, gesture: { ...g, active: hit.node, drag: null } }, [commitPath(e, nodes)])
+					}
+					return out({ ...pre, gesture: { ...g, active: hit.part === "node" ? hit.node : g.active, drag: { node: hit.node, part: hit.part, nodes: e.path.nodes, moved: false } } })
+				}
+				// a press off the nodes ends the editing and counts as an ordinary press
+				const ended = reduce(props, { ...pre, gesture: idle }, message)
+				return { ...ended, events: [...preEvents, ...ended.events] }
+			}
 			if (message.button === 1 || m.space || props.tool === "hand") return out({ ...pre, gesture: { _tag: "Panning", last: { x: message.x, y: message.y } } })
 			const screen = { x: message.x, y: message.y }
 			const ruler = props.rulers === true ? rulerAt(screen) : null
@@ -574,6 +611,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				const shape = index.byId.get(pick)!
 				const labels = (index.children.get(pick) ?? []).filter((c) => c.kind === "text")
 				if (shape.kind === "text" || shape.kind === "sticky" || (!isContainer(shape) && labels.length === 1) || (isConnector(shape) && props.sketch !== undefined)) return startEditing(pick)
+				if (shape.kind === "path" && editablePath(pick) !== undefined) return startPathEdit(pick)
 				// on a whiteboard, double-clicking a bare shape starts its label
 				if (props.sketch !== undefined && edit && (shape.kind === "rect" || shape.kind === "ellipse" || shape.kind === "diamond") && labels.length === 0 && !isLocked(index, shape)) {
 					const id = idAt(0)
@@ -695,6 +733,15 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				}
 				case "Drawing":
 					return { model: { ...base, gesture: { ...g, points: thinPoints([...g.points, [p.x, p.y]], 1.5 / m.camera.zoom) } }, events: presence }
+				case "PathEditing": {
+					const e = g.drag === null ? undefined : editablePath(g.id)
+					if (g.drag === null || e === undefined) return { model: base, events: presence }
+					const d = g.drag
+					const to = { x: round(p.x - e.shape.x), y: round(p.y - e.shape.y) }
+					// Alt breaks a handle from its partner
+					const nodes = d.nodes.map((n, i) => (i === d.node ? dragPart(n, d.part, to, !message.alt) : n))
+					return { model: { ...base, gesture: { ...g, drag: { ...d, nodes, moved: true } } }, events: presence }
+				}
 				case "Penning": {
 					if (!g.dragging) return { model: base, events: presence }
 					const last = g.nodes[g.nodes.length - 1]!
@@ -736,6 +783,10 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					return none
 				case "Penning":
 					return { model: { ...m, gesture: { ...g, dragging: false } }, events: [] }
+				case "PathEditing": {
+					const e = editablePath(g.id)
+					return { model: { ...m, gesture: { ...g, drag: null } }, events: e === undefined || g.drag === null || !g.drag.moved ? [] : [commitPath(e, g.drag.nodes)] }
+				}
 				case "Panning":
 					return { model: done, events: [CanvasViewportEvents.RequestedMoveCamera({ camera: m.camera })] }
 				case "Spacing": {
@@ -858,6 +909,15 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			const ids = props.selection
 			const shortcut = `${message.mod ? "mod+" : ""}${message.alt ? "alt+" : ""}${message.shift ? "shift+" : ""}${k.toLowerCase()}`
 			if (g._tag === "Penning" && (k === "Escape" || k === "Enter")) return finishPath(g.nodes, false)
+			if (g._tag === "PathEditing") {
+				if (k === "Escape" || k === "Enter") return { model: { ...m, gesture: idle }, events: [] }
+				// Delete takes the node last pressed; a path keeps at least two
+				const e = editablePath(g.id)
+				if ((k === "Backspace" || k === "Delete") && e !== undefined && g.active !== null && e.path.nodes.length > 2) {
+					return { model: { ...m, gesture: { ...g, active: null } }, events: [commitPath(e, e.path.nodes.filter((_, i) => i !== g.active))] }
+				}
+				return none
+			}
 			if (k === "Escape") {
 				if (g._tag !== "Idle") return { model: { ...m, gesture: idle }, events: [] }
 				if (props.tool !== "select") return { model: m, events: [CanvasViewportEvents.RequestedTool({ tool: "select" })] }
@@ -894,6 +954,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				if (ids.length === 1) {
 					const s = index.byId.get(ids[0]!)
 					if (s === undefined) return none
+					if (s.kind === "path") return startPathEdit(s.id)
 					if (s.kind === "text" || s.kind === "sticky" || (!isContainer(s) && (index.children.get(s.id) ?? []).filter((c) => c.kind === "text").length === 1) || (isConnector(s) && props.sketch !== undefined)) return startEditing(s.id)
 					const kids = (index.children.get(s.id) ?? []).filter((c) => !isHidden(index, c)).map((c) => c.id)
 					return kids.length === 0 ? none : { model: { ...m, scope: s.id }, events: [select(kids)] }
