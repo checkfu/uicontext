@@ -247,6 +247,8 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	CancelledPointer: {},
 	LeftViewport: {},
 	ScrolledWheel: { x: Schema.Number, y: Schema.Number, dx: Schema.Number, dy: Schema.Number, zoom: Schema.Boolean },
+	/** two fingers pinched about (x, y) by `scale` and moved their middle by (dx, dy), screen pixels */
+	PinchedViewport: { x: Schema.Number, y: Schema.Number, scale: Schema.Number, dx: Schema.Number, dy: Schema.Number },
 	MeasuredViewport: { w: Schema.Number, h: Schema.Number },
 	PressedKey: { key: Schema.String, repeat: Schema.Boolean, ...Modifiers },
 	ReleasedKey: { key: Schema.String },
@@ -583,6 +585,11 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		case "ScrolledWheel": {
 			if (message.zoom) return settleCamera(m, wheelZoom(m.camera, message, message.dy))
 			return settleCamera(m, panBy(m.camera, -message.dx, -message.dy))
+		}
+		case "PinchedViewport": {
+			// two fingers take over: whatever one finger started stops
+			const pinched = panBy(zoomAt(m.camera, message, m.camera.zoom * message.scale), message.dx, message.dy)
+			return settleCamera({ ...m, gesture: m.gesture._tag === "Idle" || m.gesture._tag === "Panning" ? m.gesture : idle }, pinched)
 		}
 		case "LeftViewport":
 			return { model: { ...m, hover: null, pointer: null }, events: props.reportPointer === true ? [CanvasViewportEvents.LeftPointer()] : [] }
