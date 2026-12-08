@@ -25,7 +25,9 @@ import { Comments, CommentsEvents } from "../../../Comments.ts"
 import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
-import { sx, liveRegion } from "../../../Sx.ts"
+import { SortableList as KitSortableList } from "effect/ui/kit"
+import { moveItem } from "../../../SortableList.ts"
+import { sx, liveRegion, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { DesignInspector, type NumberField, type PaintListName } from "../components/DesignInspector.ts"
@@ -110,6 +112,8 @@ const FilePageModel = Schema.Struct({
 	viewing: Schema.NullOr(Schema.String),
 	openRuns: Schema.Array(Schema.String),
 	naming: Schema.NullOr(Schema.String),
+	/** the page being renamed in the pages list, and the name typed so far */
+	renamingPage: Schema.NullOr(Schema.Struct({ id: Schema.String, name: Schema.String })),
 	codeFormat: Schema.Literals(["css", "jsx"]),
 	showLayers: Schema.Boolean,
 	presenting: Schema.NullOr(Schema.String),
@@ -153,6 +157,11 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ClickedAsset: { id: Schema.String },
 	ClickedInsertInstance: { id: Schema.String },
 	ClickedAddPage: {},
+	ReorderedPage: { from: Schema.Number, to: Schema.Number },
+	StartedPageRename: { id: Schema.String },
+	TypedPageName: { name: Schema.String },
+	FinishedPageRename: {},
+	CancelledPageRename: {},
 	ClickedCreateComponent: {},
 	// agent
 	UpdatedPrompt: { prompt: Schema.String },
@@ -288,6 +297,57 @@ export class GenerateDesign extends Command.Service<GenerateDesign>()("design-to
 			Stream.concat(Stream.succeed(FilePageMessage.CompletedGenerateDesign({ run }))),
 		)))
 }
+
+/** A page's name field takes focus with its text selected, so typing replaces it. */
+const SelectOnMount = Mount.make("FilePage.SelectOnMount", { args: {} }, (node: HTMLInputElement) =>
+	Effect.sync(() => {
+		node.focus({ preventScroll: true })
+		node.select()
+	}).pipe(Effect.as(Component.noop)))
+
+const grip = <M>(h: Html.H<M>) =>
+	h.svg.attrs({ width: "10", height: "14", viewBox: "0 0 10 14", fill: "currentColor", "aria-hidden": "true" }).children(
+		...[3, 7, 11].flatMap((y) => [h.circle.key(`a${y}`).attrs({ cx: "3", cy: String(y), r: "1.1" }), h.circle.key(`b${y}`).attrs({ cx: "7", cy: String(y), r: "1.1" })]),
+	)
+
+/**
+ * The file's pages: each a link, with a grip to drag it (or press it and use the arrow keys) into a
+ * new place. Double-click a page, or press F2 on it, to rename it.
+ */
+const PageList = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boolean) =>
+	KitSortableList(h, {
+		key: "page-order",
+		props: { items: m.pages.map((pg) => pg.id), disabled: !canEdit },
+		onEmit: ({ from, to }) => FilePageMessage.ReorderedPage({ from, to }),
+		view: (sortable) => {
+			const said = sortable.announcement === undefined
+				? ""
+				: `${m.pages.find((pg) => pg.id === sortable.announcement!.id)?.name ?? ""}, ${sortable.announcement.position} of ${sortable.announcement.count}`
+			return h.div.children(
+				sortable.list(h.ol.attrs(sx(styles.pageList))).children(
+					...m.pages.map((pg) => {
+						const renaming = m.renamingPage?.id === pg.id ? m.renamingPage : null
+						return sortable.item({ element: h.li.attrs(sx(styles.pageRow, stylex.defaultMarker())), id: pg.id }).children(
+							canEdit
+								? sortable.handle({ element: h.button.attrs({ type: "button", "aria-label": `Move ${pg.name}`, ...sx(styles.pageGrip) }), id: pg.id }).children(grip(h))
+								: h.span,
+							renaming !== null
+								? h.input.key("name").attrs({ type: "text", "aria-label": "Page name", ...sx(styles.pageName) }).value(renaming.name)
+									.onMount(SelectOnMount({}))
+									.on("input", ({ value }) => FilePageMessage.TypedPageName({ name: value }))
+									.on("keydown", ({ key }) => (key === "Enter" ? FilePageMessage.FinishedPageRename() : key === "Escape" ? FilePageMessage.CancelledPageRename() : undefined), { preventDefault: true })
+									.on("blur", FilePageMessage.FinishedPageRename())
+								: h.a.key("link").attrs({ href: pageHref(pg.id), "aria-current": pg.id === m.page ? "page" : undefined, ...(canEdit && { title: "Double-click to rename" }), ...sx(styles.pageLink, pg.id === m.page && styles.pageOn) })
+									.on("dblclick", canEdit ? FilePageMessage.StartedPageRename({ id: pg.id }) : undefined, { preventDefault: true })
+									.on("keydown", ({ key }) => (canEdit && key === "F2" ? FilePageMessage.StartedPageRename({ id: pg.id }) : undefined), { preventDefault: true })
+									.children(pg.name),
+						)
+					}),
+				),
+				sortable.status(h.div.attrs(sx(visuallyHidden))).children(said),
+			)
+		},
+	})
 
 /** A new comment's box takes focus as it opens, so people type at once. */
 const FocusComposer = Mount.makeStream("FilePage.FocusComposer", { args: { open: Schema.String } }, (node: HTMLElement, _args, changes) =>
@@ -458,6 +518,58 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	pageOn: { backgroundColor: color.selected, fontWeight: weight.semibold },
+	pageList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
+	pageRow: {
+		position: "relative",
+		display: "grid",
+		gridTemplateColumns: "16px minmax(0, 1fr)",
+		alignItems: "center",
+		opacity: { default: 1, ":is([data-moving])": 0.6 },
+		// where a dragged page would land
+		"::before": {
+			content: "''",
+			position: "absolute",
+			insetInline: space.xs,
+			height: 2,
+			borderRadius: corner.pill,
+			backgroundColor: color.focusRing,
+			pointerEvents: "none",
+			opacity: "var(--drop-shown)",
+			insetBlockStart: "var(--drop-start)",
+			insetBlockEnd: "var(--drop-end)",
+		},
+		"--drop-shown": { default: "0", ":is([data-drop-position])": "1" },
+		"--drop-start": { default: "auto", ":is([data-drop-position=before])": "-2px" },
+		"--drop-end": { default: "auto", ":is([data-drop-position=after])": "-2px" },
+	},
+	pageGrip: {
+		display: "grid",
+		placeItems: "center",
+		width: 16,
+		height: 24,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: `calc(${corner.control} - 2px)`,
+		backgroundColor: "transparent",
+		color: color.faint,
+		opacity: { default: 0, ":focus-visible": 1, ":is([data-moving])": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 },
+		cursor: "grab",
+		touchAction: "none",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	pageName: {
+		minWidth: 0,
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		paddingInline: space.md,
+		borderWidth: 0,
+		borderRadius: `calc(${corner.control} - 2px)`,
+		backgroundColor: color.raised,
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
+		outline: `2px solid ${color.focusRing}`,
+		outlineOffset: -2,
+	},
 	tree: { flexGrow: 1, minHeight: 0, display: "flex", flexDirection: "column" },
 	assets: { display: "grid", gap: space.md, padding: space.md, overflowY: "auto", overscrollBehavior: "contain", fontSize: font.xs },
 	assetButton: {
@@ -635,7 +747,7 @@ export const FilePageNoDeps = Html.component({
 	message: FilePageMessage,
 	reads: { locale: localeSource },
 	restore: (model) => ({
-		...model, openPaint: null, paintStop: 0, presenting: null, trail: [], naming: null, draftPin: null, save: "saved" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
+		...model, openPaint: null, paintStop: 0, presenting: null, trail: [], naming: null, renamingPage: null, draftPin: null, save: "saved" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
 		runs: model.runs.map((r) => (r.status === "working" ? { ...r, status: "stopped" as const, building: null, cursor: null, ended: r.started } : r)),
 	}),
 }).make({
@@ -648,7 +760,7 @@ export const FilePageNoDeps = Html.component({
 			mode: "design" as const, tokenMode: "light" as const, left: "layers" as const, right: "design" as const, openPaint: null, paintStop: 0,
 			threads: file.threads, activeThread: null, draftPin: null, outcomes: [], wires: file.wires, dev: file.dev, clipboard: { shapes: [], pastes: 0 },
 			prompt: "", runs: [], trail: [], versions: file.versions, viewing: null,
-			openRuns: [], naming: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
+			openRuns: [], naming: null, renamingPage: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
 			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
 			exportScale: 2 as const, exported: null,
 		}
@@ -816,6 +928,25 @@ export const FilePageNoDeps = Html.component({
 				const y = frame !== undefined ? Math.round(frame.y + (frame.h - main.h) / 2) : Math.round(bounds?.y ?? 0)
 				const id = newId(0)
 				return commitAll([{ changes: [create(instanceShapes(all, main.id, id, x, y, frame?.id ?? null))], selection: [id] }])
+			}
+			case "ReorderedPage":
+				if (viewOnly) return $.set(m)
+				return save({ ...m, pages: moveItem(withPages(m), message.from, message.to), edit: m.edit + 1 })
+			case "StartedPageRename": {
+				const page = m.pages.find((x) => x.id === message.id)
+				return viewOnly || page === undefined ? $.set(m) : $.set({ ...m, renamingPage: { id: page.id, name: page.name } })
+			}
+			case "TypedPageName":
+				return $.set(m.renamingPage === null ? m : { ...m, renamingPage: { ...m.renamingPage, name: message.name } })
+			case "CancelledPageRename":
+				return $.set({ ...m, renamingPage: null })
+			case "FinishedPageRename": {
+				const r = m.renamingPage
+				if (r === null) return $.set(m)
+				const name = r.name.trim()
+				const page = m.pages.find((x) => x.id === r.id)
+				if (name === "" || page === undefined || page.name === name) return $.set({ ...m, renamingPage: null })
+				return save({ ...m, renamingPage: null, pages: withPages(m).map((x) => (x.id === r.id ? { ...x, name } : x)), edit: m.edit + 1 })
 			}
 			case "ClickedAddPage": {
 				if (viewOnly) return $.set(m)
@@ -1205,7 +1336,7 @@ export const FilePageNoDeps = Html.component({
 							h.p.attrs(sx(styles.sectionLabel)).children("Pages"),
 							canEdit && h.button.attrs({ type: "button", "aria-label": "Add page", title: "Add page", ...sx(styles.iconButton) }).on("click", FilePageMessage.ClickedAddPage()).children("+"),
 						),
-						m.pages.map((pg) => h.a.key(pg.id).attrs({ href: pageHref(pg.id), "aria-current": pg.id === m.page ? "page" : undefined, ...sx(styles.pageLink, pg.id === m.page && styles.pageOn) }).children(pg.name)),
+						PageList(h, m, canEdit),
 					),
 					h.div.key("tree").attrs(sx(styles.tree)).children(LayerTree(h, {
 						key: `layers-${m.page}`,
