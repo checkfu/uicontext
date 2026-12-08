@@ -30,7 +30,7 @@ import { ForwardDialog } from "../../components/ForwardDialog.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { AddUploads, ChangeUpload, simulatedTransport, uploadsLayer, WatchUploads } from "../../../../upload/Uploads.ts"
 import { agentsIn, Conversation, conversationLabel, typingIn, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
-import { ListItem, ListStatus, ListView } from "../../domain/ChannelTools.ts"
+import { ListItem, ListStatus, ListView, newListItem } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
@@ -783,7 +783,7 @@ export const ConversationPageNoDeps = Html.component({
 		RequestedViewList: ($, { view }) => $.evolve({ listView: view }),
 		RequestedAddList: ($, { title, status }) => {
 			const items = listOf($)
-			const item: ListItem = { id: `${$.props.id}-item-${items.length + 1}-${$.model.sent}`, title, status, priority: "p2", owner: $.props.me.id, due: null }
+			const item = newListItem($.props.id, items, $.model.sent, title, status, $.props.me.id)
 			return $.evolve({ list: [...items, item], sent: (n) => n + 1 }).run(EditList.make({ conversation: $.props.id, at: $.props.now, add: item, change: null, remove: null }))
 		},
 		RequestedChangeList: ($, { item }) =>
