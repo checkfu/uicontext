@@ -163,7 +163,7 @@ const attention = Subscription.make("agent-studio/attention", Stream.unwrap(Effe
 })).pipe(
 	Stream.map((all) => all.filter((w) => !w.archived).map(watchedOf)),
 	// the list shows its own error; attention waits for the next snapshot
-	Stream.ignore(),
+	Stream.ignore,
 	Stream.mapAccum(() => null as ReadonlyArray<ReturnType<typeof watchedOf>> | null, (before, after) => {
 		const notices = before === null ? [] : noticesBetween(before, after)
 		return [after, notices.length === 0 ? [] : [AgentStudioMessage.NoticedAttention({ notices: [...notices] })]] as const
