@@ -25,12 +25,15 @@ import { since } from "../../../shared/clock.ts"
 import { teamspaceOf } from "../../domain/Brain.ts"
 import { generalAccess, me, nameOf, pageLink, people, publicLink, requestRoles, roles, verificationLabel, verificationState } from "../../domain/Doc.ts"
 import { GetMyRequest } from "../../queries/GetMyRequest.ts"
+import { GetNotify } from "../../queries/GetNotify.ts"
+import { ownLevel, watchChoices, WatchLevel } from "../../domain/Notify.ts"
+import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
-import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, PostComment, PublishPage, RequestAccess, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
@@ -78,6 +81,8 @@ const PageMessage = UiSchema.TaggedEnum({
 	RequestedPublish: { published: Schema.Boolean, indexing: Schema.Boolean },
 	RequestedAccess: { role: Schema.String, note: Schema.String },
 	PressedHome: {},
+	/** a level, or "inherit" to follow the workspace */
+	PickedNotify: { level: Schema.String },
 })
 
 const PageProps = Schema.Struct({
@@ -112,6 +117,8 @@ const mentionOptionsOf = (pages: ReadonlyArray<{ readonly id: string; readonly t
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
+	notify: { gap: t.space.xs },
+	notifyLabel: { ...t.type.meta, color: t.color.muted },
 	// a page keeps a readable measure on a tablet
 	content: { padding: t.space.xl, paddingBottom: t.space.xxl * 2, gap: t.space.xl, width: "100%", maxWidth: t.density.prose + t.space.xl * 2, alignSelf: "center" },
 	trail: { ...t.type.meta, color: t.color.muted },
@@ -144,6 +151,7 @@ export const PageScreen = Native.component({
 		detail: { query: GetPage, args: ({ props }) => ({ id: props.id }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		request: { query: GetMyRequest, args: ({ props }) => ({ page: props.id }) },
+		notify: { query: GetNotify, args: () => ({}) },
 	},
 }).make({
 	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, publishAsk: null, outcomes: [], seq: 0 }).run(ViewPage.make({ id: $.props.id })),
@@ -202,6 +210,7 @@ export const PageScreen = Native.component({
 		},
 		CreatedSubpage: ($, { id }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(id)).pipe(Command.asNoop)),
 		PressedTrash: ($) => $.evolve({ sheet: null }).run(TrashPage.make({ page: $.props.id }).pipe(Command.map((next) => PageMessage.Trashed({ next })))),
+		PickedNotify: ($, { level }) => $.run(SetNotify.make({ change: { page: { page: $.props.id, level: Schema.is(WatchLevel)(level) ? level : null } } })),
 		PressedPublish: ($) => $.evolve({ sheet: "publish" }),
 		RequestedPublish: ($, { published, indexing }) => {
 			const was = AsyncResult.getOrElse($.queries.detail, () => null)?.web.published ?? null
@@ -421,6 +430,19 @@ export const PageScreen = Native.component({
 						: Button(h, { label: "Remove verification", onPress: PageMessage.PressedVerify({ remove: true }) }),
 					Button(h, { label: web.published !== null ? "On the web" : "Publish to web", icon: Icon(h, "globe", 14), onPress: PageMessage.PressedPublish(), testID: "page-publish" }),
 					Button(h, { label: "New page inside", icon: Icon(h, "plus", 14), onPress: PageMessage.PressedNewSubpage() }),
+					AsyncResult.isSuccess(h.queries.notify) && h.view.key("notify").style(s.notify).children(
+						h.text.style(s.notifyLabel).children("Notify me"),
+						SegmentedControl(h, {
+							key: "notify",
+							label: "Notify me",
+							value: ownLevel(h.queries.notify.value, id) ?? "inherit",
+							fullWidth: true,
+							size: "sm",
+							options: [{ value: "inherit", label: "Workspace" }, ...watchChoices.map((c) => ({ value: c.id, label: c.short }))],
+							onChange: (level) => PageMessage.PickedNotify({ level }),
+							testID: "page-notify",
+						}),
+					),
 					Button(h, { label: "Move to trash", tone: "danger", emphasis: "outline", icon: Icon(h, "trash", { size: 14, color: theme.color.danger }), onPress: PageMessage.PressedTrash(), testID: "page-trash" }),
 				],
 			}),

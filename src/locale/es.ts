@@ -2018,6 +2018,8 @@ export const es: Translation = {
 	"nav.altUpOrAlt": "Alt+Arriba o Alt+Abajo lo mueve entre sus hermanos, Alt+Derecha dentro del elemento de arriba, Alt+Izquierda fuera de su elemento padre.",
 	"nav.loading": "Cargando…",
 	"nav.needsYou": ", te necesita",
+	"notificationMatrix.alwaysBy": "Siempre por {name}: {reason}",
+	"notificationMatrix.everyEventBy": "Todos los eventos por {name}",
 	"notificationMatrix.howOften": "Con qué frecuencia",
 	"notificationMatrix.howOftenByName": "Con qué frecuencia por {name}",
 	"notificationMatrix.labelByName": "{label} por {name}",

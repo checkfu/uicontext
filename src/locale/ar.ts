@@ -2307,6 +2307,8 @@ export const ar: Translation = {
 	"nav.altUpOrAlt": "Alt+Up أو Alt+Down ينقله بين العناصر الشقيقة، وAlt+Right إلى داخل العنصر الذي فوقه، وAlt+Left خارج العنصر الأب.",
 	"nav.loading": "جارٍ التحميل…",
 	"nav.needsYou": "، يحتاج إليك",
+	"notificationMatrix.alwaysBy": "دائمًا عبر {name}: {reason}",
+	"notificationMatrix.everyEventBy": "كل الأحداث عبر {name}",
 	"notificationMatrix.howOften": "عدد المرات",
 	"notificationMatrix.howOftenByName": "عدد المرات حسب {name}",
 	"notificationMatrix.labelByName": "{label} حسب {name}",

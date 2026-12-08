@@ -55,6 +55,8 @@ import {
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { GetMyRequest } from "../../queries/GetMyRequest.ts"
+import { GetNotify } from "../../queries/GetNotify.ts"
+import { ownLevel, watchChoices, WatchLevel } from "../../domain/Notify.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
@@ -65,7 +67,7 @@ import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, PostComment, PublishPage, RequestAccess, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -129,6 +131,8 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	RequestedPublish: { published: Schema.Boolean, indexing: Schema.Boolean },
 	// a page the person can't open
 	RequestedAccess: { role: Schema.String, note: Schema.String },
+	/** how loudly the person hears about this page: a level, or "inherit" to follow the workspace */
+	PickedNotify: { level: Schema.String },
 })
 
 /** Saves the title and body still waiting on the autosave when the person leaves the page. */
@@ -469,6 +473,7 @@ export const PagePageNoDeps = Html.component({
 		detail: { query: GetPage, args: ({ props }) => ({ id: props.id }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		request: { query: GetMyRequest, args: ({ props }) => ({ page: props.id }) },
+		notify: { query: GetNotify, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false, publishing: false }),
 }).make({
@@ -540,6 +545,7 @@ export const PagePageNoDeps = Html.component({
 			))
 			return $.model
 		},
+		PickedNotify: ($, { level }) => $.run(SetNotify.make({ change: { page: { page: $.props.id, level: Schema.is(WatchLevel)(level) ? level : null } } })),
 		TrashedPage: ($, { next }) => $.run(next === null ? Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Home()).pipe(Command.asNoop) : push(next)),
 		ToggledPanel: ($, { panel }) => $.evolve({ ...closedPanel, panel: $.model.panel === panel ? null : panel }),
 		ClickedClosePanel: ($) => $.evolve(closedPanel),
@@ -627,6 +633,10 @@ export const PagePageNoDeps = Html.component({
 							{ _tag: "Item", value: "publish", label: "Publish to web…" },
 							{ _tag: "Item", value: "favorite", label: favorite ? "Remove from favorites" : "Add to favorites" },
 							{ _tag: "Item", value: "copy-link", label: "Copy link" },
+							{ _tag: "Submenu", value: "notify", label: "Notify me", entries: [{
+								_tag: "Radio", group: "notify", value: AsyncResult.isSuccess(h.queries.notify) ? ownLevel(h.queries.notify.value, id) ?? "inherit" : null,
+								options: [{ value: "inherit", label: "Follow the workspace" }, ...watchChoices.map((c) => ({ value: c.id, label: c.label }))],
+							}] },
 							{ _tag: "Item", value: wiki ? "unwiki" : "wiki", label: wiki ? "Turn into a regular page" : "Turn into wiki" },
 							{ _tag: "Separator" },
 							{ _tag: "Item", value: "history", label: "Page history" },
@@ -636,7 +646,10 @@ export const PagePageNoDeps = Html.component({
 							{ _tag: "Item", value: "trash", label: "Move to trash" },
 						],
 					},
-					onEmit: only({ RequestedPick: ({ value }) => PagePageMessage.PickedPageMenu({ value }) }),
+					onEmit: only({
+						RequestedPick: ({ value }) => PagePageMessage.PickedPageMenu({ value }),
+						RequestedPickRadio: ({ value }) => PagePageMessage.PickedNotify({ level: value }),
+					}),
 				}),
 			),
 		)
@@ -881,6 +894,6 @@ export const PagePage = PagePageNoDeps.pipe(Component.provide(
 		GetPage.layer, GetWorkspace.layer, EditPage.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, GetDatabase.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer,
 		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, TrashPage.layer,
-		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer,
+		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,
 	).pipe(Layer.provide(DocsLive)),
 ))

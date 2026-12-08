@@ -36795,6 +36795,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/NotificationMatrix.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
+        },
+        {
           "path": "src/NotificationMatrix.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/NotificationMatrix.ts"
@@ -36838,6 +36843,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -40076,6 +40086,11 @@
           "path": "src/NavigationMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/NavigationMenu.ts"
+        },
+        {
+          "path": "src/NotificationMatrix.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
         },
         {
           "path": "src/NotificationMatrix.ts",
@@ -53932,6 +53947,139 @@
       ]
     },
     {
+      "name": "notification-matrix-core",
+      "type": "registry:item",
+      "title": "Notification Matrix core",
+      "description": "The notification matrix's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/NotificationMatrix.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "notification-matrix-native",
+      "type": "registry:item",
+      "title": "Notification Matrix for Effect UI Native",
+      "description": "The notification matrix for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/NotificationMatrix.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/notificationMatrix.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/notificationMatrix.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/NotificationMatrix.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/NotificationMatrix.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
       "name": "question-core",
       "type": "registry:item",
       "title": "Question core",
@@ -65474,18 +65622,22 @@
         "checkfu/uicontext/gallery",
         "checkfu/uicontext/inline-database",
         "checkfu/uicontext/inline-notice",
+        "checkfu/uicontext/input",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/members",
         "checkfu/uicontext/menu",
+        "checkfu/uicontext/notification-matrix",
         "checkfu/uicontext/page-title",
         "checkfu/uicontext/page-tree",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/public-link",
         "checkfu/uicontext/query-view",
+        "checkfu/uicontext/radio-group",
         "checkfu/uicontext/record-chart",
         "checkfu/uicontext/record-list",
         "checkfu/uicontext/route-tabs",
+        "checkfu/uicontext/settings",
         "checkfu/uicontext/sharing",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/spark-bars",
@@ -65528,6 +65680,11 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
+          "path": "src/NotificationMatrix.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -65536,6 +65693,11 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
           "path": "src/domain/Actor.ts",
@@ -65703,6 +65865,11 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Doc.ts"
         },
         {
+          "path": "src/templates/doc-workspace/domain/Notify.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Notify.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/domain/Templates.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Templates.ts"
@@ -65731,6 +65898,11 @@
           "path": "src/templates/doc-workspace/pages/public/PublicPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/public/PublicPage.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/pages/settings/NotificationsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/pages/settings/NotificationsPage.ts"
         },
         {
           "path": "src/templates/doc-workspace/pages/teamspaces/TeamspacePage.ts",
@@ -65776,6 +65948,11 @@
           "path": "src/templates/doc-workspace/queries/GetMyRequest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetMyRequest.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/queries/GetNotify.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetNotify.ts"
         },
         {
           "path": "src/templates/doc-workspace/queries/GetPage.ts",
@@ -65881,6 +66058,11 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/themes.stylex.ts",
@@ -73286,6 +73468,16 @@
           "target": "~/src/ui/uicontext/components/Mention.ts"
         },
         {
+          "path": "src/NotificationMatrix.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
+        },
+        {
+          "path": "src/Picker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Picker.core.ts"
+        },
+        {
           "path": "src/PublicLink.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/PublicLink.core.ts"
@@ -73531,9 +73723,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/inlineDatabase.ts"
         },
         {
+          "path": "src/locale/en/notificationMatrix.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/notificationMatrix.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/picker.ts"
         },
         {
           "path": "src/locale/en/pieChart.ts",
@@ -73564,6 +73766,11 @@
           "path": "src/locale/en/recordList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recordList.ts"
+        },
+        {
+          "path": "src/locale/en/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
         },
         {
           "path": "src/locale/en/share.ts",
@@ -73711,6 +73918,16 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/NotificationMatrix.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/NotificationMatrix.ts"
+        },
+        {
+          "path": "src/native/Picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Picker.ts"
+        },
+        {
           "path": "src/native/PieChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/PieChart.ts"
@@ -73724,6 +73941,11 @@
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
+        },
+        {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
         },
         {
           "path": "src/native/Reactions.ts",
@@ -73744,6 +73966,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Settings.ts"
         },
         {
           "path": "src/native/Share.ts",
@@ -73816,6 +74043,11 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Doc.ts"
         },
         {
+          "path": "src/templates/doc-workspace/domain/Notify.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Notify.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/App.ts"
@@ -73849,6 +74081,11 @@
           "path": "src/templates/doc-workspace/native/screens/InboxScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/InboxScreen.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/native/screens/NotificationsScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/NotificationsScreen.ts"
         },
         {
           "path": "src/templates/doc-workspace/native/screens/PageScreen.ts",
@@ -73909,6 +74146,11 @@
           "path": "src/templates/doc-workspace/queries/GetMyRequest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetMyRequest.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/queries/GetNotify.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetNotify.ts"
         },
         {
           "path": "src/templates/doc-workspace/queries/GetPage.ts",

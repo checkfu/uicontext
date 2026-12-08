@@ -2018,6 +2018,8 @@ export const ja: Translation = {
 	"nav.altUpOrAlt": "Alt+↑またはAlt+↓で同じ階層内を移動し、Alt+→で上の項目の中へ、Alt+←で親の外へ移動します。",
 	"nav.loading": "読み込み中…",
 	"nav.needsYou": "、対応が必要",
+	"notificationMatrix.alwaysBy": "{name}で常に通知: {reason}",
+	"notificationMatrix.everyEventBy": "{name}ですべてのイベント",
 	"notificationMatrix.howOften": "頻度",
 	"notificationMatrix.howOftenByName": "{name}の頻度",
 	"notificationMatrix.labelByName": "{name}の{label}",
