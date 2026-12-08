@@ -22,8 +22,9 @@ import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
 import { AiChatRoute, chatHref, homeHref } from "../routes.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
-import { ChatEdit, editChat } from "../writes.ts"
-import { AskAssistant, ChatScreen, RateAnswer, RefreshChats, SelectVersion } from "./screens/ChatScreen.ts"
+import { ChatEdit, editChat, RestoreChat } from "../writes.ts"
+import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
+import { AskAssistant, ChangeModel, ChatScreen, RateAnswer, RefreshChats, SaveDefaultModel, SelectVersion } from "./screens/ChatScreen.ts"
 import { screenTransition } from "../../../native/Layout.ts"
 
 // The AI chat on a phone, over the browser's routes, queries and service. A new chat fills the
@@ -72,8 +73,8 @@ const openChat = ($: { readonly model: { readonly stack: RouterStack.Stack<AiCha
 	return $.queries.list.value.conversations.find((c) => c.id === top.params.id)
 }
 
-const AiChatNativeNoDeps = Native.component({
-	name: "AiChatNative",
+const AiChatShell = Native.component({
+	name: "AiChatShell",
 	props: Schema.Struct({ stack: RouterStack.Stack(AiChatRoute) }),
 	model: Schema.Struct({
 		stack: RouterStack.Stack(AiChatRoute),
@@ -129,10 +130,12 @@ const AiChatNativeNoDeps = Native.component({
 		ConfirmedDelete: ($) => {
 			const chat = openChat($)
 			if (chat === undefined) return $.evolve({ deleting: () => false })
-			return $.evolve({ deleting: () => false, fresh: (n) => n + 1 }).run(
-				ChangeChat.make({ edit: { id: chat.id, deleted: true } }),
-				Router.replace(AiChatRoute, AiChatRoute.Home()).pipe(Command.asNoop),
-			)
+			return $.evolve({ deleting: () => false, fresh: (n) => n + 1 })
+				.send(ToastProvider, showToast({ id: `deleted:${chat.id}`, title: "Chat deleted", description: chat.title, timeout: 8_000 }))
+				.run(
+					ChangeChat.make({ edit: { id: chat.id, deleted: true } }),
+					Router.replace(AiChatRoute, AiChatRoute.Home()).pipe(Command.asNoop),
+				)
 		},
 		ClosedDelete: ($) => $.evolve({ deleting: () => false }),
 		SettledChange: ($) => $.model,
@@ -177,7 +180,7 @@ const AiChatNativeNoDeps = Native.component({
 				key: "delete",
 				open: model.deleting,
 				title: `Delete “${open?.title ?? "this chat"}”?`,
-				description: "The chat and its messages go for good.",
+				description: "The chat and its messages go. You can undo it right after.",
 				confirmLabel: "Delete chat",
 				onCancel: AiChatNativeMessage.ClosedDelete(),
 				onConfirm: AiChatNativeMessage.ConfirmedDelete(),
@@ -229,8 +232,33 @@ const AiChatNativeNoDeps = Native.component({
 	},
 })
 
+const RootMessage = UiSchema.TaggedEnum({
+	/** the delete toast's Undo */
+	PressedUndoDelete: { id: Schema.String },
+})
+
+// the toasts sit above the shell, so its deletes can post one; a deleted chat comes back from the
+// toast's Undo, whatever screen is showing by then
+const AiChatNativeNoDeps = Native.component({
+	name: "AiChatNative",
+	props: Schema.Struct({ stack: RouterStack.Stack(AiChatRoute) }),
+	model: Schema.Struct({}),
+	message: RootMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({}),
+	update: {
+		PressedUndoDelete: ($, { id }) => $.run(RestoreChat.make({ id })),
+	},
+	view: (h) =>
+		Toaster(h, {
+			action: (toast) => (toast.id.startsWith("deleted:") ? { label: "Undo", message: RootMessage.PressedUndoDelete({ id: toast.id.slice("deleted:".length) }) } : undefined),
+			children: AiChatShell(h, { key: "shell", props: { stack: h.props.stack } }),
+		}),
+})
+
 export const AiChatNative = AiChatNativeNoDeps.pipe(
 	Component.provide(
-		Layer.mergeAll(ListChats.layer, GetConversation.layer, GetSettings.layer, AskAssistant.layer, RefreshChats.layer, SelectVersion.layer, RateAnswer.layer, ChangeChat.layer).pipe(Layer.provideMerge(ChatsLive)),
+		Layer.mergeAll(ListChats.layer, GetConversation.layer, GetSettings.layer, AskAssistant.layer, RefreshChats.layer, SelectVersion.layer, RateAnswer.layer, ChangeChat.layer, ChangeModel.layer, SaveDefaultModel.layer, RestoreChat.layer).pipe(Layer.provideMerge(ChatsLive)),
 	),
 )

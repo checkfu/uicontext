@@ -330,6 +330,29 @@ describe("AI chat on a phone", () => {
 			}),
 		))
 
+	it("picks another model and effort for a new chat, and makes the model the default", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AiChatNative, RouterStack.props(AiChatRoute))
+				yield* tick(10)
+				yield* play.fire(role("button", { name: "Quill 4" }), "press", tap)
+				yield* play.fire(role("radio", { name: "Quill 4 Deep" }), "press", tap)
+				yield* play.expect(role("button", { name: "Quill 4 Deep" })).toExist()
+				yield* play.fire(role("button", { name: "Effort: Medium" }), "press", tap)
+				yield* play.fire(role("radio", { name: "High" }), "press", tap)
+				yield* play.expect(role("button", { name: "Effort: High" })).toExist()
+				// a model that doesn't reason has no effort to pick
+				yield* play.fire(role("button", { name: "Quill 4 Deep" }), "press", tap)
+				yield* play.fire(role("radio", { name: "Quill 4 Mini" }), "press", tap)
+				yield* play.expect(role("button", { name: /^Effort:/u })).toBeAbsent()
+				yield* play.fire(role("button", { name: "Quill 4 Mini" }), "press", tap)
+				yield* play.fire(role("menuitem", { name: "Use Quill 4 Mini for new chats" }), "press", tap)
+				yield* tick(100)
+				yield* play.fire(role("button", { name: "Quill 4 Mini" }), "press", tap)
+				yield* play.expect(role("menuitem", { name: "Use Quill 4 Mini for new chats" })).toBeAbsent()
+			}),
+		))
+
 	it("opens a chat from the drawer, and stops an answer midway", () =>
 		run(
 			Effect.gen(function* () {
@@ -389,7 +412,7 @@ describe("AI chat on a phone", () => {
 			}),
 		))
 
-	it("renames, pins and deletes the open chat from its menu", () =>
+	it("renames, pins and deletes the open chat from its menu, and brings it back with Undo", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(AiChatNative, RouterStack.props(AiChatRoute))
@@ -418,6 +441,11 @@ describe("AI chat on a phone", () => {
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
 				yield* tick(10)
 				yield* play.expect(role("link", { name: "Database pick" })).toBeAbsent()
+
+				// the toast's Undo brings it back
+				yield* play.fire(role("button", { name: "Undo" }), "press", tap)
+				yield* tick(100)
+				yield* play.expect(role("link", { name: "Database pick" })).toExist()
 			}),
 		))
 })

@@ -1,7 +1,7 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { AgentConfirm } from "../../agent/AgentConfirm.ts"
@@ -16,11 +16,11 @@ import { followLinks, inMemory } from "../shared/links.ts"
 import { TrackWidth } from "../shared/width.ts"
 import { SettingsSheet } from "./components/SettingsSheet.ts"
 import { Sidebar } from "./components/Sidebar.ts"
-import { ChatsTag } from "./domain/Chat.ts"
 import { ChatPage } from "./pages/chats/ChatPage.ts"
 import { GetSettings } from "./queries/GetSettings.ts"
 import { AiChatRoute, homeHref } from "./routes.ts"
-import { Chats, ChatsFixture, ChatsLive } from "./services/Chats.ts"
+import { ChatsFixture, ChatsLive } from "./services/Chats.ts"
+import { RestoreChat } from "./writes.ts"
 import { me } from "./services/seed.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -45,12 +45,6 @@ export const AiChatMessage = UiSchema.TaggedEnum({
 	/** an agent opens a chat by id, or a new one */
 	RequestedOpen: { chat: Schema.optional(Schema.String) },
 })
-
-export class RestoreChat extends Command.Service<RestoreChat>()("ai-chat/RestoreChat", {
-	args: { id: Schema.String }, invalidates: () => [ChatsTag],
-}) {
-	static readonly layer = this.toLayer(Chats.useSync((chats) => ({ id }) => Effect.ignore(chats.restore(id))))
-}
 
 const AiChatProps = Schema.Struct({
 	route: Schema.optional(AiChatRoute),
