@@ -1,14 +1,14 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
-import { copyFile, mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 import { pickerEntry } from "./native-app.ts"
 
 // Opens each template's native app on an iOS simulator and fails on a red screen, a blank one (an
-// empty accessibility tree) or a console error, saving the first screen in light and dark.
+// empty accessibility tree, or nothing drawn) or a console error, saving the first screen in light and dark.
 //
 // It runs in an Expo development build made as the installation guide says, with the templates
 // added and built once (`npx expo run:ios`). It swaps the app's index.js for one that holds every
@@ -156,6 +156,35 @@ const settle = async (timeout: number) => {
 const look = (scheme: "light" | "dark") => sh("xcrun", ["simctl", "ui", udid, "appearance", scheme])
 const shoot = (file: string) => sh("xcrun", ["simctl", "io", udid, "screenshot", "--type=png", file])
 
+// The accessibility tree can be full while nothing is drawn yet (or ever), so the pixels decide too:
+// a screen is blank when, between the status bar and the home indicator, all but a few pixels share
+// one colour. simctl's BMP is uncompressed 32-bit, so it reads without a decoder.
+const blank = async () => {
+	const file = join(out, ".frame.bmp")
+	sh("xcrun", ["simctl", "io", udid, "screenshot", "--type=bmp", file])
+	const bmp = await readFile(file)
+	const start = bmp.readUInt32LE(10)
+	const width = bmp.readInt32LE(18)
+	const height = Math.abs(bmp.readInt32LE(22))
+	const counts = new Map<number, number>()
+	let total = 0
+	for (let y = Math.round(height * 0.08); y < height * 0.95; y += 2)
+		for (let x = 0; x < width; x += 2) {
+			const pixel = bmp.readUInt32LE(start + (y * width + x) * 4) & 0xffffff
+			counts.set(pixel, (counts.get(pixel) ?? 0) + 1)
+			total++
+		}
+	return Math.max(...counts.values()) > total * 0.9998
+}
+// the first frame can lag the tree: give it a few seconds to draw
+const drawn = async () => {
+	for (let i = 0; i < 8; i++) {
+		if (!(await blank())) return true
+		await wait(1000)
+	}
+	return false
+}
+
 sh("xcrun", ["simctl", "status_bar", udid, "override", "--time", "9:41", "--dataNetwork", "wifi", "--wifiBars", "3", "--cellularBars", "4", "--batteryState", "charged", "--batteryLevel", "100"])
 // the development menu's first-run card would cover the app
 spawnSync("xcrun", ["simctl", "spawn", udid, "defaults", "write", bundleId, "EXDevMenuIsOnboardingFinished", "-bool", "YES"])
@@ -189,9 +218,11 @@ for (const [i, template] of wanted.entries()) {
 	if (front !== config.expo.name) problems.push(`the app isn't on screen (${front ?? "nothing"} is): it quit`)
 	else if (red !== undefined) problems.push(`red screen: ${seen.slice(0, 6).join(" / ")}`)
 	else if (seen.length === 0) problems.push("blank screen: the accessibility tree is empty")
+	else if (!(await drawn())) problems.push("blank screen: nothing drawn under the status bar")
 	shoot(join(out, `${template}-light.png`))
 	look("dark")
 	await wait(1500)
+	if (problems.length === 0 && !(await drawn())) problems.push("blank screen in dark: nothing drawn under the status bar")
 	shoot(join(out, `${template}-dark.png`))
 	// Effect's logger writes its errors through console.log
 	for (const entry of logs) if (entry.level === "error" || /^\[[^\]]*\] (ERROR|FATAL) /u.test(entry.text)) problems.push(`console error: ${entry.text.split("\n").slice(0, 3).join(" ")}`)
@@ -199,6 +230,7 @@ for (const [i, template] of wanted.entries()) {
 	console.log(`${problems.length === 0 ? "ok  " : "FAIL"} ${template}${problems.map((p) => `\n     ${p}`).join("")}`)
 }
 look("light")
+await rm(join(out, ".frame.bmp"), { force: true })
 await writeFile(join(out, "results.json"), JSON.stringify(results, null, 2))
 await restore()
 const failures = results.filter((r) => !r.ok).length

@@ -87,6 +87,8 @@ const WhiteboardShell = Native.component({
 			title,
 			navigate: (href) => WhiteboardMessage.Opened({ href }),
 			drawer: { open: model.drawer, onOpenChange: (open) => WhiteboardMessage.ChangedDrawer({ open }) },
+			// a board ends in its tools
+			bottomBar: top._tag === "Board",
 			...(model.stack.length > 1 ? { back: { onPress: WhiteboardMessage.PressedBack() } } : {}),
 			main: Stack(h, {
 				transition: screenTransition(h),

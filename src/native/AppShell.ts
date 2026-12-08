@@ -54,6 +54,8 @@ export interface AppShellOptions<M, Main = never, Head = never, Tabs = never, St
 		/** what Back, the close button or a press outside sends */
 		readonly closed: M
 	} | undefined
+	/** the screens end in a bar of their own, such as a canvas's tools: the strip under it takes the bar's color */
+	readonly bottomBar?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string | undefined
 }
@@ -102,15 +104,17 @@ export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = ne
 	const beside = navigation !== undefined && navigationBeside(layout, detail !== undefined) ? navigation : undefined
 	const page = h.view.key("page").style(s.main).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main)
 	const tabs = beside === undefined && options.tabs
+	// the bottom inset shows the panel color under a tab bar or the screen's own bar
+	const barBelow = tabs || options.bottomBar === true
 	// One tree at every size, so turning the device keeps each screen and what's in it: the sidebar,
 	// then the page under its bar with the status and tabs, then the detail under its own bar. One
 	// pane fills the width; split, the page is a list's width, or across a hinge one screen's.
 	const first = detail === undefined ? s.column : hinge === null ? s.list : { ...s.column, flex: 0, width: hinge.start, marginEnd: hinge.width }
 	return SafeArea(h)
-		.style({ ...s.root, ...(tabs ? {} : s.bare) })
+		.style({ ...s.root, ...(barBelow ? {} : s.bare) })
 		.prop("testID", options.testID)
 		.children(
-			!tabs && h.view.key("backdrop").style(s.backdrop).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants"),
+			!barBelow && h.view.key("backdrop").style(s.backdrop).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants"),
 			h.view.key("frame").style(s.row).children(
 				beside !== undefined &&
 					h.view.key("sidebar").style(spread && hinge !== null ? { ...s.sidebar, width: hinge.start, marginEnd: hinge.width } : s.sidebar).prop("role", "navigation").children(

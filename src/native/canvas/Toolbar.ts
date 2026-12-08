@@ -14,7 +14,7 @@ const { t } = labels(toolbarLabels)
 // A canvas's toolbar on a phone or a tablet: the browser's tools, groups and icons (../../canvas/tools.ts)
 // as a row that scrolls sideways. A finger has no flyouts to aim at, so every tool of every group
 // is its own button; the mode switch and the caller's controls (undo, redo) follow them. What must
-// never scroll away (the selection's actions) is pinned at the end, outside the scrolling row.
+// never scroll away (undo and redo, the selection's actions) is pinned at the end, outside the scrolling row.
 
 export interface ToolbarOptions<M> {
 	readonly tool: CanvasTool
@@ -27,7 +27,7 @@ export interface ToolbarOptions<M> {
 	}
 	/** controls after the tools: undo and redo */
 	readonly end?: Native.NoTextInput<M>
-	/** controls that stay in view at the bar's end while the tools scroll: the selection's actions */
+	/** controls that stay in view at the bar's end while the tools scroll: undo and redo, the selection's actions */
 	readonly pinned?: Native.NoTextInput<M>
 }
 
