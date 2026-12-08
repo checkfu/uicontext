@@ -38,6 +38,12 @@ const on = (routes: Route.AnyUnion, latency = 0, clocked = false) => <A, E>(effe
 	)
 const run = on(TeamChatRoute)
 
+// An app opened at a link starts its history there, as a cold start from a deep link does: a push
+// before the app mounts would leave the router a screen deeper than the app's own stack.
+const openAt = (path: string) => Effect.gen(function* () {
+	yield* (yield* Router.Router).navigate(path, { replace: true })
+})
+
 const labeled = (label: string) => Locator.make(label, (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === label))
 
 describe("team chat on a phone", () => {
@@ -238,7 +244,7 @@ describe("team chat on a phone", () => {
 	it("opens notification settings from You and turns on quiet hours", () =>
 		run(
 			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate("/you")
+				yield* openAt("/you")
 				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
 				yield* play.fire(Locator.testId("notification-settings"), "press", tap)
 				yield* play.expect(Locator.text("pricing page")).toExist()
@@ -248,24 +254,18 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
-	it("opens the workspace's settings from You and suspends someone", () =>
+	it("opens the workspace's settings from You, suspends someone, comes back and signs out", () =>
 		run(
 			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate("/you")
+				yield* openAt("/you")
 				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
 				yield* play.fire(Locator.testId("workspace-settings"), "press", tap)
 				yield* play.expect(role("heading", { name: "Settings" })).toExist()
 				yield* play.expect(Locator.testId("member-sam")).toExist()
 				yield* play.fire(Locator.testId("suspend-sam"), "press", tap)
 				yield* play.expect(Locator.testId("restore-sam")).toExist()
-			}),
-		))
-
-	it("signs out from You to the sign-in screen, with no tabs", () =>
-		run(
-			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate("/you")
-				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("button", { name: "Back to You" }), "press", tap)
+				yield* play.expect(Locator.testId("sign-out")).toHaveCount(1)
 				yield* play.fire(Locator.testId("sign-out"), "press", tap)
 				yield* play.expect(Locator.testId("sign-in")).toExist()
 				yield* play.expect(role("tab", { name: "You" })).toBeAbsent()
