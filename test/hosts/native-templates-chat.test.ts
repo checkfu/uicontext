@@ -232,6 +232,30 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("opens the workspace's settings from You and suspends someone", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/you")
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(Locator.testId("workspace-settings"), "press", tap)
+				yield* play.expect(role("heading", { name: "Settings" })).toExist()
+				yield* play.expect(Locator.testId("member-sam")).toExist()
+				yield* play.fire(Locator.testId("suspend-sam"), "press", tap)
+				yield* play.expect(Locator.testId("restore-sam")).toExist()
+			}),
+		))
+
+	it("signs out from You to the sign-in screen, with no tabs", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/you")
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(Locator.testId("sign-out"), "press", tap)
+				yield* play.expect(Locator.testId("sign-in")).toExist()
+				yield* play.expect(role("tab", { name: "You" })).toBeAbsent()
+			}),
+		))
+
 	it("opens a channel's files from its details, and narrows them by kind and by who shared", () =>
 		run(
 			Effect.gen(function* () {

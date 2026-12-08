@@ -3,6 +3,8 @@ import type { ChannelMessage, SidebarSection, LinkPreview } from "../../../Chann
 import type { CallState, Conversation, Person, ScheduledMessage } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc } from "../domain/ChannelTools.ts"
 import type { NotificationPrefs } from "../domain/Notifications.ts"
+import type { WorkspaceAdmin } from "../domain/Settings.ts"
+import { defaultAppearance, defaultPersonal } from "../../../domain/Appearance.ts"
 
 // Northwind Labs, the sample workspace the in-memory service starts from: about sixty people, the
 // twelve channels a product company keeps open all day, DMs and a group DM, threads, two agents
@@ -44,6 +46,28 @@ export const dispatch = agent("dispatch", "Dispatch", "Files follow-ups and reca
 export const people: ReadonlyArray<Person> = [me, ben, mira, dana, theo, priya, sam, lena, rosa, jonas, scout, dispatch, ci, standup, calendar, lunch]
 
 const ids = (...ps: ReadonlyArray<Person>) => ps.map((p) => p.id)
+
+/** Who may do what, who's invited, and the teams people mention to reach a group at once. */
+export const admin: WorkspaceAdmin = {
+	members: [
+		...[me, ben, mira, dana, theo, priya, sam, rosa, jonas, lena].map((p) => ({
+			id: p.id, name: p.name, kind: "person" as const, email: `${p.id}@northwind.example`,
+			role: p.id === dana.id ? "owner" : p.id === me.id || p.id === ben.id ? "admin" : p.id === lena.id ? "guest" : "member",
+		})),
+		...[scout, dispatch].map((p) => ({ id: p.id, name: p.name, kind: "agent" as const, role: "member" })),
+	],
+	invitations: [
+		{ id: "invite-ana", email: "ana@studiobrava.example", role: "guest", sent: "Sent Nov 27 by Maya" },
+		{ id: "invite-kofi", email: "kofi@northwind.example", role: "member", sent: "Sent Nov 18 by Dana", expired: true },
+	],
+	teams: [
+		{ id: "design", name: "Design", members: ids(me, mira, theo) },
+		{ id: "platform", name: "Platform", members: ids(ben, dana, sam) },
+		{ id: "launch", name: "Launch crew", members: ids(me, priya, lena, theo) },
+	],
+	appearance: defaultAppearance,
+	personal: defaultPersonal,
+}
 const everyone = ids(me, ben, mira, dana, theo, priya, sam)
 
 export const conversations: ReadonlyArray<Conversation> = [

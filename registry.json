@@ -39835,6 +39835,11 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
           "path": "src/charts/Data.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Data.ts"
@@ -40165,9 +40170,24 @@
           "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
         },
         {
+          "path": "src/domain/WorkspaceAdmin.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
+        },
+        {
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/variants.ts",
@@ -42738,6 +42758,11 @@
           "path": "src/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceAdmin.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -74123,6 +74148,7 @@
         "checkfu/uicontext/agent-tools",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-shell",
+        "checkfu/uicontext/appearance",
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/button",
         "checkfu/uicontext/call",
@@ -74139,6 +74165,7 @@
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/editor",
+        "checkfu/uicontext/email-sign-in",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice",
@@ -74147,6 +74174,7 @@
         "checkfu/uicontext/lightbox",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
+        "checkfu/uicontext/members",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/multi-select",
         "checkfu/uicontext/page-keys",
@@ -74155,10 +74183,13 @@
         "checkfu/uicontext/reactions",
         "checkfu/uicontext/search",
         "checkfu/uicontext/segmented-control",
+        "checkfu/uicontext/settings",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/status-and-presence",
         "checkfu/uicontext/switch",
+        "checkfu/uicontext/tabs",
         "checkfu/uicontext/tag-input",
+        "checkfu/uicontext/teams",
         "checkfu/uicontext/thread-pane",
         "checkfu/uicontext/time-picker",
         "checkfu/uicontext/upload-queue",
@@ -74211,6 +74242,11 @@
           "target": "~/src/ui/uicontext/components/Lightbox.core.ts"
         },
         {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
           "path": "src/MessageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/MessageCards.ts"
@@ -74241,9 +74277,19 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
           "path": "src/domain/Attention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -74296,6 +74342,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -74304,6 +74355,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceAdmin.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
           "path": "src/locale/en/messageCards.ts",
@@ -74441,6 +74497,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Schedule.ts"
         },
         {
+          "path": "src/templates/team-chat/domain/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Settings.ts"
+        },
+        {
           "path": "src/templates/team-chat/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/main.ts"
@@ -74479,6 +74540,11 @@
           "path": "src/templates/team-chat/pages/search/SearchPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/pages/search/SearchPage.ts"
+        },
+        {
+          "path": "src/templates/team-chat/pages/settings/SettingsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/settings/SettingsPage.ts"
         },
         {
           "path": "src/templates/team-chat/pages/unreads/UnreadsPage.ts",
@@ -74564,6 +74630,11 @@
           "path": "src/templates/team-chat/queries/SetNotificationPrefs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/SetNotificationPrefs.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Settings.ts"
         },
         {
           "path": "src/templates/team-chat/routes.ts",
@@ -86298,6 +86369,11 @@
           "target": "~/src/ui/uicontext/components/ActivityInbox.core.ts"
         },
         {
+          "path": "src/Appearance.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Appearance.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -86338,6 +86414,11 @@
           "target": "~/src/ui/uicontext/components/Editor.core.ts"
         },
         {
+          "path": "src/EmailSignIn.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmailSignIn.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -86356,6 +86437,11 @@
           "path": "src/Lightbox.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Lightbox.core.ts"
+        },
+        {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -86388,6 +86474,11 @@
           "target": "~/src/ui/uicontext/components/TagInput.core.ts"
         },
         {
+          "path": "src/Teams.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Teams.core.ts"
+        },
+        {
           "path": "src/TimePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TimePicker.core.ts"
@@ -86406,6 +86497,21 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/Auth.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Auth.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -86483,9 +86589,19 @@
           "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -86496,6 +86612,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceAdmin.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
           "path": "src/frame.ts",
@@ -86531,6 +86652,11 @@
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
         },
         {
           "path": "src/locale/en/call.ts",
@@ -86583,6 +86709,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
         },
         {
+          "path": "src/locale/en/emailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/emailSignIn.ts"
+        },
+        {
           "path": "src/locale/en/filePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
@@ -86598,9 +86729,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/lightbox.ts"
         },
         {
+          "path": "src/locale/en/members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/members.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/reactions.ts",
@@ -86628,6 +86769,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
         },
         {
+          "path": "src/locale/en/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
@@ -86641,6 +86787,11 @@
           "path": "src/locale/en/tagInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/tagInput.ts"
+        },
+        {
+          "path": "src/locale/en/teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/teams.ts"
         },
         {
           "path": "src/locale/en/timePicker.ts",
@@ -86686,6 +86837,11 @@
           "path": "src/native/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Appearance.ts"
         },
         {
           "path": "src/native/Avatar.ts",
@@ -86763,6 +86919,11 @@
           "target": "~/src/ui/uicontext/components/native/Editor.ts"
         },
         {
+          "path": "src/native/EmailSignIn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmailSignIn.ts"
+        },
+        {
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
@@ -86788,6 +86949,11 @@
           "target": "~/src/ui/uicontext/components/native/Lightbox.ts"
         },
         {
+          "path": "src/native/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
@@ -86798,6 +86964,11 @@
           "target": "~/src/ui/uicontext/components/native/Messaging.ts"
         },
         {
+          "path": "src/native/OneTimeCode.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/OneTimeCode.ts"
+        },
+        {
           "path": "src/native/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Prose.ts"
@@ -86806,6 +86977,11 @@
           "path": "src/native/PullToRefresh.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/PullToRefresh.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/RadioGroup.ts",
@@ -86838,6 +87014,11 @@
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
+          "path": "src/native/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Settings.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -86861,6 +87042,11 @@
           "path": "src/native/TagInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TagInput.ts"
+        },
+        {
+          "path": "src/native/Teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Teams.ts"
         },
         {
           "path": "src/native/TextField.ts",
@@ -86931,6 +87117,11 @@
           "path": "src/templates/team-chat/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Schedule.ts"
+        },
+        {
+          "path": "src/templates/team-chat/domain/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/domain/Settings.ts"
         },
         {
           "path": "src/templates/team-chat/native/App.ts",
@@ -87011,6 +87202,16 @@
           "path": "src/templates/team-chat/native/screens/SearchScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/SearchScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/SettingsScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/SettingsScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/SignInScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/SignInScreen.ts"
         },
         {
           "path": "src/templates/team-chat/native/screens/UnreadsScreen.ts",
@@ -87101,6 +87302,11 @@
           "path": "src/templates/team-chat/queries/SetNotificationPrefs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/SetNotificationPrefs.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Settings.ts"
         },
         {
           "path": "src/templates/team-chat/routes.ts",

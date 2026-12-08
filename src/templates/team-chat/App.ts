@@ -37,7 +37,7 @@ import { NotificationSettings } from "./components/NotificationSettings.ts"
 import { unreadBadge } from "./domain/Notifications.ts"
 import { titleWithCount } from "../../domain/Attention.ts"
 import { ReloadChat } from "./queries/ReloadChat.ts"
-import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
+import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, settingsHref, signOutHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
 import { formatNumber } from "../../domain/Format.ts"
@@ -47,6 +47,14 @@ import { given, localeOf, localeSource } from "../../Locale.ts"
 import { presenceLine, ringing } from "./domain/Presence.ts"
 import { InviteDialog } from "./components/InviteDialog.ts"
 import { InviteToCall, LeaveCall } from "./queries/Calls.ts"
+import { SettingsPage } from "./pages/settings/SettingsPage.ts"
+import { GetSettings } from "./queries/Settings.ts"
+import { EmailSignIn, emailSignInLayer, sampleAuth } from "../../EmailSignIn.ts"
+import { appearanceAttrs } from "../../Appearance.ts"
+import { defaultAppearance, defaultPersonal, resolveAppearance } from "../../domain/Appearance.ts"
+
+// signing in, or joining by an invitation's link, over a sample backend: any address, then 123456
+const SignInScreen = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))
 
 // The team chat's root, in the app frame: the rail (Home, DMs, Activity and you), the sidebar
 // (search, Unreads, Saved and Scheduled, then channels, DMs, agents and apps, with the huddle you're
@@ -203,13 +211,25 @@ const styles = stylex.create({
 		// a finger gets 44px around the avatar
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach } },
 	meDot: { insetInlineEnd: -1, insetBlockEnd: -1, inlineSize: 11, blockSize: 11 },
-	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },
+	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm,
+		// the status, availability and the account's links fit a laptop's height without scrolling
+		maxHeight: `calc(100dvh - 2 * ${space.md})` },
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },
 	flushTitle: { marginBlockEnd: 0 },
 	phoneHead: { display: "grid", gap: space.sm, paddingInline: space.md, paddingBlockStart: space.md },
 	pageHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, marginBlockEnd: space.md },
 	newLink: { fontSize: font.sm, fontWeight: weight.medium, color: color.accent, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
-	settingsLink: { display: "inline-block", marginBlockStart: space.md, color: color.accent, fontSize: font.sm, textUnderlineOffset: 3 },
+	// the account's links under the status: a list of rows, Sign out last, set apart
+	account: { display: "flex", flexDirection: "column", marginBlockStart: space.md, paddingBlockStart: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	accountLink: {
+		display: "flex", alignItems: "center", minBlockSize: density.control, marginInline: `calc(-1 * ${space.sm})`, paddingInline: space.sm, borderRadius: corner.control,
+		color: color.fg, fontSize: font.sm, textDecoration: "none",
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transitionProperty: "background-color", transitionDuration: motion.fast,
+	},
+	signOut: { color: color.muted },
+	signIn: { display: "grid", placeItems: "center", minBlockSize: "100%", padding: space.xl, boxSizing: "border-box" },
 	pageTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 	main: { display: "flex", flexDirection: "column", blockSize: "100%", minBlockSize: 0, minWidth: 0 },
 	stage: { flexGrow: 1, minBlockSize: 0 },
@@ -235,7 +255,8 @@ const sectionsWith = (sections: ReadonlyArray<SidebarSection>, model: TeamChatMo
 
 const routeTitle: Record<TeamChatRoute["_tag"], string> = {
 	Home: "Home", Conversation: "Conversation", Files: "Files", Thread: "Thread", Dms: "Direct messages", Activity: "Activity", Unreads: "Unreads",
-	Saved: "Saved", Scheduled: "Scheduled", Search: "Search", You: "You", Notifications: "Notifications", NewMessage: "New message", Channels: "Channels", NotFound: "Not found",
+	Saved: "Saved", Scheduled: "Scheduled", Search: "Search", You: "You", Notifications: "Notifications", NewMessage: "New message", Channels: "Channels",
+	Settings: "Settings", SettingsTab: "Settings", SignIn: "Sign in", Join: "Join", NotFound: "Not found",
 }
 
 const conversationOf = (route: TeamChatRoute): string | undefined =>
@@ -255,7 +276,7 @@ export const TeamChatNoDeps = Html.component({
 	model: TeamChatModel,
 	message: TeamChatMessage,
 	reads: { locale: localeSource },
-	queries: { workspace: { query: GetWorkspace, args: () => ({}) }, me: { query: GetMe, args: () => ({}) } },
+	queries: { workspace: { query: GetWorkspace, args: () => ({}) }, me: { query: GetMe, args: () => ({}) }, settings: { query: GetSettings, args: () => ({}) } },
 	restore: (model) => ({ ...model, statusOpen: false, inviting: null }),
 }).make({
 	init: ($) => {
@@ -390,6 +411,10 @@ export const TeamChatNoDeps = Html.component({
 			{ id: activityHref(), label: "Activity", group: "Go to" },
 			{ id: searchHref(), label: "Search messages", group: "Go to", shortcut: ["/"] },
 			{ id: youHref(), label: "Set a status", group: "Go to" },
+			{ id: settingsHref(), label: "Members", group: "Settings" },
+			{ id: settingsHref("teams"), label: "Teams", group: "Settings" },
+			{ id: settingsHref("appearance"), label: "Appearance", group: "Settings" },
+			{ id: TeamChatRoute.print(TeamChatRoute.Notifications()), label: "Notifications", group: "Settings" },
 			// whatever's typed, the last row searches messages for it, so the switcher is never a dead end
 			...(model.jump.trim() === "" ? [] : [{ id: searchHref(model.jump.trim()), label: `Search messages for “${model.jump.trim()}”`, group: "Search", keywords: [model.jump.trim()] }]),
 		]
@@ -453,6 +478,15 @@ export const TeamChatNoDeps = Html.component({
 			place("channels", channelsHref(), "Browse channels", 0, route._tag === "Channels"),
 			place("compose", newMessageHref(), "New message", 0, route._tag === "NewMessage"),
 		)
+		// the reader's own places, under their status: what they hear about, the workspace, and Sign out
+		const accountLinks = (key: string) => h.nav.key(key).attrs({ "aria-label": "Account", ...sx(styles.account) }).children(
+			[
+				{ id: "notifications", label: "Notification settings", href: TeamChatRoute.print(TeamChatRoute.Notifications()) },
+				{ id: "settings", label: "Workspace settings", href: settingsHref() },
+				{ id: "sign-out", label: "Sign out", href: signOutHref() },
+			].map((link) => h.a.key(link.id).attrs({ href: link.href, ...sx(styles.accountLink, link.id === "sign-out" && styles.signOut) })
+				.on("click", TeamChatMessage.ToggledStatusPopover({ open: false })).children(link.label)),
+		)
 		const page = model.call.layout === "stage" && inCall
 			? h.div.attrs(sx(styles.stage)).children(callView("stage"))
 			: TeamChatRoute.match(route, {
@@ -488,8 +522,13 @@ export const TeamChatNoDeps = Html.component({
 				You: () => h.div.attrs(sx(styles.page)).children(
 					h.h1.attrs(sx(styles.pageTitle)).children("You"),
 					StatusPanel(h, { key: "you", props: { now, timeZone } }),
-					h.a.attrs({ href: TeamChatRoute.print(TeamChatRoute.Notifications()), ...sx(styles.settingsLink) }).children("Notification settings"),
+					accountLinks("you"),
 				),
+				Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members", me: me.id } }),
+				SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, me: me.id } }),
+				// signing in stands alone, outside the frame
+				SignIn: () => null,
+				Join: () => null,
 				Notifications: () => h.div.attrs(sx(styles.page)).children(
 					h.h1.attrs(sx(styles.pageTitle)).children("Notifications"),
 					NotificationSettings(h, { key: "notifications", props: { now } }),
@@ -505,7 +544,22 @@ export const TeamChatNoDeps = Html.component({
 		)
 		const recap = model.recap
 		const recapLabel = recap === null ? "Summary" : recap.conversation === null ? "Catch up" : recap.parent !== null ? "Thread summary" : "Summary"
-		return h.div.attrs(sx(styles.frame)).onMount(FollowLinks()).children(
+		// the workspace's theme, light or dark and density, with the reader's own picks over it
+		const settings = AsyncResult.getOrElse(h.queries.settings, () => undefined)
+		const look = resolveAppearance(settings?.appearance ?? defaultAppearance, settings?.personal ?? defaultPersonal)
+		const workspaceName = workspace?.name ?? "Northwind Labs"
+		if (route._tag === "SignIn" || route._tag === "Join") {
+			return h.div.attrs(appearanceAttrs(look, styles.frame, styles.signIn)).onMount(FollowLinks()).children(SignInScreen(h, {
+				key: route._tag,
+				props: {
+					app: workspaceName,
+					...(route._tag === "SignIn" && route.search.out !== undefined ? { signedOut: true } : {}),
+					...(route._tag === "Join" ? { invitation: { workspace: workspaceName, inviter: "Dana Ruiz", role: "Member", token: route.params.token } } : {}),
+				},
+				onEmit: { SignedIn: () => TeamChatMessage.FollowedLink({ href: homeHref() }) },
+			}))
+		}
+		return h.div.attrs(appearanceAttrs(look, styles.frame)).onMount(FollowLinks()).children(
 			AppShell(h, {
 				props: {
 					label: workspace?.name ?? "Northwind Labs",
@@ -546,7 +600,7 @@ export const TeamChatNoDeps = Html.component({
 								placement: "right-start",
 								style: styles.statusPopover,
 								children: [model.statusOpen && StatusPanel(h, { key: "status-popover", props: { now, timeZone } }),
-									model.statusOpen && h.a.attrs({ href: TeamChatRoute.print(TeamChatRoute.Notifications()), ...sx(styles.settingsLink) }).on("click", TeamChatMessage.ToggledStatusPopover({ open: false })).children("Notification settings")],
+									model.statusOpen && accountLinks("popover")],
 							}),
 						],
 					}),
@@ -586,7 +640,7 @@ export const TeamChatNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const TeamChatApp = TeamChatNoDeps.pipe(
-	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetMe.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, InviteToCall.layer, DeliverDue.layer, Refetch.layer).pipe(Layer.provideMerge(ChatLive))),
+	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetMe.layer, GetSettings.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, InviteToCall.layer, DeliverDue.layer, Refetch.layer).pipe(Layer.provideMerge(ChatLive))),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default). */
