@@ -38,7 +38,15 @@ const ios = {
 		sh("sleep", ["3"])
 		sh("xcrun", ["simctl", "openurl", "booted", `${scheme}://${template}`])
 	},
-	shoot: (file: string) => sh("xcrun", ["simctl", "io", "booted", "screenshot", "--type=png", file]),
+	shoot: (file: string) => {
+		// as on Android: skip a capture of the home screen, with what the app logged
+		const running = sh("xcrun", ["simctl", "spawn", "booted", "launchctl", "list"]).toString().includes(bundleId)
+		if (!running) {
+			console.error(sh("xcrun", ["simctl", "spawn", "booted", "log", "show", "--last", "40s", "--style", "compact", "--predicate", `process == "Captures" OR eventMessage CONTAINS "${bundleId}"`]).toString().split("\n").slice(-120).join("\n"))
+			throw new Error("The app isn't running")
+		}
+		sh("xcrun", ["simctl", "io", "booted", "screenshot", "--type=png", file])
+	},
 }
 
 const adb = (...args: ReadonlyArray<string>) => sh("adb", args)
