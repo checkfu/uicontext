@@ -113,10 +113,12 @@ export const ConversationsScreen = Native.component({
 					h.text.style({ ...s.name, ...(count > 0 ? s.unread : {}) }).children(label),
 					count > 0 && h.text.style(s.jumpCount).children(String(count)),
 				)
-		const section = (group: SidebarSection) => {
-			const rows = h.props.only === "dms" ? group.rows.filter(isDm) : group.rows
+		const rowsOf = (group: SidebarSection) => (h.props.only === "dms" ? group.rows.filter(isDm) : group.rows)
+		// a lone group needs no heading: the screen's title names it
+		const section = (group: SidebarSection, headed: boolean) => {
+			const rows = rowsOf(group)
 			return rows.length === 0 ? null : h.view.key(group.id).children(
-				h.text.style(s.section).prop("role", "heading").children(group.label),
+				headed && h.text.style(s.section).prop("role", "heading").children(group.label),
 				...rows.map(row),
 			)
 		}
@@ -135,7 +137,8 @@ export const ConversationsScreen = Native.component({
 								jump("Browse channels", channelsHref(), "grid"),
 							)]
 						: [h.view.key("jump").style(s.jump).children(jump("New message", newMessageHref(), "pencil"))]
-					const sections = workspace.sections.map(section).filter((group) => group !== null)
+					const headed = workspace.sections.filter((group) => rowsOf(group).length > 0).length > 1
+					const sections = workspace.sections.map((group) => section(group, headed)).filter((group) => group !== null)
 					return sections.length === 0 && top.length === 0
 						? EmptyState(h, { title: "No direct messages yet", headingLevel: 2 })
 						: h.scroll.style(s.list).contentContainerStyle(s.content).children(...top, ...sections)

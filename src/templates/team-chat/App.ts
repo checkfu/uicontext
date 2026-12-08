@@ -393,7 +393,8 @@ export const TeamChatNoDeps = Html.component({
 			// whatever's typed, the last row searches messages for it, so the switcher is never a dead end
 			...(model.jump.trim() === "" ? [] : [{ id: searchHref(model.jump.trim()), label: `Search messages for “${model.jump.trim()}”`, group: "Search", keywords: [model.jump.trim()] }]),
 		]
-		const dmSections = sections.filter((s) => s.id === "dms")
+		// the DMs page lists every DM, folded in the sidebar or not
+		const dmSections = sections.filter((s) => s.id === "dms").map((s) => ({ ...s, collapsed: false }))
 		// the conversation list, or why it isn't there
 		const sidebarOf = (only: ReadonlyArray<SidebarSection> | undefined, key: string, mark = true) => QueryView(h, h.queries.workspace, {
 			label: "Loading conversations",

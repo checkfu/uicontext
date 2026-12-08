@@ -74,6 +74,7 @@ export const SearchScreen = Native.component({
 				status: query === "" ? "idle" : waiting ? "loading" : "ready",
 				label: "Search issues",
 				placeholder: "Search issues",
+				autoFocus: true,
 				hint: "Titles, descriptions and comments. Narrow it with is:, team: or assignee:.",
 				recent: model.recent,
 				scopes: searchScopes(states),

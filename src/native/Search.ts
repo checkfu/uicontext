@@ -232,6 +232,7 @@ export const Search = Native.component(SearchLogic).make({
 					.prop("autoCorrect", false)
 					.prop("returnKeyType", "search")
 					.prop("accessibilityLabel", label)
+					.prop("autoFocus", props.autoFocus === true)
 					.on("input", ({ value }) => SearchMessage.UpdatedQuery({ query: value }))
 					.on("submit", SearchMessage.SubmittedQuery({ query: model.draft })),
 			),
