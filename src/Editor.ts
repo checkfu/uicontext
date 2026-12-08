@@ -1174,8 +1174,10 @@ export const Editor = /* @__PURE__ */ Html.component({
 			case "PressedButton": {
 				// its blocks go in here; the rows it adds are the app's to make
 				const pressed = pressButton(p.blocks, message.block, ids.make)
-				const step = pressed.blocks === p.blocks ? $.model : $.evolve({ minted: ids.minted }).emit(changed(pressed.blocks))
-				return pressed.steps.length === 0 ? step : step.emit(EditorEvents.RequestedPressButton({ id: p.id, block: message.block, steps: pressed.steps }))
+				const request = EditorEvents.RequestedPressButton({ id: p.id, block: message.block, steps: pressed.steps })
+				if (pressed.blocks === p.blocks) return pressed.steps.length === 0 ? $.model : $.emit(request)
+				const step = $.evolve({ minted: ids.minted }).emit(changed(pressed.blocks))
+				return pressed.steps.length === 0 ? step : step.emit(request)
 			}
 			case "OpenedButton":
 				return editable(p) ? $.evolve({ buttonEditor: message.block }) : $.model
