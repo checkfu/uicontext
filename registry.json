@@ -27272,6 +27272,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -27510,6 +27515,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/document-blocks",
+        "checkfu/uicontext/emoji-picker",
         "checkfu/uicontext/popover"
       ],
       "files": [
@@ -27537,6 +27543,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -29266,6 +29277,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -29546,6 +29562,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -29815,6 +29836,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -29965,6 +29991,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -43711,6 +43742,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -44648,6 +44684,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
@@ -44728,6 +44769,11 @@
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -45014,6 +45060,11 @@
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -63511,6 +63562,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -67807,6 +67863,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -68055,6 +68116,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -70384,6 +70450,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/Inbox.core.ts",
@@ -78866,6 +78937,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -79361,6 +79437,11 @@
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/Mention.ts",

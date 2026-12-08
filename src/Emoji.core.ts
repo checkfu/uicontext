@@ -143,3 +143,45 @@ export const emojiShown = (query: string, category: EmojiCategory): ReadonlyArra
 		: category === "frequent"
 			? FREQUENT_EMOJI.flatMap((e) => byEmoji.get(e) ?? [])
 			: EMOJI.filter((e) => e.category === category)
+
+// --- a workspace's own emoji ---------------------------------------------------------------------------
+
+/** An emoji a workspace added itself: `:name:` in a message or a reaction shows its picture. */
+export const CustomEmoji = /* @__PURE__ */ Schema.Struct({
+	/** the name between the colons: "shipit" */
+	name: Schema.String,
+	/** the picture's URL */
+	image: Schema.String,
+})
+export type CustomEmoji = typeof CustomEmoji.Type
+
+/** The custom emoji a reaction or a `:name:` stands for, if the workspace has it. */
+export const customEmojiOf = (emoji: string, custom: ReadonlyArray<CustomEmoji>): CustomEmoji | undefined =>
+	emoji.startsWith(":") && emoji.endsWith(":") ? custom.find((c) => `:${c.name}:` === emoji) : undefined
+
+/** Text cut around the custom emoji it names: its words, and each emoji where its `:name:` was. */
+export const splitCustomEmoji = (text: string, custom: ReadonlyArray<CustomEmoji>): ReadonlyArray<string | CustomEmoji> => {
+	if (custom.length === 0 || !text.includes(":")) return [text]
+	const parts: Array<string | CustomEmoji> = []
+	const shortcode = /:[a-z0-9_+-]+:/gu
+	let from = 0
+	for (let match = shortcode.exec(text); match !== null; match = shortcode.exec(text)) {
+		const emoji = customEmojiOf(match[0], custom)
+		if (emoji === undefined) {
+			// "10:30:shipit:": the closing colon may open the next one
+			shortcode.lastIndex = match.index + match[0].length - 1
+			continue
+		}
+		if (match.index > from) parts.push(text.slice(from, match.index))
+		parts.push(emoji)
+		from = match.index + match[0].length
+	}
+	if (from < text.length) parts.push(text.slice(from))
+	return parts
+}
+
+/** The custom emoji whose names hold the query (":ship" or "ship"), all of them for no query. */
+export const customEmojiShown = (query: string, custom: ReadonlyArray<CustomEmoji>): ReadonlyArray<CustomEmoji> => {
+	const q = query.trim().toLowerCase().replaceAll(":", "")
+	return q === "" ? custom : custom.filter((c) => c.name.includes(q))
+}

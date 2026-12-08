@@ -13,7 +13,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
-import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI } from "./Emoji.ts"
+import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI, withCustomEmoji } from "./Emoji.ts"
 import { AppCardView, AttachmentCards, LinkCard } from "./MessageCards.ts"
 import { Prose } from "./Prose.ts"
 import { AddReactionIcon, addReactionStyle, ReactionChips, reactionBarStyle, reactionPopoverStyle } from "./Reactions.ts"
@@ -604,7 +604,7 @@ export const StatusLine = <M>(h: Html.H<M>, status: ChannelStatus) => {
 export const RepliesLine = <M>(h: Html.H<M>, replies: NonNullable<ChannelMessage["replies"]>, format: TimeFormat & { readonly now?: string | undefined }) => [
 	h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(
 		...replies.participants.slice(0, 4).map((a) =>
-			h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, agent: a.kind === "agent", app: a.kind !== "person" && a.kind !== "agent" }, 20))),
+			h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, image: a.image, agent: a.kind === "agent", app: a.kind !== "person" && a.kind !== "agent" }, 20))),
 	),
 	h.span.attrs(sx(styles.replyCount)).children(countLabel(h, replies.count, "reply", format.locale)),
 	h.span.attrs(sx(styles.replyMeta)).children(t(h, "channel.lastReplyValue", { value: (format.now === undefined ? formatTime(replies.lastAt, format, { timeStyle: "short" }) : relativeTime(replies.lastAt, format.now, format)) })),
@@ -1137,6 +1137,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 	const sheetId = domId(ctx.scope, "sheet", m.id)
 	const profileId = domId(ctx.scope, "who", m.id)
 	const entries = menuEntries(h, props, m)
+	const customEmoji = props.customEmoji ?? []
 	const quick = (props.quickReactions ?? ["👍", "🎉", "👀"]).slice(0, 3)
 	const mineSet = new Set(reactions.filter((r) => r.mine).map((r) => r.emoji))
 	const first = grouped.first || unread || m.mentioned === true
@@ -1170,11 +1171,12 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 		search: (input, firstMatch) => channel.pickerSearch(input, m.id, firstMatch, firstMatch === undefined ? true : !mineSet.has(firstMatch)),
 		tab: (button, category) => channel.pickerTab(button, category),
 		choice: (button, emoji, on) => channel.reaction(button, m.id, emoji, on),
+		custom: props.customEmoji ?? [],
 	})
 	return row.children(
 		h.div.attrs(sx(styles.gutter)).children(
 			first
-				? Avatar(h, { id: m.actor.id, name: m.actor.name, agent: m.actor.kind === "agent", app: agentLike && m.actor.kind !== "agent" }, 32)
+				? Avatar(h, { id: m.actor.id, name: m.actor.name, image: m.actor.image, agent: m.actor.kind === "agent", app: agentLike && m.actor.kind !== "agent" }, 32)
 				: h.time.attrs({ datetime: m.at, "aria-hidden": "true", ...sx(styles.gutterTime) }).children(time.replace(/\s?[AP]M$/u, "")),
 		),
 		h.div.attrs(sx(styles.main, m.delivery === "pending" && styles.pending)).children(
@@ -1224,7 +1226,9 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				? custom
 				: thinking
 					? Thinking(h)
-					: m.body.trim() !== "" && Prose(h, m.body, { style: styles.prose }),
+					: m.body.trim() !== "" && Prose(h, m.body, customEmoji.length === 0
+						? { style: styles.prose }
+						: { style: styles.prose, views: { Text: (_h, node) => withCustomEmoji(h, node.value, customEmoji) }, plain: (text) => withCustomEmoji(h, text, customEmoji) }),
 			m.deleted !== true && m.forwarded !== undefined && h.blockquote.attrs({ "aria-label": t(h, "channel.forwardedFrom", { where: m.forwarded.where }), ...sx(styles.quote) }).children(
 				h.div.attrs(sx(styles.quoteHead)).children(
 					h.span.attrs(sx(styles.quoteName)).children(m.forwarded.actor.name),
@@ -1249,6 +1253,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				...ReactionChips(h, {
 					reactions,
 					disabled: !reactAllowed,
+					custom: customEmoji,
 					chip: (button, emoji, on) => channel.reaction(button, m.id, emoji, on),
 				}),
 				reactAllowed && h.button.key("add").attrs({ type: "button", popovertarget: pickerId, "aria-label": t(h, "channel.addAReaction"), title: t(h, "channel.addAReaction"), ...sx(addReactionStyle, anchorName(pickerId)) })
