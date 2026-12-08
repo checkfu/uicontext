@@ -19,6 +19,8 @@ export const DocWorkspaceRoute = Route.union({
 	/** a teamspace's members and permissions */
 	Teamspace: Route.make("/teamspaces/:id", { params: { id: Schema.String } }),
 	Trash: Route.make("/trash"),
+	/** what reaches the person, where and how often */
+	Notifications: Route.make("/settings/notifications"),
 	/** a published page as anyone with its link reads it, with no sign-in; `page` is one under it */
 	Public: Route.make("/public/:link", { params: { link: Schema.String }, search: { page: Schema.optional(Schema.String) } }),
 	/** today's daily note: opens it, making it first if needed */
@@ -40,6 +42,7 @@ export const inboxHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Inbox()
 export const publicRoute = (link: string, page?: string | null) =>
 	DocWorkspaceRoute.Public({ params: { link }, search: page == null ? {} : { page } })
 export const publicHref = (link: string, page?: string | null) => DocWorkspaceRoute.print(publicRoute(link, page))
+export const notificationsHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Notifications())
 export const teamspacesHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspaces())
 export const teamspaceHref = (id: string) => DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id } }))
 

@@ -23,6 +23,7 @@ import { PagesSidebar } from "./components/PagesSidebar.ts"
 import { SearchModal } from "./components/SearchModal.ts"
 import { company, homePage, me, outsidePages } from "./domain/Doc.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
+import { NotificationsPage } from "./pages/settings/NotificationsPage.ts"
 import { DatabasePage } from "./pages/databases/DatabasePage.ts"
 import { PagePage } from "./pages/pages/PagePage.ts"
 import { PublicPage } from "./pages/public/PublicPage.ts"
@@ -32,7 +33,7 @@ import { TodayPage } from "./pages/today/TodayPage.ts"
 import { TrashPage } from "./pages/trash/TrashPage.ts"
 import { GetInbox } from "./queries/GetInbox.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
-import { DocWorkspaceRoute, homeHref, inboxHref, pageHref, SIDEBAR, teamspacesHref, todayHref, trashHref } from "./routes.ts"
+import { DocWorkspaceRoute, homeHref, inboxHref, notificationsHref, pageHref, SIDEBAR, teamspacesHref, todayHref, trashHref } from "./routes.ts"
 import { DocsFixture, DocsLive } from "./services/Docs.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { labels, localeSource } from "../../Locale.ts"
@@ -261,6 +262,7 @@ export const DocWorkspaceNoDeps = Html.component({
 			Teamspaces: () => TeamspacesPage(h, { key: "teamspaces" }),
 			Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),
 			Trash: () => TrashPage(h, { key: "trash" }),
+			Notifications: () => NotificationsPage(h, { key: "notifications" }),
 			Today: () => TodayPage(h, { key: "today" }),
 			Public: () => null,
 			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Page not found" }] }), h.div.attrs(sx(styles.state)).children(EmptyState(h, {
@@ -326,7 +328,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					agentId: "doc-workspace-shell",
 					sidebarId: SIDEBAR,
 					account: h.props.account ?? { name: me.name, meta: "Head of Product" },
-					current: route._tag === "Trash" ? "trash" : daily ? "today" : route._tag === "Teamspaces" ? "teamspaces" : undefined,
+					current: route._tag === "Trash" ? "trash" : daily ? "today" : route._tag === "Teamspaces" ? "teamspaces" : route._tag === "Notifications" ? "notifications" : undefined,
 					sidebarTop: [
 						h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
 							h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", search)
@@ -346,6 +348,7 @@ export const DocWorkspaceNoDeps = Html.component({
 						{ id: "teamspaces", label: "Browse teamspaces", href: teamspacesHref(), icon: "people" },
 						{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
 						{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: trashed },
+						{ id: "notifications", label: "Notifications", href: notificationsHref(), icon: "bell" },
 					] }],
 					main,
 					panel: { open: askOpen && !askHere, label: "Ask AI", header: false, closed: DocWorkspaceMessage.RequestedCloseAsk(), content: askPanel("panel") },

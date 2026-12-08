@@ -13,6 +13,8 @@ import { sampleClock } from "../shared/clock.ts"
 import { AskScope } from "./domain/Brain.ts"
 import { GetInbox } from "./queries/GetInbox.ts"
 import { GetMyRequest } from "./queries/GetMyRequest.ts"
+import { GetNotify } from "./queries/GetNotify.ts"
+import { NotifyChange, NotifyTag } from "./domain/Notify.ts"
 import { GetPage } from "./queries/GetPage.ts"
 import { ListTrash } from "./queries/ListTrash.ts"
 
@@ -332,4 +334,23 @@ export class AskToJoin extends Command.Service<AskToJoin>()("doc-workspace/AskTo
 	optimistic: ({ teamspace }) => [GetWorkspace.patchAll((w) => ({ ...w, asked: [...w.asked.filter((id) => id !== teamspace), teamspace] }))],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ teamspace }) => docs.askToJoin(teamspace)))
+}
+
+/** Changes how loudly the person hears about the workspace or a page, which events reach which channel, or the digest's hour. */
+export class SetNotify extends Command.Service<SetNotify>()("doc-workspace/SetNotify", {
+	args: { change: NotifyChange },
+	mode: "queue",
+	invalidates: () => [NotifyTag],
+	optimistic: ({ change }) => [GetNotify.patch({}, (n) => ({
+		...n,
+		workspace: change.workspace ?? n.workspace,
+		value: change.value ?? n.value,
+		cadence: change.cadence ?? n.cadence,
+		digestHour: change.digestHour ?? n.digestHour,
+		pages: change.page === undefined ? n.pages
+			: change.page.level === null ? n.pages.filter((p) => p.page !== change.page!.page)
+			: n.pages.map((p) => (p.page === change.page!.page ? { ...p, level: change.page!.level! } : p)),
+	}))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ change }) => docs.setNotify(change)))
 }

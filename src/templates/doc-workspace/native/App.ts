@@ -18,18 +18,20 @@ import { GetChat } from "../queries/GetChat.ts"
 import { GetDatabase } from "../queries/GetDatabase.ts"
 import { GetInbox } from "../queries/GetInbox.ts"
 import { GetMyRequest } from "../queries/GetMyRequest.ts"
+import { GetNotify } from "../queries/GetNotify.ts"
 import { GetPage } from "../queries/GetPage.ts"
 import { GetPublicPage } from "../queries/GetPublicPage.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListTrash } from "../queries/ListTrash.ts"
 import { SearchPages } from "../queries/SearchPages.ts"
-import { askHref, DocWorkspaceRoute, homeHref, inboxHref, pageHref, pageRoute, teamspaceHref, teamspacesHref, todayHref, trashHref } from "../routes.ts"
+import { askHref, DocWorkspaceRoute, homeHref, inboxHref, notificationsHref, pageHref, pageRoute, teamspaceHref, teamspacesHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 
-import { AddRecord, AnswerRequest, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, TrashPage, VerifyPage, ViewPage } from "../writes.ts"
+import { AddRecord, AnswerRequest, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, TrashPage, VerifyPage, ViewPage } from "../writes.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
 import { DatabaseScreen } from "./screens/DatabaseScreen.ts"
 import { InboxScreen } from "./screens/InboxScreen.ts"
+import { NotificationsScreen } from "./screens/NotificationsScreen.ts"
 import { PageScreen } from "./screens/PageScreen.ts"
 import { PublicScreen } from "./screens/PublicScreen.ts"
 import { Search } from "./screens/Search.ts"
@@ -90,6 +92,7 @@ const currentLink = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, h
 		case "Today": return "today"
 		case "Teamspace": return `teamspace:${route.params.id}`
 		case "Teamspaces": return "teamspaces"
+		case "Notifications": return "notifications"
 		case "Page": {
 			if (route.params.id === home) return "home"
 			if (route.params.id.startsWith("daily-")) return "today"
@@ -110,6 +113,7 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 		case "Today": return "Today"
 		case "Teamspace": return "Teamspace"
 		case "Teamspaces": return "Teamspaces"
+		case "Notifications": return "Notifications"
 		case "Database": return "Database"
 		case "Public": return "On the web"
 		default: return "Page not found"
@@ -127,6 +131,7 @@ const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now:
 		Teamspace: ({ params }) => TeamspaceScreen(s, { key: `teamspace:${params.id}`, props: { id: params.id } }),
 		Teamspaces: () => TeamspacesScreen(s, { key: "teamspaces" }),
 		Trash: () => TrashScreen(s, { key: "trash", props: { now: o.now } }),
+		Notifications: () => NotificationsScreen(s, { key: "notifications" }),
 		Today: () => TodayScreen(s, { key: "today" }),
 		Public: ({ params, search }) => PublicScreen(s, { key: `public:${params.link}:${search.page ?? ""}`, props: { link: params.link, page: search.page ?? null } }),
 		NotFound: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
@@ -208,6 +213,7 @@ const DocShell = Native.component({
 			{ items: [
 				{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
 				{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: workspace !== null && workspace.trashed > 0 ? workspace.trashed : undefined },
+				{ id: "notifications", label: "Notifications", href: notificationsHref(), icon: "bell" },
 			], end: true },
 		]
 		const link = DocWorkspaceRoute.print
@@ -263,6 +269,7 @@ const services = Layer.mergeAll(
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenDailyNote.layer,
 	EditCollection.layer, AddRecord.layer, EditRecord.layer, ChangeSharing.layer,
 	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer, EditTeamspace.layer, AskToJoin.layer,
+	GetNotify.layer, SetNotify.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

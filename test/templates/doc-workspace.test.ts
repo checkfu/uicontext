@@ -5,7 +5,8 @@ import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
 import { browsable, me, outsidePages, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
-import { DocWorkspaceRoute, pageHref } from "../../src/templates/doc-workspace/routes.ts"
+import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
+import { DocWorkspaceRoute, notificationsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
@@ -216,6 +217,26 @@ describe("company brain: sample Docs service", () => {
 			expect([...outsidePages(after.pages, after.teamspaces, me.id)].toSorted()).toEqual(["p-budget", "p-finance"])
 			expect(standingOf(after.teamspaces.find((t) => t.id === "t-finance")!, me.id, after.asked)).toBe("asked")
 		})))
+
+	it("keeps notification settings: the workspace level, a page's own level, channels and the digest hour", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const before = yield* docs.notify
+			expect(before.workspace).toBe("mentions")
+			expect(before.pages.map((p) => `${p.page}:${p.level}`)).toEqual(["p-oncall:all", "p-allhands:off"])
+			expect(before.pages[0]!.title).toBe("On-call handbook")
+			yield* docs.setNotify({ workspace: "all", page: { page: "p-pto", level: "off" } })
+			yield* docs.setNotify({ page: { page: "p-oncall", level: null } })
+			yield* docs.setNotify({ value: { mention: ["inbox"] }, cadence: { email: "Daily digest" }, digestHour: 17 })
+			const after = yield* docs.notify
+			expect(after.workspace).toBe("all")
+			expect(ownLevel(after, "p-pto")).toBe("off")
+			expect(ownLevel(after, "p-oncall")).toBeUndefined()
+			expect(after.value).toEqual({ mention: ["inbox"] })
+			expect(digestOn(after)).toBe(true)
+			expect(hourLabel(after.digestHour)).toBe("5:00 PM")
+			expect([hourLabel(0), hourLabel(12)]).toEqual(["12:00 AM", "12:00 PM"])
+		})))
 })
 
 describe("company brain: search and answers", () => {
@@ -302,6 +323,7 @@ describe("company brain: routes", () => {
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Ask())).toBe("/ask")
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Public({ params: { link: "handbook-k3v9" }, search: { page: "p-pto" } }))).toBe("/public/handbook-k3v9?page=p-pto")
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id: "t-eng" } }))).toBe("/teamspaces/t-eng")
+		expect(notificationsHref()).toBe("/settings/notifications")
 		const parsed = DocWorkspaceRoute.parse("/pages/p-roadmap?block=x")
 		expect(parsed._tag === "Some" && parsed.value._tag === "Page" && parsed.value.search.block).toBe("x")
 		const unknown = DocWorkspaceRoute.parse("/nowhere/at/all")

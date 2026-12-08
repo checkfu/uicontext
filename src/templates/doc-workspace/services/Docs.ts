@@ -34,6 +34,7 @@ import {
 	webOf,
 	type Workspace,
 } from "../domain/Doc.ts"
+import { notifyDefault, type NotifyChange, type NotifySettings, type WatchLevel } from "../domain/Notify.ts"
 import { pageHref, publicHref } from "../routes.ts"
 import {
 	analyticsSeed,
@@ -152,6 +153,10 @@ export class Docs extends Context.Service<Docs, {
 	readonly requestAccess: (page: string, role: string, note: string) => Effect.Effect<void>
 	/** lets someone in at `role`, or declines (`role` null) */
 	readonly answerRequest: (request: string, role: string | null) => Effect.Effect<void>
+	// notifications
+	/** how loudly the person hears about the workspace and its pages, and where */
+	readonly notify: Effect.Effect<NotifySettings, Unreachable>
+	readonly setNotify: (change: NotifyChange) => Effect.Effect<void>
 }>()("doc-workspace/Docs") {
 	/**
 	 * An in-memory workspace with sample pages, and a short delay on every call. `DocsFixture`, or in
@@ -183,6 +188,7 @@ export class Docs extends Context.Service<Docs, {
 			/** the person's own requests, by page */
 			readonly mine: Readonly<Record<string, MyRequest>>
 			readonly asked: ReadonlyArray<string>
+			readonly notify: Omit<NotifySettings, "pages"> & { readonly pages: ReadonlyArray<{ readonly page: string; readonly level: WatchLevel }> }
 			readonly next: number
 		}
 		const time = yield* sampleTime
@@ -207,6 +213,7 @@ export class Docs extends Context.Service<Docs, {
 			requests: requestsSeed(time),
 			mine: {},
 			asked: [],
+			notify: { workspace: "mentions", pages: [{ page: "p-oncall", level: "all" }, { page: "p-allhands", level: "off" }], value: notifyDefault, cadence: {}, digestHour: 8 },
 			next: 1,
 		})
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
@@ -569,6 +576,29 @@ export class Docs extends Context.Service<Docs, {
 			})),
 			myRequest: (page) => read(Effect.map(Ref.get(state), (s): MyRequest => s.mine[page] ?? { status: "none" })),
 			requestAccess: (page, role) => roundTrip(Ref.update(state, (s) => ({ ...s, mine: { ...s.mine, [page]: { status: "asked" as const, role } } }))),
+			notify: read(Effect.map(Ref.get(state), (s): NotifySettings => ({
+				...s.notify,
+				// a page in the trash or gone drops off; the title is the page's own
+				pages: s.notify.pages.flatMap((p) => {
+					const page = s.pages.find((x) => x.id === p.page)
+					return page === undefined ? [] : [{ ...p, title: page.title || "Untitled" }]
+				}),
+			}))),
+			setNotify: (change) => roundTrip(Ref.update(state, (s) => {
+				const n = s.notify
+				const pages = change.page === undefined ? n.pages
+					: change.page.level === null ? n.pages.filter((p) => p.page !== change.page!.page)
+					: n.pages.some((p) => p.page === change.page!.page)
+						? n.pages.map((p) => (p.page === change.page!.page ? { ...p, level: change.page!.level! } : p))
+						: [...n.pages, { page: change.page.page, level: change.page.level }]
+				return { ...s, notify: {
+					workspace: change.workspace ?? n.workspace,
+					pages,
+					value: change.value ?? n.value,
+					cadence: change.cadence ?? n.cadence,
+					digestHour: change.digestHour ?? n.digestHour,
+				} }
+			})),
 			answerRequest: (request, role) => roundTrip(Ref.update(state, (s) => {
 				const found = s.requests.find((r) => r.id === request)
 				if (found === undefined) return s

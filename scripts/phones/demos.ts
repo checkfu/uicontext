@@ -147,6 +147,7 @@ import { designTools } from "../../src/canvas/tools.ts"
 import type { Shape as CanvasShape } from "../../src/canvas/Scene.ts"
 import { PublicLink } from "../../src/native/PublicLink.ts"
 import { AccessRequest } from "../../src/native/AccessRequest.ts"
+import { NotificationMatrix } from "../../src/native/NotificationMatrix.ts"
 import { Share } from "../../src/native/Share.ts"
 
 // What each piece's Phone preview shows: a small screen that draws it, as the browser's preview does.
@@ -1257,6 +1258,17 @@ export const demos: Readonly<Record<string, Demo>> = {
 	})),
 	"access-request": padded((h) => AccessRequest(h, {
 		props: { roles: [{ value: "view", label: "Can view" }, { value: "comment", label: "Can comment" }, { value: "edit", label: "Can edit" }], defaultRole: "edit", status: "none" },
+	})),
+	"notification-matrix": padded((h) => NotificationMatrix(h, {
+		props: {
+			label: "Notifications",
+			channels: [{ id: "inbox", name: "Inbox" }, { id: "email", name: "Email", cadences: ["Right away", "Daily digest"] }, { id: "chat", name: "Chat", unavailable: "Connect a chat app in Integrations" }],
+			groups: [
+				{ name: "Pages", events: [{ id: "mention", label: "Mentioned", hint: "In a page or a comment" }, { id: "reply", label: "Replies to me" }, { id: "edit", label: "Edits to pages I follow" }] },
+				{ name: "Account", events: [{ id: "sign-in", label: "New sign-in", locked: { email: "Security mail always sends" } }] },
+			],
+			value: { mention: ["inbox", "email"], reply: ["inbox"] },
+		},
 	})),
 }
 
