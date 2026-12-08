@@ -41,6 +41,8 @@ export const WorkspaceRow = /* @__PURE__ */ Schema.Struct({
 	activity: Schema.optional(Schema.String),
 	/** the agent did something the person hasn't read yet */
 	unread: Schema.optional(Schema.Boolean),
+	/** whose workspace it is, when it isn't yours: "Mei Tan" */
+	owner: Schema.optional(Schema.String),
 	additions: Schema.optional(Schema.Number),
 	deletions: Schema.optional(Schema.Number),
 	/** how long ago it last changed, already formatted: "13m" */
@@ -200,6 +202,7 @@ const styles = stylex.create({
 	titleUnread: { fontWeight: `calc(${weight.semibold} + 50)` },
 	stat: { gridRow: "1", gridColumn: "3", display: "flex", alignItems: "center", gap: space.xs },
 	sub: { gridRow: "2", gridColumn: "2", display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
+	owner: { flexShrink: 0, maxWidth: "50%", overflow: "hidden", textOverflow: "ellipsis", color: color.muted },
 	subText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
 	branch: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: family.mono },
 	age: { gridRow: "2", gridColumn: "3", justifySelf: "end", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
@@ -300,6 +303,7 @@ const toneOf = (status: WorkspaceStatus) =>
 /** "Dark mode for settings, needs you, unread, 297 lines added, 2 removed": what a row says aloud. */
 const spoken = (row: WorkspaceRow) => [
 	row.title,
+	row.owner ?? null,
 	statusWords[row.status] === "" ? null : statusWords[row.status].toLowerCase(),
 	row.activity ?? null,
 	row.unread === true ? "unread" : null,
@@ -372,6 +376,7 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 										hasStat && DiffStat(h, { additions: row.additions ?? 0, deletions: row.deletions ?? 0, boxed: true }),
 									),
 									h.span.attrs(sx(styles.sub)).children(
+										row.owner !== undefined && [h.span.attrs({ title: row.owner, ...sx(styles.owner) }).children(row.owner), h.span.attrs({ "aria-hidden": "true" }).children("·")],
 										words !== ""
 											? h.span.attrs(sx(styles.subText, toneOf(row.status))).children(words)
 											: h.span.attrs(sx(styles.branch)).children(row.branch),

@@ -25,7 +25,7 @@ const initial: ReadonlyArray<WorkspaceGroup> = [
 			{ id: "audit", title: "Export the audit log as CSV", branch: "maya/audit-export", href: "#workspace-audit", status: "waiting", activity: "Needs you · Run a database migration", unread: true, additions: 17, deletions: 0, age: "14m" },
 			{ id: "webhooks", title: "Retry webhook deliveries", branch: "maya/webhook-retries", href: "#workspace-webhooks", status: "ready", activity: "Ready to merge #509", additions: 26, deletions: 2, age: "1h" },
 			{ id: "config", title: "Move settings into config", branch: "maya/config", href: "#workspace-config", status: "conflicts", activity: "Conflicts with main", additions: 41, deletions: 19, age: "3h" },
-			{ id: "reminders", title: "Why do reminders send twice?", branch: "maya/reminders-question", href: "#workspace-reminders", status: "idle", unread: true, age: "38m" },
+			{ id: "reminders", title: "Why do reminders send twice?", branch: "maya/reminders-question", href: "#workspace-reminders", status: "idle", unread: true, owner: "Sam Ortiz", age: "38m" },
 		],
 	},
 ]
