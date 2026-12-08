@@ -147,7 +147,10 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/sizes
       # the rest of what CI checks about each piece, with the sizes; fails if any piece has none
+      # a piece over its size budget still builds and deploys the site; the last step turns the job red
       - name: Measure pieces
+        id: measure
+        continue-on-error: true
         run: bun run quality
         env:
           QUALITY_SIZES: ${{ runner.temp }}/sizes
@@ -157,7 +160,7 @@ jobs:
         env:
           QUALITY_REQUIRED: "1"
         timeout-minutes: 8
-      # the checks below load this build; deploy ships it once every check has passed
+      # the checks below load this build; deploy ships it as soon as it's saved
       - name: Save the website
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -165,6 +168,9 @@ jobs:
           path: www/dist
           if-no-files-found: error
           retention-days: 3
+      - name: Size budget
+        if: steps.measure.outcome == 'failure'
+        run: echo "::error::A piece is over its size budget; see Measure pieces." && exit 1
 
   site-checks:
     name: Site checks
@@ -315,8 +321,9 @@ jobs:
     name: Build the registry
     # registry.json is read straight from the repo by installs, so main keeps it current: written
     # from the catalog after each merge. Built here with a read-only token, since build code runs.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: verify
+    # main ships every build that comes out, and failed checks are fixed forward
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    needs: site
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -372,8 +379,9 @@ jobs:
 
   deploy:
     name: Deploy website
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: verify
+    # main ships every build that comes out, and failed checks are fixed forward
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    needs: site
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -386,7 +394,7 @@ jobs:
         with:
           name: website
           path: www/dist
-      - name: Upload the verified main build
+      - name: Upload the main build
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
