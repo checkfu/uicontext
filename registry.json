@@ -75346,6 +75346,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
           "path": "src/FormBuilder.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormBuilder.core.ts"
@@ -75566,6 +75571,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -75644,6 +75654,11 @@
           "path": "src/locale/en/editor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
         },
         {
           "path": "src/locale/en/filter.ts",
@@ -75761,6 +75776,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
         },
         {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -75869,6 +75889,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/FilePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FilePicker.ts"
         },
         {
           "path": "src/native/FormBuilder.ts",
@@ -76079,6 +76104,11 @@
           "path": "src/templates/doc-workspace/native/screens/FormScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/FormScreen.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/native/screens/ImportScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/ImportScreen.ts"
         },
         {
           "path": "src/templates/doc-workspace/native/screens/InboxScreen.ts",
