@@ -24,7 +24,8 @@ const { t } = labels(boardLabels)
 
 // The board on a phone: the same columns, cards and requests as the browser's, from the shared rules
 // in ../Board.core.ts. Columns sit side by side and scroll sideways; each scrolls its own cards. A
-// long press picks a card up and a pan carries it to another column or place; the card lands at once
+// long press picks a card up and a pan carries it to another column or place, drawn over the columns
+// so no column clips it, while a faded copy holds its place; the card lands at once
 // and a refusal sends it back with the reason on it. "Move to…" in a card's actions, or its sheet,
 // does the same without dragging. A tap opens the card.
 //
@@ -32,8 +33,11 @@ const { t } = labels(boardLabels)
 
 const BoardMessage = UiSchema.TaggedEnum({
 	MeasuredColumn: { group: Schema.String, x: Schema.Number, width: Schema.Number },
-	MeasuredCard: { item: Schema.String, y: Schema.Number, height: Schema.Number },
+	MeasuredCard: { item: Schema.String, x: Schema.Number, y: Schema.Number, width: Schema.Number, height: Schema.Number },
+	MeasuredList: { group: Schema.String, y: Schema.Number },
+	MeasuredRow: { y: Schema.Number },
 	ScrolledColumn: { group: Schema.String, y: Schema.Number },
+	ScrolledRow: { x: Schema.Number },
 	StartedDrag: { item: Schema.String },
 	Dragged: { dx: Schema.Number, dy: Schema.Number },
 	Dropped: {},
@@ -55,7 +59,11 @@ const BoardModel = Schema.Struct({
 	placed: Schema.Array(Schema.Struct({ item: Schema.String, before: Schema.NullOr(Schema.String) })),
 	/** each column's place in the row, and each card's in its column, as they last laid out */
 	columns: Schema.Record(Schema.String, Schema.Struct({ x: Schema.Number, width: Schema.Number })),
-	cards: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number })),
+	cards: Schema.Record(Schema.String, Schema.Struct({ x: Schema.Number, y: Schema.Number, width: Schema.Number, height: Schema.Number })),
+	/** where each column's cards start under its head */
+	lists: Schema.Record(Schema.String, Schema.Number),
+	/** where the row of columns starts in the board, and how far it's scrolled sideways */
+	row: Schema.Struct({ y: Schema.Number, x: Schema.Number }),
 	/** how far each column is scrolled */
 	offsets: Schema.Record(Schema.String, Schema.Number),
 	/** the card being carried, and how far */
@@ -123,7 +131,9 @@ const styles = themed((t) => ({
 	},
 	cardCompact: { padding: t.space.md, gap: t.space.xs },
 	cardPressed: { backgroundColor: t.color.hover },
-	cardLifted: { ...t.shadow.raised, zIndex: 10, opacity: 0.96 },
+	cardLifted: { ...t.shadow.raised, opacity: 0.96 },
+	cardHeld: { opacity: 0.35 },
+	carried: { position: "absolute", zIndex: 10 },
 	cardPending: { opacity: 0.7 },
 	cardRefused: { borderColor: t.color.danger },
 	top: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
@@ -161,6 +171,8 @@ export const Board = Native.component({
 		placed: [],
 		columns: {},
 		cards: {},
+		lists: {},
+		row: { y: 0, x: 0 },
 		offsets: {},
 		drag: null,
 		moving: null,
@@ -196,8 +208,11 @@ export const Board = Native.component({
 		}
 		return BoardMessage.match(message, {
 			MeasuredColumn: ({ group, x, width }) => $.evolve({ columns: { ...model.columns, [group]: { x, width } } }),
-			MeasuredCard: ({ item, y, height }) => $.evolve({ cards: { ...model.cards, [item]: { y, height } } }),
+			MeasuredCard: ({ item, x, y, width, height }) => $.evolve({ cards: { ...model.cards, [item]: { x, y, width, height } } }),
+			MeasuredList: ({ group, y }) => $.evolve({ lists: { ...model.lists, [group]: y } }),
+			MeasuredRow: ({ y }) => $.evolve({ row: { ...model.row, y } }),
 			ScrolledColumn: ({ group, y }) => $.evolve({ offsets: { ...model.offsets, [group]: y } }),
+			ScrolledRow: ({ x }) => $.evolve({ row: { ...model.row, x } }),
 			StartedDrag: ({ item }) => {
 				const card = layout.byId.get(item)
 				return card === undefined || lockedReason(props, card, layout.groupBy) !== undefined ? $.model : $.evolve({ drag: { item, dx: 0, dy: 0 } })
@@ -233,7 +248,19 @@ export const Board = Native.component({
 		const cardFields: ReadonlyArray<BoardCardProperty> = props.card ?? shown.filter((p) => p.key !== groupBy).map((p) => ({ key: p.key }))
 		const totalField = props.total === undefined ? undefined : props.fields.find((f) => f.key === props.total)
 
-		const card = (item: Item) => {
+		// where the carried card starts, in the board's own coordinates: its column's place in the row,
+		// less the row's scroll, and its place in the column, less the column's scroll
+		const carriedAt = (id: string) => {
+			const at = layout.at.get(id)
+			const group = at === undefined ? undefined : layout.columns[at[0]]?.group.value
+			const column = group === undefined ? undefined : model.columns[group]
+			const box = model.cards[id]
+			const top = group === undefined ? undefined : model.lists[group]
+			if (group === undefined || column === undefined || box === undefined || top === undefined) return undefined
+			return { left: column.x - model.row.x + box.x, top: model.row.y + top + box.y - (model.offsets[group] ?? 0), width: box.width }
+		}
+
+		const cardParts = (item: Item) => {
 			const dragging = model.drag?.item === item.id
 			const moving = shownEdit(pending, props.outcomes, item, groupBy)
 			const refused = moving._tag === "Refused" ? moving : null
@@ -246,37 +273,46 @@ export const Board = Native.component({
 			})
 			const corner = values.filter((v) => v.c.at === "corner")
 			const described = [name, ...values.map((v) => `${v.property.label}: ${v.text}`)].join(". ")
+			const cardStyle = {
+				...s.card,
+				...(compact ? s.cardCompact : {}),
+				...(moving._tag === "Pending" ? s.cardPending : {}),
+				...(refused !== null ? s.cardRefused : {}),
+			}
+			const content = [
+				// the prefix and the corner share a row over the title, as in the browser: a long prefix
+				// (a company's name) then never runs into the title
+				(item.prefix !== undefined || corner.length > 0) &&
+					h.view.style(s.top).children(
+						h.text.style(s.prefix).prop("numberOfLines", 1).children(item.prefix ?? ""),
+						...corner.map((v) => h.text.key(v.c.key).style(s.valueText).prop("importantForAccessibility", "no").prop("numberOfLines", 1).children(v.text)),
+					),
+				h.text.style(s.title).prop("numberOfLines", 3).children(item.title),
+				values.some((v) => v.c.at !== "corner") &&
+					h.view.style(s.footer).prop("importantForAccessibility", "no-hide-descendants").children(
+						...values.filter((v) => v.c.at !== "corner").map((v) => h.text.key(v.c.key).style(s.valueText).prop("numberOfLines", 1).children(v.text)),
+					),
+			]
+			return { item, dragging, cardStyle, content, refused, locked, described }
+		}
+
+		const card = (item: Item) => {
+			const { dragging, cardStyle, content, refused, locked, described } = cardParts(item)
 			const body = Pressable(h, {
 				onPress: BoardMessage.PressedCard({ item: item.id }),
 				...(locked === undefined ? { onLongPress: BoardMessage.StartedDrag({ item: item.id }) } : {}),
 				props: { ...pressFeedback(s.cardPressed), delayLongPress: 250 },
 			})
-				.style({
-					...s.card,
-					...(compact ? s.cardCompact : {}),
-					...(moving._tag === "Pending" ? s.cardPending : {}),
-					...(refused !== null ? s.cardRefused : {}),
-				})
+				.style(cardStyle)
 				.prop("role", "button")
 				.prop("accessibilityLabel", described)
 				.prop("accessibilityHint", locked)
 				.prop("accessibilityActions", locked === undefined ? [{ name: "move", label: t(h, "board.move") }] : [])
 				.on("accessibilityAction", ({ actionName }) => (actionName === "move" ? BoardMessage.OpenedMove({ item: item.id }) : undefined))
-				.on("layout", ({ layout: box }) => BoardMessage.MeasuredCard({ item: item.id, y: box.y, height: box.height }))
+				.on("layout", ({ layout: box }) => BoardMessage.MeasuredCard({ item: item.id, x: box.x, y: box.y, width: box.width, height: box.height }))
 				.prop("testID", `card-${item.id}`)
 				.children(
-					// the prefix and the corner share a row over the title, as in the browser: a long prefix
-					// (a company's name) then never runs into the title
-					(item.prefix !== undefined || corner.length > 0) &&
-						h.view.style(s.top).children(
-							h.text.style(s.prefix).prop("numberOfLines", 1).children(item.prefix ?? ""),
-							...corner.map((v) => h.text.key(v.c.key).style(s.valueText).prop("importantForAccessibility", "no").prop("numberOfLines", 1).children(v.text)),
-						),
-					h.text.style(s.title).prop("numberOfLines", 3).children(item.title),
-					values.some((v) => v.c.at !== "corner") &&
-						h.view.style(s.footer).prop("importantForAccessibility", "no-hide-descendants").children(
-							...values.filter((v) => v.c.at !== "corner").map((v) => h.text.key(v.c.key).style(s.valueText).prop("numberOfLines", 1).children(v.text)),
-						),
+					...content,
 					refused !== null &&
 						h.view.style(s.refusal).prop("accessibilityLiveRegion", "polite").children(
 							h.text.style(s.refusalText).children(refused.message),
@@ -286,9 +322,11 @@ export const Board = Native.component({
 								.children(h.text.style(s.dismiss).children(t(h, "board.dismiss"))),
 						),
 				)
-			const lifted = dragging && model.drag !== null
-				? body.style({ ...s.cardLifted, transform: [{ translateX: model.drag.dx }, { translateY: model.drag.dy }, { scale: 1.02 }] })
-				: body
+			// carried, the card is drawn over the columns (see `carried`); here a faded copy holds its place
+			// and keeps the pan, so the gesture lives on. Until it's measured, it lifts where it is.
+			const lifted = !dragging || model.drag === null ? body
+				: carriedAt(item.id) !== undefined ? body.style({ ...cardStyle, ...s.cardHeld })
+				: body.style({ ...cardStyle, ...s.cardLifted, zIndex: 10, transform: [{ translateX: model.drag.dx }, { translateY: model.drag.dy }, { scale: 1.02 }] })
 			// the pan only answers once a long press has picked the card up; until then the column scrolls
 			return Pan(h, {
 				element: lifted,
@@ -338,6 +376,8 @@ export const Board = Native.component({
 					h.scroll
 						.style(s.cards)
 						.contentContainerStyle(s.cardsBody)
+						.prop("testID", `cards-${group || "none"}`)
+						.on("layout", ({ layout: box }) => BoardMessage.MeasuredList({ group, y: box.y }))
 						.scrollEventThrottle(32)
 						.prop("scrollEnabled", model.drag === null)
 						.on("scrollEndDrag", ({ y }) => BoardMessage.ScrolledColumn({ group, y }))
@@ -348,6 +388,21 @@ export const Board = Native.component({
 							c.items.length === 0 && h.text.style(s.empty).children(model.drag === null ? t(h, "board.noCards") : t(h, "board.dropACardHere")),
 						),
 				)
+		}
+
+		// the carried card, over every column, following the finger; it takes no touches of its own
+		const carried = () => {
+			const item = model.drag === null ? undefined : layout.byId.get(model.drag.item)
+			const at = item === undefined ? undefined : carriedAt(item.id)
+			if (item === undefined || at === undefined || model.drag === null) return null
+			const { cardStyle, content } = cardParts(item)
+			return h.view
+				.key("carried")
+				.style({ ...s.carried, left: at.left, top: at.top, width: at.width, transform: [{ translateX: model.drag.dx }, { translateY: model.drag.dy }, { scale: 1.02 }] })
+				.prop("pointerEvents", "none")
+				.prop("importantForAccessibility", "no-hide-descendants")
+				.prop("testID", "carried-card")
+				.children(h.view.style({ ...cardStyle, ...s.cardLifted }).children(...content))
 		}
 
 		const moving = model.moving === null ? undefined : layout.byId.get(model.moving)
@@ -363,7 +418,16 @@ export const Board = Native.component({
 							h.view.key(`${i}`).style({ ...s.column, ...s.loading, width }).children(Skeleton(h, { shape: "text", width: "40%" }), Skeleton(h, { shape: "rect", height: 72 }), Skeleton(h, { shape: "rect", height: 72 })),
 						),
 					)
-				: h.scroll.horizontal(true).prop("scrollEnabled", model.drag === null).contentContainerStyle(s.row).children(...layout.columns.map(column)),
+				: h.scroll
+						.horizontal(true)
+						.prop("scrollEnabled", model.drag === null)
+						.contentContainerStyle(s.row)
+						.prop("testID", "columns")
+						.on("layout", ({ layout: box }) => BoardMessage.MeasuredRow({ y: box.y }))
+						.on("scrollEndDrag", ({ x }) => BoardMessage.ScrolledRow({ x }))
+						.on("momentumScrollEnd", ({ x }) => BoardMessage.ScrolledRow({ x }))
+						.children(...layout.columns.map(column)),
+			carried(),
 			Sheet(h, {
 				key: "move",
 				open: moving !== undefined,

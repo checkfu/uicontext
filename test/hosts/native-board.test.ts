@@ -5,7 +5,7 @@ import { BoardEvents, type BoardProps } from "../../src/Board.core.ts"
 import { CalendarEvents, type CalendarProps } from "../../src/Calendar.core.ts"
 import { Board } from "../../src/native/Board.ts"
 import { Calendar } from "../../src/native/Calendar.ts"
-import { role, run } from "./native.ts"
+import { role, run, styleOf } from "./native.ts"
 
 // The board on a phone: a long press picks a card up, a pan carries it, and the shared rules plan
 // where it lands; "Move…" does the same from a sheet.
@@ -61,6 +61,34 @@ describe("board on native", () => {
 				// it sits in Doing at once, below T-3, and Doing is now over its limit
 				expect(play.root.emitted).toContainEqual(BoardEvents.RequestedReorder({ item: "t1", before: null }))
 				yield* play.expect(Locator.text("2/1")).toExist()
+			}),
+		))
+
+	it("draws the carried card over the columns, from where it was, so no column clips it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Board, props)
+				yield* lay(play)
+				yield* play.fire(card("t3"), "longPress", press)
+				// not measured yet: it lifts in place
+				yield* play.expect(Locator.testId("carried-card")).toBeAbsent()
+				yield* play.fire(card("t3"), "pan", gesture(0, 10))
+				yield* play.fire(card("t3"), "panEnd", gesture(0, 10))
+				// the row starts 40 down and is scrolled 100 sideways; Doing's cards start 44 under its head, scrolled 20
+				yield* play.fire(Locator.testId("columns"), "layout", { layout: { x: 0, y: 40, width: 390, height: 600 } })
+				yield* play.fire(Locator.testId("columns"), "scrollEndDrag", { x: 100, y: 0, contentWidth: 880, contentHeight: 600, width: 390, height: 600 })
+				yield* play.fire(Locator.testId("cards-doing"), "layout", { layout: { x: 0, y: 44, width: 280, height: 556 } })
+				yield* play.fire(Locator.testId("cards-doing"), "scrollEndDrag", { x: 0, y: 20, contentWidth: 280, contentHeight: 900, width: 280, height: 556 })
+				yield* play.fire(card("t3"), "longPress", press)
+				yield* play.fire(card("t3"), "pan", gesture(-150, 30))
+				const carried = play.root.get(Locator.testId("carried-card"))
+				expect(styleOf(carried)).toMatchObject({ pointerEvents: "none" })
+				expect(styleOf(play.root.get(card("t3")))).toMatchObject({ opacity: 0.35 })
+				expect(styleOf(carried)).toMatchObject({ position: "absolute", left: 292 - 100 + 8, top: 40 + 44 + 0 - 20, width: 264 })
+				// the card in Doing stays, faded, holding the pan
+				yield* play.fire(card("t3"), "panEnd", gesture(-150, 30))
+				yield* play.expect(Locator.testId("carried-card")).toBeAbsent()
+				expect(play.root.emitted.find((e) => e._tag === "RequestedEdit")).toMatchObject({ item: "t3", value: "todo" })
 			}),
 		))
 
