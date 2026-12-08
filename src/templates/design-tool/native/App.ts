@@ -12,14 +12,15 @@ import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetFile } from "../queries/GetFile.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { DesignLive } from "../services/Design.ts"
+import { DesignAgentLive } from "../services/DesignAgent.ts"
 import { SavePage, SavePageList, SaveThread } from "./commands.ts"
-import { CanvasScreen } from "./screens/Canvas.ts"
+import { AskAgent, CanvasScreen } from "./screens/Canvas.ts"
 import { PagesSheet } from "./screens/Pages.ts"
 
 // The design file on a phone or a tablet: pan and zoom a page, select, move, resize and turn
 // layers, draw boxes, ellipses, text and ink, read a layer's properties, browse the layers, and read
 // and add comments. The pages are in the drawer, and a page picked there takes the place of the one
-// showing; Pages in the top bar renames and reorders them. Over the same routes, query and service as the
+// showing; Pages in the top bar renames and reorders them. The design agent draws on a page too. Over the same routes, query and service as the
 // browser's.
 
 const FILE = "habit-app"
@@ -97,4 +98,4 @@ const DesignNoDeps = Native.component({
 })
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
-export const DesignToolNative = DesignNoDeps.pipe(Component.provide(Layer.mergeAll(GetFile.layer, SavePage.layer, SavePageList.layer, SaveThread.layer).pipe(Layer.provideMerge(DesignLive))))
+export const DesignToolNative = DesignNoDeps.pipe(Component.provide(Layer.mergeAll(GetFile.layer, SavePage.layer, SavePageList.layer, SaveThread.layer, AskAgent.layer.pipe(Layer.provideMerge(DesignAgentLive))).pipe(Layer.provideMerge(DesignLive))))

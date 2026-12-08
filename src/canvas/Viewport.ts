@@ -868,6 +868,9 @@ const PenPreview = (h: H, camera: Camera, nodes: ReadonlyArray<PathNode>, pointe
 }
 
 /** A path open for editing: its curve, each node's handles, and the nodes, the last pressed filled. */
+/** About the width of Keep and Discard side by side */
+const REVIEW_MIN_PX = 120
+
 const PathNodes = (h: H, camera: Camera, origin: Point, nodes: ReadonlyArray<PathNode>, closed: boolean, active: number | null) => {
 	const screen = nodes.map((n) => {
 		const at = toScreen(camera, { x: origin.x + n.x, y: origin.y + n.y })
@@ -1271,11 +1274,12 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 			),
 			// pins and the text editor take the pointer themselves
 			h.div.key("pins").attrs(sx(styles.layer)).children(
-				...proposals.map((s) => {
+				// a frame narrower on screen than Keep and Discard leaves them to the host's own bar
+				...proposals.filter((s) => s.w * camera.zoom >= REVIEW_MIN_PX).map((s) => {
 					const at = toScreen(camera, { x: s.x + s.w, y: s.y + s.h })
 					return h.div.key(`review-${s.id}`).attrs({ role: "group", "data-canvas-ui": "", "aria-label": t(h, "viewport.reviewName", { name: s.name }), ...sx(styles.review, dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px)`)) }).children(
-						h.button.key("discard").attrs({ type: "button", ...sx(styles.reviewButton) }).on("click", CanvasViewportMessage.ReviewedProposal({ id: s.id, keep: false })).children(t(h, "viewport.discard")),
-						h.button.key("keep").attrs({ type: "button", ...sx(styles.reviewButton, styles.reviewKeep) }).on("click", CanvasViewportMessage.ReviewedProposal({ id: s.id, keep: true })).children(t(h, "viewport.keep")),
+						h.button.key("discard").attrs({ type: "button", "aria-label": t(h, "viewport.discardName", { name: s.name }), ...sx(styles.reviewButton) }).on("click", CanvasViewportMessage.ReviewedProposal({ id: s.id, keep: false })).children(t(h, "viewport.discard")),
+						h.button.key("keep").attrs({ type: "button", "aria-label": t(h, "viewport.keepName", { name: s.name }), ...sx(styles.reviewButton, styles.reviewKeep) }).on("click", CanvasViewportMessage.ReviewedProposal({ id: s.id, keep: true })).children(t(h, "viewport.keep")),
 					)
 				}),
 				...pins.map((pin) => {

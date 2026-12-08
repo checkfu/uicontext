@@ -113,6 +113,25 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("asks the agent for a screen, discards one frame and keeps the rest", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(role("heading", { name: "Cover" })).toExist()
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				yield* play.fire(Locator.testId("agent-prompt"), "input", { value: "a paywall" })
+				yield* play.fire(role("button", { name: "Design it" }), "press", press)
+				yield* play.expect(Locator.text("3 frames to review")).toExist()
+				yield* play.fire(role("button", { name: "Discard Paywall / Light" }), "press", press)
+				yield* play.expect(Locator.text("2 frames to review")).toExist()
+				yield* play.expect(role("button", { name: "Keep Paywall / Light" })).toBeAbsent()
+				yield* play.fire(role("button", { name: "Keep" }), "press", press)
+				yield* play.expect(Locator.text("2 frames to review")).toBeAbsent()
+				yield* play.expect(role("button", { name: "Keep Paywall / Dark" })).toBeAbsent()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("zooms, selects a layer with a tap, moves it with a drag, and undoes the move", () =>
 		run(
 			Effect.gen(function* () {

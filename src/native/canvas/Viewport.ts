@@ -440,12 +440,14 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 					h.text.style(s.pinText).children(String(pin.count)),
 				))
 		})
-		const reviews = proposedShapes(props, live).map((shape) => {
+		// a frame narrower on screen than Keep and Discard leaves them to the host's own bar
+		const reviews = proposedShapes(props, live).filter((shape) => shape.w * camera.zoom >= REVIEW_WIDTH).map((shape) => {
 			const at = toScreen(camera, { x: shape.x + shape.w, y: shape.y + shape.h })
 			const button = (keep: boolean) => Pressable(h, { onPress: CanvasViewportMessage.ReviewedProposal({ id: shape.id, keep }), props: { pressedStyle: s.reviewPressed, hitSlop: 4 } })
 				.key(keep ? "keep" : "discard")
 				.style({ ...s.reviewButton, ...(keep ? { backgroundColor: theme.color.agent } : {}) })
 				.prop("role", "button")
+				.prop("accessibilityLabel", t(h, keep ? "viewport.keepName" : "viewport.discardName", { name: shape.name }))
 				.children(h.text.style({ ...s.reviewText, ...(keep ? { color: theme.color.panel } : {}) }).children(t(h, keep ? "viewport.keep" : "viewport.discard")))
 			return h.view.key(`review-${shape.id}`).style({ ...s.review, left: at.x - REVIEW_WIDTH, top: at.y + 6 })
 				.prop("accessibilityLabel", t(h, "viewport.reviewName", { name: shape.name }))
