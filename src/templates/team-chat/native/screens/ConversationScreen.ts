@@ -398,10 +398,11 @@ export const ConversationScreen = Native.component({
 		FailedSchedule: ($, { reason }) => $.evolve({ note: null, scheduleError: reason }),
 		PressedScheduled: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Scheduled()).pipe(Command.asNoop)),
 	},
-	// who's typing here, as others start and stop
+	// who's typing here, as others start and stop: in this conversation, or in this thread
 	subscriptions: ({ props }) => [
-		Subscription.make("team-chat-typing", props.id, () => chatEvents.pipe(
+		Subscription.make("team-chat-typing", `${props.id}:${props.thread ?? ""}`, () => chatEvents.pipe(
 			Stream.filter(typingIn(props.id)),
+			Stream.filter((event) => (event.parent ?? null) === props.thread),
 			Stream.map((event) => ConversationScreenMessage.ChangedTyping({ actor: event.actor, on: event.on })),
 		)),
 	],
@@ -442,7 +443,7 @@ export const ConversationScreen = Native.component({
 					...(me === undefined ? {} : { me: me.id }),
 					...(thread === null && lastRead !== null ? { lastRead } : {}),
 					...(thread === null && readers.length > 0 ? { readers } : {}),
-					...(thread === null && model.typing.length > 0 ? { typing: model.typing } : {}),
+					...(model.typing.length > 0 ? { typing: model.typing } : {}),
 					...(thread === null ? {} : { thread: true }),
 					...(h.props.focus === undefined ? {} : { focus: h.props.focus }),
 				},

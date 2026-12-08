@@ -113,9 +113,8 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	FailedPostMessage: { id: Schema.String, reason: Schema.String },
 	SettledWrite: { id: Schema.String },
 	FailedEditMessage: { message: Schema.String, reason: Schema.String },
-	StartedTyping: { actor: Actor },
-	StoppedTyping: { actor: Actor },
-	CompletedAwaitAnswer: {},
+	StartedTyping: { actor: Actor, parent: Schema.NullOr(Schema.String) },
+	StoppedTyping: { actor: Actor, parent: Schema.NullOr(Schema.String) },
 	RequestedScheduleComposer: { preset: Schema.String, text: Schema.String },
 	PickedShortcutComposer: { id: Schema.String },
 	UpdatedScheduleWhen: { value: Schema.String },
@@ -256,8 +255,8 @@ export class AskAgent extends Command.Service<AskAgent>()("team-chat/AskAgent", 
 	success: ConversationPageMessage, stream: true, mode: "queue", invalidates: () => [MessagesTag, ToolsTag, SavedTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ agent, ...ask }) =>
-		Stream.fromEffect(Effect.as(Effect.sleep(Duration.millis(400)), ConversationPageMessage.StartedTyping({ actor: agent }))).pipe(
-			Stream.concat(Stream.fromEffect(Effect.andThen(Effect.sleep(Duration.millis(1400)), Effect.as(chat.askAgent({ ...ask, agent: agent.id }), ConversationPageMessage.CompletedAwaitAnswer())))),
+		Stream.fromEffect(Effect.as(Effect.sleep(Duration.millis(400)), ConversationPageMessage.StartedTyping({ actor: agent, parent: ask.parent }))).pipe(
+			Stream.concat(Stream.fromEffect(Effect.andThen(Effect.sleep(Duration.millis(1400)), Effect.as(chat.askAgent({ ...ask, agent: agent.id }), ConversationPageMessage.StoppedTyping({ actor: agent, parent: ask.parent }))))),
 		)))
 }
 
@@ -364,8 +363,8 @@ const ConversationPageModel = Schema.Struct({
 	editRequest: Schema.NullOr(Schema.Struct({ message: Schema.String, request: Schema.String })),
 	/** asks the composer for the caret back, once an edit Up opened closes */
 	refocus: Schema.Number,
-	/** who is writing an answer: the other person in a DM, or an agent someone asked */
-	typing: Schema.Array(Actor),
+	/** who is writing an answer, and where: the conversation (`parent` null) or a thread */
+	typing: Schema.Array(Schema.Struct({ actor: Actor, parent: Schema.NullOr(Schema.String) })),
 	tab: ChannelTab,
 	/** the composer starts over with this text (an app's card filled it in) */
 	draft: Schema.NullOr(Schema.Struct({ text: Schema.String, version: Schema.Number })),
@@ -571,7 +570,7 @@ export const ConversationPageNoDeps = Html.component({
 			// who's typing here, as others start and stop
 			Subscription.make("team-chat-typing", $.props.id, () => chatEvents.pipe(
 				Stream.filter(typingIn($.props.id)),
-				Stream.map((event) => (event.on ? ConversationPageMessage.StartedTyping({ actor: event.actor }) : ConversationPageMessage.StoppedTyping({ actor: event.actor }))),
+				Stream.map(({ actor, on, parent }) => (on ? ConversationPageMessage.StartedTyping({ actor, parent: parent ?? null }) : ConversationPageMessage.StoppedTyping({ actor, parent: parent ?? null }))),
 			)),
 			// Escape marks the conversation read: the "New" line goes
 			$.props.thread === null && $.model.unreadFrom !== undefined && $.model.unreadFrom !== null &&
@@ -738,9 +737,9 @@ export const ConversationPageNoDeps = Html.component({
 		ClickedCallPerson: ($) => $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
 		RequestedNotifyHeader: ($, { level }) => $.evolve({ notify: level }).run(SetNotify.make({ conversation: $.props.id, level })),
 		RequestedMuteHeader: ($, { muted }) => $.evolve({ muted }).run(SetMuted.make({ conversation: $.props.id, muted })),
-		StartedTyping: ($, { actor }) => $.evolve({ typing: (all) => [...all.filter((a) => a.id !== actor.id), actor] }),
-		StoppedTyping: ($, { actor }) => $.evolve({ typing: (all) => all.filter((a) => a.id !== actor.id) }),
-		CompletedAwaitAnswer: ($) => $.evolve({ typing: [] }),
+		// one person types in one place at a time
+		StartedTyping: ($, { actor, parent }) => $.evolve({ typing: (all) => [...all.filter((x) => x.actor.id !== actor.id), { actor, parent }] }),
+		StoppedTyping: ($, { actor, parent }) => $.evolve({ typing: (all) => all.filter((x) => x.actor.id !== actor.id || x.parent !== parent) }),
 		RequestedScheduleComposer: ($, { preset, text }) => {
 			if (text.trim() === "") return $.model
 			if (preset === "custom") {
@@ -893,7 +892,9 @@ export const ConversationPageNoDeps = Html.component({
 		const readOnly = conversation?.readOnly === true
 		// a public channel the reader isn't in: they can read it, and join to post
 		const outsider = conversation !== undefined && channelLike && !conversation.members.includes(props.me.id)
-		const typing = model.typing
+		// someone writing in a thread shows there, not under the conversation
+		const typing = model.typing.filter((x) => x.parent === null).map((x) => x.actor)
+		const threadTyping = model.typing.filter((x) => x.parent !== null && x.parent === props.thread).map((x) => x.actor)
 		const mentionables = people.filter((p) => p.id !== props.me.id).map((p) => ({ id: p.id, name: p.name, kind: p.kind }))
 		const tools = AsyncResult.getOrElse(h.queries.tools, () => undefined)
 		const canvas = tools?.canvas ?? null
@@ -1107,7 +1108,7 @@ export const ConversationPageNoDeps = Html.component({
 									),
 									Channel(h, {
 										key: `thread:${parent.id}`,
-										props: { label: "Thread", agentId: `team-chat-thread:${parent.id}`, messages: threadMessages, me: props.me.id, now: props.now, thread: true, typing, can: ["react", "edit", "delete", "save", "link", "forward"], ...(props.focus === undefined ? {} : { focus: props.focus }) },
+										props: { label: "Thread", agentId: `team-chat-thread:${parent.id}`, messages: threadMessages, me: props.me.id, now: props.now, thread: true, typing: threadTyping, can: ["react", "edit", "delete", "save", "link", "forward"], ...(props.focus === undefined ? {} : { focus: props.focus }) },
 										onEmit: channelEvents,
 										profile,
 									}),
