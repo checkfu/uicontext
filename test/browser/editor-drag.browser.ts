@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { commands, userEvent } from "vitest/browser"
 import { Block, plainText } from "../../src/Blocks.ts"
 import { Editor } from "../../src/Editor.ts"
+import { only } from "../../src/Emit.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // Moving blocks in a real browser, with real pointer events: the handle drags a block (or every
@@ -90,6 +91,49 @@ describe("moving blocks", () => {
 		await handleOf(mounted.root, "d")
 		await commands.dragBy("[data-test-handle]", -48, -4, 80)
 		await until(() => held() === "Alpha | Bravo | Charlie | Details | Delta", "Delta is out of the toggle")
+	})
+
+	it("nests only a whole step across, only under a block that holds blocks, and shows the depth before letting go", async () => {
+		const link = (id: string, label: string): Block => ({ id, type: "bulleted", content: [{ text: label, mention: { kind: "page", id, label, icon: "📘" } }] })
+		const Links = Html.component({ name: "LinksHost", model: Schema.Struct({ blocks: Schema.Array(Block) }), message: HostMessage }).make({
+			init: () => ({ blocks: [link("l1", "Handbook"), link("l2", "Time off"), { id: "n", type: "paragraph", content: [{ text: "Notes" }] }, { id: "m", type: "paragraph", content: [{ text: "More" }] }] }),
+			update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
+			view: (h, model) =>
+				h.div.attrs({ style: "padding: 24px 96px" }).children(
+					Editor(h, { key: "doc", props: { id: "doc", label: "Page", blocks: model.blocks }, onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }) }),
+					h.output.children(model.blocks.map((b) => `${plainText(b.content)}${(b.indent ?? 0) > 0 ? `>${b.indent}` : ""}`).join(" | ")),
+				),
+		})
+		const mounted = mount(Links, {}, { width: 900 })
+		dispose = mounted.dispose
+		const held = () => mounted.root.querySelector("output")!.textContent ?? ""
+		await find(mounted.root, `[data-block="m"]`)
+		const line = () => document.querySelector<HTMLElement>("[id$='-drop']")!
+		const step = 1.625 * parseFloat(getComputedStyle(mounted.root.querySelector("[contenteditable=true]")!).fontSize)
+		// the line shows a drop a level deeper than the block (none shows where nothing would change)
+		const steppedIn = (id: string) => line().style.display !== "none" && line().getBoundingClientRect().left > box(mounted.root, id).left + step / 2
+		// a page link dragged well across stays beside the link above it: the line doesn't step in
+		await commands.pointTo(`[data-block="l2"] [data-text]`, 3)
+		await commands.pointTo("[data-block-handle] button", 3)
+		await commands.press(true)
+		await commands.pointTo("[data-block-handle] button", 8, 60, -2)
+		await new Promise((r) => setTimeout(r, 100))
+		expect(steppedIn("l2")).toBe(false)
+		await commands.press(false)
+		await new Promise((r) => setTimeout(r, 150))
+		expect(held()).toBe("Handbook | Time off | Notes | More")
+		// under a paragraph, half a step across is a drift: no nesting
+		await commands.pointTo(`[data-block="m"] [data-text]`, 3)
+		await commands.pointTo("[data-block-handle] button", 3)
+		await commands.press(true)
+		await commands.pointTo("[data-block-handle] button", 8, step * 0.7, -2)
+		await new Promise((r) => setTimeout(r, 100))
+		expect(steppedIn("m")).toBe(false)
+		// a whole step across: the line steps in one level before the drop, and the drop nests it
+		await commands.pointTo("[data-block-handle] button", 8, step * 1.2, -2)
+		await until(() => Math.abs(line().getBoundingClientRect().left - (box(mounted.root, "m").left + step)) < 2, "the line steps in a level")
+		await commands.press(false)
+		await until(() => held() === "Handbook | Time off | Notes | More>1", "More is nested under Notes")
 	})
 
 	it("drags every chosen block at once", async () => {

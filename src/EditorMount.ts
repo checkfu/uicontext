@@ -2389,7 +2389,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			// the slot takes the depth of the block below it; how far the pointer has moved across
 			// since the pickup, past where this text starts, nests it deeper or steps it out
 			const base = baseLeft(node)
-			const shift = Math.round((x - start.x - (base - start.base)) / step)
+			// a whole step across, not half of one, so a hand that drifts while dragging doesn't nest
+			const across = x - start.x - (base - start.base)
+			const shift = Math.sign(across) * Math.floor(Math.abs(across) / step)
 			const level = Math.max(range.min, Math.min(range.max, (below === undefined ? 0 : indentOf(below)) + shift))
 			const left = base + level * step
 			const next = moveBlocksTo(doc, ids, before, column, level)
