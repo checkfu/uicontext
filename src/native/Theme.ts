@@ -82,11 +82,12 @@ const resolve = (value: ThemeValue): Theme => {
 	const l = languages[name]
 	const dark = value.scheme === "dark"
 	const { opacity: _opacity, ...lifts } = l.elevation
+	const monospace = value.fonts.mono ?? (value.os === "android" ? "monospace" : "Menlo")
 	return {
 		name,
 		scheme: value.scheme,
 		os: value.os === "android" ? "android" : "ios",
-		monospace: value.fonts.mono ?? (value.os === "android" ? "monospace" : "Menlo"),
+		monospace,
 		color: pick(l.color, dark),
 		status: pick(l.status, dark),
 		priority: pick(l.priority, dark),
@@ -96,7 +97,8 @@ const resolve = (value: ThemeValue): Theme => {
 		space: l.space,
 		type: Object.fromEntries(
 			Object.entries(l.typography).map(([role, r]) => {
-				const family = value.fonts[r.family]
+				// a code role is monospaced on every phone, in the app's own family or the platform's
+				const family = value.fonts[r.family] ?? (r.family === "mono" ? monospace : undefined)
 				return [role, {
 					...(family === undefined ? {} : { fontFamily: family }),
 					fontSize: r.size,

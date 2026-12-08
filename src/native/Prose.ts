@@ -18,7 +18,7 @@ const ProseMessage = UiSchema.TaggedEnum({ PressedLink: { url: Schema.String } }
 const OPENS = /^(?:https?:|mailto:|tel:)/iu
 
 const styles = themed((t) => {
-	const mono = { ...t.type.code, fontFamily: t.type.code.fontFamily ?? t.monospace }
+	const mono = t.type.code
 	return {
 		root: { gap: t.space.lg },
 		body: { ...t.type.body, color: t.color.fg },
