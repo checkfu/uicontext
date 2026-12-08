@@ -46,13 +46,15 @@ const styles = stylex.create({
 		transitionProperty: "opacity", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	pending: { opacity: 0.6 },
-	main: { display: "grid", gap: space.xxs, minWidth: 0 },
+	main: { position: "relative", display: "grid", gap: space.xxs, minWidth: 0 },
 	open: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, justifySelf: "start", maxWidth: "100%",
 		padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit",
 		fontSize: font.sm, fontWeight: weight.semibold, cursor: "pointer", textAlign: "start", borderRadius: corner.tag,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		// the name is one short line: a tap anywhere on the channel's text, to the row's edges, opens it
+		"::before": { content: '""', position: "absolute", insetInline: 0, insetBlock: `calc(-1 * ${space.sm})` },
 	},
 	name: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mark: { flexShrink: 0, color: color.faint },

@@ -58,9 +58,14 @@ const audit = async (page: Page, path: string, scheme: string): Promise<Array<Fi
 			resultTypes: ["violations"],
 		})
 		type Check = { readonly data?: { contrastRatio?: number; expectedContrastRatio?: string; fgColor?: string; bgColor?: string } }
-		type Violation = { id: string; impact: string | null; help: string; tags: Array<string>; nodes: Array<{ html: string; any: Array<Check> }> }
+		type Violation = { id: string; impact: string | null; help: string; tags: Array<string>; nodes: Array<{ html: string; target: Array<string>; any: Array<Check> }> }
+		// a target small on purpose says why, as the touch check asks (a phone drawn smaller than life)
+		const small = (n: Violation["nodes"][number]) => typeof n.target[0] === "string" && document.querySelector(n.target[0])?.closest("[data-small-target]") != null
+		const violations = (run.violations as Array<Violation>)
+			.map((v) => (v.id === "target-size" ? { ...v, nodes: v.nodes.filter((n) => !small(n)) } : v))
+			.filter((v) => v.nodes.length > 0)
 		// experimental rules stay off, as in axe's own defaults: most of what they report is fine
-		return (run.violations as Array<Violation>).filter((v) => !v.tags.includes("experimental")).map((v) => ({
+		return violations.filter((v) => !v.tags.includes("experimental")).map((v) => ({
 			rule: v.id,
 			impact: v.impact ?? "minor",
 			help: v.help,
