@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
-import { Input } from "./FormControls.ts"
+import { Input, Textarea } from "./FormControls.ts"
 import { labels } from "./Locale.ts"
 import { replayInputLabels } from "./locale/en/replayInput.ts"
 import { changedPaths, type ReplayField, ReplayInputEvents, ReplayInputLogic, ReplayInputMessage, ReplayInputProps, valueOf } from "./ReplayInput.core.ts"
@@ -57,10 +57,16 @@ export const ReplayInput = /* @__PURE__ */ Html.component(ReplayInputLogic).make
 								.on("click", ReplayInputMessage.ClickedResetField({ path: f.path }))
 								.children(t(h, "replayInput.reset")),
 						),
-						Input(h, { size: "sm", style: edited ? styles.edited : undefined })
-							.attrs({ id, name: f.path, type: inputType(f.type), inputmode: inputMode(f.type), autocomplete: "off", spellcheck: "false" })
-							.value(valueOf(f, model))
-							.on("input", ({ value }) => ReplayInputMessage.ChangedValue({ path: f.path, value })),
+						// a value that arrived over several lines keeps them: a one-line input drops its breaks
+						f.value.includes("\n")
+							? Textarea(h, { size: "sm", style: edited ? styles.edited : undefined })
+								.attrs({ id, name: f.path, rows: String(Math.min(f.value.split("\n").length, 6)), autocomplete: "off", spellcheck: "false" })
+								.value(valueOf(f, model))
+								.on("input", ({ value }) => ReplayInputMessage.ChangedValue({ path: f.path, value }))
+							: Input(h, { size: "sm", style: edited ? styles.edited : undefined })
+								.attrs({ id, name: f.path, type: inputType(f.type), inputmode: inputMode(f.type), autocomplete: "off", spellcheck: "false" })
+								.value(valueOf(f, model))
+								.on("input", ({ value }) => ReplayInputMessage.ChangedValue({ path: f.path, value })),
 					)
 				}),
 				p.fields.length > 0 && h.div.attrs(sx(styles.footer)).children(
