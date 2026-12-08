@@ -428,6 +428,34 @@ describe("crm on native", () => {
 			{ routes: CrmRoute },
 		))
 
+	it("searches the deals by company, and says when nothing matches", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* (yield* Router.Router).navigate("/deals")
+				yield* play.fire(Locator.testId("records-search"), "input", { value: book.company.name.slice(0, 8) })
+				yield* play.expect(role("button", { name: new RegExp(book.deal.name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "u") })).toExist()
+				yield* play.fire(Locator.testId("records-search"), "input", { value: "zzzz" })
+				yield* play.expect(Locator.text("No deals match “zzzz”")).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
+
+	it("pulls the deals down to fetch them again, and the spinner stops when they're back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* (yield* Router.Router).navigate("/deals")
+				yield* play.expect(role("button", { name: "Display" })).toExist()
+				yield* play.fire(Locator.testId("pull-to-refresh"), "refresh", {})
+				yield* TestHost.settle
+				const spinning = Locator.make("a spinning refresh", (root) => Locator.elements(root).filter((n) => n.props?.["testID"] === "pull-to-refresh" && n.props?.["value"] === true))
+				yield* play.expect(spinning).toBeAbsent()
+				yield* play.expect(Locator.testId("pull-to-refresh")).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
+
 	it("sorts the deals, saves that as a new view, renames it, and deletes it", () =>
 		run(
 			Effect.gen(function* () {
@@ -663,6 +691,39 @@ describe("scheduling on native", () => {
 					yield* play.expect(role("button", { name: "Try again" })).toExist()
 				}
 			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: SchedulingRoute },
+		))
+
+	it("makes a booking page, says what it's missing first, edits one, and pauses one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				yield* play.fire(role("tab", { name: "Booking pages" }), "press", press)
+				yield* play.fire(Locator.testId("type-new"), "press", press)
+				yield* play.fire(Locator.testId("type-length-30"), "press", press)
+				yield* play.fire(Locator.testId("type-save"), "press", press)
+				yield* play.expect(Locator.text("Give the page a title.")).toExist()
+				yield* play.expect(Locator.text("Offer at least one length.")).toExist()
+				yield* play.fire(Locator.testId("type-title"), "input", { value: "Pairing session" })
+				yield* play.fire(Locator.testId("type-slug"), "input", { value: "Pairing Session" })
+				yield* play.fire(Locator.testId("type-length-60"), "press", press)
+				yield* play.fire(Locator.testId("type-color-green"), "press", press)
+				yield* play.fire(Locator.testId("type-save"), "press", press)
+				yield* TestHost.settle
+				yield* play.expect(Locator.testId("type-pairing-session")).toExist()
+				yield* play.expect(Locator.testId("type-save")).toBeAbsent()
+				yield* play.expect(Locator.text("Saved “Pairing session”")).toExist()
+
+				yield* play.fire(Locator.testId("type-intro-edit"), "press", press)
+				yield* play.fire(Locator.testId("type-title"), "input", { value: "First call" })
+				yield* play.fire(Locator.testId("type-save"), "press", press)
+				yield* TestHost.settle
+				yield* play.expect(Locator.text("First call")).toExist()
+
+				yield* play.fire(role("switch", { name: "Taking bookings: First call" }), "change", { checked: false })
+				yield* TestHost.settle
+				yield* play.expect(Locator.text("Paused · 30 min or 15 min")).toExist()
+			}),
 			{ routes: SchedulingRoute },
 		))
 
@@ -909,13 +970,19 @@ describe("storefront on native", () => {
 				yield* play.expect(Locator.testId("product-reviews-all")).toExist()
 				yield* play.fire(Locator.testId("product-reviews-all"), "press", press)
 				yield* play.expect(Locator.testId("product-reviews-all")).toBeAbsent()
+				// two at once
+				yield* play.fire(role("button", { name: "Increase Quantity" }), "press", press)
 				yield* play.fire(Locator.testId("add-to-bag"), "press", press)
 				yield* play.expect(Locator.text(`Added ${product.title}`)).toExist()
 				yield* play.fire(role("button", { name: "View bag" }), "press", press)
 				yield* play.expect(role("heading", { name: "Bag" })).toExist()
-				yield* play.expect(Locator.text("Subtotal · 1 item")).toExist()
+				yield* play.expect(Locator.text("Subtotal · 2 items")).toExist()
 				yield* play.fire(Locator.testId("bag-checkout"), "press", press)
 				yield* play.expect(role("heading", { name: "Checkout" })).toExist()
+				// another saved address fills the form
+				yield* play.fire(Locator.testId("checkout-saved-a2"), "press", press)
+				const studio = Locator.make("the address field with the studio's street", (root) => Locator.elements(root).filter((n) => n.props?.["testID"] === "checkout-line1" && JSON.stringify(n.props).includes("1120 NW Couch St")))
+				yield* play.expect(studio).toExist()
 				yield* play.fire(Locator.testId("checkout-place"), "press", press)
 				yield* play.expect(role("heading", { name: "Thanks for your order" })).toExist()
 				yield* play.fire(role("button", { name: /^Bag/u }), "press", press)

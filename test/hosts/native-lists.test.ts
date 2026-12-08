@@ -8,7 +8,7 @@ import { ActivityInboxEvents, type ActivityItem } from "../../src/ActivityInbox.
 import type { DescriptionListOptions as WebDescriptionListOptions } from "../../src/DescriptionList.ts"
 import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
 import { Detail } from "../../src/native/Detail.ts"
-import { RecordList } from "../../src/native/RecordList.ts"
+import { RecordList, RecordListNativeEvents } from "../../src/native/RecordList.ts"
 import { Search } from "../../src/native/Search.ts"
 import { Timeline } from "../../src/native/Timeline.ts"
 import { ViewToolbar } from "../../src/native/ViewToolbar.ts"
@@ -399,6 +399,20 @@ describe("native lists and records", () => {
 					RecordListEvents.RequestedCreate({ group: "done" }),
 					RecordListEvents.Selected({ items: [] }),
 				])
+			}),
+		))
+
+	it("RecordList: with refreshing set, a pull asks for a reload, once until it's done", () =>
+		run(
+			Effect.gen(function* () {
+				const plain = yield* Play.make(RecordList, listProps)
+				yield* plain.expect(Locator.testId("pull-to-refresh")).toBeAbsent()
+				const idle = yield* Play.make(RecordList, { ...listProps, refreshing: false })
+				yield* idle.fire(Locator.testId("pull-to-refresh"), "refresh", {})
+				expect(idle.root.emitted).toEqual([RecordListNativeEvents.RequestedRefresh()])
+				const busy = yield* Play.make(RecordList, { ...listProps, refreshing: true })
+				yield* busy.fire(Locator.testId("pull-to-refresh"), "refresh", {})
+				expect(busy.root.emitted).toEqual([])
 			}),
 		))
 

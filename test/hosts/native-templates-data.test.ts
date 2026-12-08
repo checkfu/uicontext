@@ -296,6 +296,11 @@ const someone = await Effect.gen(function* () {
 	return (yield* analytics.users({ query: "", page: 1, pageSize: 1, segment: [], sort: "lastSeen" })).rows[0]!
 }).pipe(Effect.provide(Analytics.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
+const topSpender = await Effect.gen(function* () {
+	const analytics = yield* Analytics
+	return (yield* analytics.users({ query: "", page: 1, pageSize: 1, segment: [], sort: "revenue" })).rows[0]!
+}).pipe(Effect.provide(Analytics.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
 describe("analytics on a phone", () => {
 	it("says when the overview, funnels, people, events or settings can't load, and offers to try again", () =>
 		run(
@@ -400,6 +405,19 @@ describe("analytics on a phone", () => {
 				yield* play.expect(role("heading", { name: someone.name })).toExist()
 				yield* play.expect(Locator.text(someone.email)).toExist()
 				yield* play.expect(Locator.text("Sessions a day")).toExist()
+			}),
+			{ routes: AnalyticsRoute },
+		))
+
+	it("sorts the people by revenue", () =>
+		clocked(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
+				yield* play.fire(role("tab", { name: /^Users/u }), "press", press)
+				yield* play.fire(Locator.testId("users-sort-revenue"), "press", press)
+				yield* wait(250)
+				const rows = Locator.make("people", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("user-row-")))
+				expect(Locator.all(play.root.container, rows)[0]?.props?.["testID"]).toBe(`user-row-${topSpender.id}`)
 			}),
 			{ routes: AnalyticsRoute },
 		))
