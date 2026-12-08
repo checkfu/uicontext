@@ -157,6 +157,10 @@ describe("K-CMD matching", () => {
 		expect(fuzzyMatch("Assign to…", "asgn")?.ranges).toEqual([[0, 2], [4, 6]])
 		expect(fuzzyMatch("Change status", "chst")!.score).toBeGreaterThan(fuzzyMatch("Assign to…", "asgn")!.score)
 		expect(fuzzyMatch("Go to inbox", "gozzz")).toBeNull()
+		// letters strewn across words aren't a match, nor ones that start inside a word
+		expect(fuzzyMatch("Mira Patel, Dana Ruiz", "lau")).toBeNull()
+		expect(fuzzyMatch("Reassign", "sgn")).toBeNull()
+		expect(fuzzyMatch("#launch-q3", "lau")).not.toBeNull()
 	})
 
 	it("ranks the best match first and leads with its group", () => {
