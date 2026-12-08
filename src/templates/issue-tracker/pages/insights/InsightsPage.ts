@@ -14,7 +14,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 import { CycleProgress } from "../../components/CycleProgress.ts"
 import { teamOrFirst, TeamTabs } from "../../components/TeamTabs.ts"
 import { insightsOf, teamIssues } from "../../domain/Insights.ts"
-import { cycleName, type Workspace } from "../../domain/Workspace.ts"
+import { cycleName, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -40,7 +40,6 @@ const styles = stylex.create({
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const days = { style: "unit", unit: "day", digits: 1 } as const
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 
@@ -71,7 +70,7 @@ export const InsightsPageNoDeps = Html.component({
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const ready = () => {
-			const it = insightsOf(issues, team.id, workspace.cycles, now, locale)
+			const it = insightsOf(issues, team.id, workspace, now, locale)
 			const thisWeek = it.weeks.at(-1)!
 			const lastWeek = it.weeks.at(-2)!
 			const recentCycle = it.cycleTimes.reduce((n, b) => n + b.value, 0)
@@ -95,7 +94,7 @@ export const InsightsPageNoDeps = Html.component({
 					Stat(h, { label: "Open issues", value: it.open, locale }),
 				),
 				it.cycle !== null && Card(h, "insights-cycle", cycleName(it.cycle), `${team.name}'s issues in the current cycle: scope, started and done, day by day.`,
-					CycleProgress(h, { cycle: it.cycle, issues: teamIssues(issues, team.id), now, height: 220 })),
+					CycleProgress(h, { cycle: it.cycle, issues: teamIssues(issues, team.id), states: workspace.states, now, height: 220 })),
 				h.div.attrs(sx(styles.grid)).children(
 					Card(h, "insights-load", "Workload", "Open points on each person, with how many issues they hold.",
 						BarList(h, {

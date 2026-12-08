@@ -17,7 +17,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { commentCount, type IssueDetail, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../native/SlaBadge.ts"
-import { teamOf, type Workspace } from "../../domain/Workspace.ts"
+import { teamOf, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -76,7 +76,6 @@ const decideSuggestion = <M>(id: string, accept: boolean, value: string, ok: NoI
 		Command.afterRefetch("3 seconds"),
 	)
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -200,17 +199,18 @@ export const IssueScreen = Native.component({
 		const comments = commentCount(threads)
 		const newSince = summary === null ? 0 : comments - summary.comments
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const fields = withSla(issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), issues), issues, h.props.now)
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const fields = withSla(issueFieldsFor(workspace, issues), issues, h.props.now, workspace.states)
 		const text = toMarkdown(description).trim()
 		const team = teamOf(String(issue.values["team"] ?? ""))
-		const sla = slaOf(issue)
+		const sla = slaOf(issue, workspace.states)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 			Detail(h, {
 				key: issue.id,
 				props: {
 					record: issue,
 					fields,
-					panel: issuePanel(issue),
+					panel: issuePanel(issue, workspace.states),
 					outcomes: model.outcomes,
 					titleEditable: true,
 					trail: team === undefined ? [issue.id] : [team.name, issue.id],

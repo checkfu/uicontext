@@ -20,7 +20,8 @@ import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
 import { NewIssueDialog } from "./components/NewIssueDialog.ts"
 import { scopeIssues, viewOrder } from "./components/scope.ts"
 import { issueFieldsFor, me } from "./domain/Issue.ts"
-import { teams, type Workspace } from "./domain/Workspace.ts"
+import { emptyWorkspace, inTriage, teams, type Workspace } from "./domain/Workspace.ts"
+import { firstOf, type WorkflowState } from "../../domain/Workflow.ts"
 import { CyclePage } from "./pages/cycles/CyclePage.ts"
 import { CyclesPage } from "./pages/cycles/CyclesPage.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
@@ -144,9 +145,9 @@ const styles = stylex.create({
 })
 
 /** Where a new issue starts, before the person picks otherwise. */
-const newIssueDefaults = (route: IssueTrackerRoute): Record<string, Value> => ({
+const newIssueDefaults = (route: IssueTrackerRoute, states: ReadonlyArray<WorkflowState>): Record<string, Value> => ({
 	team: route._tag === "Team" || route._tag === "TeamView" ? route.params.team : "web",
-	status: "todo",
+	status: firstOf(states, "unstarted")?.id ?? null,
 	priority: null,
 	assignee: null,
 	labels: [],
@@ -191,7 +192,6 @@ const listOf = (route: IssueTrackerRoute): { readonly scope: IssueScope; readonl
 export const scopeViews = (views: ReadonlyArray<SavedView>, scope: IssueScope) =>
 	views.filter((v) => (scope._tag === "Mine") === v.id.startsWith(MINE))
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 export const IssueTrackerNoDeps = Html.component({
 	name: "IssueTracker",
@@ -231,8 +231,9 @@ export const IssueTrackerNoDeps = Html.component({
 			const views = scopeViews(AsyncResult.getOrElse($.queries.views, () => []), from.scope)
 			const saved = from.view === null ? views[0] : views.find((v) => v.id === from.view)
 			if (saved === undefined) return $.evolve({ route, origin: null })
-			const fields = issueFieldsFor(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), issues)
-			const ids = viewOrder(scopeIssues(issues, from.scope), saved.view, fields, localeOf($, undefined) ?? "en-US").map((i) => i.id)
+			const workspace = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace)
+			const fields = issueFieldsFor(workspace, issues)
+			const ids = viewOrder(scopeIssues(issues, from.scope, workspace.states), saved.view, fields, localeOf($, undefined) ?? "en-US").map((i) => i.id)
 			return $.evolve({ route, origin: { label: saved.label, ids } })
 		},
 		Ticked: ($, { now }) => $.evolve({ now }),
@@ -244,7 +245,7 @@ export const IssueTrackerNoDeps = Html.component({
 			return $.run(push(view === first ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view } })))
 		},
 		RequestedCreate: ($, { values }) => $.evolve({
-			overlay: { _tag: "Creating", opened: $.model.opened + 1, values: { ...newIssueDefaults($.model.route), ...values } },
+			overlay: { _tag: "Creating", opened: $.model.opened + 1, values: { ...newIssueDefaults($.model.route, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states), ...values } },
 			opened: (n) => n + 1,
 		}),
 		RequestedCreateIssue: ($, { title, ...values }) =>
@@ -274,7 +275,7 @@ export const IssueTrackerNoDeps = Html.component({
 		const teamViews = scopeViews(views, { _tag: "All" })
 		const first = teamViews[0]?.id
 		const unread = inbox.filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= now)).length
-		const triage = issues.filter((i) => issueValues(i).status === "triage").length
+		const triage = issues.filter((i) => inTriage(workspace.states, i)).length
 		const current = (() => {
 			switch (route._tag) {
 				case "Issues": return "issues"

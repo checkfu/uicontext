@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { Reaction, toggleReaction } from "../../../domain/Comment.ts"
 import type { Item } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
 import { issueValues } from "./IssueValues.ts"
 
 // The workspace around the issues: the teams that own them, the people who work them, the cycles
@@ -218,9 +219,28 @@ export const InitiativeChange = /* @__PURE__ */ Schema.Union([
 ])
 export type InitiativeChange = typeof InitiativeChange.Type
 
-/** What the backend serves about the workspace beside its issues. */
-export const Workspace = /* @__PURE__ */ Schema.Struct({ cycles: Schema.Array(Cycle), projects: Schema.Array(Project), initiatives: Schema.Array(Initiative) })
+/** The workflow a new workspace starts with. Triage comes first: new requests wait there until someone accepts them. */
+export const defaultStates: ReadonlyArray<WorkflowState> = [
+	{ id: "triage", name: "Triage", color: "#f97316", category: "triage" },
+	{ id: "backlog", name: "Backlog", color: "#a1a1aa", category: "backlog" },
+	{ id: "todo", name: "Todo", color: "#a1a1aa", category: "unstarted" },
+	{ id: "started", name: "In Progress", color: "#eab308", category: "started" },
+	{ id: "review", name: "In Review", color: "#22c55e", category: "started" },
+	{ id: "done", name: "Done", color: "#6366f1", category: "completed" },
+	{ id: "canceled", name: "Canceled", color: "#a1a1aa", category: "canceled" },
+]
+
+/** What the backend serves about the workspace beside its issues: the workflow's states, cycles, projects and initiatives. */
+export const Workspace = /* @__PURE__ */ Schema.Struct({
+	states: Schema.Array(WorkflowState),
+	cycles: Schema.Array(Cycle),
+	projects: Schema.Array(Project),
+	initiatives: Schema.Array(Initiative),
+})
 export type Workspace = typeof Workspace.Type
+
+/** Before the workspace loads: nothing, not even a workflow. */
+export const emptyWorkspace: Workspace = { states: [], cycles: [], projects: [], initiatives: [] }
 
 /** A project update to post. */
 export const NewUpdate = /* @__PURE__ */ Schema.Struct({ project: Schema.String, health: Health, body: Schema.String })
@@ -230,9 +250,19 @@ export const WorkspaceTag = Query.Tag("issue-tracker/workspace")
 
 // --- measures -------------------------------------------------------------------------------------
 
-const DONE = new Set(["done", "canceled"])
-export const isClosed = (issue: Item) => DONE.has(issueValues(issue).status ?? "")
-export const isStarted = (issue: Item) => ["started", "review", "done"].includes(issueValues(issue).status ?? "")
+// Each reads the issue's state's category, never its id: a team's states are its own.
+type States = ReadonlyArray<WorkflowState>
+
+/** The category of the issue's state. */
+export const statusCategory = (states: States, issue: Pick<Item, "values">) => categoryOf(states, issueValues(issue).status)
+/** Completed or canceled. */
+export const isClosed = (states: States, issue: Item) => isClosedCategory(statusCategory(states, issue))
+/** Started or completed. */
+export const isStarted = (states: States, issue: Item) => isStartedCategory(statusCategory(states, issue))
+export const isDone = (states: States, issue: Item) => statusCategory(states, issue) === "completed"
+export const isCanceled = (states: States, issue: Item) => statusCategory(states, issue) === "canceled"
+/** Waiting in triage. */
+export const inTriage = (states: States, issue: Pick<Item, "values">) => statusCategory(states, issue) === "triage"
 
 /** An issue's weight in a cycle or project: its estimate, or one point when it has none. */
 export const points = (issue: Item): number => {
@@ -251,15 +281,15 @@ export interface CycleTotals {
 }
 
 /** A cycle's scope, started and completed points, and the issues still open in it. */
-export const cycleTotals = (cycle: Cycle, issues: ReadonlyArray<Item>): CycleTotals => {
-	const mine = issues.filter((i) => issueValues(i).cycle === cycle.id && issueValues(i).status !== "canceled")
-	const done = mine.filter((i) => issueValues(i).status === "done")
+export const cycleTotals = (cycle: Cycle, issues: ReadonlyArray<Item>, states: States): CycleTotals => {
+	const mine = issues.filter((i) => issueValues(i).cycle === cycle.id && !isCanceled(states, i))
+	const done = mine.filter((i) => isDone(states, i))
 	return {
 		scope: sum(mine),
-		started: sum(mine.filter((i) => isStarted(i) && issueValues(i).status !== "done")),
+		started: sum(mine.filter((i) => statusCategory(states, i) === "started")),
 		completed: sum(done),
 		issues: mine.length,
-		unfinished: mine.filter((i) => !isClosed(i)),
+		unfinished: mine.filter((i) => !isClosed(states, i)),
 	}
 }
 
@@ -288,8 +318,8 @@ export interface BurnUpDay {
  * end of each day. An issue counts in scope from when it joined (its `added` date, or the cycle's
  * start), started from `startedAt` and completed from `completedAt`.
  */
-export const burnUp = (cycle: Cycle, issues: ReadonlyArray<Item>, now: string): ReadonlyArray<BurnUpDay> => {
-	const mine = issues.filter((i) => issueValues(i).cycle === cycle.id && issueValues(i).status !== "canceled")
+export const burnUp = (cycle: Cycle, issues: ReadonlyArray<Item>, now: string, states: States): ReadonlyArray<BurnUpDay> => {
+	const mine = issues.filter((i) => issueValues(i).cycle === cycle.id && !isCanceled(states, i))
 	const last = now.slice(0, 10) < cycle.end ? now.slice(0, 10) : cycle.end
 	const out: Array<BurnUpDay> = []
 	const by = (key: string, day: string) => (issue: Item) => {
@@ -312,9 +342,9 @@ export const burnUp = (cycle: Cycle, issues: ReadonlyArray<Item>, now: string): 
 }
 
 /** A project's issues: how many, how many closed, and the share done by points. */
-export const projectProgress = (project: string, issues: ReadonlyArray<Item>, milestone?: string) => {
-	const mine = issues.filter((i) => issueValues(i).project === project && (milestone === undefined || issueValues(i).milestone === milestone) && issueValues(i).status !== "canceled")
-	const done = mine.filter((i) => issueValues(i).status === "done")
+export const projectProgress = (project: string, issues: ReadonlyArray<Item>, states: States, milestone?: string) => {
+	const mine = issues.filter((i) => issueValues(i).project === project && (milestone === undefined || issueValues(i).milestone === milestone) && !isCanceled(states, i))
+	const done = mine.filter((i) => isDone(states, i))
 	const total = sum(mine)
 	return { issues: mine.length, done: done.length, share: total === 0 ? 0 : sum(done) / total }
 }
@@ -414,10 +444,10 @@ export const healthCounts = (counts: { readonly onTrack: number; readonly atRisk
 	].filter((x) => x !== false).join(", ") || "No projects yet"
 
 /** An initiative's issues across its projects: how many, how many closed, and the share done by points. */
-export const initiativeProgress = (initiative: Initiative, issues: ReadonlyArray<Item>, all: ReadonlyArray<Initiative> = []) => {
+export const initiativeProgress = (initiative: Initiative, issues: ReadonlyArray<Item>, states: States, all: ReadonlyArray<Initiative> = []) => {
 	const ids = initiativeProjectIds(initiative, all)
-	const mine = issues.filter((i) => ids.includes(String(issueValues(i).project ?? "")) && issueValues(i).status !== "canceled")
-	const done = mine.filter((i) => issueValues(i).status === "done")
+	const mine = issues.filter((i) => ids.includes(String(issueValues(i).project ?? "")) && !isCanceled(states, i))
+	const done = mine.filter((i) => isDone(states, i))
 	const total = sum(mine)
 	return { issues: mine.length, done: done.length, share: total === 0 ? 0 : sum(done) / total }
 }

@@ -25,7 +25,7 @@ import { ProjectEditor } from "../../components/ProjectEditor.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
-import { Health, initiativeOf, latestUpdate, personName, projectProgress, projectStatusLabel, teamOf, type Workspace, WorkspaceTag } from "../../domain/Workspace.ts"
+import { Health, initiativeOf, latestUpdate, personName, projectProgress, projectStatusLabel, teamOf, type Workspace, WorkspaceTag, emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -129,7 +129,6 @@ const ProjectPageModel = Schema.Struct({
 	editing: Schema.Boolean,
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const issueView = defaultView("list", { groupBy: "milestone", subGroupBy: null, sort: [{ key: "status", direction: "asc" }, { key: "priority", direction: "asc" }], hidden: [...quietFields, "project", "due"] })
 const columns = [
 	{ key: "priority", at: "start", iconOnly: true },
@@ -205,7 +204,7 @@ export const ProjectPageNoDeps = Html.component({
 				return EmptyState(h, { headingLevel: 2, title: "This project doesn’t exist", hint: "It may have been deleted.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }).children("All projects")] })
 			}
-			const progress = projectProgress(project.id, all)
+			const progress = projectProgress(project.id, all, workspace.states)
 			const initiative = initiativeOf(project.id, workspace.initiatives)
 			const latest = latestUpdate(project)
 			const earlier = project.updates.slice(0, -1).reverse()
@@ -271,7 +270,7 @@ export const ProjectPageNoDeps = Html.component({
 				h.section.attrs({ "aria-labelledby": "project-milestones", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "project-milestones", ...sx(styles.sectionTitle) }).children("Milestones"),
 					h.ul.attrs(sx(styles.milestones)).children(...project.milestones.map((m) => {
-						const mine = projectProgress(project.id, all, m.id)
+						const mine = projectProgress(project.id, all, workspace.states, m.id)
 						return h.li.key(m.id).attrs(sx(styles.milestone)).children(
 							h.span.attrs(sx(styles.milestoneName)).children("◇ ", m.name),
 							h.span.attrs(sx(styles.milestoneDate)).children(shortDate(m.target, now, localeOf(h, undefined) ?? "en-US")),

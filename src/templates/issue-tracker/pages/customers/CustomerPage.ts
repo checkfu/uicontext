@@ -14,7 +14,8 @@ import { frame, PageBar } from "../../../../AppFrame.ts"
 import { ago } from "../../components/ago.ts"
 import { customerSummary, emptyCustomers, tierLabel } from "../../domain/Customers.ts"
 import { statusGlyph } from "../../domain/Issue.ts"
-import { personName } from "../../domain/Workspace.ts"
+import { emptyWorkspace, personName } from "../../domain/Workspace.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListCustomers } from "../../queries/Customers.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -49,13 +50,14 @@ export const CustomerPageNoDeps = Html.component({
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: Schema.Struct({}),
 	message: CustomerPageMessage,
-	queries: { customers: { query: ListCustomers, args: () => ({}) }, issues: { query: ListIssues, args: () => ({}) } },
+	queries: { customers: { query: ListCustomers, args: () => ({}) }, issues: { query: ListIssues, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: () => ({}),
 	update: { ClickedRetry: ($) => $.run(ReloadIssues.make()) },
 	view: (h) => {
 		const data = AsyncResult.getOrElse(h.queries.customers, () => emptyCustomers)
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
+		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const customer = data.customers.find((c) => c.id === h.props.id)
 		const customersHref = IssueTrackerRoute.print(IssueTrackerRoute.Customers())
 		return h.div.attrs(sx(frame.page)).children(
@@ -70,7 +72,7 @@ export const CustomerPageNoDeps = Html.component({
 					retry: CustomerPageMessage.ClickedRetry(),
 					ready: () => {
 						if (customer === undefined) return null
-						const summary = customerSummary(customer.id, data, issues)
+						const summary = customerSummary(customer.id, data, issues, states)
 						const fact = (term: string, value: string) => [h.dt.attrs(sx(styles.term)).children(term), h.dd.attrs(sx(styles.value)).children(value)]
 						return h.div.attrs(sx(styles.contents)).children(
 							h.h1.attrs(sx(styles.name)).children(customer.name),
@@ -86,7 +88,7 @@ export const CustomerPageNoDeps = Html.component({
 								? h.p.attrs(sx(styles.meta)).children("They haven’t asked for anything yet.")
 								: h.ul.attrs({ "aria-label": "Requests", ...sx(styles.list) }).children(...summary.requests.map((r) => {
 									const issue = issues.find((i) => i.id === r.issue)
-									const glyph = statusGlyph(issue?.values["status"])
+									const glyph = statusGlyph(states, issue?.values["status"])
 									return h.li.key(r.id).attrs(sx(styles.row)).children(
 										h.a.attrs({ href: issueHref(r.issue), ...sx(styles.issue) }).children(
 											glyph === undefined ? null : GlyphView(h, glyph),
@@ -105,4 +107,4 @@ export const CustomerPageNoDeps = Html.component({
 	},
 })
 
-export const CustomerPage = CustomerPageNoDeps.pipe(Component.provide(Layer.mergeAll(ListCustomers.layer, ListIssues.layer).pipe(Layer.provide(IssuesLive))))
+export const CustomerPage = CustomerPageNoDeps.pipe(Component.provide(Layer.mergeAll(ListCustomers.layer, ListIssues.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive))))

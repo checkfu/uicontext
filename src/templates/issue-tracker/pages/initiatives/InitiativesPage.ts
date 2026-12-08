@@ -15,7 +15,7 @@ import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { healthCounts, initiativeHealth, initiativeProgress, initiativeStatusLabel, initiativeTree, personName, type Workspace } from "../../domain/Workspace.ts"
+import { healthCounts, initiativeHealth, initiativeProgress, initiativeStatusLabel, initiativeTree, personName, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -59,7 +59,6 @@ const styles = stylex.create({
 	loading: { padding: space.xl },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 export const InitiativesPageNoDeps = Html.component({
 	name: "InitiativesPage",
@@ -108,7 +107,7 @@ export const InitiativesPageNoDeps = Html.component({
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(h.span.children("Name"), h.span.children("Health"), h.span.children("Owner"), h.span.children("Target"), h.span.children("Progress")),
 						h.ul.attrs({ "aria-label": "Initiatives", ...sx(styles.table) }).children(...initiativeTree(initiatives).map(({ initiative, depth }) => {
 							const rollUp = initiativeHealth(initiative, workspace.projects, workspace.initiatives)
-							const progress = initiativeProgress(initiative, issues, workspace.initiatives)
+							const progress = initiativeProgress(initiative, issues, workspace.states, workspace.initiatives)
 							return h.li.key(initiative.id).attrs(sx(styles.row)).children(
 								h.div.attrs(sx(styles.name, depth > 0 && styles.nested(Math.min(depth, 3)))).children(
 									h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Initiative({ params: { id: initiative.id } })), ...sx(styles.nameLink) }).children(initiative.name),

@@ -5,7 +5,8 @@ import { ApiAccess, ApiKey } from "../../../domain/Saas.ts"
 import { Member, PendingInvitation } from "../../../Members.core.ts"
 import { NotifyChannel, NotifyGroup, NotifyValue } from "../../../NotificationMatrix.core.ts"
 import type { NewIssue } from "./Issue.ts"
-import { labelOptions, priorityOptions, statusOptions, teamOptions } from "./Issue.ts"
+import { firstOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
+import { labelOptions, priorityOptions, teamOptions } from "./Issue.ts"
 import { people } from "./Workspace.ts"
 
 // The workspace's settings, for the browser's Settings page and the phone's Settings screen: who's
@@ -119,14 +120,14 @@ const optionOf = (options: ReadonlyArray<{ readonly value: string; readonly labe
  * hasn't got) are left for triage rather than guessed. Status defaults to Triage, so imported work
  * is looked at before it's planned.
  */
-export const importedIssue = (row: Readonly<Record<string, string>>, team: string): NewIssue => {
+export const importedIssue = (row: Readonly<Record<string, string>>, team: string, states: ReadonlyArray<WorkflowState>): NewIssue => {
 	const at = (key: string) => row[key]?.trim() ?? ""
 	const assignee = people.find((p) => norm(p.name) === norm(at("assignee")) || norm(p.id) === norm(at("assignee")))?.id ?? null
 	const labels = at("labels").split(/[,;]/u).map((l) => optionOf(labelOptions, l)).filter((l): l is string => l !== null)
 	const estimate = Number(at("estimate"))
 	const values: Record<string, Value> = {
 		team: optionOf(teamOptions, at("team")) ?? team,
-		status: optionOf(statusOptions, at("status")) ?? "triage",
+		status: optionOf(stateOptions(states), at("status")) ?? firstOf(states, "triage")?.id ?? null,
 		priority: optionOf(priorityOptions, at("priority")),
 		assignee,
 		labels: [...new Set(labels)],

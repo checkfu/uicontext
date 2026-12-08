@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Ref } from "effect"
-import type { Item, SavedView, Value } from "../../../domain/Record.ts"
+import type { Condition, Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown, toMarkdown } from "../../../Blocks.ts"
 import { type SearchHit, snippetAround } from "../domain/Search.ts"
@@ -30,11 +30,11 @@ import {
 	type RelationKey,
 	relationKeys,
 	slaValues,
-	statusOptions,
 	type TriageDecision,
 	type ViewDraft,
 } from "../domain/Issue.ts"
-import { changeCycle, changeInitiative, type Cycle, type InitiativeChange, type CycleChange, cycleName, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { changeCycle, changeInitiative, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, statusCategory, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type Customers, requestProblem } from "../domain/Customers.ts"
 import {
@@ -147,6 +147,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly settings: Effect.Effect<WorkspaceSettings, Unreachable>
 	/** changes one of them; a new API key's value comes back, once */
 	readonly changeSettings: (change: SettingsChange) => Effect.Effect<string | null, IssueRefused>
+	/** adds, renames, recolors, reorders or removes a workflow state, by `changeWorkflow`'s rules; a removed state's issues move to `into` */
+	readonly changeWorkflow: (change: WorkflowChange) => Effect.Effect<void, IssueRefused>
 }>()("issue-tracker/Issues") {
 	/**
 	 * An in-memory workspace with sample issues and a short delay on every call. It enforces the
@@ -169,7 +171,10 @@ export class Issues extends Context.Service<Issues, {
 		const changePull = (issue: string, pr: string, f: (p: IssuePullRequest) => IssuePullRequest) =>
 			Ref.update(pulls, (all) => ({ ...all, [issue]: (all[issue] ?? []).map((p) => (p.id === pr ? f(p) : p)) }))
 		const views = yield* Ref.make(seedViews)
-		const workspace = yield* Ref.make<Workspace>({ cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time) })
+		const workspace = yield* Ref.make<Workspace>({ states: defaultStates, cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time) })
+		const states = Effect.map(Ref.get(workspace), (w) => w.states)
+		/** the first state of a category: where accepted, finished or declined issues go */
+		const stateFor = (category: StateCategory) => Effect.map(states, (all) => firstOf(all, category)?.id ?? null)
 		const inbox = yield* Ref.make(seedNotifications(time))
 		const counters = yield* Ref.make(seedCounters)
 		const ids = yield* Ref.make(0)
@@ -185,9 +190,10 @@ export class Issues extends Context.Service<Issues, {
 		const currentSuggestions = Effect.gen(function* () {
 			const all = yield* Ref.get(issues)
 			const answered = yield* Ref.get(decided)
-			const fresh = all.flatMap((issue) => suggestFor(issue, all)).filter((s) => !answered.some((a) => a.id === s.id))
+			const flow = yield* states
+			const fresh = all.flatMap((issue) => suggestFor(issue, all, flow)).filter((s) => !answered.some((a) => a.id === s.id))
 			// an answered one shows while its issue is still in triage
-			const kept = answered.filter((a) => all.some((i) => i.id === a.issue && issueValues(i).status === "triage"))
+			const kept = answered.filter((a) => all.some((i) => i.id === a.issue && inTriage(flow, i)))
 			return [...kept, ...fresh]
 		})
 		const working = (id: string, at: number) => Effect.map(Ref.get(runs), (all) => {
@@ -224,10 +230,11 @@ export class Issues extends Context.Service<Issues, {
 			Ref.update(issues, (all) => all.map((i) => (i.id === id ? { ...i, values: { ...i.values, ...values } } : i)))
 
 		/** Everything a status change sets beside the status: when work started and finished. */
-		const statusSideEffects = (issue: Item, status: Value, at: string): Record<string, Value> => {
+		const statusSideEffects = (issue: Item, status: Value, at: string, flow: ReadonlyArray<WorkflowState>): Record<string, Value> => {
 			const out: Record<string, Value> = {}
-			if (["started", "review", "done"].includes(String(status)) && issue.values["startedAt"] == null) out["startedAt"] = at
-			out["completedAt"] = status === "done" ? (issue.values["completedAt"] ?? at) : null
+			const category = categoryOf(flow, status)
+			if (isStartedCategory(category) && issue.values["startedAt"] == null) out["startedAt"] = at
+			out["completedAt"] = category === "completed" ? (issue.values["completedAt"] ?? at) : null
 			return out
 		}
 
@@ -268,13 +275,16 @@ export class Issues extends Context.Service<Issues, {
 				yield* Ref.update(counters, (all) => ({ ...all, [team.key]: number + 1 }))
 				const at = yield* now
 				const id = `${team.key}-${number}`
+				const flow = yield* states
+				if (values["status"] != null && stateOf(flow, values["status"]) === undefined) return yield* new IssueRefused({ reason: "That status isn’t in the workflow anymore." })
 				const base: Record<string, Value> = {
-					status: "todo", priority: null, assignee: null, estimate: null, labels: [], cycle: null, project: null, milestone: null,
+					status: firstOf(flow, "unstarted")?.id ?? null, priority: null, assignee: null, estimate: null, labels: [], cycle: null, project: null, milestone: null,
 					due: null, start: null, creator: meActor.id, subscribers: [meActor.id], startedAt: null, completedAt: null, added: null,
 					parent: null, blocks: [], blockedBy: [], duplicateOf: null, related: [],
 				}
-				const merged: Record<string, Value> = { ...base, ...values, team: team.id, created: at }
-				const issue: Item = { id, prefix: id, title: trimmed, values: { ...merged, ...statusSideEffects({ id, title: trimmed, values: merged }, merged["status"] ?? null, at), added: merged["cycle"] == null ? null : at, ...slaValues(id, merged["priority"] ?? null, at) } }
+				// no status means the workflow's first unstarted state
+				const merged: Record<string, Value> = { ...base, ...values, status: values["status"] ?? base["status"] ?? null, team: team.id, created: at }
+				const issue: Item = { id, prefix: id, title: trimmed, values: { ...merged, ...statusSideEffects({ id, title: trimmed, values: merged }, merged["status"] ?? null, at, flow), added: merged["cycle"] == null ? null : at, ...slaValues(id, merged["priority"] ?? null, at) } }
 				yield* Ref.update(issues, (all) => [issue, ...all])
 				if (description !== undefined && description.trim() !== "") {
 					let n = 0
@@ -287,8 +297,10 @@ export class Issues extends Context.Service<Issues, {
 			})),
 			update: ({ id, key, value }) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)
-				if (key === "status" && value === "done" && issue.values["estimate"] == null) {
-					return yield* new IssueRefused({ reason: `Estimate ${issue.id} before marking it Done.` })
+				const flow = yield* states
+				if (key === "status" && stateOf(flow, value) === undefined) return yield* new IssueRefused({ reason: "That status isn’t in the workflow anymore." })
+				if (key === "status" && categoryOf(flow, value) === "completed" && issue.values["estimate"] == null) {
+					return yield* new IssueRefused({ reason: `Estimate ${issue.id} before marking it ${stateOf(flow, value)!.name}.` })
 				}
 				if (key === "title" && String(value ?? "").trim() === "") return yield* new IssueRefused({ reason: "An issue needs a title." })
 				const targets = Array.isArray(value) ? value : typeof value === "string" ? [value] : []
@@ -298,7 +310,7 @@ export class Issues extends Context.Service<Issues, {
 				const at = yield* now
 				// a new priority keeps the SLA's start and takes its own length
 				const slaStart = typeof issue.values["slaStart"] === "string" ? issue.values["slaStart"] : at
-				const extra = key === "status" ? statusSideEffects(issue, value, at) : key === "cycle" ? { added: value === null ? null : at } : key === "priority" ? slaValues(issue.id, value, slaStart) : {}
+				const extra = key === "status" ? statusSideEffects(issue, value, at, flow) : key === "cycle" ? { added: value === null ? null : at } : key === "priority" ? slaValues(issue.id, value, slaStart) : {}
 				const changed: Item = key === "title"
 					? { ...issue, title: String(value ?? "").trim() }
 					: { ...issue, values: { ...issue.values, [key]: value, ...extra } }
@@ -310,21 +322,25 @@ export class Issues extends Context.Service<Issues, {
 			})),
 			triage: (id, decision) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)
-				if (issueValues(issue).status !== "triage") return yield* new IssueRefused({ reason: `${issue.id} was already triaged.` })
+				const w = yield* Ref.get(workspace)
+				if (!inTriage(w.states, issue)) return yield* new IssueRefused({ reason: `${issue.id} was already triaged.` })
 				const at = yield* now
+				const canceled = yield* stateFor("canceled")
 				switch (decision._tag) {
-					case "Accept":
-						yield* setValues(issue.id, { status: "todo" })
-						yield* record(issue.id, { action: "accepted the issue", from: shown("status", "triage"), to: shown("status", "todo") })
+					case "Accept": {
+						const todo = yield* stateFor("unstarted")
+						yield* setValues(issue.id, { status: todo })
+						yield* record(issue.id, { action: "accepted the issue", from: shown("status", issueValues(issue).status ?? null, w), to: shown("status", todo, w) })
 						break
+					}
 					case "Decline":
-						yield* setValues(issue.id, { status: "canceled", completedAt: at })
+						yield* setValues(issue.id, { status: canceled, completedAt: at })
 						yield* record(issue.id, { action: "declined the issue" })
 						break
 					case "Merge": {
 						const into = yield* find(decision.into).pipe(Effect.mapError(() => new IssueRefused({ reason: `There’s no issue ${decision.into} to merge into.` })))
 						if (into.id === issue.id) return yield* new IssueRefused({ reason: "An issue can’t be a duplicate of itself." })
-						yield* setValues(issue.id, { status: "canceled", duplicateOf: into.id, completedAt: at })
+						yield* setValues(issue.id, { status: canceled, duplicateOf: into.id, completedAt: at })
 						yield* record(issue.id, { action: `marked it a duplicate of ${into.id}` })
 						yield* record(into.id, { action: `merged ${issue.id} into this issue` })
 						break
@@ -338,7 +354,8 @@ export class Issues extends Context.Service<Issues, {
 				const target = cycles.find((c) => c.id === to)
 				if (source === undefined || target === undefined) return yield* new IssueRefused({ reason: "That cycle no longer exists." })
 				const at = yield* now
-				const moving = (yield* Ref.get(issues)).filter((i) => issueValues(i).cycle === from && !["done", "canceled"].includes(issueValues(i).status ?? ""))
+				const flow = yield* states
+				const moving = (yield* Ref.get(issues)).filter((i) => issueValues(i).cycle === from && !isClosed(flow, i))
 				yield* Ref.update(issues, (all) => all.map((i) => (moving.some((m) => m.id === i.id) ? { ...i, values: { ...i.values, cycle: to, added: at } } : i)))
 				for (const issue of moving) yield* record(issue.id, { action: "moved it to the next cycle", from: { label: cycleName(source) }, to: { label: cycleName(target) } })
 				return moving.length
@@ -404,9 +421,11 @@ export class Issues extends Context.Service<Issues, {
 				yield* changePull(found.id, pr, (p) => ({ ...p, state: "merged" }))
 				yield* record(found.id, { action: `merged ${pull.number}` })
 				const open = ((yield* Ref.get(pulls))[found.id] ?? []).some((p) => p.state === "open" || p.state === "draft")
-				if (!open && issueValues(found).status !== "done") {
-					yield* setValues(found.id, { status: "done", completedAt: yield* now })
-					yield* record(found.id, { action: "moved to Done when its pull requests merged" })
+				const flow = yield* states
+				const done = firstOf(flow, "completed")
+				if (!open && done !== undefined && statusCategory(flow, found) !== "completed") {
+					yield* setValues(found.id, { status: done.id, completedAt: yield* now })
+					yield* record(found.id, { action: `moved to ${done.name} when its pull requests merged` })
 				}
 			})),
 			rerunCheck: (issue, pr, check) => roundTrip(Effect.gen(function* () {
@@ -520,7 +539,7 @@ export class Issues extends Context.Service<Issues, {
 					const issue = yield* find(suggestion.issue).pipe(Effect.mapError(() => new IssueRefused({ reason: "This issue no longer exists." })))
 					switch (suggestion.key) {
 						case "duplicateOf": {
-							yield* setValues(issue.id, { status: "canceled", duplicateOf: value, completedAt: yield* now })
+							yield* setValues(issue.id, { status: yield* stateFor("canceled"), duplicateOf: value, completedAt: yield* now })
 							yield* record(issue.id, { action: `marked it a duplicate of ${value}` })
 							yield* record(value, { action: `merged ${issue.id} into this issue` })
 							break
@@ -670,12 +689,38 @@ export class Issues extends Context.Service<Issues, {
 						return null
 				}
 			})),
+			changeWorkflow: (change) => roundTrip(Effect.gen(function* () {
+				const w = yield* Ref.get(workspace)
+				const result = changeWorkflow(w.states, change, yield* freshId("state"))
+				if ("problem" in result) return yield* new IssueRefused({ reason: result.problem })
+				yield* Ref.set(workspace, { ...w, states: result.states })
+				if (change._tag !== "Remove") return
+				// what was in the removed state moves, as if each issue's status were changed by hand
+				const at = yield* now
+				const gone = stateOf(w.states, change.state)!
+				const into = stateOf(result.states, change.into)!
+				const moving = (yield* Ref.get(issues)).filter((i) => issueValues(i).status === gone.id)
+				for (const issue of moving) {
+					yield* setValues(issue.id, { status: into.id, ...statusSideEffects(issue, into.id, at, result.states) })
+					yield* record(issue.id, { action: `moved it to ${into.name} when ${gone.name} was removed`, from: shown("status", gone.id, w), to: shown("status", into.id, { ...w, states: result.states }) })
+				}
+				// saved views that filtered by it filter by where its issues went
+				const swap = (c: Condition): Condition => {
+					if (c.key !== "status" || !Array.isArray(c.value) || !c.value.includes(gone.id)) return c
+					return { ...c, value: [...new Set(c.value.map((v) => (v === gone.id ? into.id : v)))] }
+				}
+				yield* Ref.update(views, (all) => all.map((v) => ({ ...v, view: { ...v.view, filter: {
+					...v.view.filter,
+					conditions: v.view.filter.conditions.map(swap),
+					...(v.view.filter.groups === undefined ? {} : { groups: v.view.filter.groups.map((g) => ({ ...g, conditions: g.conditions.map(swap) })) }),
+				} } })))
+			})),
 		})
 	}))
 }
 
 const choices: Readonly<Record<string, ReadonlyArray<{ readonly value: string; readonly label: string; readonly glyph?: ActivityValue["glyph"] }>>> = {
-	status: statusOptions, priority: priorityOptions, labels: labelOptions, assignee: personOptions,
+	priority: priorityOptions, labels: labelOptions, assignee: personOptions,
 }
 
 /** One field's value as the activity feed shows it: the choice's label and glyph, or the value. */
@@ -684,7 +729,7 @@ const shown = (key: string, value: Value, workspace?: Workspace): ActivityValue 
 	if (key === "cycle") return { label: cycleName(workspace?.cycles.find((c) => c.id === value) ?? { number: 0 }) }
 	if (key === "project") return { label: workspace?.projects.find((p) => p.id === value)?.name ?? String(value) }
 	if (key === "estimate") return { label: value === "1" ? "1 point" : `${String(value)} points` }
-	const options = choices[key] ?? []
+	const options = key === "status" ? stateOptions(workspace?.states ?? defaultStates) : (choices[key] ?? [])
 	const labels = (Array.isArray(value) ? value : [String(value)]).map((v) => options.find((o) => o.value === v))
 	const option = labels[0]
 	if (!Array.isArray(value) && option !== undefined) return option.glyph === undefined ? { label: option.label } : { label: option.label, glyph: option.glyph }

@@ -3,7 +3,9 @@ import { Schema } from "effect"
 import type { Item } from "../../../domain/Record.ts"
 import { SuggestStatus, SuggestValue } from "../../../Suggest.core.ts"
 import { labelOptions, personOptions } from "./Issue.ts"
+import type { WorkflowState } from "../../../domain/Workflow.ts"
 import { issueValues } from "./IssueValues.ts"
+import { inTriage } from "./Workspace.ts"
 
 // Triage suggestions: for an issue waiting in triage, what a model proposes for its fields (an
 // assignee, a label, a priority) and whether it duplicates an issue the team already has, each with
@@ -43,10 +45,10 @@ export const likeness = (a: string, b: string) => {
 }
 
 /** The sample model: suggestions for one issue in triage, from the team's other issues. */
-export const suggestFor = (issue: Item, all: ReadonlyArray<Item>): ReadonlyArray<TriageSuggestion> => {
+export const suggestFor = (issue: Item, all: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>): ReadonlyArray<TriageSuggestion> => {
 	const v = issueValues(issue)
-	if (v.status !== "triage") return []
-	const team = all.filter((i) => i.id !== issue.id && issueValues(i).team === v.team && issueValues(i).status !== "triage")
+	if (!inTriage(states, issue)) return []
+	const team = all.filter((i) => i.id !== issue.id && issueValues(i).team === v.team && !inTriage(states, i))
 	const out: Array<TriageSuggestion> = []
 	const make = (key: TriageSuggestion["key"], field: string, value: SuggestValue, reason: string) =>
 		out.push({ id: `${issue.id}:${key}`, issue: issue.id, key, field, value, status: "pending", reason })

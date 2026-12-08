@@ -10,6 +10,8 @@ import { Search } from "../../../../native/Search.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { searchResults, searchScopes, searchWords } from "../../domain/Search.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { emptyWorkspace } from "../../domain/Workspace.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { SearchIssues } from "../../queries/SearchIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
@@ -38,6 +40,7 @@ export const SearchScreen = Native.component({
 	queries: {
 		hits: { query: SearchIssues, debounce: "150 millis", args: ({ model }) => { const query = searchWords(model.query); return query === undefined ? undefined : { query } } },
 		issues: { query: ListIssues, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ query: $.props.query, recent: [] }),
@@ -61,18 +64,19 @@ export const SearchScreen = Native.component({
 				actions: Button(h, { label: "Try again", onPress: SearchScreenMessage.PressedRetry() }),
 			}))
 		}
+		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const waiting = AsyncResult.isInitial(h.queries.issues) || (words !== undefined && (AsyncResult.isInitial(hits) || AsyncResult.isWaiting(hits)))
 		return h.view.style(s.screen).prop("testID", "search").children(Search(h, {
 			key: "search",
 			props: {
 				query,
-				results: query === "" ? [] : searchResults(query, AsyncResult.getOrElse(hits, () => []), AsyncResult.getOrElse(h.queries.issues, () => [])),
+				results: query === "" ? [] : searchResults(query, AsyncResult.getOrElse(hits, () => []), AsyncResult.getOrElse(h.queries.issues, () => []), states),
 				status: query === "" ? "idle" : waiting ? "loading" : "ready",
 				label: "Search issues",
 				placeholder: "Search issues",
 				hint: "Titles, descriptions and comments. Narrow it with is:, team: or assignee:.",
 				recent: model.recent,
-				scopes: searchScopes,
+				scopes: searchScopes(states),
 			},
 			onEmit: only({
 				RequestedSearch: ({ query }) => SearchScreenMessage.Searched({ query }),

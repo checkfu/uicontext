@@ -13,7 +13,7 @@ import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { searchResults, searchScopes, searchWords } from "../../domain/Search.ts"
-import type { Workspace } from "../../domain/Workspace.ts"
+import { emptyWorkspace, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -37,7 +37,6 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, width: "100%", maxWidth: 880, marginInline: "auto", padding: space.md, boxSizing: "border-box" },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 export const SearchPageNoDeps = Html.component({
 	name: "IssueSearchPage",
@@ -73,7 +72,8 @@ export const SearchPageNoDeps = Html.component({
 		const words = searchWords(query)
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const hits = h.queries.hits
-		const results = searchResults(query, AsyncResult.getOrElse(hits, () => []), issues)
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const results = searchResults(query, AsyncResult.getOrElse(hits, () => []), issues, workspace.states)
 		const waiting = AsyncResult.isInitial(h.queries.issues) || (words !== undefined && (AsyncResult.isInitial(hits) || AsyncResult.isWaiting(hits)))
 		// the search couldn't run: say so where the results go, with a way to run it again
 		const failed = words !== undefined && AsyncResult.isFailure(hits)
@@ -90,7 +90,7 @@ export const SearchPageNoDeps = Html.component({
 						placeholder: "Search issues",
 						hint: "Titles, descriptions and comments. Narrow it with is:, team: or assignee:.",
 						recent: model.recent,
-						scopes: searchScopes,
+						scopes: searchScopes(workspace.states),
 						agentId: "issue-tracker-search",
 					},
 					onEmit: only({
@@ -99,7 +99,7 @@ export const SearchPageNoDeps = Html.component({
 					}),
 				})),
 			TrackerCommands(h, {
-				commands: navigationCommands(issues, AsyncResult.getOrElse(h.queries.views, () => []), AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), h.props.now),
+				commands: navigationCommands(issues, AsyncResult.getOrElse(h.queries.views, () => []), workspace, h.props.now),
 				onCommand: (id) => SearchPageMessage.RequestedCommand({ id }),
 			}),
 		)

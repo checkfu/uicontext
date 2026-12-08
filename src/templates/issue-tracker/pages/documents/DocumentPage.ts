@@ -21,7 +21,7 @@ import { SaveOnLeave } from "../../../shared/leave.ts"
 import { ago } from "../../components/ago.ts"
 import { DocumentCommentChange, type DocumentDetail, type DocumentHome, titleProblem } from "../../domain/Documents.ts"
 import { meActor, members } from "../../domain/Issue.ts"
-import { personName, teamOf, type Workspace } from "../../domain/Workspace.ts"
+import { personName, teamOf, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetDocument } from "../../queries/Documents.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -97,7 +97,6 @@ const homeCrumb = (home: DocumentHome, workspace: Workspace) => {
 	}
 }
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 export const DocumentPageNoDeps = Html.component({
 	name: "DocumentPage",

@@ -23,16 +23,21 @@ import { inviteRoles, notifyChannels, notifyGroups, roles, SettingsChange } from
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { GetSettings } from "../../queries/Settings.ts"
 import { IssuesLive } from "../../services/Issues.ts"
-import { ChangeSettings } from "../../writes.ts"
+import { ChangeSettings, ChangeWorkflow } from "../../writes.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { ListIssues } from "../../queries/ListIssues.ts"
+import { WorkflowStates } from "./Workflow.ts"
 
-// Settings on a phone: members and invitations, notifications, and API keys, one tab at a time as in
+// Settings on a phone: members and invitations, the workflow, notifications, and API keys, one tab at a time as in
 // the browser. A new key shows once in its sheet, with the system's share sheet to send it where it's
 // needed; revoking one asks first. Importing from a spreadsheet is on the web.
 
+// short labels: four fit across a phone
 const tabs = [
-	{ value: "members", label: "Members" },
-	{ value: "notifications", label: "Notifications" },
-	{ value: "keys", label: "API keys" },
+	{ value: "members", label: "People" },
+	{ value: "workflow", label: "States" },
+	{ value: "notifications", label: "Alerts" },
+	{ value: "keys", label: "Keys" },
 ] as const
 
 const accessOptions = [
@@ -141,6 +146,8 @@ export const SettingsScreenNoDeps = Native.component({
 		const tab = tabs.find((t) => t.value === (model.tab ?? h.props.tab))?.value ?? "members"
 		const result = h.queries.settings
 		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }), testID: "settings-tabs" })
+		// the workflow reads the workspace, not the settings
+		if (tab === "workflow") return h.view.style(s.screen).prop("testID", "settings").children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header, WorkflowStates(h, { key: "workflow" })] }))
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).prop("testID", "settings").children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [
 				header, h.view.children(QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null })),
@@ -260,4 +267,4 @@ export const SettingsScreenNoDeps = Native.component({
 	},
 })
 
-export const SettingsScreen = SettingsScreenNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer).pipe(Layer.provide(IssuesLive))))
+export const SettingsScreen = SettingsScreenNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, GetWorkspace.layer, ListIssues.layer, ChangeWorkflow.layer).pipe(Layer.provide(IssuesLive))))

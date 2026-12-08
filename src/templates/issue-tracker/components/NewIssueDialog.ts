@@ -14,7 +14,8 @@ import { Switch } from "../../../Switch.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { space } from "../../../tokens.stylex.ts"
 import { issueFieldsFor, IssuesTag } from "../domain/Issue.ts"
-import type { Workspace } from "../domain/Workspace.ts"
+import { emptyWorkspace, type Workspace } from "../domain/Workspace.ts"
+import { categoryOf, type WorkflowState } from "../../../domain/Workflow.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
@@ -71,7 +72,6 @@ const styles = stylex.create({
 const NONE = ":none"
 /** The properties the chips set, in order; labels come last, as a checklist. */
 const chipFields = ["team", "status", "priority", "assignee", "estimate", "cycle", "project"] as const
-const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 const NewIssueDialogModel = Schema.Struct({
 	title: Schema.String,
@@ -120,7 +120,8 @@ export const NewIssueDialogNoDeps = Html.component({
 		ClickedCancel: ($) => $.emit(NewIssueDialogEvents.RequestedClose()),
 	},
 	view: (h, model) => {
-		const fields = issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), AsyncResult.getOrElse(h.queries.issues, () => []))
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const fields = issueFieldsFor(workspace, AsyncResult.getOrElse(h.queries.issues, () => []))
 		return Dialog(h, { open: true, title: "New issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
 			DialogBody(h, [h.div.attrs(sx(styles.body)).children(
 						FormField(h, { id: "new-issue-title", label: "Title", ...(model.status._tag === "Refused" ? { error: model.status.reason } : {}) }, (attrs) =>
@@ -130,7 +131,7 @@ export const NewIssueDialogNoDeps = Html.component({
 							Textarea(h, { style: styles.description }).attrs({ ...attrs, rows: "4", placeholder: "Add a description…" })
 								.value(model.description).on("input", ({ value }) => NewIssueDialogMessage.UpdatedDescription({ text: value }))),
 						h.div.attrs({ role: "group", "aria-label": "Fields", ...sx(styles.chips) }).children(
-							...chipFields.map((key) => Chip(h, fields, key, model.values)),
+							...chipFields.map((key) => Chip(h, fields, key, model.values, workspace.states)),
 							LabelsChip(h, fields, model.values),
 						),
 					)]),
@@ -148,7 +149,7 @@ export const NewIssueDialogNoDeps = Html.component({
 })
 
 /** One property's chip: a menu of its choices, the current one checked. */
-const Chip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Property>, key: string, values: Readonly<Record<string, Value>>) => {
+const Chip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Property>, key: string, values: Readonly<Record<string, Value>>, states: ReadonlyArray<WorkflowState>) => {
 	const field = fields.find((f) => f.key === key)
 	if (field === undefined) return null
 	const current = values[key] ?? null
@@ -162,7 +163,8 @@ const Chip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Property>,
 			_tag: "Radio", group: key, label: field.label, value: current === null ? NONE : String(current),
 			options: [
 				...(key === "team" || key === "status" ? [] : [{ value: NONE, label: field.empty ?? `No ${field.label.toLowerCase()}` }]),
-				...(field.options ?? []).filter((o) => o.value !== "triage").map((o) => ({ value: o.value, label: o.label })),
+				// new work skips triage: that's for what arrives from outside
+				...(field.options ?? []).filter((o) => !(key === "status" && categoryOf(states, o.value) === "triage")).map((o) => ({ value: o.value, label: o.label })),
 			],
 			}],
 		},

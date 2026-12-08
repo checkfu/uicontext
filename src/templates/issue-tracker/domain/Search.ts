@@ -3,7 +3,8 @@ import type { CommandItem } from "../../../CommandMenu.core.ts"
 import type { Item } from "../../../domain/Record.ts"
 import { parseSearchQuery, type SearchResult, type SearchScope } from "../../../Search.core.ts"
 import { issueHref } from "../routes.ts"
-import { me, statusOptions } from "./Issue.ts"
+import { categoryOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
+import { me } from "./Issue.ts"
 import { issueValues } from "./IssueValues.ts"
 import { people, teams } from "./Workspace.ts"
 
@@ -52,8 +53,9 @@ export const withHits = (commands: ReadonlyArray<CommandItem>, hits: ReadonlyArr
 // Words go to the same search as the command menu; is:, team: and assignee: narrow what it finds.
 // Scopes alone list every issue they allow: "is:started assignee:me".
 
-export const searchScopes: ReadonlyArray<SearchScope> = [
-	{ token: "is:", label: "Status", values: statusOptions.map((o) => ({ value: o.value, label: o.label })) },
+/** is: takes a state, or a category ("is:started" finds every started state); team: and assignee: as named. */
+export const searchScopes = (states: ReadonlyArray<WorkflowState>): ReadonlyArray<SearchScope> => [
+	{ token: "is:", label: "Status", values: stateOptions(states).map((o) => ({ value: o.value, label: o.label })) },
 	{ token: "team:", label: "Team", values: teams.map((t) => ({ value: t.key.toLowerCase(), label: t.name })) },
 	{ token: "assignee:", label: "Assignee", values: [{ value: "me", label: "Me" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
 ]
@@ -66,10 +68,10 @@ export const searchWords = (query: string): string | undefined => {
 
 const teamFor = (word: string) => teams.find((t) => t.key.toLowerCase() === word.toLowerCase() || t.id === word.toLowerCase())
 
-const allowed = (issue: Item, scopes: Readonly<Record<string, ReadonlyArray<string>>>) => {
+const allowed = (issue: Item, scopes: Readonly<Record<string, ReadonlyArray<string>>>, states: ReadonlyArray<WorkflowState>) => {
 	const values = issueValues(issue)
 	const is = scopes["is:"]
-	if (is !== undefined && !is.includes(values.status ?? "")) return false
+	if (is !== undefined && !is.includes(values.status ?? "") && !is.includes(categoryOf(states, values.status) ?? "")) return false
 	const team = scopes["team:"]
 	if (team !== undefined && !team.some((word) => teamFor(word)?.id === values.team)) return false
 	const who = scopes["assignee:"]
@@ -81,15 +83,15 @@ const allowed = (issue: Item, scopes: Readonly<Record<string, ReadonlyArray<stri
  * The search screen's results for `query`: the service's hits for its words, or with only scopes
  * every issue they allow, narrowed by the scopes. Each opens its issue.
  */
-export const searchResults = (query: string, hits: ReadonlyArray<SearchHit>, issues: ReadonlyArray<Item>): ReadonlyArray<SearchResult> => {
+export const searchResults = (query: string, hits: ReadonlyArray<SearchHit>, issues: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>): ReadonlyArray<SearchResult> => {
 	const { text, scopes } = parseSearchQuery(query)
 	const byId = new Map(issues.map((i) => [i.id, i]))
 	const rows: ReadonlyArray<{ readonly issue: Item; readonly hit?: SearchHit }> = text.length >= 2
 		? hits.flatMap((hit) => { const issue = byId.get(hit.issue); return issue === undefined ? [] : [{ issue, hit }] })
 		: text === "" && Object.keys(scopes).length > 0 ? issues.map((issue) => ({ issue })) : []
-	return rows.filter(({ issue }) => allowed(issue, scopes)).map(({ issue, hit }) => {
+	return rows.filter(({ issue }) => allowed(issue, scopes, states)).map(({ issue, hit }) => {
 		const values = issueValues(issue)
-		const status = statusOptions.find((o) => o.value === values.status)
+		const status = stateOptions(states).find((o) => o.value === values.status)
 		const team = teams.find((t) => t.id === values.team)
 		return {
 			id: issue.id,

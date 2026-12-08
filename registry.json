@@ -39411,6 +39411,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/domain/Workflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workflow.ts"
+        },
+        {
           "path": "src/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
@@ -41889,6 +41894,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/Workflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workflow.ts"
         },
         {
           "path": "src/domain/Workspace.ts",
@@ -66519,6 +66529,11 @@
           "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/NotificationMatrix.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
@@ -66689,6 +66704,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Workflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workflow.ts"
+        },
+        {
           "path": "src/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
@@ -66787,6 +66807,11 @@
           "path": "src/templates/issue-tracker/components/TriageSuggestions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TriageSuggestions.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/WorkflowStates.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/WorkflowStates.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/ago.ts",
@@ -67027,6 +67052,11 @@
           "path": "src/templates/issue-tracker/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/seed.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/workflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/workflow.ts"
         },
         {
           "path": "src/templates/issue-tracker/writes.ts",
@@ -74121,6 +74151,11 @@
           "target": "~/src/ui/uicontext/components/Mention.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/NotificationMatrix.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/NotificationMatrix.core.ts"
@@ -74299,6 +74334,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Workflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workflow.ts"
         },
         {
           "path": "src/frame.ts",
@@ -74551,6 +74591,11 @@
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
         },
         {
+          "path": "src/native/ColorDot.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ColorDot.ts"
+        },
+        {
           "path": "src/native/Comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
@@ -74574,6 +74619,11 @@
           "path": "src/native/Detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Detail.ts"
+        },
+        {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
         },
         {
           "path": "src/native/Direction.ts",
@@ -74619,6 +74669,11 @@
           "path": "src/native/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/Meter.ts",
@@ -74891,6 +74946,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Triage.ts"
         },
         {
+          "path": "src/templates/issue-tracker/native/screens/Workflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Workflow.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/native/screens/rows.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/rows.ts"
@@ -74979,6 +75039,11 @@
           "path": "src/templates/issue-tracker/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/seed.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/workflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/workflow.ts"
         },
         {
           "path": "src/templates/issue-tracker/writes.ts",

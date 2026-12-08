@@ -9,7 +9,8 @@ import { Block } from "../../../Blocks.ts"
 import { CommentThread } from "../../../domain/Comment.ts"
 import { Citation } from "../../../domain/Citation.ts"
 import { type SlaClock, slaDue, type SlaLength, slaLeft, slaSpan, slaStage, slaTone } from "../../../domain/Sla.ts"
-import { cycleName, people, teams, type Workspace } from "./Workspace.ts"
+import { stateOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
+import { cycleName, defaultStates, isCanceled, people, teams, type Workspace } from "./Workspace.ts"
 
 // The issue tracker's unit of work. An issue is a Record (`Item`): a title, its key (WEB-42) as both
 // id and prefix, and its field values. The fields, their choices and the keyboard shortcuts are
@@ -165,19 +166,8 @@ export { SavedView }
 
 // --- fields ---------------------------------------------------------------------------------------
 
-const ring = (value: string, label: string, color: string, progress: number, extra: { readonly dashed?: boolean; readonly mark?: "check" | "cross" | "arrow" } = {}): PropertyOption =>
-	({ value, label, glyph: { _tag: "Ring", color, progress, label, ...extra } })
-
-/** The workflow, in order. Triage comes first: new requests wait there until someone accepts them. */
-export const statusOptions: ReadonlyArray<PropertyOption> = [
-	ring("triage", "Triage", "#f97316", 0, { dashed: true, mark: "arrow" }),
-	ring("backlog", "Backlog", "#a1a1aa", 0, { dashed: true }),
-	ring("todo", "Todo", "#a1a1aa", 0),
-	ring("started", "In Progress", "#eab308", 0.5),
-	ring("review", "In Review", "#22c55e", 0.75),
-	ring("done", "Done", "#6366f1", 1, { mark: "check" }),
-	ring("canceled", "Canceled", "#a1a1aa", 1, { mark: "cross" }),
-]
+/** The default workflow's states as choices. A workspace's own come from `stateOptions(workspace.states)`. */
+export const statusOptions: ReadonlyArray<PropertyOption> = stateOptions(defaultStates)
 
 export const priorityOptions: ReadonlyArray<PropertyOption> = [
 	{ value: "urgent", label: "Urgent", glyph: { _tag: "Bars", level: 3, alert: true, label: "Urgent" } },
@@ -238,7 +228,7 @@ const buildFields = (workspace: Workspace, issues: ReadonlyArray<Item>): Readonl
 		key, label, kind: "relation", relation: { target: "Issues", multiple }, options: linkable, empty: "None",
 	})
 	return [
-		{ key: "status", label: "Status", kind: "select", options: statusOptions },
+		{ key: "status", label: "Status", kind: "select", options: stateOptions(workspace.states) },
 		{ key: "priority", label: "Priority", kind: "select", options: priorityOptions, empty: "No priority", emptyAs: "dash" },
 		{ key: "assignee", label: "Assignee", kind: "person", empty: "Unassigned", emptyAs: "ring", options: personOptions },
 		{ key: "estimate", label: "Estimate", kind: "select", options: estimateOptions, empty: "No estimate" },
@@ -284,9 +274,9 @@ export const slaValues = (id: string, priority: Value, start: string): Readonly<
 }
 
 /** An issue's SLA clock, stopped when it's done; none when it has no rule, or was canceled. */
-export const slaOf = (issue: Item): SlaClock | null => {
-	const { slaStart: start, slaDue: due, completedAt, status } = issue.values
-	if (typeof start !== "string" || typeof due !== "string" || status === "canceled" || status === "duplicate") return null
+export const slaOf = (issue: Item, states: ReadonlyArray<WorkflowState>): SlaClock | null => {
+	const { slaStart: start, slaDue: due, completedAt } = issue.values
+	if (typeof start !== "string" || typeof due !== "string" || isCanceled(states, issue)) return null
 	return { start, due, metAt: typeof completedAt === "string" ? completedAt : null }
 }
 
@@ -299,10 +289,10 @@ export const slaChip = (clock: SlaClock, now: string) => {
 let slaCache: { readonly fields: ReadonlyArray<Property>; readonly now: string; readonly out: ReadonlyArray<Property> } | undefined
 
 /** The fields with the SLA as a read-only chip, toned by how close each issue's clock is at `now`. */
-export const withSla = (fields: ReadonlyArray<Property>, issues: ReadonlyArray<Item>, now: string): ReadonlyArray<Property> => {
+export const withSla = (fields: ReadonlyArray<Property>, issues: ReadonlyArray<Item>, now: string, states: ReadonlyArray<WorkflowState>): ReadonlyArray<Property> => {
 	if (slaCache !== undefined && slaCache.fields === fields && slaCache.now === now) return slaCache.out
 	const options = issues.flatMap((issue): ReadonlyArray<PropertyOption> => {
-		const clock = slaOf(issue)
+		const clock = slaOf(issue, states)
 		return clock === null ? [] : [{ value: issue.id, label: slaChip(clock, now), tone: slaTone[slaStage(clock, now)] }]
 	})
 	const out = [...fields, { key: "sla", label: "SLA", kind: "select" as const, options, empty: "No SLA", emptyAs: "blank" as const, readOnly: "Set by the SLA rule for its priority" }]
@@ -311,8 +301,8 @@ export const withSla = (fields: ReadonlyArray<Property>, issues: ReadonlyArray<I
 }
 
 /** The fields an issue's page shows, in order: the ones it always has, then the ones it uses. */
-export const issuePanel = (issue: Item) => [
-	"status", "priority", "assignee", "estimate", "labels", "cycle", "project", ...(issue.values["project"] == null ? [] : ["milestone"]), "due", ...(slaOf(issue) === null ? [] : ["sla"]),
+export const issuePanel = (issue: Item, states: ReadonlyArray<WorkflowState>) => [
+	"status", "priority", "assignee", "estimate", "labels", "cycle", "project", ...(issue.values["project"] == null ? [] : ["milestone"]), "due", ...(slaOf(issue, states) === null ? [] : ["sla"]),
 	...relationKeys.filter((key) => { const v = issue.values[key]; return Array.isArray(v) ? v.length > 0 : v != null }),
 	"team", "created",
 ]
@@ -339,5 +329,6 @@ export const meActor: Actor = { id: me.id, name: me.name, kind: "person" }
 /** An issue key's team: WEB-42 is the Web team's. */
 export const teamOfKey = (id: string) => teams.find((t) => id.toUpperCase().startsWith(`${t.key}-`))
 
-/** A status's ring, for rows outside the record views (sub-issues, triage, inbox). */
-export const statusGlyph = (status: Value | undefined) => statusOptions.find((o) => o.value === status)?.glyph
+/** A state's ring, for rows outside the record views (sub-issues, triage, inbox). */
+export const statusGlyph = (states: ReadonlyArray<WorkflowState>, status: Value | undefined) =>
+	stateOf(states, status) === undefined ? undefined : stateOptions(states).find((o) => o.value === status)?.glyph

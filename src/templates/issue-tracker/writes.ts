@@ -11,6 +11,7 @@ import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
 import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision } from "./domain/Issue.ts"
 import { SettingsChange, SettingsTag } from "./domain/Settings.ts"
+import { WorkflowChange } from "../../domain/Workflow.ts"
 
 // The writes both hosts make, over the `Issues` service. One that answers does so with the service's
 // own result; a page or a screen maps it to its message with `Command.map` or `Command.match`.
@@ -268,4 +269,14 @@ export class ImportIssues extends Command.Service<ImportIssues>()("issue-tracker
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issues: rows }) =>
 		Effect.map(Effect.forEach(rows, (row) => Effect.option(issues.create(row)), { concurrency: 8 }), (made) => made.filter((m) => m._tag === "Some").length)))
+}
+
+/** Adds, renames, recolors, reorders or removes a workflow state; a removed state's issues move to the one picked. */
+export class ChangeWorkflow extends Command.Service<ChangeWorkflow>()("issue-tracker/ChangeWorkflow", {
+	args: { change: WorkflowChange },
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [WorkspaceTag, IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeWorkflow(change)))
 }

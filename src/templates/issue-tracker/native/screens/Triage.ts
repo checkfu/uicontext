@@ -13,7 +13,9 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
-import { teamOf } from "../../domain/Workspace.ts"
+import { emptyWorkspace, inTriage, isCanceled, teamOf } from "../../domain/Workspace.ts"
+import type { WorkflowState } from "../../../../domain/Workflow.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -67,16 +69,16 @@ const styles = themed((t) => ({
 } as const))
 
 /** The queue: issues waiting in triage that weren't just decided, newest first. */
-const queueOf = (issues: ReadonlyArray<Item>, handled: ReadonlyArray<string>) =>
+const queueOf = (issues: ReadonlyArray<Item>, handled: ReadonlyArray<string>, states: ReadonlyArray<WorkflowState>) =>
 	issues
-		.filter((i) => i.values["status"] === "triage" && !handled.includes(i.id))
+		.filter((i) => inTriage(states, i) && !handled.includes(i.id))
 		.sort((a, b) => String(b.values["created"] ?? "").localeCompare(String(a.values["created"] ?? "")))
 
 /** The issues an incoming one can duplicate, best match first: its own team's first. */
-const mergeTargets = (issues: ReadonlyArray<Item>, from: Item | undefined, query: string) => {
+const mergeTargets = (issues: ReadonlyArray<Item>, from: Item | undefined, query: string, states: ReadonlyArray<WorkflowState>) => {
 	const needle = query.trim().toLowerCase()
 	return issues
-		.filter((i) => i.id !== from?.id && i.values["status"] !== "triage" && i.values["status"] !== "canceled")
+		.filter((i) => i.id !== from?.id && !inTriage(states, i) && !isCanceled(states, i))
 		.filter((i) => needle === "" || `${i.id} ${i.title}`.toLowerCase().includes(needle))
 		.sort((a, b) => Number(b.values["team"] === from?.values["team"]) - Number(a.values["team"] === from?.values["team"]))
 		.slice(0, 12)
@@ -96,7 +98,7 @@ export const TriageScreen = Native.component({
 	model: TriageModel,
 	message: TriageMessage,
 	reads: { theme: themeSource },
-	queries: { issues: { query: ListIssues, args: () => ({}) }, suggestions: { query: ListSuggestions, args: () => ({}) } },
+	queries: { issues: { query: ListIssues, args: () => ({}) }, suggestions: { query: ListSuggestions, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: () => ({ handled: [], merge: null, notices: {} }),
 	update: {
@@ -135,12 +137,13 @@ export const TriageScreen = Native.component({
 		const s = styles(theme)
 		if (!AsyncResult.isSuccess(h.queries.issues)) return h.view.style(s.screen).children(QueryView(h, h.queries.issues, { label: "Loading triage", fill: true, retry: TriageMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const queue = queueOf(issues, model.handled)
+		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const queue = queueOf(issues, model.handled, states)
 		if (queue.length === 0) return EmptyState(h, { title: "Triage is clear", hint: "New issues from outside the team land here." })
 
 		const card = (issue: Item) => {
 			const team = teamOf(String(issue.values["team"] ?? ""))
-			const glyph = statusGlyph(issue.values["status"] as never)
+			const glyph = statusGlyph(states, issue.values["status"])
 			return h.view.key(issue.id).style(s.card).prop("testID", `triage-${issue.id}`).children(
 				Pressable(h, { onPress: TriageMessage.PressedIssue({ id: issue.id }), props: { pressedStyle: s.pressed } })
 					.prop("role", "button")
@@ -180,7 +183,7 @@ export const TriageScreen = Native.component({
 				children: [
 					TextField(h, { key: "search", label: "Find the issue", value: model.merge.query, placeholder: "Key or title", autoCapitalize: "none", onChange: (query) => TriageMessage.TypedMerge({ query }) }),
 					h.view.key("targets").style(s.targets).children(
-						mergeTargets(issues, merging, model.merge.query).map((target) =>
+						mergeTargets(issues, merging, model.merge.query, states).map((target) =>
 							Pressable(h, { onPress: TriageMessage.Decided({ id: merging.id, decision: { _tag: "Merge", into: target.id } }), props: { pressedStyle: s.pressed } })
 								.key(target.id)
 								.style(s.target)

@@ -15,6 +15,7 @@ import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
 import { issueFieldsFor, slaOf, statusOptions } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { defaultStates } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { MINE } from "../../src/templates/issue-tracker/routes.ts"
 import { groupItems } from "../../src/domain/RecordQuery.ts"
 import { role } from "./native.ts"
@@ -330,7 +331,7 @@ const firstIssue = await Effect.gen(function* () {
 	const all = yield* issues.list
 	const fields = issueFieldsFor(yield* issues.workspace, all)
 	const view = (yield* issues.views).find((v) => !v.id.startsWith(MINE))!.view
-	const shown = viewOrder(scopeIssues(all, { _tag: "All" }), view, fields)
+	const shown = viewOrder(scopeIssues(all, { _tag: "All" }, defaultStates), view, fields)
 	const status = fields.find((f) => f.key === "status")!
 	const first = groupItems(shown, fields.find((f) => f.key === (view.groupBy ?? "status")) ?? status, {})[0]!.items[0]!
 	return { ...first, status: statusOptions.find((o) => o.value === first.values["status"])!.label }
@@ -342,8 +343,8 @@ const slaIssue = await Effect.gen(function* () {
 	const all = yield* issues.list
 	const fields = issueFieldsFor(yield* issues.workspace, all)
 	const view = (yield* issues.views).find((v) => !v.id.startsWith(MINE))!.view
-	const groups = groupItems(viewOrder(scopeIssues(all, { _tag: "All" }), view, fields), fields.find((f) => f.key === (view.groupBy ?? "status"))!, {})
-	return groups.flatMap((g) => g.items).find((i) => slaOf(i) !== null)!
+	const groups = groupItems(viewOrder(scopeIssues(all, { _tag: "All" }, defaultStates), view, fields), fields.find((f) => f.key === (view.groupBy ?? "status"))!, {})
+	return groups.flatMap((g) => g.items).find((i) => slaOf(i, defaultStates) !== null)!
 }).pipe(Effect.provide(Issues.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 /** The newest issue waiting in triage, and the first cycle, as the sample service starts. */
