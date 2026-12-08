@@ -18,7 +18,7 @@ import { waitAttrs } from "./stage.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { appName } from "./landing/apps.ts"
 import { templateRouteAt, templateRoots } from "./templateRoots.ts"
-import { DataToggle, PreviewTheme, previewThemes } from "./Themes.ts"
+import { PreviewTheme, previewThemes } from "./Themes.ts"
 
 /** The design language a template starts in: its own, or the default. */
 export const templateTheme = (slug: string): PreviewTheme => templateThemes[slug] ?? "default"
@@ -144,7 +144,6 @@ export const StarterDetail = Html.component({
 				mode,
 				select: (mode) => Message.ChangedMode({ mode }),
 				actions: h.div.attrs(sx(detail.actions)).children(
-					mode === "Preview" && fixtures.length > 0 && DataToggle(h, { current: fixture ?? "sample", options: ["sample", ...fixtures], choose: (data) => Message.PickedData({ data }) }),
 					mode === "Preview" && h.div.attrs({ role: "group", "aria-label": "Preview controls", ...sx(detail.buttons) }).children(
 						tool("Desktop preview", "desktop", Message.Resized({ compact: false }), !compact),
 						tool("Phone preview", "mobile", Message.Resized({ compact: true }), compact),

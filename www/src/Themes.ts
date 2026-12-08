@@ -59,23 +59,4 @@ const toggle = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	data: { whiteSpace: "nowrap", letterSpacing: 0, fontSize: "0.75rem" },
 })
-
-const dataLabels = { sample: "Sample", worst: "Worst case", empty: "Empty", "no-repos": "No repository" } as const
-
-/**
- * Which data a preview shows: its sample, the worst realistic case (long, short, missing, huge,
- * non-Latin, right-to-left), or nothing at all. Flip it to see a layout hold before real data arrives.
- */
-export const DataToggle = <M, D extends keyof typeof dataLabels>(
-	h: Html.H<M>,
-	options: { readonly current: D; readonly options: ReadonlyArray<D>; readonly choose: (data: D) => M; readonly hidden?: boolean },
-) =>
-	h.div.attrs({ role: "group", "aria-label": "Preview data", "data-copy-skip": "", hidden: options.hidden === true ? "" : undefined, ...sx(toggle.group) }).children(
-		options.options.map((option) =>
-			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === options.current}`, ...sx(toggle.button, toggle.data) })
-				.on("click", options.choose(option)).children(dataLabels[option]),
-		),
-	)
-
