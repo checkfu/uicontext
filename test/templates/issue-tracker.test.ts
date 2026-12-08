@@ -1,4 +1,4 @@
-import { hitCommand, searchResults, searchWords, withHits } from "../../src/templates/issue-tracker/domain/Search.ts"
+import { hitCommand, searchResults, searchScopes, searchWords, withHits } from "../../src/templates/issue-tracker/domain/Search.ts"
 import { Effect, Fiber, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { defaultView } from "../../src/domain/Record.ts"
@@ -29,6 +29,8 @@ import { commandOf, issueCommands, navigationCommands, relatedValue } from "../.
 
 const run = <A, E>(effect: Effect.Effect<A, E, Issues>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Issues.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0))))))
+
+const W = { states: S, teams: emptyWorkspace.teams }
 
 describe("issue tracker: sample workspace", () => {
 	it("holds three teams' issues, a triage queue, two cycles and three projects", () =>
@@ -541,16 +543,31 @@ describe("issue tracker: search", () => {
 			expect(searchWords("retry-after is:todo")).toBe("retry-after")
 			expect(searchWords("is:todo x")).toBeUndefined()
 			const hits = yield* issues.search("the")
-			const plat = searchResults("the team:plt", hits, all, S)
+			const plat = searchResults("the team:plt", hits, all, W)
 			expect(plat.length).toBeGreaterThan(0)
 			expect(plat.every((r) => issueValues(all.find((i) => i.id === r.id)!).team === "plat")).toBe(true)
-			const mine = searchResults("assignee:me is:todo", [], all, S)
+			const mine = searchResults("assignee:me is:todo", [], all, W)
 			expect(mine.length).toBeGreaterThan(0)
 			expect(mine.map((r) => r.id).sort()).toEqual(all.filter((i) => i.values["assignee"] === "kwame" && issueValues(i).status === "todo").map((i) => i.id).sort())
 			expect(mine[0]).toMatchObject({ href: `/issues/${mine[0]!.id}`, glyph: { _tag: "Ring" } })
-			const [comment] = searchResults("parser", [{ issue: all[0]!.id, title: all[0]!.title, where: "comment", snippet: "…the parser…" }], all, S)
+			const [comment] = searchResults("parser", [{ issue: all[0]!.id, title: all[0]!.title, where: "comment", snippet: "…the parser…" }], all, W)
 			expect(comment).toMatchObject({ snippet: "…the parser…", meta: "In a comment" })
-			expect(searchResults("x", hits, all, S)).toEqual([])
+			expect(searchResults("x", hits, all, W)).toEqual([])
+		})))
+
+	it("numbers a new team's issues with its key, and offers it to team:, unless archived", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.changeSettings({ _tag: "CreateTeam", name: "Quality" })
+			const workspace = yield* issues.workspace
+			const quality = workspace.teams.find((t) => t.name === "Quality")!
+			expect(quality.key).toBe("QUA")
+			const made = yield* issues.create({ title: "Flaky login test", values: { team: quality.id } })
+			expect(made.id).toBe("QUA-1")
+			expect(searchScopes(workspace).find((s) => s.token === "team:")?.values).toContainEqual({ value: "qua", label: "Quality" })
+			expect(searchResults("team:qua", [], yield* issues.list, workspace).map((r) => r.id)).toEqual(["QUA-1"])
+			yield* issues.changeSettings({ _tag: "ArchiveTeam", team: quality.id, archived: true })
+			expect(searchScopes(yield* issues.workspace).find((s) => s.token === "team:")?.values.map((v) => v.value)).not.toContain("qua")
 		})))
 })
 

@@ -64,20 +64,20 @@ export const SearchScreen = Native.component({
 				actions: Button(h, { label: "Try again", onPress: SearchScreenMessage.PressedRetry() }),
 			}))
 		}
-		const { states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const waiting = AsyncResult.isInitial(h.queries.issues) || (words !== undefined && (AsyncResult.isInitial(hits) || AsyncResult.isWaiting(hits)))
 		return h.view.style(s.screen).prop("testID", "search").children(Search(h, {
 			key: "search",
 			props: {
 				query,
-				results: query === "" ? [] : searchResults(query, AsyncResult.getOrElse(hits, () => []), AsyncResult.getOrElse(h.queries.issues, () => []), states),
+				results: query === "" ? [] : searchResults(query, AsyncResult.getOrElse(hits, () => []), AsyncResult.getOrElse(h.queries.issues, () => []), workspace),
 				status: query === "" ? "idle" : waiting ? "loading" : "ready",
 				label: "Search issues",
 				placeholder: "Search issues",
 				autoFocus: true,
 				hint: "Titles, descriptions and comments. Narrow it with is:, team: or assignee:.",
 				recent: model.recent,
-				scopes: searchScopes(states),
+				scopes: searchScopes(workspace),
 			},
 			onEmit: only({
 				RequestedSearch: ({ query }) => SearchScreenMessage.Searched({ query }),
