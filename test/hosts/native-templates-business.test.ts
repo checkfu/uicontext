@@ -73,6 +73,33 @@ describe("helpdesk on native", () => {
 		return queueOrder("unassigned", yield* desk.tickets, me.id, sampleNow)[0]!
 	}).pipe(Effect.provide(Helpdesk.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
+	it("searches the queue, solves two tickets together, and puts them back with Undo", async () => {
+		const [one, two] = await Effect.gen(function* () {
+			const desk = yield* Helpdesk
+			return queueOrder("unassigned", yield* desk.tickets, me.id, sampleNow)
+		}).pipe(Effect.provide(Helpdesk.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+		await run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(HelpdeskNative, RouterStack.props(HelpdeskRoute))
+				yield* play.fire(Locator.testId("queue-search"), "input", { value: `#${one!.id}` })
+				yield* play.expect(Locator.testId(`ticket-row-${one!.id}`)).toExist()
+				yield* play.expect(Locator.testId(`ticket-row-${two!.id}`)).toBeAbsent()
+				yield* play.fire(Locator.testId("queue-search"), "input", { value: "" })
+
+				yield* play.fire(Locator.testId(`ticket-row-${one!.id}`), "longPress", press)
+				yield* play.fire(Locator.testId(`ticket-row-${two!.id}`), "press", press)
+				yield* play.expect(Locator.text("2 tickets selected")).toExist()
+				yield* play.fire(role("button", { name: "Solve" }), "press", press)
+				yield* play.expect(Locator.text("Solved 2 tickets")).toExist()
+				yield* play.expect(Locator.testId(`ticket-row-${one!.id}`)).toBeAbsent()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.expect(Locator.testId(`ticket-row-${one!.id}`)).toExist()
+				yield* play.expect(Locator.testId(`ticket-row-${two!.id}`)).toExist()
+			}),
+			{ routes: HelpdeskRoute },
+		)
+	})
+
 	it("opens a ticket, sets it Pending, and replies", async () => {
 		const ticket = await first
 		await run(

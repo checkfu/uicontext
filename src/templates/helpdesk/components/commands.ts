@@ -1,7 +1,8 @@
 import { Command, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Value } from "../../../domain/Record.ts"
-import { HelpdeskNotFound, HelpdeskRefused, HelpdeskTag, NewPost, Post, Status } from "../domain/Helpdesk.ts"
+import { agentName, HelpdeskNotFound, HelpdeskRefused, HelpdeskTag, me, NewPost, Post, Status } from "../domain/Helpdesk.ts"
+import { count } from "./format.ts"
 import { Helpdesk } from "../services/Helpdesk.ts"
 
 // The writes more than one screen makes: change a field, solve a batch, and take a batch back. Each
@@ -105,6 +106,21 @@ export const unmergeOf = (toast: string) => {
  */
 export const undoId = (seq: number, done: ReadonlyArray<{ readonly id: string; readonly status: Status; readonly assignee: string | null }>) =>
 	`undo:${seq}:${done.map((d) => `${d.id}=${d.status}~${d.assignee ?? ""}`).join(",")}`
+
+/** What a settled batch says: a success toast carrying its Undo, and one for the tickets it left, if any. */
+export const batchToasts = (
+	settled: { readonly action: "solve" | "assign" | "tag"; readonly done: ReadonlyArray<{ readonly id: string; readonly status: Status; readonly assignee: string | null }>; readonly refused: ReadonlyArray<{ readonly reason: string }>; readonly value: string },
+	seq: number,
+	locale: string,
+) => {
+	const { action, done, refused, value } = settled
+	const one = done.length === 1 ? `#${done[0]!.id}` : count(done.length, "ticket", "tickets", locale)
+	const title = action === "solve" ? `Solved ${one}` : action === "assign" ? `Assigned ${one} to ${value === me.id ? "you" : agentName(value)}` : `Tagged ${one} ${value}`
+	return {
+		done: done.length === 0 ? undefined : { id: action === "tag" ? `tagged:${seq}` : undoId(seq, done), title, variant: "success" as const },
+		refused: refused.length === 0 ? undefined : { id: `refused-batch:${seq}`, title: `${count(refused.length, "ticket", "tickets", locale)} unchanged`, description: refused[0]?.reason ?? "", variant: "danger" as const },
+	}
+}
 
 export const undoOf = (toast: string) => {
 	const [kind, , list] = toast.split(":")

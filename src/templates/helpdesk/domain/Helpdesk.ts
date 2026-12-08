@@ -413,6 +413,35 @@ export const queueOrder = (view: QueueView, tickets: ReadonlyArray<Ticket>, agen
 	})
 }
 
+/** How a queue can be ordered: its working order (the nearest SLA first), by age, or by priority. */
+export const QueueSort = /* @__PURE__ */ Schema.Literals(["sla", "newest", "oldest", "priority"])
+export type QueueSort = typeof QueueSort.Type
+export const queueSorts: ReadonlyArray<{ readonly value: QueueSort; readonly label: string }> = [
+	{ value: "sla", label: "Next SLA" },
+	{ value: "newest", label: "Newest" },
+	{ value: "oldest", label: "Oldest" },
+	{ value: "priority", label: "Priority" },
+]
+const priorityRank = { urgent: 0, high: 1, normal: 2, low: 3 } as const
+
+/** A view's tickets, already in working order, in `sort`'s order. */
+export const sortQueue = (tickets: ReadonlyArray<Ticket>, sort: QueueSort): ReadonlyArray<Ticket> => {
+	switch (sort) {
+		case "sla": return tickets
+		case "newest": return [...tickets].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+		case "oldest": return [...tickets].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+		case "priority": return [...tickets].sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority])
+	}
+}
+
+/** The tickets `query` finds by number ("#4820" or "4820"), subject, newest words, or the requester's name or email. */
+export const searchQueue = (tickets: ReadonlyArray<Ticket>, query: string, customers: ReadonlyArray<Customer>): ReadonlyArray<Ticket> => {
+	const needle = query.trim().toLowerCase().replace(/^#/u, "")
+	if (needle === "") return tickets
+	const names = new Map(customers.map((c) => [c.id, `${c.name} ${c.email}`.toLowerCase()]))
+	return tickets.filter((t) => `${t.id} ${t.subject} ${t.preview}`.toLowerCase().includes(needle) || (names.get(t.requester) ?? "").includes(needle))
+}
+
 // --- tickets as records, for the List and the pickers ---------------------------------------------
 
 const toneOf = { ok: "gray", risk: "orange", breached: "red" } as const

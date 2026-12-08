@@ -22,9 +22,9 @@ import { color, font, motion, space, stroke } from "../../../../tokens.stylex.ts
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { FocusInside } from "../../../shared/focus.ts"
 import { TrackWidth } from "../../../shared/width.ts"
-import { ChangeTickets, undoId, UpdateTicket, writeMessages } from "../../components/commands.ts"
+import { batchToasts, ChangeTickets, UpdateTicket, writeMessages } from "../../components/commands.ts"
 import { count } from "../../components/format.ts"
-import { agentName, knownTags, me, queueOrder, QueueView, queueViews, team, type Ticket, ticketFields, ticketItem } from "../../domain/Helpdesk.ts"
+import { knownTags, me, queueOrder, QueueSort, queueSorts, QueueView, queueViews, searchQueue, sortQueue, team, ticketFields, ticketItem } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
@@ -62,25 +62,6 @@ export const QueuePageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 type QueuePageMessage = typeof QueuePageMessage.Type
-
-const Sort = Schema.Literals(["sla", "newest", "oldest", "priority"])
-type Sort = typeof Sort.Type
-const sorts: ReadonlyArray<{ readonly value: Sort; readonly label: string }> = [
-	{ value: "sla", label: "Next SLA" },
-	{ value: "newest", label: "Newest" },
-	{ value: "oldest", label: "Oldest" },
-	{ value: "priority", label: "Priority" },
-]
-const priorityRank = { urgent: 0, high: 1, normal: 2, low: 3 } as const
-
-const sorted = (tickets: ReadonlyArray<Ticket>, sort: Sort) => {
-	switch (sort) {
-		case "sla": return tickets
-		case "newest": return [...tickets].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-		case "oldest": return [...tickets].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-		case "priority": return [...tickets].sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority])
-	}
-}
 
 const shortcuts = [
 	{ key: "a", field: "assignee", label: "the assignee" },
@@ -148,7 +129,7 @@ const styles = stylex.create({
 
 const QueuePageModel = Schema.Struct({
 	query: Schema.String,
-	sort: Sort,
+	sort: QueueSort,
 	outcomes: Schema.Array(Outcome),
 	/** the Assign… or Tag… dialog for the selected tickets */
 	bulk: Schema.NullOr(Schema.Struct({ mode: Schema.Literals(["assign", "tag"]), items: Schema.Array(Schema.String), assignee: Schema.NullOr(Schema.String), tags: Schema.Array(Schema.String) })),
@@ -206,7 +187,7 @@ export const QueuePageNoDeps = Html.component({
 	],
 	update: {
 		SearchedTickets: ($, { query }) => $.evolve({ query }),
-		PickedSort: ($, { sort }) => $.evolve({ sort: Schema.is(Sort)(sort) ? sort : "sla" }),
+		PickedSort: ($, { sort }) => $.evolve({ sort: Schema.is(QueueSort)(sort) ? sort : "sla" }),
 		Resized: ($, { compact }) => $.evolve({ compact }),
 		ResizedStage: ($, { medium }) => $.evolve({ medium }),
 		PressedMoveKey: ($) => $.evolve({ focusAsked: (n) => n + 1 }),
@@ -245,18 +226,13 @@ export const QueuePageNoDeps = Html.component({
 				tickets,
 			}).pipe(Command.afterRefetch("3 seconds")))
 		},
-		SettledBatch: ($, { action, done, refused: left, value }) => {
+		SettledBatch: ($, settled) => {
 			const seq = $.model.seq + 1
-			const locale = localeOf($, undefined) ?? "en-US"
-			const one = done.length === 1 ? `#${done[0]!.id}` : count(done.length, "ticket", "tickets", locale)
-			const title = done.length === 0 ? "Nothing changed"
-				: action === "solve" ? `Solved ${one}`
-				: action === "assign" ? `Assigned ${one} to ${value === me.id ? "you" : agentName(value)}`
-				: `Tagged ${one} ${value}`
-			const refusal = showToast({ id: `refused-batch:${seq}`, title: `${count(left.length, "ticket", "tickets", locale)} unchanged`, description: left[0]?.reason ?? "", variant: "danger" })
-			if (done.length === 0) return $.evolve({ seq }).send(ToastProvider, refusal)
-			const posted = $.evolve({ seq }).send(ToastProvider, showToast({ id: action === "tag" ? `tagged:${seq}` : undoId(seq, done), title, variant: "success" }))
-			return left.length === 0 ? posted : posted.send(ToastProvider, refusal)
+			const toasts = batchToasts(settled, seq, localeOf($, undefined) ?? "en-US")
+			let step = $.evolve({ seq })
+			if (toasts.done !== undefined) step = step.send(ToastProvider, showToast(toasts.done))
+			if (toasts.refused !== undefined) step = step.send(ToastProvider, showToast(toasts.refused))
+			return step
 		},
 	},
 	view: (h, model) => {
@@ -267,10 +243,8 @@ export const QueuePageNoDeps = Html.component({
 		const customers = AsyncResult.getOrElse(h.queries.customers, () => [])
 		const macros = AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value.macros : []
 		const label = queueViews.find((v) => v.id === view)!
-		const needle = model.query.trim().toLowerCase().replace(/^#/u, "")
-		const names = new Map(customers.map((c) => [c.id, `${c.name} ${c.email}`.toLowerCase()]))
-		const shown = sorted(queueOrder(view, tickets, me.id, now), model.sort)
-			.filter((t) => needle === "" || `${t.id} ${t.subject} ${t.preview}`.toLowerCase().includes(needle) || (names.get(t.requester) ?? "").includes(needle))
+		const needle = model.query.trim()
+		const shown = searchQueue(sortQueue(queueOrder(view, tickets, me.id, now), model.sort), needle, customers)
 		const records = shown.map((t) => ticketItem(t, now, ticketHref(t.id, view)))
 		const fields = ticketFields({ tickets: shown, customers, tags: knownTags(tickets, macros), now })
 		const bulk = model.bulk
@@ -306,7 +280,7 @@ export const QueuePageNoDeps = Html.component({
 						.value(model.query).on("input", ({ value }) => QueuePageMessage.SearchedTickets({ query: value }))),
 					h.div.attrs(sx(styles.sortWrap)).children(Select(h, { style: [frame.control, styles.sort] }).attrs({ "aria-label": "Order" }).value(model.sort)
 						.on("change", ({ value }) => QueuePageMessage.PickedSort({ sort: value }))
-						.children(sorts.map((s) => h.option.attrs({ value: s.value }).children(s.label)))),
+						.children(queueSorts.map((s) => h.option.attrs({ value: s.value }).children(s.label)))),
 				)],
 			}),
 			h.div.attrs(sx(styles.stage)).onMount(TrackWidth({ at: 960 }).pipe(Mount.map((wide) => QueuePageMessage.ResizedStage({ medium: !wide })))).children(

@@ -5,25 +5,42 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
+import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
+import { Icon } from "../../../../native/Icon.ts"
+import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
+import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { me, priorities, QueueView, queueOrder, queueViews, slaSentence, slaState, slaText, statuses, statusLabel, team, type Ticket } from "../../domain/Helpdesk.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { localeSource } from "../../../../locale/key.ts"
+import { localeRead } from "../../../../locale/labels.ts"
+import { batchToasts, ChangeTickets, writeMessages } from "../../components/commands.ts"
+import { count } from "../../components/format.ts"
+import { me, priorities, QueueSort, queueSorts, QueueView, queueOrder, queueViews, searchQueue, slaSentence, slaState, slaText, sortQueue, statuses, statusLabel, team, type Ticket } from "../../domain/Helpdesk.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, ticketRoute, viewRoute } from "../../routes.ts"
 
 // The queue on a phone: its views as tabs, each view's tickets in working order (the nearest SLA
-// first). A row shows the status, number, subject, the customer's newest words, the SLA clock and
-// who owns it; a tap opens the ticket over the queue. Past 50 rows only what's on screen is drawn.
+// first), or by age or priority, narrowed by a search. A row shows the status, number, subject, the
+// customer's newest words, the SLA clock and who owns it; a tap opens the ticket over the queue. A
+// long press selects tickets to solve or take together, with Undo. Past 50 rows only what's on
+// screen is drawn.
 
 const QueueMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedView: { view: QueueView },
 	PressedTicket: { id: Schema.String },
+	LongPressedTicket: { id: Schema.String },
+	TypedSearch: { query: Schema.String },
+	PickedSort: { sort: QueueSort },
+	PressedBatch: { action: Schema.Literals(["solve", "assign-me"]) },
+	PressedClear: {},
+	...writeMessages,
 })
 
 const QueueProps = Schema.Struct({ view: QueueView, now: Schema.String })
@@ -36,6 +53,12 @@ const styles = themed((t) => ({
 	content: { paddingBottom: t.space.xxl },
 	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	rowPressed: { backgroundColor: t.color.hover },
+	rowSelected: { backgroundColor: t.color.selected },
+	check: { width: 18, height: 18, marginTop: 1, borderRadius: 9, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
+	checkOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
+	tools: { paddingHorizontal: t.space.lg, paddingVertical: t.space.md, gap: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	barText: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, flexGrow: 1 },
 	mark: { paddingTop: 2 },
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	top: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
@@ -55,28 +78,62 @@ const statusGlyph = (ticket: Ticket) => {
 export const Queue = Native.component({
 	name: "Queue",
 	props: QueueProps,
-	model: Schema.Struct({}),
+	model: Schema.Struct({
+		query: Schema.String,
+		sort: QueueSort,
+		/** the tickets a long press selected; while any are, a tap selects rather than opens */
+		selected: Schema.Array(Schema.String),
+		seq: Schema.Number,
+	}),
 	message: QueueMessage,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, locale: localeSource },
 	queries: {
 		tickets: { query: ListTickets, args: () => ({}) },
 		customers: { query: ListCustomers, args: () => ({}) },
 	},
 }).make({
-	init: () => ({}),
+	init: () => ({ query: "", sort: "sla", selected: [], seq: 0 }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDesk.make()),
 		// the tabs swap the view in place, so Back leaves the queue rather than walking its tabs
-		PickedView: ($, { view }) => $.run(Router.replace(HelpdeskRoute, viewRoute(view)).pipe(Command.asNoop)),
-		PressedTicket: ($, { id }) => $.run(Router.push(HelpdeskRoute, ticketRoute(id, $.props.view)).pipe(Command.asNoop)),
+		PickedView: ($, { view }) => $.evolve({ selected: [] }).run(Router.replace(HelpdeskRoute, viewRoute(view)).pipe(Command.asNoop)),
+		PressedTicket: ($, { id }) => {
+			const { selected } = $.model
+			if (selected.length > 0) return $.evolve({ selected: selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id] })
+			return $.run(Router.push(HelpdeskRoute, ticketRoute(id, $.props.view)).pipe(Command.asNoop))
+		},
+		LongPressedTicket: ($, { id }) => ($.model.selected.includes(id) ? $.model : $.evolve({ selected: [...$.model.selected, id] })),
+		TypedSearch: ($, { query }) => $.evolve({ query }),
+		PickedSort: ($, { sort }) => $.evolve({ sort }),
+		PressedClear: ($) => $.evolve({ selected: [] }),
+		PressedBatch: ($, { action }) => {
+			const tickets = AsyncResult.getOrElse($.queries.tickets, () => [])
+				.filter((t) => $.model.selected.includes(t.id))
+				.map(({ id, status, assignee, tags }) => ({ id, status, assignee, tags }))
+			if (tickets.length === 0) return $.model
+			const change = action === "solve" ? { _tag: "Solve" as const } : { _tag: "Assign" as const, assignee: me.id }
+			return $.evolve({ selected: [] }).run(ChangeTickets.make({ change, tickets }).pipe(Command.afterRefetch("3 seconds")))
+		},
+		SettledBatch: ($, settled) => {
+			const seq = $.model.seq + 1
+			const toasts = batchToasts(settled, seq, localeRead($)?.locale ?? "en-US")
+			let step = $.evolve({ seq })
+			if (toasts.done !== undefined) step = step.send(ToastProvider, showToast(toasts.done))
+			if (toasts.refused !== undefined) step = step.send(ToastProvider, showToast(toasts.refused))
+			return step
+		},
+		SucceededWrite: ($) => $.model,
+		FailedWrite: ($) => $.model,
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const { view, now } = h.props
+		const locale = localeRead(h)?.locale ?? "en-US"
 		const all = AsyncResult.getOrElse(h.queries.tickets, () => [])
 		const customers = AsyncResult.getOrElse(h.queries.customers, () => [])
-		const shown = queueOrder(view, all, me.id, now)
+		const shown = searchQueue(sortQueue(queueOrder(view, all, me.id, now), model.sort), model.query, customers)
+		const selecting = model.selected.length > 0
 		const about = queueViews.find((v) => v.id === view)!
 
 		const row = (ticket: Ticket) => {
@@ -85,14 +142,18 @@ export const Queue = Native.component({
 			const sla = ticket.sla
 			const state = sla === null ? null : slaState(sla, now)
 			const priority = priorities.find((p) => p.value === ticket.priority)!
-			return Pressable(h, { onPress: QueueMessage.PressedTicket({ id: ticket.id }), props: { pressedStyle: s.rowPressed } })
+			const on = model.selected.includes(ticket.id)
+			return Pressable(h, { onPress: QueueMessage.PressedTicket({ id: ticket.id }), onLongPress: QueueMessage.LongPressedTicket({ id: ticket.id }), props: { pressedStyle: s.rowPressed } })
 				.key(ticket.id)
-				.style(s.row)
-				.prop("role", "button")
+				.style(on ? { ...s.row, ...s.rowSelected } : s.row)
+				.prop("role", selecting ? "checkbox" : "button")
 				.prop("accessibilityLabel", [`#${ticket.id} ${ticket.subject}`, requester, statusLabel(ticket.status), `${priority.label} priority`, sla === null ? undefined : slaSentence(sla, now), owner?.name ?? "Unassigned"].filter((x) => x !== undefined).join(". "))
+				.prop("accessibilityState", selecting ? { checked: on } : undefined)
 				.prop("testID", `ticket-row-${ticket.id}`)
 				.children(
-					h.view.style(s.mark).children(GlyphView(h, statusGlyph(ticket), 16)),
+					selecting
+						? h.view.style(on ? { ...s.check, ...s.checkOn } : s.check).children(on && Icon(h, "check", { size: 14, color: theme.color.accentFg }))
+						: h.view.style(s.mark).children(GlyphView(h, statusGlyph(ticket), 16)),
 					h.view.style(s.text).children(
 						h.view.style(s.top).children(
 							h.text.style(s.number).children(`#${ticket.id}`),
@@ -108,9 +169,27 @@ export const Queue = Native.component({
 				)
 		}
 
+		const tools = () =>
+			h.view.key("tools").style(s.tools).children(
+				TextField(h, { key: "search", label: "Search tickets", value: model.query, placeholder: "Number, subject or requester", onChange: (query) => QueueMessage.TypedSearch({ query }), returnKey: "search", autoCapitalize: "none", testID: "queue-search" }),
+				SegmentedControl(h, { label: "Order", value: model.sort, options: queueSorts, onChange: (sort) => QueueMessage.PickedSort({ sort }) }),
+			)
+		// what a long press starts: act on the selected tickets together
+		const bar = () =>
+			h.view.key("bar").style(s.bar).prop("role", "toolbar").prop("accessibilityLabel", "Selected tickets").children(
+				h.text.style(s.barText).prop("accessibilityLiveRegion", "polite").children(`${count(model.selected.length, "ticket", "tickets", locale)} selected`),
+				Button(h, { label: "Solve", size: "sm", tone: "primary", onPress: QueueMessage.PressedBatch({ action: "solve" }) }),
+				Button(h, { label: "Assign to me", size: "sm", emphasis: "outline", onPress: QueueMessage.PressedBatch({ action: "assign-me" }) }),
+				Button(h, { label: "Clear", size: "sm", emphasis: "ghost", onPress: QueueMessage.PressedClear() }),
+			)
+
 		const list = () => {
 			if (!AsyncResult.isSuccess(h.queries.tickets)) return h.view.style(s.screen).children(QueryView(h, h.queries.tickets, { label: "Loading tickets", fill: true, retry: QueueMessage.PressedRetry(), ready: () => null }))
-			if (shown.length === 0) return EmptyState(h, { title: about.empty, hint: about.hint })
+			if (shown.length === 0) {
+				return model.query.trim() === ""
+					? EmptyState(h, { title: about.empty, hint: about.hint })
+					: EmptyState(h, { title: "No tickets match", hint: `Nothing in ${about.label} matches “${model.query.trim()}”.` })
+			}
 			if (shown.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", about.label).children(shown.map(row))
 			return VirtualList(h, {
 				props: { keys: shown.map((t) => t.id), itemSize: ROW },
@@ -127,7 +206,7 @@ export const Queue = Native.component({
 				items: queueViews.map((v) => ({ value: v.id, label: v.label, count: v.id === "solved" ? undefined : all.filter((t) => queueOrder(v.id, [t], me.id, now).length > 0).length })),
 				onChange: (picked) => QueueMessage.PickedView({ view: picked }),
 				panelMode: "shared",
-				panel: list,
+				panel: () => h.view.style(s.screen).children(selecting ? bar() : tools(), list()),
 			}),
 		)
 	},
