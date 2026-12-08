@@ -444,3 +444,26 @@ jobs:
             exit 0
           fi
           bun indexnow/scripts/indexnow.ts www/dist/sitemap.xml
+
+  report:
+    name: report main
+    needs: [typecheck, checks, install, fresh, pieces, site, site-checks, layout-shift, a11y, browser, safari, registry, registry-commit, deploy]
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - run: bash .github/scripts/report-main.sh "$TITLE" "$NEEDS"
+        env:
+          TITLE: "main is red: Verify"
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WORKFLOW_FILE: verify.yml
+          NEEDS: ${{ toJSON(needs) }}
