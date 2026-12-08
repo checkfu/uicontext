@@ -221,6 +221,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	asked: Schema.Array(Schema.String),
 	/** the databases a page can show a linked view of */
 	databases: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String })),
+	/** the synced blocks a page can show: each with its blocks, as the page it was made in has them */
+	synced: Schema.Array(Schema.Struct({ id: Schema.String, page: Schema.String, blocks: Schema.Array(Block) })),
 })
 export type Workspace = typeof Workspace.Type
 

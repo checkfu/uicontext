@@ -691,6 +691,11 @@ Kofi Darko joined engineering, and two account executives joined sales.`,
 		verified: { by: "theo", at: "2026-11-10T13:50:00.000Z", until: "2027-02-10T00:00:00.000Z" },
 		body: `We deploy small changes many times a day. Most deploys need nothing from you after merging.
 
+@[synced:freeze]
+> [!NOTE]
+> Deploy freeze from December 21 to January 2: hotfixes only, each with Theo’s sign-off.
+@[/synced]
+
 ## The path to production
 1. Merge to main after review; the CI runs the tests and builds an image.
 2. The image deploys to staging automatically, and smoke tests run there.
@@ -1686,6 +1691,11 @@ Questions go to @[person:sam] or @[person:jonas].`,
 		created: "2026-07-07T16:00:00.000Z",
 		edited: "2026-11-24T17:00:00.000Z",
 		body: `Every other Tuesday at 15:00.
+
+@[synced:freeze]
+> [!NOTE]
+> Deploy freeze from December 21 to January 2: hotfixes only, each with Theo’s sign-off.
+@[/synced]
 
 @[database]
 

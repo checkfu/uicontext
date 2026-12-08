@@ -71,7 +71,9 @@ export const editorLabels = {
 	"editor.searchBlocks": "Search blocks",
 	"editor.searching": "Searching…",
 	"editor.strikethrough": "Strikethrough",
+	"editor.sync": "Sync",
 	"editor.turnInto": "Turn into",
 	"editor.typeForCommands": "Type '/' for commands",
+	"editor.unsync": "Unsync",
 	"editor.writeSomethingOrPress": "Write something, or press '/' for commands…",
 } as const

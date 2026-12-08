@@ -51,6 +51,8 @@ const styles = themed((t) => ({
 	flex: { flex: 1, minWidth: 0 },
 	done: { color: t.color.muted, textDecorationLine: "line-through" },
 	quote: { borderStartWidth: 3, borderColor: t.color.lineStrong, paddingStart: t.space.md },
+	// a synced block's line down its side: alike on every page that holds it
+	synced: { borderStartWidth: 2, borderColor: t.color.warning, paddingStart: t.space.sm },
 	callout: { padding: t.space.lg, borderRadius: t.corner.card, backgroundColor: t.color.raised },
 	code: { padding: t.space.lg, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	mono: { fontFamily: "Menlo", fontSize: t.font.sm, color: t.color.fg },
@@ -216,6 +218,6 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 	}
 
 	return h.view.style(s.blocks).children(
-		...blocks.filter((block) => !skip.has(block.id)).map((block) => h.view.key(block.id).children(draw(block))),
+		...blocks.filter((block) => !skip.has(block.id)).map((block) => h.view.key(block.id).style(block.synced === undefined ? {} : s.synced).children(draw(block))),
 	)
 }

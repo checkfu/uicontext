@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { Item, SavedView, Value } from "../../../domain/Record.ts"
-import { type Block, type Embed, insertDatabase, plainText } from "../../../Blocks.ts"
+import { type Block, type Embed, insertDatabase, plainText, syncedContents, syncedRuns, withSynced } from "../../../Blocks.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
 import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
@@ -242,7 +242,11 @@ export class Docs extends Context.Service<Docs, {
 			const at = yield* now
 			const s = yield* Ref.get(state)
 			yield* find(s, page)
-			yield* Ref.set(state, { ...s, pages: s.pages.map((p) => (p.id === page ? change(p) : p)), edited: { ...s.edited, [page]: at } })
+			const changed = s.pages.map((p) => (p.id === page ? change(p) : p))
+			// a synced block the page holds is written to every other page that holds it
+			const contents = syncedContents(changed.find((p) => p.id === page)!.blocks)
+			const pages = Object.keys(contents).length === 0 ? changed : changed.map((p) => (p.id === page ? p : withSyncedPage(p, contents)))
+			yield* Ref.set(state, { ...s, pages, edited: { ...s.edited, [page]: at, ...Object.fromEntries(pages.filter((p, i) => p !== changed[i]).map((p) => [p.id, at])) } })
 		})
 		/** keeps a version of the page as it is now: one per person per ten minutes of editing */
 		const snapshot = (page: string, note?: string) => Effect.gen(function* () {
@@ -307,6 +311,12 @@ export class Docs extends Context.Service<Docs, {
 		/** where a collection's records live: its source's, for a linked view */
 		const home = (s: State, id: string) => s.collections[id]?.source?.id ?? id
 
+		const withSyncedPage = (p: Page, contents: Readonly<Record<string, ReadonlyArray<Block>>>): Page => {
+			const blocks = withSynced(p.blocks, contents)
+			// unchanged stays the same page, so its edited time doesn't move
+			return JSON.stringify(blocks) === JSON.stringify(p.blocks) ? p : { ...p, blocks }
+		}
+
 		return Docs.of({
 			workspace: read(Effect.map(Ref.get(state), (s) => ({
 				pages: s.pages.map(summary),
@@ -317,6 +327,8 @@ export class Docs extends Context.Service<Docs, {
 				recent: s.recent.filter((id) => s.pages.some((p) => p.id === id)),
 				asked: s.asked,
 				databases: Object.entries(s.collections).flatMap(([id, c]) => (c.source === undefined ? [{ id, title: c.title }] : [])),
+				synced: s.pages.flatMap((p) => syncedRuns(p.blocks).map((r) => ({ id: r.id, page: p.id, blocks: p.blocks.slice(r.start, r.end) })))
+					.filter((r, i, all) => all.findIndex((o) => o.id === r.id) === i),
 			}))),
 			page: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)

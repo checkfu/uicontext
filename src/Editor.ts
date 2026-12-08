@@ -15,6 +15,7 @@ import {
 	BlockType,
 	blocksIn,
 	colorBlocks,
+	syncBlocks,
 	deleteBlocks,
 	duplicateBlocks,
 	moveBlocks,
@@ -694,6 +695,12 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 		},
 		{ _tag: "Separator" },
 		{ _tag: "Item", value: "duplicate", label: many ? "Duplicate blocks" : "Duplicate", shortcut: "mod+d" },
+		// a synced block shows alike wherever it's placed; Unsync makes its blocks this page's own
+		...(props.syncs !== true
+			? []
+			: blocks.some((b) => b.synced !== undefined)
+				? [{ _tag: "Item" as const, value: "unsync", label: t(from, "editor.unsync") }]
+				: [{ _tag: "Item" as const, value: "sync", label: t(from, "editor.sync") }]),
 		...(props.blockLink === undefined || many
 			? []
 			: [{ _tag: "Item" as const, value: "copy-link", label: t(from, "editor.copyLinkToBlock") }]),
@@ -1014,6 +1021,12 @@ export const Editor = /* @__PURE__ */ Html.component({
 						const copy = duplicateBlocks(p.blocks, targets)
 						return settle(copy.blocks, copy.ids[0] ?? first)
 					}
+					case "sync": {
+						const ids = mintIds($.model, p.id)
+						return settle(syncBlocks(p.blocks, targets, `synced-${ids.make()}`), first)
+					}
+					case "unsync":
+						return settle(syncBlocks(p.blocks, targets, undefined), first)
 					case "move-up":
 						return settle(moveBlocks(p.blocks, targets, -1), first)
 					case "move-down":

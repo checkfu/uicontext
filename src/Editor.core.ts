@@ -153,6 +153,11 @@ export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	handles: Schema.optional(Schema.Boolean),
 	/** the page's address: "Copy link to block" copies it with `#` and the block's id */
 	blockLink: Schema.optional(Schema.String),
+	/**
+	 * the block menu offers Sync, which makes the chosen blocks a synced block (`Block.synced`), and
+	 * Unsync. The app keeps a synced block alike on every page that holds it
+	 */
+	syncs: Schema.optional(Schema.Boolean),
 	/** discussions on ranges of the text: highlighted, with a bubble each in the margin */
 	comments: Schema.optional(Schema.Array(EditorComment)),
 	/** the discussion that is open now: its highlight is stronger */
