@@ -26,6 +26,8 @@ import { CyclesPage } from "./pages/cycles/CyclesPage.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
 import { IssuePage } from "./pages/issues/IssuePage.ts"
 import { IssuesPage } from "./pages/IssuesPage.ts"
+import { InitiativePage } from "./pages/initiatives/InitiativePage.ts"
+import { InitiativesPage } from "./pages/initiatives/InitiativesPage.ts"
 import { ProjectPage } from "./pages/projects/ProjectPage.ts"
 import { ProjectsPage } from "./pages/projects/ProjectsPage.ts"
 import { TriagePage } from "./pages/triage/TriagePage.ts"
@@ -181,7 +183,7 @@ const listOf = (route: IssueTrackerRoute): { readonly scope: IssueScope; readonl
 export const scopeViews = (views: ReadonlyArray<SavedView>, scope: IssueScope) =>
 	views.filter((v) => (scope._tag === "Mine") === v.id.startsWith(MINE))
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 export const IssueTrackerNoDeps = Html.component({
 	name: "IssueTracker",
@@ -274,6 +276,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Triage": return "triage"
 				case "Cycles": case "Cycle": return "cycles"
 				case "Projects": case "Project": return "projects"
+				case "Initiatives": case "Initiative": return "initiatives"
 				default: return undefined
 			}
 		})()
@@ -305,6 +308,8 @@ export const IssueTrackerNoDeps = Html.component({
 			Cycle: (r) => CyclePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			Projects: () => ProjectsPage(h, { key: "projects", props: { now }, onEmit: onCreate }),
 			Project: (r) => ProjectPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
+			Initiatives: () => InitiativesPage(h, { key: "initiatives", props: { now }, onEmit: onCreate }),
+			Initiative: (r) => InitiativePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 				headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 				actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],
@@ -320,6 +325,7 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "issues", label: teamViews[0]?.label ?? "All issues", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()), icon: "issues" },
 			{ id: "cycles", label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()), icon: "clock" },
 			{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
+			{ id: "initiatives", label: "Initiatives", href: IssueTrackerRoute.print(IssueTrackerRoute.Initiatives()), icon: "flag" },
 		] }
 		const viewLinks: FrameSection = { label: "Views", items: teamViews.slice(1).map((saved) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })) }
 		const teamLinks: FrameSection = { label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) }

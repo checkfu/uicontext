@@ -74,7 +74,7 @@ const decideSuggestion = <M>(id: string, accept: boolean, value: string, ok: NoI
 		Command.afterRefetch("3 seconds"),
 	)
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },

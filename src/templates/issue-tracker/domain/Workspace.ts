@@ -92,8 +92,25 @@ export const Project = /* @__PURE__ */ Schema.Struct({
 })
 export type Project = typeof Project.Type
 
+export const InitiativeStatus = /* @__PURE__ */ Schema.Literals(["planned", "active", "completed"])
+export type InitiativeStatus = typeof InitiativeStatus.Type
+export const initiativeStatusLabel: Record<InitiativeStatus, string> = { planned: "Planned", active: "Active", completed: "Completed" }
+
+/** A goal above projects: the projects that get there, an owner and a target date. */
+export const Initiative = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	summary: Schema.String,
+	status: InitiativeStatus,
+	owner: Schema.String,
+	target: Schema.String,
+	/** its projects' ids */
+	projects: Schema.Array(Schema.String),
+})
+export type Initiative = typeof Initiative.Type
+
 /** What the backend serves about the workspace beside its issues. */
-export const Workspace = /* @__PURE__ */ Schema.Struct({ cycles: Schema.Array(Cycle), projects: Schema.Array(Project) })
+export const Workspace = /* @__PURE__ */ Schema.Struct({ cycles: Schema.Array(Cycle), projects: Schema.Array(Project), initiatives: Schema.Array(Initiative) })
 export type Workspace = typeof Workspace.Type
 
 /** A project update to post. */
@@ -195,6 +212,42 @@ export const projectProgress = (project: string, issues: ReadonlyArray<Item>, mi
 
 /** The project's health: its latest update's, or none before the first. */
 export const latestUpdate = (project: Project): ProjectUpdate | undefined => project.updates.at(-1)
+
+const worst: ReadonlyArray<Health> = ["offTrack", "atRisk", "onTrack"]
+
+/** An initiative's projects by their latest health, and its own: the worst of theirs. */
+export const initiativeHealth = (initiative: Initiative, projects: ReadonlyArray<Project>) => {
+	const mine = initiative.projects.flatMap((id) => projects.filter((p) => p.id === id))
+	const healths = mine.flatMap((p) => latestUpdate(p)?.health ?? [])
+	const count = (health: Health) => healths.filter((h) => h === health).length
+	return {
+		health: worst.find((h) => healths.includes(h)),
+		onTrack: count("onTrack"), atRisk: count("atRisk"), offTrack: count("offTrack"),
+		/** projects without an update yet */
+		quiet: mine.length - healths.length,
+		projects: mine,
+	}
+}
+
+/** "2 on track, 1 at risk" */
+export const healthCounts = (counts: { readonly onTrack: number; readonly atRisk: number; readonly offTrack: number; readonly quiet: number }) =>
+	[
+		counts.onTrack > 0 && `${counts.onTrack} on track`,
+		counts.atRisk > 0 && `${counts.atRisk} at risk`,
+		counts.offTrack > 0 && `${counts.offTrack} off track`,
+		counts.quiet > 0 && `${counts.quiet} without an update`,
+	].filter((x) => x !== false).join(", ") || "No projects yet"
+
+/** An initiative's issues across its projects: how many, how many closed, and the share done by points. */
+export const initiativeProgress = (initiative: Initiative, issues: ReadonlyArray<Item>) => {
+	const mine = issues.filter((i) => initiative.projects.includes(String(issueValues(i).project ?? "")) && issueValues(i).status !== "canceled")
+	const done = mine.filter((i) => issueValues(i).status === "done")
+	const total = sum(mine)
+	return { issues: mine.length, done: done.length, share: total === 0 ? 0 : sum(done) / total }
+}
+
+/** The initiative a project is part of, if any. */
+export const initiativeOf = (project: string, initiatives: ReadonlyArray<Initiative>) => initiatives.find((i) => i.projects.includes(project))
 
 // --- dates in words --------------------------------------------------------------------------------
 

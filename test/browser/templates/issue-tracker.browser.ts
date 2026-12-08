@@ -238,6 +238,24 @@ describe("issue tracker template", () => {
 		expect(box.value).toBe("")
 	})
 
+	it("lists initiatives with their projects' health, and opens one to its projects", async () => {
+		const root = start(IssueTrackerRoute.Initiatives())
+		const list = await find<HTMLElement>(root, 'ul[aria-label="Initiatives"]')
+		await until(() => (list.textContent ?? "").includes("Buy from anywhere"), "the initiatives load")
+		const row = [...list.querySelectorAll("li")].find((li) => li.textContent?.includes("Buy from anywhere"))!
+		expect(row.textContent).toContain("At risk")
+		expect(row.textContent).toContain("1 on track, 1 at risk")
+		await userEvent.click(row.querySelector("a")!)
+		await until(() => root.querySelector("h1")?.textContent === "Buy from anywhere", "the initiative opens")
+		const projects = root.querySelector('section[aria-labelledby="initiative-projects"]')!
+		expect(projects.textContent).toContain("Checkout redesign")
+		expect(projects.textContent).toContain("Offline mode")
+		await userEvent.click([...projects.querySelectorAll("a")].find((a) => a.textContent?.includes("Offline mode"))!)
+		await until(() => root.querySelector("h1")?.textContent === "Offline mode", "the project opens")
+		// and links back to its initiative
+		expect([...root.querySelectorAll("a")].some((a) => a.textContent === "Buy from anywhere")).toBe(true)
+	})
+
 	it("shows a not-found page for an unknown issue and an unknown path", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-999" } }))
 		await until(() => text(root).includes("This issue doesn’t exist"), "the issue is missing")

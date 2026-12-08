@@ -25,7 +25,7 @@ import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
-import { Health, healthLabel, latestUpdate, personName, projectProgress, projectStatusLabel, teamOf, type Workspace, WorkspaceTag } from "../../domain/Workspace.ts"
+import { Health, healthLabel, initiativeOf, latestUpdate, personName, projectProgress, projectStatusLabel, teamOf, type Workspace, WorkspaceTag } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -93,6 +93,7 @@ const styles = stylex.create({
 	propLabel: { color: color.muted, fontSize: font.sm, margin: 0 },
 	propValue: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, margin: 0, fontSize: font.sm, minWidth: 0 },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: `calc(${density.control} - 6px)`, paddingInline: space.sm, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	chipLink: { color: color.fg, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
 	faces: { display: "inline-flex", alignItems: "center" },
 	face: { marginInlineStart: -4 },
 	card: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
@@ -134,7 +135,7 @@ const ProjectPageModel = Schema.Struct({
 	outcomes: Schema.Array(Outcome),
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const issueView = defaultView("list", { groupBy: "milestone", subGroupBy: null, sort: [{ key: "status", direction: "asc" }, { key: "priority", direction: "asc" }], hidden: [...quietFields, "project", "due"] })
 const columns = [
 	{ key: "priority", at: "start", iconOnly: true },
@@ -204,6 +205,7 @@ export const ProjectPageNoDeps = Html.component({
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }).children("All projects")] })
 			}
 			const progress = projectProgress(project.id, all)
+			const initiative = initiativeOf(project.id, workspace.initiatives)
 			const latest = latestUpdate(project)
 			const earlier = project.updates.slice(0, -1).reverse()
 			const records = all.filter((i) => i.values["project"] === project.id).map((i) => ({ ...i, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: i.id } })) }))
@@ -222,6 +224,7 @@ export const ProjectPageNoDeps = Html.component({
 						...project.members.map((m, i) => h.span.key(m).attrs({ role: "listitem", ...sx(i > 0 && styles.face) }).children(Avatar(h, { id: m, name: personName(m), size: "xs" }))),
 					)),
 					...prop("Dates", h.span.attrs(sx(styles.chip)).children(`${shortDate(project.start, now, localeOf(h, undefined) ?? "en-US")} → ${shortDate(project.target, now, localeOf(h, undefined) ?? "en-US")}`)),
+					...(initiative === undefined ? [] : prop("Initiative", h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Initiative({ params: { id: initiative.id } })), ...sx(styles.chip, styles.chipLink) }).children(initiative.name))),
 					...prop("Teams", project.teams.map((t) => {
 						const team = teamOf(t)
 						return h.span.key(t).attrs(sx(styles.chip)).children(

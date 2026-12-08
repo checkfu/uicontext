@@ -18,6 +18,8 @@ export const template = {
 		{ path: "/cycles", title: "Cycles", description: "The current and upcoming cycles, with capacity and the current burn-up." },
 		{ path: "/cycles/:id", title: "Cycle", description: "A cycle's issues beside its progress, and a way to move unfinished work to the next." },
 		{ path: "/projects", title: "Projects", description: "Every project's health, lead, target and progress, as a list or a timeline." },
+		{ path: "/initiatives", title: "Initiatives", description: "Goals above projects: each one's health from its projects, its owner, target and progress." },
+		{ path: "/initiatives/:id", title: "Initiative", description: "The projects toward one goal, with their health, progress and latest updates." },
 		{ path: "/projects/:id", title: "Project", description: "Milestones, the latest health update and a composer for the next, and the project's issues." },
 	],
 	backend: { file: "services/Issues.ts", service: "Issues", sample: "services/seed.ts" },

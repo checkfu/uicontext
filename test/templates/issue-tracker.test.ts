@@ -8,7 +8,7 @@ import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/compon
 import { issueFieldsFor, slaOf } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { slaDue, slaStage } from "../../src/domain/Sla.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { burnUp, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { burnUp, cycleState, cycleTotals, healthCounts, initiativeHealth, initiativeOf, initiativeProgress, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
@@ -134,6 +134,25 @@ describe("issue tracker: cycles and projects", () => {
 			expect(progress.issues).toBeGreaterThan(0)
 			expect(progress.share).toBeGreaterThanOrEqual(0)
 			expect(progress.share).toBeLessThanOrEqual(1)
+		})))
+
+	it("rolls an initiative's health up from its projects: the worst sets it", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const { projects, initiatives } = yield* issues.workspace
+			const [anywhere, partners, selfServe] = initiatives
+			// checkout is at risk, offline on track
+			const rollUp = initiativeHealth(anywhere!, projects)
+			expect(rollUp).toMatchObject({ health: "atRisk", onTrack: 1, atRisk: 1, offTrack: 0, quiet: 0 })
+			expect(healthCounts(rollUp)).toBe("1 on track, 1 at risk")
+			expect(initiativeHealth(partners!, projects).health).toBe("onTrack")
+			expect(initiativeHealth(selfServe!, projects).health).toBeUndefined()
+			expect(healthCounts(initiativeHealth(selfServe!, projects))).toBe("No projects yet")
+			expect(initiativeOf("offline", initiatives)?.id).toBe("anywhere")
+			const all = yield* issues.list
+			const both = initiativeProgress(anywhere!, all)
+			expect(both.issues).toBe(projectProgress("checkout", all).issues + projectProgress("offline", all).issues)
+			expect(initiativeProgress(selfServe!, all)).toEqual({ issues: 0, done: 0, share: 0 })
 		})))
 })
 

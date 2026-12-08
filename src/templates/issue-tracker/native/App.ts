@@ -29,7 +29,7 @@ import { InboxScreen } from "./screens/Inbox.ts"
 import { IssueScreen } from "./screens/Issue.ts"
 import { IssueList } from "./screens/IssueList.ts"
 import { NewIssue } from "./screens/NewIssue.ts"
-import { CycleScreen, CyclesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
+import { CycleScreen, CyclesScreen, InitiativeScreen, InitiativesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
 import { TriageScreen } from "./screens/Triage.ts"
 
 // The issue tracker on a phone: a stack of screens over the same routes, queries and service as the
@@ -67,7 +67,7 @@ const push = pushTo(IssueTrackerRoute)
 
 
 /** A top-level screen, as opposed to one record's page. */
-const isPlace = (route: IssueTrackerRoute) => route._tag !== "Issue" && route._tag !== "Cycle" && route._tag !== "Project"
+const isPlace = (route: IssueTrackerRoute) => route._tag !== "Issue" && route._tag !== "Cycle" && route._tag !== "Project" && route._tag !== "Initiative"
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: IssueTrackerRoute): string | undefined => {
@@ -80,6 +80,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Triage": return "triage"
 		case "Cycles": case "Cycle": return "cycles"
 		case "Projects": case "Project": return "projects"
+		case "Initiatives": case "Initiative": return "initiatives"
 		default: return undefined
 	}
 }
@@ -93,6 +94,7 @@ const titleOf = (route: IssueTrackerRoute): string => {
 		case "Triage": return "Triage"
 		case "Cycles": case "Cycle": return "Cycles"
 		case "Projects": case "Project": return "Projects"
+		case "Initiatives": case "Initiative": return "Initiatives"
 		case "NotFound": return ""
 		default: return "Issues"
 	}
@@ -114,6 +116,8 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string) =>
 		Cycle: ({ params }) => CycleScreen(s, { key: `cycle:${params.id}`, props: { id: params.id, now } }),
 		Projects: () => ProjectsScreen(s, { key: "projects", props: { now } }),
 		Project: ({ params }) => ProjectScreen(s, { key: `project:${params.id}`, props: { id: params.id, now } }),
+		Initiatives: () => InitiativesScreen(s, { key: "initiatives", props: { now } }),
+		Initiative: ({ params }) => InitiativeScreen(s, { key: `initiative:${params.id}`, props: { id: params.id, now } }),
 		NotFound: () => NotFound(s, { key: "missing" }),
 	})
 
@@ -193,6 +197,7 @@ const TrackerShell = Native.component({
 				{ id: "triage", label: "Triage", href: link(IssueTrackerRoute.Triage()), icon: "funnel", ...(triage > 0 ? { count: triage } : {}) },
 				{ id: "cycles", label: "Cycles", href: link(IssueTrackerRoute.Cycles()), icon: "clock" },
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
+				{ id: "initiatives", label: "Initiatives", href: link(IssueTrackerRoute.Initiatives()), icon: "flag" },
 			] },
 			{ label: "Views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(IssueTrackerRoute.View({ params: { view: v.id } })), icon: "grid" })) },
 			{ label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: link(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },

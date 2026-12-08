@@ -225,7 +225,7 @@ const IssuesAgent = Agent.contract({
 	},
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 /** On a timeline, an issue with no start date runs from the day it was created to its due date. */
 const withStart = (records: ReadonlyArray<Item>): ReadonlyArray<Item> =>

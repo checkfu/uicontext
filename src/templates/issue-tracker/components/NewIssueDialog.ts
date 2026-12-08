@@ -71,7 +71,7 @@ const styles = stylex.create({
 const NONE = ":none"
 /** The properties the chips set, in order; labels come last, as a checklist. */
 const chipFields = ["team", "status", "priority", "assignee", "estimate", "cycle", "project"] as const
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 const NewIssueDialogModel = Schema.Struct({
 	title: Schema.String,

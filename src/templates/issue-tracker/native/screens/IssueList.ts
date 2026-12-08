@@ -37,7 +37,7 @@ const IssueListProps = Schema.Struct({
 	view: Schema.NullOr(Schema.String),
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 // sizes before a row is measured: a heading, and a row
 const GROUP = 36

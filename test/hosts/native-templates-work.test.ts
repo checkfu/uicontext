@@ -325,11 +325,28 @@ describe("issue tracker on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				for (const path of ["/", "/inbox", "/triage", "/cycles", "/projects"]) {
+				for (const path of ["/", "/inbox", "/triage", "/cycles", "/projects", "/initiatives"]) {
 					yield* (yield* Router.Router).navigate(path)
 					yield* play.expect(role("button", { name: "Try again" })).toExist()
 				}
 			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("opens an initiative, its project, and back to the initiative from the project", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/initiatives")
+				yield* play.expect(role("button", { name: /^Buy from anywhere\. Active\. At risk\. 1 on track, 1 at risk/u })).toExist()
+				yield* play.fire(Locator.testId("initiative-anywhere"), "press", press)
+				yield* play.expect(role("heading", { name: "Buy from anywhere" })).toExist()
+				yield* play.expect(Locator.text("At risk: 1 on track, 1 at risk")).toExist()
+				yield* play.fire(Locator.testId("project-offline"), "press", press)
+				yield* play.expect(role("heading", { name: "Offline mode" })).toExist()
+				yield* play.fire(Locator.testId("initiative-link-anywhere"), "press", press)
+				yield* play.expect(role("heading", { name: "Buy from anywhere" })).toExist()
+			}),
 			{ routes: IssueTrackerRoute },
 		))
 

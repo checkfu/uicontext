@@ -51,7 +51,7 @@ const styles = stylex.create({
 	loading: { padding: space.xl },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const order: Record<string, number> = { upcoming: 0, current: 1, completed: 2 }
 const tagOf = { current: "Current", upcoming: "Upcoming", completed: "Completed" } as const
 

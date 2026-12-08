@@ -44,6 +44,7 @@ import {
 	seedDescriptions,
 	seedIssues,
 	seedNotifications,
+	seedInitiatives,
 	seedProjects,
 	seedThreads,
 	seedViews,
@@ -135,7 +136,7 @@ export class Issues extends Context.Service<Issues, {
 		const changePull = (issue: string, pr: string, f: (p: IssuePullRequest) => IssuePullRequest) =>
 			Ref.update(pulls, (all) => ({ ...all, [issue]: (all[issue] ?? []).map((p) => (p.id === pr ? f(p) : p)) }))
 		const views = yield* Ref.make(seedViews)
-		const workspace = yield* Ref.make<Workspace>({ cycles: seedCycles(time), projects: seedProjects(time) })
+		const workspace = yield* Ref.make<Workspace>({ cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time) })
 		const inbox = yield* Ref.make(seedNotifications(time))
 		const counters = yield* Ref.make(seedCounters)
 		const ids = yield* Ref.make(0)

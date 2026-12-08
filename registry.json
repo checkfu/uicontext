@@ -64109,6 +64109,16 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/inbox/InboxPage.ts"
         },
         {
+          "path": "src/templates/issue-tracker/pages/initiatives/InitiativePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/initiatives/InitiativePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/initiatives/InitiativesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/initiatives/InitiativesPage.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/pages/issues/IssuePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/issues/IssuePage.ts"

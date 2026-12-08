@@ -7,7 +7,7 @@ import type { CommentThread } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import { type IssuePullRequest, members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
-import { addDays, type Cycle, type Project } from "../domain/Workspace.ts"
+import { addDays, type Cycle, type Initiative, type Project } from "../domain/Workspace.ts"
 
 // The sample workspace the in-memory service starts from: a product team of eight in three teams
 // (Web, Platform, Mobile), about 120 issues, the current and next cycle, and three projects. Dates
@@ -330,6 +330,21 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 			{ id: "u-api-1", health: "onTrack", author: "elliot", at: time.instant("2026-11-23T09:30:00.000Z"),
 				body: "Scoped keys shipped to three partners. Webhook signatures are done; retries with backoff are in progress." },
 		],
+	},
+]
+
+export const seedInitiatives = (time: SampleTime): ReadonlyArray<Initiative> => [
+	{
+		id: "anywhere", name: "Buy from anywhere", status: "active", owner: "priya", target: time.day("2027-02-26"), projects: ["checkout", "offline"],
+		summary: "Shoppers finish an order on any device, with or without a connection.",
+	},
+	{
+		id: "partners", name: "Open to partners", status: "active", owner: "elliot", target: time.day("2027-03-31"), projects: ["api"],
+		summary: "Partners build on a stable API, with keys and webhooks they can trust.",
+	},
+	{
+		id: "self-serve", name: "Self-serve onboarding", status: "planned", owner: "ada", target: time.day("2027-06-30"), projects: [],
+		summary: "A new team sets itself up in ten minutes, without a call.",
 	},
 ]
 

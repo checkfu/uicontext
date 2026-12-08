@@ -65,7 +65,7 @@ const styles = stylex.create({
 	loading: { padding: space.xl },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 const projectFields: ReadonlyArray<Property> = [
 	{ key: "start", label: "Start", kind: "date" },

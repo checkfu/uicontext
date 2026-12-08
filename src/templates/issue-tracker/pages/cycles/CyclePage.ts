@@ -106,7 +106,7 @@ const IssueListColumns = [
 
 const CyclePageModel = Schema.Struct({ outcomes: Schema.Array(Outcome), confirming: Schema.Boolean, moving: Schema.Boolean })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 const cycleView = defaultView("list", { groupBy: "status", sort: [{ key: "priority", direction: "asc" }], hidden: [...quietFields, "cycle", "due"] })
 
 export const CyclePageNoDeps = Html.component({

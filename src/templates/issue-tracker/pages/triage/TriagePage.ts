@@ -119,7 +119,7 @@ const decideSuggestion = (id: string, accept: boolean, value: string) =>
 		Command.afterRefetch("3 seconds"),
 	)
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 /** The queue: issues waiting in triage that weren't just decided, newest first. */
 const queueOf = (issues: ReadonlyArray<Item>, handled: ReadonlyArray<string>) =>

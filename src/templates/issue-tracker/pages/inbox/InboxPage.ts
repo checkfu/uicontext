@@ -44,7 +44,7 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, width: "100%", maxWidth: 880, marginInline: "auto", paddingBlock: space.md, boxSizing: "border-box" },
 })
 
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 export const InboxPageNoDeps = Html.component({
 	name: "InboxPage",
 	props: Schema.Struct({ now: Schema.String }),

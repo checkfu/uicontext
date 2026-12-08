@@ -20,6 +20,8 @@ export const IssueTrackerRoute = Route.union({
 	Cycle: Route.make("/cycles/:id", { params: { id: Schema.String } }),
 	Projects: Route.make("/projects"),
 	Project: Route.make("/projects/:id", { params: { id: Schema.String } }),
+	Initiatives: Route.make("/initiatives"),
+	Initiative: Route.make("/initiatives/:id", { params: { id: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
 export type IssueTrackerRoute = typeof IssueTrackerRoute.Type

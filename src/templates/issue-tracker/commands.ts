@@ -42,12 +42,14 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 		{ id: go(IssueTrackerRoute.Cycles()), label: "Go to Cycles", group: "Go to", shortcut: ["G", "C"] },
 		...(current === undefined ? [] : [{ id: go(IssueTrackerRoute.Cycle({ params: { id: current.id } })), label: `Go to the current cycle (${cycleName(current)})`, group: "Go to", keywords: ["cycle", "sprint"] }]),
 		{ id: go(IssueTrackerRoute.Projects()), label: "Go to Projects", group: "Go to", shortcut: ["G", "P"] },
+		{ id: go(IssueTrackerRoute.Initiatives()), label: "Go to Initiatives", group: "Go to", keywords: ["goal", "initiative"] },
 		{ id: idOf({ _tag: "shortcuts" }), label: "Keyboard shortcuts", group: "Help", keywords: ["keys", "help"], shortcut: ["?"] },
 		...teams.map((t) => ({ id: go(IssueTrackerRoute.Team({ params: { team: t.id } })), label: `${t.name} team`, group: "Teams", keywords: [t.key, "team"] })),
 		...views.filter((v) => !v.id.startsWith(MINE)).map((view, index) => ({
 			id: go(index === 0 ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view: view.id } })), label: view.label, group: "Views", keywords: ["view"],
 		})),
 		...(workspace?.projects ?? []).map((p) => ({ id: go(IssueTrackerRoute.Project({ params: { id: p.id } })), label: p.name, group: "Projects", keywords: ["project"], glyph: { _tag: "Swatch" as const, color: p.color } })),
+		...(workspace?.initiatives ?? []).map((i) => ({ id: go(IssueTrackerRoute.Initiative({ params: { id: i.id } })), label: i.name, group: "Initiatives", keywords: ["initiative", "goal"] })),
 		...issues.map((issue) => {
 			const glyph = statusGlyph(issueValues(issue).status)
 			return {

@@ -242,7 +242,7 @@ const IssuePageProps = Schema.Struct({
 })
 
 const push = (route: IssueTrackerRoute) => Router.push(IssueTrackerRoute, route).pipe(Command.asNoop)
-const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const emptyWorkspace: Workspace = { cycles: [], projects: [], initiatives: [] }
 
 /** The rail's properties, in order: a relation shows once it holds an issue (Mod+K adds one). */
 
