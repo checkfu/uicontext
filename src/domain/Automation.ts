@@ -87,7 +87,7 @@ export const automationText = (automation: Automation, fields: ReadonlyArray<Pro
 				? `When ${labelOf(fields, when.key)} changes`
 				: `When ${labelOf(fields, when.key)} is set to ${choiceOf(fields, when.key, when.to)}`
 	const steps = automation.then.map(({ key, to }) =>
-		to.kind === "empty" ? `clear ${labelOf(fields, key)}` : `set ${labelOf(fields, key)} to ${to.kind === "today" ? "today" : to.kind === "me" ? "the person who changed it" : choiceOf(fields, key, to.value)}`,
+		to.kind === "empty" ? `clear ${labelOf(fields, key)}` : `set ${labelOf(fields, key)} to ${to.kind === "value" ? choiceOf(fields, key, to.value) : to.kind === "today" ? "today" : "the person who changed it"}`,
 	)
 	return `${start}, ${steps.join(" and ") || "do nothing"}`
 }

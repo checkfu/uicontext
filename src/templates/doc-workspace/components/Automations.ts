@@ -50,7 +50,7 @@ type Draft = typeof Draft.Type
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.sm, marginTop: space.xl },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	title: { margin: 0, fontSize: font.md, fontWeight: weight.semibold },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	row: { display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	text: { flexGrow: 1, minWidth: 0, fontSize: font.sm },
