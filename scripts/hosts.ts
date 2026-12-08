@@ -634,6 +634,13 @@ export const nativeOnly: Readonly<Record<string, { readonly title: string; reado
 		// a docs page of its own, saying plainly why the browser has none
 		page: "Only on Effect UI Native. A mouse has no pull, so on the web a list reloads with a button.",
 	},
+	// the browser picks with its own file input: File Field and Dropzone
+	"file-picker": {
+		title: "File Picker",
+		description: "Choose files and photos on a phone, through the app's own pickers, and show what was chosen.",
+		views: ["src/native/FilePicker.ts"],
+		page: "Only on Effect UI Native. On the web, File Field and Dropzone open the browser's own picker.",
+	},
 }
 
 /** Blocks with a phone counterpart, keyed by the block's name: each installs as `<block>-native`. */

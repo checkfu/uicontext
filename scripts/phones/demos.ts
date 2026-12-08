@@ -157,6 +157,8 @@ import { Share } from "../../src/native/Share.ts"
 import { Call } from "../../src/native/Call.ts"
 import { FormView } from "../../src/native/FormView.ts"
 import { ScheduleForm } from "../../src/native/ScheduleForm.ts"
+import { FilePicker, PickedFiles } from "../../src/native/FilePicker.ts"
+import { type PickedFile, sampleFilePicker, sampleFiles } from "../../src/FilePicker.core.ts"
 
 // What each piece's Phone preview shows: a small screen that draws it, as the browser's preview does.
 // scripts/phones.ts draws it at build time on TestHost; the docs' Native tab runs it live
@@ -220,6 +222,20 @@ const press = (name: string): Demo["act"] => (play) =>
 
 // a clipboard that always takes the text
 const PreviewCopyButton = CopyButton.pipe(Component.provide(clipboardLayer(() => Promise.resolve())))
+
+// a picker over the sample files, already holding a photo and a note
+const PreviewFilePicker = FilePicker.pipe(Component.provide(sampleFilePicker()))
+const pickedAlready: ReadonlyArray<PickedFile> = [sampleFiles[5]!, sampleFiles[0]!].map((file, i) => ({ id: `sample-${i}`, name: file.name, type: file.type, size: file.size, uri: file.uri }))
+const PickDemo: Draw = (h, s) => {
+	const files = s.get<ReadonlyArray<PickedFile>>("picked", pickedAlready)
+	return h.view.style({ gap: 16 }).children(
+		h.view.style(styles(themeOf(h)).row).children(
+			PreviewFilePicker(h, { key: "photos", props: { label: "Add photos", from: "photos", multiple: true }, onEmit: { Picked: ({ files: added }) => s.to("picked", [...files, ...added]) } }),
+			PreviewFilePicker(h, { key: "files", props: { label: "Import a file", accept: [".md", ".csv"], read: "text" }, onEmit: { Picked: ({ files: added }) => s.to("picked", [...files, ...added]) } }),
+		),
+		PickedFiles(h, { files, onRemove: (id) => s.to("picked", files.filter((file) => file.id !== id)) }),
+	)
+}
 
 // ---- data ---------------------------------------------------------------------------------------
 
@@ -695,6 +711,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 		}),
 	),
 	"pull-to-refresh": scene((h) => PullDemo(h, {})),
+	"file-picker": padded(PickDemo),
 	"permission-sheet": screen(
 		(h) => PermissionRequest(h, {
 			agent: "Work", state: "pending", onAllow: noop, onDeny: noop, note: "You'll be asked again next task.",

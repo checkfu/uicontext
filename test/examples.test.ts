@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { posix } from "node:path"
 import { describe, expect, it } from "vitest"
 import { catalog, whenInstead } from "../scripts/catalog.ts"
+import { nativeOnly } from "../scripts/hosts.ts"
 import { itemGuides } from "../www/src/pages.ts"
 import { splitUsage } from "../www/src/exampleText.ts"
 import { exampleMetaOf } from "../www/examples.plugin.ts"
@@ -11,6 +12,8 @@ import { exampleMetaOf } from "../www/examples.plugin.ts"
 
 const root = "www/src/examples"
 const slugs = new Set(Object.values(catalog).flatMap((entries) => Object.keys(entries)))
+// a native-only piece with a page of its own may show how to wire it, in a usage.ts alone
+const nativePages = new Set(Object.entries(nativeOnly).filter(([, piece]) => piece.page !== undefined).map(([slug]) => slug))
 const folders = readdirSync(root).filter((name) => statSync(posix.join(root, name)).isDirectory())
 const files = (folder: string) => readdirSync(posix.join(root, folder)).filter((name) => name.endsWith(".ts"))
 
@@ -18,6 +21,10 @@ describe("example folders", () => {
 	it("are named after catalog items, or start with _ for shared data", () => {
 		for (const folder of folders) {
 			if (folder.startsWith("_")) continue
+			if (nativePages.has(folder)) {
+				expect(files(folder), `examples/${folder} holds only usage.ts`).toEqual(["usage.ts"])
+				continue
+			}
 			expect(slugs.has(folder), `examples/${folder} is not a catalog slug`).toBe(true)
 		}
 	})
