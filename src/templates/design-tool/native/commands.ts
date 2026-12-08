@@ -6,7 +6,7 @@ import { FileNotFound, FileSharing, FilesTag, PinnedThread } from "../domain/Des
 import { Design } from "../services/Design.ts"
 
 // The phone's writes, over the same `Design` service as the browser's: a page's layers as they're
-// edited, a comment, as a reply on a thread or a new thread pinned to a layer, and who the file is
+// edited, the instances on other pages that follow an edit to their main, a comment, as a reply on a thread or a new thread pinned to a layer, and who the file is
 // shared with.
 
 /** Adds `thread` to the file's comment threads, or replaces the one with its id. */
@@ -31,6 +31,18 @@ export class SavePage extends Command.Service<SavePage>()("design-tool/native/Sa
 	static readonly layer = this.toLayer(Design.useSync((design) => ({ file, page, shapes, at }) =>
 		Effect.andThen(Effect.sleep("700 millis"), Effect.flatMap(design.file(file), (f) =>
 			Effect.asVoid(design.savePages(file, f.pages.map((p) => (p.id === page ? { ...p, shapes } : p)), f.wires, f.dev, at))))))
+}
+
+/** Saves other pages' layers at once: the instances there that followed an edit to their main. */
+export class SaveFollowers extends Command.Service<SaveFollowers>()("design-tool/native/SaveFollowers", {
+	args: { file: Schema.String, pages: Schema.Array(Schema.Struct({ id: Schema.String, shapes: Schema.Array(Shape) })), at: Schema.String },
+	success: Schema.Void,
+	error: Schema.Union([FileNotFound, Unreachable]),
+	invalidates: () => [FilesTag],
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ file, pages, at }) =>
+		Effect.flatMap(design.file(file), (f) =>
+			Effect.asVoid(design.savePages(file, f.pages.map((p) => { const next = pages.find((x) => x.id === p.id); return next === undefined ? p : { ...p, shapes: next.shapes } }), f.wires, f.dev, at)))))
 }
 
 /** Puts the file's pages in this order, under these names; a page not listed keeps its place at the end. */

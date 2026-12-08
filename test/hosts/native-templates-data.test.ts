@@ -111,6 +111,21 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("takes a layer out of a main component, and its instances on another page follow", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/flows")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(Locator.testId("shape-home-avatar:initials")).toExist()
+				yield* (yield* Router.Router).navigate("/pages/components?node=avatar-initials")
+				yield* play.fire(role("button", { name: "Delete" }), "press", press)
+				yield* (yield* Router.Router).navigate("/pages/flows")
+				yield* play.expect(role("heading", { name: "Flows" })).toExist()
+				yield* play.expect(Locator.testId("shape-home-avatar:initials")).toBeAbsent()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("renames, hides and reorders layers from the list", () =>
 		run(
 			Effect.gen(function* () {

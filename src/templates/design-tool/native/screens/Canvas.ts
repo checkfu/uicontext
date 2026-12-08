@@ -10,7 +10,7 @@ import { canvasMenuEntries, canvasMenuPick, canvasMenuTitle } from "../../../../
 import { canRedo, canUndo } from "../../../../canvas/History.ts"
 import { sceneToSvg, svgFileUrl } from "../../../../canvas/Export.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../native/ContextMenu.ts"
-import { boundsOf, type CanvasChange, create, indexScene, remove, selectionBounds, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
+import { applyChanges, boundsOf, type CanvasChange, create, indexScene, remove, selectionBounds, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
 import { designTools } from "../../../../canvas/tools.ts"
 import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.core.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -26,13 +26,13 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { bindChanges, type DesignFile, fillTokenChanges, type FileTokens, layerFacts, layerKind, PinnedThread, resolveTokens, settleBindings, TokenMode } from "../../domain/Design.ts"
-import { detach, reinstance, resetOverride } from "../../components/instances.ts"
+import { detach, followMains, reinstance, resetOverride } from "../../components/instances.ts"
 import { InstanceSection, TokenBindings, TokenList } from "./Tokens.ts"
 import { GetFile } from "../../queries/GetFile.ts"
 import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { SavePage, SaveThread } from "../commands.ts"
+import { SaveFollowers, SavePage, SaveThread } from "../commands.ts"
 
 // A page of the file on a phone or a tablet: the browser's canvas with a finger. Tap a layer to
 // select it, drag to move it, pull a corner to resize it or just past one to turn it; draw frames,
@@ -157,6 +157,18 @@ const REDO = "M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"
 /** The page as edited here, or as loaded. */
 const stateOf = (model: CanvasModel, base: ReadonlyArray<Layer>): CanvasState => model.canvas ?? { ...canvasState(base), selection: model.selected === null ? [] : [model.selected] }
 
+/**
+ * An edit with what follows from it, in the same undo step: a field typed over stops following its
+ * token, and instances take what changed in their mains, layers added and removed included.
+ */
+const followEdit = (before: CanvasState, after: CanvasState, file: DesignFile | undefined): CanvasState => {
+	if (after.shapes === before.shapes) return after
+	const settled = file === undefined ? null : settleBindings(after.shapes, file)
+	const shapes = settled === null ? after.shapes : applyChanges(after.shapes, [settled])
+	const follow = followMains(before.shapes, shapes, shapes)
+	return shapes === after.shapes && follow.length === 0 ? after : { ...after, shapes: follow.length === 0 ? shapes : applyChanges(shapes, follow) }
+}
+
 export const CanvasScreen = Native.component({
 	name: "DesignCanvas",
 	props: CanvasProps,
@@ -171,10 +183,7 @@ export const CanvasScreen = Native.component({
 		Answered: ($, { event, base }) => {
 			const before = stateOf($.model, base)
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
-			const edited = answerCanvas(before, event, `m-${$.model.asks}`)
-			// a field typed over stops following its token, in the same step
-			const settle = event._tag === "RequestedChange" && file !== undefined ? settleBindings(edited.shapes, file) : null
-			const after = settle === null || event._tag !== "RequestedChange" ? edited : answerCanvas(before, CanvasViewportEvents.RequestedChange({ changes: [...event.changes, settle], ...(event.group !== undefined && { group: event.group }) }), `m-${$.model.asks}`)
+			const after = followEdit(before, answerCanvas(before, event, `m-${$.model.asks}`), file)
 			const step = $.evolve({
 				canvas: after,
 				selected: after.selection.length === 1 ? after.selection[0]! : null,
@@ -183,7 +192,15 @@ export const CanvasScreen = Native.component({
 				// a pick in the menu arrives as what its shortcut asks for, and closes it
 				menu: contextMenuClosed,
 			})
-			return after.shapes === before.shapes ? step : step.run(save($.props, after.shapes))
+			if (after.shapes === before.shapes) return step
+			// instances on other pages follow an edit to their main too
+			const followers = (file?.pages ?? []).flatMap((p) => {
+				if (p.id === $.props.page) return []
+				const follow = followMains(before.shapes, after.shapes, p.shapes)
+				return follow.length === 0 ? [] : [{ id: p.id, shapes: applyChanges(p.shapes, follow) }]
+			})
+			const saved = step.run(save($.props, after.shapes))
+			return followers.length === 0 ? saved : saved.run(SaveFollowers.make({ file: $.props.file, pages: followers, at: $.props.now }).pipe(Command.asNoop))
 		},
 		PressedUndo: ($) => {
 			if ($.model.canvas === null) return $.model

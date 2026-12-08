@@ -5,6 +5,15 @@ import { type CanvasChange, create, descendantsOf, indexScene, patch, remove, re
 // typed into it. Swapping a variant copies the new main's layers in; reset copies the current main
 // again; detach turns the instance into a plain frame.
 
+/**
+ * What a main's layer and its copies share in their ids: "name" for "habit-card-name" in
+ * "habit-card", the whole id for a layer added later under another name.
+ */
+const keyOf = (mainId: string, childId: string) =>
+	childId.startsWith(mainId) && (childId[mainId.length] === "-" || childId[mainId.length] === ":") ? childId.slice(mainId.length + 1) : childId
+/** The id of a main's layer copied into an instance. */
+export const copyId = (instanceId: string, mainId: string, childId: string) => `${instanceId}:${keyOf(mainId, childId)}`
+
 /** The component set a main component belongs to, and every variant in it. */
 export const variantsOf = (all: ReadonlyArray<Shape>, mainId: string) => {
 	const main = all.find((s) => s.id === mainId)
@@ -42,7 +51,7 @@ export const reinstance = (scene: ReadonlyArray<Shape>, all: ReadonlyArray<Shape
 	const w = fixedWidth ? instance.w : main.w
 	const copies = kids.map((k) => ({
 		...k,
-		id: `${instanceId}:${k.id.slice(mainId.length + 1)}`,
+		id: copyId(instanceId, mainId, k.id),
 		parent: instanceId,
 		x: instance.x + (k.x - main.x),
 		y: instance.y + (k.y - main.y),
@@ -91,7 +100,7 @@ export const instanceShapes = (
 	return [
 		{ ...look, id, kind: "instance", name: set?.name ?? main.name, component: mainId, parent, x, y, w: width },
 		...kids.map((k) => ({
-			...k, id: `${id}:${k.id.slice(mainId.length + 1)}`, parent: id, x: x + (k.x - main.x), y: y + (k.y - main.y),
+			...k, id: copyId(id, mainId, k.id), parent: id, x: x + (k.x - main.x), y: y + (k.y - main.y),
 			...(k.sizingW === "fill" && { w: width - (k.x - main.x) * 2 }),
 			...(overrides[k.name] !== undefined && { text: overrides[k.name] }),
 		})),
@@ -154,7 +163,7 @@ export const sourceOf = (all: ReadonlyArray<Shape>, layer: Shape): Shape | undef
 	const instance = all.find((s) => s.id === layer.parent && s.kind === "instance")
 	if (instance?.component === undefined) return undefined
 	const rest = layer.id.slice(instance.id.length + 1)
-	return all.find((s) => s.parent === instance.component && s.id.slice(instance.component!.length + 1) === rest)
+	return all.find((s) => s.parent === instance.component && keyOf(instance.component!, s.id) === rest)
 }
 
 /** The fields an instance's layer has changed from its main. */
@@ -192,7 +201,8 @@ export const followMains = (before: ReadonlyArray<Shape>, after: ReadonlyArray<S
 		const inMain = s.kind === "component" || mains.has(s.parent ?? "")
 		return inMain && overrideFields.some((f) => !same(old, s, f))
 	})
-	if (changed.length === 0) return []
+	const structure = followStructure(before, after, target)
+	if (changed.length === 0) return structure
 	const instances = new Set(target.filter((s) => s.kind === "instance").map((s) => s.id))
 	const patches = target.flatMap((layer) => {
 		if (!instances.has(layer.id) && !instances.has(layer.parent ?? "")) return []
@@ -202,5 +212,40 @@ export const followMains = (before: ReadonlyArray<Shape>, after: ReadonlyArray<S
 		const fields = overrideFields.filter((f) => !same(old, now, f) && same(layer, old, f))
 		return fields.length === 0 ? [] : [{ id: layer.id, patch: Object.assign({}, ...fields.map((f) => take(now, f, layer.id))) as ShapePatch }]
 	})
-	return patches.length === 0 ? [] : [patch(patches)]
+	return patches.length === 0 ? structure : [patch(patches), ...structure]
+}
+
+/**
+ * What the instances in `target` take from layers added to or removed from their mains, `before` to
+ * `after`: a copy of each new layer, placed and stacked as in the main, and each removed layer's
+ * copy gone. A layer moved into or out of a main counts as added or removed.
+ */
+export const followStructure = (before: ReadonlyArray<Shape>, after: ReadonlyArray<Shape>, target: ReadonlyArray<Shape>): ReadonlyArray<CanvasChange> => {
+	const was = new Map(before.map((s) => [s.id, s.parent ?? null]))
+	const now = indexScene(after)
+	const here = new Set(target.map((s) => s.id))
+	const gone: Array<string> = []
+	const made: Array<Shape> = []
+	const stacked: Array<CanvasChange> = []
+	for (const main of after) {
+		if (main.kind !== "component") continue
+		const kids = now.children.get(main.id) ?? []
+		const added = kids.filter((k) => was.get(k.id) !== main.id)
+		const removed = before.filter((k) => k.parent === main.id && now.byId.get(k.id)?.parent !== main.id)
+		if (added.length === 0 && removed.length === 0) continue
+		for (const instance of target) {
+			if (instance.kind !== "instance" || instance.component !== main.id) continue
+			gone.push(...removed.map((k) => copyId(instance.id, main.id, k.id)).filter((id) => here.has(id)))
+			for (const k of added) {
+				const id = copyId(instance.id, main.id, k.id)
+				if (here.has(id)) continue
+				made.push({ ...k, id, parent: instance.id, x: instance.x + (k.x - main.x), y: instance.y + (k.y - main.y) })
+				// under the copy of the layer above it in the main; on top when it's the main's top layer
+				const above = kids[kids.indexOf(k) + 1]
+				const next = above === undefined ? null : copyId(instance.id, main.id, above.id)
+				if (next !== null && (here.has(next) || made.some((x) => x.id === next))) stacked.push(reparent([id], instance.id, next))
+			}
+		}
+	}
+	return [...(gone.length === 0 ? [] : [remove(gone)]), ...(made.length === 0 ? [] : [create(made)]), ...stacked]
 }
