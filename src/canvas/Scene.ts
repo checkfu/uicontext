@@ -142,6 +142,8 @@ const shapeFields = {
 	layout: Schema.optional(Layout),
 	/** a frame's columns, rows or square grid: drawn while editing, snapped to, never exported */
 	grids: Schema.optional(Schema.Array(LayoutGrid)),
+	/** fields whose value comes from a design token, by field: { radius: "radius/md", text: "text/body" } */
+	bindings: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 	/** how this shape sizes inside an auto-layout frame, or around its children */
 	sizingW: Schema.optional(Sizing),
 	sizingH: Schema.optional(Sizing),

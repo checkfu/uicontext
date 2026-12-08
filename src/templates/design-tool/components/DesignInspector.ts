@@ -6,6 +6,7 @@ import {
 } from "../../../canvas/Inspector.ts"
 import type { GridPattern } from "../../../canvas/LayoutGrid.ts"
 import { NumberScrubber } from "../../../canvas/NumberScrubber.ts"
+import type { BindField } from "../domain/Design.ts"
 import type { AlignEdge, Constraint, EffectKind, LayoutAlign, Paint, Shape, Sizing, TextStyle } from "../../../canvas/Scene.ts"
 import { framePresetLabel, framePresets } from "../../../canvas/Viewport.ts"
 import { Button } from "../../../Button.ts"
@@ -63,6 +64,8 @@ export interface InspectorEvents<M> {
 	readonly toggleGrid: (id: string, visible: boolean) => M
 	readonly gridPattern: (id: string, pattern: GridPattern) => M
 	readonly gridField: (id: string, field: "count" | "gutter" | "margin" | "size", value: number, live: boolean) => M
+	/** bind a field to a number or text token; null lets it go */
+	readonly bind: (field: BindField, token: string | null) => M
 }
 
 const constraintNames = {
@@ -79,6 +82,8 @@ export const common = <A>(values: ReadonlyArray<A>): A | null => {
 }
 
 const styles = stylex.create({
+	bindRow: { display: "grid", gridTemplateColumns: "88px minmax(0, 1fr)", alignItems: "center", gap: space.sm },
+	bindLabel: { fontSize: font.xs, color: color.muted },
 	head: { display: "grid", gap: space.sm, paddingBlock: space.lg, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	kind: { margin: 0, fontSize: font.xs, color: color.faint },
 	name: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -116,6 +121,9 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 	readonly paintStop: number
 	readonly swatches: ReadonlyArray<ColorSwatch>
 	readonly tokens: ReadonlyArray<ColorSwatch>
+	/** the file's number tokens and text styles, to bind fields to */
+	readonly numberTokens?: ReadonlyArray<{ readonly name: string; readonly value: number }>
+	readonly textTokens?: ReadonlyArray<{ readonly name: string; readonly size: number; readonly lineHeight: number }>
 	/** offer Create component: the selection holds no component or instance */
 	readonly canCreateComponent?: boolean
 	readonly on: InspectorEvents<M>
@@ -282,6 +290,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 			onKind: on.effectKind,
 			onField: on.effectField,
 		}),
+		bindings(h, options, frames.length === shapes.length && anyLayout, texts.length === shapes.length),
 		texts.length > 0 && InspectorSection(h, {
 			key: "type",
 			title: "Text",
@@ -295,4 +304,42 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 			})],
 		}),
 	]
+}
+
+const bindNames: Record<BindField, string> = { radius: "Corner radius", strokeWidth: "Stroke weight", gap: "Gap", padding: "Padding", text: "Text style" }
+
+/**
+ * Which token drives each field the selection has: corner radius and stroke weight, an auto layout's
+ * gap and padding, a text layer's style. Picking one sets the field from it; editing the field lets it go.
+ */
+const bindings = <M>(h: Html.H<M>, options: Parameters<typeof DesignInspector<M>>[1], layout: boolean, text: boolean) => {
+	const { shapes, on } = options
+	const numbers = options.numberTokens ?? []
+	const styles_ = options.textTokens ?? []
+	const fields: ReadonlyArray<BindField> = [
+		...(numbers.length > 0 ? ["radius" as const] : []),
+		...(numbers.length > 0 && shapes.every((s) => (s.strokes ?? []).length > 0) ? ["strokeWidth" as const] : []),
+		...(numbers.length > 0 && layout ? ["gap" as const, "padding" as const] : []),
+		...(styles_.length > 0 && text ? ["text" as const] : []),
+	]
+	if (fields.length === 0 || shapes.length === 0) return null
+	return InspectorSection(h, {
+		key: "bindings",
+		title: "Tokens",
+		children: fields.map((field) => {
+			const current = common(shapes.map((s) => s.bindings?.[field] ?? null))
+			const mixed = current === null && shapes.some((s) => s.bindings?.[field] !== undefined)
+			const choices = field === "text" ? styles_.map((t) => [t.name, `${t.name} · ${t.size}/${t.lineHeight}`] as const) : numbers.map((t) => [t.name, `${t.name} · ${t.value}`] as const)
+			return h.label.key(field).attrs(sx(styles.bindRow)).children(
+				h.span.attrs(sx(styles.bindLabel)).children(bindNames[field]),
+				h.select.attrs({ "aria-label": `${bindNames[field]} token`, ...sx(styles.select) })
+					.on("change", ({ value }) => on.bind(field, value === "" ? null : value))
+					.children(
+						mixed && h.option.attrs({ value: "", disabled: true }).selected(true).children("Mixed"),
+						h.option.attrs({ value: "" }).selected(!mixed && current === null).children("None"),
+						choices.map(([name, label]) => h.option.key(name).attrs({ value: name }).selected(current === name).children(label)),
+					),
+			)
+		}),
+	})
 }

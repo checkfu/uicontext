@@ -1,7 +1,7 @@
 import { RulerGuide } from "../../../canvas/Rulers.ts"
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { CanvasWire, type Paint, Shape } from "../../../canvas/Scene.ts"
+import { type CanvasChange, CanvasWire, type Paint, patch, Shape } from "../../../canvas/Scene.ts"
 import { CommentThread } from "../../../domain/Comment.ts"
 import { FileVersion } from "../../../domain/FileVersion.ts"
 import { Actor } from "../../../domain/Actor.ts"
@@ -157,13 +157,185 @@ export const tokenValue = (colors: ReadonlyArray<ColorToken>, name: string, mode
 	return token === undefined ? undefined : token[mode]
 }
 
-/** The scene as a mode draws it: every paint that names a color token takes the token's value. */
-export const resolveTokens = (shapes: ReadonlyArray<Shape>, colors: ReadonlyArray<ColorToken>, mode: TokenMode): ReadonlyArray<Shape> =>
+/** The file's design tokens: colors with a value per mode, numbers, and text styles. */
+export const FileTokens = /* @__PURE__ */ Schema.Struct({ colors: Schema.Array(ColorToken), numbers: Schema.Array(NumberToken), text: Schema.Array(TextToken) })
+export type FileTokens = typeof FileTokens.Type
+export const TokenKind = /* @__PURE__ */ Schema.Literals(["color", "number", "text"])
+export type TokenKind = typeof TokenKind.Type
+
+/** A layer field a number or text token can drive; `text` takes a text style's size, weight and line height. */
+export const BindField = /* @__PURE__ */ Schema.Literals(["radius", "strokeWidth", "gap", "padding", "text"])
+export type BindField = typeof BindField.Type
+
+/**
+ * The scene as a mode draws it: every paint that names a color token takes the token's value, and
+ * every bound field its number or text style. A token that's gone leaves the layer's own value.
+ */
+export const resolveTokens = (shapes: ReadonlyArray<Shape>, colors: ReadonlyArray<ColorToken>, mode: TokenMode, tokens?: Pick<FileTokens, "numbers" | "text">): ReadonlyArray<Shape> =>
 	shapes.map((s) => {
 		const fix = (paints: Shape["fills"]) => paints?.map((p) => (p.token === undefined ? p : { ...p, color: tokenValue(colors, p.token, mode) ?? p.color }))
-		if (!(s.fills ?? []).some((p) => p.token !== undefined) && !(s.strokes ?? []).some((p) => p.token !== undefined)) return s
-		return { ...s, ...(s.fills && { fills: fix(s.fills)! }), ...(s.strokes && { strokes: fix(s.strokes)! }) }
+		const painted = (s.fills ?? []).some((p) => p.token !== undefined) || (s.strokes ?? []).some((p) => p.token !== undefined)
+		if (!painted && s.bindings === undefined) return s
+		const out: Shape = painted ? { ...s, ...(s.fills && { fills: fix(s.fills)! }), ...(s.strokes && { strokes: fix(s.strokes)! }) } : s
+		return tokens === undefined || s.bindings === undefined ? out : bound(out, s.bindings, tokens)
 	})
+
+const bound = (s: Shape, bindings: Readonly<Record<string, string>>, tokens: Pick<FileTokens, "numbers" | "text">): Shape => {
+	const num = (field: BindField) => tokens.numbers.find((t) => t.name === bindings[field])?.value
+	const radius = num("radius")
+	const strokeWidth = num("strokeWidth")
+	const gap = num("gap")
+	const padding = num("padding")
+	const text = tokens.text.find((t) => t.name === bindings["text"])
+	return {
+		...s,
+		...(radius !== undefined && { radius }),
+		...(strokeWidth !== undefined && { strokeWidth }),
+		...(s.layout !== undefined && (gap !== undefined || padding !== undefined) && { layout: { ...s.layout, ...(gap !== undefined && { gap }), ...(padding !== undefined && { padding: [padding, padding, padding, padding] as const }) } }),
+		...(text !== undefined && s.font !== undefined && { font: { ...s.font, size: text.size, weight: text.weight, lineHeight: text.lineHeight } }),
+	}
+}
+
+/** Binds a field of each layer to a token (null unbinds it), and gives the layer the token's value now. */
+export const bindChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<string>, field: BindField, token: string | null, tokens: Pick<FileTokens, "numbers" | "text">): CanvasChange =>
+	patch(shapes.filter((s) => ids.includes(s.id)).map((s) => {
+		const { [field]: _, ...rest } = s.bindings ?? {}
+		const now = token === null ? s : bound(s, { [field]: token }, tokens)
+		return { id: s.id, patch: {
+			bindings: token === null ? rest : { ...rest, [field]: token },
+			...(now.radius !== undefined && { radius: now.radius }),
+			...(now.strokeWidth !== undefined && { strokeWidth: now.strokeWidth }),
+			...(now.layout !== undefined && { layout: now.layout }),
+			...(now.font !== undefined && { font: now.font }),
+		} }
+	}))
+
+export const TokenChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("AddedToken", { kind: TokenKind }),
+	Schema.TaggedStruct("RenamedToken", { kind: TokenKind, from: Schema.String, to: Schema.String }),
+	Schema.TaggedStruct("RemovedToken", { kind: TokenKind, name: Schema.String }),
+	Schema.TaggedStruct("EditedColor", { name: Schema.String, mode: TokenMode, value: Schema.String }),
+	Schema.TaggedStruct("EditedNumber", { name: Schema.String, value: Schema.Number }),
+	Schema.TaggedStruct("EditedText", { name: Schema.String, field: Schema.Literals(["size", "weight", "lineHeight"]), value: Schema.Number }),
+])
+export type TokenChange = typeof TokenChange.Type
+
+const listOf = { color: "colors", number: "numbers", text: "text" } as const
+const prefixOf = { color: "color/new", number: "number/new", text: "text/new" } as const
+
+/** A name not taken in the list: "color/new", then "color/new-2". */
+const freeName = (taken: ReadonlyArray<{ readonly name: string }>, base: string) => {
+	let name = base
+	for (let n = 2; taken.some((t) => t.name === name); n++) name = `${base}-${n}`
+	return name
+}
+
+/**
+ * The tokens after a change, and the pages with their layers following it: a rename carries every
+ * paint and binding to the new name; a removed token leaves layers its last value, unbound.
+ * A rename onto a taken or empty name, or an edit to a token that's gone, changes nothing.
+ */
+export const changeTokens = (tokens: FileTokens, pages: ReadonlyArray<DesignPage>, change: TokenChange): { readonly tokens: FileTokens; readonly pages: ReadonlyArray<DesignPage> } => {
+	const same = { tokens, pages }
+	switch (change._tag) {
+		case "AddedToken": {
+			const name = freeName(tokens[listOf[change.kind]], prefixOf[change.kind])
+			const add = change.kind === "color" ? { colors: [...tokens.colors, { name, light: "#808080", dark: "#808080" }] }
+				: change.kind === "number" ? { numbers: [...tokens.numbers, { name, value: 8 }] }
+				: { text: [...tokens.text, { name, size: 16, weight: 400, lineHeight: 1.4 }] }
+			return { tokens: { ...tokens, ...add }, pages }
+		}
+		case "RenamedToken": {
+			const to = change.to.trim()
+			const list: ReadonlyArray<{ readonly name: string }> = tokens[listOf[change.kind]]
+			if (to === "" || to === change.from || list.some((t) => t.name === to) || !list.some((t) => t.name === change.from)) return same
+			const rename = <T extends { readonly name: string }>(xs: ReadonlyArray<T>) => xs.map((t) => (t.name === change.from ? { ...t, name: to } : t))
+			return { tokens: { ...tokens, [listOf[change.kind]]: rename(list) }, pages: retoken(pages, tokens, change.kind, change.from, to) }
+		}
+		case "RemovedToken": {
+			const list: ReadonlyArray<{ readonly name: string }> = tokens[listOf[change.kind]]
+			if (!list.some((t) => t.name === change.name)) return same
+			return { tokens: { ...tokens, [listOf[change.kind]]: list.filter((t) => t.name !== change.name) }, pages: retoken(pages, tokens, change.kind, change.name, null) }
+		}
+		case "EditedColor":
+			return { tokens: { ...tokens, colors: tokens.colors.map((t) => (t.name === change.name ? { ...t, [change.mode]: change.value } : t)) }, pages }
+		case "EditedNumber":
+			return { tokens: { ...tokens, numbers: tokens.numbers.map((t) => (t.name === change.name ? { ...t, value: Math.max(0, change.value) } : t)) }, pages }
+		case "EditedText":
+			return { tokens: { ...tokens, text: tokens.text.map((t) => (t.name === change.name ? { ...t, [change.field]: Math.max(change.field === "size" ? 1 : 0, change.value) } : t)) }, pages }
+	}
+}
+
+/** Every layer that uses a token, pointed at its new name, or (to null) given its value and let go. */
+const retoken = (pages: ReadonlyArray<DesignPage>, tokens: FileTokens, kind: TokenKind, from: string, to: string | null): ReadonlyArray<DesignPage> =>
+	pages.map((page) => ({
+		...page,
+		shapes: page.shapes.map((s) => {
+			if (kind === "color") {
+				const fix = (paints: Shape["fills"]) => paints?.map((p) => {
+					if (p.token !== from) return p
+					const { token: _, ...free } = p
+					return to === null ? { ...free, color: tokens.colors.find((t) => t.name === from)?.light ?? p.color } : { ...p, token: to }
+				})
+				const uses = [...(s.fills ?? []), ...(s.strokes ?? [])].some((p) => p.token === from)
+				return uses ? { ...s, ...(s.fills && { fills: fix(s.fills)! }), ...(s.strokes && { strokes: fix(s.strokes)! }) } : s
+			}
+			const fields = Object.entries(s.bindings ?? {}).filter(([field, name]) => name === from && (kind === "text") === (field === "text"))
+			if (fields.length === 0) return s
+			if (to !== null) return { ...s, bindings: { ...s.bindings, ...Object.fromEntries(fields.map(([field]) => [field, to])) } }
+			const kept = Object.fromEntries(Object.entries(s.bindings ?? {}).filter(([field]) => !fields.some(([f]) => f === field)))
+			return { ...bound(s, Object.fromEntries(fields), tokens), bindings: kept }
+		}),
+	}))
+
+/** The tokens as a design tokens JSON document: each by name, with its type and value; a color's dark value under `modes`. */
+export const tokensJson = (tokens: FileTokens): string => JSON.stringify(Object.fromEntries([
+	...tokens.colors.map((t) => [t.name, { $type: "color", $value: t.light, ...(t.dark !== t.light && { modes: { dark: t.dark } }) }] as const),
+	...tokens.numbers.map((t) => [t.name, { $type: "number", $value: t.value }] as const),
+	...tokens.text.map((t) => [t.name, { $type: "typography", $value: { fontSize: t.size, fontWeight: t.weight, lineHeight: t.lineHeight } }] as const),
+]), null, 2)
+
+const hex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{3,8}$/iu.test(v)
+
+/**
+ * Tokens read from a design tokens JSON document, flat or nested in groups ("color": { "bg": … }
+ * reads as "color/bg"). Null when it isn't JSON or holds no token.
+ */
+export const parseTokens = (text: string): FileTokens | null => {
+	let doc: unknown
+	try { doc = JSON.parse(text) } catch { return null }
+	const out: { colors: Array<ColorToken>; numbers: Array<NumberToken>; text: Array<TextToken> } = { colors: [], numbers: [], text: [] }
+	const walk = (node: unknown, path: ReadonlyArray<string>, type: unknown) => {
+		if (typeof node !== "object" || node === null || Array.isArray(node)) return
+		const o = node as Record<string, unknown>
+		const kind = o["$type"] ?? type
+		if ("$value" in o) {
+			const name = path.join("/")
+			const v = o["$value"]
+			if (name === "") return
+			if (kind === "color" && hex(v)) {
+				const dark = (o["modes"] as Record<string, unknown> | undefined)?.["dark"]
+				out.colors.push({ name, light: v, dark: hex(dark) ? dark : v })
+			} else if ((kind === "number" || kind === "dimension") && (typeof v === "number" || (typeof v === "string" && Number.isFinite(parseFloat(v))))) {
+				out.numbers.push({ name, value: typeof v === "number" ? v : parseFloat(v) })
+			} else if (kind === "typography" && typeof v === "object" && v !== null) {
+				const t = v as Record<string, unknown>
+				const n = (x: unknown, d: number) => (typeof x === "number" ? x : typeof x === "string" && Number.isFinite(parseFloat(x)) ? parseFloat(x) : d)
+				out.text.push({ name, size: n(t["fontSize"], 16), weight: n(t["fontWeight"], 400), lineHeight: n(t["lineHeight"], 1.4) })
+			}
+			return
+		}
+		for (const [k, child] of Object.entries(o)) if (!k.startsWith("$")) walk(child, [...path, k], kind)
+	}
+	walk(doc, [], undefined)
+	return out.colors.length + out.numbers.length + out.text.length === 0 ? null : out
+}
+
+/** The file's tokens with imported ones: a name already there takes the imported value, a new one is added. */
+export const mergeTokens = (into: FileTokens, from: FileTokens): FileTokens => {
+	const merge = <T extends { readonly name: string }>(a: ReadonlyArray<T>, b: ReadonlyArray<T>) => [...a.map((t) => b.find((x) => x.name === t.name) ?? t), ...b.filter((x) => !a.some((t) => t.name === x.name))]
+	return { colors: merge(into.colors, from.colors), numbers: merge(into.numbers, from.numbers), text: merge(into.text, from.text) }
+}
 
 /** What a layer is, as the properties panel heads it: "Auto layout", "Component set", "Text". */
 export const layerKind = (shape: Shape): string =>

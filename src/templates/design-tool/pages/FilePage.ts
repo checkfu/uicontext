@@ -38,8 +38,9 @@ import { DesignInspector, type NumberField, type PaintListName } from "../compon
 import { detach, instanceShapes, reinstance, toComponent, variantsOf, variantWith } from "../components/instances.ts"
 import {
 	Animation, animationNames, changeSharing, DesignFile, DesignPage, DevStatus, fileGeneral, fileLink, fileRoles, FileSharing, type Interaction, interactionLabel, PinnedThread,
-	resolveTokens, shareCandidates, ShareChange, TokenMode, Trigger, triggerNames,
+	BindField, bindChanges, changeTokens, FileTokens, mergeTokens, parseTokens, resolveTokens, shareCandidates, ShareChange, TokenChange, TokenKind, TokenMode, tokensJson, Trigger, triggerNames,
 } from "../domain/Design.ts"
+import { IconButton } from "../../../canvas/Inspector.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
@@ -142,6 +143,11 @@ const FilePageModel = Schema.Struct({
 	/** who the file is shared with, as changed here, and whether the share dialog is open */
 	sharing: FileSharing,
 	sharingOpen: Schema.Boolean,
+	/** the file's design tokens, as edited here */
+	tokens: FileTokens,
+	/** the tokens JSON being pasted in to import, while the import box is open */
+	importing: Schema.NullOr(Schema.String),
+	tokenNote: Schema.NullOr(Schema.String),
 })
 type FilePageModel = typeof FilePageModel.Type
 
@@ -264,6 +270,14 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ToggledShare: { open: Schema.Boolean },
 	RequestedShare: { change: ShareChange },
 	SavedSharing: {},
+	RequestedTokens: { change: TokenChange },
+	SavedTokens: {},
+	ToggledImport: { open: Schema.Boolean },
+	EditedImport: { text: Schema.String },
+	PressedImport: {},
+	PressedCopyTokens: {},
+	CopiedTokens: { ok: Schema.Boolean },
+	PickedBinding: { field: BindField, token: Schema.NullOr(Schema.String) },
 	Ticked: {},
 	MovedPresence: {},
 })
@@ -292,6 +306,20 @@ export class SaveVersion extends Command.Service<SaveVersion>()("design-tool/Sav
 			onFailure: () => FilePageMessage.SucceededSaveVersion({ saved: false }),
 		}))))
 }
+
+/** Saves the file's design tokens. */
+export class SaveTokens extends Command.Service<SaveTokens>()("design-tool/SaveTokens", {
+	args: { id: Schema.String, tokens: FileTokens },
+	success: FilePageMessage,
+	mode: "switch",
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ id, tokens }) =>
+		design.saveTokens(id, tokens).pipe(Effect.match({ onSuccess: () => FilePageMessage.SavedTokens(), onFailure: () => FilePageMessage.SavedTokens() }))))
+}
+
+/** Puts the tokens on the clipboard as a design tokens JSON document. */
+const CopyTokens = Command.make("design-tool/CopyTokens", { args: { json: Schema.String } }, ({ json }) =>
+	Effect.tryPromise(() => navigator.clipboard.writeText(json)).pipe(Effect.match({ onSuccess: () => FilePageMessage.CopiedTokens({ ok: true }), onFailure: () => FilePageMessage.CopiedTokens({ ok: false }) })))
 
 /** Saves who the file is shared with. */
 export class SaveSharing extends Command.Service<SaveSharing>()("design-tool/SaveSharing", {
@@ -444,6 +472,61 @@ const patchSelected = (m: FilePageModel, f: (s: Shape) => ShapePatch | null): Re
 const allShapes = (m: FilePageModel) => m.pages.flatMap((p) => (p.id === m.page ? m.canvas.shapes : p.shapes))
 
 const withPages = (m: FilePageModel): ReadonlyArray<DesignPage> => m.pages.map((p) => (p.id === m.page ? { ...p, shapes: m.canvas.shapes } : p))
+
+/**
+ * The file's design tokens, to edit: colors (a value per mode), numbers and text styles. Each name
+ * renames in place, carrying the layers that use it; the minus removes a token, leaving those
+ * layers its last value. Tokens come in from a pasted design tokens JSON document and go out the same way.
+ */
+const tokenEditor = (h: Html.H<FilePageMessage>, tokens: FileTokens, mode: TokenMode, canEdit: boolean, importing: string | null, note: string | null) => {
+	const ask = (change: TokenChange) => FilePageMessage.RequestedTokens({ change })
+	const nameField = (kind: TokenKind, name: string) =>
+		h.input.attrs({ type: "text", "aria-label": `Name of ${name}`, spellcheck: "false", ...sx(styles.tokenName) }).disabled(!canEdit).value(name)
+			.on("change", ({ value }) => ask({ _tag: "RenamedToken", kind, from: name, to: value }))
+	const numberField = (label: string, value: number, step: number, to: (n: number) => FilePageMessage) =>
+		h.input.attrs({ type: "number", "aria-label": label, step: String(step), min: "0", ...sx(styles.tokenNumber) }).disabled(!canEdit).value(String(value))
+			.on("change", ({ value: v }) => (Number.isFinite(parseFloat(v)) ? to(parseFloat(v)) : undefined))
+	const remove = (kind: TokenKind, name: string) => canEdit && IconButton(h, { label: `Remove ${name}`, icon: "minus", onPress: ask({ _tag: "RemovedToken", kind, name }) })
+	const heading = (title: string, kind: TokenKind) => h.div.attrs(sx(styles.tokenHead)).children(
+		h.p.attrs(sx(styles.sectionLabel)).children(title),
+		canEdit && IconButton(h, { label: `Add ${title.toLowerCase()} token`, icon: "plus", onPress: ask({ _tag: "AddedToken", kind }) }),
+	)
+	return h.div.attrs(sx(styles.tokens)).children(
+		heading("Color", "color"),
+		SegmentedControl(h, { key: "token-mode", label: "Token mode", size: "sm", fullWidth: true, value: mode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onChange: (v) => FilePageMessage.PickedTokenMode({ mode: v === "dark" ? "dark" : "light" }) }),
+		tokens.colors.map((t) => h.div.key(t.name).attrs(sx(styles.token)).children(
+			h.input.attrs({ type: "color", "aria-label": `${t.name}, ${mode}`, ...sx(styles.swatchInput) }).disabled(!canEdit).value(t[mode].slice(0, 7).toLowerCase())
+				.on("change", ({ value }) => ask({ _tag: "EditedColor", name: t.name, mode, value: value.toUpperCase() })),
+			nameField("color", t.name),
+			remove("color", t.name),
+		)),
+		heading("Numbers", "number"),
+		tokens.numbers.map((t) => h.div.key(t.name).attrs(sx(styles.token)).children(
+			numberField(`${t.name} value`, t.value, 1, (value) => ask({ _tag: "EditedNumber", name: t.name, value })),
+			nameField("number", t.name),
+			remove("number", t.name),
+		)),
+		heading("Text styles", "text"),
+		tokens.text.map((t) => h.div.key(t.name).attrs(sx(styles.textToken)).children(
+			h.div.attrs(sx(styles.token)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.textSample) }).children("Ag"), nameField("text", t.name), remove("text", t.name)),
+			h.div.attrs(sx(styles.textFields)).children(
+				numberField(`${t.name} size`, t.size, 1, (value) => ask({ _tag: "EditedText", name: t.name, field: "size", value })),
+				numberField(`${t.name} weight`, t.weight, 100, (value) => ask({ _tag: "EditedText", name: t.name, field: "weight", value })),
+				numberField(`${t.name} line height`, t.lineHeight, 0.05, (value) => ask({ _tag: "EditedText", name: t.name, field: "lineHeight", value })),
+			),
+		)),
+		h.div.attrs(sx(styles.tokenActions)).children(
+			canEdit && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ToggledImport({ open: importing === null })).children(importing === null ? "Import JSON" : "Cancel"),
+			Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.PressedCopyTokens()).children("Copy JSON"),
+		),
+		importing !== null && h.div.attrs(sx(styles.importBox)).children(
+			h.textarea.attrs({ "aria-label": "Tokens JSON", rows: "5", placeholder: '{ "color": { "accent": { "$type": "color", "$value": "#3366FF" } } }', spellcheck: "false", ...sx(styles.importText) })
+				.value(importing).on("input", ({ value }) => FilePageMessage.EditedImport({ text: value })),
+			Button(h, { size: "sm", tone: "primary" }).disabled(importing.trim() === "").on("click", FilePageMessage.PressedImport()).children("Import"),
+		),
+		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.tokenNote) }).children(note),
+	)
+}
 
 /** The top-level frame a layer sits in, or the layer itself at the top. */
 const topFrameOf = (index: ReturnType<typeof indexScene>, id: string): Shape | undefined => {
@@ -639,9 +722,19 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	token: { display: "grid", gridTemplateColumns: "16px minmax(0, 1fr) auto", alignItems: "center", gap: space.sm, minHeight: 24 },
-	chip: { width: 14, height: 14, borderRadius: `calc(${corner.tag} - 2px)`, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)" },
-	tokenValue: { color: color.faint, fontVariantNumeric: "tabular-nums" },
+	token: { display: "grid", gridTemplateColumns: "44px minmax(0, 1fr) auto", alignItems: "center", gap: space.xs, minHeight: 28, paddingInline: space.md },
+	tokens: { display: "grid", gap: space.xxs, paddingBlockEnd: space.md },
+	tokenHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingInlineEnd: space.sm, marginBlockStart: space.sm },
+	tokenName: { minWidth: 0, height: 24, paddingInline: space.xs, borderWidth: stroke.control, borderStyle: "solid", borderColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.line }, ":focus-visible": color.focusRing }, borderRadius: corner.control, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" }, outline: { default: "none", ":focus-visible": "2px solid transparent" } },
+	tokenNumber: { width: 44, height: 24, paddingInline: space.xxs, borderWidth: stroke.control, borderStyle: "solid", borderColor: { default: color.line, ":focus-visible": color.focusRing }, borderRadius: corner.control, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" }, fontVariantNumeric: "tabular-nums", outline: { default: "none", ":focus-visible": "2px solid transparent" } },
+	swatchInput: { width: 24, height: 20, padding: 0, borderWidth: 0, backgroundColor: "transparent", cursor: "pointer" },
+	textToken: { display: "grid", gap: space.xxs },
+	textSample: { fontSize: font.sm, fontWeight: weight.semibold, color: color.muted, textAlign: "center" },
+	textFields: { display: "flex", gap: space.xs, paddingInlineStart: `calc(${space.md} + 44px + ${space.xs})` },
+	tokenActions: { display: "flex", gap: space.xs, paddingInline: space.sm, marginBlockStart: space.sm },
+	importBox: { display: "grid", gap: space.xs, paddingInline: space.md },
+	importText: { minHeight: 96, padding: space.xs, borderWidth: stroke.control, borderStyle: "solid", borderColor: { default: color.line, ":focus-visible": color.focusRing }, borderRadius: corner.control, backgroundColor: color.panel, color: color.fg, fontFamily: family.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" }, resize: "vertical", outline: { default: "none", ":focus-visible": "2px solid transparent" } },
+	tokenNote: { margin: 0, paddingInline: space.md, fontSize: font.xs, color: color.muted },
 	stage: { position: "relative", minWidth: 0, minHeight: 0 },
 	canvasArea: { width: "100%", height: "100%" },
 	dock: { position: "absolute", insetInline: 0, bottom: space.lg, display: "flex", justifyContent: "center", paddingInline: space.lg, pointerEvents: "none", zIndex: 2 },
@@ -757,8 +850,6 @@ const styles = stylex.create({
 	playerStage: { position: "relative", minHeight: 0, display: "grid" },
 })
 
-const dyn = stylex.create({ fill: (backgroundColor: string) => ({ backgroundColor }) })
-
 const FilePageAgent = Agent.contract({
 	component: "FilePage",
 	message: FilePageMessage,
@@ -814,6 +905,7 @@ export const FilePageNoDeps = Html.component({
 			openRuns: [], naming: null, renamingPage: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
 			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
 			exportScale: 2 as const, exported: null, canvasMenu: contextMenuClosed, sharing: file.sharing, sharingOpen: false,
+			tokens: { colors: file.colors, numbers: file.numbers, text: file.text }, importing: null, tokenNote: null,
 		}
 	},
 	subscriptions: ($) => [
@@ -841,6 +933,11 @@ export const FilePageNoDeps = Html.component({
 		const save = (next: FilePageModel) => {
 			const seq = next.saveSeq + 1
 			return $.set({ ...next, save: "saving", saveSeq: seq }).run(SavePages.make({ id: p.initialFile.id, pages: withPages(next), wires: next.wires, dev: next.dev, at: p.now, seq }))
+		}
+		// typing a value into a field bound to a token lets the token go
+		const letGo = (field: BindField): ReadonlyArray<CanvasChange> => {
+			const held = selected(m).filter((s) => s.bindings?.[field] !== undefined)
+			return held.length === 0 ? [] : [patch(held.map((s) => ({ id: s.id, patch: { bindings: Object.fromEntries(Object.entries(s.bindings ?? {}).filter(([f]) => f !== field)) } })))]
 		}
 		const apply = (changes: ReadonlyArray<CanvasChange>, live = false, group?: string) => {
 			if (changes.length === 0 || viewOnly) return $.set(m)
@@ -954,7 +1051,7 @@ export const FilePageNoDeps = Html.component({
 				return $.set({ ...m, exportScale: message.scale })
 			case "ClickedExport": {
 				// the selection, or the whole page, as it looks in the token mode shown
-				const shapes = resolveTokens(m.canvas.shapes, p.initialFile.colors, m.tokenMode)
+				const shapes = resolveTokens(m.canvas.shapes, m.tokens.colors, m.tokenMode, m.tokens)
 				const ids = m.canvas.selection.length === 0 ? undefined : topmost(indexScene(shapes), m.canvas.selection)
 				const svg = sceneToSvg(shapes, { sketch: false, look: "design", background: null, padding: 0 }, ids)
 				if (svg === null) return $.set({ ...m, exported: "Nothing to export on this page." })
@@ -1046,7 +1143,7 @@ export const FilePageNoDeps = Html.component({
 				return $.set({ ...m, prompt: "", runs: [...m.runs.slice(-9), next] }).run(GenerateDesign.make({
 					run: id,
 					request: {
-						prompt, prefix: id, colors: p.initialFile.colors,
+						prompt, prefix: id, colors: m.tokens.colors,
 						x: bounds === null ? 0 : Math.round(bounds.x + bounds.w + 160), y: bounds === null ? 0 : Math.round(bounds.y),
 						components: all.filter((x) => x.kind === "component" || all.some((c) => c.kind === "component" && x.parent === c.id)),
 					},
@@ -1100,7 +1197,7 @@ export const FilePageNoDeps = Html.component({
 			case "ShiftedNumber": {
 				const { field, live } = message
 				const changes = fieldChanges(m.canvas.shapes, selected(m).map((s) => s.id), field, (current) => (message._tag === "EditedNumber" ? message.value : current + message.by))
-				return apply(changes, live, scrubGroup(field))
+				return apply(field === "radius" || field === "strokeWidth" || field === "gap" ? [...letGo(field), ...changes] : changes, live, scrubGroup(field))
 			}
 			case "PickedAlign":
 				return apply(alignChanges(m.canvas.shapes, m.canvas.selection, message.edge))
@@ -1131,12 +1228,12 @@ export const FilePageNoDeps = Html.component({
 			case "EditedPadding":
 			case "ShiftedPadding": {
 				const i = ["top", "right", "bottom", "left"].indexOf(message.side)
-				return apply(patchSelected(m, (s) => {
+				return apply([...letGo("padding"), ...patchSelected(m, (s) => {
 					if (s.layout === undefined) return null
 					const padding = [...s.layout.padding] as [number, number, number, number]
 					padding[i] = Math.max(0, message._tag === "EditedPadding" ? message.value : padding[i]! + message.by)
 					return { layout: { ...s.layout, padding } }
-				}), message.live, scrubGroup(`padding-${message.side}`))
+				})], message.live, scrubGroup(`padding-${message.side}`))
 			}
 			case "AddedPaint": {
 				const id = `${m.nonce.slice(0, 6)}-p${m.edit}`
@@ -1196,13 +1293,13 @@ export const FilePageNoDeps = Html.component({
 			case "EditedType":
 			case "ShiftedType": {
 				const field = message.field
-				return apply(patchSelected(m, (s) => {
+				return apply([...(field === "letterSpacing" ? [] : letGo("text")), ...patchSelected(m, (s) => {
 					if (s.font === undefined) return null
 					const v = message._tag === "EditedType" ? message.value : s.font[field] + message.by
 					const font = { ...s.font, [field]: field === "size" ? Math.max(1, v) : v }
 					// a text box grows with its type, so nothing gets cut off
 					return field === "size" || field === "lineHeight" ? { font, h: Math.max(s.h, font.size * font.lineHeight * Math.max(1, (s.text ?? "").split("\n").length)) } : { font }
-				}), message.live, scrubGroup(`type-${field}`))
+				})], message.live, scrubGroup(`type-${field}`))
 			}
 			case "PickedTextAlign":
 				return apply(patchSelected(m, (s) => (s.font === undefined ? null : { font: { ...s.font, align: message.align } })))
@@ -1352,6 +1449,35 @@ export const FilePageNoDeps = Html.component({
 			}
 			case "SavedSharing":
 				return $.set(m)
+			case "RequestedTokens": {
+				if (viewOnly) return $.set(m)
+				const { tokens, pages } = changeTokens(m.tokens, withPages(m), message.change)
+				if (tokens === m.tokens) return $.set(m)
+				const next = { ...m, tokens, tokenNote: null }
+				const run = SaveTokens.make({ id: p.initialFile.id, tokens })
+				// a rename or removal moves the layers that use the token: the pages save with it
+				if (pages === withPages(m)) return $.set(next).run(run)
+				const current = pages.find((pg) => pg.id === m.page)
+				return save({ ...next, pages, canvas: current === undefined ? m.canvas : { ...m.canvas, shapes: current.shapes }, edit: m.edit + 1 }).run(run)
+			}
+			case "SavedTokens":
+			case "CopiedTokens":
+				return message._tag === "CopiedTokens" ? $.set({ ...m, tokenNote: message.ok ? "Copied the tokens as JSON." : "Couldn't copy." }) : $.set(m)
+			case "ToggledImport":
+				return $.set({ ...m, importing: message.open ? "" : null, tokenNote: null })
+			case "EditedImport":
+				return $.set({ ...m, importing: message.text })
+			case "PressedImport": {
+				const read = m.importing === null ? null : parseTokens(m.importing)
+				if (read === null) return $.set({ ...m, tokenNote: "No tokens found. Paste a design tokens JSON document." })
+				const tokens = mergeTokens(m.tokens, read)
+				const count = read.colors.length + read.numbers.length + read.text.length
+				return $.set({ ...m, tokens, importing: null, tokenNote: `Imported ${count} ${count === 1 ? "token" : "tokens"}.` }).run(SaveTokens.make({ id: p.initialFile.id, tokens }))
+			}
+			case "PressedCopyTokens":
+				return $.set(m).run(CopyTokens.make({ json: tokensJson(m.tokens) }))
+			case "PickedBinding":
+				return apply([bindChanges(m.canvas.shapes, m.canvas.selection, message.field, message.token, m.tokens)])
 			case "MeasuredWidth": {
 				const layout = layoutOf(message.width)
 				if (layout === m.layout) return $.set(m)
@@ -1369,7 +1495,7 @@ export const FilePageNoDeps = Html.component({
 		const phone = m.layout === "phone"
 		const viewing = m.viewing === null ? null : file.snapshots[m.viewing] ?? null
 		const sceneShapes = viewing === null ? m.canvas.shapes : (viewing.find((x) => x.id === m.page)?.shapes ?? [])
-		const shapes = resolveTokens(sceneShapes, file.colors, m.tokenMode)
+		const shapes = resolveTokens(sceneShapes, m.tokens.colors, m.tokenMode, m.tokens)
 		const index = indexScene(m.canvas.shapes)
 		const sel = viewing === null ? selected(m) : []
 		const all = allShapes(m)
@@ -1381,14 +1507,14 @@ export const FilePageNoDeps = Html.component({
 		})
 		const tool = m.canvas.tool as CanvasTool
 		const canEdit = !phone && viewing === null
-		const tokenSwatches = file.colors.map((t) => ({ name: t.name, color: t[m.tokenMode] }))
+		const tokenSwatches = m.tokens.colors.map((t) => ({ name: t.name, color: t[m.tokenMode] }))
 		const docColors = [...new Set(all.flatMap((s) => (s.fills ?? []).filter((f) => f.token === undefined).map((f) => f.color.toUpperCase())))].slice(0, 16).map((c) => ({ name: c, color: c }))
 		const page = m.pages.find((x) => x.id === m.page)
 		const savedText = m.save === "saving" ? "Saving…" : m.save === "failed" ? "Couldn't save. Retrying with your next edit." : "Saved"
 		const showLeft = m.layout === "desktop" || m.showLayers
 		const activeThread = m.threads.find((t) => t.id === m.activeThread)
 		const presenting = m.presenting === null ? undefined : index.byId.get(m.presenting)
-		const playerShapes = presenting === undefined ? [] : resolveTokens([presenting, ...descendantsOfIndex(index, presenting.id)], file.colors, m.tokenMode)
+		const playerShapes = presenting === undefined ? [] : resolveTokens([presenting, ...descendantsOfIndex(index, presenting.id)], m.tokens.colors, m.tokenMode, m.tokens)
 		const frames = (index.children.get(null) ?? []).filter((s) => s.kind === "frame" && s.componentSet !== true)
 		const run = m.runs[m.runs.length - 1]
 		const working = run?.status === "working" && run.page === m.page ? run : undefined
@@ -1441,15 +1567,7 @@ export const FilePageNoDeps = Html.component({
 								canEdit && main !== undefined && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Insert ${s.name}` }).on("click", FilePageMessage.ClickedInsertInstance({ id: main.id })).children("Insert"),
 							)
 						}),
-					h.p.attrs(sx(styles.sectionLabel)).children("Color"),
-					SegmentedControl(h, { key: "token-mode", label: "Token mode", size: "sm", fullWidth: true, value: m.tokenMode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onChange: (mode) => FilePageMessage.PickedTokenMode({ mode: mode === "dark" ? "dark" : "light" }) }),
-					file.colors.map((t) => h.div.key(t.name).attrs(sx(styles.token)).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.chip, dyn.fill(t[m.tokenMode])) }), h.span.children(t.name), h.span.attrs(sx(styles.tokenValue)).children(t[m.tokenMode]),
-					)),
-					h.p.attrs(sx(styles.sectionLabel)).children("Numbers"),
-					file.numbers.map((t) => h.div.key(t.name).attrs(sx(styles.token)).children(h.span(), h.span.children(t.name), h.span.attrs(sx(styles.tokenValue)).children(String(t.value)))),
-					h.p.attrs(sx(styles.sectionLabel)).children("Text styles"),
-					file.text.map((t) => h.div.key(t.name).attrs(sx(styles.token)).children(h.span(), h.span.children(t.name), h.span.attrs(sx(styles.tokenValue)).children(`${t.size}/${t.lineHeight}`))),
+					tokenEditor(h, m.tokens, m.tokenMode, canEdit, m.importing, m.tokenNote),
 				),
 		)
 
@@ -1480,7 +1598,7 @@ export const FilePageNoDeps = Html.component({
 						status !== undefined && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.PickedDevStatus({ frame: top.id, status: null })).children("Back to design"),
 					),
 				), InspectPanel(h, {
-					shape: s === null ? null : resolveTokens([s], file.colors, m.tokenMode)[0]!,
+					shape: s === null ? null : resolveTokens([s], m.tokens.colors, m.tokenMode, m.tokens)[0]!,
 					parent: s === null ? null : index.byId.get(s.parent ?? "") ?? null,
 					...(s?.component !== undefined && { main: all.find((x) => x.id === s.component)! }),
 					format: m.codeFormat,
@@ -1538,7 +1656,8 @@ export const FilePageNoDeps = Html.component({
 			const variants = one?.component === undefined ? null : variantsOf(all, one.component)
 			const main = one?.component === undefined ? undefined : all.find((x) => x.id === one.component)
 			return [...DesignInspector(h, {
-				shapes: sel,
+				// as drawn: a bound field reads its token's value
+				shapes: resolveTokens(sel, m.tokens.colors, m.tokenMode, m.tokens),
 				parents: sel.map((s) => index.byId.get(s.parent ?? "") ?? null),
 				mainName: main === undefined ? undefined : variants !== null ? variants.set.name : main.name,
 				variants: variants?.props,
@@ -1547,6 +1666,8 @@ export const FilePageNoDeps = Html.component({
 				paintStop: m.paintStop,
 				swatches: docColors,
 				tokens: tokenSwatches,
+				numberTokens: m.tokens.numbers,
+				textTokens: m.tokens.text,
 				canCreateComponent: canEdit && sel.every((x) => x.kind !== "component" && x.kind !== "instance" && x.componentSet !== true),
 				on: inspectorEvents,
 			}), exportSection]
@@ -1964,6 +2085,7 @@ const groupOf = (tool: CanvasTool): Record<string, string> => {
 
 const inspectorEvents = {
 	number: (field: NumberField, value: number, live: boolean) => FilePageMessage.EditedNumber({ field, value, live }),
+	bind: (field: BindField, token: string | null) => FilePageMessage.PickedBinding({ field, token }),
 	shift: (field: NumberField, by: number, live: boolean) => FilePageMessage.ShiftedNumber({ field, by, live }),
 	align: (edge: "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom") => FilePageMessage.PickedAlign({ edge }),
 	distribute: (axis: "x" | "y") => FilePageMessage.PickedDistribute({ axis }),
@@ -2008,6 +2130,6 @@ const inspectorEvents = {
 
 /** The editor with its Commands' services: saving, and the design agent. */
 export const FilePage = FilePageNoDeps.pipe(Component.provide(Layer.mergeAll(
-	Layer.mergeAll(SavePages.layer, SaveVersion.layer, SaveSharing.layer).pipe(Layer.provideMerge(DesignLive)),
+	Layer.mergeAll(SavePages.layer, SaveVersion.layer, SaveSharing.layer, SaveTokens.layer).pipe(Layer.provideMerge(DesignLive)),
 	GenerateDesign.layer.pipe(Layer.provideMerge(DesignAgentLive)),
 )))

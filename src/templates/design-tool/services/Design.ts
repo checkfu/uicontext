@@ -2,11 +2,11 @@ import { Context, Effect, Layer, Ref } from "effect"
 import { settle } from "../../../canvas/Scene.ts"
 import type { FileVersion } from "../../../domain/FileVersion.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
-import { type DesignFile, type DesignPage, type DevStatus, FileNotFound, type FileSharing, type Interaction, type PinnedThread } from "../domain/Design.ts"
+import { type DesignFile, type DesignPage, type DevStatus, FileNotFound, type FileSharing, type FileTokens, type Interaction, type PinnedThread } from "../domain/Design.ts"
 import { seedFile } from "./seed.ts"
 
 // Every read and write the design tool makes goes through this service: loading a file, saving its
-// pages as people edit (autosave) with prototype links and handoff status, named versions, comment threads and sharing. To use your
+// pages as people edit (autosave) with prototype links and handoff status, named versions, comment threads, sharing and design tokens. To use your
 // backend (a sync engine, a document store), implement `Design` and point `DesignLive` at it. The
 // editor keeps working on its own copy while a save is in flight, so a slow server never blocks a drag.
 
@@ -16,6 +16,7 @@ export class Design extends Context.Service<Design, {
 	readonly saveVersion: (id: string, name: string, pages: ReadonlyArray<DesignPage>, at: string) => Effect.Effect<FileVersion, FileNotFound>
 	readonly saveThreads: (id: string, threads: ReadonlyArray<PinnedThread>) => Effect.Effect<void, FileNotFound>
 	readonly saveSharing: (id: string, sharing: FileSharing) => Effect.Effect<void, FileNotFound>
+	readonly saveTokens: (id: string, tokens: FileTokens) => Effect.Effect<void, FileNotFound>
 }>()("design-tool/Design") {
 	/** The sample file in memory, with a short delay on every call. */
 	static readonly sample = Layer.effect(Design, Effect.gen(function* () {
@@ -43,6 +44,7 @@ export class Design extends Context.Service<Design, {
 			})),
 			saveThreads: (id, threads) => roundTrip(update(id, (f) => ({ ...f, threads }))),
 			saveSharing: (id, sharing) => roundTrip(update(id, (f) => ({ ...f, sharing }))),
+			saveTokens: (id, tokens) => roundTrip(update(id, (f) => ({ ...f, ...tokens }))),
 		}
 	}))
 }
