@@ -1572,6 +1572,7 @@ export const ar: Translation = {
 	"editor.linkModK": "رابط (Mod+K)",
 	"editor.mention": "إشارة",
 	"editor.moveDown": "نقل لأسفل",
+	"editor.moveTo": "نقل إلى",
 	"editor.moveUp": "نقل لأعلى",
 	"editor.navigate": "تنقّل",
 	"editor.noResults": "لا نتائج",

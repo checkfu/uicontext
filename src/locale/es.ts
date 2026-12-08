@@ -1283,6 +1283,7 @@ export const es: Translation = {
 	"editor.linkModK": "Enlace (Mod+K)",
 	"editor.mention": "Mencionar",
 	"editor.moveDown": "Bajar",
+	"editor.moveTo": "Mover a",
 	"editor.moveUp": "Subir",
 	"editor.navigate": "Navegar",
 	"editor.noResults": "No hay resultados",

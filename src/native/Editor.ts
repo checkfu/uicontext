@@ -27,6 +27,7 @@ import {
 	slice,
 	updateBlock,
 	mentionText,
+	withChildren,
 } from "../Blocks.ts"
 import { applyFormat, type ComposerFormat } from "../Composer.core.ts"
 import {
@@ -81,15 +82,16 @@ const Draft = /* @__PURE__ */ Schema.Struct({ block: Schema.String, text: Schema
 const SheetState = /* @__PURE__ */ Schema.Struct({
 	/**
 	 * `slash`: "/" typed in a field; `insert`: a block under this one; `turn`: this one, as another
-	 * kind; `actions`: what can be done to this block, after a long press that didn't carry it
+	 * kind; `actions`: what can be done to this block, after a long press that didn't carry it;
+	 * `moveTo`: the pages it can go to
 	 */
-	mode: Schema.Literals(["slash", "insert", "turn", "actions"]),
+	mode: Schema.Literals(["slash", "insert", "turn", "actions", "moveTo"]),
 	block: Schema.String,
 	query: Schema.String,
 })
 
 /** What a long press on a block offers. */
-const BlockAction = /* @__PURE__ */ Schema.Literals(["turn", "duplicate", "moveUp", "moveDown", "delete"])
+const BlockAction = /* @__PURE__ */ Schema.Literals(["turn", "duplicate", "moveUp", "moveDown", "moveTo", "delete"])
 type BlockAction = typeof BlockAction.Type
 
 const EditorModel = /* @__PURE__ */ Schema.Struct({
@@ -143,6 +145,8 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a moment after that, with no carry: the block's actions open */
 	SettledRelease: { block: Schema.String },
 	PickedBlockAction: { action: BlockAction },
+	/** a page from "Move to": the block goes there */
+	PickedMoveTarget: { to: Schema.String },
 	PressedMove: { block: Schema.String, delta: Schema.Literals([1, -1]) },
 	PickedItem: { key: Schema.String },
 	PickedMention: { kind: Schema.String, id: Schema.String },
@@ -419,6 +423,16 @@ export const Editor = Native.component({
 				const drag = model.drag
 				return drag === null || drag.block !== block || drag.moved ? $.model : $.evolve({ drag: { ...drag, released: true } }).run(SettleRelease.make({ block }))
 			},
+			PickedMoveTarget: ({ to }) => {
+				const sheet = model.sheet
+				if (sheet === null || find(sheet.block) === undefined) return $.model
+				const going = new Set(withChildren(blocks, [sheet.block]))
+				const index = blocks.findIndex((b) => b.id === sheet.block)
+				const next = deleteBlocks(blocks, [sheet.block], ids.make)
+				const focus = next[Math.max(0, index - 1)]
+				return change(next, focusedId === null || going.has(focusedId) ? (focus !== undefined && isTextBlock(focus) ? focus.id : null) : focusedId, { sheet: null })
+					.emit(EditorEvents.RequestedMoveBlocks({ id: props.id, to, blocks: blocks.filter((b) => going.has(b.id)) }))
+			},
 			SettledRelease: ({ block }) => {
 				const drag = model.drag
 				if (drag === null || drag.block !== block || !drag.released || drag.moved) return $.model
@@ -430,6 +444,8 @@ export const Editor = Native.component({
 				switch (action) {
 					case "turn":
 						return $.evolve({ sheet: { ...sheet, mode: "turn" } })
+					case "moveTo":
+						return $.evolve({ sheet: { ...sheet, mode: "moveTo" } })
 					case "duplicate": {
 						const copy = duplicateBlocks(blocks, [sheet.block], ids.make)
 						return change(copy.blocks, focusedId, { sheet: null })
@@ -670,7 +686,7 @@ export const Editor = Native.component({
 			)
 
 		const sheet = model.sheet
-		const acting = sheet?.mode === "actions"
+		const acting = sheet?.mode === "actions" || sheet?.mode === "moveTo"
 		const items = sheet === null || acting ? [] : fieldMenuItems(props, { kind: "slash", block: sheet.block, from: 0, query: sheet.query }, model.recent, h)
 		const groups = [...new Set(items.map((i) => i.group))]
 		/** What a long press offers for a block: only the moves it can make, and turning text into another kind. */
@@ -682,6 +698,7 @@ export const Editor = Native.component({
 				["duplicate", "⧉", t(h, "editor.duplicate"), false] as const,
 				...(moveBlocks(blocks, [block.id], -1) === blocks ? [] : [["moveUp", "↑", t(h, "editor.moveUp"), false] as const]),
 				...(moveBlocks(blocks, [block.id], 1) === blocks ? [] : [["moveDown", "↓", t(h, "editor.moveDown"), false] as const]),
+				...((props.moveTargets ?? []).length === 0 ? [] : [["moveTo", "→", t(h, "editor.moveTo"), false] as const]),
 				["delete", "✕", t(h, "editor.delete"), true] as const,
 			]
 		}
@@ -730,9 +747,19 @@ export const Editor = Native.component({
 					Sheet(h, {
 						key: "menu",
 						open: sheet !== null,
-						title: sheet?.mode === "turn" ? t(h, "editor.turnInto") : acting ? t(h, "editor.blockActions") : t(h, "editor.insert"),
+						title: sheet?.mode === "turn" ? t(h, "editor.turnInto") : sheet?.mode === "moveTo" ? t(h, "editor.moveTo") : acting ? t(h, "editor.blockActions") : t(h, "editor.insert"),
 						onOpenChange: (open) => (open ? undefined : EditorMessage.ClosedSheet()),
-						children: acting ? h.view.children(
+						children: sheet?.mode === "moveTo" ? h.view.children(
+							...(props.moveTargets ?? []).map((page) =>
+								Pressable(h, { onPress: EditorMessage.PickedMoveTarget({ to: page.id }), props: { pressedStyle: s.pressed } })
+									.key(page.id)
+									.style(s.item)
+									.prop("role", "button")
+									.prop("accessibilityLabel", page.label)
+									.prop("testID", `move-to-${page.id}`)
+									.children(tile(page.icon ?? "📄"), h.text.style(s.itemLabel).prop("numberOfLines", 1).children(page.label)),
+							),
+						) : acting ? h.view.children(
 							...blockActions(sheet?.block).map(([action, glyphText, label, danger]) =>
 								Pressable(h, { onPress: EditorMessage.PickedBlockAction({ action }), props: { pressedStyle: s.pressed } })
 									.key(action)

@@ -37,6 +37,7 @@ const Host = Html.component({ name: "MediaHost", model: Schema.Struct({}), messa
 						RequestedOpenComment: () => undefined,
 						Blurred: () => undefined,
 						RequestedUpload: () => undefined,
+						RequestedMoveBlocks: () => undefined,
 					},
 				}),
 			),

@@ -23,7 +23,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
 import { teamspaceOf } from "../../domain/Brain.ts"
-import { generalAccess, me, nameOf, pageLink, people, publicLink, requestRoles, roles, verificationLabel, verificationState } from "../../domain/Doc.ts"
+import { generalAccess, me, MOVED_BLOCKS, moveTargetsFor, nameOf, pageLink, people, publicLink, requestRoles, roles, verificationLabel, verificationState } from "../../domain/Doc.ts"
 import { GetMyRequest } from "../../queries/GetMyRequest.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
 import { ownLevel, watchChoices, WatchLevel } from "../../domain/Notify.ts"
@@ -33,7 +33,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
-import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
@@ -59,6 +59,8 @@ const PageMessage = UiSchema.TaggedEnum({
 	PressedSaveDraft: {},
 	/** the composer's Save: the text with its marks and mentions */
 	EditedBlocks: { blocks: Schema.Array(Block) },
+	/** "Move to" on a block: it left this page for page `to` */
+	MovedBlocks: { to: Schema.String, blocks: Schema.Array(Block) },
 	ClosedDraft: {},
 	PressedComments: {},
 	PressedMore: {},
@@ -183,6 +185,11 @@ export const PageScreen = Native.component({
 			return title === undefined ? closed : closed.run(EditPage.make({ id: $.props.id, patch: { title } }))
 		},
 		EditedBlocks: ($, { blocks }) => $.run(EditPage.make({ id: $.props.id, patch: { blocks } })),
+		MovedBlocks: ($, { to, blocks }) => {
+			const target = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.pages.find((p) => p.id === to) : undefined
+			const count = blocks.length === 1 ? "Block" : `${blocks.length} blocks`
+			return $.run(MoveBlocks.make({ to, blocks })).send(ToastProvider, showToast({ id: `${MOVED_BLOCKS}${to}`, title: `${count} moved to ${target?.title || "another page"}`, variant: "success" }))
+		},
 		PressedComments: ($) => $.evolve({ sheet: "comments" }),
 		PressedMore: ($) => $.evolve({ sheet: "more" }),
 		PressedShare: ($) => $.evolve({ sheet: "share" }),
@@ -288,8 +295,11 @@ export const PageScreen = Native.component({
 			),
 			Editor(h, {
 				key: `editor:${id}`,
-				props: { id: `page-${id}`, label: page.title || "Untitled", blocks: page.blocks, mentions: true, mentionOptions: mentionOptionsOf(tree), dates: { now, reminders: true }, emptyPlaceholder: "Write something, or type / for blocks" },
-				onEmit: only({ RequestedChange: ({ blocks }) => PageMessage.EditedBlocks({ blocks }) }),
+				props: { id: `page-${id}`, label: page.title || "Untitled", blocks: page.blocks, mentions: true, mentionOptions: mentionOptionsOf(tree), dates: { now, reminders: true }, emptyPlaceholder: "Write something, or type / for blocks", moveTargets: moveTargetsFor(id, tree, workspace?.favorites ?? []) },
+				onEmit: only({
+					RequestedChange: ({ blocks }) => PageMessage.EditedBlocks({ blocks }),
+					RequestedMoveBlocks: ({ to, blocks }) => PageMessage.MovedBlocks({ to, blocks }),
+				}),
 			}),
 		)
 

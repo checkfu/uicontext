@@ -685,3 +685,27 @@ export const generalAccess = (value: string, teamspace: string | undefined) => (
 		{ value: "workspace", label: `Everyone at ${company}`, description: teamspace === undefined ? "Anyone in the workspace can comment" : `Anyone in the workspace can comment; ${teamspace} members follow the teamspace’s role` },
 	],
 })
+
+/** A "moved blocks" toast's id starts with this, then the page they went to: its action opens that page. */
+export const MOVED_BLOCKS = "moved-blocks:"
+
+/**
+ * The pages "Move to" offers for a page's blocks, nearest first: the page above it, its neighbours,
+ * its subpages, then favorites and the top of each section. Daily notes and the page itself aren't offered.
+ */
+export const moveTargetsFor = (page: string, tree: ReadonlyArray<TreePage>, favorites: ReadonlyArray<string>) => {
+	const here = tree.find((p) => p.id === page)
+	const parent = here?.parent ?? null
+	const near = [
+		...tree.filter((p) => p.id === parent),
+		...tree.filter((p) => (p.parent ?? null) === parent && parent !== null),
+		...tree.filter((p) => p.parent === page),
+		...favorites.flatMap((id) => tree.filter((p) => p.id === id)),
+		...tree.filter((p) => (p.parent ?? null) === null),
+	]
+	const seen = new Set<string>([page])
+	return near
+		.filter((p) => !p.id.startsWith("daily-") && !seen.has(p.id) && (seen.add(p.id), true))
+		.slice(0, 12)
+		.map((p) => ({ id: p.id, label: p.title || "Untitled", ...(p.icon === undefined ? {} : { icon: p.icon }) }))
+}

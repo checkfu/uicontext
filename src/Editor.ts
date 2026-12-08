@@ -47,6 +47,7 @@ import {
 	toggleMark,
 	toMarkdown,
 	updateBlock,
+	withChildren,
 } from "./Blocks.ts"
 import { blockStyles, BlocksView } from "./EditorBlocks.ts"
 import { AttachEditor, type EditorReport, ImageFile } from "./EditorMount.ts"
@@ -706,6 +707,20 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 		...(props.blockLink === undefined || many
 			? []
 			: [{ _tag: "Item" as const, value: "copy-link", label: t(from, "editor.copyLinkToBlock") }]),
+		...((props.moveTargets ?? []).length === 0
+			? []
+			: [
+					{
+						_tag: "Submenu" as const,
+						value: "move-to",
+						label: t(from, "editor.moveTo"),
+						entries: (props.moveTargets ?? []).map((page) => ({
+							_tag: "Item" as const,
+							value: `move-to:${page.id}`,
+							label: page.icon === undefined ? page.label : `${page.icon}  ${page.label}`,
+						})),
+					},
+				]),
 		{ _tag: "Item", value: "move-up", label: t(from, "editor.moveUp"), shortcut: "mod+shift+up" },
 		{ _tag: "Item", value: "move-down", label: t(from, "editor.moveDown"), shortcut: "mod+shift+down" },
 		{ _tag: "Separator" },
@@ -1018,6 +1033,15 @@ export const Editor = /* @__PURE__ */ Html.component({
 					$.evolve({ select: putBack(caretAt(caret, blocks)), nonce: (n) => n + 1, chosen: [] }).emit(
 						changed(blocks),
 					)
+				if (message.value.startsWith("move-to:")) {
+					const to = message.value.slice("move-to:".length)
+					const going = new Set(withChildren(p.blocks, targets))
+					const index = p.blocks.findIndex((b) => b.id === first)
+					const blocks = deleteBlocks(p.blocks, targets)
+					return settle(blocks, blocks[Math.max(0, index - 1)]?.id ?? blocks[0]!.id).emit(
+						EditorEvents.RequestedMoveBlocks({ id: p.id, to, blocks: p.blocks.filter((b) => going.has(b.id)) }),
+					)
+				}
 				switch (message.value) {
 					case "duplicate": {
 						const copy = duplicateBlocks(p.blocks, targets)
