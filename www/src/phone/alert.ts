@@ -1,9 +1,11 @@
 import { sans } from "./css.ts"
 
-// The system alert a native app asks for, drawn over the screen as a phone draws it: a title, a
-// message, an optional field for a prompt, and the buttons side by side (two) or stacked (more).
+// The system alert a native app asks for, drawn over the screen as each platform draws it. iOS: a
+// title, a message, an optional field for a prompt, and the buttons side by side (two) or stacked
+// (more). Android: a rounded card with its buttons as words at the end, which Back or a tap outside
+// closes when the app lets it.
 
-interface AlertArgs {
+export interface AlertArgs {
 	readonly title?: string
 	readonly message?: string
 	/** each button as `{ [key]: text }` */
@@ -82,4 +84,64 @@ export const showAlert = (screen: HTMLElement, dark: boolean, args: AlertArgs, d
 	screen.addEventListener("keydown", onKey, true)
 	screen.append(scrim)
 	;(field ?? row.querySelector("button"))?.focus({ preventScroll: true })
+}
+
+/**
+ * Shows Android's dialog in `screen` until a button is pressed, or, when `cancelButtonKey` names no
+ * button, until Back or a tap outside dismisses it; then calls `done` with the key.
+ */
+export const showDialog = (screen: HTMLElement, dark: boolean, args: AlertArgs, done: (key: string) => void) => {
+	const scrim = document.createElement("div")
+	scrim.setAttribute("data-alert", "")
+	scrim.style.cssText = `position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.32);font-family:${sans};animation:native-fade .15s ease-out`
+	const card = document.createElement("div")
+	card.setAttribute("role", "alertdialog")
+	card.setAttribute("aria-modal", "true")
+	card.style.cssText = `width:min(312px,calc(100% - 48px));box-sizing:border-box;padding:24px;border-radius:28px;text-align:start;background:${dark ? "#2b2b2b" : "#f2f2f2"};color:${dark ? "#e6e6e6" : "#1c1c1c"}`
+	if (args.title) {
+		const title = document.createElement("div")
+		title.id = `alert-${Math.random().toString(36).slice(2)}`
+		title.style.cssText = "font-size:24px;line-height:32px;margin-bottom:16px"
+		title.textContent = args.title
+		card.setAttribute("aria-labelledby", title.id)
+		card.append(title)
+	}
+	if (args.message) {
+		const message = document.createElement("div")
+		message.style.cssText = `font-size:14px;line-height:20px;white-space:pre-wrap;color:${dark ? "#c4c4c4" : "#474747"}`
+		message.textContent = args.message
+		card.append(message)
+	}
+	const row = document.createElement("div")
+	row.style.cssText = "display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:24px"
+	const close = (key: string) => {
+		scrim.remove()
+		screen.removeEventListener("keydown", onKey, true)
+		done(key)
+	}
+	for (const [key, text] of (args.buttons?.length ? args.buttons : [{ ok: "OK" }]).map((b) => Object.entries(b)[0]!)) {
+		const button = document.createElement("button")
+		button.type = "button"
+		button.textContent = text
+		button.style.cssText = `min-height:40px;padding:0 12px;border:0;border-radius:20px;background:transparent;color:${dark ? "#80cbc4" : "#00796b"};font:500 14px/20px ${sans};cursor:pointer`
+		button.addEventListener("click", () => close(key))
+		row.append(button)
+	}
+	card.append(row)
+	scrim.append(card)
+	const cancel = args.cancelButtonKey
+	scrim.addEventListener("click", (event) => {
+		if (event.target === scrim && cancel !== undefined) close(cancel)
+	})
+	// Escape is Back
+	const onKey = (event: KeyboardEvent) => {
+		if (event.key !== "Escape") return
+		event.preventDefault()
+		event.stopPropagation()
+		if (cancel !== undefined) close(cancel)
+	}
+	screen.addEventListener("keydown", onKey, true)
+	screen.append(scrim)
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) card.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(.05,.7,.1,1)" })
+	row.querySelector("button")?.focus({ preventScroll: true })
 }

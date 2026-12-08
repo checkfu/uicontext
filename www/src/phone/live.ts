@@ -1,36 +1,64 @@
 import * as Native from "@effect/ui-native/Native"
 import * as NativeHost from "@effect/ui-native/NativeHost"
+import * as NativeRouter from "@effect/ui-native/NativeRouter"
 import { TestDevice } from "@effect/ui-native/testing"
 import { Renderer, RouterStack } from "effect/ui"
 import { Locator } from "effect/ui/testing"
-import { Context, Effect, Fiber, Schema } from "effect"
+import { Context, Effect, Fiber, Layer, Schema } from "effect"
 import { demos, PhoneRoute, PiecePhone } from "../../../scripts/phones/demos.ts"
 import { starters } from "../../../scripts/starters.ts"
 import { LayoutProvider } from "../../../src/native/Layout.ts"
 import { ThemeProvider, themeFor } from "../../../src/native/Theme.ts"
 import { sans } from "./css.ts"
 import { makeSurface } from "./fabric.ts"
-import { showAlert } from "./alert.ts"
+import { showAlert, showDialog } from "./alert.ts"
 
 // Runs a piece's demo screen, or a template's native app, live in the page: the real native host
 // over a surface made of the page's elements (./fabric.ts), on a stand-in device that follows the
-// page's appearance and the frame's size. Loaded only when a reader opens a Native tab.
+// page's appearance and the frame's size, as iOS or Android. Loaded only when a reader opens a Native tab.
 
 export type Scheme = "light" | "dark"
+export type Os = "ios" | "android"
 
 export interface Options {
 	readonly scheme: Scheme
+	/** the platform the app runs as: its `Platform.OS`, its host views and how they're drawn */
+	readonly os: Os
 	/** the screen's size in points */
 	readonly width: number
 	readonly height: number
 	/** points under the status bar, which the screen keeps clear */
 	readonly top: number
+	/** points over the home indicator or gesture bar, which a safe area keeps clear */
+	readonly bottom: number
+}
+
+// what the platform draws when the app names no color, light and dark
+const defaults: Readonly<Record<Os, Readonly<Record<string, readonly [string, string]>>>> = {
+	ios: { "--native-switch-on": ["#34c759", "#30d158"], "--native-switch-off": ["rgba(120,120,128,.16)", "rgba(120,120,128,.32)"] },
+	android: {
+		"--native-accent": ["#009688", "#80cbc4"],
+		"--native-switch-off": ["rgba(0,0,0,.38)", "rgba(255,255,255,.3)"],
+		"--native-thumb": ["#fafafa", "#bdbdbd"],
+		"--native-disc": ["#fff", "#2c2c2c"],
+	},
 }
 
 export interface Live {
 	readonly setScheme: (scheme: Scheme) => void
-	readonly resize: (width: number, height: number) => void
+	/** the screen's size in points, and its insets when the device changes */
+	readonly resize: (width: number, height: number, insets?: { readonly top: number; readonly bottom: number }) => void
 	readonly dispose: () => void
+}
+
+/** What Android's alert module is asked to show. */
+interface AndroidAlert {
+	readonly title?: string
+	readonly message?: string
+	readonly cancelable?: boolean
+	readonly buttonPositive?: string
+	readonly buttonNegative?: string
+	readonly buttonNeutral?: string
 }
 
 /** The root node's tree as test locators see it, each node with its native node beside it. */
@@ -56,37 +84,60 @@ const start = (
 	const root = document.createElement("div")
 	root.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;padding-top:${options.top}px;font:14px/1.4 ${sans};text-align:start;overflow:hidden`
 	screen.append(root)
-	const surface = makeSurface(root)
+	const device = TestDevice.make(options.os)
+	const insets = { top: options.top, bottom: options.bottom }
+	const surface = makeSurface(root, { os: options.os, insets, back: () => device.pressBack() })
 	let scheme = options.scheme
 	const paint = (next: Scheme) => {
 		scheme = next
 		const t = themeFor({ name: "default", scheme: next, reduceMotion: false, fonts: {} })
+		for (const [name, pair] of Object.entries(defaults[options.os])) root.style.setProperty(name, pair[next === "dark" ? 1 : 0])
 		root.style.setProperty("--native-canvas", t.color.app)
 		root.style.background = t.color.app
 		root.style.color = t.color.fg
 	}
 	paint(options.scheme)
-	const device = TestDevice.make("ios")
 	device.resize({ width: options.width, height: options.height })
 	device.setColorScheme(options.scheme)
 	// what the device does that a reader sees: alerts drawn on the screen, links in a new tab
-	const modules: Readonly<Record<string, unknown>> = {
+	const share = (text: string, done: (shared: boolean) => void) =>
+		(options.os === "ios" ? showAlert : showDialog)(screen, scheme === "dark", { title: "Share", message: text, buttons: [{ 0: "Copy" }, { 1: "Cancel" }], cancelButtonKey: "1" }, (key) => {
+			if (key === "0") void navigator.clipboard?.writeText(text.replaceAll("\n", " ")).catch(() => undefined)
+			done(key === "0")
+		})
+	const openURL = (url: string) => {
+		if (/^https?:/u.test(url)) window.open(url, "_blank", "noopener")
+		return Promise.resolve(true)
+	}
+	const statusBar = { ...(device.module("StatusBarManager") as object), getConstants: () => ({ HEIGHT: insets.top }) }
+	const modules: Readonly<Record<string, unknown>> = options.os === "android" ? {
+		DialogManagerAndroid: {
+			...(device.module("DialogManagerAndroid") as object),
+			showAlert: (config: AndroidAlert, _fail: unknown, done: (action: string, key?: number) => void) => {
+				// the buttons left to right: neutral, then negative, then positive
+				const buttons = ([[config.buttonNeutral, -3], [config.buttonNegative, -2], [config.buttonPositive, -1]] as const).filter(([text]) => text !== undefined)
+				showDialog(screen, scheme === "dark", {
+					...(config.title === undefined ? {} : { title: config.title }),
+					...(config.message === undefined ? {} : { message: config.message }),
+					buttons: buttons.map(([text, key]) => ({ [key]: text! })),
+					...(config.cancelable === true ? { cancelButtonKey: "dismissed" } : {}),
+				}, (key) => (key === "dismissed" ? done("dismissed") : done("buttonClicked", Number(key))))
+			},
+		},
+		ShareModule: {
+			share: (content: { readonly message?: string; readonly title?: string }) =>
+				new Promise((resolve) => share(content.message ?? "", (shared) => resolve({ action: shared ? "sharedAction" : "dismissedAction" }))),
+		},
+		IntentAndroid: { ...(device.module("IntentAndroid") as object), openURL, canOpenURL: () => Promise.resolve(true) },
+		StatusBarManager: statusBar,
+	} : {
+		StatusBarManager: statusBar,
 		AlertManager: { alertWithArgs: (args: never, done: (key: string, value: unknown) => void) => showAlert(screen, scheme === "dark", args, done) },
 		ActionSheetManager: {
 			showShareActionSheetWithOptions: (o: { readonly message?: string; readonly url?: string }, _fail: unknown, done: (completed: boolean, activity: string | null) => void) =>
-				showAlert(screen, scheme === "dark", { title: "Share", message: [o.message, o.url].filter(Boolean).join("\n"), buttons: [{ 0: "Copy" }, { 1: "Cancel" }], cancelButtonKey: "1" }, (key) => {
-					if (key === "0") void navigator.clipboard?.writeText([o.message, o.url].filter(Boolean).join(" ")).catch(() => undefined)
-					done(key === "0", key === "0" ? "copy" : null)
-				}),
+				share([o.message, o.url].filter(Boolean).join("\n"), (shared) => done(shared, shared ? "copy" : null)),
 		},
-		LinkingManager: {
-			...device.module("LinkingManager"),
-			openURL: (url: string) => {
-				if (/^https?:/u.test(url)) window.open(url, "_blank", "noopener")
-				return Promise.resolve(true)
-			},
-			canOpenURL: () => Promise.resolve(true),
-		},
+		LinkingManager: { ...device.module("LinkingManager"), openURL, canOpenURL: () => Promise.resolve(true) },
 	}
 	const native: Native.Device = {
 		...device,
@@ -106,7 +157,14 @@ const start = (
 			paint(scheme)
 			device.setColorScheme(scheme)
 		},
-		resize: (width, height) => device.resize({ width, height }),
+		resize: (width, height, next) => {
+			if (next !== undefined) {
+				insets.top = next.top
+				insets.bottom = next.bottom
+				root.style.paddingTop = `${next.top}px`
+			}
+			device.resize({ width, height })
+		},
 		dispose: () => {
 			Effect.runFork(Fiber.interrupt(fiber))
 			surface.dispose()
@@ -161,6 +219,7 @@ export const startTemplate = async (slug: string, screen: HTMLElement, options: 
 	return start(screen, options, (services, node) =>
 		Effect.flatMap(RouterStack.props(routes), (props) => Renderer.mount(Root, props, node).pipe(Effect.provideContext(services))).pipe(
 			Effect.andThen(Effect.never),
-			Effect.provide(RouterStack.layer({ routes })),
+			// the app's own Router, as its entry has it: a history in memory, with Android's Back
+			Effect.provide(NativeRouter.layer({ routes }).pipe(Layer.provide(Layer.succeedContext(services)))),
 		))
 }

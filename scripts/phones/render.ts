@@ -3,7 +3,8 @@ import { css, lines, pictureTint, type Props, sans, textBlock } from "../../www/
 
 // Draws a native view's TestHost tree as static HTML: its styles as the live phone draws them
 // (www/src/phone/css.ts), and the few platform views a piece uses (switch, text input, modal, icon)
-// drawn by hand. An approximation: the platform's own controls, fonts and pictures differ.
+// drawn by hand. It is the first paint, until the page runs the same screen live; the frame's
+// platform sets its insets and font (www/src/Phone.ts).
 
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;")
 
@@ -41,7 +42,7 @@ const draw = (node: Locator.Node, inText: boolean, layers: Array<string>): strin
 			return ""
 		case "safeArea":
 			// the screen's insets are the frame's; the safe area adds the home bar's at the bottom
-			return `<div style="${css(p, true)};padding-bottom:20px">${kids()}</div>`
+			return `<div style="${css(p, true)};padding-bottom:var(--native-bottom,34px)">${kids()}</div>`
 		case "scroll": {
 			const row = p["horizontal"] === true ? ";flex-direction:row" : ""
 			const content = (p["contentContainerStyle"] ?? {}) as Props
@@ -72,5 +73,5 @@ export const screen = (root: Locator.Node, canvas: string, ink: string, top = 47
 	const layers: Array<string> = []
 	// the app fills the screen, as its root view does on a phone
 	const body = draw({ ...root, props: { ...root.props, flex: 1 } }, false, layers)
-	return `<div style="position:absolute;inset:0;display:flex;flex-direction:column;padding-top:${top}px;background:${canvas};color:${ink};font:14px/1.4 ${sans};text-align:start;overflow:hidden">${body}${layers.join("")}</div>`
+	return `<div style="position:absolute;inset:0;display:flex;flex-direction:column;padding-top:${top === 0 ? "0" : `var(--native-top,${top}px)`};background:${canvas};color:${ink};font:14px/1.4 ${sans};text-align:start;overflow:hidden">${body}${layers.join("")}</div>`
 }

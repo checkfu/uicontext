@@ -22,6 +22,13 @@
 				document.documentElement.dataset.appearance = appearance
 				for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = appearance === "dark" ? "#0a0a0a" : "#ffffff"
 			} catch {}
+			// Every phone preview shows one platform: the reader's choice, else Android on Android.
+			try {
+				const os = localStorage.getItem("uicontext-phone-os")
+				document.documentElement.dataset.os = os === "ios" || os === "android" ? os : /android/iu.test(navigator.userAgent) ? "android" : "ios"
+			} catch {
+				document.documentElement.dataset.os = "ios"
+			}
 			// Apple platforms show ⌘K in the search button from the first paint, not after hydration.
 			const platform = navigator.userAgentData?.platform ?? navigator.platform
 			if (/mac|iphone|ipad|ipod|ios/iu.test(platform)) document.documentElement.dataset.apple = ""

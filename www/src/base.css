@@ -37,6 +37,14 @@
 	font-style: normal;
 	font-display: swap;
 }
+/* Android's system face, fetched only when a phone shows Android. */
+@font-face {
+	font-family: "Roboto Native";
+	src: url("/fonts/roboto-latin.woff2") format("woff2");
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: swap;
+}
 @font-face {
 	font-family: "Space Grotesk Fallback";
 	src: local("Arial"), local("Helvetica"), local("Liberation Sans");
