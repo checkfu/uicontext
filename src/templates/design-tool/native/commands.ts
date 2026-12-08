@@ -31,3 +31,18 @@ export class SavePage extends Command.Service<SavePage>()("design-tool/native/Sa
 		Effect.andThen(Effect.sleep("700 millis"), Effect.flatMap(design.file(file), (f) =>
 			Effect.asVoid(design.savePages(file, f.pages.map((p) => (p.id === page ? { ...p, shapes } : p)), f.wires, f.dev, at))))))
 }
+
+/** Puts the file's pages in this order, under these names; a page not listed keeps its place at the end. */
+export class SavePageList extends Command.Service<SavePageList>()("design-tool/native/SavePageList", {
+	args: { file: Schema.String, pages: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })), at: Schema.String },
+	success: Schema.Void,
+	error: Schema.Union([FileNotFound, Unreachable]),
+	invalidates: () => [FilesTag],
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ file, pages, at }) =>
+		Effect.flatMap(design.file(file), (f) => {
+			const listed = pages.flatMap((p) => { const page = f.pages.find((x) => x.id === p.id); return page === undefined ? [] : [{ ...page, name: p.name }] })
+			const rest = f.pages.filter((p) => !pages.some((x) => x.id === p.id))
+			return Effect.asVoid(design.savePages(file, [...listed, ...rest], f.wires, f.dev, at))
+		})))
+}
