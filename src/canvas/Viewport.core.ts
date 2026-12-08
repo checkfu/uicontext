@@ -18,6 +18,7 @@ import { stickyHeight } from "./Sketch.ts"
 import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
 import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
 import { dropGuide, guideAt, overRuler, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
+import { FlowSlot, flowChanges, flowSlot } from "./FlowDrop.ts"
 import { gridSnapLines } from "./LayoutGrid.ts"
 import { type Gap, type Guide, type SnapLine, snapEdges, snapMove } from "./Snap.ts"
 
@@ -159,6 +160,8 @@ export const Gesture = /* @__PURE__ */ Schema.Union([
 		dx: Schema.Number, dy: Schema.Number, guides: Schema.Array(GuideS), gaps: Schema.Array(GapS),
 		/** a click on a selected shape narrows a multi-selection to it on release */
 		pick: Schema.NullOr(Schema.String), drop: Schema.NullOr(Schema.String),
+		/** where the layers go in their auto-layout frame, while the pointer is inside it */
+		slot: Schema.NullOr(FlowSlot),
 	}),
 	Schema.TaggedStruct("Resizing", { ids: Schema.Array(Schema.String), handle: HandleName, start: P, from: B, to: B, guides: Schema.Array(GuideS) }),
 	Schema.TaggedStruct("Rotating", { id: Schema.String, origin: P, startAngle: Schema.Number, from: Schema.Number, angle: Schema.Number }),
@@ -681,7 +684,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			const ids = already ? props.selection : [pick]
 			const movable = edit && mode !== "inspect"
 			return out(
-				{ ...pre, scope, gesture: movable ? { _tag: "Moving", ids, start: p, current: p, started: false, duplicate: message.alt, dx: 0, dy: 0, guides: [], gaps: [], pick: already && props.selection.length > 1 ? pick : null, drop: null } : idle },
+				{ ...pre, scope, gesture: movable ? { _tag: "Moving", ids, start: p, current: p, started: false, duplicate: message.alt, dx: 0, dy: 0, guides: [], gaps: [], pick: already && props.selection.length > 1 ? pick : null, drop: null, slot: null } : idle },
 				already ? [] : [select([pick])],
 			)
 		}
@@ -705,9 +708,11 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					const ids = topmost(index, g.ids)
 					const bounds = selectionBounds(index, ids)
 					const moving = new Set(ids.flatMap((id) => [id, ...descendantsOf(index, id).map((d) => d.id)]))
-					const drop = boardAt(index, p, moving)
+					// inside their auto-layout frame, layers take a place in its order: no snapping, no dropping elsewhere
+					const slot = g.duplicate || message.alt ? null : flowSlot(index, ids, p)
+					const drop = slot === null ? boardAt(index, p, moving) : null
 					let guides: ReadonlyArray<Guide> = [], gaps: ReadonlyArray<Gap> = []
-					if (bounds !== null && props.snap !== false && !message.mod) {
+					if (slot === null && bounds !== null && props.snap !== false && !message.mod) {
 						const lines = snapLines(index, props, [...ids.map((id) => index.byId.get(id)?.parent ?? null), drop])
 						const snapped = snapMove({ ...bounds, x: bounds.x + dx, y: bounds.y + dy }, snapTargets(index, ids, view), SNAP_PX / m.camera.zoom, lines)
 						dx += snapped.dx; dy += snapped.dy
@@ -715,7 +720,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					}
 					// land on whole pixels, as the inspector shows them
 					if (bounds !== null) { dx = Math.round(bounds.x + dx) - bounds.x; dy = Math.round(bounds.y + dy) - bounds.y }
-					return { model: { ...base, hover: null, gesture: { ...g, current: p, started: true, dx, dy, guides, gaps, drop, duplicate: g.duplicate || message.alt } }, events: presence }
+					return { model: { ...base, hover: null, gesture: { ...g, current: p, started: true, dx, dy, guides, gaps, drop, slot, duplicate: g.duplicate || message.alt } }, events: presence }
 				}
 				case "Resizing": {
 					const dx = p.x - g.start.x, dy = p.y - g.start.y
@@ -848,6 +853,10 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 							...(s.to && { to: { ...s.to, x: s.to.x + g.dx, y: s.to.y + g.dy } }),
 						}))
 						return { model: { ...done, counter: m.counter + created.length }, events: [change([create(shifted)]), select(copy.selection)] }
+					}
+					if (g.slot !== null) {
+						const reorder = flowChanges(index, ids, g.slot)
+						return { model: done, events: reorder.length === 0 ? [] : [change(reorder)] }
 					}
 					const changes: Array<CanvasChange> = [moveChanges(props.shapes, ids, g.dx, g.dy)]
 					// dropping onto a board moves shapes into it; dragging out of one moves them onto the page

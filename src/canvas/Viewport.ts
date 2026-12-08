@@ -1288,6 +1288,10 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 					)
 				})(),
 				h.g.key("guides").attrs(sx(overlayTone.guide)).children(GuideLines(h, camera, guides, gaps)),
+				gesture._tag === "Moving" && gesture.started && gesture.slot !== null && (() => {
+					const a = toScreen(camera, gesture.slot.from), z = toScreen(camera, gesture.slot.to)
+					return h.line.key("slot").attrs({ x1: String(a.x), y1: String(a.y), x2: String(z.x), y2: String(z.y), stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "data-tone": "slot", ...sx(overlayTone.selection) })
+				})(),
 				h.g.key("measures").attrs(sx(overlayTone.measure)).children(MeasureLines(h, camera, allMeasures)),
 				gesture._tag === "Penning" && PenPreview(h, camera, gesture.nodes, model.pointer, gesture.dragging),
 				gesture._tag === "PathEditing" && (() => {

@@ -35367,6 +35367,11 @@
           "target": "~/src/ui/uicontext/components/canvas/ExportFile.ts"
         },
         {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
+        },
+        {
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
@@ -35727,6 +35732,11 @@
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
@@ -41490,6 +41500,11 @@
           "path": "src/canvas/ExportFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/ExportFile.ts"
+        },
+        {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
@@ -59620,6 +59635,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
         },
         {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
+        },
+        {
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
@@ -59700,6 +59720,11 @@
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
@@ -73861,6 +73886,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
         },
         {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
+        },
+        {
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
@@ -85807,6 +85837,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Export.ts"
         },
         {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
+        },
+        {
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
@@ -86422,6 +86457,11 @@
           "path": "src/canvas/Export.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Export.ts"
+        },
+        {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
