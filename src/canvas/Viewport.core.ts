@@ -18,7 +18,8 @@ import { stickyHeight } from "./Sketch.ts"
 import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
 import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
 import { dropGuide, guideAt, overRuler, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
-import { type Gap, type Guide, snapEdges, snapMove } from "./Snap.ts"
+import { gridSnapLines } from "./LayoutGrid.ts"
+import { type Gap, type Guide, type SnapLine, snapEdges, snapMove } from "./Snap.ts"
 
 // The canvas's rules, for every host: its props, what it remembers, the messages a pointer, a finger,
 // the keys and an agent send, and what each one does to the camera, the gesture and the scene. A host
@@ -111,6 +112,8 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	rulers: Schema.optional(Schema.Boolean),
 	/** lines across the page that moving and resizing snap to; drag one to move it, back onto its ruler to delete it */
 	guides: Schema.optional(Schema.Array(RulerGuide)),
+	/** draw frames' layout grids and snap to them; on by default */
+	layoutGrids: Schema.optional(Schema.Boolean),
 	minimap: Schema.optional(Schema.Boolean),
 	/**
 	 * Fit a shape (its id) or everything ("all") into view. Each new value moves the camera once;
@@ -340,6 +343,17 @@ const snapTargets = (index: SceneIndex, ids: ReadonlyArray<string>, view: Box): 
 		}
 	}
 	return out
+}
+
+/** The lines a move or resize snaps to: the ruler guides, and the layout grids of the frames it's in or dropping into. */
+const snapLines = (index: SceneIndex, props: CanvasViewportProps, frames: ReadonlyArray<string | null>): ReadonlyArray<SnapLine> => {
+	const guides = props.guides ?? []
+	if (props.layoutGrids === false) return guides
+	const grids = [...new Set(frames)].flatMap((id) => {
+		const f = id === null ? undefined : index.byId.get(id)
+		return f?.grids === undefined || (f.rotation ?? 0) !== 0 ? [] : gridSnapLines(f, f.grids)
+	})
+	return grids.length === 0 ? guides : [...guides, ...grids]
 }
 
 /** The board under a world point, ignoring the moving shapes: where a drop lands. */
@@ -678,16 +692,17 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					if (message.shift) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0 }
 					const ids = topmost(index, g.ids)
 					const bounds = selectionBounds(index, ids)
+					const moving = new Set(ids.flatMap((id) => [id, ...descendantsOf(index, id).map((d) => d.id)]))
+					const drop = boardAt(index, p, moving)
 					let guides: ReadonlyArray<Guide> = [], gaps: ReadonlyArray<Gap> = []
 					if (bounds !== null && props.snap !== false && !message.mod) {
-						const snapped = snapMove({ ...bounds, x: bounds.x + dx, y: bounds.y + dy }, snapTargets(index, ids, view), SNAP_PX / m.camera.zoom, props.guides)
+						const lines = snapLines(index, props, [...ids.map((id) => index.byId.get(id)?.parent ?? null), drop])
+						const snapped = snapMove({ ...bounds, x: bounds.x + dx, y: bounds.y + dy }, snapTargets(index, ids, view), SNAP_PX / m.camera.zoom, lines)
 						dx += snapped.dx; dy += snapped.dy
 						guides = snapped.guides; gaps = snapped.gaps
 					}
 					// land on whole pixels, as the inspector shows them
 					if (bounds !== null) { dx = Math.round(bounds.x + dx) - bounds.x; dy = Math.round(bounds.y + dy) - bounds.y }
-					const moving = new Set(ids.flatMap((id) => [id, ...descendantsOf(index, id).map((d) => d.id)]))
-					const drop = boardAt(index, p, moving)
 					return { model: { ...base, hover: null, gesture: { ...g, current: p, started: true, dx, dy, guides, gaps, drop, duplicate: g.duplicate || message.alt } }, events: presence }
 				}
 				case "Resizing": {
@@ -707,7 +722,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 						const flippedY = (g.handle.includes("s") && to.y < g.from.y) || (g.handle.includes("n") && to.y + to.h > g.from.y + g.from.h)
 						const sideX = g.handle.includes("e") ? (flippedX ? "start" : "end") : g.handle.includes("w") ? (flippedX ? "end" : "start") : null
 						const sideY = g.handle.includes("s") ? (flippedY ? "start" : "end") : g.handle.includes("n") ? (flippedY ? "end" : "start") : null
-						const snapped = snapEdges(to, snapTargets(index, g.ids, view), SNAP_PX / m.camera.zoom, { x: sideX, y: sideY }, props.guides)
+						const snapped = snapEdges(to, snapTargets(index, g.ids, view), SNAP_PX / m.camera.zoom, { x: sideX, y: sideY }, snapLines(index, props, g.ids.map((id) => index.byId.get(id)?.parent ?? null)))
 						to = snapped.box
 						guides = snapped.guides
 					}

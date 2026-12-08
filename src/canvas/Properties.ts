@@ -1,10 +1,17 @@
+import { defaultGrid, type GridPattern, setGridField } from "./LayoutGrid.ts"
 import { type CanvasChange, indexScene, patch, resizeChanges, type SceneIndex, type Shape, type ShapePatch } from "./Scene.ts"
 
 // A layer's numbers as a properties panel shows and edits them, host-free: X and Y from its parent's
-// corner, size, turn, opacity in percent, corner radius, auto-layout gap and padding, and stroke weight. The
+// corner, size, turn, opacity in percent, corner radius, auto-layout gap and padding, stroke weight, and a
+// frame's first layout grid. The
 // browser's inspector and the phone's (native/canvas/Properties.ts) read and write them alike.
 
-export type PropertyField = "x" | "y" | "w" | "h" | "rotation" | "opacity" | "radius" | "gap" | PaddingField | "strokeWidth"
+export type PropertyField = "x" | "y" | "w" | "h" | "rotation" | "opacity" | "radius" | "gap" | PaddingField | "strokeWidth" | GridField
+
+/** A frame's first layout grid: columns or rows take a count, gutter and margin; a square grid its cell size. */
+export type GridField = "gridCount" | "gridGutter" | "gridMargin" | "gridSize"
+const gridKeys = { gridCount: "count", gridGutter: "gutter", gridMargin: "margin", gridSize: "size" } as const
+const isGrid = (field: PropertyField): field is GridField => field in gridKeys
 
 /** An auto-layout frame's padding, one side each: top, right, bottom, left as the layout keeps them. */
 export type PaddingField = "padTop" | "padRight" | "padBottom" | "padLeft"
@@ -36,6 +43,14 @@ export const fieldValue = (index: SceneIndex, shape: Shape, field: PropertyField
 			return shape.layout === undefined ? null : shape.layout.padding[paddingSides.indexOf(field)]!
 		case "strokeWidth":
 			return (shape.strokes ?? []).length === 0 ? null : shape.strokeWidth ?? 1
+		case "gridCount":
+		case "gridGutter":
+		case "gridMargin":
+		case "gridSize": {
+			const grid = shape.grids?.[0]
+			if (grid === undefined || (field === "gridSize") !== (grid.pattern === "grid")) return null
+			return grid[gridKeys[field]]
+		}
 	}
 }
 
@@ -56,7 +71,7 @@ export const fieldChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<st
 	if (field === "w" || field === "h") return layers.map((s) => resizeChanges(shapes, [s.id], box(s), { ...box(s), [field]: Math.max(1, next(s[field])) }))
 	const patchOf = (s: Shape): ShapePatch | null => {
 		const current = fieldValue(index, s, field)
-		if (current === null && (field === "gap" || isPadding(field))) return null
+		if (current === null && (field === "gap" || isPadding(field) || isGrid(field))) return null
 		const value = next(current ?? (field === "strokeWidth" ? s.strokeWidth ?? 1 : 0))
 		switch (field) {
 			case "opacity":
@@ -78,6 +93,13 @@ export const fieldChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<st
 			}
 			case "strokeWidth":
 				return { strokeWidth: Math.max(0, value) }
+			case "gridCount":
+			case "gridGutter":
+			case "gridMargin":
+			case "gridSize": {
+				const [first, ...rest] = s.grids ?? []
+				return first === undefined ? null : { grids: [setGridField(first, gridKeys[field], value), ...rest] }
+			}
 		}
 	}
 	const patches = layers.flatMap((s) => {
@@ -97,6 +119,22 @@ export const fillChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<str
 		const top = fills.map((f, i) => [f, i] as const).filter(([f]) => f.visible !== false).at(-1)
 		const next = top === undefined ? [...fills, { id: `${s.id}-fill`, color }] : fills.map((f, i) => (i === top[1] ? { ...f, color } : f))
 		return [{ id, patch: { fills: next } }]
+	})
+	return patches.length === 0 ? [] : [patch(patches)]
+}
+
+/** The first layout grid's pattern on each frame, or none: the others it keeps. */
+export const gridPatternOf = (shape: Shape): GridPattern | null => shape.grids?.[0]?.pattern ?? null
+
+/** The changes that give frames a layout grid of `pattern` (their first grid changes, or one is added), or take every grid away. */
+export const gridChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<string>, pattern: GridPattern | null): ReadonlyArray<CanvasChange> => {
+	const index = indexScene(shapes)
+	const patches = ids.flatMap((id) => {
+		const s = index.byId.get(id)
+		if (s === undefined || (s.kind !== "frame" && s.kind !== "component")) return []
+		if (pattern === null) return s.grids === undefined ? [] : [{ id, patch: { grids: [] } }]
+		const [first, ...rest] = s.grids ?? []
+		return [{ id, patch: { grids: [{ ...(first ?? defaultGrid(`${id}-grid`, s)), pattern, visible: true }, ...rest] } }]
 	})
 	return patches.length === 0 ? [] : [patch(patches)]
 }

@@ -9,6 +9,7 @@ import { color, corner, density, font, motion, space, stroke, weight } from "../
 import { ColorPicker, type ColorSwatch } from "./ColorPicker.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import { NumberScrubber } from "./NumberScrubber.ts"
+import type { GridPattern, LayoutGrid } from "./LayoutGrid.ts"
 import { addStop, paintImage, removeStop, toLinear, toSolid, withAngle, withStopAt, withStopColor } from "./Paint.ts"
 import type { AlignEdge, EffectKind, LayoutAlign, Paint, ShapeEffect, Sizing, TextStyle } from "./Scene.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -193,6 +194,7 @@ const styles = stylex.create({
 	},
 	effectRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", alignItems: "center", gap: space.xs },
 	effectFields: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.xs, gridColumnStart: "1", gridColumnEnd: "-1" },
+	gridFields: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: space.xs, gridColumnStart: "1", gridColumnEnd: "-1" },
 })
 
 const dyn = stylex.create({
@@ -567,6 +569,50 @@ export const EffectList = <M>(h: Html.H<M>, options: {
 					effect.kind === "blur"
 						? [field("blur", "B", "Blur")]
 						: [field("x", "X", "Shadow x"), field("y", "Y", "Shadow y"), field("blur", "B", "Blur"), field("spread", "S", "Spread")],
+				),
+			)
+		}))],
+	})
+
+// --- layout grids --------------------------------------------------------------------------------
+
+const gridPatterns: ReadonlyArray<GridPattern> = ["columns", "rows", "grid"]
+
+/** A frame's layout grids, each with its pattern, its numbers, and show, hide and remove. */
+export const GridList = <M>(h: Html.H<M>, options: {
+	readonly grids: ReadonlyArray<LayoutGrid>
+	readonly onAdd: M
+	readonly onRemove: (id: string) => M
+	readonly onToggle: (id: string, visible: boolean) => M
+	readonly onPattern: (id: string, pattern: GridPattern) => M
+	readonly onField: (id: string, field: "count" | "gutter" | "margin" | "size", value: number, live: boolean) => M
+	readonly disabled?: boolean
+}) =>
+	InspectorSection(h, {
+		key: "layout-grid",
+		title: t(h, "inspector.layoutGrid"),
+		actions: [IconButton(h, { label: t(h, "inspector.addGrid"), icon: "plus", onPress: options.onAdd, disabled: options.disabled === true })],
+		children: [h.div.attrs(sx(styles.paints)).children(options.grids.map((grid) => {
+			const visible = grid.visible !== false
+			const field = (name: "count" | "gutter" | "margin" | "size", label: string, full: string) => NumberScrubber(h, {
+				key: `grid-${grid.id}-${name}`,
+				props: { label, name: full, value: grid[name], min: name === "count" || name === "size" ? 1 : 0, precision: 0, disabled: options.disabled === true },
+				onEmit: {
+					RequestedChange: ({ value, live }) => options.onField(grid.id, name, value, live),
+					RequestedShift: ({ by, live }) => options.onField(grid.id, name, grid[name] + by, live),
+				},
+			})
+			const names: Record<GridPattern, string> = { columns: t(h, "inspector.columns"), rows: t(h, "inspector.rows"), grid: t(h, "inspector.grid") }
+			return h.div.key(grid.id).attrs(sx(styles.effectRow, !visible && styles.paintHidden)).children(
+				h.select.attrs({ "aria-label": t(h, "inspector.gridPattern"), ...sx(styles.select) }).disabled(options.disabled === true)
+					.on("change", ({ value }) => options.onPattern(grid.id, gridPatterns.find((p) => p === value) ?? "columns"))
+					.children(gridPatterns.map((p) => h.option.key(p).attrs({ value: p }).selected(p === grid.pattern).children(names[p]))),
+				IconButton(h, { label: visible ? t(h, "inspector.hideGrid") : t(h, "inspector.showGrid"), icon: visible ? "eye" : "eyeOff", onPress: options.onToggle(grid.id, !visible), disabled: options.disabled === true }),
+				IconButton(h, { label: t(h, "inspector.removeGrid"), icon: "minus", onPress: options.onRemove(grid.id), disabled: options.disabled === true }),
+				h.div.attrs(sx(styles.gridFields)).children(
+					grid.pattern === "grid"
+						? [field("size", "▦", t(h, "inspector.cellSize"))]
+						: [field("count", "#", t(h, "inspector.count")), field("gutter", "↔", t(h, "inspector.gutter")), field("margin", "⇤", t(h, "inspector.margin"))],
 				),
 			)
 		}))],

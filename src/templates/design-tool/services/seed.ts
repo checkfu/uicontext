@@ -179,7 +179,8 @@ const homeScreen = (id: string, x: number, name: string, dark: boolean): Readonl
 }
 
 const welcome: ReadonlyArray<Shape> = [
-	...inFrame({ id: "welcome", kind: "frame", name: "Onboarding / 1 Welcome", x: 0, y: 0, w: 390, h: 844, fills: tok("welcome", "color/bg"), clip: true }, [
+	...inFrame({ id: "welcome", kind: "frame", name: "Onboarding / 1 Welcome", x: 0, y: 0, w: 390, h: 844, fills: tok("welcome", "color/bg"), clip: true,
+		grids: [{ id: "welcome-grid", pattern: "columns", count: 4, gutter: 16, margin: 32, size: 8 }] }, [
 		{ id: "welcome-sun", kind: "ellipse", name: "Sun", x: 95, y: 156, w: 200, h: 200, fills: fill("welcome-sun", "#FFD166") },
 		{ id: "welcome-hill", kind: "ellipse", name: "Hill", x: -60, y: 300, w: 510, h: 140, fills: fill("welcome-hill", "#B8F2C9") },
 		{ id: "welcome-title", kind: "text", name: "Title", x: 32, y: 470, w: 326, h: 80, text: "Small steps,\nevery day", fills: tok("welcome-title", "color/ink"), font: font(32, 700, "left", 1.2) },

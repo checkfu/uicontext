@@ -14,8 +14,9 @@ import { defaultInk, defaultSticky, inkOn, parseHex, toCss } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, inkPath, intersects, type Point, round, union } from "./Geometry.ts"
 import { cornersOnScreen, handlePoints, marqueeCandidates } from "./Hit.ts"
 import { spacingZones } from "./Spacing.ts"
+import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "./LayoutGrid.ts"
 import { dropGuide, guideOnScreen, markLabel, RULER, rulerMarks, rulerStep } from "./Rulers.ts"
-import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, type PathNode, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "./Scene.ts"
+import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, type PathNode, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "./Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween } from "./Snap.ts"
 import {
@@ -1120,6 +1121,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 			const f = live.byId.get(selection[0]!)
 			return f?.layout !== undefined && !isLocked(index, f) ? f : undefined
 		})()
+		const gridFrames = mode === "design" && props.layoutGrids !== false ? [...live.byId.values()].filter((s) => s.grids !== undefined && s.grids.length > 0 && !isHidden(live, s) && intersects(boundsOf(live, s), view)) : []
 		const shownGuides = guiding === null ? props.guides ?? [] : dropGuide(props.guides ?? [], guiding, guiding.off)
 		const selScreen = selBox === null ? null : boxToScreen(camera, turned ? (() => {
 			const c = cornersOnScreen(camera, selBox, selRotation).map((p) => toWorld(camera, p))
@@ -1172,6 +1174,13 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 			),
 			// the overlay, in screen units so its lines and handles keep their size at any zoom
 			h.svg.key("overlay").attrs({ "aria-hidden": "true", ...sx(styles.overlay) }).children(
+				gridFrames.length > 0 && h.g.key("layout-grids").children(gridFrames.map((f) => {
+					const paths = gridPaths(camera, f, f.grids ?? [])
+					return h.g.key(f.id).attrs({ "data-grid": f.id }).children(
+						paths.bands !== "" && h.path.attrs({ d: paths.bands, fill: GRID_COLOR, "fill-opacity": String(GRID_FILL_OPACITY) }),
+						paths.lines !== "" && h.path.attrs({ d: paths.lines, fill: "none", stroke: GRID_COLOR, "stroke-opacity": String(GRID_LINE_OPACITY), "stroke-width": "1" }),
+					)
+				})),
 				wires.length > 0 && h.g.key("wires").attrs(sx(overlayTone.selection)).children(wires.map((w) => {
 					const from = live.byId.get(w.from), to = live.byId.get(w.to)
 					if (from === undefined || to === undefined) return null

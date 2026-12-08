@@ -2,8 +2,9 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { ColorSwatch } from "../../../canvas/ColorPicker.ts"
 import {
-	AlignBar, AlignmentGrid, EffectList, IconButton, InspectorRow, InspectorSection, PaddingBox, type PaddingSide, PaintList, SizingControl, TypeControls, type TypeField,
+	AlignBar, AlignmentGrid, EffectList, GridList, IconButton, InspectorRow, InspectorSection, PaddingBox, type PaddingSide, PaintList, SizingControl, TypeControls, type TypeField,
 } from "../../../canvas/Inspector.ts"
+import type { GridPattern } from "../../../canvas/LayoutGrid.ts"
 import { NumberScrubber } from "../../../canvas/NumberScrubber.ts"
 import type { AlignEdge, Constraint, EffectKind, LayoutAlign, Paint, Shape, Sizing, TextStyle } from "../../../canvas/Scene.ts"
 import { framePresetLabel, framePresets } from "../../../canvas/Viewport.ts"
@@ -13,7 +14,7 @@ import { color, corner, density, font, space, stroke, weight } from "../../../to
 import { canvasColor } from "../../../canvas/canvas.stylex.ts"
 
 // The design mode's properties panel for the selection: component and variants, position, layout
-// and auto layout, appearance, fill, stroke, effects and type. Values that differ across the
+// and auto layout, a frame's layout grids, appearance, fill, stroke, effects and type. Values that differ across the
 // selection read Mixed. Every control reports through `on`, which the file page turns into scene changes.
 
 export type NumberField = "x" | "y" | "w" | "h" | "rotation" | "radius" | "opacity" | "gap" | "strokeWidth"
@@ -57,6 +58,11 @@ export interface InspectorEvents<M> {
 	/** make the selection a main component */
 	readonly createComponent: M
 	readonly constraint: (axis: "x" | "y", value: Constraint) => M
+	readonly addGrid: M
+	readonly removeGrid: (id: string) => M
+	readonly toggleGrid: (id: string, visible: boolean) => M
+	readonly gridPattern: (id: string, pattern: GridPattern) => M
+	readonly gridField: (id: string, field: "count" | "gutter" | "margin" | "size", value: number, live: boolean) => M
 }
 
 const constraintNames = {
@@ -216,6 +222,15 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 						constraintValues.map((c) => h.option.key(c).attrs({ value: c }).selected(value === c).children(constraintNames[axis][c])),
 					)
 			}))],
+		}),
+		// a frame's columns, rows or square grid; one frame at a time, as each keeps its own
+		one !== null && (one.kind === "frame" || one.kind === "component") && GridList(h, {
+			grids: one.grids ?? [],
+			onAdd: on.addGrid,
+			onRemove: on.removeGrid,
+			onToggle: on.toggleGrid,
+			onPattern: on.gridPattern,
+			onField: on.gridField,
 		}),
 		InspectorSection(h, {
 			key: "appearance",

@@ -9,6 +9,7 @@ import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, 
 import { canRedo, canUndo } from "../../../canvas/History.ts"
 import { canvasMenuEntries, canvasMenuPick } from "../../../canvas/CanvasMenu.ts"
 import { InspectPanel } from "../../../canvas/InspectPanel.ts"
+import { defaultGrid, GridPattern, setGridField } from "../../../canvas/LayoutGrid.ts"
 import { LayerTree } from "../../../canvas/LayerTree.ts"
 import { sceneToSvg } from "../../../canvas/Export.ts"
 import { downloadExport } from "../../../canvas/ExportFile.ts"
@@ -207,6 +208,11 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ToggledEffect: { id: Schema.String, visible: Schema.Boolean },
 	PickedEffectKind: { id: Schema.String, kind: Schema.Literals(["drop-shadow", "inner-shadow", "blur"]) },
 	EditedEffect: { id: Schema.String, field: Schema.Literals(["x", "y", "blur", "spread"]), value: Schema.Number, live: Schema.Boolean },
+	AddedGrid: {},
+	RemovedGrid: { id: Schema.String },
+	ToggledGrid: { id: Schema.String, visible: Schema.Boolean },
+	PickedGridPattern: { id: Schema.String, pattern: GridPattern },
+	EditedGrid: { id: Schema.String, field: Schema.Literals(["count", "gutter", "margin", "size"]), value: Schema.Number, live: Schema.Boolean },
 	PickedFamily: { family: Schema.String },
 	EditedType: { field: TypeFieldS, value: Schema.Number, live: Schema.Boolean },
 	ShiftedType: { field: TypeFieldS, by: Schema.Number, live: Schema.Boolean },
@@ -1154,6 +1160,16 @@ export const FilePageNoDeps = Html.component({
 				return apply(patchSelected(m, (s) => ({ effects: (s.effects ?? []).map((e) => (e.id === message.id ? { ...e, kind: message.kind } : e)) })))
 			case "EditedEffect":
 				return apply(patchSelected(m, (s) => ({ effects: (s.effects ?? []).map((e) => (e.id === message.id ? { ...e, [message.field]: message.field === "blur" ? Math.max(0, message.value) : message.value } : e)) })), message.live, scrubGroup(`effect-${message.id}-${message.field}`))
+			case "AddedGrid":
+				return apply(patchSelected(m, (s) => (s.kind === "frame" || s.kind === "component" ? { grids: [...(s.grids ?? []), defaultGrid(`${m.nonce.slice(0, 6)}-g${m.edit}`, s)] } : null)))
+			case "RemovedGrid":
+				return apply(patchSelected(m, (s) => (s.grids === undefined ? null : { grids: s.grids.filter((g) => g.id !== message.id) })))
+			case "ToggledGrid":
+				return apply(patchSelected(m, (s) => (s.grids === undefined ? null : { grids: s.grids.map((g) => (g.id === message.id ? { ...g, visible: message.visible } : g)) })))
+			case "PickedGridPattern":
+				return apply(patchSelected(m, (s) => (s.grids === undefined ? null : { grids: s.grids.map((g) => (g.id === message.id ? { ...g, pattern: message.pattern } : g)) })))
+			case "EditedGrid":
+				return apply(patchSelected(m, (s) => (s.grids === undefined ? null : { grids: s.grids.map((g) => (g.id === message.id ? setGridField(g, message.field, message.value) : g)) })), message.live, scrubGroup(`grid-${message.id}-${message.field}`))
 			case "PickedFamily":
 				return apply(patchSelected(m, (s) => (s.font === undefined ? null : { font: { ...s.font, family: message.family } })))
 			case "EditedType":
@@ -1916,6 +1932,11 @@ const inspectorEvents = {
 	toggleEffect: (id: string, visible: boolean) => FilePageMessage.ToggledEffect({ id, visible }),
 	effectKind: (id: string, kind: "drop-shadow" | "inner-shadow" | "blur") => FilePageMessage.PickedEffectKind({ id, kind }),
 	effectField: (id: string, field: "x" | "y" | "blur" | "spread", value: number, live: boolean) => FilePageMessage.EditedEffect({ id, field, value, live }),
+	addGrid: FilePageMessage.AddedGrid(),
+	removeGrid: (id: string) => FilePageMessage.RemovedGrid({ id }),
+	toggleGrid: (id: string, visible: boolean) => FilePageMessage.ToggledGrid({ id, visible }),
+	gridPattern: (id: string, pattern: GridPattern) => FilePageMessage.PickedGridPattern({ id, pattern }),
+	gridField: (id: string, field: "count" | "gutter" | "margin" | "size", value: number, live: boolean) => FilePageMessage.EditedGrid({ id, field, value, live }),
 	family: (family: string) => FilePageMessage.PickedFamily({ family }),
 	type: (field: "size" | "weight" | "lineHeight" | "letterSpacing", value: number, live: boolean) => FilePageMessage.EditedType({ field, value, live }),
 	typeShift: (field: "size" | "weight" | "lineHeight" | "letterSpacing", by: number, live: boolean) => FilePageMessage.ShiftedType({ field, by, live }),

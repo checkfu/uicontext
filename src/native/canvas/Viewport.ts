@@ -10,15 +10,16 @@ import { defaultInk, defaultSticky, inkOn, parseHex } from "../../canvas/Color.t
 import { type Box, boxFromPoints, type Point, union } from "../../canvas/Geometry.ts"
 import { sortedStops } from "../../canvas/Paint.ts"
 import { pathData } from "../../canvas/Path.ts"
+import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "../../canvas/LayoutGrid.ts"
 import { dropGuide, guideOnScreen } from "../../canvas/Rulers.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
-import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
+import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "../../canvas/Sketch.ts"
 import { canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, previewOf, reduce, showsTextBar } from "../../canvas/Viewport.core.ts"
 import { labels } from "../../locale/labels.ts"
 import { viewportLabels } from "../../locale/en/viewport.ts"
 import { Drawing, Icon, Shape as Path } from "../Icon.ts"
-import { type Theme, themed, themeOf } from "../Theme.ts"
+import { alpha, type Theme, themed, themeOf } from "../Theme.ts"
 import { TextBar } from "./TextBar.ts"
 
 const { t } = labels(viewportLabels)
@@ -282,6 +283,15 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 	const accent = theme.color.info
 	const g = model.gesture
 	const paths: Array<Native.Element<CanvasViewportMessage | typeof NativeMessage.Type, never, {}, "svgPath">> = []
+	// frames' layout grids, under everything else drawn here
+	if ((props.mode ?? "design") === "design" && props.layoutGrids !== false) {
+		for (const f of live.byId.values()) {
+			if (f.grids === undefined || f.grids.length === 0 || isHidden(live, f)) continue
+			const grid = gridPaths(camera, f, f.grids)
+			if (grid.bands !== "") paths.push(Path(h, { key: `grid-${f.id}`, d: grid.bands, fill: GRID_COLOR, fillOpacity: GRID_FILL_OPACITY }))
+			if (grid.lines !== "") paths.push(Path(h, { key: `grid-lines-${f.id}`, d: grid.lines, stroke: alpha(GRID_COLOR, GRID_LINE_OPACITY), strokeWidth: 1 }))
+		}
+	}
 	for (const s of proposedShapes(props, live))
 		paths.push(Path(h, { key: `proposal-${s.id}`, d: outlineOf(cornersOnScreen(camera, { x: s.x, y: s.y, w: s.w, h: s.h }, 0)), stroke: theme.color.agent, strokeWidth: 1.5, dash: [6, 4] }))
 	const selection = topmost(live, props.selection).filter((id) => live.byId.has(id))
@@ -428,7 +438,17 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const sketch = props.sketch === true
 		const local = (x: number, y: number) => ({ x: x - model.origin.x, y: y - model.origin.y })
 
-		// what a finger lands on: a handle of the selection, else a shape; nothing under it pans
+		const top = (index.children.get(null) ?? [])
+		const named = sketch ? [] : top.filter((f) => (f.kind === "frame" || f.kind === "component") && f.hidden !== true)
+		const nameAt = (p: Point): string | null => {
+			for (const f of [...named].reverse()) {
+				const at = toScreen(camera, live.byId.get(f.id) ?? f)
+				if (p.x >= at.x && p.x <= at.x + Math.max(40, f.w * camera.zoom) && p.y >= at.y - 22 && p.y < at.y) return f.id
+			}
+			return null
+		}
+
+		// what a finger lands on: a handle of the selection, a frame's name, else a shape; nothing under it pans
 		const pressed = (x0: number, y0: number) => {
 			const p = local(x0, y0)
 			const world = toWorld(camera, p)
@@ -439,6 +459,9 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			const handle = props.tool === "select" && canEdit(props) && box !== null && !editingPath
 				? handleAt(camera, box, single !== undefined && !isConnector(single) ? (single.rotation ?? 0) : 0, p, { resizable: true, rotatable: ids.length === 1, reach: HANDLE_REACH })
 				: null
+			// a frame's name, over its top left corner, picks the frame
+			const named = props.tool === "select" && handle === null && !sketch ? nameAt(p) : null
+			if (named !== null) return CanvasViewportMessage.PressedPointer({ ...p, button: 0, clicks: 1, target: named, handle: null, label: true, shift: false, alt: false, mod: false })
 			const target = shapeAt(index, world, { zoom: camera.zoom, slop: FINGER_SLOP })
 			const empty = props.tool === "select" && handle === null && pickAt(index, world, { zoom: camera.zoom, slop: FINGER_SLOP, scope: model.scope }) === null
 			// a finger has no double-click: a tap on the selected path opens its nodes
@@ -449,9 +472,8 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		}
 		const targetAt = (x: number, y: number) => shapeAt(index, toWorld(camera, local(x, y)), { zoom: camera.zoom, slop: FINGER_SLOP })
 
-		const top = (index.children.get(null) ?? [])
 		const shapes = top.flatMap((shape) => drawShape(h, live, live.byId.get(shape.id) ?? shape, { x: 0, y: 0 }, sketch, model.editing))
-		const names = sketch ? [] : top.filter((f) => (f.kind === "frame" || f.kind === "component") && f.hidden !== true).map((f) => {
+		const names = named.map((f) => {
 			const p = toScreen(camera, live.byId.get(f.id) ?? f)
 			return h.text.key(`name-${f.id}`).style({ ...s.frameName, left: p.x, top: p.y - 18, maxWidth: Math.max(40, f.w * camera.zoom) }).prop("numberOfLines", 1).children(f.name)
 		})

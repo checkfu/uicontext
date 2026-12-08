@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { type Box, box, boxFromPoints, center, edgePoint, type Point, rotatedBounds, union } from "./Geometry.ts"
+import { LayoutGrid } from "./LayoutGrid.ts"
 
 // The shape model every canvas shares: whiteboards, diagrams and design editors. A scene is a flat,
 // ordered array of shapes. `parent` makes the tree (frames and groups hold shapes), and array order
@@ -139,6 +140,8 @@ const shapeFields = {
 	/** a frame hides what falls outside it */
 	clip: Schema.optional(Schema.Boolean),
 	layout: Schema.optional(Layout),
+	/** a frame's columns, rows or square grid: drawn while editing, snapped to, never exported */
+	grids: Schema.optional(Schema.Array(LayoutGrid)),
 	/** how this shape sizes inside an auto-layout frame, or around its children */
 	sizingW: Schema.optional(Sizing),
 	sizingH: Schema.optional(Sizing),
