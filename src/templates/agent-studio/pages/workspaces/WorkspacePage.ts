@@ -821,7 +821,7 @@ export const WorkspacePageNoDeps = Html.component({
 						hints: false,
 						...(paths === null ? {} : { paths }),
 						...(commands.length === 0 ? {} : { commands }),
-						...(can.attachments ? { attachments: true } : {}),
+						...(can.attachments && mayChange && !w.archived ? { attachments: true } : {}),
 					},
 					onEmit: (event) => {
 						switch (event._tag) {

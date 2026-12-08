@@ -105,7 +105,8 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
-	select: { flexShrink: 0, minWidth: 200, height: density.control, borderRadius: corner.control },
+	// as wide as its longest choice, never the row
+	select: { flexShrink: 0, width: "auto", maxWidth: "100%", minWidth: 200, height: density.control, borderRadius: corner.control },
 	toggle: {
 		appearance: "none",
 		position: "relative",

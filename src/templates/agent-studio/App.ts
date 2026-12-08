@@ -310,6 +310,7 @@ export const rowOf = (w: Workspace, now: string): WorkspaceRow => {
 		id: w.id, title: w.title, branch: w.branch, href: workspaceHref(w.id), status,
 		...(activity === undefined ? {} : { activity }),
 		unread: w.unread,
+		...(w.owner === undefined ? {} : { owner: w.owner }),
 		...(size.additions + size.deletions > 0 ? size : {}),
 		age: ago(w.updatedAt, now),
 	}

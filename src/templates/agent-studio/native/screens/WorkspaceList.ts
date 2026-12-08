@@ -44,6 +44,7 @@ const styles = themed((t) => ({
 	strong: { fontWeight: t.weight.semibold },
 	age: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	bottom: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	owner: { ...t.type.meta, color: t.color.fg, flexShrink: 0, maxWidth: "45%" },
 	activity: { ...t.type.meta, color: t.color.muted, flex: 1, minWidth: 0 },
 	size: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	search: { paddingHorizontal: t.space.xl, paddingTop: t.space.md },
@@ -103,7 +104,7 @@ export const WorkspaceList = Native.component({
 				.key(w.id)
 				.style(s.row)
 				.prop("role", "button")
-				.prop("accessibilityLabel", [w.title, statusWords[status], activity, w.unread ? "unread" : "", size].filter((x) => x !== "").join(", "))
+				.prop("accessibilityLabel", [w.title, w.owner ?? "", statusWords[status], activity, w.unread ? "unread" : "", size].filter((x) => x !== "").join(", "))
 				.prop("testID", `workspace-row-${w.id}`)
 				.children(
 					h.view.style({ ...s.dot, ...(w.unread ? s.dotOn : {}) }),
@@ -113,6 +114,7 @@ export const WorkspaceList = Native.component({
 							h.text.style(s.age).children(ago(w.updatedAt, now)),
 						),
 						h.view.style(s.bottom).children(
+							w.owner !== undefined && h.text.style(s.owner).prop("numberOfLines", 1).children(w.owner),
 							status !== "idle" && StatusBadge(h, { tone: statusTone(status), label: statusWords[status] }),
 							h.text.style(s.activity).prop("numberOfLines", 1).children(activity),
 							size !== "" && h.text.style(s.size).children(size),
