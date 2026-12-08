@@ -39,6 +39,7 @@ import {
 	indentOf,
 	moveBlocks,
 	moveBlocksTo,
+	dropBeside,
 	type MentionRef,
 	newBlockId,
 	numbering,
@@ -385,7 +386,9 @@ interface Drop {
 	readonly column: number | null
 	/** how deep the first block lands */
 	readonly depth: number
-	readonly line: { readonly y: number; readonly left: number; readonly width: number } | null
+	readonly line: { readonly y: number; readonly left: number; readonly width: number; readonly height?: number } | null
+	/** a drop on a block's left or right edge, which puts the blocks in a column beside it */
+	readonly beside?: { readonly target: string; readonly side: "left" | "right" }
 }
 
 const englishWords: EditorArgs["words"] = {
@@ -930,15 +933,26 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		placeGutter()
 	}
 
-	const blockAt = (y: number) => {
-		let best: { readonly id: string; readonly distance: number } | null = null
+	/**
+	 * The block level with `y`. Side by side in columns, the one whose column `x` is in, or whose
+	 * gutter it's in: a column's handles sit in the gap left of it, so the way to them stays its own.
+	 */
+	const blockAt = (y: number, x?: number) => {
+		const level: Array<{ readonly id: string; readonly left: number; readonly right: number }> = []
+		let nearest = Infinity
 		for (const { block, el: node } of visibleBlocks()) {
 			const r = node.getBoundingClientRect()
 			const distance = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0
-			if (best === null || distance < best.distance) best = { id: block.id, distance }
-			if (distance === 0) break
+			if (distance > nearest) continue
+			if (distance < nearest) level.length = 0
+			nearest = distance
+			const box = block.column === undefined ? r : (node.parentElement?.getBoundingClientRect() ?? r)
+			level.push({ id: block.id, left: box.left, right: box.right })
 		}
-		return best?.id ?? null
+		if (x === undefined || level.length < 2) return level[0]?.id ?? null
+		const within = level.find((c) => x >= c.left && x <= c.right)
+		const ahead = level.filter((c) => c.left > x && c.left - x <= 64).sort((a, b) => a.left - b.left)[0]
+		return (within ?? ahead ?? level[0])!.id
 	}
 
 	const selectBlocks = (ids: ReadonlyArray<string>, anchor: string | null, focus: string | null = anchor) => {
@@ -2262,7 +2276,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const target = event.target as Node | null
 		const g = gutter()
 		if (g !== null && target !== null && g.contains(target) && g.hasAttribute("data-visible")) return
-		const id = blockAt(event.clientY)
+		const id = blockAt(event.clientY, event.clientX)
 		if (id === null) return
 		setHovered(id)
 		showGutter(true)
@@ -2277,7 +2291,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// on a touch screen there's no hover: a tap in a block puts the gutter beside it
 	on<PointerEvent>(root, "pointerup", (event) => {
 		if (!args.handles || drag !== null || event.pointerType !== "touch") return
-		const id = blockAt(event.clientY)
+		const id = blockAt(event.clientY, event.clientX)
 		if (id === null) return
 		setHovered(id)
 		showGutter(true)
@@ -2314,9 +2328,20 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			return { before, column, depth: level, line: { y: lineY, left, width: Math.max(24, right - left) } }
 		}
 		const visible = visibleBlocks()
+		/** A drop on a top-level block's left or right edge: a column beside it. */
+		const edge = (block: Block, r: DOMRect): Drop | undefined => {
+			if (y < r.top || y > r.bottom || indentOf(block) > 0 || ids.includes(block.id)) return undefined
+			// the right edge is the block's last stretch and just past it; the left, the margin past its +
+			// (nearer, a move across nests). Between two columns, the left one's right edge serves.
+			const side = x >= r.right - 48 && x <= r.right + 24 ? "right" : (block.column ?? 0) === 0 && x <= r.left - 48 && x >= r.left - 160 ? "left" : null
+			if (side === null || dropBeside(doc, ids, block.id, side) === doc) return undefined
+			return { before: null, column: null, depth: 0, beside: { target: block.id, side }, line: { y: r.top, left: side === "right" ? r.right + 4 : r.left - 7, width: 3, height: r.height } }
+		}
 		for (let k = 0; k < visible.length; k++) {
 			const { block, el: node } = visible[k]!
 			const r = node.getBoundingClientRect()
+			const beside = edge(block, r)
+			if (beside !== undefined) return beside
 			// over the blocks being moved, the drop is where they are: only a change of depth moves them
 			if (block.column === undefined) {
 				if (y < r.top + r.height / 2) return slot(block.id, null, node, r.top - 1, r.right)
@@ -2429,6 +2454,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const placesBefore = () => new Map(visibleBlocks().map(({ block, el: node }) => [block.id, node.getBoundingClientRect()] as const))
 	const slideFrom = (was: ReadonlyMap<string, DOMRect>) => {
 		if (reduced()) return
+		let slide: Animation | undefined
 		for (const { block, el: node } of visibleBlocks()) {
 			const old = was.get(block.id)
 			if (old === undefined) continue
@@ -2436,8 +2462,10 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const dx = old.left - now.left
 			const dy = old.top - now.top
 			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
-			node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
+			slide = node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
 		}
+		// the gutter was measured mid-slide: it goes beside its block again once the blocks come to rest
+		void slide?.finished.then(placeGutter, () => undefined)
 	}
 
 	const endDrag = () => {
@@ -2471,7 +2499,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			return
 		}
 		const origin = wrap.getBoundingClientRect()
-		const first = line.dataset.shown === undefined
+		// a line that turns (across to down an edge) jumps rather than glides
+		const vertical = drop.line.height !== undefined
+		const first = line.dataset.shown === undefined || (line.dataset.vertical !== undefined) !== vertical
+		if (vertical) line.dataset.vertical = ""
+		else delete line.dataset.vertical
 		line.style.setProperty("display", "block")
 		line.style.setProperty("top", "0px")
 		line.style.setProperty("left", "0px")
@@ -2479,6 +2511,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		line.style.setProperty("transition", first || reduced() ? "none" : "transform 90ms cubic-bezier(0.23, 1, 0.32, 1), width 90ms cubic-bezier(0.23, 1, 0.32, 1)")
 		line.style.setProperty("transform", `translate3d(${Math.round(drop.line.left - origin.left)}px, ${Math.round(drop.line.y - origin.top - 1)}px, 0)`)
 		line.style.setProperty("width", `${Math.round(drop.line.width)}px`)
+		// across between blocks, or down a block's edge
+		line.style.setProperty("height", drop.line.height === undefined ? "" : `${Math.round(drop.line.height)}px`)
 		line.dataset.shown = ""
 	}
 
@@ -2564,7 +2598,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		event.preventDefault()
 		if (before === undefined || event.type === "pointercancel") return
 		const was = placesBefore()
-		rearrange(moveBlocksTo(doc, ids, before.before, before.column, before.depth), "move")
+		rearrange(before.beside === undefined ? moveBlocksTo(doc, ids, before.before, before.column, before.depth) : dropBeside(doc, ids, before.beside.target, before.beside.side), "move")
 		slideFrom(was)
 		// what moved stays chosen, so the next key (a move, a delete, Escape) acts on it
 		const moved = ids.filter((x) => byId.has(x))

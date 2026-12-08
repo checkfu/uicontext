@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseInline, backspaceAtStart, type Block, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, dropDepths, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, settleColumns, unstackColumns, textIn } from "../src/Blocks.ts"
+import { parseInline, backspaceAtStart, type Block, dropBeside, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, dropDepths, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, settleColumns, unstackColumns, textIn } from "../src/Blocks.ts"
 
 const ids = () => {
 	let n = 0
@@ -386,12 +386,34 @@ describe("columns", () => {
 		expect(layout(backspaceAtStart(withEmpty, "e").blocks)).toEqual(["a@0", "b@1"])
 	})
 
+	it("makes columns from a drop on a block's left or right edge", () => {
+		const blocks = [p("a", "A"), p("b", "B"), p("z", "Z")]
+		expect(layout(dropBeside(blocks, ["b"], "a", "right"))).toEqual(["a@0", "b@1", "z"])
+		expect(layout(dropBeside(blocks, ["b"], "a", "left"))).toEqual(["b@0", "a@1", "z"])
+		// beside a block in columns, a new column goes in there
+		const run = [c("x", "X", 0), c("y", "Y", 1), p("z", "Z")]
+		expect(layout(dropBeside(run, ["z"], "x", "right"))).toEqual(["x@0", "z@1", "y@2"])
+		expect(layout(dropBeside(run, ["z"], "x", "left"))).toEqual(["z@0", "x@1", "y@2"])
+		// a column's only block dropped beside its neighbour: the run keeps two columns
+		expect(layout(dropBeside(run, ["x"], "y", "right"))).toEqual(["y@0", "x@1", "z"])
+		// beside a run whose other column it was: that run keeps its column and takes the drop
+		const two = [c("t", "T", 0), c("z", "Z", 1), c("l1", "L1", 0), c("l2", "L2", 0), c("r1", "R1", 1)]
+		expect(layout(dropBeside(two, ["r1"], "l1", "left"))).toEqual(["t@0", "z@1", "r1@0", "l1@1", "l2@1"])
+		// a run left with one column stacks, rather than run into the next run
+		expect(layout(moveBlocksTo([c("t", "T", 0), c("z", "Z", 1), c("r", "R", 0), c("l", "L", 1)], ["z"], null, null))).toEqual(["t", "r@0", "l@1", "z"])
+		// not beside itself, and not beside a nested block
+		expect(dropBeside(blocks, ["a"], "a", "right")).toBe(blocks)
+		expect(dropBeside([p("a", "A"), { ...p("k", "K"), indent: 1 }, p("b", "B")], ["b"], "k", "right")).toEqual([p("a", "A"), { ...p("k", "K"), indent: 1 }, p("b", "B")])
+	})
+
 	it("moves blocks into a column or out of columns, and unstacks a run", () => {
 		const blocks = [p("a", "A"), c("b", "B", 0), c("d", "D", 1), p("z", "Z")]
 		expect(layout(moveBlocksTo(blocks, ["a"], "d", 1))).toEqual(["b@0", "a@1", "d@1", "z"])
-		expect(layout(moveBlocksTo(blocks, ["d"], null, null))).toEqual(["a", "b@0", "z", "d"])
-		// dropped where it is, into another column: only its column changes
-		expect(layout(moveBlocksTo(blocks, ["b"], "d", 1))).toEqual(["a", "b@1", "d@1", "z"])
+		// the last block of a column dragged out: the column goes, and one column left stacks
+		expect(layout(moveBlocksTo(blocks, ["d"], null, null))).toEqual(["a", "b", "z", "d"])
+		expect(layout(moveBlocksTo(blocks, ["b"], "d", 1))).toEqual(["a", "b", "d", "z"])
+		const three = [c("x", "X", 0), c("y", "Y", 1), c("w", "W", 2)]
+		expect(layout(moveBlocksTo(three, ["y"], "x", 0))).toEqual(["y@0", "x@0", "w@1"])
 		expect(layout(unstackColumns(blocks, "d"))).toEqual(["a", "b", "d", "z"])
 	})
 
