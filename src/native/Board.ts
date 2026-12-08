@@ -106,6 +106,8 @@ const dropTarget = (model: BoardModel, layout: BoardLayout): { readonly group: s
 const styles = themed((t) => ({
 	root: { flex: 1, gap: t.space.sm },
 	notice: { ...t.type.body, color: t.color.warning, paddingHorizontal: t.space.lg },
+	// the columns fill the height left, so each column's cards have room to scroll
+	columns: { flex: 1 },
 	row: { paddingHorizontal: t.space.lg, gap: t.space.md, alignItems: "stretch" },
 	column: { backgroundColor: t.color.sidebar, borderRadius: t.corner.card, borderCurve: "continuous", paddingVertical: t.space.sm, flexShrink: 0 },
 	columnOver: { backgroundColor: t.color.selected },
@@ -420,6 +422,7 @@ export const Board = Native.component({
 					)
 				: h.scroll
 						.horizontal(true)
+						.style(s.columns)
 						.prop("scrollEnabled", model.drag === null)
 						.contentContainerStyle(s.row)
 						.prop("testID", "columns")

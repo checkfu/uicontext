@@ -156,6 +156,8 @@ describe("native pieces", () => {
 		expect(midnight.type.code.fontFamily).toBe("JetBrains Mono")
 		expect(midnight.type.body.fontFamily).toBeUndefined()
 		expect(themeFor({ name: "nope", scheme: "light", reduceMotion: false, fonts: {} }).name).toBe("default")
+		// code is monospaced without an app font too, in the platform's own
+		expect(themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {} }).type.code.fontFamily).toBe("Menlo")
 		// made once per value, so styles made from it are too
 		expect(themeFor({ name: "midnight", scheme: "dark", reduceMotion: true, fonts: { mono: "JetBrains Mono" } })).toBe(midnight)
 	})
