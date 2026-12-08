@@ -16,10 +16,11 @@ const rule = (left: string, op: string, right = "") => JSON.stringify({ match: "
 const tested = (at: string) => ({ status: "succeeded" as const, at, input: {}, output: {}, stale: false })
 
 export const seedFolders: ReadonlyArray<Folder> = [
-	{ id: "sales", name: "Sales" },
-	{ id: "success", name: "Customer success" },
-	{ id: "finance", name: "Finance" },
-	{ id: "ops", name: "Operations" },
+	{ id: "sales", name: "Sales", owner: "tariq", everyone: "editor", shares: [] },
+	// Dev's folder: the rest of the workspace can look, and Priya can change it
+	{ id: "success", name: "Customer success", owner: "dev", everyone: "viewer", shares: [{ member: "priya", role: "editor" }] },
+	{ id: "finance", name: "Finance", owner: "priya", everyone: "editor", shares: [] },
+	{ id: "ops", name: "Operations", owner: "dev", everyone: "editor", shares: [] },
 ]
 
 export const seedSettings: RunSettings = { autoreplay: true, notify: "each", chatAlerts: false }

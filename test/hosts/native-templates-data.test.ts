@@ -780,6 +780,30 @@ describe("the assistant's fixes on a phone", () => {
 		))
 })
 
+describe("folder access on a phone", () => {
+	it("shows a workflow in a folder you can only look at without its controls", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* (yield* Router.Router).navigate("/workflows/urgent-tickets")
+				yield* play.expect(Locator.testId("view-only")).toExist()
+				yield* play.expect(Locator.testId("publish")).toBeAbsent()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
+	it("shares a folder you own", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* (yield* Router.Router).navigate("/?folder=sales")
+				yield* play.fire(Locator.testId("folder-sharing"), "press", press)
+				yield* play.expect(Locator.text("Everyone can edit")).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+})
+
 describe("the workspace on a phone", () => {
 	it("pauses every workflow with a reason, resumes them, and logs both", () =>
 		run(

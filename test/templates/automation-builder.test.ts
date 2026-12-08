@@ -236,6 +236,24 @@ describe("workflow builder: sample Workflows service", () => {
 		})))
 })
 
+describe("workflow builder: folder access", () => {
+	it("reads what you may do from the folder, unless you own the workflow, and only a folder's owner shares it", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const access = Object.fromEntries((yield* workflows.list).map((w) => [w.id, w.access]))
+			// Dev's folder lets everyone look; Tariq owns his own workflows wherever they are
+			expect(access).toMatchObject({ "urgent-tickets": "viewer", "churn-alert": "viewer", "lead-intake": "owner", "deal-invoice": "editor" })
+			expect((yield* workflows.get("urgent-tickets")).access).toBe("viewer")
+			const refused = yield* Effect.flip(workflows.shareFolder("success", { _tag: "Everyone", role: "editor" }))
+			expect(refused).toMatchObject({ _tag: "NotAllowed", reason: "Only Dev Patel can share Customer success." })
+			const sales = yield* workflows.shareFolder("sales", { _tag: "Add", member: "amara", role: "viewer" })
+			expect(sales.shares).toEqual([{ member: "amara", role: "viewer" }])
+			expect((yield* workflows.shareFolder("sales", { _tag: "Role", member: "amara", role: "editor" })).shares).toEqual([{ member: "amara", role: "editor" }])
+			expect((yield* workflows.shareFolder("sales", { _tag: "Remove", member: "amara" })).shares).toEqual([])
+			expect((yield* workflows.audit)[0]?.action).toBe("Removed Amara Nwosu from Sales")
+		})))
+})
+
 describe("workflow builder: the workspace", () => {
 	it("pauses every workflow: runs that arrive are refused, tests still run, and resuming lets them through", () =>
 		run(Effect.gen(function* () {

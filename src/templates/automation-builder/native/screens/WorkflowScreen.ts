@@ -19,6 +19,8 @@ import { editPath } from "../../domain/Workflow.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
+import { ListFolders } from "../../queries/ListFolders.ts"
+import { mayEdit, viewOnlyReason } from "../../domain/Workflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
 import { assistantRoute, runRoute, stepRoute, WorkflowRoute } from "../../routes.ts"
@@ -180,6 +182,7 @@ export const WorkflowScreen = Native.component({
 		runs: { query: ListRuns, args: ({ props }) => ({ id: props.id }) },
 		held: { query: ListHeld, args: ({ props }) => ({ id: props.id }) },
 		connections: { query: ListConnections, args: () => ({}) },
+		folders: { query: ListFolders, args: () => ({}) },
 		versions: { query: ListVersions, args: ({ props, model }) => (model.versions ? { id: props.id } : undefined) },
 	},
 }).make({
@@ -307,6 +310,7 @@ export const WorkflowScreen = Native.component({
 		const trigger = workflow.steps[0]
 		const address = triggerAddressOf(workflow, trigger)
 		const published = workflow.live !== null
+		const viewOnly = !mayEdit(workflow.access)
 		const indent = (depth: number) => ({ paddingStart: depth * 16 })
 		const more = (target: string, name: string) => Button(h, {
 			label: `More for ${name}`, iconOnly: true, emphasis: "ghost", size: "sm",
@@ -408,12 +412,13 @@ export const WorkflowScreen = Native.component({
 			h.view.style(s.head).children(
 				h.text.style(s.heading).prop("role", "heading").children(workflow.title),
 				workflow.description === "" ? null : h.text.style(s.description).children(workflow.description),
-				published
+				viewOnly && h.view.prop("testID", "view-only").children(Callout(h, { tone: "neutral" }, viewOnlyReason(AsyncResult.getOrElse(h.queries.folders, () => []).find((f) => f.id === workflow.folder)))),
+				viewOnly ? null : published
 					? Switch(h, { label: "On", description: workflow.status === "on" ? "Runs each time its trigger fires." : "Its trigger is ignored while off.", checked: workflow.status === "on", onToggle: (on) => WorkflowMessage.Toggled({ on }), testID: "workflow-on" })
 					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style({ ...s.note, flexShrink: 1 }).children("Set up and test each step, then publish it to turn it on.")),
 				h.view.style(s.actions).children(
-					Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" }),
-					(!published || workflow.changed) && Button(h, { label: published ? `Publish version ${(workflow.live ?? 0) + 1}` : "Publish", tone: "accent", disabled: model.busy, onPress: WorkflowMessage.PressedPublish(), testID: "publish" }),
+					!viewOnly && Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" }),
+					!viewOnly && (!published || workflow.changed) && Button(h, { label: published ? `Publish version ${(workflow.live ?? 0) + 1}` : "Publish", tone: "accent", disabled: model.busy, onPress: WorkflowMessage.PressedPublish(), testID: "publish" }),
 				),
 				model.problems.length > 0 && h.view.prop("testID", "publish-problems").children(Callout(h, { tone: "warning", title: `${model.problems.length} ${model.problems.length === 1 ? "step isn’t" : "steps aren’t"} ready` },
 					h.view.children(...model.problems.map((p) => {

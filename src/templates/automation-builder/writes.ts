@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ApprovalGone, ApprovalRequest, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag, Workspace, WorkspaceTag } from "./domain/Workflow.ts"
+import { ApprovalGone, ApprovalRequest, ApprovalsTag, AssistantTag, ConnectionsTag, NeverPublished, NotReadyToPublish, RunFix, RunsTag, Step, StepTest, Workflow, WorkflowNotFound, WorkflowsTag, Workspace, WorkspaceTag, Folder, FolderChange, FoldersTag, NotAllowed } from "./domain/Workflow.ts"
 import { RunSummary } from "../../domain/Run.ts"
 import { Connection } from "./domain/Apps.ts"
 import { Workflows } from "./services/Workflows.ts"
@@ -87,6 +87,16 @@ export class DisconnectAccount extends Command.Service<DisconnectAccount>()("aut
 	invalidates: () => [ConnectionsTag, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ account }) => workflows.disconnect(account)))
+}
+
+/** Shares a folder, changes someone's access in it, or what everyone gets. */
+export class ShareFolder extends Command.Service<ShareFolder>()("automation-builder/ShareFolder", {
+	args: { id: Schema.String, change: FolderChange },
+	success: Folder,
+	error: NotAllowed,
+	invalidates: () => [FoldersTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, change }) => workflows.shareFolder(id, change)))
 }
 
 /** Pauses every workflow: nothing new starts until someone resumes them. */

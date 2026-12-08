@@ -70373,6 +70373,7 @@
         "checkfu/uicontext/run-history",
         "checkfu/uicontext/run-policy",
         "checkfu/uicontext/segmented-control",
+        "checkfu/uicontext/sharing",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/stat",
@@ -70426,6 +70427,11 @@
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/Share.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Share.core.ts"
         },
         {
           "path": "src/StepPanel.core.ts",
@@ -70563,6 +70569,11 @@
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
         },
         {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
+        },
+        {
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
@@ -70636,6 +70647,11 @@
           "path": "src/templates/automation-builder/flowEdits.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/flowEdits.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/folderSharing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/folderSharing.ts"
         },
         {
           "path": "src/templates/automation-builder/main.ts",
@@ -79349,6 +79365,11 @@
           "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
         },
         {
+          "path": "src/Share.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Share.core.ts"
+        },
+        {
           "path": "src/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Skeleton.ts"
@@ -79549,6 +79570,11 @@
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
         },
         {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
+        },
+        {
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
@@ -79697,6 +79723,11 @@
           "path": "src/locale/en/runPolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/runPolicy.ts"
+        },
+        {
+          "path": "src/locale/en/share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/share.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -79914,6 +79945,11 @@
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
+          "path": "src/native/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Share.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -80017,6 +80053,11 @@
           "path": "src/templates/automation-builder/flowEdits.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/flowEdits.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/folderSharing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/folderSharing.ts"
         },
         {
           "path": "src/templates/automation-builder/native/App.ts",
