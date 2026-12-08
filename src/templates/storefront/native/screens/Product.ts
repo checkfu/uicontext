@@ -149,7 +149,7 @@ export const ProductScreen = Native.component({
 			variant !== undefined && variant.stock > 0 && variant.stock <= 3 && h.text.style(s.stock).children(`Only ${variant.stock} left`),
 			!action.disabled && variant !== undefined && h.view.style(s.quantity).children(NumberInput(h, {
 				key: "quantity", label: "Quantity", value: Math.min(model.quantity, most(variant.stock)), min: 1, max: most(variant.stock),
-				onChange: (quantity) => ProductMessage.ChangedQuantity({ quantity }),
+				onChange: (quantity) => ProductMessage.ChangedQuantity({ quantity: quantity ?? 1 }),
 			})),
 			Button(h, { label: action.label, tone: "accent", disabled: action.disabled, busy: model.busy, busyLabel: "Adding…", onPress: ProductMessage.PressedAdd(), testID: "add-to-bag" }),
 			model.error !== null && h.text.style(s.error).prop("role", "alert").children(model.error),
