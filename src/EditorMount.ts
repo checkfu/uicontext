@@ -843,6 +843,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (chosen.has(id)) entry.el.dataset.selected = ""
 			else delete entry.el.dataset.selected
 		}
+		// whole blocks chosen: no caret blinks in the text
+		if (blockSel.length > 0) root.style.setProperty("caret-color", "transparent")
+		else root.style.removeProperty("caret-color")
 	}
 
 	const gutter = () => (args.handles ? document.getElementById(args.gutterId) : null)
@@ -1781,11 +1784,6 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			return stop()
 		}
 		if (key === "Tab" && !mod && !event.altKey) {
-			if (tabOut) {
-				// on to the gutter: its add button, then the handle that opens the block menu
-				tabOut = false
-				return true
-			}
 			// a block nests with everything under it
 			rearrange(indentBlocks(doc, withChildren(doc, chosen), event.shiftKey ? -1 : 1), "indent")
 			markSelected()
@@ -1910,11 +1908,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (!gutterBusy()) showGutter(false)
 		}
 		if (key === "Escape") {
-			// the next Tab leaves the editor instead of indenting
-			tabOut = true
 			report({ _tag: "PressedShortcut", shortcut: "escape" })
-			// with handles, Escape chooses the blocks the caret is in, as whole blocks
-			const sel = selection ?? read()
+			// with handles, Escape chooses the blocks the caret is in, as whole blocks (where Tab nests
+			// them, and a second Escape lets the next Tab leave); without, the next Tab leaves at once
+			const sel = read() ?? selection
+			tabOut = !args.handles || sel === null
 			if (args.handles && sel !== null) {
 				const ids = idsIn(doc, sel)
 				const first = ids[0] ?? null
@@ -1974,6 +1972,31 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 		if (!mod) return
 		const lower = key.toLowerCase()
+		if (args.handles && lower === "a" && !event.shiftKey && !event.altKey) {
+			// Mod+A takes the block's text first, then every block
+			const sel = read()
+			const block = sel === null ? undefined : byId.get(sel.focus.block)
+			if (sel === null || block === undefined) return
+			event.preventDefault()
+			const length = isTextBlock(block) ? contentLength(block.content) : 0
+			const whole = sel.anchor.block === block.id && Math.min(sel.anchor.offset, sel.focus.offset) === 0 && Math.max(sel.anchor.offset, sel.focus.offset) === length
+			if (length > 0 && (sel.anchor.block !== sel.focus.block || !whole)) {
+				write({ anchor: { block: block.id, offset: 0 }, focus: { block: block.id, offset: length } })
+				syncSelection()
+				return
+			}
+			const visible = visibleBlocks().map((v) => v.block.id)
+			document.getSelection()?.removeAllRanges()
+			selectBlocks(visible, visible[0] ?? null, visible.at(-1) ?? null)
+			return
+		}
+		if (args.handles && lower === "d" && !event.shiftKey && !event.altKey) {
+			// Mod+D puts a copy of the blocks the caret is in under them; the caret stays
+			event.preventDefault()
+			const sel = read() ?? selection
+			if (sel !== null) rearrange(duplicateBlocks(doc, idsIn(doc, sel)).blocks, "duplicate")
+			return
+		}
 		const digit = event.altKey ? typeByDigit.get(event.code) : undefined
 		if (digit !== undefined) {
 			event.preventDefault()
@@ -2033,11 +2056,17 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	on<MouseEvent>(root, "mousedown", (event) => {
 		if (!args.handles || event.button !== 0) return
 		if (blockSel.length > 0 && event.shiftKey) {
-			// Shift+click adds the blocks up to the one clicked
+			// Shift+click adds the blocks up to the one clicked; with Mod (Alt off a Mac), it adds or drops just that one
 			const target = event.target as Node | null
 			const blockEl = target === null ? null : blockElementOf(target)
 			const id = blockEl?.dataset.block
-			if (id !== undefined && blockAnchor !== null) {
+			if (id !== undefined && (isMac() ? event.metaKey : event.altKey)) {
+				event.preventDefault()
+				const ids = visibleBlocks().map((v) => v.block.id)
+				const next = blockSel.includes(id) ? blockSel.filter((b) => b !== id) : ids.filter((b) => b === id || blockSel.includes(b))
+				if (next.length === 0) clearBlocks()
+				else selectBlocks(next, blockAnchor ?? next[0] ?? null, id)
+			} else if (id !== undefined && blockAnchor !== null) {
 				event.preventDefault()
 				selectBlocks(blocksBetween(blockAnchor, id), blockAnchor, id)
 			}

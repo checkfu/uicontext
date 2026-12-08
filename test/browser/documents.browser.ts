@@ -37,7 +37,7 @@ const Doc = Html.component({
 					RequestedMoveBlocks: () => undefined,
 				},
 			}),
-			h.output.children(model.blocks.map((b) => `${b.type}:${plainText(b.content)}`).join(" | ")),
+			h.output.children(model.blocks.map((b) => `${b.type}${b.indent === undefined ? "" : `>${b.indent}`}:${plainText(b.content)}`).join(" | ")),
 		),
 })
 
@@ -88,7 +88,8 @@ describe("block handles from the keyboard", () => {
 	it("reaches the handle with Escape and Tab, and its menu duplicates the block", async () => {
 		const { root, held, caretIn } = await setupDoc()
 		caretIn("one")
-		await userEvent.keyboard("{Escape}")
+		// the first Escape chooses the block, the second lets Tab leave the text
+		await userEvent.keyboard("{Escape}{Escape}")
 		await userEvent.keyboard("{Tab}")
 		expect(document.activeElement?.getAttribute("aria-label")).toBe("Add a block below")
 		await userEvent.keyboard("{Tab}")
@@ -99,6 +100,45 @@ describe("block handles from the keyboard", () => {
 		await userEvent.keyboard("du{Enter}")
 		await until(() => held() === "paragraph:One | paragraph:One | paragraph:Two | paragraph:Three", "the block is duplicated")
 		expect(root.querySelector('[role="textbox"]')).not.toBeNull()
+	})
+
+	it("takes the block's text with Mod+A, then every block; Mod+D, Tab, Shift+Tab and Backspace act on the choice", async () => {
+		const { editor, held, caretIn } = await setupDoc()
+		const chosen = () => [...editor.querySelectorAll<HTMLElement>("[data-selected]")].map((el) => el.dataset.block).join(" ")
+		const mod = /Mac|iPhone|iPad/u.test(navigator.platform) ? "Meta" : "Control"
+		caretIn("two")
+		await userEvent.keyboard(`{${mod}>}a{/${mod}}`)
+		await until(() => document.getSelection()?.toString() === "Two" && chosen() === "", "Two's text is selected")
+		await userEvent.keyboard(`{${mod}>}a{/${mod}}`)
+		await until(() => chosen() === "one two three", "every block is chosen")
+
+		// Mod+D in the text copies the block the caret is in
+		await userEvent.keyboard("{Escape}")
+		await until(() => chosen() === "", "Escape lets the blocks go")
+		caretIn("three")
+		await userEvent.keyboard(`{${mod}>}d{/${mod}}`)
+		await until(() => held() === "paragraph:One | paragraph:Two | paragraph:Three | paragraph:Three", "Three is copied")
+		await userEvent.keyboard(`{${mod}>}z{/${mod}}`)
+		await until(() => held() === "paragraph:One | paragraph:Two | paragraph:Three", "undone")
+
+		// Escape chooses Two; Tab nests it under One, Shift+Tab takes it back out
+		caretIn("two")
+		await userEvent.keyboard("{Escape}")
+		await until(() => chosen() === "two", "Two is chosen")
+		await userEvent.keyboard("{Tab}")
+		await until(() => held() === "paragraph:One | paragraph>1:Two | paragraph:Three", "Two is nested")
+		expect(chosen()).toBe("two")
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}")
+		await until(() => held() === "paragraph:One | paragraph:Two | paragraph:Three", "Two is out again")
+
+		// Shift+Down takes Three too, Mod+D copies both, Backspace deletes the copies
+		await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}")
+		await until(() => chosen() === "two three", "Two and Three are chosen")
+		await userEvent.keyboard(`{${mod}>}d{/${mod}}`)
+		await until(() => held() === "paragraph:One | paragraph:Two | paragraph:Three | paragraph:Two | paragraph:Three", "both are copied")
+		await until(() => chosen().split(" ").length === 2 && !chosen().includes("two"), "the copies are chosen")
+		await userEvent.keyboard("{Backspace}")
+		await until(() => held() === "paragraph:One | paragraph:Two | paragraph:Three", "the copies are gone")
 	})
 
 	it("opens the block menu with Mod+/ and turns the block into a heading", async () => {
