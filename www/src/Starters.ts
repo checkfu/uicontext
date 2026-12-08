@@ -216,7 +216,10 @@ export const StandaloneStarter = Html.component({
 		const key = route !== undefined ? `${slug}@${at}` : fixture === undefined ? slug : `${slug}:${fixture}`
 		return h.div.attrs({ "data-standalone": "", ...sx(catalog.shell, standalone.root, standalone.app) }).children(
 			PreviewBack(h, blockHref(slug), appName(slug)),
+			// keyed here, not only on the template: a new key on the template alone left the preview's
+			// first instance, and its Router, in place, so a linked screen never opened
 			h.div
+				.key(key)
 				.attrs({ ...prerenderedPreviewAttrs, ...viewportAttrs(templateTheme(slug), t.standalone), "data-theme": templateTheme(slug) })
 				.onMount(Hydrated().pipe(Mount.map((search) => StandaloneMessage.Hydrated({ search }))))
 				.children(Demo(h, slug, key, fixture, route)),
