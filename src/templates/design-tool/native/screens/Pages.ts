@@ -3,7 +3,6 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { moveItem } from "../../../../SortableList.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Icon, PathIcon } from "../../../../native/Icon.ts"
@@ -79,7 +78,8 @@ export const PagesSheet = Native.component({
 			const from = list.findIndex((p) => p.id === id)
 			const to = from + by
 			if (from < 0 || to < 0 || to >= list.length) return $.model
-			const edited = moveItem(list, from, to)
+			// a page swaps places with its neighbour
+			const edited = list.map((p, i) => (i === from ? list[to]! : i === to ? list[from]! : p))
 			return $.evolve({ edited }).run(saveList($.props.file, edited, $.props.now))
 		},
 		Saved: ($) => $.evolve({ edited: null }),
