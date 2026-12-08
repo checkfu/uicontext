@@ -2,7 +2,7 @@ import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, Subscription
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
-	type Bot, type BotDraft, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
+	type Bot, type BotDraft, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
@@ -10,6 +10,7 @@ import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, Unreachable } from "../../shared/sample.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { parseSearchQuery } from "../../../Search.core.ts"
 
 // Every read and write Bots makes goes through this service. Queries and Commands capture it; no
 // page names it. To run real bots, implement `Bots` over your agent runtime (HTTP, a socket, a queue)
@@ -162,6 +163,11 @@ export class Bots extends Context.Service<Bots, {
 	readonly markGroupRead: (group: string) => Effect.Effect<void>
 	readonly create: (draft: BotDraft) => Effect.Effect<Bot, BotRefused>
 	readonly setPaused: (bot: string, paused: boolean) => Effect.Effect<void, BotRefused>
+	/**
+	 * your messages and the bots' replies that hold every word of `query`, newest first, across
+	 * every conversation and group. `from:me` or `from:@otto` keeps one speaker.
+	 */
+	readonly search: (query: string) => Effect.Effect<ReadonlyArray<WorkHit>, Unreachable>
 	readonly remove: (bot: string) => Effect.Effect<void>
 	readonly createRoutine: (bot: string) => Effect.Effect<string>
 	readonly saveRoutine: (routine: string, fields: RoutineFields) => Effect.Effect<void, BotRefused>
@@ -593,6 +599,24 @@ export class Bots extends Context.Service<Bots, {
 					},
 				}))
 				return bot
+			})),
+			search: (query) => sampleRead(Effect.map(read, (s) => {
+				const { text, scopes } = parseSearchQuery(query)
+				const words = text.toLowerCase().split(/\s+/u).filter((w) => w !== "")
+				const from = (scopes["from:"] ?? []).map((f) => f.replace(/^@/u, "").toLowerCase())
+				if (words.length === 0 && from.length === 0) return []
+				const hits = (entries: ReadonlyArray<Entry>, where: WorkHit["in"]) => entries.flatMap((e): ReadonlyArray<WorkHit> => {
+					const said = e._tag === "Person" ? { from: "me", text: e.text } : e._tag === "Reply" && e.status !== "working" && e.text !== "" ? { from: e.from, text: e.text } : undefined
+					if (said === undefined) return []
+					const lower = said.text.toLowerCase()
+					if (!words.every((w) => lower.includes(w))) return []
+					if (from.length > 0 && !from.includes(said.from)) return []
+					return [{ id: e.id, from: said.from, in: where, text: said.text, at: e.at }]
+				})
+				return [
+					...Object.values(s.sessions).flatMap((x) => hits(x.entries, { _tag: "Bot", bot: x.bot })),
+					...Object.values(s.groupSessions).flatMap((x) => hits(x.entries, { _tag: "Group", group: x.group })),
+				].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50)
 			})),
 			setPaused: (bot, paused) => roundTrip(Effect.gen(function* () {
 				const found = yield* Effect.mapError(find(bot), () => new BotRefused({ reason: "This bot is gone." }))

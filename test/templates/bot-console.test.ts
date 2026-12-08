@@ -7,6 +7,7 @@ import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
 import { addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
+import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
@@ -114,6 +115,33 @@ describe("bots: sample service", () => {
 			yield* bots.changeSecret("otto", { _tag: "Remove", secret: "s-portline" })
 			expect((yield* Effect.flip(bots.changeSecret("otto", { _tag: "Remove", secret: "s-portline" }))).reason).toBe("That secret is gone.")
 		})))
+
+	it("searches what you asked and what bots answered, across conversations and groups", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const hits = yield* bots.search("guji")
+			expect(hits.length).toBeGreaterThan(0)
+			expect(hits.every((x) => x.text.toLowerCase().includes("guji"))).toBe(true)
+			expect(hits.some((x) => x.in._tag === "Group")).toBe(true)
+			expect([...hits].map((x) => x.at)).toEqual([...hits].map((x) => x.at).sort().reverse())
+			expect((yield* bots.search("guji from:@otto")).every((x) => x.from === "otto")).toBe(true)
+			expect(yield* bots.search("   ")).toEqual([])
+			const list = (yield* first(bots.bots)) ?? []
+			const results = resultsOf(hits, "guji", list, (yield* first(bots.groups)) ?? [], new Date().toISOString())
+			// yours first, then the replies
+			const sources = results.map((r) => r.source)
+			expect(sources).toEqual([...sources].sort((a, b) => Number(a === "Replies") - Number(b === "Replies")))
+			expect(results.every((r) => r.href?.startsWith("/bots/") || r.href?.startsWith("/groups/"))).toBe(true)
+		})))
+
+	it("cuts a long message down to the words around the match", () => {
+		const long = `${"a ".repeat(80)}the Guji lot ships Monday${" b".repeat(80)}`
+		const snippet = snippetOf(long, "guji")
+		expect(snippet.startsWith("…")).toBe(true)
+		expect(snippet.endsWith("…")).toBe(true)
+		expect(snippet).toContain("Guji lot")
+		expect(snippetOf("Short one", "guji")).toBe("Short one")
+	})
 
 	it("prints and reads the pages' addresses", () => {
 		expect(BotsRoute.print(BotsRoute.Page({ params: { page: "green-coffee" } }))).toBe("/pages/green-coffee")

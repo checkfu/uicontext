@@ -447,6 +447,19 @@ export const BotTeam = /* @__PURE__ */ Schema.Struct({
 })
 export type BotTeam = typeof BotTeam.Type
 
+/** A message of yours, or a bot's reply, that matches a search: in a bot's conversation or a group. */
+export const WorkHit = /* @__PURE__ */ Schema.Struct({
+	/** the entry's id */
+	id: Schema.String,
+	/** who said it: "me", or the bot's id */
+	from: Schema.String,
+	/** where it was said */
+	in: Schema.Union([Schema.TaggedStruct("Bot", { bot: Schema.String }), Schema.TaggedStruct("Group", { group: Schema.String })]),
+	text: Schema.String,
+	at: Schema.String,
+})
+export type WorkHit = typeof WorkHit.Type
+
 /** Where a bot's sign-in to a website stands. */
 export const LoginStage = /* @__PURE__ */ Schema.Literals(["stored", "signingIn", "needsPerson", "signedIn", "rejected"])
 export type LoginStage = typeof LoginStage.Type

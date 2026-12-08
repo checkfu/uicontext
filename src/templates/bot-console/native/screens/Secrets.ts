@@ -114,7 +114,7 @@ export const SecretsScreen = Native.component({
 						h.view.style(s.rowHead).children(h.text.style(s.code).children(x.name), h.text.style(s.meta).children(x.kind === "key" ? "Key" : "Login")),
 						h.text.style(s.meta).children(x.kind === "key" ? `Sent only to ${x.host}` : `${x.username ?? ""} · ${x.host}`),
 						h.text.style(s.meta).children(saved(x)),
-						h.view.style(s.actions).children(Button(h, { label: "Remove", size: "sm", emphasis: "ghost", tone: "danger", busy: inFlight === x.id, busyLabel: "Removing…", disabled: inFlight !== null, onPress: SecretsMessage.PressedRemove({ secret: x.id }) })),
+						h.view.style(s.actions).children(Button(h, { label: "Remove", size: "sm", emphasis: "ghost", busy: inFlight === x.id, busyLabel: "Removing…", disabled: inFlight !== null, onPress: SecretsMessage.PressedRemove({ secret: x.id }) })),
 						refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
 					)
 				}),

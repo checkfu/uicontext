@@ -22,6 +22,7 @@ import { GroupPage } from "./pages/groups/GroupPage.ts"
 import { NewGroupPage } from "./pages/groups/NewGroupPage.ts"
 import { NewBotPage } from "./pages/new/NewBotPage.ts"
 import { PagesPage } from "./pages/kept/PagesPage.ts"
+import { SearchPage } from "./pages/search/SearchPage.ts"
 import { SchedulePage } from "./pages/schedule/SchedulePage.ts"
 import { TodayPage } from "./pages/today/TodayPage.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "./queries/WatchBots.ts"
@@ -83,7 +84,7 @@ const pages = {
 
 const sidebarPage = (route: BotsRoute): SidebarPage =>
 	route._tag === "Today" ? "today" : route._tag === "Directory" ? "directory" : route._tag === "Schedule" ? "schedule"
-		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : route._tag === "Pages" || route._tag === "Page" ? "pages" : "other"
+		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : route._tag === "Pages" || route._tag === "Page" ? "pages" : route._tag === "Search" ? "search" : "other"
 
 const styles = stylex.create({
 	shell: { height: "100%", minHeight: 0 },
@@ -146,6 +147,7 @@ export const BotsAppNoDeps = Html.component({
 				case "New": return NewBotPage(h, { key: "new", props: { sidebarId: SIDEBAR } })
 				case "NewGroup": return NewGroupPage(h, { key: "new-group", props: { bots, sidebarId: SIDEBAR } })
 				case "Connections": return ConnectionsPage(h, { key: "connections", props: { bots, sidebarId: SIDEBAR } })
+				case "Search": return SearchPage(h, { key: "search", props: { query: route.search.q ?? "", bots, groups, now, sidebarId: SIDEBAR } })
 				case "Pages": case "Page": return PagesPage(h, { key: "pages", props: { page: route._tag === "Page" ? route.params.page : null, bots, now, sidebarId: SIDEBAR } })
 				case "Group": return group === undefined
 					? empty("This group doesn't exist", "It may have been deleted, or the link is mistyped.")
