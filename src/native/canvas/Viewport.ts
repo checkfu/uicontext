@@ -370,6 +370,14 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 	})
 	// where dragged layers land in their auto-layout frame
 	if (g._tag === "Moving" && g.started && g.slot !== null) paths.push(Path(h, { key: "slot", d: polyline([toScreen(camera, g.slot.from), toScreen(camera, g.slot.to)]), stroke: accent, strokeWidth: 2 }))
+	// equal gaps and matched sizes: a line with a tick at each end
+	const gaps = g._tag === "Moving" || g._tag === "Resizing" ? g.gaps : []
+	gaps.forEach((gap, i) => {
+		const a = toScreen(camera, gap.axis === "x" ? { x: gap.from, y: gap.at } : { x: gap.at, y: gap.from })
+		const z = toScreen(camera, gap.axis === "x" ? { x: gap.to, y: gap.at } : { x: gap.at, y: gap.to })
+		const tick = (p: { readonly x: number; readonly y: number }) => (gap.axis === "x" ? `M${p.x},${p.y - 4}v8` : `M${p.x - 4},${p.y}h8`)
+		paths.push(Path(h, { key: `gap-${i}`, d: `${polyline([a, z])}${tick(a)}${tick(z)}`, stroke: theme.color.danger, strokeWidth: 1 }))
+	})
 	// before the first measure, a drawing larger than any screen: the canvas clips it
 	const size = model.size.w === 0 ? { w: 2048, h: 2048 } : model.size
 	// ruler guides, across the canvas; one being dragged shows where it lands

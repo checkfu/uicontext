@@ -138,17 +138,31 @@ export const snapMove = (moving: Box, targets: ReadonlyArray<Box>, threshold: nu
 
 /**
  * Snaps the edges a resize moves. `moved` says which edges the handle drags; the others stay put.
+ * An edge lines up with a neighbour's edge or centre first; failing that, the size matches the
+ * nearest neighbour's, and both get a size line.
  */
-export const snapEdges = (b: Box, targets: ReadonlyArray<Box>, threshold: number, moved: { readonly x: "start" | "end" | null; readonly y: "start" | "end" | null }, lines: ReadonlyArray<SnapLine> = []): { readonly box: Box; readonly guides: ReadonlyArray<Guide> } => {
+export const snapEdges = (b: Box, targets: ReadonlyArray<Box>, threshold: number, moved: { readonly x: "start" | "end" | null; readonly y: "start" | "end" | null }, lines: ReadonlyArray<SnapLine> = []): { readonly box: Box; readonly guides: ReadonlyArray<Guide>; readonly gaps: ReadonlyArray<Gap> } => {
 	let { x, y, w, h } = b
+	const matched: Array<{ readonly axis: "x" | "y"; readonly target: Box }> = []
+	// how far the moved edge goes: to a neighbour's edge, else to give the nearest neighbour's size
+	const offset = (axis: "x" | "y", side: "start" | "end") => {
+		const d = bestOffset(b, targets, axis, threshold, [side], lines)
+		if (d !== null) return d
+		const size = axis === "x" ? b.w : b.h
+		const of = (t: Box) => (axis === "x" ? t.w : t.h)
+		const match = targets.filter((t) => Math.abs(of(t) - size) <= threshold).toSorted((p, q) => Math.abs(of(p) - size) - Math.abs(of(q) - size))[0]
+		if (match === undefined) return null
+		matched.push({ axis, target: match })
+		return side === "end" ? of(match) - size : size - of(match)
+	}
 	if (moved.x !== null) {
-		const d = bestOffset(b, targets, "x", threshold, [moved.x], lines)
+		const d = offset("x", moved.x)
 		if (d !== null) {
 			if (moved.x === "start") { x += d; w -= d } else w += d
 		}
 	}
 	if (moved.y !== null) {
-		const d = bestOffset(b, targets, "y", threshold, [moved.y], lines)
+		const d = offset("y", moved.y)
 		if (d !== null) {
 			if (moved.y === "start") { y += d; h -= d } else h += d
 		}
@@ -160,7 +174,12 @@ export const snapEdges = (b: Box, targets: ReadonlyArray<Box>, threshold: number
 		const value = g.axis === "x" ? (side === "start" ? next.x : next.x + next.w) : (side === "start" ? next.y : next.y + next.h)
 		return Math.abs(g.at - value) < 0.01
 	})
-	return { box: next, guides }
+	// a size line above each box (beside it, for heights)
+	const off = threshold * 2
+	const gaps = matched.flatMap(({ axis, target }) => [next, target].map((o): Gap => axis === "x"
+		? { axis, from: o.x, to: o.x + o.w, at: o.y - off, size: o.w }
+		: { axis, from: o.y, to: o.y + o.h, at: o.x - off, size: o.h }))
+	return { box: next, guides, gaps }
 }
 
 /** A red measurement: a gap between two boxes on one axis, with its length. */
