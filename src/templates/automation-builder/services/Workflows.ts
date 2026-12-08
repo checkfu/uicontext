@@ -423,7 +423,7 @@ export class Workflows extends Context.Service<Workflows, {
 		const setChange = (id: string, change: string, status: ProposedChange["status"]) =>
 			Ref.update(talk, (all) => ({ ...all, [id]: { ...all[id]!,
 				changes: all[id]!.changes.map((c) => (c.id === change ? { ...c, status } : c)),
-				fixes: all[id]!.fixes.map((f) => (f.remedy._tag === "Change" && f.remedy.change === change ? { ...f, status: status === "accepted" ? "accepted" : status === "dismissed" ? "dismissed" : "pending" } : f)),
+				fixes: all[id]!.fixes.map((f): RunFix => (f.remedy._tag === "Change" && f.remedy.change === change ? { ...f, status: status === "accepted" ? "accepted" : status === "dismissed" ? "dismissed" : "pending" } : f)),
 			} }))
 		const saveSteps = (id: string, steps: ReadonlyArray<Step>) => Effect.gen(function* () {
 			const workflow = yield* find(id)
@@ -731,7 +731,7 @@ export class Workflows extends Context.Service<Workflows, {
 					const account = findIn(workflow.steps, fix.remedy.step)?.account ?? null
 					yield* Ref.update(connections, (all) => all.map((c) => (c.id === account ? { id: c.id, app: c.app, label: c.label, status: "connected" } : c)))
 				}
-				const status = answer === "accept" && fix.remedy._tag !== "Elsewhere" ? "accepted" : "dismissed"
+				const status: RunFix["status"] = answer === "accept" && fix.remedy._tag !== "Elsewhere" ? "accepted" : "dismissed"
 				yield* Ref.update(talk, (all) => ({ ...all, [id]: { ...all[id]!,
 					fixes: all[id]!.fixes.map((f) => (f.id === fixId ? { ...f, status } : f)),
 					changes: all[id]!.changes.map((c) => (fix.remedy._tag === "Change" && c.id === fix.remedy.change ? { ...c, status } : c)),
