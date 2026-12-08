@@ -391,7 +391,7 @@ export const WorkflowScreen = Native.component({
 					? [h.view.children(h.text.style(s.note).children("The draft’s unpublished changes are lost. The live version keeps running until you publish."))]
 					: [
 						h.view.children(h.text.style(s.note).children("Each publish makes a version. Edit from one to replace the draft with its steps.")),
-						QueryView(h, h.queries.versions, {
+						h.view.children(QueryView(h, h.queries.versions, {
 							label: "Loading versions",
 							retry: WorkflowMessage.PressedRetry(),
 							ready: (versions) => versions.length === 0
@@ -404,7 +404,7 @@ export const WorkflowScreen = Native.component({
 									),
 									Button(h, { label: "Edit from here", size: "sm", emphasis: "soft", onPress: WorkflowMessage.PressedRestore({ version: v.number }), testID: `restore-${v.number}` }),
 								))),
-						}),
+						})),
 					],
 				footer: model.restoring === null ? [] : [
 					Button(h, { label: "Cancel", emphasis: "ghost", onPress: WorkflowMessage.CanceledRestore() }),
