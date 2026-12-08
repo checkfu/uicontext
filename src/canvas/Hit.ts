@@ -1,7 +1,6 @@
 import { type Camera, toScreen, toWorld } from "./Camera.ts"
-import { type Box, center, containsPoint, intersects, nearSegment, type Point, rotatePoint } from "./Geometry.ts"
+import { type Box, center, containsPoint, elbowPoints, intersects, nearSegment, type Point, rotatePoint } from "./Geometry.ts"
 import { ancestorsOf, connectorEnds, connectorVia, type HandleName, isConnector, isHidden, isLocked, type SceneIndex, type Shape, boundsOf } from "./Scene.ts"
-import { elbowPoints } from "./Sketch.ts"
 
 // What a point on the canvas lands on, from the scene alone: the shape under a pointer or a finger,
 // the selection handle under it, and what a marquee takes. No host is involved, so the browser, a

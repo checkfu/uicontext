@@ -1,6 +1,6 @@
-import type { Point } from "../../../canvas/Geometry.ts"
+import { elbowPoints, type Point } from "../../../canvas/Geometry.ts"
 import { connectorEnds, connectorVia, indexScene, type Shape } from "../../../canvas/Scene.ts"
-import { elbowPoints, sketchFonts } from "../../../canvas/Sketch.ts"
+import { sketchFonts } from "../../../canvas/Sketch.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 
 // "Make this a diagram": a short description becomes a flowchart of shapes joined by bound arrows.

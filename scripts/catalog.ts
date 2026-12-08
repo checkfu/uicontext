@@ -422,7 +422,6 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 			"src/canvas/Hit.ts",
 			"src/canvas/Rulers.ts",
 			"src/canvas/Properties.ts",
-			"src/canvas/Export.ts",
 			"src/canvas/History.ts",
 			"src/canvas/Editor.ts",
 		],

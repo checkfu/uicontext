@@ -109,3 +109,19 @@ export const nearSegment = (p: Point, a: Point, b: Point, r: number) => {
 	const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len))
 	return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)) <= r
 }
+
+/**
+ * An elbow through waypoints, square at every corner: when an end has moved off its waypoint's line,
+ * a corner is added so the run stays horizontal or vertical.
+ */
+export const elbowPoints = (a: Point, via: ReadonlyArray<Point>, b: Point): ReadonlyArray<Point> => {
+	const out: Array<Point> = [a]
+	const step = (p: Point) => {
+		const q = out[out.length - 1]!
+		if (Math.abs(q.x - p.x) > 0.5 && Math.abs(q.y - p.y) > 0.5) out.push(Math.abs(p.x - q.x) >= Math.abs(p.y - q.y) ? { x: p.x, y: q.y } : { x: q.x, y: p.y })
+		out.push(p)
+	}
+	for (const p of via) step(p)
+	step(b)
+	return out
+}

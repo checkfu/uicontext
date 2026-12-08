@@ -1,4 +1,4 @@
-import type { Point } from "./Geometry.ts"
+import { elbowPoints, type Point } from "./Geometry.ts"
 import type { ArrowHead, FillStyle, Shape } from "./Scene.ts"
 
 // Sketch: the paths a canvas draws a shape with, either clean or hand-drawn. Hand-drawn strokes wobble
@@ -167,22 +167,6 @@ export const shapePaths = (shape: Pick<Shape, "id" | "kind" | "w" | "h" | "radiu
 }
 
 // --- connectors ---------------------------------------------------------------------------------
-
-/**
- * An elbow through waypoints, square at every corner: when an end has moved off its waypoint's line,
- * a corner is added so the run stays horizontal or vertical.
- */
-export const elbowPoints = (a: Point, via: ReadonlyArray<Point>, b: Point): ReadonlyArray<Point> => {
-	const out: Array<Point> = [a]
-	const step = (p: Point) => {
-		const q = out[out.length - 1]!
-		if (Math.abs(q.x - p.x) > 0.5 && Math.abs(q.y - p.y) > 0.5) out.push(Math.abs(p.x - q.x) >= Math.abs(p.y - q.y) ? { x: p.x, y: q.y } : { x: q.x, y: p.y })
-		out.push(p)
-	}
-	for (const p of via) step(p)
-	step(b)
-	return out
-}
 
 /** The middle of a polyline's longest run: where its label sits. */
 const longestMid = (pts: ReadonlyArray<Point>): Point => {
