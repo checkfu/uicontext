@@ -83,7 +83,7 @@ const familyStyle = { Inter: null, Georgia: styles.serif, monospace: styles.mono
 
 export const TextBar = <M>(h: Html.H<M>, options: TextBarOptions<M>) => {
 	const now = textFormatOf(options.shape)
-	const key = (id: string, label: string, on: boolean | null, action: TextFormatAction, extra: Style, content: View.Content<M>) => {
+	const key = (id: string, label: string, on: boolean | null, action: TextFormatAction, extra: Style, content: string | View.Content<M>) => {
 		const button = h.button.key(id).attrs({
 			type: "button",
 			"aria-label": label,

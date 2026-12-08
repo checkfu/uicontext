@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { Bot, BotDraft, BotRefused, SeatRole } from "./domain/Bot.ts"
+import { Bot, BotDraft, BotRefused, NewWebhook, SeatRole } from "./domain/Bot.ts"
 import { MemoryTag } from "./queries/ListMemory.ts"
 import { SkillsTag } from "./queries/ListSkills.ts"
 import { PagesTag } from "./queries/ListPages.ts"
@@ -119,4 +119,13 @@ export class ChangeSecret extends Command.Service<ChangeSecret>()("bot-console/C
 	invalidates: () => [SecretsTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeSecret(bot, change)))
+}
+
+/** Gives a routine a webhook or a new key, answering with the key to show once; or removes it. The routines stream carries the change. */
+export class ChangeWebhook extends Command.Service<ChangeWebhook>()("bot-console/ChangeWebhook", {
+	args: { routine: Schema.String, change: Schema.Literals(["Create", "Rotate", "Remove"]) },
+	success: Schema.NullOr(NewWebhook),
+	error: BotRefused,
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ routine, change }) => bots.changeWebhook(routine, change)))
 }

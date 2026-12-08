@@ -4,6 +4,7 @@ import { type SlaClock, slaLeft, slaSpan, slaStage, type SlaStage } from "./doma
 import { labels } from "./Locale.ts"
 import { slaLabels } from "./locale/en/sla.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // SlaBadge: a service-level clock as a pill: how long is left ("3h 05m"), gray with room, yellow past
@@ -21,10 +22,10 @@ const styles = stylex.create({
 		fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, color: color.muted, backgroundColor: color.panel,
 	},
-	medium: { color: color.caution, borderColor: `color-mix(in srgb, ${color.caution} 35%, transparent)` },
-	high: { color: color.warning, borderColor: `color-mix(in srgb, ${color.warning} 35%, transparent)`, backgroundColor: `color-mix(in srgb, ${color.warning} 8%, transparent)` },
-	breached: { color: color.danger, borderColor: `color-mix(in srgb, ${color.danger} 40%, transparent)`, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)` },
-	met: { color: color.success, borderColor: `color-mix(in srgb, ${color.success} 35%, transparent)` },
+	medium: { color: color.caution, borderColor: tint.cautionEdge },
+	high: { color: color.warning, borderColor: tint.warningEdge, backgroundColor: tint.warningWash },
+	breached: { color: color.danger, borderColor: tint.dangerEdge, backgroundColor: tint.dangerWash },
+	met: { color: color.success, borderColor: tint.successEdge },
 	icon: { flexShrink: 0 },
 })
 

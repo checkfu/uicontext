@@ -672,6 +672,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"step-panel": ["flow-diagram", "you show the whole workflow"],
 	"step-picker": ["command-menu", "people run commands, not add steps"],
 	"run-history": ["activity-feed", "you show changes to a record, not runs"],
+	"run-policy": ["run-history", "you show what runs did, not what to do when they fail"],
 	routines: ["flow-diagram", "you edit what the automation does, not when it runs"],
 	canvas: ["flow-diagram", "the drawing is a workflow"],
 	"canvas-model": ["canvas", "you want the canvas on screen"],

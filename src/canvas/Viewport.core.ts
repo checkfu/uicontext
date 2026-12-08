@@ -11,7 +11,7 @@ import { isBoard, marqueeCandidates, pickTarget } from "./Hit.ts"
 import {
 	ancestorsOf, applyChanges, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, create, Dash, descendantsOf, FillStyle,
 	HandleName, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, reparent,
-	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, topmost,
+	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, type TextStyle, topmost,
 } from "./Scene.ts"
 import { stickyHeight } from "./Sketch.ts"
 import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
@@ -334,7 +334,7 @@ const resizeTurned = (from: Box, rotation: number, handle: HandleName, dx: numbe
 	return { ...next, x: next.x + before.x - after.x, y: next.y + before.y - after.y }
 }
 
-export const defaultFont = { family: "Inter", size: 16, weight: 400, lineHeight: 1.4, letterSpacing: 0, align: "left" as const }
+export const defaultFont: TextStyle = { family: "Inter", size: 16, weight: 400, lineHeight: 1.4, letterSpacing: 0, align: "left" }
 
 const faded = (style: DrawStyle | undefined) => (style?.opacity !== undefined && style.opacity < 1 ? { opacity: style.opacity } : {})
 

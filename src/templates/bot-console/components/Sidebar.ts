@@ -10,7 +10,7 @@ import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, cadenceOf, cadences, type Group, me, type Routine, timeZone } from "../domain/Bot.ts"
-import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, pagesHref, scheduleHref, todayHref } from "../routes.ts"
+import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, pagesHref, scheduleHref, searchHref, todayHref } from "../routes.ts"
 import { localeOf } from "../../../Locale.ts"
 
 // The sidebar: Today, All bots and Routines at the top, then your bots grouped by how often they work
@@ -58,7 +58,7 @@ const styles = stylex.create({
 })
 
 
-export type SidebarPage = "today" | "directory" | "schedule" | "pages" | "new" | "connections" | "other"
+export type SidebarPage = "today" | "directory" | "schedule" | "pages" | "search" | "new" | "connections" | "other"
 
 export const Sidebar = <M>(h: Html.H<M>, options: {
 	readonly bots: ReadonlyArray<Bot>
@@ -92,6 +92,7 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 			nav(directoryHref(), "directory", "bot", "All bots"),
 			nav(scheduleHref(), "schedule", "clock", "Routines"),
 			nav(pagesHref(), "pages", "doc", "Pages"),
+			nav(searchHref(), "search", "search", "Search past work"),
 			nav(newHref(), "new", "plus", "New bot"),
 		),
 		h.label.attrs(sx(styles.search)).children(
@@ -101,6 +102,11 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 				.on("input", ({ value }) => options.onQuery(value)),
 		),
 		h.div.attrs(sx(styles.scroll)).children(
+			// the box finds bots by name; what they said is one step away
+			query !== "" && h.a.attrs({ href: searchHref(options.query.trim()), ...sx(styles.link) }).children(
+				FrameIcon(h, "search", 16),
+				h.span.attrs(sx(styles.label)).children(`Search past work for “${options.query.trim()}”`),
+			),
 			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children((!options.loading && shown.length === 0 && groups.length === 0) ? query === "" ? "No bots yet. Make one from a sentence." : `Nothing matches “${options.query.trim()}”.` : null),
 			!(!options.loading && shown.length === 0 && groups.length === 0) && AgentList(h, {
 					label: "Your bots",

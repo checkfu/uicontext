@@ -214,8 +214,14 @@ export const Routine = /* @__PURE__ */ Schema.Struct({
 	active: Schema.Boolean,
 	/** newest first */
 	runs: Schema.Array(Run),
+	/** another app runs it by calling this address with its key; the key is never shown again */
+	webhook: Schema.optional(Schema.Struct({ url: Schema.String, madeAt: Schema.String, lastCalledAt: Schema.optional(Schema.String) })),
 })
 export type Routine = typeof Routine.Type
+
+/** A webhook just made or given a new key: the address, and the key to show this once. */
+export const NewWebhook = /* @__PURE__ */ Schema.Struct({ url: Schema.String, key: Schema.Redacted(Schema.String) })
+export type NewWebhook = typeof NewWebhook.Type
 
 /** What a sentence describes, ready to become a bot once the person checks it. */
 export const BotDraft = /* @__PURE__ */ Schema.Struct({
@@ -446,6 +452,19 @@ export const BotTeam = /* @__PURE__ */ Schema.Struct({
 	invited: Schema.Array(Schema.Struct({ id: Schema.String, email: Schema.String, role: SeatRole })),
 })
 export type BotTeam = typeof BotTeam.Type
+
+/** A message of yours, or a bot's reply, that matches a search: in a bot's conversation or a group. */
+export const WorkHit = /* @__PURE__ */ Schema.Struct({
+	/** the entry's id */
+	id: Schema.String,
+	/** who said it: "me", or the bot's id */
+	from: Schema.String,
+	/** where it was said */
+	in: Schema.Union([Schema.TaggedStruct("Bot", { bot: Schema.String }), Schema.TaggedStruct("Group", { group: Schema.String })]),
+	text: Schema.String,
+	at: Schema.String,
+})
+export type WorkHit = typeof WorkHit.Type
 
 /** Where a bot's sign-in to a website stands. */
 export const LoginStage = /* @__PURE__ */ Schema.Literals(["stored", "signingIn", "needsPerson", "signedIn", "rejected"])
