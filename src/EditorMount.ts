@@ -146,7 +146,7 @@ export type EditorReport =
 	| { readonly _tag: "Triggered"; readonly trigger: Trigger | null }
 	/** with the document as the person sees it, which the app may not have sent back yet */
 	| { readonly _tag: "PressedMenuKey"; readonly key: MenuKey; readonly blocks: ReadonlyArray<Block> }
-	| { readonly _tag: "PressedShortcut"; readonly shortcut: "link" | "toolbar" | "escape" }
+	| { readonly _tag: "PressedShortcut"; readonly shortcut: "link" | "toolbar" | "escape" | "comment" }
 	| { readonly _tag: "OpenedLink"; readonly href: string }
 	| { readonly _tag: "OpenedMention"; readonly mention: MentionRef }
 	/** the block the gutter is beside now */
@@ -1003,7 +1003,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		// then into the menu, on its first item, as opening it from the keyboard would
 		let frames = 0
 		const land = () => {
-			const item = gutter()?.querySelector<HTMLElement>('[role="menu"] [role^="menuitem"]') ?? null
+			const item = gutter()?.querySelector<HTMLElement>('[data-menu-popup] input, [role="menu"] [role^="menuitem"]') ?? null
 			if (item === null) {
 				if (frames++ < 30) requestAnimationFrame(land)
 				return
@@ -1830,6 +1830,10 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			selectBlocks(top, top[0] ?? null, top.at(-1) ?? null)
 			return stop()
 		}
+		if (mod && event.shiftKey && key.toLowerCase() === "m") {
+			report({ _tag: "PressedShortcut", shortcut: "comment" })
+			return stop()
+		}
 		if (mod && key === "/") {
 			const first = blockFocus ?? chosen[0]
 			if (first !== undefined) openBlockMenu(first)
@@ -1927,6 +1931,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const was = placesBefore()
 			rearrange(moveBlocks(doc, idsIn(doc, sel), key === "ArrowUp" ? -1 : 1), "move")
 			slideFrom(was)
+			return
+		}
+		if (mod && event.shiftKey && !event.altKey && key.toLowerCase() === "m") {
+			event.preventDefault()
+			report({ _tag: "PressedShortcut", shortcut: "comment" })
 			return
 		}
 		if (args.handles && mod && key === "/" && !event.altKey) {
@@ -2546,7 +2555,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		"keydown",
 		(event) => {
 			const target = event.target as Element | null
-			if (event.key !== "Escape" || blockSel.length === 0 || target?.closest?.('[role="menu"]') == null || !(gutter()?.contains(target) ?? false)) return
+			if (event.key !== "Escape" || blockSel.length === 0 || target?.closest?.("[data-menu-popup]") == null || !(gutter()?.contains(target) ?? false)) return
 			requestAnimationFrame(() => {
 				if (document.activeElement !== blockMenuTrigger() || blockSel.length === 0) return
 				root.focus({ preventScroll: true })

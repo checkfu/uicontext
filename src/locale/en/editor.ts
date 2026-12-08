@@ -68,6 +68,7 @@ export const editorLabels = {
 	"editor.moveUp": "Move up",
 	"editor.navigate": "Navigate",
 	"editor.noResults": "No results",
+	"editor.searchActions": "Search actions…",
 	"editor.openHref": "Open {href}",
 	"editor.outdent": "Outdent",
 	"editor.pasteOrTypeA": "Paste or type a link…",

@@ -195,4 +195,51 @@ describe("the gutter's handles", () => {
 		await until(() => added() !== undefined, "a line goes in")
 		await until(() => added()!.getBoundingClientRect().bottom <= view.bottom + 1, "the new line is in view")
 	})
+
+	it("search the block menu: Enter runs what it finds, Comment included", async () => {
+		const Asked = UiSchema.TaggedEnum({ Edited: { blocks: Schema.Array(Block) }, Asked: { action: Schema.String, text: Schema.String } })
+		const Commenting = Html.component({ name: "CommentHost", model: Schema.Struct({ blocks: Schema.Array(Block), asked: Schema.String }), message: Asked }).make({
+			init: () => ({ blocks: start, asked: "" }),
+			update: { Edited: ($, { blocks }) => $.evolve({ blocks }), Asked: ($, { action, text }) => $.evolve({ asked: `${action}: ${text}` }) },
+			view: (h, model) =>
+				h.div.attrs({ style: "padding: 32px 120px; max-width: 760px" }).children(
+					Editor(h, {
+						key: "doc",
+						props: { id: "doc", label: "Page", blocks: model.blocks, actions: [{ id: "comment", label: "Comment" }] },
+						onEmit: { RequestedChange: ({ blocks }) => Asked.Edited({ blocks }), RequestedAction: ({ action, text }) => Asked.Asked({ action, text }) } as never,
+					}),
+					h.output.children(`${model.blocks.map((b) => b.type).join(" ")} | ${model.asked}`),
+				),
+		})
+		const mounted = mount(Commenting, {}, { width: 1000 })
+		dispose = mounted.dispose
+		const held = () => mounted.root.querySelector("output")!.textContent ?? ""
+		const search = () => document.querySelector<HTMLInputElement>("[data-block-handle] input")
+		const open = async (id: string) => {
+			await commands.pointTo(`[data-block="${id}"] [data-text]`, 4)
+			await until(gutterShown, "the gutter shows")
+			await commands.pointTo("[data-block-handle] button", 4, 0, 0, true)
+			await until(() => search() !== null && document.activeElement === search(), "the search field has focus")
+		}
+		await find(mounted.root, `[data-block="b"] [data-text]`)
+
+		// "head" finds Turn into's headings; Enter turns Bravo into the first
+		await open("b")
+		await userEvent.keyboard("head")
+		await until(() => document.querySelectorAll("[data-block-handle] [role='menuitemradio']").length === 3, "three headings found")
+		await userEvent.keyboard("{Enter}")
+		await until(() => held().startsWith("heading1 paragraph heading1"), "Bravo is a heading")
+		await until(() => !menuOpen(), "the menu closes")
+
+		// "comm" finds Comment, which asks the app about Alpha's whole text
+		await open("a")
+		await userEvent.keyboard("comm")
+		await userEvent.keyboard("{Enter}")
+		await until(() => held().endsWith("comment: Alpha line of text"), "the app is asked to comment on Alpha")
+
+		// nothing found says so
+		await open("a")
+		await userEvent.keyboard("zzz")
+		await until(() => document.querySelector("[data-block-handle] [role='menu'], [data-block-handle] [data-menu-popup]")?.textContent?.includes("No results") === true, "No results shows")
+	})
 })

@@ -1301,6 +1301,7 @@ export const ja: Translation = {
 	"editor.moveUp": "上へ移動",
 	"editor.navigate": "移動",
 	"editor.noResults": "結果はありません",
+	"editor.searchActions": "アクションを検索…",
 	"editor.openHref": "{href} を開く",
 	"editor.outdent": "インデント解除",
 	"editor.pasteOrTypeA": "リンクを貼り付けるか入力…",

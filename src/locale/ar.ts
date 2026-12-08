@@ -1594,6 +1594,7 @@ export const ar: Translation = {
 	"editor.moveUp": "نقل لأعلى",
 	"editor.navigate": "تنقّل",
 	"editor.noResults": "لا نتائج",
+	"editor.searchActions": "ابحث في الإجراءات…",
 	"editor.openHref": "فتح {href}",
 	"editor.outdent": "إنقاص المسافة البادئة",
 	"editor.pasteOrTypeA": "الصق رابطًا أو اكتبه…",
