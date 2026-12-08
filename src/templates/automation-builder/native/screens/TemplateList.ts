@@ -101,7 +101,7 @@ export const TemplateList = Native.component({
 				),
 				folders.length > 1 && Combobox(h, {
 					key: "folder",
-					props: { name: "Add to folder", options: folders.map((f) => ({ value: f.id, label: `Add to ${f.name}`, glyph: noGlyph })), selected: folder ?? "" },
+					props: { name: "Add to folder", options: folders.map((f) => ({ value: f.id, label: `Add to ${f.name}`, glyph: noGlyph })), selected: folder ?? "", empty: { value: "", label: "Choose a folder", glyph: noGlyph } },
 					onEmit: only({ RequestedChange: ({ value }) => TemplateListMessage.PickedFolder({ folder: value }) }),
 				}),
 				shown.length === 0
