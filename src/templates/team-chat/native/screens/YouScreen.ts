@@ -22,7 +22,7 @@ const styles = themed((t) => ({
 	name: { ...t.type.pageTitle, color: t.color.fg, textAlign: "center" },
 	title: { ...t.type.body, color: t.color.muted, textAlign: "center" },
 	rows: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.lg, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.xl, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	label: { ...t.type.body, color: t.color.muted },
 	value: { ...t.type.body, color: t.color.fg, flexShrink: 1, textAlign: "right" },
 	pressed: { backgroundColor: t.color.hover },
