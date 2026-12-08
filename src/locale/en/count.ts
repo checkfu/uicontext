@@ -53,6 +53,8 @@ export const countLabels = {
 	"count.match.other": "{n} matches",
 	"count.member.one": "{n} member",
 	"count.member.other": "{n} members",
+	"count.team.one": "{n} team",
+	"count.team.other": "{n} teams",
 	"count.mention.one": "{n} mention",
 	"count.mention.other": "{n} mentions",
 	"count.message.one": "{n} message",

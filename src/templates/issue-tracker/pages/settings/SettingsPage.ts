@@ -10,6 +10,7 @@ import { CsvImport } from "../../../../CsvImport.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
 import { Members } from "../../../../Members.ts"
+import { Teams } from "../../../../Teams.ts"
 import { NotificationMatrix } from "../../../../NotificationMatrix.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { Select } from "../../../../FormControls.ts"
@@ -36,7 +37,7 @@ import { ChangeSettings, ChangeSla, ChangeTemplates, ChangeWorkflow, ImportIssue
 // how the workspace looks, the API keys, and bringing issues in from a spreadsheet. Each tab is a kit piece; this page wires
 // their requests to the service and passes back how each one settled.
 
-const Tab = Schema.Literals(["members", "workflow", "sla", "templates", "notifications", "appearance", "keys", "import"])
+const Tab = Schema.Literals(["members", "teams", "workflow", "sla", "templates", "notifications", "appearance", "keys", "import"])
 type Tab = typeof Tab.Type
 
 const SettingsPageMessage = UiSchema.TaggedEnum({
@@ -136,6 +137,25 @@ export const SettingsPageNoDeps = Html.component({
 						props: { label: "Events by channel", channels: notifyChannels, groups: notifyGroups, value: w.notify.value, cadence: w.notify.cadence },
 						onEmit: { RequestedChange: ({ value, cadence }) => ask("notify", { _tag: "Notify", value, cadence }) },
 					}) })
+					case "teams": {
+						const manager = mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member"))
+						return SettingsBody(h, { title: "Teams", headingLevel: 1, lead: "Each team has its own issues, workflow and cycles.", children: Teams(h, {
+							key: "teams",
+							props: {
+								teams: w.teams,
+								people: w.members.filter((m) => m.gone === undefined).map((m) => ({ id: m.id, name: m.name, kind: m.kind, ...(m.image === undefined ? {} : { image: m.image }) })),
+								outcome: model.outcome,
+								agentId: "issue-tracker-teams",
+								...(manager ? {} : { readOnly: "Only owners and admins manage teams." }),
+							},
+							onEmit: {
+								RequestedCreate: ({ name }) => ask("create", { _tag: "CreateTeam", name }),
+								RequestedRename: ({ team, name }) => ask(team, { _tag: "RenameTeam", team, name }),
+								RequestedArchive: ({ team, archived }) => ask(team, { _tag: "ArchiveTeam", team, archived }),
+								RequestedMember: ({ team, person, member }) => ask(team, { _tag: "TeamMember", team, person, member }),
+							},
+						}) })
+					}
 					case "appearance": {
 						const admin = mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member"))
 						return SettingsBody(h, { title: "Appearance", headingLevel: 1, children: Appearance(h, {
@@ -184,7 +204,7 @@ export const SettingsPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,
-				items: [{ value: "members", label: "Members" }, { value: "workflow", label: "Workflow" }, { value: "sla", label: "SLAs" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "appearance", label: "Appearance" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
+				items: [{ value: "members", label: "Members" }, { value: "teams", label: "Teams" }, { value: "workflow", label: "Workflow" }, { value: "sla", label: "SLAs" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "appearance", label: "Appearance" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
 				onChange: (tab) => SettingsPageMessage.SelectedTab({ tab }),
 				panel,
 			}))),

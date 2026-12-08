@@ -124,6 +124,7 @@ import { lineItemsLabels } from "./en/lineItems.ts"
 import { localeLabels } from "./en/locale.ts"
 import { logViewerLabels } from "./en/logViewer.ts"
 import { membersLabels } from "./en/members.ts"
+import { teamsLabels } from "./en/teams.ts"
 import { memoryLabels } from "./en/memory.ts"
 import { messageCardsLabels } from "./en/messageCards.ts"
 import { readReceiptsLabels } from "./en/readReceipts.ts"
@@ -380,6 +381,7 @@ export const en = {
 	...localeLabels,
 	...logViewerLabels,
 	...membersLabels,
+	...teamsLabels,
 	...memoryLabels,
 	...messageCardsLabels,
 	...readReceiptsLabels,

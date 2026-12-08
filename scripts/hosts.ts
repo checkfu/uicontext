@@ -69,6 +69,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	teams: {
+		title: "Teams",
+		core: "src/Teams.core.ts",
+		views: { native: ["src/native/Teams.ts"] },
+		props: "TeamsProps",
+		skips: { native: { agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
+	},
 	members: {
 		title: "Members",
 		core: "src/Members.core.ts",

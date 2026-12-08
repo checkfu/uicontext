@@ -1485,6 +1485,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/taskTree.ts"
         },
         {
+          "path": "src/locale/en/teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/teams.ts"
+        },
+        {
           "path": "src/locale/en/textAnnotator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/textAnnotator.ts"
@@ -2798,6 +2803,11 @@
           "path": "src/locale/en/taskTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/taskTree.ts"
+        },
+        {
+          "path": "src/locale/en/teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/teams.ts"
         },
         {
           "path": "src/locale/en/textAnnotator.ts",
@@ -4120,6 +4130,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/taskTree.ts"
         },
         {
+          "path": "src/locale/en/teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/teams.ts"
+        },
+        {
           "path": "src/locale/en/textAnnotator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/textAnnotator.ts"
@@ -5438,6 +5453,11 @@
           "path": "src/locale/en/taskTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/taskTree.ts"
+        },
+        {
+          "path": "src/locale/en/teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/teams.ts"
         },
         {
           "path": "src/locale/en/textAnnotator.ts",
@@ -6763,6 +6783,11 @@
           "path": "src/locale/en/taskTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/taskTree.ts"
+        },
+        {
+          "path": "src/locale/en/teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/teams.ts"
         },
         {
           "path": "src/locale/en/textAnnotator.ts",
@@ -37666,6 +37691,126 @@
       ]
     },
     {
+      "name": "teams",
+      "type": "registry:item",
+      "title": "Teams",
+      "description": "A workspace's teams: make, rename and archive them, and choose who's in each.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/checkbox",
+        "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/skeleton"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Teams.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Teams.core.ts"
+        },
+        {
+          "path": "src/Teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Teams.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/teams.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "appearance",
       "type": "registry:item",
       "title": "Appearance",
@@ -39792,6 +39937,11 @@
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
         },
         {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
           "path": "src/domain/Terminal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
@@ -41382,6 +41532,16 @@
           "target": "~/src/ui/uicontext/components/TaskTree.ts"
         },
         {
+          "path": "src/Teams.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Teams.core.ts"
+        },
+        {
+          "path": "src/Teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Teams.ts"
+        },
+        {
           "path": "src/TextAnnotator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TextAnnotator.ts"
@@ -42330,6 +42490,11 @@
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
+        },
+        {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
           "path": "src/domain/Terminal.ts",
@@ -43532,6 +43697,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/taskTree.ts"
         },
         {
+          "path": "src/locale/en/teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/teams.ts"
+        },
+        {
           "path": "src/locale/en/textAnnotator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/textAnnotator.ts"
@@ -44668,6 +44838,189 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "teams-core",
+      "type": "registry:item",
+      "title": "Teams core",
+      "description": "The teams's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Teams.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Teams.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "teams-native",
+      "type": "registry:item",
+      "title": "Teams for Effect UI Native",
+      "description": "The teams for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Teams.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Teams.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/teams.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Teams.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Teams.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -67892,6 +68245,7 @@
         "checkfu/uicontext/suggestions",
         "checkfu/uicontext/switch",
         "checkfu/uicontext/tabs",
+        "checkfu/uicontext/teams",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/toast",
         "checkfu/uicontext/view-toolbar",
@@ -68157,6 +68511,11 @@
           "path": "src/domain/Sla.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Sla.ts"
+        },
+        {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -75934,6 +76293,11 @@
           "path": "src/domain/Sla.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Sla.ts"
+        },
+        {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
         },
         {
           "path": "src/domain/Time.ts",

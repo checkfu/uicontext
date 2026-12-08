@@ -12,7 +12,7 @@ import type { Notification } from "../domain/Inbox.ts"
 import { type IssuePullRequest, members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
 import { defaultNotify, type WorkspaceSettings } from "../domain/Settings.ts"
 import { defaultSlaRules, slaRulesOf } from "../domain/Team.ts"
-import { addDays, type Cycle, type Initiative, type Project, people } from "../domain/Workspace.ts"
+import { addDays, type Cycle, type Initiative, type Project, people, teams } from "../domain/Workspace.ts"
 
 // The sample workspace the in-memory service starts from: a product team of eight in three teams
 // (Web, Platform, Mobile), about 120 issues, the current and next cycle, and three projects. Dates
@@ -565,6 +565,8 @@ export const seedCustomers = (time: SampleTime): Customers => {
 	}
 }
 
+const teamPeople: Readonly<Record<string, ReadonlyArray<string>>> = { web: ["kwame", "elliot", "noor", "leo"], plat: ["sam", "priya"], mob: ["jonas", "ada"] }
+
 const roleOf: Readonly<Record<string, string>> = { kwame: "owner", elliot: "admin", leo: "guest" }
 
 /** Who's in the workspace, who's invited, two API keys, and the reader's notification choices. */
@@ -581,4 +583,5 @@ export const seedSettings: WorkspaceSettings = {
 	notify: defaultNotify,
 	appearance: defaultAppearance,
 	personal: defaultPersonal,
+	teams: teams.map((t) => ({ id: t.id, name: t.name, key: t.key, members: teamPeople[t.id] ?? [] })),
 }
