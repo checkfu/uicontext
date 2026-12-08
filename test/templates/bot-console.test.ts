@@ -11,6 +11,8 @@ import { channelRowsOf, channelsSummary } from "../../src/templates/bot-console/
 import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
 import { alertsState, checkInHint } from "../../src/templates/bot-console/settings.ts"
 import { notesFrom } from "../../src/templates/bot-console/memoryImport.ts"
+import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
+import { ssr, textOf } from "../kit-harness.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
@@ -240,6 +242,16 @@ describe("bots: sample service", () => {
 			expect(yield* Effect.flip(bots.control("sol", "agent"))).toMatchObject({ reason: "You don't have Sol's screen." })
 			yield* bots.control("sol", "person")
 			yield* bots.control("sol", "agent")
+		})))
+
+	it("lists the apps bots use, who uses each, and the one whose sign-in expired", () =>
+		run(Effect.gen(function* () {
+			const bots = (yield* first((yield* Bots).bots)) ?? []
+			const text = textOf(yield* Effect.promise(() => ssr(ConnectionsPage, { bots, sidebarId: "sidebar" })))
+			expect(text).toContain("Used by Mae")
+			expect(text).toContain("Juno and Sol can't use it until you connect it.")
+			expect(text).toContain("Its sign-in expired. Pip can't use it until you reconnect.")
+			expect(text).toContain("Reconnect")
 		})))
 
 	it("prints and reads the pages' addresses", () => {

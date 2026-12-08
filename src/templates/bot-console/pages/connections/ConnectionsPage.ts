@@ -80,8 +80,11 @@ export const ConnectionsPage = Html.component({
 							return {
 								id: c.id, name: c.name, description: c.description, category: c.category, status,
 								...(status === "connected" || status === "expired" ? { account: c.account } : {}),
-								...(using === undefined ? {} : { usedBy: `Used by ${using}` }),
-								...(status === "expired" ? { detail: `Its sign-in expired. ${using ?? "Bots"} can't use it until you reconnect.` } : {}),
+								// a connection that isn't working names its bots in the line under it instead
+								...(using === undefined || status !== "connected" ? {} : { usedBy: `Used by ${using}` }),
+								...(status === "expired" ? { detail: `Its sign-in expired. ${using ?? "Bots"} can't use it until you reconnect.` }
+									: using !== undefined && (status === "available" || status === "disconnected") ? { detail: `${using} can't use it until you connect it.` }
+									: {}),
 								can: ["connect", "disconnect"],
 								disconnectWarning: using === undefined ? "No bot uses it yet." : `${using} stop using it.`,
 							}
