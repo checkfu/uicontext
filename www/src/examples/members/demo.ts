@@ -6,7 +6,7 @@ import { Member, Members, PendingInvitation } from "../../../../src/Members.ts"
 import { people, roles } from "../_shared/workspace.ts"
 
 // Northwind Freight's 240 people, seen by Ben, an admin. Every change waits on a pretend server
-// for half a second: a role change, a removal, an invitation, a resend or a revoke. Admins can't
+// for half a second: a role change, a suspension, a removal, an invitation, a resend or a revoke. Admins can't
 // make owners, so the owner's row is read-only, and removing the only owner isn't offered.
 
 const start = people(240)
@@ -14,6 +14,7 @@ const start = people(240)
 const Change = Schema.Union([
 	Schema.TaggedStruct("Role", { person: Schema.String, role: Schema.String }),
 	Schema.TaggedStruct("Remove", { person: Schema.String }),
+	Schema.TaggedStruct("Suspend", { person: Schema.String, suspended: Schema.Boolean }),
 	Schema.TaggedStruct("Invite", { email: Schema.String, role: Schema.String }),
 	Schema.TaggedStruct("Resend", { invitation: Schema.String }),
 	Schema.TaggedStruct("Revoke", { invitation: Schema.String }),
@@ -58,6 +59,8 @@ export const MembersDemo = Html.component({
 			switch (change._tag) {
 				case "Role":
 					return $.evolve({ outcome: null, people: (all) => all.map((p) => (p.id === change.person ? { ...p, role: change.role } : p)) })
+				case "Suspend":
+					return $.evolve({ outcome: null, people: (all) => all.map((p) => (p.id !== change.person ? p : change.suspended ? { ...p, suspended: true } : (({ suspended: _, ...rest }) => rest)(p))) })
 				case "Remove":
 					return $.evolve({ outcome: null, people: (all) => all.filter((p) => p.id !== change.person) })
 				case "Invite": {
@@ -89,6 +92,7 @@ export const MembersDemo = Html.component({
 				// an admin changes anyone but the owner, and can't remove the owner
 				editable: model.people.filter((p) => p.role !== "owner" && p.id !== "ben").map((p) => p.id),
 				removable: model.people.filter((p) => p.role !== "owner").map((p) => p.id),
+				suspendable: model.people.filter((p) => p.role !== "owner" && p.id !== "ben").map((p) => p.id),
 				removeNote: "Their automations and connections go to you.",
 				invitations: model.invitations,
 				invite: { roles: ["member", "admin", "guest"], note: "An invitation link works once, for 7 days." },
@@ -97,6 +101,8 @@ export const MembersDemo = Html.component({
 			},
 			onEmit: {
 				RequestedRole: ({ person, role }) => Message.RequestedMembersChange({ request: person, change: { _tag: "Role", person, role } }),
+				RequestedSuspend: ({ person }) => Message.RequestedMembersChange({ request: person, change: { _tag: "Suspend", person, suspended: true } }),
+				RequestedRestore: ({ person }) => Message.RequestedMembersChange({ request: person, change: { _tag: "Suspend", person, suspended: false } }),
 				RequestedRemove: ({ person }) => Message.RequestedMembersChange({ request: person, change: { _tag: "Remove", person } }),
 				RequestedInvite: ({ email, role }) => Message.RequestedMembersChange({ request: "invite", change: { _tag: "Invite", email, role } }),
 				RequestedResend: ({ invitation }) => Message.RequestedMembersChange({ request: invitation, change: { _tag: "Resend", invitation } }),
@@ -107,6 +113,6 @@ export const MembersDemo = Html.component({
 
 export const example = {
 	title: "Members",
-	description: "Search 240 people, change roles, remove someone, and invite, resend or revoke.",
+	description: "Search 240 people, change roles, suspend or remove someone, and invite, resend or revoke.",
 	uses: "audit-log",
 }

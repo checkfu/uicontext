@@ -109,12 +109,13 @@ export const SettingsPageNoDeps = Html.component({
 			ready: (w) => {
 				switch (value) {
 					case "members": {
-						const others = w.members.filter((m) => m.id !== me.id).map((m) => m.id)
+						const manager = mayChange("managers", standingOfRole(w.members.find((m) => m.id === me.id)?.role ?? "member"))
+						const others = manager ? w.members.filter((m) => m.id !== me.id).map((m) => m.id) : []
 						return SettingsBody(h, { title: "Members", headingLevel: 1, lead: `${w.members.length} people. Guests see only the teams they’re added to.`, children: Members(h, {
 							key: "members",
 							props: {
-								people: w.members, roles, me: me.id, editable: others, removable: others, invitations: w.invitations,
-								invite: { roles: inviteRoles, note: "An invitation link works once, for 7 days." },
+								people: w.members, roles, me: me.id, editable: others, removable: others, suspendable: others, invitations: w.invitations,
+								...(manager ? { invite: { roles: inviteRoles, note: "An invitation link works once, for 7 days." } } : { readOnly: "Only owners and admins can change who’s here." }),
 								invitation: model.outcome?._tag === "Accepted" && model.outcome.request === "invite" ? Redacted.make("https://northstar.example/join/4Kd9-x2Tq") : null,
 								outcome: model.outcome,
 								agentId: "issue-tracker-members",
@@ -123,6 +124,8 @@ export const SettingsPageNoDeps = Html.component({
 								RequestedInvite: ({ email, role }) => ask("invite", { _tag: "Invite", email, role }),
 								RequestedRole: ({ person, role }) => ask(person, { _tag: "Role", person, role }),
 								RequestedRemove: ({ person }) => ask(person, { _tag: "Remove", person }),
+								RequestedSuspend: ({ person }) => ask(person, { _tag: "Suspend", person, suspended: true }),
+								RequestedRestore: ({ person }) => ask(person, { _tag: "Suspend", person, suspended: false }),
 								RequestedResend: ({ invitation }) => ask(invitation, { _tag: "Resend", id: invitation }),
 								RequestedRevoke: ({ invitation }) => ask(invitation, { _tag: "Revoke", id: invitation }),
 							}),

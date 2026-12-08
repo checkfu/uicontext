@@ -15,6 +15,8 @@ export const Member = /* @__PURE__ */ Schema.Struct({
 	...DomainMember.fields,
 	/** no longer here: dimmed, with this word ("Removed", "Deactivated") */
 	gone: Schema.optional(Schema.String),
+	/** can't sign in until restored; keeps their role and their work */
+	suspended: Schema.optional(Schema.Boolean),
 })
 export type Member = typeof Member.Type
 
@@ -56,6 +58,8 @@ export const MembersProps = /* @__PURE__ */ Schema.Struct({
 	editable: Schema.optional(Schema.Array(Schema.String)),
 	/** people the viewer may remove */
 	removable: Schema.optional(Schema.Array(Schema.String)),
+	/** people the viewer may suspend, and restore once suspended */
+	suspendable: Schema.optional(Schema.Array(Schema.String)),
 	/** said in the remove confirm: "Their automations and connections go to you." */
 	removeNote: Schema.optional(Schema.String),
 	/** invitations nobody has accepted yet; Resend and Revoke show when `invite` is given */
@@ -77,7 +81,7 @@ export const MembersProps = /* @__PURE__ */ Schema.Struct({
 	invitation: Schema.optional(Schema.NullOr(Schema.Redacted(Schema.String))),
 	/**
 	 * the app's answer to the last request: its id is "invite" for `RequestedInvite`, the person's id
-	 * for `RequestedRole` and `RequestedRemove`, and the invitation's id for `RequestedResend` and
+	 * for `RequestedRole`, `RequestedRemove`, `RequestedSuspend` and `RequestedRestore`, and the invitation's id for `RequestedResend` and
 	 * `RequestedRevoke`. Pending marks that row busy; a refusal shows its reason.
 	 */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
@@ -122,6 +126,8 @@ export const MembersMessageFields = {
 	ClickedShowMore: {},
 	ClickedResend: { invitation: Schema.String },
 	ClickedRevoke: { invitation: Schema.String },
+	ClickedSuspend: { person: Schema.String },
+	ClickedRestore: { person: Schema.String },
 } as const
 
 export const MembersCoreMessage = /* @__PURE__ */ UiSchema.TaggedEnum(MembersMessageFields)
@@ -138,6 +144,10 @@ export const MembersEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedResend: { invitation: Schema.String },
 	/** cancel a pending invitation: its link stops working */
 	RequestedRevoke: { invitation: Schema.String },
+	/** stop a member signing in, keeping their role and work */
+	RequestedSuspend: { person: Schema.String },
+	/** let a suspended member sign in again */
+	RequestedRestore: { person: Schema.String },
 })
 
 export const personOf = (props: MembersProps, id: string) => props.people?.find((p) => p.id === id)
@@ -172,6 +182,15 @@ export const removeProblem = (props: MembersProps, person: string) => {
 	const found = personOf(props, person)
 	if (found === undefined) return `There's no one with id ${person}.`
 	if (person === props.me || props.removable?.includes(person) !== true) return `You can't remove ${found.name} here.`
+	return undefined
+}
+
+/** Why the viewer can't suspend this person (or restore them, with `restore`), or undefined when they can. */
+export const suspendProblem = (props: MembersProps, person: string, restore = false) => {
+	const found = personOf(props, person)
+	if (found === undefined) return `There's no one with id ${person}.`
+	if (person === props.me || props.suspendable?.includes(person) !== true || found.gone !== undefined) return `You can't ${restore ? "restore" : "suspend"} ${found.name} here.`
+	if ((found.suspended === true) !== restore) return restore ? `${found.name} isn't suspended.` : `${found.name} is already suspended.`
 	return undefined
 }
 
@@ -228,6 +247,14 @@ export const MembersLogic = MembersDefinition.logic({
 		ClickedRevoke: ($, { invitation }) =>
 			invitationProblem($.props, invitation) === undefined && pendingOf($.props.outcome) !== invitation
 				? $.emit(MembersEvents.RequestedRevoke({ invitation }))
+				: $.model,
+		ClickedSuspend: ($, { person }) =>
+			suspendProblem($.props, person) === undefined && pendingOf($.props.outcome) !== person
+				? $.evolve({ removing: null }).emit(MembersEvents.RequestedSuspend({ person }))
+				: $.model,
+		ClickedRestore: ($, { person }) =>
+			suspendProblem($.props, person, true) === undefined && pendingOf($.props.outcome) !== person
+				? $.emit(MembersEvents.RequestedRestore({ person }))
 				: $.model,
 	},
 })

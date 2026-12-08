@@ -701,6 +701,9 @@ export class Issues extends Context.Service<Issues, {
 				const current = yield* Ref.get(settings)
 				const refuse = (reason: string) => Effect.fail(new IssueRefused({ reason }))
 				const set = (next: Partial<WorkspaceSettings>) => Ref.set(settings, { ...current, ...next })
+				// who's here is for owners and admins to change
+				const manager = mayChange("managers", standingOfRole(current.members.find((m) => m.id === meActor.id)?.role ?? "member"))
+				if (!manager && ["Invite", "Role", "Remove", "Suspend", "Resend", "Revoke"].includes(change._tag)) return yield* refuse("Only owners and admins can change who's here.")
 				switch (change._tag) {
 					case "Invite": {
 						const email = change.email.trim().toLowerCase()
@@ -720,6 +723,13 @@ export class Issues extends Context.Service<Issues, {
 						if (change.person === meActor.id) return yield* refuse("You can't remove yourself. Ask another admin.")
 						yield* set({ members: current.members.filter((m) => m.id !== change.person) })
 						return null
+					case "Suspend": {
+						if (change.person === meActor.id) return yield* refuse("You can't suspend yourself.")
+						const owners = current.members.filter((m) => m.role === "owner" && m.suspended !== true)
+						if (change.suspended && owners.length === 1 && owners[0]?.id === change.person) return yield* refuse("The workspace needs an owner who can sign in.")
+						yield* set({ members: current.members.map((m) => (m.id !== change.person ? m : change.suspended ? { ...m, suspended: true } : (({ suspended: _, ...rest }) => rest)(m))) })
+						return null
+					}
 					case "Resend":
 						yield* set({ invitations: current.invitations.map((i) => (i.id === change.id ? { ...i, expired: false, sent: "Sent just now by you" } : i)) })
 						return null

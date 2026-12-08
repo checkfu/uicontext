@@ -20,6 +20,7 @@ import {
 	PAGE,
 	personOf,
 	removeProblem,
+	suspendProblem,
 	roleLabel,
 	SEARCH_FROM,
 } from "../Members.core.ts"
@@ -148,8 +149,10 @@ export const Members = Native.component(MembersLogic, {
 			const you = p.id === props.me
 			const busy = pending === p.id
 			const gone = p.gone !== undefined
-			const canEdit = props.editable?.includes(p.id) === true && !gone
+			const suspended = p.suspended === true && !gone
+			const canEdit = props.editable?.includes(p.id) === true && !gone && !suspended
 			const canRemove = removeProblem(props, p.id) === undefined && !gone
+			const canSuspend = suspendProblem(props, p.id, suspended) === undefined
 			const name = you ? t(h, "members.nameYou", { name: p.name }) : p.name
 			return h.view
 				.key(p.id)
@@ -160,10 +163,11 @@ export const Members = Native.component(MembersLogic, {
 					h.view.style(s.line).children(
 						Avatar(h, { id: p.id, name: p.name, agent: p.kind !== "person", size: "sm", decorative: true }),
 						h.view.style(s.who).children(
-							h.text.style({ ...s.name, ...(gone ? s.gone : {}) }).prop("numberOfLines", 1).children(name),
+							h.text.style({ ...s.name, ...(gone || suspended ? s.gone : {}) }).prop("numberOfLines", 1).children(name),
 							p.email !== undefined && h.text.style(s.email).prop("numberOfLines", 1).children(p.email),
 						),
 						gone && h.text.style(s.tag).children(p.gone),
+						suspended && h.text.style(s.tag).children(t(h, "members.suspended")),
 						busy && h.text.style(s.tag).prop("accessibilityLiveRegion", "polite").children(t(h, "members.saving")),
 						canEdit
 							? Pressable(h, { ...(busy ? {} : { onPress: NativeMessage.OpenedRoles({ for: p.id }) }), props: { disabled: busy, pressedStyle: s.pressed } })
@@ -182,9 +186,19 @@ export const Members = Native.component(MembersLogic, {
 								Button(h, { label: t(h, "members.keep"), size: "sm", onPress: NativeMessage.ClickedKeep() }),
 								Button(h, { label: t(h, "members.removeName2", { name: p.name }), size: "sm", tone: "danger", emphasis: "solid", onPress: MembersCoreMessage.ConfirmedRemove({ person: p.id }) }),
 							)
-						: canRemove &&
+						: (canRemove || canSuspend) &&
 								h.view.style(s.actions).children(
-									Button(h, { label: t(h, "members.remove"), size: "sm", emphasis: "ghost", disabled: busy, onPress: MembersCoreMessage.ClickedRemove({ person: p.id }), testID: `remove-${p.id}` }),
+									canSuspend &&
+										Button(h, {
+											label: t(h, suspended ? "members.restore" : "members.suspend"),
+											size: "sm",
+											emphasis: "ghost",
+											disabled: busy,
+											onPress: suspended ? MembersCoreMessage.ClickedRestore({ person: p.id }) : MembersCoreMessage.ClickedSuspend({ person: p.id }),
+											testID: `${suspended ? "restore" : "suspend"}-${p.id}`,
+										}),
+									canRemove &&
+										Button(h, { label: t(h, "members.remove"), size: "sm", emphasis: "ghost", disabled: busy, onPress: MembersCoreMessage.ClickedRemove({ person: p.id }), testID: `remove-${p.id}` }),
 								),
 					error(p.id),
 				)

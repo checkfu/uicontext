@@ -31,6 +31,7 @@ export const SettingsChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Invite", { email: Schema.String, role: Schema.String }),
 	Schema.TaggedStruct("Role", { person: Schema.String, role: Schema.String }),
 	Schema.TaggedStruct("Remove", { person: Schema.String }),
+	Schema.TaggedStruct("Suspend", { person: Schema.String, suspended: Schema.Boolean }),
 	Schema.TaggedStruct("Resend", { id: Schema.String }),
 	Schema.TaggedStruct("Revoke", { id: Schema.String }),
 	Schema.TaggedStruct("CreateKey", { name: Schema.String, access: ApiAccess, expires: Schema.String }),
