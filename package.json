@@ -46,6 +46,7 @@
     "@babel/eslint-parser": "^8.1.2",
     "@babel/parser": "7.29.15",
     "@babel/types": "7.29.15",
+    "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@modelcontextprotocol/client": "2.4.0",
     "@modelcontextprotocol/server": "2.4.0",
     "@stylexjs/eslint-plugin": "0.19.2",

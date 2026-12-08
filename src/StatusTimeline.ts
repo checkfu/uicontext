@@ -78,8 +78,7 @@ const styles = stylex.create({
 			inset: 3,
 			borderRadius: corner.pill,
 			backgroundColor: color.focusRing,
-			// reduced motion stops it through --pulse-duration below
-			// eslint-disable-next-line no-restricted-syntax
+			// eslint-disable-next-line no-restricted-syntax -- reduced motion stops it through --pulse-duration below
 			animationName: breathe,
 			animationDuration: "var(--pulse-duration)",
 			animationIterationCount: "infinite",

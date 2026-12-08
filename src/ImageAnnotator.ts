@@ -109,7 +109,7 @@ const values = stylex.create({
 	top: (top: string) => ({ top }),
 	bottom: (bottom: string) => ({ bottom }),
 })
-/* eslint-enable no-restricted-syntax */
+/* eslint-enable no-restricted-syntax -- the physical positions end here */
 
 const styles = stylex.create({
 	root: {
