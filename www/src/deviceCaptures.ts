@@ -16,4 +16,4 @@ export const shotName = (template: string, os: Os, look: Scheme) => `${template}
 export const shotsBase = `${repository}/releases/download/device-captures`
 
 /** Whether the release holds captures yet: the Real device view shows only once it does. */
-export const shotsReady = false
+export const shotsReady = true
