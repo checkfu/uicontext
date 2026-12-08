@@ -1,0 +1,73 @@
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { join, resolve } from "node:path"
+import { parseArgs } from "node:util"
+import { bundleId, scheme, type Scheme } from "../../www/src/deviceCaptures.ts"
+
+// Opens each template in the capture app, in light and in dark, and saves a PNG of the screen: on
+// a booted iOS simulator or a running Android emulator. The status bar reads 9:41 with full bars.
+
+const { values } = parseArgs({ options: { platform: { type: "string" }, build: { type: "string" }, out: { type: "string" } } })
+const platform = values.platform
+assert(platform === "ios" || platform === "android", "Pass --platform ios or android.")
+const build = resolve(values.build ?? "captures-build")
+const out = resolve(values.out ?? "captures")
+await mkdir(out, { recursive: true })
+const templates = JSON.parse(await readFile(join(build, "templates.json"), "utf8")) as ReadonlyArray<string>
+
+const sh = (file: string, args: ReadonlyArray<string>) => execFileSync(file, args, { stdio: ["ignore", "pipe", "inherit"] })
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+// a screen settles: its first data, fonts and the entrance motion
+const settle = 6000
+
+const ios = {
+	setUp: () => {
+		sh("xcrun", ["simctl", "install", "booted", join(build, "Captures.app")])
+		sh("xcrun", ["simctl", "status_bar", "booted", "override", "--time", "9:41", "--dataNetwork", "wifi", "--wifiBars", "3", "--cellularBars", "4", "--batteryState", "charged", "--batteryLevel", "100"])
+	},
+	look: (look: Scheme) => sh("xcrun", ["simctl", "ui", "booted", "appearance", look]),
+	open: (template: string) => {
+		try {
+			sh("xcrun", ["simctl", "terminate", "booted", bundleId])
+		} catch {
+			// it wasn't running
+		}
+		sh("xcrun", ["simctl", "openurl", "booted", `${scheme}://${template}`])
+	},
+	shoot: (file: string) => sh("xcrun", ["simctl", "io", "booted", "screenshot", "--type=png", file]),
+}
+
+const adb = (...args: ReadonlyArray<string>) => sh("adb", args)
+const demo = (command: string, ...extras: ReadonlyArray<string>) => adb("shell", "am", "broadcast", "-a", "com.android.systemui.demo", "-e", "command", command, ...extras)
+const android = {
+	setUp: () => {
+		adb("install", "-r", join(build, "captures.apk"))
+		adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1")
+		demo("enter")
+		demo("clock", "-e", "hhmm", "0941")
+		demo("battery", "-e", "level", "100", "-e", "plugged", "false")
+		demo("network", "-e", "wifi", "show", "-e", "level", "4")
+		demo("network", "-e", "mobile", "show", "-e", "level", "4", "-e", "datatype", "none")
+		demo("notifications", "-e", "visible", "false")
+	},
+	look: (look: Scheme) => adb("shell", "cmd", "uimode", "night", look === "dark" ? "yes" : "no"),
+	open: (template: string) => {
+		adb("shell", "am", "force-stop", bundleId)
+		adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", `${scheme}://${template}`, bundleId)
+	},
+	shoot: async (file: string) => writeFile(file, adb("exec-out", "screencap", "-p")),
+}
+
+const device = platform === "ios" ? ios : android
+device.setUp()
+for (const look of ["light", "dark"] as const) {
+	device.look(look)
+	await wait(1500)
+	for (const template of templates) {
+		device.open(template)
+		await wait(settle)
+		await device.shoot(join(out, `${template}-${platform}-${look}.png`))
+		console.log(`Captured ${template} on ${platform} in ${look}`)
+	}
+}

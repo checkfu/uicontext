@@ -6,7 +6,8 @@ import * as stylex from "@stylexjs/stylex"
 import { whenAppearance } from "./appearance.ts"
 import { lineTabs } from "./controls.ts"
 import { stage } from "./stage.ts"
-import { frameOs, SystemBars } from "./phoneChrome.ts"
+import { frameOs, SystemBars, whenOs } from "./phoneChrome.ts"
+import { shotName, shotsBase, shotsReady } from "./deviceCaptures.ts"
 import { color, weight } from "../../src/tokens.stylex.ts"
 
 const phoneScreen = stylex.create({
@@ -14,6 +15,11 @@ const phoneScreen = stylex.create({
 	// the live app over the drawing, once it runs
 	live: { position: "absolute", inset: 0 },
 	// the frame at its size in points, scaled down to fit when the stage is narrower
+	// a capture from a simulator or an emulator: the frame keeps the phone's height and takes about a
+	// real screen's proportions, so the layout holds still
+	device: { width: "auto", aspectRatio: "9 / 19.5" },
+	shotOs: { height: "100%" },
+	shot: { width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" },
 	box: { position: "relative", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "center", width: "100%" },
 	tablet: { width: "768px", maxWidth: "none", height: "1024px", transformOrigin: "top left" },
 	controls: { display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: "1rem", marginBottom: "1rem" },
@@ -227,7 +233,8 @@ const WatchOs = Mount.makeStream("Phone.WatchOs", {}, () =>
 	).pipe(Stream.map((os) => Message.ChangedOs({ os }))),
 )
 
-const Message = UiSchema.TaggedEnum({ PickedSize: { size: Size }, PickedOs: { os: Os }, ChangedOs: { os: Os } })
+const Showing = Schema.Literals(["live", "device"])
+const Message = UiSchema.TaggedEnum({ PickedSize: { size: Size }, PickedOs: { os: Os }, ChangedOs: { os: Os }, PickedShowing: { showing: Showing } })
 
 /** The stage with the phone on it, as iOS or Android; a template's also has a tablet. */
 const PhoneOnStage = Html.component({
@@ -242,24 +249,43 @@ const PhoneOnStage = Html.component({
 		/** Phone and Tablet, for a template */
 		devices: Schema.Boolean,
 	}),
-	model: Schema.Struct({ size: Size, os: Os }),
+	model: Schema.Struct({ size: Size, os: Os, showing: Showing }),
 	message: Message,
 }).make({
-	init: () => ({ size: "phone" as const, os: "ios" as const }),
+	init: () => ({ size: "phone" as const, os: "ios" as const, showing: "live" as const }),
 	update: {
 		PickedSize: ($, { size }) => $.evolve({ size }),
+		PickedShowing: ($, { showing }) => $.evolve({ showing }),
 		// every phone on the site follows, through <html data-os>
 		PickedOs: ($, { os }) => $.evolve({ os }).run(PickOs.make({ os }).pipe(Command.asNoop)),
 		ChangedOs: ($, { os }) => $.evolve({ os }),
 	},
-	view: (h, { size, os }) => {
+	view: (h, { size, os, showing }) => {
 		const { slug, template, bare, scale, devices } = h.props
+		// a template's phone can show a capture from a real simulator or emulator; the images load only once asked for
+		const captured = shotsReady && template && devices && size === "phone"
+		const real = captured && showing === "device"
 		const src = template ? `/phone/templates/${slug}.html` : `/phone/${slug}.html`
 		const pick = (option: Size, label: string) =>
 			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === size}`, ...sx(lineTabs.tab) }).on("click", Message.PickedSize({ size: option })).children(label)
 		const platform = (option: Os, label: string) =>
 			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === os}`, ...sx(lineTabs.tab, osTab[option]) }).on("click", Message.PickedOs({ os: option })).children(label)
-		const box = h.div.key(`phone:${slug}`).attrs(sx(phoneScreen.box)).onMount(ShowPhone({ src, slug, template, size })).children(
+		const show = (option: typeof Showing.Type, label: string) =>
+			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === showing}`, ...sx(lineTabs.tab) }).on("click", Message.PickedShowing({ showing: option })).children(label)
+		const shot = (on: Os, look: "light" | "dark") =>
+			h.div.key(`${on}:${look}`).attrs(sx(whenOs[on], phoneScreen.shotOs)).children(
+				h.img.attrs({
+					src: `${shotsBase}/${shotName(slug, on, look)}`,
+					alt: `The app on ${on === "ios" ? "an iOS simulator" : "an Android emulator"}, ${look}`,
+					loading: "lazy",
+					decoding: "async",
+					...sx(whenAppearance[look], phoneScreen.shot),
+				}),
+			)
+		const device = h.div.key(`device:${slug}`).attrs(sx(phoneScreen.box)).children(
+			h.div.attrs(sx(stage.phoneFrame, frameOs.root, phoneScreen.device)).children(shot("ios", "light"), shot("ios", "dark"), shot("android", "light"), shot("android", "dark")),
+		)
+		const box = real ? device : h.div.key(`phone:${slug}`).attrs(sx(phoneScreen.box)).onMount(ShowPhone({ src, slug, template, size })).children(
 			h.div.attrs({ role: "img", "aria-label": "The native app on a phone", ...sx(stage.phoneFrame, frameOs.root, size === "tablet" && phoneScreen.tablet) }).children(
 				h.div.attrs(sx(whenAppearance.light, phoneScreen.half)),
 				h.div.attrs(sx(whenAppearance.dark, phoneScreen.half)),
@@ -277,6 +303,8 @@ const PhoneOnStage = Html.component({
 					template && devices ? h.div.attrs({ role: "group", "aria-label": "Device", ...sx(lineTabs.row, phoneScreen.sizes) }).children(pick("phone", "Phone"), pick("tablet", "Tablet")) : null,
 					template && devices ? h.span.attrs({ "aria-hidden": "true", ...sx(phoneScreen.divider) }) : null,
 					h.div.attrs({ role: "group", "aria-label": "Platform", ...sx(lineTabs.row, phoneScreen.sizes) }).onMount(WatchOs({})).children(platform("ios", "iOS"), platform("android", "Android")),
+					captured ? h.span.attrs({ "aria-hidden": "true", ...sx(phoneScreen.divider) }) : null,
+					captured ? h.div.attrs({ role: "group", "aria-label": "Showing", ...sx(lineTabs.row, phoneScreen.sizes) }).children(show("live", "Live"), show("device", "Real device")) : null,
 				),
 				scaled,
 			),
