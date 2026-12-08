@@ -74691,6 +74691,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ReloadChat.ts"
         },
         {
+          "path": "src/templates/team-chat/queries/SaveDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/SaveDraft.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/SearchChat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/SearchChat.ts"
@@ -87456,6 +87461,11 @@
           "path": "src/templates/team-chat/queries/ReloadChat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ReloadChat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/SaveDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/SaveDraft.ts"
         },
         {
           "path": "src/templates/team-chat/queries/SearchChat.ts",

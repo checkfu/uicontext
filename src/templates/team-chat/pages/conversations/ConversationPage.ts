@@ -71,6 +71,7 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	SentReplyComposer: { text: Schema.String, broadcast: Schema.Boolean },
 	DraftedComposer: { text: Schema.String },
 	RequestedEditLastComposer: {},
+	FinishedEditRequest: {},
 	/** an agent posts in this conversation as the reader */
 	RequestedPost: { text: Schema.String },
 	RequestedOlderChannel: {},
@@ -142,6 +143,8 @@ type ConversationPageMessage = typeof ConversationPageMessage.Type
 export const ConversationPageEvents = UiSchema.TaggedEnum({
 	/** summarize this conversation, or a thread in it */
 	RequestedRecap: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
+	/** the composer's text changed: keep it as this conversation's draft. The app saves it, so leaving mid-word loses nothing. */
+	RequestedSaveDraft: { conversation: Schema.String, text: Schema.String },
 })
 
 // --- commands ----------------------------------------------------------------------------------------
@@ -216,13 +219,6 @@ export class MarkThreadRead extends Command.Service<MarkThreadRead>()("team-chat
 	args: { parent: Schema.String }, invalidates: () => [WorkspaceTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (thread) => chat.markThreadRead(thread)))
-}
-
-/** Saves the draft once the reader pauses; a newer keystroke cancels the wait. */
-export class SaveDraft extends Command.Service<SaveDraft>()("team-chat/SaveDraft", {
-	args: { conversation: Schema.String, text: Schema.String }, mode: "switch", invalidates: () => [WorkspaceTag],
-}) {
-	static readonly layer = this.toLayer(Chat.useSync((chat) => (draft) => Effect.andThen(Effect.sleep(Duration.millis(400)), chat.saveDraft(draft))))
 }
 
 export class SetNotify extends Command.Service<SetNotify>()("team-chat/SetNotify", {
@@ -366,6 +362,8 @@ const ConversationPageModel = Schema.Struct({
 	muted: Schema.NullOr(Schema.Boolean),
 	sent: Schema.Number,
 	editRequest: Schema.NullOr(Schema.Struct({ message: Schema.String, request: Schema.String })),
+	/** asks the composer for the caret back, once an edit Up opened closes */
+	refocus: Schema.Number,
 	/** who is writing an answer: the other person in a DM, or an agent someone asked */
 	typing: Schema.Array(Actor),
 	tab: ChannelTab,
@@ -559,7 +557,7 @@ export const ConversationPageNoDeps = Html.component({
 	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false, details: null }),
 }).make({
 	init: ($) => ({
-		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null,
+		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null, refocus: 0,
 		typing: [], tab: $.props.tab ?? "messages", draft: null, confirmDelete: null, error: null,
 		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false, details: null,
 	}),
@@ -632,7 +630,7 @@ export const ConversationPageNoDeps = Html.component({
 					...(failed.parent === null ? {} : { parent: failed.parent, broadcast: failed.broadcast }),
 				}).pipe(Command.afterRefetch("3 seconds")))
 		},
-		DraftedComposer: ($, { text }) => $.run(SaveDraft.make({ conversation: $.props.id, text })),
+		DraftedComposer: ($, { text }) => $.emit(ConversationPageEvents.RequestedSaveDraft({ conversation: $.props.id, text })),
 		RequestedEditLastComposer: ($) => {
 			if (!AsyncResult.isSuccess($.queries.detail)) return $.model
 			// a message still sending counts: the Channel opens it once it's stored
@@ -640,6 +638,8 @@ export const ConversationPageNoDeps = Html.component({
 			const last = [...$.queries.detail.value.messages, ...sending].reverse().find((m) => m.actor.id === $.props.me.id && m.deleted !== true && m.card === undefined)
 			return last === undefined ? $.model : $.evolve({ editRequest: { message: last.id, request: `${last.id}:${$.model.sent}` }, sent: (n) => n + 1 })
 		},
+		// the edit Up opened closed: the caret goes back to the composer, as it was before Up
+		FinishedEditRequest: ($) => $.evolve({ editRequest: null, refocus: (n) => n + 1 }),
 		RequestedEditChannel: ($, { message, body }) =>
 			$.evolve({ edits: (all) => [...all.filter((e) => e.message !== message), { message, body }], editRequest: null })
 				.run(EditMessage.make({ id: message, body })),
@@ -864,6 +864,7 @@ export const ConversationPageNoDeps = Html.component({
 			RequestedReaction: ({ message, emoji, on }: { readonly message: string; readonly emoji: string; readonly on: boolean }) => ConversationPageMessage.RequestedReactionChannel({ message, emoji, on }),
 			RequestedOpenThread: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedOpenThreadChannel({ message }),
 			RequestedDismiss: () => undefined,
+			FinishedEditRequest: () => ConversationPageMessage.FinishedEditRequest(),
 			RequestedAction: ({ message, action }: { readonly message: string; readonly action: string }) => ConversationPageMessage.RequestedActionChannel({ message, action }),
 			RequestedEdit: ({ message, body }: { readonly message: string; readonly body: string }) => ConversationPageMessage.RequestedEditChannel({ message, body }),
 			RequestedSave: ({ message, on }: { readonly message: string; readonly on: boolean }) => ConversationPageMessage.RequestedSaveChannel({ message, on }),
@@ -1065,6 +1066,7 @@ export const ConversationPageNoDeps = Html.component({
 										schedule: sendLaterChoices(props.now, localeOf(h, undefined) ?? "en-US"),
 										shortcuts,
 										initialDraft: model.draft?.text ?? detail.draft,
+										...(model.refocus === 0 ? {} : { focusRequest: String(model.refocus) }),
 									},
 									onEmit: only({
 										RequestedSend: ({ text, files }) => ConversationPageMessage.SentComposer({ text, files: files ?? [] }),
@@ -1213,7 +1215,7 @@ const chatTransport = simulatedTransport({
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer,
-		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SaveDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer,
+		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive), Layer.merge(uploadsLayer(chatTransport))),
 ))

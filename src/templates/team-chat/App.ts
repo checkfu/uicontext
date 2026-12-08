@@ -48,6 +48,7 @@ import { presenceLine, ringing } from "./domain/Presence.ts"
 import { InviteDialog } from "./components/InviteDialog.ts"
 import { InviteToCall, LeaveCall } from "./queries/Calls.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
+import { SaveDraft } from "./queries/SaveDraft.ts"
 import { GetSettings } from "./queries/Settings.ts"
 import { EmailSignIn, emailSignInLayer, sampleAuth } from "../../EmailSignIn.ts"
 import { appearanceAttrs } from "../../Appearance.ts"
@@ -90,6 +91,7 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	/** an agent opens a conversation by its id ("design-crit") */
 	RequestedOpenConversation: { id: Schema.String },
 	RequestedRecapConversation: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
+	DraftedConversation: { conversation: Schema.String, text: Schema.String },
 	RequestedCatchUpUnreads: {},
 	RequestedClosePanel: {},
 	RequestedTogglePanel: {},
@@ -341,6 +343,7 @@ export const TeamChatNoDeps = Html.component({
 		},
 		RequestedLeaveCall: ($) => $.evolve({ call: { muted: false, video: false, sharing: false, layout: "bar" } }).run(LeaveCall.make({})),
 		RequestedRecapConversation: ($, { conversation, parent }) => $.evolve({ recap: { conversation, parent, asked: $.model.now } }),
+		DraftedConversation: ($, draft) => $.run(SaveDraft.make(draft)),
 		RequestedCatchUpUnreads: ($) => $.evolve({ recap: { conversation: null, parent: null, asked: $.model.now } }),
 		RequestedClosePanel: ($) => $.evolve({ recap: null }),
 		// ⌘. shows a summary of what's open, or hides the one showing
@@ -462,7 +465,10 @@ export const TeamChatNoDeps = Html.component({
 		const conversationPage = (id: string, thread: string | null, focus?: string, tab?: "files") => ConversationPage(h, {
 			key: `conversation:${id}`,
 			props: { id, thread, ...(focus === undefined ? {} : { focus }), ...(tab === undefined ? {} : { tab }), ...given("presence", dmLine(id)), now, me: { id: me.id, name: me.name }, people, conversations, call: conversationCall(id) },
-			onEmit: { RequestedRecap: ({ conversation, parent }) => TeamChatMessage.RequestedRecapConversation({ conversation, parent }) },
+			onEmit: {
+				RequestedRecap: ({ conversation, parent }) => TeamChatMessage.RequestedRecapConversation({ conversation, parent }),
+				RequestedSaveDraft: (draft) => TeamChatMessage.DraftedConversation(draft),
+			},
 		})
 		const place = (id: keyof typeof placeIcons, href: string, text: string, count: number, on: boolean) =>
 			h.a.key(id).attrs({ href, "aria-current": on ? "page" : undefined, ...sx(styles.place, on && styles.placeOn) }).children(
@@ -640,7 +646,7 @@ export const TeamChatNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const TeamChatApp = TeamChatNoDeps.pipe(
-	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetMe.layer, GetSettings.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, InviteToCall.layer, DeliverDue.layer, Refetch.layer).pipe(Layer.provideMerge(ChatLive))),
+	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetMe.layer, GetSettings.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, InviteToCall.layer, DeliverDue.layer, Refetch.layer, SaveDraft.layer).pipe(Layer.provideMerge(ChatLive))),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default). */

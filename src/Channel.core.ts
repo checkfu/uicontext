@@ -210,6 +210,8 @@ export const ChannelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedAction: { message: Schema.String, action: Schema.String },
 	/** the reader saved a new text for their own message; show it with `edited: true` */
 	RequestedEdit: { message: Schema.String, body: Schema.String },
+	/** an edit the app opened (`editRequest`) closed, saved or not: the app puts focus back where the request came from, such as the composer */
+	FinishedEditRequest: { message: Schema.String },
 	/** save a message for later (`on`), or take it off the list */
 	RequestedSave: { message: Schema.String, on: Schema.Boolean },
 	/** share a message in another conversation: the app asks where, and with what note */

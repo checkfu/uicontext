@@ -286,7 +286,7 @@ export const ChannelPageNoDeps = Html.component({
 			RequestedOpenThread: ({ message }: { readonly message: string }) => ChannelPageMessage.RequestedOpenThreadChannel({ message }),
 			RequestedDismiss: ({ message }: { readonly message: string }) => ChannelPageMessage.RequestedDismissChannel({ message }),
 			RequestedAction: () => undefined,
-			RequestedEdit: () => undefined, RequestedSave: () => undefined, RequestedDelete: () => undefined, RequestedRetry: () => undefined, RequestedMarkUnread: () => undefined, RequestedPin: () => undefined, RequestedCopyLink: () => undefined, RequestedForward: () => undefined,
+			RequestedEdit: () => undefined, RequestedSave: () => undefined, RequestedDelete: () => undefined, RequestedRetry: () => undefined, RequestedMarkUnread: () => undefined, RequestedPin: () => undefined, RequestedCopyLink: () => undefined, RequestedForward: () => undefined, FinishedEditRequest: () => undefined,
 		}
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,

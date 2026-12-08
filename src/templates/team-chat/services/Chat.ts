@@ -68,6 +68,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly toggleSection: (toggle: { readonly section: string; readonly collapsed: boolean }) => Effect.Effect<void>
 	readonly setUnreadsOnly: (on: boolean) => Effect.Effect<void>
 	readonly saveDraft: (draft: { readonly conversation: string; readonly text: string }) => Effect.Effect<void>
+	/** what the reader left unsent in a conversation */
+	readonly draft: (conversation: string) => Effect.Effect<string, Unreachable>
 	readonly me: Effect.Effect<Me, Unreachable>
 	readonly setStatus: (status: UserStatus | null) => Effect.Effect<void>
 	readonly setAway: (away: boolean) => Effect.Effect<void>
@@ -743,6 +745,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		toggleSection: ({ section, collapsed }) => roundTrip(update((s) => ({ ...s, sections: s.sections.map((x) => (x.id === section ? { ...x, collapsed } : x)) }))),
 		setUnreadsOnly: (on) => roundTrip(update((s) => ({ ...s, unreadsOnly: on }))),
 		// drafts save without a delay: they're written as the reader types
+		draft: (conversation) => read(Effect.sync(() => state.drafts[conversation] ?? "")),
 		saveDraft: ({ conversation, text }) => update((s) => ((s.drafts[conversation] ?? "") === text ? s : { ...s, drafts: { ...s.drafts, [conversation]: text } })),
 		me: read(Effect.map(sampleClock, (ms): Me => {
 			const now = new Date(ms).toISOString()
