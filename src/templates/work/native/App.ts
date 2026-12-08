@@ -5,13 +5,15 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameLink, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { PermissionList } from "../../../native/PermissionSheet.ts"
+import { Sheet } from "../../../native/Sheet.ts"
 import { LayoutProvider, screenTransition } from "../../../native/Layout.ts"
-import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
+import { ThemeProvider, themed, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
-import { me, type Task, type TaskState } from "../domain/Work.ts"
+import { AppAccess, me, type Task, type TaskState } from "../domain/Work.ts"
 import { WatchOverview } from "../queries/WatchOverview.ts"
 import { WatchTask } from "../queries/WatchTask.ts"
 import { WorkRoute } from "../routes.ts"
@@ -19,11 +21,12 @@ import { WorkLive } from "../services/Work.ts"
 import { HomeScreen } from "./screens/Home.ts"
 import { ScheduledScreen } from "./screens/Scheduled.ts"
 import { TaskScreen } from "./screens/Task.ts"
-import { AnswerAsk, CreateSchedule, DeleteSchedule, GrantApps, MarkTaskRead, PauseSchedule, RunSchedule, SendFollowUp, StartTask, StopTask } from "../writes.ts"
+import { AnswerAsk, CreateSchedule, DeleteSchedule, GrantApps, MarkTaskRead, PauseSchedule, RunSchedule, SendFollowUp, SetAccess, StartTask, StopTask } from "../writes.ts"
 
 // Work on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // Tasks is the bottom screen, with the composer that starts one; a task pushes over it. The tab bar
-// holds Tasks and Scheduled, and the drawer your tasks by what they need from you.
+// holds Tasks and Scheduled, and the drawer your tasks by what they need from you, under Permissions:
+// a sheet of what Work may do in each of your apps.
 
 /** what the screens need, together */
 // the screens toast from inside the Toaster this app draws around them
@@ -35,11 +38,32 @@ const WorkMessage = UiSchema.TaggedEnum({
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
+	ChangedPermissions: { open: Schema.Boolean },
+	PickedAccess: { app: Schema.String, access: AppAccess },
+	SetAccessFor: { app: Schema.String },
+	FailedSetAccess: { reason: Schema.String },
 })
 
-const WorkModel = Schema.Struct({ stack: RouterStack.Stack(WorkRoute), now: Schema.String, drawer: Schema.Boolean })
+const WorkModel = Schema.Struct({
+	stack: RouterStack.Stack(WorkRoute),
+	now: Schema.String,
+	drawer: Schema.Boolean,
+	permissions: Schema.Boolean,
+	/** a change of access shows at once, by app, until the overview has it */
+	access: Schema.Record(Schema.String, AppAccess),
+	notice: Schema.NullOr(Schema.String),
+})
+
+const styles = themed((t) => ({
+	sheet: { gap: t.space.md },
+	intro: { ...t.type.body, color: t.color.muted },
+	notice: { ...t.type.meta, color: t.color.danger },
+} as const))
 
 const push = pushTo(WorkRoute)
+
+/** The drawer's Permissions link: it opens the sheet, not a screen. */
+const PERMISSIONS = "#permissions"
 
 const link = (route: WorkRoute) => WorkRoute.print(route)
 
@@ -55,17 +79,26 @@ const WorkShell = Native.component({
 	reads: { theme: themeSource, locale: localeSource },
 	queries: { overview: { query: WatchOverview, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, permissions: false, access: {}, notice: null }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(WorkRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
-		Opened: ($, { href }) => Option.match(WorkRoute.parse(href), {
+		Opened: ($, { href }) => href === PERMISSIONS ? $.evolve({ permissions: true, drawer: false, notice: null }) : Option.match(WorkRoute.parse(href), {
 			onNone: () => $.model,
 			onSome: (route) => $.evolve({ drawer: false }).run(push(route)),
 		}),
+		ChangedPermissions: ($, { open }) => $.evolve({ permissions: open, drawer: false, notice: null }),
+		PickedAccess: ($, { app, access }) =>
+			$.evolve({ access: (all) => ({ ...all, [app]: access }), notice: null }).run(SetAccess.make({ app, access }).pipe(Command.match({
+				onSuccess: () => WorkMessage.SetAccessFor({ app }),
+				onFailure: ({ reason }) => WorkMessage.FailedSetAccess({ reason }),
+			}))),
+		// the overview has the new access now; the one shown at once can go
+		SetAccessFor: ($, { app }) => $.evolve({ access: (all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== app)) }),
+		FailedSetAccess: ($, { reason }) => $.evolve({ access: {}, notice: reason }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(WorkRoute, model.stack, (navigation) => WorkMessage.Navigated({ navigation })),
@@ -88,14 +121,32 @@ const WorkShell = Native.component({
 			items: list.map((t) => ({ id: `task:${t.id}`, label: t.title, href: link(WorkRoute.Task({ params: { task: t.id } })), dot: dot[t.state] })),
 		})
 		const sections: ReadonlyArray<FrameSection> = [
-			{ items: places },
+			{ items: [...places, { id: "permissions", label: "Permissions", href: PERMISSIONS, icon: "key" }] },
 			group("Needs you", tasks.filter((t) => t.state === "waiting")),
 			group("In progress", tasks.filter((t) => t.state === "working" || t.state === "planning")),
 			group("Recent", tasks.filter((t) => t.state === "done" || t.state === "stopped")),
 		].filter((s) => s.items.length > 0)
 		const title = top._tag === "Task" ? tasks.find((t) => t.id === top.params.task)?.title ?? "Task" : top._tag === "Scheduled" ? "Scheduled" : "Work"
+		const st = styles(theme)
+		const apps = (overview?.apps ?? []).map((a) => ({ ...a, access: model.access[a.id] ?? a.access }))
+		const permissions = Sheet(h, {
+			key: "permissions",
+			open: model.permissions,
+			size: "lg",
+			title: "Permissions",
+			description: "What Work may do in each of your apps.",
+			onOpenChange: (open) => WorkMessage.ChangedPermissions({ open }),
+			children: h.view.style(st.sheet).children(
+				h.text.style(st.intro).children("Ask first stops a task to ask before it opens the app. You can allow it for that task, or set it here for good."),
+				model.notice === null ? null : h.text.style(st.notice).prop("role", "alert").children(model.notice),
+				PermissionList(h, {
+					apps: apps.map((a) => ({ id: a.id, name: a.name, mark: a.mark, description: a.description, access: a.access, ...(a.connected ? {} : { disconnected: true }) })),
+					onChange: (app, access) => WorkMessage.PickedAccess({ app, access }),
+				}),
+			),
+		})
 		return Toaster(h, {
-			children: AppFrame(h, {
+			children: [AppFrame(h, {
 				app: { name: "Work", mark: "W", href: link(WorkRoute.Home()) },
 				sections,
 				tabBar: places,
@@ -116,7 +167,7 @@ const WorkShell = Native.component({
 							NotFound: () => EmptyState(s, { title: "Page not found", hint: "This link doesn't match any page." }),
 						}),
 				}),
-			}),
+			}), permissions],
 		})
 	},
 })
@@ -133,7 +184,7 @@ const WorkNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
-	WatchOverview.layer, WatchTask.layer, StartTask.layer, SendFollowUp.layer, AnswerAsk.layer, GrantApps.layer,
+	WatchOverview.layer, WatchTask.layer, StartTask.layer, SendFollowUp.layer, AnswerAsk.layer, GrantApps.layer, SetAccess.layer,
 	StopTask.layer, MarkTaskRead.layer, PauseSchedule.layer, DeleteSchedule.layer, RunSchedule.layer, CreateSchedule.layer,
 )
 

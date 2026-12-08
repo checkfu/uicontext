@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { AgentConfirm } from "../../agent/AgentConfirm.ts"
@@ -25,7 +25,8 @@ import { TaskPage } from "./pages/tasks/TaskPage.ts"
 import { ReloadWork } from "./queries/ReloadWork.ts"
 import { WatchOverview } from "./queries/WatchOverview.ts"
 import { homeHref, WorkRoute } from "./routes.ts"
-import { Work, WorkFixture, WorkLive } from "./services/Work.ts"
+import { SetAccess } from "./writes.ts"
+import { WorkFixture, WorkLive } from "./services/Work.ts"
 import { localeSource } from "../../Locale.ts"
 
 // Work's root: the sidebar of tasks beside the page, and the permissions sheet. It holds the route,
@@ -48,14 +49,6 @@ export const WorkAppMessage = UiSchema.TaggedEnum({
 	RequestedOpen: { task: Schema.optional(Schema.String), page: Schema.optional(Schema.Literals(["home", "scheduled"])) },
 	ClickedRetry: {},
 })
-
-export class SetAccess extends Command.Service<SetAccess>()("work/SetAccess", {
-	args: { app: Schema.String, access: AccessSchema },
-	success: WorkAppMessage,
-}) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ app, access }) =>
-		work.setAccess(app, access).pipe(Effect.match({ onSuccess: () => WorkAppMessage.SucceededSetAccess({ app }), onFailure: ({ reason }) => WorkAppMessage.FailedSetAccess({ reason }) }))))
-}
 
 const WorkAppProps = Schema.Struct({
 	route: Schema.optional(WorkRoute),
@@ -131,7 +124,10 @@ export const WorkAppNoDeps = Html.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ClickedPermissions: ($) => $.evolve({ permissions: true, notice: null }),
 		RequestedClosePermissions: ($) => $.evolve({ permissions: false }),
-		PickedAccess: ($, { app, access }) => $.evolve({ access: (all) => ({ ...all, [app]: access }), notice: null }).run(SetAccess.make({ app, access })),
+		PickedAccess: ($, { app, access }) => $.evolve({ access: (all) => ({ ...all, [app]: access }), notice: null }).run(SetAccess.make({ app, access }).pipe(Command.match({
+			onSuccess: () => WorkAppMessage.SucceededSetAccess({ app }),
+			onFailure: ({ reason }) => WorkAppMessage.FailedSetAccess({ reason }),
+		}))),
 		// the overview has the new access now; the one shown at once can go
 		SucceededSetAccess: ($, { app }) => $.evolve({ access: (all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== app)) }),
 		FailedSetAccess: ($, { reason }) => $.evolve({ access: {}, notice: reason }),

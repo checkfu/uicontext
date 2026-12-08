@@ -2,7 +2,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises"
 import type { Effect as Run } from "effect"
 import { fileURLToPath } from "node:url"
 import "./phones/native-loader.ts"
-import { multiHost } from "./hosts.ts"
+import { multiHost, nativeOnly } from "./hosts.ts"
 import { screen } from "./phones/render.ts"
 
 // Draws each piece's native view for the docs' Native tab: one file per piece, at
@@ -23,7 +23,11 @@ const { demos, PhoneRoute, PiecePhone } = await import("./phones/demos.ts")
 const out = fileURLToPath(new URL("../www/public/phone/", import.meta.url))
 const generated = fileURLToPath(new URL("../www/src/generated/", import.meta.url))
 
-const native = Object.entries(multiHost).filter(([, piece]) => piece.views.native !== undefined).map(([slug]) => slug)
+// a native-only piece with a docs page is drawn too: the phone is its only preview
+const native = [
+	...Object.entries(multiHost).filter(([, piece]) => piece.views.native !== undefined).map(([slug]) => slug),
+	...Object.entries(nativeOnly).filter(([, piece]) => piece.page !== undefined).map(([slug]) => slug),
+]
 const missing = native.filter((slug) => demos[slug] === undefined)
 if (missing.length > 0) console.warn(`No Phone preview yet for ${missing.join(", ")}: add one to scripts/phones/demos.ts.`)
 const slugs = native.filter((slug) => demos[slug] !== undefined)

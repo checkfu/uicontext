@@ -189,6 +189,8 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	chip: { title: "Chip", views: { native: ["src/native/Chip.ts"] } },
 	accordion: { title: "Accordion", views: { native: ["src/native/Accordion.ts"] } },
 	"review-summary": { title: "Review Summary", views: { native: ["src/native/ReviewSummary.ts"] } },
+	"permission-sheet": { title: "Permission Sheet", views: { native: ["src/native/PermissionSheet.ts"] } },
+	"deliverable-viewer": { title: "Deliverable Viewer", views: { native: ["src/native/Deliverable.ts"] } },
 	skeleton: { title: "Skeleton", views: { native: ["src/native/Skeleton.ts"] } },
 	progress: { title: "Progress", views: { native: ["src/native/Progress.ts"] } },
 	meter: { title: "Meter", views: { native: ["src/native/Meter.ts"] } },
@@ -611,7 +613,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 }
 
 /** Pieces only a phone has, installed as `<name>-native`: a name the catalog doesn't use. */
-export const nativeOnly: Readonly<Record<string, { readonly title: string; readonly description: string; readonly views: readonly string[] }>> = {
+export const nativeOnly: Readonly<Record<string, { readonly title: string; readonly description: string; readonly views: readonly string[]; readonly page?: string }>> = {
 	"tab-bar": {
 		title: "Tab Bar",
 		description: "An app's main places along the bottom of a phone screen, each an icon over a name, with counts.",
@@ -628,6 +630,8 @@ export const nativeOnly: Readonly<Record<string, { readonly title: string; reado
 		title: "Pull to Refresh",
 		description: "Pulling a list down from the top to fetch it again, with a spinner until it's back.",
 		views: ["src/native/PullToRefresh.ts"],
+		// a docs page of its own, saying plainly why the browser has none
+		page: "Only on Effect UI Native. A mouse has no pull, so on the web a list reloads with a button.",
 	},
 }
 

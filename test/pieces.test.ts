@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { catalog } from "../scripts/catalog.ts"
+import { nativeOnly } from "../scripts/hosts.ts"
 import { api } from "../www/src/generated/api.ts"
 import { pieceOf, pieceSlugs } from "../www/src/pieces/all.ts"
 import { kitPages } from "../www/src/pieces/Piece.ts"
@@ -8,7 +9,11 @@ import { kitPages } from "../www/src/pieces/Piece.ts"
 // Every piece has one record, www/src/pieces/<slug>.ts, and its docs page renders from it. A piece
 // missing a part it needs fails here, so a gap can't appear quietly as pieces are added.
 
-const items = Object.entries(catalog).flatMap(([category, entries]) => Object.entries(entries).map(([slug, [, , ...sources]]) => ({ category, slug, sources })))
+const items = [
+	...Object.entries(catalog).flatMap(([category, entries]) => Object.entries(entries).map(([slug, [, , ...sources]]) => ({ category, slug, sources }))),
+	// a native-only piece with a page of its own
+	...Object.entries(nativeOnly).flatMap(([slug, piece]) => (piece.page === undefined ? [] : [{ category: "Native only", slug, sources: [...piece.views] }])),
+]
 const pieces = items.filter((item) => !kitPages.has(item.slug))
 
 const sourceText = (sources: ReadonlyArray<string>) =>

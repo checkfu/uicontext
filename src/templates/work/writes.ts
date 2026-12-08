@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
 import { ScheduleDraft, ScheduledTask } from "../../domain/Schedule.ts"
-import { Task, WorkMode, WorkRefused } from "./domain/Work.ts"
+import { AppAccess, Task, WorkMode, WorkRefused } from "./domain/Work.ts"
 import { Work } from "./services/Work.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -21,6 +21,14 @@ export class AnswerAsk extends Command.Service<AnswerAsk>()("work/AnswerAsk", {
 	error: WorkRefused,
 }) {
 	static readonly layer = this.toLayer(Work.useSync((work) => ({ task, entry, choice }) => work.answer(task, entry, choice)))
+}
+
+/** Sets what the agent may do in an app for good: always, ask first or never. */
+export class SetAccess extends Command.Service<SetAccess>()("work/SetAccess", {
+	args: { app: Schema.String, access: AppAccess },
+	error: WorkRefused,
+}) {
+	static readonly layer = this.toLayer(Work.useSync((work) => ({ app, access }) => work.setAccess(app, access)))
 }
 
 /** Lets the task use the apps it asked for, or not. */

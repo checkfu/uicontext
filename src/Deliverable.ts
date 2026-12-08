@@ -3,7 +3,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { DeliverableBar, DeliverableContent, DeliverableSheetTab, DeliverableSlide, DeliverableTable, DocBlock, deliverableFormat, deliverableKind, pageCount } from "./domain/Deliverable.ts"
+import { columnLetter, DeliverableBar, DeliverableContent, DeliverableSheetTab, DeliverableSlide, DeliverableTable, DocBlock, deliverableFormat, deliverableKind, pageCount } from "./domain/Deliverable.ts"
 import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { direction, inlineKey } from "./Direction.ts"
@@ -37,7 +37,7 @@ const { t } = labels(deliverableLabels)
 // Content
 // ---------------------------------------------------------------------------
 
-export { DeliverableBar, DeliverableContent, DeliverableSheetTab, DeliverableSlide, DeliverableTable, DocBlock, deliverableFormat, deliverableKind, pageCount }
+export { columnLetter, DeliverableBar, DeliverableContent, DeliverableSheetTab, DeliverableSlide, DeliverableTable, DocBlock, deliverableFormat, deliverableKind, pageCount }
 
 /** "8 slides", "3 pages", "2 sheets"; in the reader's language when given `h`. */
 export const deliverableDetail = (content: DeliverableContent, locale?: string, from: object = {}) =>
@@ -188,18 +188,6 @@ const grid = stylex.create({
 	warning: { backgroundColor: `color-mix(in srgb, ${color.caution} 11%, ${color.panel})` },
 	success: { backgroundColor: `color-mix(in srgb, ${color.success} 10%, ${color.panel})` },
 })
-
-/** A sheet's column letter: A … Z, AA … */
-export const columnLetter = (index: number): string => {
-	let n = index + 1
-	let out = ""
-	while (n > 0) {
-		const r = (n - 1) % 26
-		out = String.fromCharCode(65 + r) + out
-		n = Math.floor((n - 1) / 26)
-	}
-	return out
-}
 
 /** One sheet as a grid: column letters, row numbers, a frozen header row and first column of numbers. */
 export const SheetGrid = <M>(h: Html.H<M>, sheet: DeliverableSheetTab, options: { readonly scale?: number; readonly style?: Style } = {}) => {

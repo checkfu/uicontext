@@ -44,7 +44,7 @@ const rgba = (color: string, opacity: number) => {
 }
 
 /** A color as native reads it, 0xAARRGGBB, back to CSS; a string passes through. */
-const argb = (c: unknown) => {
+export const argb = (c: unknown) => {
 	if (typeof c !== "number") return typeof c === "string" ? c : "transparent"
 	const n = c >>> 0
 	return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${Math.round((((n >>> 24) & 255) / 255) * 1000) / 1000})`

@@ -1,13 +1,16 @@
+import { Modal } from "@effect/ui-native/kit/Modal"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { SafeArea } from "@effect/ui-native/kit/SafeArea"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { deliverableKind, pageCount } from "../../../../domain/Deliverable.ts"
 import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
+import { DeliverableCard, DeliverableViewer } from "../../../../native/Deliverable.ts"
+import { PermissionRequest } from "../../../../native/PermissionSheet.ts"
 import { ScheduleForm } from "../../../../native/ScheduleForm.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -17,7 +20,7 @@ import { timeZone } from "../../../shared/clock.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { agentName, type App, type Deliverable, type Entry, type TaskDetail } from "../../domain/Work.ts"
+import { agentName, type App, type Entry, type TaskDetail } from "../../domain/Work.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
 import { ReloadWork } from "../../queries/ReloadWork.ts"
@@ -25,8 +28,8 @@ import { AnswerAsk, CreateSchedule, GrantApps, MarkTaskRead, SendFollowUp, StopT
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 
 // One task on a phone, pushed over the list: your request, the job said back, each stretch of work
-// folded into "Worked for 2m 30s", the file it made, its reply, and anything waiting on you: apps it
-// wants to use, or an action with outside impact, answered here. A follow-up goes in the composer;
+// folded into "Worked for 2m 30s", the file it made (a tap opens it across the screen), its reply, and
+// anything waiting on you: apps it wants to use, or an action with outside impact, answered here. A follow-up goes in the composer;
 // while the task runs, its Stop stops it.
 
 const TaskMessage = UiSchema.TaggedEnum({
@@ -38,6 +41,7 @@ const TaskMessage = UiSchema.TaggedEnum({
 	Refused: { entry: Schema.String, reason: Schema.String },
 	Sent: { text: Schema.String },
 	PressedStop: {},
+	OpenedFile: { deliverable: Schema.NullOr(Schema.String) },
 	OpenedRepeat: { open: Schema.Boolean },
 	SubmittedRepeat: { draft: ScheduleDraft },
 	Scheduled: { title: Schema.String },
@@ -53,6 +57,8 @@ const TaskModel = Schema.Struct({
 	repeating: Schema.Boolean,
 	saving: Schema.Boolean,
 	repeatError: Schema.NullOr(Schema.String),
+	/** the file open in the viewer */
+	viewing: Schema.NullOr(Schema.String),
 })
 
 /** "45s", "2m 30s", "1h 4m". */
@@ -62,12 +68,6 @@ const worked = (seconds: number) => {
 	const m = Math.floor(s / 60)
 	if (m < 60) return s % 60 === 0 ? `${m}m` : `${m}m ${s % 60}s`
 	return m % 60 === 0 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 60)}h ${m % 60}m`
-}
-
-const fileDetail = (file: Deliverable) => {
-	const n = file.content._tag === "Sheet" ? file.content.sheets.length : pageCount(file.content)
-	const unit = file.content._tag === "Slides" ? "slide" : file.content._tag === "Document" ? "page" : "sheet"
-	return `${deliverableKind(file.content)} · ${n} ${unit}${n === 1 ? "" : "s"}`
 }
 
 const styles = themed((t) => ({
@@ -83,13 +83,9 @@ const styles = themed((t) => ({
 	receipt: { flexDirection: "row", gap: t.space.sm, paddingStart: t.space.md },
 	receiptText: { ...t.type.body, color: t.color.muted, flex: 1 },
 	problem: { color: t.color.warning },
-	card: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
-	cardTitle: { ...t.type.cardTitle, color: t.color.fg },
 	cardMeta: { ...t.type.meta, color: t.color.muted },
-	choices: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	answer: { ...t.type.meta, color: t.color.muted },
 	refusal: { ...t.type.meta, color: t.color.danger },
-	file: { flexDirection: "row", alignItems: "center", gap: t.space.md },
+	viewer: { flex: 1, backgroundColor: t.color.panel },
 	event: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	repeat: { alignItems: "flex-start", paddingTop: t.space.md },
 	composer: { paddingHorizontal: t.space.md, paddingBottom: t.space.md, paddingTop: t.space.xs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -106,7 +102,7 @@ export const TaskScreen = Native.component({
 		overview: { query: WatchOverview, args: () => ({}) },
 	},
 }).make({
-	init: ($) => $.set({ runs: {}, answering: {}, repeating: false, saving: false, repeatError: null }).run(MarkTaskRead.make({ task: $.props.task })),
+	init: ($) => $.set({ runs: {}, answering: {}, repeating: false, saving: false, repeatError: null, viewing: null }).run(MarkTaskRead.make({ task: $.props.task })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWork.make()),
 		ToggledRun: ($, { entry }) => $.evolve({ runs: (runs) => ({ ...runs, [entry]: !(runs[entry] ?? false) }) }),
@@ -129,6 +125,7 @@ export const TaskScreen = Native.component({
 				onFailure: (e) => TaskMessage.Refused({ entry: "follow-up", reason: e.reason }),
 			}))),
 		PressedStop: ($) => $.run(StopTask.make({ task: $.props.task })),
+		OpenedFile: ($, { deliverable }) => $.evolve({ viewing: deliverable }),
 		OpenedRepeat: ($, { open }) => $.evolve({ repeating: open, repeatError: null }),
 		SubmittedRepeat: ($, { draft }) =>
 			$.model.saving ? $.model : $.evolve({ saving: true, repeatError: null }).run(CreateSchedule.make({ draft, from: $.props.task }).pipe(Command.match({
@@ -193,24 +190,25 @@ export const TaskScreen = Native.component({
 				}
 				case "Output": {
 					const file = detail.deliverables.find((d) => d.id === e.deliverable)
-					return file === undefined ? null : h.view.key(e.id).style({ ...s.card, ...s.file }).prop("accessible", true).prop("accessibilityLabel", `${file.name}, ${fileDetail(file)}${file.generating === true ? ", being made" : ""}`).children(
-						Icon(h, "doc", { size: 20, color: theme.color.muted }),
-						h.view.style({ flex: 1, minWidth: 0 }).children(
-							h.text.style(s.cardTitle).prop("numberOfLines", 1).children(file.name),
-							h.text.style(s.cardMeta).children(file.generating === true ? "Making it…" : fileDetail(file)),
-						),
-					)
+					return file === undefined ? null : h.view.key(e.id).children(DeliverableCard(h, {
+						name: file.name, content: file.content, generating: file.generating === true, open: model.viewing === file.id,
+						onOpen: TaskMessage.OpenedFile({ deliverable: file.id }), testID: `file-${file.id}`,
+					}))
 				}
 				case "Permission": {
-					const names = e.apps.map((id) => apps.find((a) => a.id === id)?.name ?? id)
-					return h.view.key(e.id).style(s.card).children(
-						h.text.style(s.cardTitle).prop("role", "heading").children(`Use ${names.join(", ")}?`),
-						e.state === "pending"
-							? h.view.style(s.choices).children(
-								Button(h, { label: "Allow", tone: "primary", busy: busy(e.id), onPress: TaskMessage.PressedGrant({ entry: e.id, allow: true }) }),
-								Button(h, { label: "Don't allow", emphasis: "outline", disabled: busy(e.id), onPress: TaskMessage.PressedGrant({ entry: e.id, allow: false }) }),
-							)
-							: h.text.style(s.answer).children(e.state === "allowed" ? "Allowed for this task" : "Not allowed"),
+					const asked = e.apps.map((id) => {
+						const app = apps.find((a) => a.id === id)
+						return app === undefined
+							? { id, name: id, mark: { letter: id.slice(0, 1).toUpperCase(), tone: "gray" as const }, scope: "full" as const }
+							: { id, name: app.name, mark: app.mark, scope: app.scope, ...(app.warning === undefined ? {} : { warning: app.warning }) }
+					})
+					return h.view.key(e.id).style({ gap: theme.space.sm }).children(
+						PermissionRequest(h, {
+							agent: agentName, apps: asked, state: e.state, answering: busy(e.id), testID: `grant-${e.id}`,
+							note: "You'll be asked again next task. Change this for good in Permissions.",
+							onAllow: TaskMessage.PressedGrant({ entry: e.id, allow: true }),
+							onDeny: TaskMessage.PressedGrant({ entry: e.id, allow: false }),
+						}),
 						refusal(e.id),
 					)
 				}
@@ -235,7 +233,21 @@ export const TaskScreen = Native.component({
 			}
 		}
 
+		const file = detail.deliverables.find((d) => d.id === model.viewing)
+		const viewer = file === undefined
+			? null
+			: Modal(h, { onRequestClose: () => TaskMessage.OpenedFile({ deliverable: null }), animationType: "slide", statusBarTranslucent: true }).key(`viewer-${file.id}`).children(
+				SafeArea(h).style(s.viewer).prop("accessibilityViewIsModal", true).children(
+					DeliverableViewer(h, {
+						key: file.id,
+						props: { id: file.id, name: file.name, content: file.content },
+						onEmit: { RequestedClose: () => TaskMessage.OpenedFile({ deliverable: null }) },
+					}),
+				),
+			)
+
 		return h.view.style(s.screen).children(
+			viewer,
 			h.scroll.style(s.list).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 				...detail.entries.map(entry),
 				// a task that came from a schedule already repeats

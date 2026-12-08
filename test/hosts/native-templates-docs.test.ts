@@ -63,6 +63,31 @@ describe("work on a phone", () => {
 			{ routes: WorkRoute },
 		))
 
+	it("opens a task's file across the screen and pages it, and sets an app to Always allow", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(WorkNative, RouterStack.props(WorkRoute))
+				yield* (yield* Router.Router).navigate("/tasks/halden-forecast")
+				yield* play.fire(Locator.testId("file-halden-forecast-file"), "press", press)
+				yield* play.expect(Locator.testId("deliverable-viewer")).toExist()
+				yield* play.fire(Locator.testId("deliverable-next"), "press", press)
+				yield* play.expect(Locator.testId("deliverable-previous")).toExist()
+				yield* play.expect(Locator.make("the page count", (root) => Locator.elements(root).filter((n) => /^2 \/ \d+$/u.test(Locator.textOf(n))))).toExist()
+				yield* play.fire(Locator.testId("deliverable-close"), "press", press)
+				yield* play.expect(Locator.testId("deliverable-viewer")).toBeAbsent()
+
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Permissions/u }), "press", press)
+				const mail = Locator.testId("permission-mail")
+				yield* play.expect(mail).toExist()
+				yield* play.fire(role("radio", { name: "Always allow" }).pipe(Locator.inside(mail)), "press", press)
+				const chosen = Locator.make("the chosen access", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "radio" && (n.props["accessibilityState"] as { readonly selected?: boolean; readonly checked?: boolean } | undefined)?.checked === true))
+				yield* play.expect(chosen.pipe(Locator.inside(mail))).toHaveText("Always allow")
+			}),
+			{ routes: WorkRoute },
+		))
+
 	it("schedules a new task, asking for what it's missing first, and repeats a task on a schedule", () =>
 		run(
 			Effect.gen(function* () {

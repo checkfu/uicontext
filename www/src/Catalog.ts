@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { multiHost } from "../../scripts/hosts.ts"
+import { multiHost, nativeOnly } from "../../scripts/hosts.ts"
 import { categories, componentHref, componentIndex, itemGuides } from "./components.ts"
 import { NativeMark } from "./Phone.ts"
 import { Icon } from "./icons.ts"
@@ -19,7 +19,7 @@ const listed = categories
 	.map((group) => ({ ...group, items: group.items.filter(({ slug }) => itemGuides[slug] === undefined) }))
 	.filter(({ items }) => items.length > 0)
 const total = listed.reduce((sum, { items }) => sum + items.length, 0)
-const hasNative = (slug: string) => multiHost[slug]?.views.native !== undefined
+const hasNative = (slug: string) => multiHost[slug]?.views.native !== undefined || slug in nativeOnly
 
 const HOVER = "@media (hover: hover) and (pointer: fine)"
 // 16px text keeps phones from zooming into a focused field
