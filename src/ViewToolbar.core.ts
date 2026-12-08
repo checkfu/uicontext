@@ -134,6 +134,12 @@ export const layoutGlyph: Record<ViewLayout, string> = {
 /** Layouts that group their records: a list's sections, a board's columns, a grid's group rows. */
 export const groupingLayouts: ReadonlyArray<ViewLayout> = ["table", "list", "board"]
 
+/** Layouts that can nest records under their parent (see the view's `subItems`). */
+export const nestingLayouts: ReadonlyArray<ViewLayout> = ["table", "list"]
+
+/** Fields that can name a record's parent: relations. */
+export const nestable = (field: Property) => field.kind === "relation"
+
 /** Fields a view can group by: one choice per record. */
 export const groupable = (field: Property) => ["select", "person", "checkbox", "relation"].includes(valueKind(field))
 

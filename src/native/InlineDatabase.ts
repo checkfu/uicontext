@@ -26,7 +26,7 @@ const { t } = labels(inlineDatabaseLabels)
 //     slots: { view: preview },
 //   })
 
-const layoutIcon: Record<DatabaseLayout, IconName> = { table: "grid", board: "board", gallery: "files", list: "issues", calendar: "calendar", chart: "chart", form: "note" }
+const layoutIcon: Record<DatabaseLayout, IconName> = { table: "grid", board: "board", gallery: "files", list: "issues", calendar: "calendar", timeline: "timeline", chart: "chart", form: "note" }
 
 const styles = themed((t) => ({
 	frame: {

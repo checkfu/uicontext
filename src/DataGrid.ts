@@ -36,6 +36,7 @@ import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
 import { calculate, calculationLabels, calculationOf, calculationsFor } from "./domain/Calculation.ts"
+import { nestRecords } from "./domain/RecordTree.ts"
 import {
 	BusyMark,
 	CellMarks,
@@ -335,6 +336,13 @@ type Entry =
 	| { readonly _tag: "Group"; readonly group: Group; readonly collapsed: boolean }
 	| { readonly _tag: "Row"; readonly item: Item }
 
+/** With the view's `subItems`: a row's depth, how many rows sit right under it, and whether they're folded. */
+interface Nesting {
+	readonly depth: number
+	readonly children: number
+	readonly folded: boolean
+}
+
 interface Layout {
 	readonly view: View
 	/** what the body shows, in order: group headers and the rows of open groups */
@@ -361,6 +369,8 @@ interface Layout {
 	readonly frozen: number
 	/** how far the frozen columns reach, as a CSS length: what a focused cell must clear */
 	readonly frozenEdge: string
+	/** each shown row's place among sub-items, when the view nests them */
+	readonly nested: ReadonlyMap<string, Nesting> | undefined
 }
 
 /** The title column's width: its own on a wide grid, under half the grid on a phone. */
@@ -411,21 +421,26 @@ const layoutOf = (props: DataGridProps, collapsed: ReadonlyArray<string>): Layou
 	const entries: Array<Entry> = []
 	const order: Array<Item> = []
 	const numbers = new Map<string, number>()
-	if (grouped === undefined) {
-		for (const item of sorted) {
-			entries.push({ _tag: "Row", item })
-			order.push(item)
-			numbers.set(item.id, order.length)
-		}
-	} else {
+	// with sub-items, rows sit under their parent; a folded parent's rows are left out
+	const parent = view.subItems === undefined ? undefined : props.fields.find((p) => p.key === view.subItems)
+	const folded = collapsed.flatMap((key) => (key.startsWith("r:") ? [key.slice(2)] : []))
+	const nested = parent === undefined ? undefined : new Map<string, Nesting>()
+	const rowsOf = (items: ReadonlyArray<Item>, closed: boolean) => {
+		const open = parent === undefined ? undefined : new Set(nestRecords(items, parent.key, folded).map((row) => row.item.id))
+		const rows = parent === undefined ? items.map((item) => ({ item, depth: 0, children: 0, folded: false })) : nestRecords(items, parent.key)
+		rows.forEach((row, n) => {
+			order.push(row.item)
+			numbers.set(row.item.id, n + 1)
+			nested?.set(row.item.id, { depth: row.depth, children: row.children, folded: folded.includes(row.item.id) })
+			if (!closed && (open === undefined || open.has(row.item.id))) entries.push({ _tag: "Row", item: row.item })
+		})
+	}
+	if (grouped === undefined) rowsOf(sorted, false)
+	else {
 		for (const group of groupItems(sorted, grouped, { locale: props.locale })) {
 			const closed = collapsed.includes(group.value)
 			entries.push({ _tag: "Group", group, collapsed: closed })
-			group.items.forEach((item, n) => {
-				order.push(item)
-				numbers.set(item.id, n + 1)
-				if (!closed) entries.push({ _tag: "Row", item })
-			})
+			rowsOf(group.items, closed)
 		}
 	}
 	const layout: Layout = {
@@ -444,6 +459,7 @@ const layoutOf = (props: DataGridProps, collapsed: ReadonlyArray<string>): Layou
 		row: new Map(entries.flatMap((e) => (e._tag === "Row" ? [e.item.id] : [])).map((id, n) => [id, n])),
 		frozen,
 		frozenEdge: `calc(${leadOf(props)} + ${edge}px + ${titleWidth(title.width)})`,
+		nested,
 	}
 	layouts.set(props.records, { key: cacheKey, fields: props.fields, layout })
 	return layout
@@ -1397,6 +1413,27 @@ const styles = stylex.create({
 		fontSize: font.sm,
 	},
 	titleText: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
+	indent: (width: string) => ({ flexShrink: 0, width }),
+	// a parent's fold button, or the room it takes beside a row with none, so nested titles line up
+	fold: {
+		flexShrink: 0,
+		display: "inline-grid",
+		placeItems: "center",
+		width: 20,
+		height: 20,
+		marginInlineStart: -4,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.muted,
+		cursor: "pointer",
+		transitionProperty: "rotate",
+		transitionDuration: motion.fast,
+	},
+	foldClosed: { rotate: { default: "-90deg", ":dir(rtl)": "90deg" } },
+	foldSpace: { flexShrink: 0, width: 16 },
+	foldGlyph: { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
 	prefix: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	cellButton: {
 		flexShrink: 0,
@@ -2085,6 +2122,9 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 						if (onHeader && alt) return resizeBy(focus.key, delta * 16)
 						// on a group's header, Left folds it and Right opens it, as a tree does
 						if (onGroup !== undefined) return toggleGroup(onGroup, delta > 0)
+						// so do they on the title of a row with sub-items
+						const nest = focus.key === TITLE ? layout.nested?.get(focus.item) : undefined
+						if (nest !== undefined && nest.children > 0 && (delta > 0) === nest.folded) return toggleGroup(`r:${focus.item}`, delta > 0)
 						const next = layout.cells[col + delta]
 						return next === undefined ? $.model : moveTo(row, next)
 					}
@@ -2792,7 +2832,22 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 		const display = (item: Item, property: Property, value: Value) => {
 			const state = item.cells?.[property.key]
 			if (property.key === TITLE) {
+				const nest = layout.nested?.get(item.id)
 				return [
+					nest !== undefined && nest.depth > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.indent(`${Math.min(5, nest.depth) * 20}px`)) }),
+					nest !== undefined &&
+						(nest.children === 0
+							? h.span.attrs({ "aria-hidden": "true", ...sx(styles.foldSpace) })
+							: h.button
+									.key("fold")
+									.attrs({
+										type: "button",
+										tabindex: "-1",
+										"aria-label": t(h, nest.folded ? "table.showSubItems" : "table.hideSubItems", { count: String(nest.children) }),
+										...sx(styles.fold, nest.folded && styles.foldClosed),
+									})
+									.on("click", DataGridMessage.ToggledGroup({ group: `r:${item.id}` }))
+									.children(FoldGlyph(h))),
 					item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
 					h.span
 						.attrs({ dir: "auto", ...sx(styles.titleText) })
@@ -3055,7 +3110,8 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 							.attrs({
 								"aria-selected": selectable ? `${isSelected}` : undefined,
 								"aria-disabled": item.locked === undefined ? undefined : "true",
-								"aria-level": layout.grouped === undefined ? undefined : "2",
+								"aria-level": layout.nested !== undefined ? String((layout.grouped === undefined ? 1 : 2) + (layout.nested.get(item.id)?.depth ?? 0)) : layout.grouped === undefined ? undefined : "2",
+								"aria-expanded": (layout.nested?.get(item.id)?.children ?? 0) > 0 ? `${layout.nested?.get(item.id)?.folded !== true}` : undefined,
 								...sx(
 									stylex.defaultMarker(),
 									styles.row,
@@ -3138,7 +3194,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 									virtualList
 										.table(h.table)
 										.attrs({
-											role: layout.grouped === undefined ? "grid" : "treegrid",
+											role: layout.grouped === undefined && layout.nested === undefined ? "grid" : "treegrid",
 											"aria-label": props.label,
 											"aria-colcount": String(layout.columns.length + 1),
 											"aria-multiselectable": selectable ? "true" : undefined,
@@ -3299,6 +3355,11 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 })
 
 /** An eye, for a row's Peek button. */
+const FoldGlyph = <M>(h: Html.H<M>) =>
+	h.svg
+		.attrs({ viewBox: "0 0 16 16", width: "12", height: "12", "aria-hidden": "true", ...sx(styles.foldGlyph) })
+		.children(h.path.attrs({ d: "M4 6l4 4 4-4" }))
+
 const PeekGlyph = <M>(h: Html.H<M>) =>
 	h.svg
 		.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": "true", ...sx(styles.peekGlyph) })

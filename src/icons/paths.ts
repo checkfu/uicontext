@@ -5,6 +5,7 @@
 export const iconPaths = {
 	issues: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
 	board: "M4 5h5v14H4zm5 0h11v14H9m6-14v14",
+	timeline: "M4 6h9m-5 6h11M6 18h8",
 	person: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
 	people: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2m15-18.87a4 4 0 0 1 0 7.75M23 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
 	check: "m5 12 4 4L19 6",

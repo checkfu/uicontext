@@ -57,6 +57,8 @@ export const filterLabels = {
 	"filter.newField": "+ New field",
 	"filter.newView": "New view",
 	"filter.noGrouping": "No grouping",
+	"filter.subItems": "Sub-items",
+	"filter.noSubItems": "Not nested",
 	"filter.noMatches": "No matches",
 	"filter.none": "None",
 	"filter.operator": "Operator",

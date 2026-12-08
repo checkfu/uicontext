@@ -9,6 +9,7 @@ import {
 	type AccessRequest,
 	type Collection,
 	type DatabaseDetail,
+	editedRecords,
 	type InboxItem,
 	me,
 	type MyRequest,
@@ -22,6 +23,7 @@ import {
 	PageNotFound,
 	type PagePatch,
 	type PageVersion,
+	fieldsOf,
 	formConfigOf,
 	formViewOf,
 	type PublicForm,
@@ -416,14 +418,14 @@ export class Docs extends Context.Service<Docs, {
 			editRecord: (collection, item, key, value) => roundTrip(Ref.update(state, (s) => {
 				const found = s.collections[collection]
 				if (found === undefined) return s
-				const items = found.items.map((i) => (i.id !== item ? i : key === "title" ? { ...i, title: String(value ?? "") } : { ...i, values: { ...i.values, [key]: value } }))
+				const items = editedRecords(found, item, key, value)
 				return { ...s, collections: { ...s.collections, [collection]: { ...found, items } } }
 			})),
 			publicForm: (collection, view) => read(Effect.gen(function* () {
 				const found = (yield* Ref.get(state)).collections[collection]
 				const saved = found === undefined ? undefined : formViewOf(found, view)
 				if (found === undefined || saved === undefined) return yield* Effect.fail(new PageNotFound({ id: collection }))
-				const fields = schemaOf(found).fields
+				const fields = fieldsOf(found)
 				return { collection, view: saved.id, label: found.title, fields, form: formConfigOf(saved.view, found.title, fields) }
 			})),
 			submitForm: (collection, view, values) => roundTrip(Effect.gen(function* () {

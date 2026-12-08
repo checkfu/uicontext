@@ -620,9 +620,26 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(role("button", { name: "All tasks" }).pipe(Locator.inside(screen)), "press", press)
 				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(screen))).toExist()
 				// what All tasks adds up, as the browser's grid shows under its columns
-				yield* play.expect(Locator.text("Status · Values 5").pipe(Locator.inside(screen))).toExist()
+				yield* play.expect(Locator.text("Status · Values 10").pipe(Locator.inside(screen))).toExist()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(database))).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
+	it("nests sub-items under their task, folds them, and lays the tasks out on a timeline", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/databases/tasks")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				const screen = Locator.testId("database-screen-tasks")
+				yield* play.fire(role("button", { name: "All tasks" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.expect(Locator.text("Detect double-booked rooms").pipe(Locator.inside(screen))).toExist()
+				yield* play.fire(Locator.testId("fold-task-2"), "press", press)
+				yield* play.expect(Locator.text("Detect double-booked rooms").pipe(Locator.inside(screen))).toBeAbsent()
+				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(screen))).toExist()
+				yield* play.fire(role("button", { name: "Timeline" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.expect(Locator.text("Shared calendar onboarding").pipe(Locator.inside(screen))).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))

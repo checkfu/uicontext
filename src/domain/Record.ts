@@ -293,6 +293,11 @@ export const View = /* @__PURE__ */ Schema.Struct({
 	calculations: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 	/** a chart's settings: what it groups by and how it adds up (see domain/RecordChart.ts) */
 	chart: Schema.optional(RecordChartConfig),
+	/**
+	 * a relation field naming each record's parent: a table or list nests rows under their parent,
+	 * and a parent folds them away (see domain/RecordTree.ts)
+	 */
+	subItems: Schema.optional(Schema.String),
 })
 export type View = typeof View.Type
 
@@ -324,6 +329,7 @@ export const defaultView = (layout: ViewLayout = "table", parts: ViewInput = {})
 	if (parts.form !== undefined) view.form = parts.form
 	if (parts.calculations !== undefined) view.calculations = parts.calculations
 	if (parts.chart !== undefined) view.chart = parts.chart
+	if (parts.subItems !== undefined) view.subItems = parts.subItems
 	return view
 }
 
@@ -348,6 +354,7 @@ export const ViewInput = /* @__PURE__ */ Schema.Struct({
 	form: Schema.optional(FormConfig),
 	calculations: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 	chart: Schema.optional(RecordChartConfig),
+	subItems: Schema.optional(Schema.String),
 })
 export type ViewInput = typeof ViewInput.Type
 

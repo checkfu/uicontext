@@ -7,6 +7,8 @@ import { Block, Range } from "../../../Blocks.ts"
 import { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import type { DatabaseLayout, DatabaseView } from "../../../domain/Database.ts"
 import { ancestorsOf, PageSection, TreePage } from "../../../domain/PageTree.ts"
+import { closesLoop, daysBetween, dependenciesOf, shiftDependents } from "../../../domain/Dependency.ts"
+import { nestRefusal } from "../../../domain/RecordTree.ts"
 import { type RoleOption, ShareEntry } from "../../../domain/Share.ts"
 
 // The company brain's nouns. A page has a place in the tree, a header (icon, cover, title and, for a
@@ -417,7 +419,11 @@ export const taskFields: ReadonlyArray<Property> = [
 		{ value: "todo", label: "Not started", tone: "gray" }, { value: "doing", label: "In progress", tone: "blue" }, { value: "done", label: "Done", tone: "green" },
 	] },
 	{ key: "owner", label: "Owner", kind: "person", options: personOptions },
+	{ key: "start", label: "Start", kind: "date" },
 	{ key: "due", label: "Due", kind: "date" },
+	// relations to other tasks: their choices are the database's own records (see `fieldsOf`)
+	{ key: "blockedBy", label: "Blocked by", kind: "relation", relation: { target: "Launch tasks", multiple: true }, empty: "Nothing" },
+	{ key: "parent", label: "Parent task", kind: "relation", relation: { target: "Launch tasks" } },
 ]
 
 export const roadmapFields: ReadonlyArray<Property> = [
@@ -456,6 +462,13 @@ export interface DatabaseSchema {
 	readonly create: string
 	/** what a new record starts with */
 	readonly blank: Readonly<Record<string, string>>
+	/**
+	 * the relation listing what blocks each record, and the dates it runs between: moving a record's
+	 * end moves what it blocks by the same days
+	 */
+	readonly dependencies?: { readonly field: string; readonly start: string; readonly end: string }
+	/** the relation naming each record's parent, for sub-items */
+	readonly parent?: string
 }
 
 /** The launch tasks' intake: anyone asks the team for something, and it lands as a task to do. */
@@ -476,10 +489,12 @@ const owned = (person: string) => ({ match: "all" as const, conditions: [{ key: 
 
 const tasks: DatabaseSchema = {
 	fields: taskFields,
-	view: { order: ["status", "owner", "due"], widths: { status: 130, owner: 150, due: 110 } },
+	view: { order: ["status", "owner", "start", "due", "blockedBy", "parent"], widths: { status: 130, owner: 150, start: 110, due: 150, blockedBy: 200, parent: 200 } },
 	groupBy: "status", card: ["owner", "due"], title: "Task", create: "New task", blank: { status: "todo" },
+	dependencies: { field: "blockedBy", start: "start", end: "due" }, parent: "parent",
 	views: (mine) => [
-		{ id: "all", label: "All tasks", view: defaultView("table", { calculations: { status: "count_values", due: "date_range" } }) },
+		{ id: "all", label: "All tasks", view: defaultView("table", { subItems: "parent", hidden: ["parent"], calculations: { status: "count_values", due: "date_range" } }) },
+		{ id: "timeline", label: "Timeline", view: defaultView("timeline", { start: "start", end: "due", hidden: ["parent"] }) },
 		{ id: "mine", label: "My tasks", view: defaultView("list", { filter: owned(mine), sort: [{ key: "due", direction: "asc" }], groupBy: "status" }) },
 		{ id: "board", label: "Board", view: defaultView("board", { groupBy: "status" }) },
 		{ id: "calendar", label: "Calendar", view: defaultView("calendar", { start: "due" }) },
@@ -517,6 +532,46 @@ export const databaseSchemas: Readonly<Record<string, DatabaseSchema>> = {
 /** The schema a collection uses; tasks when it names none. */
 export const schemaOf = (collection: Pick<Collection, "schema">): DatabaseSchema => databaseSchemas[collection.schema ?? "tasks"] ?? tasks
 
+/**
+ * A collection's fields as its views take them: a relation with no choices of its own links the
+ * database's records to each other, so its choices are those records, by title.
+ */
+export const fieldsOf = (collection: Pick<Collection, "schema" | "title" | "items">): ReadonlyArray<Property> =>
+	schemaOf(collection).fields.map((f) =>
+		f.kind === "relation" && f.options === undefined
+			? { ...f, options: collection.items.map((i) => ({ value: i.id, label: i.title || "Untitled" })) }
+			: f,
+	)
+
+/**
+ * A collection's records once `item`'s `key` is `value`. A parent that would put a record under
+ * itself, or too deep, is refused, as is a blocker that would close a loop; a new end moves what
+ * the record blocks by the same days.
+ */
+export const editedRecords = (collection: Pick<Collection, "schema" | "items">, item: string, key: string, value: Value): ReadonlyArray<Item> => {
+	const schema = schemaOf(collection)
+	const items = collection.items
+	const before = items.find((i) => i.id === item)
+	if (before === undefined) return items
+	if (key === "title") return items.map((i) => (i.id === item ? { ...i, title: String(value ?? "") } : i))
+	const ids = Array.isArray(value) ? value : typeof value === "string" ? [value] : []
+	if (key === schema.parent && nestRefusal(items, key, item, ids[0] ?? null) !== null) return items
+	const deps = schema.dependencies
+	let next = value
+	if (deps !== undefined && key === deps.field) {
+		const others = dependenciesOf(items, key).filter((d) => d.to !== item)
+		next = ids.filter((b) => !closesLoop(others, b, item))
+	}
+	const set = (values: Item["values"], k: string, v: Value) => ({ ...values, [k]: v })
+	let out = items.map((i) => (i.id === item ? { ...i, values: set(i.values, key, next) } : i))
+	const days = deps !== undefined && key === deps.end ? daysBetween(before.values[key], value) : null
+	if (deps !== undefined && days !== null && days !== 0) {
+		const moves = shiftDependents(out, dependenciesOf(out, deps.field), item, days, deps)
+		out = out.map((i) => moves.filter((m) => m.item === i.id).reduce((r, m) => ({ ...r, values: set(r.values, m.key, m.value) }), i))
+	}
+	return out
+}
+
 /** A collection's views: its own once changed, else its schema's for the person reading. */
 export const viewsOf = (collection: Pick<Collection, "schema" | "views">): ReadonlyArray<SavedView> =>
 	collection.views ?? schemaOf(collection).views(me.id)
@@ -527,7 +582,7 @@ export const shownView = (collection: Pick<Collection, "schema" | "views" | "vie
 	return views.find((v) => v.id === collection.view) ?? views[0]!
 }
 
-const tabLayouts: ReadonlyArray<DatabaseLayout> = ["table", "board", "gallery", "list", "calendar", "chart", "form"]
+const tabLayouts: ReadonlyArray<DatabaseLayout> = ["table", "board", "gallery", "list", "calendar", "timeline", "chart", "form"]
 
 /** A collection's views as an inline database's tabs. */
 export const tabsOf = (views: ReadonlyArray<SavedView>): ReadonlyArray<DatabaseView> =>
@@ -538,6 +593,14 @@ export const firstMonth = (records: ReadonlyArray<Item>, view: View, now: string
 	const month = now.slice(0, 7)
 	const days = records.flatMap((r) => { const d = r.values[view.start ?? ""]; return typeof d === "string" ? [d.slice(0, 7)] : [] }).sort()
 	return days.includes(month) ? month : (days.find((d) => d > month) ?? month)
+}
+
+/** The days a timeline opens on: a few before the first record starts to a week past the last one's end, or a month from today. */
+export const timelineRange = (records: ReadonlyArray<Item>, view: View, now: string): { readonly from: string; readonly to: string } => {
+	const days = records.flatMap((r) => [r.values[view.start ?? ""], r.values[view.end ?? ""]]).flatMap((d) => (typeof d === "string" && d.length >= 10 ? [d.slice(0, 10)] : [])).sort()
+	const shift = (iso: string, by: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + by * DAY).toISOString().slice(0, 10)
+	const today = now.slice(0, 10)
+	return days.length === 0 ? { from: shift(today, -3), to: shift(today, 28) } : { from: shift(days[0]!, -3), to: shift(days.at(-1)!, 7) }
 }
 
 /** A collection's form view: the one named, else its first form; undefined when it has none. */

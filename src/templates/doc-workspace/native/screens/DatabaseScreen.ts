@@ -17,9 +17,12 @@ import { Gallery } from "../../../../native/Gallery.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { RecordChart } from "../../../../native/RecordChart.ts"
 import { RecordList } from "../../../../native/RecordList.ts"
+import { Timeline } from "../../../../native/Timeline.ts"
+import { TimelineScale } from "../../../../Timeline.core.ts"
+import { dependenciesOf } from "../../../../domain/Dependency.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
-import { firstMonth, formConfigOf, schemaOf, shownView, viewsOf, withView } from "../../domain/Doc.ts"
+import { fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
@@ -38,6 +41,8 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
 	Settled: { request: Schema.String },
 	PickedMonth: { month: Schema.String },
+	PickedRange: { from: Schema.String, to: Schema.String },
+	PickedScale: { scale: TimelineScale },
 	PressedPage: { page: Schema.String },
 	SubmittedForm: { request: Schema.String, values: Schema.Record(Schema.String, Value) },
 	SettledForm: { request: Schema.String, refusal: Schema.NullOr(Schema.String) },
@@ -67,12 +72,15 @@ export const DatabaseScreen = Native.component({
 		formOutcome: Schema.NullOr(Outcome),
 		/** the form's questions are open to edit */
 		building: Schema.Boolean,
+		/** the days a timeline shows, once the person moved it, and its scale */
+		range: Schema.NullOr(Schema.Struct({ from: Schema.String, to: Schema.String })),
+		scale: TimelineScale,
 	}),
 	message: DatabaseMessage,
 	reads: { theme: themeSource },
 	queries: { database: { query: GetDatabase, args: ({ props }) => ({ id: props.id }) } },
 }).make({
-	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false }),
+	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PickedView: ($, { view }) => $.run(EditCollection.make({ collection: $.props.id, view })),
@@ -87,6 +95,8 @@ export const DatabaseScreen = Native.component({
 				.run(EditRecord.make({ collection: $.props.id, item, key, value }).pipe(Command.map(() => DatabaseMessage.Settled({ request })))),
 		Settled: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
+		PickedRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
+		PickedScale: ($, { scale }) => $.evolve({ scale }),
 		PressedPage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
 		SubmittedForm: ($, { request, values }) => {
 			if (!AsyncResult.isSuccess($.queries.database)) return $.model
@@ -118,7 +128,7 @@ export const DatabaseScreen = Native.component({
 					const views = viewsOf(collection)
 					const saved = shownView(collection)
 					const view = saved.view
-					const fields = schema.fields
+					const fields = fieldsOf(collection)
 					const records = collection.items
 					const label = collection.title
 					const shown = filterItems(records, view.filter, fields).length
@@ -161,6 +171,21 @@ export const DatabaseScreen = Native.component({
 										}),
 								)
 							}
+							case "timeline": {
+								const range = model.range ?? timelineRange(records, view, h.props.now)
+								return Timeline(h, {
+									key,
+									props: {
+										label, records, fields, view, from: range.from, to: range.to, scale: model.scale, today: h.props.now.slice(0, 10), outcomes: model.outcomes,
+										dependencies: schema.dependencies === undefined ? [] : dependenciesOf(records, schema.dependencies.field),
+									},
+									onEmit: only({
+										RequestedEdit: edit.RequestedEdit,
+										RequestedRange: ({ from, to }) => DatabaseMessage.PickedRange({ from, to }),
+										RequestedScale: ({ scale }) => DatabaseMessage.PickedScale({ scale }),
+									}),
+								})
+							}
 							case "chart":
 								return RecordChart(h, {
 									key,
@@ -187,7 +212,7 @@ export const DatabaseScreen = Native.component({
 						),
 						ViewToolbar(h, {
 							key: `toolbar:${saved.id}`,
-							props: { label, fields, view, views, active: saved.id, layouts: ["table", "list", "board", "calendar", "gallery", "chart", "form"], count: refreshing && records.length === 0 ? undefined : { shown, total: records.length, noun: { one: noun.one, other: noun.other } } },
+							props: { label, fields, view, views, active: saved.id, layouts: ["table", "list", "board", "calendar", "gallery", "timeline", "chart", "form"], count: refreshing && records.length === 0 ? undefined : { shown, total: records.length, noun: { one: noun.one, other: noun.other } } },
 							onEmit: only({
 								RequestedView: ({ view }) => DatabaseMessage.ChangedView({ view }),
 								RequestedSelectView: ({ view }) => DatabaseMessage.PickedView({ view }),

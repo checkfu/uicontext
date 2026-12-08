@@ -49,6 +49,8 @@ import {
 	groupingLayouts,
 	layoutGlyph,
 	layoutNames,
+	nestable,
+	nestingLayouts,
 	newCondition,
 	offeredLayouts,
 	operatorLabel,
@@ -1068,6 +1070,7 @@ export const ViewToolbarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedAddSort: { key: Schema.String },
 	PickedGroup: { key: Schema.NullOr(Schema.String) },
 	PickedSubGroup: { key: Schema.NullOr(Schema.String) },
+	PickedSubItems: { key: Schema.NullOr(Schema.String) },
 	/** the Display panel opened or closed */
 	ToggledDisplayPanel: { open: Schema.Boolean },
 	ToggledField: { key: Schema.String, shown: Schema.Boolean },
@@ -1588,6 +1591,14 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 				const field = props.fields.find((f) => f.key === key)
 				return field === undefined || !groupable(field) || key === view.groupBy ? $.model : change({ ...view, subGroupBy: key })
 			},
+			PickedSubItems: ({ key }) => {
+				if (key === null) {
+					const { subItems: _, ...flat } = view
+					return change(flat)
+				}
+				const field = props.fields.find((f) => f.key === key)
+				return field === undefined || !nestable(field) ? $.model : change({ ...view, subItems: key })
+			},
 			ToggledDisplayPanel: ({ open }) => (open === (model.displaying === true) ? $.model : $.evolve({ displaying: open })),
 			ToggledField: ({ key, shown }) =>
 				props.fields.every((f) => f.key !== key)
@@ -1693,6 +1704,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 		const sortField = primary === undefined ? undefined : fieldIn(props, primary.key)
 		const groupField = view.groupBy === null ? undefined : props.fields.find((f) => f.key === view.groupBy)
 		const groupFields = props.fields.filter(groupable)
+		const nestFields = props.fields.filter(nestable)
 		const hiddenCount = view.hidden.filter((key) => props.fields.some((f) => f.key === key)).length
 		// a fresh view with nothing to keep offers no save
 		const worthSaving = active === undefined && !sameView(view, viewOf({ layout: view.layout }))
@@ -1929,6 +1941,19 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 							view.layout === "list" &&
 								view.groupBy !== null &&
 								displayRow("Sub-grouping", groupSelect(`${displayId}-sub`, view.subGroupBy ?? null, view.groupBy, (key) => ViewToolbarMessage.PickedSubGroup({ key }))),
+							nestingLayouts.includes(view.layout) &&
+								nestFields.length > 0 &&
+								displayRow(
+									t(h, "filter.subItems"),
+									h.select
+										.attrs({ id: `${displayId}-nest`, ...sx(bar.input, bar.displaySelect) })
+										.value(view.subItems ?? "")
+										.on("change", ({ value: picked }) => ViewToolbarMessage.PickedSubItems({ key: picked === "" ? null : picked }))
+										.children(
+											h.option.attrs({ value: "" }).children(t(h, "filter.noSubItems")),
+											...nestFields.map((f) => h.option.key(f.key).attrs({ value: f.key }).children(f.label)),
+										),
+								),
 							displayRow(
 								"Ordering",
 								h.span.attrs(sx(bar.displayOrdering)).children(

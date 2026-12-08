@@ -45,4 +45,6 @@ export const tableLabels = {
 	"table.undoModZ": "Undo (Mod+Z)",
 	"table.unfreezeColumns": "Unfreeze columns",
 	"table.untitled": "Untitled",
+	"table.showSubItems": "Show sub-items ({count})",
+	"table.hideSubItems": "Hide sub-items ({count})",
 } as const

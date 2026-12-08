@@ -45,6 +45,7 @@ const icons: Record<DatabaseLayout, string> = {
 	gallery: "M2.5 3.5h5v4h-5zM8.5 3.5h5v4h-5zM2.5 8.5h5v4h-5zM8.5 8.5h5v4h-5z",
 	list: "M5.5 4.5h8M5.5 8h8M5.5 11.5h8M2.5 4.5h.01M2.5 8h.01M2.5 11.5h.01",
 	calendar: "M2.5 4h11v9h-11zM2.5 7h11M5.5 2.5v3M10.5 2.5v3",
+	timeline: "M2.5 4.5h6M5.5 8h8M3.5 11.5h5.5",
 	chart: "M3.5 13V8M8 13V3.5M12.5 13V6.5M2 13.5h12",
 	form: "M3.5 2.5h9v11h-9zM5.5 5.5h5M5.5 8h5M5.5 10.5h3",
 }
