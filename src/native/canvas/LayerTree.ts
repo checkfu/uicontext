@@ -34,6 +34,7 @@ const styles = themed((t) => ({
 	button: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	spacer: { width: 36 },
 	empty: { ...t.type.body, color: t.color.faint, padding: t.space.lg },
+	search: { ...t.type.body, color: t.color.fg, minHeight: t.density.control, paddingHorizontal: t.space.sm, marginBottom: t.space.xs, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 } as const))
 
 /**
@@ -51,7 +52,22 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 		const index = indexScene(props.shapes)
 		const selected = new Set(props.selection)
 		const editable = props.readOnly !== true
-		if (rows.length === 0) return h.text.style(s.empty).children(t(h, "layerTree.noLayersYetDraw"))
+		if (props.shapes.length === 0) return h.text.style(s.empty).children(t(h, "layerTree.noLayersYetDraw"))
+		const searching = model.query.trim() !== ""
+		const search = h.input
+			.key("search")
+			.style(s.search)
+			.value(model.query)
+			.prop("placeholder", t(h, "layerTree.search"))
+			.prop("placeholderTextColor", theme.color.faint)
+			.prop("accessibilityLabel", t(h, "layerTree.search"))
+			.prop("returnKeyType", "search")
+			.prop("clearButtonMode", "while-editing")
+			.prop("autoCorrect", false)
+			.prop("autoCapitalize", "none")
+			.prop("testID", "layers-search")
+			.on("input", ({ value }) => LayerTreeMessage.TypedQuery({ query: value }))
+		if (rows.length === 0) return h.view.children(search, h.text.style(s.empty).prop("role", "status").children(t(h, "layerTree.noMatch")))
 		const button = (key: string, id: string, label: string, d: string, onPress: typeof LayerTreeMessage.Type, pressed?: boolean) =>
 			Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
 				.key(key)
@@ -61,11 +77,12 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 				.prop("accessibilityState", a11yState(pressed === undefined ? {} : { selected: pressed }))
 				.prop("testID", `layer-${key}-${id}`)
 				.children(PathIcon(h, d, { size: 16, color: theme.color.muted }))
-		return h.view.prop("role", "list").prop("accessibilityLabel", props.label).children(...rows.map((row) => {
+		return h.view.children(search, h.view.prop("role", "list").prop("accessibilityLabel", props.label).children(...rows.map((row) => {
 			const shape = row.shape
 			const on = selected.has(shape.id)
 			const inside = !on && [...selected].some((id) => isWithin(index, shape.id, id))
-			const faded = shape.hidden === true || row.hiddenByParent
+			// a container shown only to place a match reads quieter than the match
+			const faded = shape.hidden === true || row.hiddenByParent || (searching && !row.match)
 			const renaming = model.renaming?.id === shape.id
 			const name = renaming
 				? h.input
@@ -104,6 +121,6 @@ export const LayerTree = /* @__PURE__ */ Native.component(LayerTreeLogic).make({
 					editable && !renaming && button("lock", shape.id, shape.locked === true ? t(h, "layerTree.unlockName", { name: shape.name }) : t(h, "layerTree.lockName", { name: shape.name }), shape.locked === true ? lock : unlock, LayerTreeMessage.ClickedLock({ id: shape.id }), shape.locked === true),
 					editable && !renaming && button("hide", shape.id, shape.hidden === true ? t(h, "layerTree.showName", { name: shape.name }) : t(h, "layerTree.hideName", { name: shape.name }), shape.hidden === true ? eyeOff : eye, LayerTreeMessage.ClickedHide({ id: shape.id }), shape.hidden === true),
 				)
-		}))
+		})))
 	},
 })

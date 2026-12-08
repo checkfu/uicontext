@@ -195,6 +195,15 @@ const styles = stylex.create({
 	lineBefore: { top: -1 },
 	lineAfter: { bottom: -1 },
 	empty: { margin: 0, padding: space.lg, color: color.faint, fontSize: font.xs },
+	search: {
+		boxSizing: "border-box", height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		marginInline: space.xs, marginBottom: space.xs, paddingInline: space.sm,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, ":focus": color.focusRing }, borderRadius: `calc(${corner.control} - 2px)`,
+		backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
+		outline: { default: "none", ":focus": "2px solid transparent" },
+	},
+	// the search sits over the rows and stays put while they scroll
+	searchShell: { position: "sticky", top: 0, zIndex: 1, flexShrink: 0, display: "flex", flexDirection: "column", paddingTop: space.xs, marginTop: `calc(-1 * ${space.xs})`, backgroundColor: "inherit" },
 })
 
 const dyn = stylex.create({
@@ -245,8 +254,17 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 		const tabStop = model.focus !== null && rows.some((r) => r.shape.id === model.focus) ? model.focus : p.selection.find((id) => rows.some((r) => r.shape.id === id)) ?? rows[0]?.shape.id
 		const drag = model.drag
 		const revealId = p.selection.length > 0 ? p.selection[p.selection.length - 1]! : null
-		if (rows.length === 0) return h.div.attrs(sx(styles.root)).children(h.p.attrs(sx(styles.empty)).children(t(h, "layerTree.noLayersYetDraw")))
-		return h.div.attrs({ role: "tree", "aria-label": p.label, "aria-multiselectable": "true", ...sx(styles.root) })
+		if (p.shapes.length === 0) return h.div.attrs(sx(styles.root)).children(h.p.attrs(sx(styles.empty)).children(t(h, "layerTree.noLayersYetDraw")))
+		const searching = model.query.trim() !== ""
+		const search = h.div.key("search").attrs(sx(styles.searchShell)).children(
+			h.input.attrs({ type: "search", "aria-label": t(h, "layerTree.search"), placeholder: t(h, "layerTree.search"), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
+				.value(model.query)
+				.on("input", ({ value }) => LayerTreeMessage.TypedQuery({ query: value }))
+				// Escape clears the search before it leaves the field
+				.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? LayerTreeMessage.TypedQuery({ query: "" }) : undefined)),
+		)
+		if (rows.length === 0) return h.div.attrs(sx(styles.root)).children(search, h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "layerTree.noMatch")))
+		return h.div.attrs(sx(styles.root)).children(search, h.div.attrs({ role: "tree", "aria-label": p.label, "aria-multiselectable": "true" })
 			.onMount(TrackDrag())
 			.children(h.div.onMount(Reveal({ id: revealId })).children(rows.map((row) => {
 				const s = row.shape
@@ -255,7 +273,8 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 				const renaming = model.renaming?.id === s.id
 				const over = drag?.over === s.id && !drag.ids.includes(s.id)
 				const indent = 4 + row.depth * 16
-				const faded = s.hidden === true || row.hiddenByParent
+				// a container shown only to place a match reads quieter than the match
+				const faded = s.hidden === true || row.hiddenByParent || (searching && !row.match)
 				const isComponent = s.kind === "component" || s.kind === "instance" || s.componentSet === true
 				return h.div.key(s.id).ref(RowRef.at(s.id)).attrs({
 					role: "treeitem",
@@ -293,6 +312,6 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 								.on("click", LayerTreeMessage.ClickedHide({ id: s.id })).children(Glyph(h, s.hidden === true ? eyeOff : eye)),
 						],
 					)
-			})))
+			}))))
 	},
 })

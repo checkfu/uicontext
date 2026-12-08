@@ -36,6 +36,8 @@ export const LayerTreeModel = /* @__PURE__ */ Schema.Struct({
 	focus: Schema.NullOr(Schema.String),
 	/** the row a Shift-click extends from */
 	anchor: Schema.NullOr(Schema.String),
+	/** what the search field holds: only matching layers show, with the containers above them */
+	query: Schema.String,
 })
 export type LayerTreeModel = typeof LayerTreeModel.Type
 
@@ -58,6 +60,8 @@ export const LayerTreeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a finger's way to rename */
 	LongPressedRow: { id: Schema.String },
 	PickedLayers: { ids: Schema.Array(Schema.String) },
+	/** the search field changed; empty shows every layer again */
+	TypedQuery: { query: Schema.String },
 	RenamedLayer: { id: Schema.String, name: Schema.String },
 })
 export type LayerTreeMessage = typeof LayerTreeMessage.Type
@@ -75,19 +79,38 @@ export interface Row {
 	readonly hasChildren: boolean
 	readonly hiddenByParent: boolean
 	readonly lockedByParent: boolean
+	/** its name matches the search; false for a container shown only to place a match */
+	readonly match: boolean
+}
+
+/** The layers a search shows: those whose names hold it, and every container above one. */
+export const searchHits = (props: LayerTreeProps, query: string): ReadonlySet<string> | null => {
+	const q = query.trim().toLocaleLowerCase()
+	if (q === "") return null
+	const index = indexScene(props.shapes)
+	const hits = new Set<string>()
+	for (const shape of props.shapes) {
+		if (!shape.name.toLocaleLowerCase().includes(q)) continue
+		for (let at: string | null = shape.id; at !== null && !hits.has(at); at = index.byId.get(at)?.parent ?? null) hits.add(at)
+	}
+	return hits
 }
 
 /** The visible rows: front-most first, each container's children under it while it's open. */
 export const rowsOf = (props: LayerTreeProps, model: LayerTreeModel): ReadonlyArray<Row> => {
 	const index = indexScene(props.shapes)
 	const open = openSet(props, model)
+	// while searching, the matches and the containers above them, all open
+	const hits = searchHits(props, model.query)
+	const q = model.query.trim().toLocaleLowerCase()
 	const out: Array<Row> = []
 	const walk = (parent: string | null, depth: number, hidden: boolean, locked: boolean) => {
-		const kids = [...(index.children.get(parent) ?? [])].reverse()
+		const kids = [...(index.children.get(parent) ?? [])].reverse().filter((s) => hits === null || hits.has(s.id))
 		for (const shape of kids) {
 			const hasChildren = (index.children.get(shape.id) ?? []).length > 0
-			const isOpen = hasChildren && open.has(shape.id)
-			out.push({ shape, depth, open: isOpen, hasChildren, hiddenByParent: hidden, lockedByParent: locked })
+			const isOpen = hasChildren && (hits === null ? open.has(shape.id) : (index.children.get(shape.id) ?? []).some((c) => hits.has(c.id)))
+			const match = hits !== null && shape.name.toLocaleLowerCase().includes(q)
+			out.push({ shape, depth, open: isOpen, hasChildren, hiddenByParent: hidden, lockedByParent: locked, match })
 			if (isOpen) walk(shape.id, depth + 1, hidden || shape.hidden === true, locked || shape.locked === true)
 		}
 	}
@@ -180,7 +203,7 @@ const LayerTreeDefinition = /* @__PURE__ */ Component.define({
 
 /** The tree's logic: hosts finish it with their rows and input (`Html.component`, `Native.component`). */
 export const LayerTreeLogic = /* @__PURE__ */ LayerTreeDefinition.logic({
-	init: () => ({ collapsed: [], expanded: [], renaming: null, drag: null, focus: null, anchor: null }),
+	init: () => ({ collapsed: [], expanded: [], renaming: null, drag: null, focus: null, anchor: null, query: "" }),
 	update: ($, message: LayerTreeMessage) => {
 		const p = $.props
 		const m = $.model
@@ -272,7 +295,8 @@ export const LayerTreeLogic = /* @__PURE__ */ LayerTreeDefinition.logic({
 				}
 			}
 			case "StartedDrag": {
-				if (!editable) return m
+				// a filtered list hides where a layer would land
+				if (!editable || m.query.trim() !== "") return m
 				const ids = p.selection.includes(message.id) ? p.selection : [message.id]
 				const step = $.evolve({ drag: { ids, over: null, place: "before" } })
 				return p.selection.includes(message.id) ? step : step.emit(select([message.id]))
@@ -297,6 +321,8 @@ export const LayerTreeLogic = /* @__PURE__ */ LayerTreeDefinition.logic({
 			}
 			case "PickedLayers":
 				return $.emit(select(message.ids.filter((id) => index.byId.has(id))))
+			case "TypedQuery":
+				return $.evolve({ query: message.query, drag: null })
 			case "RenamedLayer":
 				return editable && index.byId.has(message.id) && message.name.trim() !== "" ? $.emit(change([patch([{ id: message.id, patch: { name: message.name.trim() } }])])) : m
 		}

@@ -113,6 +113,26 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("searches the layers list", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(role("heading", { name: "Cover" })).toExist()
+				yield* play.fire(role("button", { name: "Layers" }), "press", press)
+				const rows = () => Locator.elements(play.root.container).filter((n) => typeof n.props?.["testID"] === "string" && /^layer-(?!(?:name|lock|hide|forward|back)-)/u.test(n.props["testID"] as string))
+				const all = rows().length
+				const first = rows()[0]!.props!["accessibilityLabel"] as string
+				yield* play.fire(Locator.testId("layers-search"), "input", { value: first.slice(0, 4).toUpperCase() })
+				expect(rows().length).toBeGreaterThan(0)
+				expect(rows().length).toBeLessThanOrEqual(all)
+				yield* play.fire(Locator.testId("layers-search"), "input", { value: "no layer is called this" })
+				yield* play.expect(Locator.text("No layers match.")).toExist()
+				yield* play.fire(Locator.testId("layers-search"), "input", { value: "" })
+				expect(rows().length).toBe(all)
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("asks the agent for a screen, discards one frame and keeps the rest", () =>
 		run(
 			Effect.gen(function* () {
