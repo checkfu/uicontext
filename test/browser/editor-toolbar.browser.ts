@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { commands, userEvent } from "vitest/browser"
+import { commands, page, userEvent } from "vitest/browser"
 import { Block } from "../../src/Blocks.ts"
 import { Editor } from "../../src/Editor.ts"
 import { only } from "../../src/Emit.ts"
@@ -27,8 +27,8 @@ const host = (start: ReadonlyArray<Block>) =>
 						blocks: model.blocks,
 						emptyPlaceholder: "Write something",
 						actions: [
-							{ id: "ask", label: "Ask AI", agent: true },
-							{ id: "comment", label: "Comment" },
+							{ id: "ask", label: "Ask AI", agent: true, icon: "spark" },
+							{ id: "comment", label: "Comment", icon: "chat" },
 						],
 					},
 					onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }),
@@ -38,7 +38,10 @@ const host = (start: ReadonlyArray<Block>) =>
 	})
 
 let dispose = async () => {}
-afterEach(() => dispose())
+afterEach(async () => {
+	await dispose()
+	await page.viewport(1200, 800)
+})
 
 const selectWord = (text: Element, word: string) => {
 	const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT)
@@ -66,7 +69,7 @@ describe("the selection toolbar", () => {
 		const toolbar = await find(mounted.root, '[role="toolbar"]')
 		await until(() => toolbar.checkVisibility(), "the toolbar shows")
 		const names = [...toolbar.querySelectorAll<HTMLElement>("button, select")].map((el) => el.getAttribute("aria-label") ?? el.textContent)
-		expect(names).toEqual(["✦ Ask AI", "Turn into", "Bold", "Italic", "Underline", "Strikethrough", "Code", "Link", "Color", "Comment"])
+		expect(names).toEqual(["Ask AI", "Turn into", "Bold", "Italic", "Underline", "Strikethrough", "Code", "Link", "Color", "Comment"])
 
 		// Color › Red paints "bravo" red; the toolbar's A shows it
 		await commands.pointTo('[role="toolbar"] button[aria-label="Color"]', 4, 0, 0, true)
@@ -92,6 +95,25 @@ describe("the selection toolbar", () => {
 		sel.collapse(node, 2)
 		await userEvent.keyboard("x")
 		await until(() => held().includes('{"text":"brxavo","color":"red","highlight":"yellow"}'), "typed text takes the color")
+	})
+
+	it("fits every button on a phone, with icons for Link and the app's actions", async () => {
+		await page.viewport(390, 800)
+		const mounted = mount(host([{ id: "a", type: "heading2", content: [{ text: "Alpha bravo charlie" }] }]), {}, { width: 390 })
+		dispose = mounted.dispose
+		const text = await find(mounted.root, '[data-block="a"] [data-text]')
+		;(mounted.root.querySelector('[contenteditable="true"]') as HTMLElement).focus()
+		selectWord(text, "bravo")
+		const toolbar = await find(mounted.root, '[role="toolbar"]')
+		await until(() => toolbar.checkVisibility(), "the toolbar shows")
+		// nothing waits behind the faded edge: the row doesn't scroll, and Comment is in full view
+		const row = toolbar.firstElementChild as HTMLElement
+		expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+		const comment = toolbar.querySelector<HTMLElement>('button[aria-label="Comment"]')!.getBoundingClientRect()
+		expect(comment.right).toBeLessThanOrEqual(toolbar.getBoundingClientRect().right - 4)
+		expect(comment.width).toBeLessThan(40)
+		// every button still has a target a finger can hit
+		for (const el of row.querySelectorAll<HTMLElement>("button, select")) expect(el.getBoundingClientRect().width).toBeGreaterThanOrEqual(24)
 	})
 
 	it("hints at / only on the empty line the caret is in, and leaves an empty page quiet until then", async () => {

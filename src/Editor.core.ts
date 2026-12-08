@@ -30,6 +30,7 @@ import {
 	withChildren,
 } from "./Blocks.ts"
 import { EditorComment } from "./domain/Comment.ts"
+import { type IconName, iconPaths } from "./icons/paths.ts"
 import { dateMentions } from "./domain/DateWords.ts"
 import { labels } from "./locale/labels.ts"
 import { editorLabels } from "./locale/en/editor.ts"
@@ -83,6 +84,8 @@ export const ToolbarAction = /* @__PURE__ */ Schema.Struct({
 	consequential: Schema.optional(Schema.Boolean),
 	/** shown in the agent color, first in the toolbar */
 	agent: Schema.optional(Schema.Boolean),
+	/** on a phone the toolbar shows this icon in place of the label */
+	icon: Schema.optional(Schema.Literals(Object.keys(iconPaths) as [IconName, ...Array<IconName>])),
 })
 export type ToolbarAction = typeof ToolbarAction.Type
 
