@@ -25,7 +25,7 @@ export const extensionOf = (format: ExportFormat) => (format === "jpeg" ? "jpg" 
  * Paints `svg` (`w` by `h`) onto an image `scale` times its size, in a raster format. A JPEG has no
  * transparency, so it goes onto `background` (white unless given). Fails with why.
  */
-export const rasterize = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: Exclude<ExportFormat, "svg">; readonly background?: string }): Effect.Effect<Blob, string> =>
+export const rasterize = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: Exclude<ExportFormat, "svg">; readonly background?: string | undefined }): Effect.Effect<Blob, string> =>
 	Effect.callback<Blob, string>((resume) => {
 		const { svg, w, h, scale, format } = options
 		const image = new Image()
@@ -48,7 +48,7 @@ export const rasterize = (options: { readonly svg: string; readonly w: number; r
 	})
 
 /** Downloads `svg` (`w` by `h`) as `file`: the SVG as it is, or a PNG, JPEG or WebP `scale` times its size (a JPEG on `background`). Fails with why. */
-export const downloadExport = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: ExportFormat; readonly file: string; readonly background?: string }): Effect.Effect<void, string> => {
+export const downloadExport = (options: { readonly svg: string; readonly w: number; readonly h: number; readonly scale: number; readonly format: ExportFormat; readonly file: string; readonly background?: string | undefined }): Effect.Effect<void, string> => {
 	const { svg, format, file } = options
 	return format === "svg"
 		? Effect.sync(() => saveBlob(new Blob([svg], { type: "image/svg+xml" }), file))
