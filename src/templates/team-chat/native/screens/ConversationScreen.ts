@@ -579,6 +579,9 @@ export const ConversationScreen = Native.component({
 				),
 			})
 		}
+		const loaded = AsyncResult.isSuccess(h.queries.detail) ? h.queries.detail.value.conversation : undefined
+		const tool = model.tab === "messages" || thread !== null || loaded === undefined || me === undefined || !loaded.members.includes(me.id)
+			|| (loaded.kind !== "public" && loaded.kind !== "private") ? null : model.tab
 		return h.view.style(s.screen).prop("testID", thread === null ? `conversation-${h.props.id}` : `thread-${thread}`).children(
 			forwardSheet,
 			scheduleSheet,
@@ -621,10 +624,11 @@ export const ConversationScreen = Native.component({
 								options: [{ value: "messages", label: "Messages" }, { value: "canvas", label: "Canvas" }, { value: "list", label: "List" }],
 								onChange: (tab) => ConversationScreenMessage.PickedTab({ tab }),
 							}))
-							return h.view.style(s.screen).children(
+							// the Canvas and List tabs show below, outside the messages' load
+							return h.view.style(model.tab === "messages" ? s.screen : {}).children(
 								detailsRow(),
 								tabs,
-								model.tab === "messages" ? body : ChannelTools(h, { key: `${model.tab}-${h.props.id}`, props: { id: h.props.id, tool: model.tab, now: h.props.now } }),
+								model.tab === "messages" ? body : null,
 								detailsSheet(detail.conversation, sharedFiles(detail.messages).length),
 							)
 						}
@@ -647,6 +651,7 @@ export const ConversationScreen = Native.component({
 					})
 				},
 			}),
+			tool !== null && ChannelTools(h, { key: `${tool}-${h.props.id}`, props: { id: h.props.id, tool, now: h.props.now } }),
 		)
 	},
 })

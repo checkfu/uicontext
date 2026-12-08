@@ -18,7 +18,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import {
-	dayOf, formatDue, groupByStatus, isOverdue, ListItem, ListPriority, ListStatus, newListItem, priorities, priorityLabel, statuses, statusLabel,
+	dayOf, formatDue, groupByStatus, isOverdue, ListItem, newListItem, priorities, priorityLabel, statuses, statusLabel,
 } from "../../domain/ChannelTools.ts"
 import { ToolsTag } from "../../domain/Chat.ts"
 import { GetMe } from "../../queries/GetMe.ts"
@@ -184,12 +184,12 @@ export const ChannelTools = Native.component({
 				labeled("Status", SegmentedControl(h, {
 					key: "status", label: "Status", value: e.status, fullWidth: true, size: "sm", testID: "item-status",
 					options: statuses.map((v) => ({ value: v, label: statusLabel[v] })),
-					onChange: (v) => ChannelToolsMessage.ChangedItem({ item: { ...e, status: Schema.decodeSync(ListStatus)(v) } }),
+					onChange: (v) => ChannelToolsMessage.ChangedItem({ item: { ...e, status: statuses.find((x) => x === v) ?? e.status } }),
 				})),
 				labeled("Priority", SegmentedControl(h, {
 					key: "priority", label: "Priority", value: e.priority, fullWidth: true, size: "sm", testID: "item-priority",
 					options: priorities.map((v) => ({ value: v, label: priorityLabel[v] })),
-					onChange: (v) => ChannelToolsMessage.ChangedItem({ item: { ...e, priority: Schema.decodeSync(ListPriority)(v) } }),
+					onChange: (v) => ChannelToolsMessage.ChangedItem({ item: { ...e, priority: priorities.find((x) => x === v) ?? e.priority } }),
 				})),
 				DatePicker(h, {
 					key: `due-${e.id}`,
