@@ -77658,6 +77658,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
           "path": "src/Board.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Board.core.ts"
@@ -77666,6 +77671,11 @@
           "path": "src/Calendar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Calendar.core.ts"
+        },
+        {
+          "path": "src/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Composer.core.ts"
         },
         {
           "path": "src/Conversation.core.ts",
@@ -77688,14 +77698,34 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
           "path": "src/FieldEditor.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FieldEditor.core.ts"
         },
         {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
           "path": "src/FormView.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormView.core.ts"
+        },
+        {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/Picker.core.ts",
@@ -77721,6 +77751,11 @@
           "path": "src/ViewToolbar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
+        },
+        {
+          "path": "src/blocks/AssistantPanel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.core.ts"
         },
         {
           "path": "src/dates/DateMath.ts",
@@ -77813,6 +77848,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -77868,6 +77908,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
         },
         {
+          "path": "src/locale/en/composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
+        },
+        {
+          "path": "src/locale/en/conversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/conversation.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -77891,6 +77941,11 @@
           "path": "src/locale/en/fieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fieldEditor.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
         },
         {
           "path": "src/locale/en/filter.ts",
@@ -77943,9 +77998,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
+          "path": "src/locale/en/stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -77971,6 +78036,16 @@
           "path": "src/native/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/AssistantPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AssistantPanel.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
           "path": "src/native/Board.ts",
@@ -78001,6 +78076,16 @@
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/Composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Composer.ts"
+        },
+        {
+          "path": "src/native/Conversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Conversation.ts"
         },
         {
           "path": "src/native/CountBadge.ts",
@@ -78063,9 +78148,24 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Messaging.ts"
+        },
+        {
           "path": "src/native/Picker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Picker.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
         },
         {
           "path": "src/native/PullToRefresh.ts",
@@ -78171,6 +78271,11 @@
           "path": "src/templates/tables/native/screens/Table.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/tables/native/screens/Table.ts"
+        },
+        {
+          "path": "src/templates/tables/queries/GetAssistant.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/queries/GetAssistant.ts"
         },
         {
           "path": "src/templates/tables/queries/GetRecord.ts",
