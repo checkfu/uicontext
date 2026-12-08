@@ -72083,6 +72083,11 @@
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
+          "path": "src/Connect.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Connect.core.ts"
+        },
+        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -72238,6 +72243,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
+          "path": "src/locale/en/connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
           "path": "src/locale/en/copyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
@@ -72343,9 +72353,19 @@
           "target": "~/src/ui/uicontext/components/native/Callout.ts"
         },
         {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/Connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Connect.ts"
         },
         {
           "path": "src/native/CopyButton.ts",
@@ -72458,6 +72478,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/approvalCard.ts"
         },
         {
+          "path": "src/templates/automation-builder/connectionCards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/connectionCards.ts"
+        },
+        {
           "path": "src/templates/automation-builder/domain/Apps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
@@ -72491,6 +72516,11 @@
           "path": "src/templates/automation-builder/native/screens/ApprovalList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/ApprovalList.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/native/screens/ConnectionList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/ConnectionList.ts"
         },
         {
           "path": "src/templates/automation-builder/native/screens/RunList.ts",
