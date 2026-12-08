@@ -34,7 +34,7 @@ export const ChannelDetailsDialog = <M>(h: Html.H<M>, options: {
 	readonly adding: ReadonlyArray<string>
 	readonly busy: boolean
 	readonly error: string | null
-	readonly onPick: (people: ReadonlyArray<string>) => M
+	readonly onAddingChange: (people: ReadonlyArray<string>) => M
 	readonly onAdd: M
 	readonly onLeave: M
 	readonly onClose: M
@@ -80,7 +80,7 @@ export const ChannelDetailsDialog = <M>(h: Html.H<M>, options: {
 						options: others.map((p) => ({ value: p.id, label: p.name, glyph: { _tag: "Person" as const, id: p.id, name: p.name, agent: false, presence: p.presence }, ...(p.title === undefined ? {} : { description: p.title }) })),
 						selected: options.adding,
 					},
-					onEmit: { RequestedChange: ({ selected }) => options.onPick(selected) },
+					onEmit: { RequestedChange: ({ selected }) => options.onAddingChange(selected) },
 				}),
 				Button(h, { size: "sm" }).disabled(options.adding.length === 0 || options.busy).on("click", options.onAdd)
 					.children(options.busy ? "Adding…" : options.adding.length > 1 ? `Add ${options.adding.length} people` : "Add"),

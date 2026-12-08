@@ -1116,7 +1116,7 @@ export const ConversationPageNoDeps = Html.component({
 				adding: model.details?.adding ?? [],
 				busy: model.details?.busy ?? false,
 				error: model.details?.error ?? null,
-				onPick: (people) => ConversationPageMessage.PickedNewMembers({ people }),
+				onAddingChange: (people) => ConversationPageMessage.PickedNewMembers({ people }),
 				onAdd: ConversationPageMessage.ClickedAddMembers(),
 				onLeave: ConversationPageMessage.ClickedLeaveChannel(),
 				onClose: ConversationPageMessage.ClosedDetails(),
