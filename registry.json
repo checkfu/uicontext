@@ -70056,6 +70056,11 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/Database.ts"
         },
         {
+          "path": "src/templates/doc-workspace/components/DatabaseLazy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/DatabaseLazy.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/components/LinkedFrom.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/LinkedFrom.ts"

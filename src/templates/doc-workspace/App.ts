@@ -17,22 +17,11 @@ import { followLinks, inMemory } from "../shared/links.ts"
 import { HostFrame } from "../shared/hostFrame.ts"
 import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
 import { pageTreeLabels } from "../../locale/en/pageTree.ts"
-import { AskPanel } from "./components/AskPanel.ts"
 import { PagesSidebar } from "./components/PagesSidebar.ts"
 import { SearchModal } from "./components/SearchModal.ts"
 import { company, homePage, me, MOVED_BLOCKS, outsidePages } from "./domain/Doc.ts"
-import { InboxPage } from "./pages/inbox/InboxPage.ts"
-import { NotificationsPage } from "./pages/settings/NotificationsPage.ts"
-import { DatabasePage } from "./pages/databases/DatabasePage.ts"
 import { PagePage } from "./pages/pages/PagePage.ts"
 import { Toaster } from "../../Toast.ts"
-import { PublicPage } from "./pages/public/PublicPage.ts"
-import { FormPage } from "./pages/forms/FormPage.ts"
-import { TeamspacePage } from "./pages/teamspaces/TeamspacePage.ts"
-import { TeamspacesPage } from "./pages/teamspaces/TeamspacesPage.ts"
-import { TodayPage } from "./pages/today/TodayPage.ts"
-import { TrashPage } from "./pages/trash/TrashPage.ts"
-import { ImportPage } from "./pages/import/ImportPage.ts"
 import { GetInbox } from "./queries/GetInbox.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, homeHref, importHref, inboxHref, notificationsHref, pageHref, SIDEBAR, teamspacesHref, todayHref, trashHref } from "./routes.ts"
@@ -40,6 +29,20 @@ import { DocsFixture, DocsLive } from "./services/Docs.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { labels, localeSource } from "../../Locale.ts"
 import { CreatePage } from "./writes.ts"
+
+// Every screen but a page loads on its first visit, and the Ask panel when it first opens, so the
+// start page doesn't wait for them.
+const AskPanel = Component.lazy("AskPanel", () => import("./components/AskPanel.ts").then((module) => module.AskPanel))
+const InboxPage = Component.lazy("InboxPage", () => import("./pages/inbox/InboxPage.ts").then((module) => module.InboxPage))
+const NotificationsPage = Component.lazy("NotificationsPage", () => import("./pages/settings/NotificationsPage.ts").then((module) => module.NotificationsPage))
+const DatabasePage = Component.lazy("DatabasePage", () => import("./pages/databases/DatabasePage.ts").then((module) => module.DatabasePage))
+const PublicPage = Component.lazy("PublicPage", () => import("./pages/public/PublicPage.ts").then((module) => module.PublicPage))
+const FormPage = Component.lazy("FormPage", () => import("./pages/forms/FormPage.ts").then((module) => module.FormPage))
+const TeamspacePage = Component.lazy("TeamspacePage", () => import("./pages/teamspaces/TeamspacePage.ts").then((module) => module.TeamspacePage))
+const TeamspacesPage = Component.lazy("TeamspacesPage", () => import("./pages/teamspaces/TeamspacesPage.ts").then((module) => module.TeamspacesPage))
+const TodayPage = Component.lazy("TodayPage", () => import("./pages/today/TodayPage.ts").then((module) => module.TodayPage))
+const TrashPage = Component.lazy("TrashPage", () => import("./pages/trash/TrashPage.ts").then((module) => module.TrashPage))
+const ImportPage = Component.lazy("ImportPage", () => import("./pages/import/ImportPage.ts").then((module) => module.ImportPage))
 
 // The company brain's root: it holds the route and the clock, draws the app frame (Search, Ask AI,
 // Home and Inbox, then the teamspaces' page tree, then Today and the trash) and picks the page. It
