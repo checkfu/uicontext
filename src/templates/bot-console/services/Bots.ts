@@ -4,7 +4,7 @@ import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
 	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type SentFile, type ChannelChange, workspace, type WorkHit, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
-	me, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
+	me, possessive, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
@@ -159,7 +159,8 @@ export class Bots extends Context.Service<Bots, {
 	readonly sendGroup: (group: string, text: string, mentions: ReadonlyArray<string>) => Effect.Effect<void, BotRefused>
 	readonly createGroup: (name: string, members: ReadonlyArray<string>) => Effect.Effect<Group, BotRefused>
 	readonly stop: (bot: string) => Effect.Effect<void>
-	readonly control: (bot: string, who: "person" | "agent") => Effect.Effect<void, BotNotFound>
+	/** the person takes its screen, or hands it back; refused while the computer is down, or when you don't have it */
+	readonly control: (bot: string, who: "person" | "agent") => Effect.Effect<void, BotNotFound | BotRefused>
 	/** answers a card waiting on the person */
 	readonly answer: (bot: string, entry: string, choice: string) => Effect.Effect<void, BotRefused>
 	readonly markRead: (bot: string) => Effect.Effect<void>
@@ -558,6 +559,11 @@ export class Bots extends Context.Service<Bots, {
 			})),
 			control: (bot, who) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(bot)
+				const screen = (yield* read).sessions[bot]?.screen
+				if (who === "person" && screen !== undefined && screen.state !== "live" && screen.state !== "idle") {
+					return yield* new BotRefused({ reason: `${possessive(found.name)} computer isn't connected. Try again when it's back.` })
+				}
+				if (who === "agent" && screen?.control !== "person") return yield* new BotRefused({ reason: `You don't have ${possessive(found.name)} screen.` })
 				if (who === "person") tookOver.add(bot)
 				yield* setScreen(bot, { control: who, state: "live" })
 				yield* patchBot(bot, (b) => ({

@@ -65,6 +65,7 @@ export const BotPageMessage = UiSchema.TaggedEnum({
 	ClickedTakeOver: {},
 	ClickedHandBack: {},
 	CompletedChangeControl: { request: Schema.String },
+	FailedChangeControl: { request: Schema.String, reason: Schema.String },
 	PickedCard: { entry: Schema.String, choice: Schema.String },
 	SucceededAnswer: { entry: Schema.String },
 	FailedAnswer: { entry: Schema.String, reason: Schema.String },
@@ -112,7 +113,7 @@ export class ChangeControl extends Command.Service<ChangeControl>()("bot-console
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, who, request }) =>
 		bots.control(bot, who).pipe(Effect.match({
 			onSuccess: () => BotPageMessage.CompletedChangeControl({ request }),
-			onFailure: () => BotPageMessage.CompletedChangeControl({ request }),
+			onFailure: (error) => BotPageMessage.FailedChangeControl({ request, reason: error._tag === "BotRefused" ? error.reason : "This bot no longer exists." }),
 		}))))
 }
 
@@ -351,6 +352,7 @@ export const BotPageNoDeps = Html.component({
 			: $.evolve({ screenOpen: false, control: pending("return") })
 				.run(ChangeControl.make({ bot: $.props.bot.id, who: "agent", request: "return" })),
 		CompletedChangeControl: ($, { request }) => $.evolve({ control: accepted(request) }),
+		FailedChangeControl: ($, { request, reason }) => $.evolve({ control: refused(request, reason) }),
 		PickedCard: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) })
 			.run(AnswerCard.make({ bot: $.props.bot.id, entry, choice })),
 		SucceededAnswer: ($, { entry }) => $.evolve({ answers: (all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== entry)) }),
