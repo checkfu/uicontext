@@ -1,3 +1,4 @@
+import "../../../native/polyfills.ts"
 import * as AppState from "@effect/ui-native/kit/AppState"
 import * as NativeApp from "@effect/ui-native/NativeApp"
 import * as NativeRouter from "@effect/ui-native/NativeRouter"

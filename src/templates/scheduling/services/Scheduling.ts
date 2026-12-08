@@ -3,7 +3,7 @@ import { addDays, wallTime } from "../../../dates/DateMath.ts"
 import { type Availability, computeSlots, rangesProblem } from "../../../schedule/Availability.ts"
 import { eventOf, expandEvents, findOccurrence, millis, moveInSeries, removeInSeries, saveInSeries, type ScheduleEvent, type SeriesScope } from "../../../schedule/Events.ts"
 import { sampleClock } from "../../shared/clock.ts"
-import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, type Unreachable } from "../../shared/sample.ts"
 import { type Booking, type EventTypeRecord, me, type NewBooking, type Person, SchedulingNotFound, SchedulingRefused, timeZone } from "../domain/Scheduling.ts"
 import { emptyState, type SchedulingState, seedState, worstState } from "./seed.ts"
 
@@ -47,7 +47,7 @@ export class Scheduling extends Context.Service<Scheduling, {
 	static readonly sample = Layer.effect(Scheduling, Effect.gen(function* () {
 		const nowMs = yield* sampleClock
 		const today = wallTime(nowMs, timeZone).date
-		const fixture = wantsFixture() ?? (yield* Effect.service(SchedulingFixture))
+		const fixture = sampleFixture() ?? (yield* Effect.service(SchedulingFixture))
 		const state = yield* Ref.make<SchedulingState>(fixture === "worst" ? worstState(today) : fixture === "empty" ? emptyState() : seedState(today))
 		const ids = yield* Ref.make(0)
 		// what each change replaced, by its key, so an Undo can put it back
@@ -196,12 +196,6 @@ export class Scheduling extends Context.Service<Scheduling, {
 			})),
 		})
 	}))
-}
-
-const wantsFixture = (): "worst" | "empty" | undefined => {
-	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
-	const fixture = new URLSearchParams(location.search).get("fixture")
-	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /** The implementation the app runs. Swap in your backend's Layer here. */

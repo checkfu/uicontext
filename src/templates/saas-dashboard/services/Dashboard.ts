@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { Invoice } from "../../../domain/Saas.ts"
 import { sampleClock, timeZone } from "../../shared/clock.ts"
-import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	type Activity,
 	type Customer,
@@ -60,7 +60,7 @@ export class Dashboard extends Context.Service<Dashboard, {
 	 */
 	static readonly sample = Layer.effect(Dashboard, Effect.gen(function* () {
 		const time = yield* sampleTime
-		const fixture = wantsFixture() ?? (yield* Effect.service(DashboardFixture))
+		const fixture = sampleFixture() ?? (yield* Effect.service(DashboardFixture))
 		const moved = (c: Customer): Customer => ({
 			...c, signedUp: time.instant(c.signedUp), lastActive: time.instant(c.lastActive),
 			...(c.trialEnds === undefined ? {} : { trialEnds: time.instant(c.trialEnds) }),
@@ -192,12 +192,6 @@ export class Dashboard extends Context.Service<Dashboard, {
 			revokeInvitation: (id) => roundTrip(Ref.update(settings, (s) => ({ ...s, invitations: s.invitations.filter((i) => i.id !== id) }))),
 		})
 	}))
-}
-
-const wantsFixture = (): "worst" | "empty" | undefined => {
-	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
-	const fixture = new URLSearchParams(location.search).get("fixture")
-	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /** The Layer every query and Command uses. Point it at your own implementation. */

@@ -1,7 +1,7 @@
 import { Context, Duration, Effect, Layer, Ref, Schema, Stream } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { isIsoDate } from "../../../dates/DateMath.ts"
-import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	type Article,
 	ArticleStatus,
@@ -106,7 +106,7 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 	 */
 	static readonly sample = Layer.effect(Helpdesk, Effect.gen(function* () {
 		const shift = yield* sampleTime
-		const fixture = wantsFixture() ?? (yield* Effect.service(HelpdeskFixture))
+		const fixture = sampleFixture() ?? (yield* Effect.service(HelpdeskFixture))
 		const state = yield* Ref.make<DeskState & { readonly merges: ReadonlyArray<Merge> }>({
 			...(fixture === "worst" ? worstState(shift) : fixture === "empty" ? emptyState() : seedState(shift)),
 			merges: [],
@@ -462,12 +462,6 @@ const answers: ReadonlyArray<{ readonly tags: ReadonlyArray<string>; readonly ar
 	{ tags: ["reminders", "rescheduling"], articles: ["a10"], text: "Thanks for letting us know. Reschedule links expire when the appointment’s service changes after booking. I’m checking the reminders sent this morning and will send working links to anyone affected." },
 	{ tags: ["import"], articles: ["a9"], text: "Thanks for the file. The row the import stopped at has a date it can’t read. Fixing that row lets the rest import; I’ve also asked our engineers to show the row and the reason instead of a general error." },
 ]
-
-const wantsFixture = (): "worst" | "empty" | undefined => {
-	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
-	const fixture = new URLSearchParams(location.search).get("fixture")
-	return fixture === "worst" || fixture === "empty" ? fixture : undefined
-}
 
 /** The implementation the app runs. Swap in your backend's Layer here. */
 export const HelpdeskLive = Helpdesk.sample

@@ -35,6 +35,9 @@ export const UploadRefusal = /* @__PURE__ */ Schema.Struct({
 })
 export type UploadRefusal = typeof UploadRefusal.Type
 
+// A browser's File. A phone has no File class, so this names it only when it checks a value.
+const BrowserFile = /* @__PURE__ */ Schema.declare((u): u is File => typeof File !== "undefined" && u instanceof File, { expected: "File" })
+
 /** One file in an upload: what it is, how far it got, and the app's answer. */
 export const UploadItem = /* @__PURE__ */ Schema.Struct({
 	/** the app's id for it; also the request id of its Outcome */
@@ -55,7 +58,7 @@ export const UploadItem = /* @__PURE__ */ Schema.Struct({
 	/** a URL to show for an image already stored */
 	preview: Schema.optional(Schema.String),
 	/** the file itself, to show an image's thumbnail before it's stored */
-	file: Schema.optional(Schema.instanceOf(File)),
+	file: Schema.optional(BrowserFile),
 })
 export type UploadItem = typeof UploadItem.Type
 

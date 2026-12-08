@@ -1,7 +1,7 @@
 import { Context, Duration, Effect, Layer, Stream, SubscriptionRef } from "effect"
 import type { ScheduleDraft, ScheduledTask } from "../../../domain/Schedule.ts"
 import { scheduleSentence } from "../../../domain/Schedule.ts"
-import { roundTrip, SampleLatency, SampleOutage, Unreachable } from "../../shared/sample.ts"
+import { roundTrip, sampleFixture, SampleLatency, SampleOutage, Unreachable } from "../../shared/sample.ts"
 import { type AppAccess, type Deliverable, type Download, type Entry, type Overview, type Receipt, type Task, type TaskDetail, TaskNotFound, type WorkMode, WorkRefused } from "../domain/Work.ts"
 import { emptyState, exportOf, liveTask, type Script, scriptFor, seed, seedScripts, type State, titleFor, worstState } from "./seed.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -59,7 +59,7 @@ export class Work extends Context.Service<Work, {
 	 */
 	static readonly sample = Layer.effect(Work, Effect.gen(function* () {
 		const start = yield* sampleClock
-		const fixture = wantsFixture() ?? (yield* Effect.service(WorkFixture))
+		const fixture = sampleFixture() ?? (yield* Effect.service(WorkFixture))
 		const state = yield* SubscriptionRef.make<State>(fixture === "worst" ? worstState(start) : fixture === "empty" ? emptyState() : seed(start))
 		const scripts = new Map<string, Script>(Object.entries(seedScripts))
 		/** per task: apps allowed or denied for this session */
@@ -354,12 +354,6 @@ export class Work extends Context.Service<Work, {
 			})),
 		})
 	}))
-}
-
-const wantsFixture = (): "worst" | "empty" | undefined => {
-	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
-	const fixture = new URLSearchParams(location.search).get("fixture")
-	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /** The implementation the app runs. Swap in your backend's Layer here. */

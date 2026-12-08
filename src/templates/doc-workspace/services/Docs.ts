@@ -5,7 +5,7 @@ import { type Automation, runAutomations } from "../../../domain/Automation.ts"
 import { type Block, type Embed, fromMarkdown, insertDatabase, plainText, syncedContents, syncedRuns, withSynced } from "../../../Blocks.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
-import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
 	type AccessRequest,
@@ -215,7 +215,7 @@ export class Docs extends Context.Service<Docs, {
 			readonly next: number
 		}
 		const time = yield* sampleTime
-		const worst = wantsWorstCase() || (yield* Effect.service(DocsFixture)) === "worst"
+		const worst = sampleFixture() === "worst" || (yield* Effect.service(DocsFixture)) === "worst"
 		const started = new Date(yield* sampleClock).toISOString()
 		const state = yield* Ref.make<State>({
 			pages: worst ? worstPages(time) : pagesSeed(time),
@@ -727,9 +727,6 @@ export class Docs extends Context.Service<Docs, {
 
 /** The block mentions `page`. */
 const linksTo = (block: Block, page: string) => block.content.some((inline) => inline.mention?.kind === "page" && inline.mention.id === page)
-
-const wantsWorstCase = () =>
-	import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).get("fixture") === "worst"
 
 /** The implementation the app runs. Swap in your backend's Layer here. */
 export const DocsLive = Docs.sample

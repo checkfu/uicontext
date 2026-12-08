@@ -417,14 +417,17 @@ export const installation: Guide = {
 			{ steps: [
 				{ title: "Create an Expo app with a development build", blocks: [
 					{ command: "npx create-expo-app@latest my-app --template blank-typescript && cd my-app && npx expo install expo-dev-client", label: "Copy the Expo create command" },
+					{ words: "In `app.json`, set `userInterfaceStyle` to `\"automatic\"`. Expo's template sets `\"light\"`, and the app never sees dark mode." },
 				] },
 				{ title: "Add the native setup and its entry", blocks: [
 					{ command: "npx shadcn@latest add https://uicontext.com/r/native-setup.json && npm pkg set main=index.js && rm App.tsx index.ts", label: "Copy the native setup command" },
+					{ words: "`index.js` first loads the Intl formatters a phone's engine lacks. Keep that line when you point it at your own root or a template's `native/main.ts`." },
 				] },
 				{ title: "Add pieces and run it", blocks: [
 					{ words: "Keep your screens out of a `src/app` folder: Expo Router takes that as its root." },
 					{ command: "npx shadcn@latest add https://uicontext.com/r/button-native.json https://uicontext.com/r/inbox-native.json", label: "Copy the native pieces command" },
 					{ command: "npx expo run:ios", label: "Copy the run command" },
+					{ words: "Pieces with icons bring `react-native-svg`, a native module. After adding the first one, build again with the run command." },
 				] },
 			] },
 		] },

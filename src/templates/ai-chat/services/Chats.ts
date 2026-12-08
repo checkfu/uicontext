@@ -1,7 +1,7 @@
 import { Context, Duration, Effect, Layer, Ref, Stream } from "effect"
 import type { Effort, ChatModel, KnowledgeFile, Rating } from "../../../domain/Chat.ts"
 import type { SharedLink, Citation, MessageAttachment } from "../../../Conversation.core.ts"
-import { read, roundTrip, SampleLatency, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, SampleLatency, type Unreachable } from "../../shared/sample.ts"
 import {
 	type ArtifactKind, type ChatArtifact, type ChatList, type ChatNode, ChatNotFound, ChatRefused, type ChatSettings, type Conversation, latestArtifact, pathOf,
 	type Project, ProjectNotFound, type ReplyChunk, ROOT, titleFrom,
@@ -87,7 +87,7 @@ export class Chats extends Context.Service<Chats, {
 	static readonly sampleWith = (conversations?: (now: number) => ReadonlyArray<Conversation>) =>
 		Layer.effect(Chats, Effect.gen(function* () {
 			const started = yield* sampleClock
-			const fixture = conversations === undefined ? wantsFixture() ?? (yield* Effect.service(ChatsFixture)) : "sample"
+			const fixture = conversations === undefined ? sampleFixture() ?? (yield* Effect.service(ChatsFixture)) : "sample"
 			const startWith = conversations ?? (fixture === "worst" ? worstConversations : fixture === "empty" ? () => [] : seedConversations)
 			const chats = yield* Ref.make<ReadonlyArray<Conversation>>(startWith(started))
 			const deleted = yield* Ref.make<ReadonlyArray<Conversation>>([])
@@ -302,12 +302,6 @@ export class Chats extends Context.Service<Chats, {
 		}))
 
 	static readonly sample = Chats.sampleWith()
-}
-
-const wantsFixture = (): "worst" | "empty" | undefined => {
-	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
-	const fixture = new URLSearchParams(location.search).get("fixture")
-	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /** The implementation the app runs. Swap in your backend's Layer here. */

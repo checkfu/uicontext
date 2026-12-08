@@ -51,6 +51,14 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
  */
 const carried = new Set(["src/tokens.stylex.ts"])
 
+/**
+ * Native modules a file draws with but never imports: it names their views to Fabric directly. An
+ * item with the file installs the package, unversioned, so Expo picks the build its SDK supports.
+ */
+const nativeModules: Readonly<Record<string, ReadonlyArray<string>>> = {
+	"src/native/Icon.ts": ["react-native-svg"],
+}
+
 /** Files every item installs: `only()`, which handles some of any piece's events, and the locale every piece reads. */
 const everywhere = ["src/Emit.ts", "src/Locale.ts", "src/locale/key.ts"]
 
@@ -173,6 +181,7 @@ const makeItem = (
 		imports.packages.forEach((dependency) => packages.add(dependency))
 	}
 	roots.forEach(collect)
+	const modulesUsed = [...paths].flatMap((path) => nativeModules[path] ?? [])
 	paths.add("LICENSE")
 	const files = [...paths].sort().map((path) => ({ path, type: "registry:file", target: targetFor(path) }))
 	if (new Set(files.map(({ target }) => target.toLowerCase())).size !== files.length) {
@@ -180,7 +189,7 @@ const makeItem = (
 	}
 	// packages the item needs that no file imports, such as a build tool its config loads: saved as
 	// dependencies, since an Expo app's CLI installs through `expo install`, which takes no -D
-	const dependencies: string[] = (options.packages ?? []).map((dependency) => `${dependency}@${runtimeVersions[dependency] ?? developmentVersions[dependency]}`)
+	const dependencies: string[] = [...(options.packages ?? []).map((dependency) => `${dependency}@${runtimeVersions[dependency] ?? developmentVersions[dependency]}`), ...new Set(modulesUsed)]
 	const devDependencies: string[] = []
 	for (const dependency of [...packages].sort()) {
 		const runtime = runtimeVersions[dependency]
@@ -258,6 +267,7 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 		"registry/native-setup/index.js",
 		"registry/native-setup/metro.config.mjs",
 		"registry/native-setup/tsconfig.uicontext.json",
+		"src/native/polyfills.ts",
 		"src/native/Starter.ts",
 	], { packages: ["vite"] }))
 	// Blocks and templates are items too: the CLI asks for a components.json (and then Tailwind) before

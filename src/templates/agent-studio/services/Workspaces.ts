@@ -3,7 +3,7 @@ import { checksSummary } from "../../../domain/Checks.ts"
 import { changeCount, type DiffSide } from "../../../domain/Diff.ts"
 import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
-import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	withLock, WorkspaceNotFound, WorkspaceRefused,
@@ -184,7 +184,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 	 */
 	static readonly sample = Layer.effect(Workspaces, Effect.gen(function* () {
 		const t = yield* sampleTime
-		const fixture = wantsFixture() ?? (yield* Effect.service(WorkspacesFixture))
+		const fixture = sampleFixture() ?? (yield* Effect.service(WorkspacesFixture))
 		const repos = fixture === "worst" ? worstRepos : fixture === "no-repos" ? [] : sampleRepos
 		// each workspace's files after each turn of its first chat, by checkpoint id
 		const snapshots = new Map<string, Map<string, ReadonlyArray<WorkspaceFile>>>()
@@ -1001,12 +1001,6 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		}
 		return Workspaces.of(service)
 	}))
-}
-
-const wantsFixture = (): "worst" | "empty" | undefined => {
-	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
-	const fixture = new URLSearchParams(location.search).get("fixture")
-	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /**
