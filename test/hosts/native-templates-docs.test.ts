@@ -493,6 +493,18 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("leads back to the workspaces from one that's gone", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/w/no-such-workspace")
+				yield* play.expect(Locator.text("This workspace is gone.")).toExist()
+				yield* play.fire(role("button", { name: "Back to workspaces" }), "press", press)
+				yield* play.expect(Locator.testId("workspace-row-audit-export")).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("opens a workspace that needs you, approves its migration, and sends a follow-up", () =>
 		run(
 			Effect.gen(function* () {
