@@ -396,16 +396,16 @@ export const TeamChatNoDeps = Html.component({
 		// the DMs page lists every DM, folded in the sidebar or not
 		const dmSections = sections.filter((s) => s.id === "dms").map((s) => ({ ...s, collapsed: false }))
 		// the conversation list, or why it isn't there
-		const sidebarOf = (only: ReadonlyArray<SidebarSection> | undefined, key: string, mark = true) => QueryView(h, h.queries.workspace, {
+		const sidebarOf = (only: ReadonlyArray<SidebarSection> | undefined, key: string, mark = true, previews = false) => QueryView(h, h.queries.workspace, {
 			label: "Loading conversations",
 			loading: () => SkeletonList(h, { label: "Loading conversations", shape: "rows", count: 8 }),
 			copy: { Unreachable: "Couldn’t load your conversations." },
 			retry: TeamChatMessage.ClickedRetry(),
-			ready: () => sidebar(only, key, mark ? current : undefined),
+			ready: () => sidebar(only, key, mark ? current : undefined, previews),
 		})
-		const sidebar = (only: ReadonlyArray<SidebarSection> | undefined, key: string, marked: string | undefined) => ChannelSidebar(h, {
+		const sidebar = (only: ReadonlyArray<SidebarSection> | undefined, key: string, marked: string | undefined, previews = false) => ChannelSidebar(h, {
 			key,
-			props: { label: "Conversations", sections: only ?? sections, current: marked, unreadsOnly, unreadsFilter: false, movable: true, agentId: `team-chat-${key}` },
+			props: { label: "Conversations", sections: only ?? sections, current: marked, unreadsOnly, unreadsFilter: false, movable: true, agentId: `team-chat-${key}`, ...(previews ? { previews, now } : {}) },
 			onEmit: {
 				RequestedToggleSection: ({ section, collapsed }) => TeamChatMessage.RequestedToggleSectionSidebar({ section, collapsed }),
 				RequestedUnreadsOnly: ({ on }) => TeamChatMessage.RequestedUnreadsOnlySidebar({ on }),
@@ -476,7 +476,7 @@ export const TeamChatNoDeps = Html.component({
 						h.h1.attrs(sx(styles.pageTitle, styles.flushTitle)).children("Direct messages"),
 						h.a.attrs({ href: newMessageHref(), ...sx(styles.newLink) }).children("New message"),
 					),
-					sidebarOf(dmSections, "dms"),
+					sidebarOf(dmSections, "dms", true, true),
 				),
 				Activity: () => ActivityPage(h, { key: "activity", props: { now } }),
 				Unreads: () => UnreadsPage(h, { key: "unreads", props: { now }, onEmit: { RequestedCatchUp: () => TeamChatMessage.RequestedCatchUpUnreads() } }),

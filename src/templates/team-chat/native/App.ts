@@ -87,8 +87,8 @@ const tabHrefs = new Set([homeHref(), dmsHref(), activityHref(), youHref()])
 /** Each route's screen. */
 const screenFor = (now: string) => (s: Native.H<never>, { route }: { readonly route: TeamChatRoute }) =>
 	TeamChatRoute.match(route, {
-		Home: () => ConversationsScreen(s, { key: "home", props: { only: "all" } }),
-		Dms: () => ConversationsScreen(s, { key: "dms", props: { only: "dms" } }),
+		Home: () => ConversationsScreen(s, { key: "home", props: { only: "all", now } }),
+		Dms: () => ConversationsScreen(s, { key: "dms", props: { only: "dms", now } }),
 		Conversation: ({ params, search }) => ConversationScreen(s, { key: `c-${params.id}-${search.m ?? ""}`, props: { id: params.id, thread: null, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
 		Thread: ({ params, search }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}-${search.m ?? ""}`, props: { id: params.id, thread: params.thread, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
 		Files: ({ params }) => FilesScreen(s, { key: `files-${params.id}`, props: { id: params.id } }),

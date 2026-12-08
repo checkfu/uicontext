@@ -10,7 +10,8 @@ import { color, corner, density, font, motion, space, stroke, weight } from "./t
 import { iconStroke } from "./IconStroke.ts"
 import { inCallMark } from "./icons/paths.ts"
 import { Spoken } from "./Spoken.ts"
-import { countLabel, labels, localeSource } from "./Locale.ts"
+import { countLabel, labels, localeRead, localeSource } from "./Locale.ts"
+import { formatStamp } from "./domain/Time.ts"
 import { channelSidebarLabels } from "./locale/en/channelSidebar.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
 import { ConversationKind, Presence, SidebarRow, SidebarSection } from "./Channel.core.ts"
@@ -31,6 +32,9 @@ const { t } = labels(channelSidebarLabels)
 // next conversation (`RequestedOpen`), and with Shift the previous and next unread one. Everything is
 // a request: the app owns the sections, their order and where a row's link goes.
 //
+// With `previews`, a row that has a last message shows it under the name, with when it came: a
+// taller row for a list on its own page, such as direct messages on a phone.
+//
 //   ChannelSidebar(h, { props: { label: "Conversations", sections, current: "design-crit", unreadsOnly },
 //     onEmit: { RequestedToggleSection: ..., RequestedUnreadsOnly: ..., RequestedMove: ..., RequestedOpen: ... } })
 
@@ -46,6 +50,10 @@ export const ChannelSidebarProps = /* @__PURE__ */ Schema.Struct({
 	movable: Schema.optional(Schema.Boolean),
 	/** false: no Unreads toggle over the list, for an app with an Unreads view of its own */
 	unreadsFilter: Schema.optional(Schema.Boolean),
+	/** each row's last message and when it came, under its name */
+	previews: Schema.optional(Schema.Boolean),
+	/** ISO; what a preview's time is told against ("10:24 AM", "Yesterday") */
+	now: Schema.optional(Schema.String),
 	agentId: Schema.optional(Schema.String),
 })
 export type ChannelSidebarProps = typeof ChannelSidebarProps.Type
@@ -235,6 +243,7 @@ const styles = stylex.create({
 		outlineOffset: -2,
 		WebkitTapHighlightColor: "transparent",
 	},
+	rowTall: { alignItems: "center", minBlockSize: 60, paddingBlock: space.sm },
 	rowUnread: { color: color.fg, fontWeight: `calc(${weight.semibold} + 50)` },
 	rowMuted: { color: color.faint },
 	rowCurrent: {
@@ -288,6 +297,13 @@ const styles = stylex.create({
 	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: corner.pill, backgroundColor: tint.successSoft, color: color.success, fontSize: 11, fontWeight: weight.bold, fontVariantNumeric: "tabular-nums" },
 	liveGlyph: { color: color.success },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
+	// a row with its last message: two lines beside a bigger face
+	lines: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0 },
+	line: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
+	when: { flexShrink: 0, marginInlineStart: "auto", fontSize: font.xs, fontWeight: weight.regular, color: color.faint, fontVariantNumeric: "tabular-nums" },
+	preview: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, fontWeight: weight.regular, color: color.muted },
+	big: { inlineSize: 36, blockSize: 36 },
+	nameTight: { flexGrow: 0 },
 })
 
 const glyphs = {
@@ -316,7 +332,20 @@ export const InCallBadge = <M>(h: Html.H<M>, style?: stylex.StyleXStyles) =>
 		),
 	)
 
-export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "name" | "kind" | "presence" | "inCall" | "people" | "image">) => {
+export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "name" | "kind" | "presence" | "inCall" | "people" | "image">, big = false) => {
+	if (big && (row.kind === "dm" || row.kind === "app")) {
+		return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, styles.big) }).children(
+			Avatar(h, { id: row.id, name: row.name, image: row.image, ...(row.kind === "app" ? { agent: true } : {}) }, 36),
+			row.inCall === true ? InCallBadge(h) : row.presence !== undefined && PresenceDot(h, row.presence),
+		)
+	}
+	if (big && row.kind === "group") {
+		const [a, b] = row.people ?? []
+		return h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces, styles.big) }).children(
+			a !== undefined && h.span.attrs(sx(styles.faceBack)).children(Avatar(h, { id: a.id, name: a.name.split(" ")[0] ?? a.name, image: a.image }, 26)),
+			b !== undefined && h.span.attrs(sx(styles.faceFront)).children(Avatar(h, { id: b.id, name: b.name.split(" ")[0] ?? b.name, image: b.image }, 26)),
+		)
+	}
 	switch (row.kind) {
 		case "public":
 			// drawn, not text: the row's name is the channel's, without the mark
@@ -443,10 +472,11 @@ export const ChannelSidebar = /* @__PURE__ */ Html.component({
 							...rows.map((row) => {
 								const current = row.id === props.current
 								const unread = row.unread === true && row.muted !== true
+								const tall = props.previews === true && row.preview !== undefined
 								const link = h.a.attrs({
 									href: row.href,
 									"aria-current": current ? "page" : undefined,
-									...sx(styles.row, unread && styles.rowUnread, row.muted === true && !isLoud(row) && styles.rowMuted, current && styles.rowCurrent,
+									...sx(styles.row, tall && styles.rowTall, unread && styles.rowUnread, row.muted === true && !isLoud(row) && styles.rowMuted, current && styles.rowCurrent,
 										props.movable === true && styles.rowMovable),
 								})
 								const moving = props.movable === true
@@ -455,6 +485,33 @@ export const ChannelSidebar = /* @__PURE__ */ Html.component({
 											? ChannelSidebarMessage.PressedRowKey({ row: row.id, key })
 											: undefined, { preventDefault: true })
 									: link
+								const trailing = [
+									(row.live ?? 0) > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }).children(Glyph16(h, glyphs.live, styles.liveGlyph), String(row.live)),
+									row.draft === true && !current && Glyph16(h, glyphs.draft),
+									row.muted === true && Glyph16(h, glyphs.muted),
+								]
+								const count = isLoud(row) && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children((row.mentions ?? 0) > 99 ? "99+" : String(row.mentions))
+								if (tall) {
+									const locale = localeRead(h)?.locale
+									return h.li.key(row.id).attrs({ ...(props.movable === true ? dragSortAttrs.item(row.id) : {}), ...sx(styles.item) }).children(
+										moving.children(...Spoken(h, `${spoken(h, row)}. ${row.preview}`,
+											ConversationIcon(h, row, true),
+											h.span.attrs(sx(styles.lines)).children(
+												h.span.attrs(sx(styles.line)).children(
+													h.span.attrs({ dir: "auto", ...sx(styles.name, styles.nameTight) }).children(row.name),
+													" ",
+													row.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(row.status),
+													...trailing,
+													row.at !== undefined && props.now !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.when) }).children(formatStamp(row.at, props.now, locale === undefined ? {} : { locale })),
+												),
+												h.span.attrs(sx(styles.line)).children(
+													h.span.attrs({ dir: "auto", ...sx(styles.preview) }).children(row.preview),
+													count,
+												),
+											),
+										)),
+									)
+								}
 								return h.li.key(row.id).attrs({ ...(props.movable === true ? dragSortAttrs.item(row.id) : {}), ...sx(styles.item) }).children(
 									moving.children(...Spoken(h, spoken(h, row),
 										ConversationIcon(h, row),
@@ -462,12 +519,7 @@ export const ChannelSidebar = /* @__PURE__ */ Html.component({
 										// keeps the name and the count apart as words; the flex row drops it
 										" ",
 										row.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(row.status),
-										h.span.attrs(sx(styles.trailing)).children(
-											(row.live ?? 0) > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }).children(Glyph16(h, glyphs.live, styles.liveGlyph), String(row.live)),
-											row.draft === true && !current && Glyph16(h, glyphs.draft),
-											row.muted === true && Glyph16(h, glyphs.muted),
-											isLoud(row) && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children((row.mentions ?? 0) > 99 ? "99+" : String(row.mentions)),
-										),
+										h.span.attrs(sx(styles.trailing)).children(...trailing, count),
 									)),
 								)
 							}),

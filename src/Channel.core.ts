@@ -104,6 +104,10 @@ export const SidebarRow = /* @__PURE__ */ Schema.Struct({
 	live: Schema.optional(Schema.Number),
 	/** a group DM's people, for its faces; the first two show */
 	people: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, image: Schema.optional(Schema.String) }))),
+	/** the last message in a line, for a list with room for it: "You: On my way" */
+	preview: Schema.optional(Schema.String),
+	/** when the last message came, ISO */
+	at: Schema.optional(Schema.String),
 })
 export type SidebarRow = typeof SidebarRow.Type
 

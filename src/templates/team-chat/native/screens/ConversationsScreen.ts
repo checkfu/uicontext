@@ -7,6 +7,8 @@ import { localeSource } from "../../../../locale/key.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { formatStamp } from "../../../../domain/Time.ts"
+import { localeRead } from "../../../../locale/labels.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { channelsHref, newMessageHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref } from "../../routes.ts"
@@ -16,7 +18,7 @@ import { Loaded } from "../Loaded.ts"
 // Home and DMs on a phone: the workspace's conversations by section, each a row that opens it.
 // Home starts with Search, Unreads, Saved and Scheduled.
 // Unread names are bold and mentions are counted; muted ones stay grey. DMs shows only the
-// direct and group messages.
+// direct and group messages, each a taller row with its last message and when it came.
 
 export const ConversationsScreenMessage = UiSchema.TaggedEnum({
 	PressedRow: { href: Schema.String },
@@ -47,6 +49,13 @@ const styles = themed((t) => ({
 	jump: { paddingTop: t.space.sm, paddingBottom: t.space.xs, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	jumpCount: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	countText: { ...t.type.meta, color: t.color.accentFg, fontWeight: t.weight.semibold },
+	dm: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 64, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
+	dmText: { flex: 1, minWidth: 0, gap: 2 },
+	dmTop: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
+	dmBottom: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	when: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
+	preview: { ...t.type.meta, fontSize: t.font.sm, color: t.color.muted, flex: 1, minWidth: 0 },
+	previewUnread: { color: t.color.fg },
 } as const))
 
 const isDm = (row: SidebarRow) => row.kind === "dm" || row.kind === "group"
@@ -64,7 +73,7 @@ const said = (row: SidebarRow) =>
 
 export const ConversationsScreen = Native.component({
 	name: "ConversationsScreen",
-	props: Schema.Struct({ only: Schema.Literals(["all", "dms"]) }),
+	props: Schema.Struct({ only: Schema.Literals(["all", "dms"]), now: Schema.String }),
 	model: Schema.Null,
 	message: ConversationsScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
@@ -82,7 +91,33 @@ export const ConversationsScreen = Native.component({
 	view: (h) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
+		const locale = localeRead(h)?.locale
+		// a DM on its own list: the face, the name and when, and the last message under them
+		const dm = (item: SidebarRow) => {
+			const ink = item.muted === true ? s.muted : {}
+			const unread = item.unread === true && item.muted !== true
+			return Pressable(h, { onPress: ConversationsScreenMessage.PressedRow({ href: item.href }), props: { pressedStyle: s.pressed } })
+				.key(item.id)
+				.style(s.dm)
+				.prop("role", "link")
+				.prop("accessibilityLabel", [said(item), item.preview].filter((part) => part !== undefined).join(". "))
+				.children(
+					Avatar(h, { id: item.people?.[0]?.id ?? item.id, name: item.people?.[0]?.name ?? item.name, size: "md", decorative: true, inCall: item.inCall === true, ...(item.presence === undefined ? {} : { presence: item.presence }) }),
+					h.view.style(s.dmText).children(
+						h.view.style(s.dmTop).children(
+							h.text.style({ ...s.name, ...(unread ? s.unread : {}), ...ink }).prop("numberOfLines", 1).children(item.status === undefined ? item.name : `${item.name} ${item.status}`),
+							item.at !== undefined && h.text.style(s.when).children(formatStamp(item.at, h.props.now, locale === undefined ? {} : { locale })),
+						),
+						h.view.style(s.dmBottom).children(
+							h.text.style({ ...s.preview, ...(unread ? s.previewUnread : {}), ...ink }).prop("numberOfLines", 1).children(item.draft === true ? "Draft" : (item.preview ?? "No messages yet")),
+							item.mentions !== undefined && item.mentions > 0 &&
+								h.view.style(s.count).children(h.text.style(s.countText).children(String(item.mentions))),
+						),
+					),
+				)
+		}
 		const row = (item: SidebarRow) => {
+			if (h.props.only === "dms" && isDm(item)) return dm(item)
 			const ink = item.muted === true ? s.muted : {}
 			return Pressable(h, { onPress: ConversationsScreenMessage.PressedRow({ href: item.href }), props: { pressedStyle: s.pressed } })
 				.key(item.id)
