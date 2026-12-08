@@ -1,7 +1,7 @@
 import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
 import * as Native from "@effect/ui-native/Native"
-import { Command, Router, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Command, Router, Subscription, UiSchema } from "effect/ui"
+import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { checksSummary } from "../../../../domain/Checks.ts"
 import { only } from "../../../../Emit.ts"
@@ -52,7 +52,12 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	Failed: { reason: Schema.String },
 	PressedRetry: {},
 	PressedBack: {},
+	SawUnread: {},
 })
+
+/** Sends a message once when the workspace turns unread while it's open (a turn ended as you watched), so it reads as read. */
+const watchUnread = (id: string, unread: boolean) =>
+	Subscription.make("agent-studio-native-unread", [id, unread], () => (unread ? Stream.make(WorkspaceScreenMessage.SawUnread()) : Stream.empty))
 
 const phonePane = (pane: Pane | undefined): PhonePane => (pane === "changes" || pane === "checks" || pane === "terminal" ? pane : pane === "history" ? "changes" : "chat")
 
@@ -103,6 +108,7 @@ export const WorkspaceScreen = Native.component({
 	queries: { workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) }, capabilities: { query: GetCapabilities, args: () => ({}) } },
 }).make({
 	init: ($) => $.set({ busy: null }).run(MarkSeen.make({ id: $.props.id })),
+	subscriptions: ($) => [watchUnread($.props.id, AsyncResult.isSuccess($.queries.workspace) && $.queries.workspace.value.unread)],
 	update: {
 		ToggledShare: ($) => $.evolve({ sharing: $.model.sharing !== true }),
 		PickedPane: ($, { pane }) => $.run(Router.replace(StudioRoute, workspaceRoute($.props.id, pane === "chat" ? undefined : pane)).pipe(Command.asNoop)),
@@ -125,6 +131,7 @@ export const WorkspaceScreen = Native.component({
 		Failed: ($, { reason }) =>
 			$.evolve({ busy: null }).send(ToastProvider, showToast({ id: `failed:${$.props.id}`, title: "That didn't work", description: reason, variant: "danger" })),
 		PressedRetry: ($) => $.run(ReloadStudio.make()),
+		SawUnread: ($) => $.run(MarkSeen.make({ id: $.props.id })),
 		PressedBack: ($) => $.run(Router.replace(StudioRoute, StudioRoute.Home()).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
