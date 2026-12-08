@@ -100,9 +100,9 @@ describe("time grid", () => {
 		const cursor = await find<HTMLElement>(root, "[data-tg-cursor]")
 		cursor.focus()
 		// the slot starts on today at 9:00, half an hour long
-		expect(cursor.getAttribute("aria-label")).toBe("Tuesday, December 8, 9:00 – 9:30 AM")
+		expect(cursor.getAttribute("aria-label")).toBe("9:00 AM, 9:00 – 9:30 AM, Tuesday, December 8")
 		await userEvent.keyboard("{ArrowRight}{ArrowDown}{ArrowDown}{Shift>}{ArrowDown}{ArrowDown}{/Shift}")
-		await until(() => (document.activeElement?.getAttribute("aria-label") ?? "") === "Wednesday, December 9, 9:30 – 10:30 AM", "the slot moves and grows")
+		await until(() => (document.activeElement?.getAttribute("aria-label") ?? "") === "9:30 AM, 9:30 – 10:30 AM, Wednesday, December 9", "the slot moves and grows")
 		await userEvent.keyboard("{Enter}")
 		await until(() => said(root) === "created 9:30 AM–10:30 AM", "Enter asks for the event")
 	})

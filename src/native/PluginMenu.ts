@@ -99,7 +99,7 @@ export const CommandCards = <M>(h: Native.H<M>, options: CommandCardsOptions<M>)
 			.key(`${command.plugin}:${command.name}`)
 			.style(options.row === true ? { ...s.card, ...s.rowCard } : s.card)
 			.prop("role", "button")
-			.prop("accessibilityLabel", `/${command.name}, ${command.description}`)
+			.prop("accessibilityLabel", [`/${command.name}`, command.description, command.pluginName === undefined ? undefined : t(h, "pluginMenu.pluginnamePlugin", { pluginName: command.pluginName })].filter((w) => w !== undefined).join(", "))
 			.prop("testID", `command-${command.name}`)
 			.children(
 				h.view.style(s.icon).prop("importantForAccessibility", "no-hide-descendants").children(PathIcon(h, "M9 20 15 4", { size: 16, color: theme.color.muted })),

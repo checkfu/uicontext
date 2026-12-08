@@ -139,7 +139,7 @@ const describe = (el: Element, p: Props, pressable: boolean) => {
 /**
  * What ARIA asks of a whole tree, which a phone's screen reader doesn't: a pressable inside a hidden
  * view stays out of the Tab order, a list's rows are its items, a tab bar's buttons are its tabs,
- * and menu items sit in a menu.
+ * a hidden glyph in a labelled control is drawn, not written, and menu items sit in a menu.
  */
 const structure = (root: Element) => {
 	for (const el of root.querySelectorAll("[data-tabbable]")) setAttr(el, "tabindex", el.closest("[aria-hidden=true]") ? "-1" : "0")
@@ -162,6 +162,18 @@ const structure = (root: Element) => {
 			tab.setAttribute("aria-selected", tab.getAttribute("data-selected")!)
 		}
 	}
+	// a glyph the app hides from a screen reader inside a control with its own label (an avatar's
+	// initials, a file's type, a team's key) is drawn rather than written, so it isn't read as
+	// part of the words the control shows
+	const glyphs = new Set<Element>()
+	for (const hidden of root.querySelectorAll("[aria-label] [aria-hidden=true]")) {
+		for (const el of [hidden, ...hidden.querySelectorAll("*")]) {
+			const own = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.nodeValue ?? "").join("")
+			if (own.trim() !== "") glyphs.add(el)
+		}
+	}
+	for (const el of root.querySelectorAll("[data-glyph]")) if (!glyphs.has(el)) el.removeAttribute("data-glyph")
+	for (const el of glyphs) setAttr(el, "data-glyph", [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.nodeValue ?? "").join(""))
 	for (const item of root.querySelectorAll("[role=menuitem]")) {
 		const menu = item.parentElement
 		if (menu === null || item.closest("[role=menu], [role=menubar]") !== null) continue
@@ -223,6 +235,8 @@ const sheet = `
 [data-native-surface] [data-scroll]::-webkit-scrollbar { display: none; }
 [data-native-surface] [data-paging] > * > * { scroll-snap-align: start; }
 [data-native-surface] [data-refresh] > svg { width: 20px; height: 20px; }
+[data-native-surface] [data-glyph] { visibility: hidden; position: relative; }
+[data-native-surface] [data-glyph]::before { content: attr(data-glyph); visibility: visible; position: absolute; inset: 0; }
 [data-native-surface] [data-spin=ios] { animation: native-spin .8s steps(8) infinite; }
 [data-native-surface] [data-spin=android] { animation: native-spin 1.4s linear infinite; }
 [data-native-surface] [data-spin=android] circle { stroke-dasharray: 1 150; animation: native-arc 1.4s ease-in-out infinite; }

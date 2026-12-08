@@ -1242,7 +1242,8 @@ export const TimeGrid = /* @__PURE__ */ Html.component({
 						"data-small-target": "the keyboard cursor, sized by its time span",
 						tabindex: focusedShown ? "-1" : "0",
 						role: "button",
-						"aria-label": `${dayName(withLocale(h, props), cursorDay)}, ${rangeText(withLocale(h, props), instantAt(cursorDay, model.cursor.minute, zone), instantAt(cursorDay, model.cursor.minute + model.cursor.span * step, zone))}`,
+						// the start it shows, then the span and the day
+						"aria-label": `${timeLabel.format(millis(instantAt(cursorDay, model.cursor.minute, zone)))}, ${rangeText(withLocale(h, props), instantAt(cursorDay, model.cursor.minute, zone), instantAt(cursorDay, model.cursor.minute + model.cursor.span * step, zone))}, ${dayName(withLocale(h, props), cursorDay)}`,
 						"aria-description": editable ? t(h, "timeGrid.arrowKeysMoveShift") : t(h, "timeGrid.arrowKeysMove"),
 						"aria-keyshortcuts": "ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Enter",
 						...sx(styles.cursor, place.box(pct(model.cursor.minute), pct(model.cursor.span * step), `calc(${(cursorIndex * 100) / days.length}% + 2px)`, `calc(${100 / days.length}% - 4px)`)),

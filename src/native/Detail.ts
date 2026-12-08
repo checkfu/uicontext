@@ -216,29 +216,36 @@ export const Detail = Native.component({
 			const locked = lockedReason(props, property.key)
 			const pressable = locked === undefined && editorOf(property) !== "none"
 			const toggle = editorOf(property) === "toggle"
+			// a checkbox is a switch on a phone, with the row's label beside it rather than a press around it
+			if (toggle) {
+				return h.view.key(property.key).children(
+					h.view.style({ ...s.field, ...(busy(property.key) ? s.pending : {}) }).children(
+						h.text.style(s.label).prop("numberOfLines", 1).prop("importantForAccessibility", "no").prop("accessibilityElementsHidden", true).children(property.label),
+						h.view.style(s.toggle).children(
+							Switch(h, { checked: value === true, readOnly: !pressable, ariaLabel: property.label, testID: `detail-${property.key}`, onToggle: () => DetailMessage.PressedProperty({ key: property.key }) }),
+						),
+					),
+					refusal(property.key),
+				)
+			}
 			return h.view.key(property.key).children(
 				Pressable(h, pressable ? { onPress: DetailMessage.PressedProperty({ key: property.key }), props: { ...pressFeedback(s.pressed) } } : {})
 					.style({ ...s.field, ...(busy(property.key) ? s.pending : {}) })
-					.prop("role", toggle ? "switch" : pressable ? "button" : undefined)
+					.prop("role", pressable ? "button" : undefined)
 					.prop("accessibilityLabel", `${property.label}: ${text === "" ? none : text}`)
 					.prop("accessibilityHint", locked)
-					.prop("accessibilityState", a11yState({ busy: busy(property.key), ...(toggle ? { checked: value === true } : {}), ...(pressable ? {} : { disabled: true }) }))
+					.prop("accessibilityState", a11yState({ busy: busy(property.key), ...(pressable ? {} : { disabled: true }) }))
 					.prop("testID", `detail-${property.key}`)
 					.children(
 						h.text.style(s.label).prop("numberOfLines", 1).children(property.label),
-						toggle
-							// a checkbox is a switch on a phone; the row says it, so the switch is hidden from a screen reader
-							? h.view.style(s.toggle).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
-								Switch(h, { checked: value === true, readOnly: !pressable, ariaLabel: property.label, onToggle: () => DetailMessage.PressedProperty({ key: property.key }) }),
-							)
-							// a choice, chips, stars or files are drawn by kind, as the browser's panel does
-							: drawn.has(valueKind(property)) && !isEmpty(value)
-								? h.view.style(s.drawn).children(FieldValue(h, { property, value, locale, size: "lg" }))
+						// a choice, chips, stars or files are drawn by kind, as the browser's panel does
+						drawn.has(valueKind(property)) && !isEmpty(value)
+							? h.view.style(s.drawn).children(FieldValue(h, { property, value, locale, size: "lg" }))
 							// a link drops its scheme and keeps to one line, cut short rather than broken mid-word
 							: property.kind === "url" && text !== ""
 								? h.text.style(s.value).prop("numberOfLines", 1).children(text.replace(/^https?:\/\//, "").replace(/\/$/, ""))
 								: h.text.style({ ...s.value, ...(text === "" ? s.empty : {}) }).prop("numberOfLines", 2).children(text === "" ? none : text),
-						pressable && !toggle && Icon(h, "forward", { size: 14, color: theme.color.faint }),
+						pressable && Icon(h, "forward", { size: 14, color: theme.color.faint }),
 					),
 				refusal(property.key),
 			)

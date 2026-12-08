@@ -63,8 +63,8 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 			.key(o.key)
 			.style({ ...s.row, ...(o.disabled === true ? s.disabled : {}) })
 			.prop("role", o.role)
-			.prop("accessibilityLabel", o.label)
-			.prop("accessibilityHint", o.description)
+			// the row's words as it shows them: its name, then the line under it
+			.prop("accessibilityLabel", o.description === undefined ? o.label : `${o.label}, ${o.description}`)
 			.prop("accessibilityState", a11yState({ disabled: o.disabled === true, ...(o.checked === undefined ? {} : { checked: o.checked }) }))
 			.children(
 				gutter && h.view.style(s.gutter).children(o.checked === true && Icon(h, "check", { size: 18, color: t.color.accent })),

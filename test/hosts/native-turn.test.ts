@@ -47,10 +47,10 @@ describe("the end of a turn on native", () => {
 			const play = yield* Play.make(ChangeSummary, props)
 			yield* play.expect(Locator.text("Edited 4 files")).toExist()
 			yield* play.expect(Locator.text("README.md")).toBeAbsent()
-			yield* play.fire(role("button", { name: "+1 more" }), "press", press)
+			yield* play.fire(role("button", { name: "+1 more, +1 −1, 1 added, 1 removed" }), "press", press)
 			yield* play.expect(Locator.text("README.md")).toExist()
 			yield* play.fire(role("button", { name: "Review" }), "press", press)
-			yield* play.fire(role("button", { name: "src/webhooks/retry.ts, New, 40 added, 0 removed" }), "press", press)
+			yield* play.fire(role("button", { name: "src/webhooks/retry.ts, New, +40, 40 added, 0 removed" }), "press", press)
 			expect(play.root.emitted).toEqual([ChangeSummaryEvents.RequestedReview({ id: "t1" }), ChangeSummaryEvents.RequestedOpen({ id: "t1", path: "src/webhooks/retry.ts" })])
 		})))
 

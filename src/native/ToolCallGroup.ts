@@ -69,7 +69,12 @@ export const ToolCallGroup = Native.component(ToolCallGroupLogic).make({
 		return h.view.style(s.root).children(
 			Pressable(h, { onPress: ToolCallGroupMessage.ClickedHeader(), props: { ...pressFeedback(s.pressed) } }).style(s.header)
 				.prop("role", "button")
-				.prop("accessibilityLabel", `${summary}${failed > 0 ? `, ${t(h, "toolCallGroup.formatnumberFailed", { formatNumber: formatNumber(failed, locale) })}` : ""}`)
+				// the header's words as it shows them
+				.prop("accessibilityLabel", [
+					summary,
+					failed > 0 ? t(h, "toolCallGroup.formatnumberFailed", { formatNumber: formatNumber(failed, locale) }) : undefined,
+					current !== undefined && props.calls.length > 1 ? t(h, "toolCallGroup.formatnumberCalls", { formatNumber: formatNumber(props.calls.length, locale) }) : undefined,
+				].filter((w) => w !== undefined).join(", "))
 				.prop("accessibilityState", a11yState({ expanded: open }))
 				.children(
 					Icon(h, current !== undefined ? "clock" : open ? "chevronDown" : "forward", { size: 14, color: current !== undefined ? theme.color.info : theme.color.faint }),
