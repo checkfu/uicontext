@@ -124,9 +124,9 @@ describe("design tool on a phone", () => {
 				yield* play.fire(role("button", { name: "Critique this page" }), "press", press)
 				yield* play.expect(Locator.text("Streak is hard to read, in 3 places")).toExist()
 				yield* play.fire(role("button", { name: /^Darken to #/u }), "press", press)
-				yield* play.expect(Locator.text("Streak is hard to read, in 3 places")).toBeAbsent()
+				yield* play.expect(Locator.text("Accepted")).toExist()
 				yield* play.fire(role("button", { name: "Add color/habit" }), "press", press)
-				yield* play.expect(Locator.text("Make #F3F4F6 a token")).toBeAbsent()
+				yield* play.expect(Locator.text("Added color/habit")).toExist()
 				yield* play.fire(role("button", { name: "Tokens" }), "press", press)
 				yield* play.expect(Locator.text("color/habit")).toExist()
 			}),

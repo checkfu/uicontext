@@ -34,7 +34,7 @@ import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { SaveFollowers, SavePage, SaveThread, SaveTokens } from "../commands.ts"
-import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle } from "../../domain/Critique.ts"
+import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../../domain/Critique.ts"
 import type { SuggestEvents } from "../../../../Suggest.core.ts"
 import { Suggest } from "../../../../native/Suggest.ts"
 import { only } from "../../../../Emit.ts"
@@ -649,6 +649,7 @@ export const CanvasScreen = Native.component({
 /** A critique's findings, each a card with its fix, then colors to make tokens of. */
 const ReviewList = (h: Native.H<CanvasMessage>, review: Review) => {
 	const open = pendingOf(review)
+	const shown = shownOf(review)
 	const onFinding = only<typeof SuggestEvents.Type, CanvasMessage>({
 		RequestedAccept: ({ id }) => CanvasMessage.DecidedFinding({ id, fix: true }),
 		RequestedDismiss: ({ id }) => CanvasMessage.DecidedFinding({ id, fix: false }),
@@ -660,17 +661,17 @@ const ReviewList = (h: Native.H<CanvasMessage>, review: Review) => {
 	const s = styles(themeOf(h))
 	return h.view.key(`review-${review.page}`).style(s.review).children(
 		open.findings.length + open.suggestions.length === 0 && h.text.style(s.agentNote).children(reviewDone(review)),
-		...open.findings.map((f) => Suggest(h, {
+		...shown.findings.map(({ finding: f, status }) => Suggest(h, {
 			key: f.id,
 			props: {
-				id: f.id, field: "Fix", value: { value: f.id, label: f.fixLabel ?? "Fix" }, status: "pending", layout: "card",
+				id: f.id, field: "Fix", value: { value: f.id, label: f.fixLabel ?? "Fix" }, status, layout: "card",
 				title: f.title, reason: f.detail, source: "Critique", acceptLabel: f.fixLabel ?? "Fix", ...(f.fix.length > 0 ? {} : { can: [] }),
 			},
 			onEmit: onFinding,
 		})),
-		...open.suggestions.map((x) => Suggest(h, {
+		...shown.suggestions.map(({ suggestion: x, status }) => Suggest(h, {
 			key: x.id,
-			props: { id: x.id, field: "Token", value: { value: x.name, label: x.name }, status: "pending", layout: "card", title: `Make ${x.value} a token`, reason: x.reason, source: "Critique", acceptLabel: `Add ${x.name}` },
+			props: { id: x.id, field: "Token", value: { value: x.name, label: x.name }, status, layout: "card", title: status === "accepted" ? `Added ${x.name}` : `Make ${x.value} a token`, reason: x.reason, source: "Critique", acceptLabel: `Add ${x.name}` },
 			onEmit: onToken,
 		})),
 	)

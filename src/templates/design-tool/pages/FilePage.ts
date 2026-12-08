@@ -47,7 +47,7 @@ import { IconButton } from "../../../canvas/Inspector.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
-import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle } from "../domain/Critique.ts"
+import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../domain/Critique.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { formatNumber } from "../../../domain/Format.ts"
@@ -2125,6 +2125,7 @@ const AgentPanel = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boole
 /** A critique's findings, each a card with its fix, then colors to make tokens of. */
 const ReviewList = (h: Html.H<FilePageMessage>, review: Review, canEdit: boolean) => {
 	const open = pendingOf(review)
+	const shown = shownOf(review)
 	const onFinding = only<typeof SuggestEvents.Type, FilePageMessage>({
 		RequestedAccept: ({ id }) => FilePageMessage.DecidedFinding({ id, fix: true }),
 		RequestedDismiss: ({ id }) => FilePageMessage.DecidedFinding({ id, fix: false }),
@@ -2136,20 +2137,20 @@ const ReviewList = (h: Html.H<FilePageMessage>, review: Review, canEdit: boolean
 	})
 	return h.section.key(`review-${review.page}`).attrs({ "aria-label": "Critique", ...sx(agentStyles.run) }).children(
 		open.findings.length + open.suggestions.length === 0 && h.p.attrs(sx(agentStyles.worked)).children(reviewDone(review)),
-		open.findings.map((f) => Suggest(h, {
+		shown.findings.map(({ finding: f, status }) => Suggest(h, {
 			key: f.id,
 			props: {
-				id: f.id, agentId: `finding:${f.id}`, field: "Fix", value: { value: f.id, label: f.fixLabel ?? "Fix" }, status: "pending", layout: "card",
+				id: f.id, agentId: `finding:${f.id}`, field: "Fix", value: { value: f.id, label: f.fixLabel ?? "Fix" }, status, layout: "card",
 				title: f.title, reason: f.detail, source: "Critique", acceptLabel: f.fixLabel ?? "Fix", ...(canEdit && f.fix.length > 0 ? {} : { can: [] }),
 				actions: [{ id: "show", label: f.layers.length > 1 ? "Select them" : "Select it" }],
 			},
 			onEmit: onFinding,
 		})),
-		open.suggestions.map((x) => Suggest(h, {
+		shown.suggestions.map(({ suggestion: x, status }) => Suggest(h, {
 			key: x.id,
 			props: {
-				id: x.id, agentId: `token-suggestion:${x.id}`, field: "Token", value: { value: x.name, label: x.name }, status: "pending", layout: "card",
-				title: `Make ${x.value} a token`, reason: x.reason, source: "Critique", acceptLabel: `Add ${x.name}`, ...(canEdit ? {} : { can: [] }),
+				id: x.id, agentId: `token-suggestion:${x.id}`, field: "Token", value: { value: x.name, label: x.name }, status, layout: "card",
+				title: status === "accepted" ? `Added ${x.name}` : `Make ${x.value} a token`, reason: x.reason, source: "Critique", acceptLabel: `Add ${x.name}`, ...(canEdit ? {} : { can: [] }),
 			},
 			onEmit: onToken,
 		})),
