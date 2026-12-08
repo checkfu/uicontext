@@ -211,7 +211,7 @@ describe("bots: sample service", () => {
 		run(Effect.gen(function* () {
 			const bots = yield* Bots
 			const file = { id: "f1", name: "Q4 orders.csv", size: 18_400, type: "text/csv" }
-			expect((yield* Effect.flip(bots.send("sol", "  ", []))).reason).toBe("Write something or attach a file.")
+			expect(yield* Effect.flip(bots.send("sol", "  ", []))).toMatchObject({ reason: "Write something or attach a file." })
 			yield* bots.send("sol", "", [], undefined, [file])
 			const mine = (yield* settled(bots, "sol"))!.entries.filter((e) => e._tag === "Person").at(-1)
 			expect(mine?._tag === "Person" && mine.files).toEqual([file])
