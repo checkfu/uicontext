@@ -1120,8 +1120,10 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 		const selection = topmost(index, props.selection).filter((id) => index.byId.has(id))
 		const selectionShape = selection.length === 1 ? live.byId.get(selection[0]!) : undefined
 		const turned = selectionShape !== undefined && (selectionShape.rotation ?? 0) !== 0 && !isConnector(selectionShape)
-		const selBox = turned ? box(selectionShape.x, selectionShape.y, selectionShape.w, selectionShape.h) : selectionBounds(live, selection)
-		const selRotation = turned ? selectionShape.rotation ?? 0 : 0
+		// several layers turning together keep the box they started in, turned with them
+		const turning = gesture._tag === "Rotating" && gesture.ids.length > 1 ? gesture : null
+		const selBox = turning !== null ? turning.bounds : turned ? box(selectionShape.x, selectionShape.y, selectionShape.w, selectionShape.h) : selectionBounds(live, selection)
+		const selRotation = turning !== null ? turning.angle - turning.from : turned ? selectionShape.rotation ?? 0 : 0
 		const hover = model.hover !== null && !props.selection.includes(model.hover) && gesture._tag === "Idle" ? live.byId.get(model.hover) : undefined
 		const marqueeArea = gesture._tag === "Marquee" ? boxFromPoints(gesture.start, gesture.current) : null
 		const marqueeHits = marqueeArea === null ? [] : marqueeCandidates(index, gesture._tag === "Marquee" ? gesture.scope : null).filter((s) => intersects(boundsOf(index, s), marqueeArea))
@@ -1282,7 +1284,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 						})()
 						: SelectionBox(h, camera, selBox, selRotation, {
 							resizable: showHandles,
-							rotatable: showHandles && selection.length === 1,
+							rotatable: showHandles && selection.some((id) => { const s = live.byId.get(id); return s !== undefined && !isConnector(s) }),
 							link: mode === "prototype" && selection.length === 1 && gesture._tag === "Idle",
 						}),
 				),

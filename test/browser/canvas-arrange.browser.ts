@@ -50,4 +50,19 @@ describe("arranging on the canvas", () => {
 		await until(() => size(root)[1] === 200, "letting go of Shift frees the height again")
 		await commands.press(false)
 	})
+
+	it("turns several layers together about their middle, and undoes it in one step", async () => {
+		const mounted = mount(ScreensCanvas, {}, { width: 1100, height: 700 })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await userEvent.click(await find(root, '[data-shape="welcome-art"]'))
+		await userEvent.click(await find(root, '[data-shape="welcome-title"]'), { modifiers: ["Shift"] })
+		await until(() => status(root).startsWith("2 "), "two layers are selected")
+		const sun = rect(root, "welcome-art")
+		await commands.dragBy('[data-handle="rotate"] >> nth=0', 0, 120)
+		await until(() => Math.abs(rect(root, "welcome-art").left - sun.left) > 4, "the sun swings round the pair's middle")
+		expect(root.querySelector('[data-shape="welcome-title"]')!.getAttribute("style")).toMatch(/rotate/u)
+		await userEvent.keyboard("{Meta>}z{/Meta}")
+		await until(() => Math.abs(rect(root, "welcome-art").left - sun.left) < 1, "one undo puts both back")
+	})
 })
