@@ -55,9 +55,17 @@ const android = {
 	look: (look: Scheme) => adb("shell", "cmd", "uimode", "night", look === "dark" ? "yes" : "no"),
 	open: (template: string) => {
 		adb("shell", "am", "force-stop", bundleId)
-		adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", `${scheme}://${template}`, bundleId)
+		adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", `${scheme}://${template}`, "-p", bundleId)
 	},
-	shoot: async (file: string) => writeFile(file, adb("exec-out", "screencap", "-p")),
+	shoot: async (file: string) => {
+		// a capture of the home screen is worse than none: stop with what the app logged
+		const front = adb("shell", "dumpsys", "activity", "activities").toString().split("\n").find((line) => line.includes("mResumedActivity") || line.includes("topResumedActivity")) ?? ""
+		if (!front.includes(bundleId)) {
+			console.error(adb("logcat", "-d", "-t", "200", "*:W").toString())
+			throw new Error(`The app isn't in front: ${front.trim()}`)
+		}
+		await writeFile(file, adb("exec-out", "screencap", "-p"))
+	},
 }
 
 const device = platform === "ios" ? ios : android
