@@ -408,7 +408,9 @@ const styles = stylex.create({
 const Draft = /* @__PURE__ */ Html.ref("Composer.draft", "textarea")
 const FocusDraft = /* @__PURE__ */ Mount.make("Composer.FocusDraft", { args: { focus: Schema.Boolean } }, (node: HTMLTextAreaElement, args) =>
 	Effect.sync(() => {
-		if (args.focus) node.focus({ preventScroll: true })
+		// a touch screen would raise its keyboard over the page that just opened
+		const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches
+		if (args.focus && !touch) node.focus({ preventScroll: true })
 	}).pipe(Effect.as(Component.noop)),
 )
 

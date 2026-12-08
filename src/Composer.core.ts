@@ -377,7 +377,10 @@ export const formatKey = (press: { readonly key: string; readonly meta: boolean;
 export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents see this composer by; derived from `label` when left out */
 	agentId: Schema.optional(Schema.String),
-	/** puts the cursor in the field when it appears: a screen whose only job is to write */
+	/**
+	 * puts the cursor in the field when it appears: a screen whose only job is to write, a chat as it
+	 * opens. On a touch screen it waits for a tap, so the keyboard doesn't cover what just opened.
+	 */
 	autoFocus: Schema.optional(Schema.Boolean),
 	/** the field's accessible name: "Message the agent" */
 	label: Schema.String,
