@@ -377,12 +377,14 @@ export const menuItems = (
 				? dateMentions(trigger.query, new Date(props.dates.now), props.dates.reminders === true ? { reminders: true } : {})
 				: []
 		const ordered = trigger.query.trim() !== "" && dates.length > 0 ? [...dates, ...options] : [...options, ...dates]
-		return ordered.map((option) => ({
-			_tag: "Mention",
-			key: `${option.kind}:${option.id}`,
-			option,
-			group: kindGroups.get(option.kind) ?? `${option.kind.slice(0, 1).toUpperCase()}${option.kind.slice(1)}`,
-		}))
+		return gather<MenuItem>(
+			ordered.map((option) => ({
+				_tag: "Mention",
+				key: `${option.kind}:${option.id}`,
+				option,
+				group: kindGroups.get(option.kind) ?? `${option.kind.slice(0, 1).toUpperCase()}${option.kind.slice(1)}`,
+			})),
+		)
 	}
 	const allowed = new Set(props.blockTypes ?? blockItems.map((i) => i.type))
 	const types = localBlockItems(from).flatMap((item) => {
@@ -405,13 +407,15 @@ export const menuItems = (
 		const match = labelMatch(trigger.query, item.label)
 		return match === undefined ? { _tag: "Type", key, item, group } : { _tag: "Type", key, item, group, match }
 	}
+	const basic = t(from, "editor.groupBasicBlocks")
+	const media = t(from, "editor.groupMedia")
+	const advanced = t(from, "editor.groupAdvanced")
+	const groupOf = (item: BlockItem) => (item.type === "image" ? media : item.columns !== undefined || item.type === "toc" ? advanced : basic)
+	const typeItems = ranked(types).map(({ item, score }) => ({ score, item: typeItem(item, itemKey(item), groupOf(item)) }))
+	const commandItems = ranked(commands).map(({ command, score }) => ({ score, item: commandItem(command, `c:${command.id}`, command.group ?? t(from, "editor.groupActions")) }))
 	if (query) {
-		// one list, best match first, each under its own heading
-		const all = [
-			...commands.map(({ command, score }) => ({ score, item: commandItem(command, `c:${command.id}`, command.group ?? t(from, "editor.groupActions")) })),
-			...types.map(({ item, score }) => ({ score, item: typeItem(item, itemKey(item), t(from, "editor.groupBasicBlocks")) })),
-		].sort((a, b) => b.score - a.score)
-		return all.map((x) => x.item)
+		// best match first; each group stays together, the group of the best match leading
+		return gather([...commandItems, ...typeItems].sort((a, b) => b.score - a.score).map((x) => x.item))
 	}
 	const recentItems = recent.slice(0, 3).flatMap((key): ReadonlyArray<MenuItem> => {
 		const type = types.find(({ item }) => itemKey(item) === key)
@@ -419,12 +423,20 @@ export const menuItems = (
 		const command = commands.find(({ command }) => `c:${command.id}` === key)
 		return command === undefined ? [] : [commandItem(command.command, `r:${key}`, t(from, "editor.groupRecent"))]
 	})
-	// the app's commands come first, as their own groups ("AI"), then the basic blocks
-	return [
-		...recentItems,
-		...ranked(commands).map(({ command }) => commandItem(command, `c:${command.id}`, command.group ?? t(from, "editor.groupActions"))),
-		...ranked(types).map(({ item }) => typeItem(item, itemKey(item), t(from, "editor.groupBasicBlocks"))),
-	]
+	// recent first, then the basic blocks, the app's own groups ("Databases", "AI"), media and the advanced ones
+	const byGroup = (group: string) => typeItems.filter((x) => x.item.group === group).map((x) => x.item)
+	return [...recentItems, ...byGroup(basic), ...gather(commandItems.map((x) => x.item)), ...byGroup(media), ...byGroup(advanced)]
+}
+
+/** Items with the same heading together, in the order each heading first shows up, so no heading shows twice. */
+const gather = <T extends { readonly group: string }>(items: ReadonlyArray<T>): ReadonlyArray<T> => {
+	const groups = new Map<string, Array<T>>()
+	for (const item of items) {
+		const list = groups.get(item.group)
+		if (list === undefined) groups.set(item.group, [item])
+		else list.push(item)
+	}
+	return [...groups.values()].flat()
 }
 
 /** The text a trigger covers: `/query`, `@query`, or `[[query`. */
