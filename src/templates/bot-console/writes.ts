@@ -5,6 +5,7 @@ import { MemoryTag } from "./queries/ListMemory.ts"
 import { SkillsTag } from "./queries/ListSkills.ts"
 import { PagesTag } from "./queries/ListPages.ts"
 import { TeamTag } from "./queries/ListTeam.ts"
+import { SecretsTag } from "./queries/ListSecrets.ts"
 import { Bots } from "./services/Bots.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -101,4 +102,21 @@ export class ChangeTeam extends Command.Service<ChangeTeam>()("bot-console/Chang
 	invalidates: () => [TeamTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeTeam(bot, change)))
+}
+
+export const SecretChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Add", { kind: Schema.Literals(["key", "login"]), name: Schema.String, host: Schema.String, username: Schema.optional(Schema.String), value: Schema.Redacted(Schema.String) }),
+	Schema.TaggedStruct("Replace", { secret: Schema.String, value: Schema.Redacted(Schema.String) }),
+	Schema.TaggedStruct("Remove", { secret: Schema.String }),
+	Schema.TaggedStruct("SignIn", { secret: Schema.String }),
+])
+export type SecretChange = typeof SecretChange.Type
+
+/** Adds, replaces or removes a bot's secret, or signs a login in; the list reads again after. */
+export class ChangeSecret extends Command.Service<ChangeSecret>()("bot-console/ChangeSecret", {
+	args: { bot: Schema.String, change: SecretChange },
+	error: BotRefused,
+	invalidates: () => [SecretsTag],
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeSecret(bot, change)))
 }

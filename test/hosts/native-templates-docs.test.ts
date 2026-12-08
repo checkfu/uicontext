@@ -192,6 +192,23 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("says which logins were turned away, and removes a key after asking", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/bots/otto/secrets")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				const millworks = Locator.testId("login-s-millworks")
+				yield* play.expect(Locator.text("Rejected").pipe(Locator.inside(millworks))).toExist()
+				yield* play.expect(role("button", { name: "Sign in" }).pipe(Locator.inside(millworks))).toBeAbsent()
+				const portline = Locator.testId("secret-s-portline")
+				yield* play.fire(role("button", { name: "Remove" }).pipe(Locator.inside(portline)), "press", press)
+				yield* play.expect(Locator.text("Remove PORTLINE_API_KEY?")).toExist()
+				yield* play.fire(role("button", { name: "Remove key" }), "press", press)
+				yield* play.expect(portline).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("watches a bot's computer and asks before taking it over", () =>
 		run(
 			Effect.gen(function* () {

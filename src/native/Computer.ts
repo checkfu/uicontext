@@ -122,7 +122,7 @@ export const ComputerView = Native.component(ComputerViewLogic).make({
 					h.text.style(s.address).prop("numberOfLines", 1).children(props.url),
 				),
 				h.view.style({ ...s.screen, aspectRatio: ratios[props.aspect ?? "16/10"] }).prop("accessibilityState", a11yState({ busy: props.state === "booting" || props.state === "maintenance" })).children(
-					showsMedia && Image(h, { source: { uri: still }, resizeMode: "contain" }).style({ ...s.media, ...(dim ? s.dim : {}) }).prop("accessibilityLabel", alt).prop("accessible", true).prop("role", "image"),
+					showsMedia && Image(h, { source: { uri: still }, resizeMode: "contain" }).style({ ...s.media, ...(dim ? s.dim : {}) }).prop("accessibilityLabel", alt).prop("accessible", true).prop("role", "img"),
 					overlay !== undefined && h.view.style(s.overlay).children(
 						h.text.style(s.overlayTitle).children(overlay.title),
 						overlay.text !== undefined && h.text.style(s.overlayText).children(overlay.text),

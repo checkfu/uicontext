@@ -10,9 +10,9 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	{
 		name: "bots_open_bot",
 		title: "Open a bot",
-		description: "Open a bot's conversation, with its panel on Profile, Memory or Skills. Bots: juno (primary), sol, wren, pip, otto, mae.",
+		description: "Open a bot's conversation, with its panel on Profile, Memory, Skills, Team or Secrets. Bots: juno (primary), sol, wren, pip, otto, mae.",
 		target: { id: "bot-console", action: "RequestedOpenBot" },
-		input: Schema.Struct({ bot: Schema.String, panel: Schema.optional(Schema.Literals(["Profile", "Memory", "Skills", "Team"])) }),
+		input: Schema.Struct({ bot: Schema.String, panel: Schema.optional(Schema.Literals(["Profile", "Memory", "Skills", "Team", "Secrets"])) }),
 	},
 	{
 		name: "bots_message_primary",

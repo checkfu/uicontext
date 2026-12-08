@@ -26,8 +26,8 @@ import { screenImage } from "../../domain/screen.ts"
 
 // A bot's conversation on a phone: your messages on the end side, the bot's replies and what it
 // did across the screen, and the composer under them. A card that waits on your OK, or a question
-// the bot asks, answers in place; a reply's report opens over the conversation. Memory, Skills and
-// Team open from the top, and Screen shows the bot's computer in place of the conversation. When the
+// the bot asks, answers in place; a reply's report opens over the conversation. Memory, Skills, Team
+// and Secrets open from the top, and Screen shows the bot's computer in place of the conversation. When the
 // bot asks for you (a sign-in, a code), a banner says so; while you drive, the screen stays until you
 // hand it back.
 
@@ -221,6 +221,7 @@ export const BotScreen = Native.component({
 				Button(h, { label: "Memory", size: "sm", emphasis: "ghost", icon: Icon(h, "brain", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Memory({ params: { bot: h.props.bot } }) }) }),
 				Button(h, { label: "Skills", size: "sm", emphasis: "ghost", icon: Icon(h, "spark", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Skills({ params: { bot: h.props.bot } }) }) }),
 				Button(h, { label: "Team", size: "sm", emphasis: "ghost", icon: Icon(h, "people", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Team({ params: { bot: h.props.bot } }) }) }),
+				Button(h, { label: "Secrets", size: "sm", emphasis: "ghost", icon: Icon(h, "key", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Secrets({ params: { bot: h.props.bot } }) }) }),
 				!showScreen && Button(h, { label: "Screen", size: "sm", emphasis: "ghost", icon: Icon(h, "monitor", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedScreen({ open: true }) }),
 			),
 			!showScreen && screen.control === "offered" && h.view.style(s.asks).prop("role", "alert").children(

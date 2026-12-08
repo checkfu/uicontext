@@ -1,4 +1,4 @@
-import { Effect, Layer, Stream } from "effect"
+import { Effect, Layer, Redacted, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
 import { scheduleSentence } from "../../src/ScheduledTasks.ts"
@@ -6,6 +6,7 @@ import { draftFrom, type GroupSession, mentionedIn, parseSchedule, possessive, r
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
+import { addOf, loginsOf, vaultItemsOf } from "../../src/templates/bot-console/secrets.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
@@ -90,6 +91,29 @@ describe("bots: sample service", () => {
 			const bots = yield* Bots
 			expect(taughtByOthers(yield* bots.memory("mae")).map((e) => e.author)).toEqual(["Ana Ruiz"])
 			expect(membersOf(yield* bots.team("mae")).editable).toEqual(["ana", "tomas"])
+		})))
+
+	it("keeps secrets by name and site, signs logins in, and never hands a value back", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const value = Redacted.make("sk-live-123")
+			expect(loginsOf(yield* bots.secrets("otto")).map((l) => `${l.host}:${l.stage.label}`)).toEqual(["halden.example:Signed in", "millworks.example:Rejected"])
+			expect((yield* Effect.flip(bots.changeSecret("otto", { _tag: "Add", kind: "key", name: "my key", host: "api.portline.example", value }))).reason).toBe("Name it in capitals and underscores, like PORTLINE_API_KEY.")
+			expect((yield* Effect.flip(bots.changeSecret("otto", { _tag: "Add", kind: "key", name: "PORTLINE_API_KEY", host: "api.portline.example", value }))).reason).toBe("PORTLINE_API_KEY already exists. Replace its value instead.")
+			yield* bots.changeSecret("otto", addOf("key", { name: Redacted.make("roastmap_key"), host: Redacted.make("https://api.roastmap.example/v1"), value }))
+			const added = (yield* bots.secrets("otto")).find((x) => x.name === "ROASTMAP_KEY")
+			expect(added?.host).toBe("api.roastmap.example")
+			expect(JSON.stringify(yield* bots.secrets("otto"))).not.toContain("sk-live-123")
+			// a rejected login takes a new password, then signs in; Halden asks for the person
+			expect((yield* Effect.flip(bots.changeSecret("otto", { _tag: "SignIn", secret: "s-millworks" }))).reason).toBe("millworks.example turned this password away. Replace it first.")
+			yield* bots.changeSecret("otto", { _tag: "Replace", secret: "s-millworks", value })
+			yield* bots.changeSecret("otto", { _tag: "SignIn", secret: "s-millworks" })
+			yield* bots.changeSecret("otto", { _tag: "SignIn", secret: "s-halden" })
+			const stages = Object.fromEntries((yield* bots.secrets("otto")).map((x) => [x.id, x.stage]))
+			expect([stages["s-millworks"], stages["s-halden"]]).toEqual(["signedIn", "needsPerson"])
+			expect(vaultItemsOf(yield* bots.secrets("otto"), null).find((i) => i.id === "s-portline")?.detail).toBe("Sent only to api.portline.example")
+			yield* bots.changeSecret("otto", { _tag: "Remove", secret: "s-portline" })
+			expect((yield* Effect.flip(bots.changeSecret("otto", { _tag: "Remove", secret: "s-portline" }))).reason).toBe("That secret is gone.")
 		})))
 
 	it("prints and reads the pages' addresses", () => {

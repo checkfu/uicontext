@@ -17,6 +17,7 @@ import { ListMemory } from "../queries/ListMemory.ts"
 import { ListSkills } from "../queries/ListSkills.ts"
 import { ListPages } from "../queries/ListPages.ts"
 import { ListTeam } from "../queries/ListTeam.ts"
+import { ListSecrets } from "../queries/ListSecrets.ts"
 import { clipboardLayer } from "../../../CopyButton.core.ts"
 import { WatchBots, WatchReports, WatchRoutines, WatchWaiting } from "../queries/WatchBots.ts"
 import { WatchSession } from "../queries/WatchSession.ts"
@@ -30,10 +31,11 @@ import { Learned } from "./screens/Learned.ts"
 import { NewBot } from "./screens/NewBot.ts"
 import { PagesScreen } from "./screens/Pages.ts"
 import { TeamScreen } from "./screens/Team.ts"
+import { SecretsScreen } from "./screens/Secrets.ts"
 import { ReportScreen } from "./screens/ReportScreen.ts"
 import { ScheduleScreen } from "./screens/Schedule.ts"
 import { Today } from "./screens/Today.ts"
-import { ChangeBotMemory, ChangeBotSkill, ChangePage, ChangeRoutine, ChangeTeam, CreateBot, MarkReportRead } from "../writes.ts"
+import { ChangeBotMemory, ChangeBotSkill, ChangePage, ChangeRoutine, ChangeSecret, ChangeTeam, CreateBot, MarkReportRead } from "../writes.ts"
 
 // Bots on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // Today, Bots and Routines are the tab bar; the drawer lists every bot. A bot's conversation pushes
@@ -54,7 +56,7 @@ const BotsMessage = UiSchema.TaggedEnum({
 })
 
 /** The routes that open in the detail pane on a split screen. */
-const isRecord = (route: BotsRoute) => route._tag === "Bot" || route._tag === "Routine" || route._tag === "Report" || route._tag === "Memory" || route._tag === "Skills" || route._tag === "Team" || route._tag === "Page"
+const isRecord = (route: BotsRoute) => route._tag === "Bot" || route._tag === "Routine" || route._tag === "Report" || route._tag === "Memory" || route._tag === "Skills" || route._tag === "Team" || route._tag === "Secrets" || route._tag === "Page"
 
 const BotsModel = Schema.Struct({
 	stack: RouterStack.Stack(BotsRoute),
@@ -74,7 +76,7 @@ const currentLink = (route: BotsRoute): string | undefined => {
 		case "Directory": return "bots"
 		case "Schedule": return "routines"
 		case "Pages": case "Page": return "pages"
-		case "Bot": case "Report": case "Routine": case "Memory": case "Skills": case "Team": return `bot:${route.params.bot}`
+		case "Bot": case "Report": case "Routine": case "Memory": case "Skills": case "Team": case "Secrets": return `bot:${route.params.bot}`
 		default: return undefined
 	}
 }
@@ -92,6 +94,7 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string) =>
 		Memory: ({ params }) => Learned(s, { key: `memory:${params.bot}`, props: { bot: params.bot, show: "memory" } }),
 		Skills: ({ params }) => Learned(s, { key: `skills:${params.bot}`, props: { bot: params.bot, show: "skills" } }),
 		Team: ({ params }) => TeamScreen(s, { key: `team:${params.bot}`, props: { bot: params.bot } }),
+		Secrets: ({ params }) => SecretsScreen(s, { key: `secrets:${params.bot}`, props: { bot: params.bot } }),
 		// a group shows the bots; making a bot or a group and the connections stay in the browser for now
 		Group: () => Directory(s, { key: "bots", props: { now } }),
 		Pages: () => PagesScreen(s, { key: "pages", props: { page: null, now } }),
@@ -159,6 +162,7 @@ const BotsShell = Native.component({
 				case "Memory": return `${nameOf(route.params.bot)}'s memory`
 				case "Skills": return `${nameOf(route.params.bot)}'s skills`
 				case "Team": return `${nameOf(route.params.bot)}'s team`
+				case "Secrets": return `${nameOf(route.params.bot)}'s secrets`
 				default: return "Today"
 			}
 		}
@@ -215,7 +219,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	WatchBots.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, ListMemory.layer, ListSkills.layer,
 	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
-	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer,
+	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer,
 	// Copy on a page's link: swap in your app's clipboard module, as `clipboardLayer(Clipboard.setStringAsync)`
 	clipboardLayer((text) => (typeof navigator !== "undefined" && navigator.clipboard !== undefined ? navigator.clipboard.writeText(text) : Promise.reject(new Error("No clipboard")))),
 )

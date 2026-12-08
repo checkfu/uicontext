@@ -13,6 +13,8 @@ export const BotsRoute = Route.union({
 	Memory: Route.make("/bots/:bot/memory", { params: { bot: Schema.String } }),
 	Skills: Route.make("/bots/:bot/skills", { params: { bot: Schema.String } }),
 	Team: Route.make("/bots/:bot/team", { params: { bot: Schema.String } }),
+	/** the keys and website logins a bot uses without seeing them */
+	Secrets: Route.make("/bots/:bot/secrets", { params: { bot: Schema.String } }),
 	Group: Route.make("/groups/:group", { params: { group: Schema.String } }),
 	Schedule: Route.make("/routines"),
 	New: Route.make("/new"),
@@ -39,6 +41,7 @@ export const routineHref = (bot: string, routine: string) => BotsRoute.print(Bot
 export const memoryHref = (bot: string) => BotsRoute.print(BotsRoute.Memory({ params: { bot } }))
 export const skillsHref = (bot: string) => BotsRoute.print(BotsRoute.Skills({ params: { bot } }))
 export const teamHref = (bot: string) => BotsRoute.print(BotsRoute.Team({ params: { bot } }))
+export const secretsHref = (bot: string) => BotsRoute.print(BotsRoute.Secrets({ params: { bot } }))
 export const groupHref = (group: string) => BotsRoute.print(BotsRoute.Group({ params: { group } }))
 
 /** What a bot's side panel shows. */
@@ -48,6 +51,7 @@ export const Panel = Schema.Union([
 	Schema.TaggedStruct("Memory", {}),
 	Schema.TaggedStruct("Skills", {}),
 	Schema.TaggedStruct("Team", {}),
+	Schema.TaggedStruct("Secrets", {}),
 ])
 export type Panel = typeof Panel.Type
 
@@ -57,8 +61,9 @@ export const panelOf = (route: BotsRoute): Panel =>
 		: route._tag === "Memory" ? { _tag: "Memory" }
 		: route._tag === "Skills" ? { _tag: "Skills" }
 		: route._tag === "Team" ? { _tag: "Team" }
+		: route._tag === "Secrets" ? { _tag: "Secrets" }
 		: { _tag: "Profile" }
 
 /** The bot a route is about, if any. */
 export const botOf = (route: BotsRoute) =>
-	route._tag === "Bot" || route._tag === "Report" || route._tag === "Routine" || route._tag === "Memory" || route._tag === "Skills" || route._tag === "Team" ? route.params.bot : undefined
+	route._tag === "Bot" || route._tag === "Report" || route._tag === "Routine" || route._tag === "Memory" || route._tag === "Skills" || route._tag === "Team" || route._tag === "Secrets" ? route.params.bot : undefined

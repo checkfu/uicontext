@@ -1,8 +1,8 @@
-import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
+import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
-	type Bot, type BotDraft, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
+	type Bot, type BotDraft, type BotSecret, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
@@ -28,6 +28,13 @@ export type TeamChange =
 	| { readonly _tag: "Role"; readonly person: string; readonly role: SeatRole }
 	| { readonly _tag: "Remove"; readonly person: string }
 	| { readonly _tag: "Revoke"; readonly invitation: string }
+
+/** What a person can do to a bot's secrets. A value arrives redacted and goes straight to the vault. */
+export type SecretChange =
+	| { readonly _tag: "Add"; readonly kind: "key" | "login"; readonly name: string; readonly host: string; readonly username?: string | undefined; readonly value: Redacted.Redacted<string> }
+	| { readonly _tag: "Replace"; readonly secret: string; readonly value: Redacted.Redacted<string> }
+	| { readonly _tag: "Remove"; readonly secret: string }
+	| { readonly _tag: "SignIn"; readonly secret: string }
 
 /** What a person can do to a kept page: make a link, turn it off, or remove the page. */
 export type PageChange = "Share" | "Unshare" | "Remove"
@@ -172,6 +179,9 @@ export class Bots extends Context.Service<Bots, {
 	/** who has a seat on a bot; a bot nobody shared has only you */
 	readonly team: (bot: string) => Effect.Effect<BotTeam, Unreachable>
 	readonly changeTeam: (bot: string, change: TeamChange) => Effect.Effect<void, BotRefused>
+	/** the secrets a bot uses, by name and site; never their values */
+	readonly secrets: (bot: string) => Effect.Effect<ReadonlyArray<BotSecret>, Unreachable>
+	readonly changeSecret: (bot: string, change: SecretChange) => Effect.Effect<void, BotRefused>
 }>()("bot-console/Bots") {
 	/**
 	 * An in-memory company of six bots with a short delay on every call. A message runs a script: the
@@ -697,6 +707,43 @@ export class Bots extends Context.Service<Bots, {
 				})()
 				if (typeof next === "string") return yield* new BotRefused({ reason: next })
 				yield* update((s) => ({ ...s, teams: { ...s.teams, [bot]: next } }))
+			})),
+			secrets: (bot) => sampleRead(Effect.map(read, (s) => s.secrets[bot] ?? [])),
+			changeSecret: (bot, change) => roundTrip(Effect.gen(function* () {
+				const all = (yield* read).secrets[bot] ?? []
+				const save = (next: ReadonlyArray<BotSecret>) => update((s) => ({ ...s, secrets: { ...s.secrets, [bot]: next } }))
+				if (change._tag === "Add") {
+					// the sample keeps no value: a real vault stores Redacted.value(change.value) and never returns it
+					const name = change.name.trim().toUpperCase()
+					const host = change.host.trim().toLowerCase().replace(/^https?:\/\//u, "").split("/")[0] ?? ""
+					if (!/^[A-Z][A-Z0-9_]*$/u.test(name)) return yield* new BotRefused({ reason: "Name it in capitals and underscores, like PORTLINE_API_KEY." })
+					if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/u.test(host)) return yield* new BotRefused({ reason: "Which site is it for? Give its address, like api.portline.example." })
+					if (all.some((x) => x.name === name)) return yield* new BotRefused({ reason: `${name} already exists. Replace its value instead.` })
+					if (Redacted.value(change.value).length === 0) return yield* new BotRefused({ reason: "The value is empty." })
+					const at = yield* now
+					return yield* save([...all, {
+						id: nextId("s-"), name, host, kind: change.kind, savedAt: at, savedBy: me.name,
+						...(change.kind === "login" ? { username: change.username?.trim() ?? "", stage: "stored" as const } : {}),
+					}])
+				}
+				const found = all.find((x) => x.id === change.secret)
+				if (found === undefined) return yield* new BotRefused({ reason: "That secret is gone." })
+				switch (change._tag) {
+					case "Remove": return yield* save(all.filter((x) => x.id !== found.id))
+					case "Replace": {
+						const at = yield* now
+						return yield* save(all.map((x) => (x.id !== found.id ? x : { ...x, savedAt: at, savedBy: me.name, note: undefined, ...(x.kind === "login" ? { stage: "stored" as const } : {}) })))
+					}
+					case "SignIn": {
+						if (found.kind !== "login") return yield* new BotRefused({ reason: "Only a login signs in." })
+						if (found.stage === "rejected") return yield* new BotRefused({ reason: `${found.host} turned this password away. Replace it first.` })
+						// Halden sends a code to a phone: the bot asks for you; other sites take the password
+						const stage = found.host === "halden.example" ? "needsPerson" as const : "signedIn" as const
+						return yield* save(all.map((x) => (x.id !== found.id ? x : {
+							...x, stage, note: stage === "needsPerson" ? "Halden sent a code to your phone. Take over the bot's screen to enter it." : undefined,
+						})))
+					}
+				}
 			})),
 			pages: sampleRead(Effect.map(read, (s) => [...s.pages].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))),
 			changePage: (page, change) => roundTrip(Effect.gen(function* () {

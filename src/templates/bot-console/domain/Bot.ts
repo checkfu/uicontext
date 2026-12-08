@@ -446,3 +446,36 @@ export const BotTeam = /* @__PURE__ */ Schema.Struct({
 	invited: Schema.Array(Schema.Struct({ id: Schema.String, email: Schema.String, role: SeatRole })),
 })
 export type BotTeam = typeof BotTeam.Type
+
+/** Where a bot's sign-in to a website stands. */
+export const LoginStage = /* @__PURE__ */ Schema.Literals(["stored", "signingIn", "needsPerson", "signedIn", "rejected"])
+export type LoginStage = typeof LoginStage.Type
+
+export const loginStages: Record<LoginStage, { readonly label: string; readonly tone: "neutral" | "info" | "warning" | "success" | "danger" }> = {
+	stored: { label: "Not signed in", tone: "neutral" },
+	signingIn: { label: "Signing in", tone: "info" },
+	needsPerson: { label: "Needs you", tone: "warning" },
+	signedIn: { label: "Signed in", tone: "success" },
+	rejected: { label: "Rejected", tone: "danger" },
+}
+
+/**
+ * A secret a bot uses without seeing it: the bot writes `$NAME`, and the vault puts the value in
+ * on the way to `host`. A login also has a username and where its sign-in stands. The value never
+ * comes back from the vault.
+ */
+export const BotSecret = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** the placeholder the bot writes: "PORTLINE_API_KEY" */
+	name: Schema.String,
+	/** the only site the value goes to: "api.portline.example" */
+	host: Schema.String,
+	kind: Schema.Literals(["key", "login"]),
+	username: Schema.optional(Schema.String),
+	stage: Schema.optional(LoginStage),
+	/** why the sign-in stopped: "The password was wrong." */
+	note: Schema.optional(Schema.String),
+	savedAt: Schema.String,
+	savedBy: Schema.String,
+})
+export type BotSecret = typeof BotSecret.Type
