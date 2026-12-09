@@ -1,5 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
-import { Command, UiSchema } from "effect/ui"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { relativeTime } from "../../../../domain/Time.ts"
@@ -8,13 +9,14 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
-import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { nextRunOf, routineLine, timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchRoutines } from "../../queries/WatchBots.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { ChangeRoutine } from "../../writes.ts"
+import { BotsRoute } from "../../routes.ts"
 
 // Every routine on a phone, under the bot that runs it: when it runs, when it runs next, a switch
 // to turn it off, and Run now. A refusal says why in a toast. A bot you can't change says why under
@@ -22,6 +24,7 @@ import { ChangeRoutine } from "../../writes.ts"
 
 const ScheduleMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
+	PressedRoutine: { bot: Schema.String, routine: Schema.String },
 	ToggledRoutine: { routine: Schema.String, active: Schema.Boolean },
 	PressedRunNow: { routine: Schema.String, name: Schema.String },
 	Completed: { routine: Schema.String, ran: Schema.NullOr(Schema.String) },
@@ -34,7 +37,9 @@ const styles = themed((t) => ({
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.sm },
 	row: { gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	top: { flexDirection: "row", alignItems: "center", gap: t.space.md },
-	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg, flex: 1 },
+	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg },
+	open: { flex: 1, borderRadius: t.corner.control },
+	pressed: { opacity: 0.6 },
 	line: { ...t.type.body, color: t.color.muted },
 	foot: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	next: { ...t.type.meta, color: t.color.faint, flex: 1 },
@@ -55,6 +60,7 @@ export const ScheduleScreen = Native.component({
 	init: () => ({ busy: [] }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadBots.make()),
+		PressedRoutine: ($, { bot, routine }) => $.run(Router.push(BotsRoute, BotsRoute.Routine({ params: { bot, routine } })).pipe(Command.asNoop)),
 		ToggledRoutine: ($, { routine, active }) => $.evolve({ busy: (b) => [...b, routine] }).run(
 			ChangeRoutine.make({ routine, change: { _tag: "Active", active } }).pipe(Command.match({
 				onSuccess: () => ScheduleMessage.Completed({ routine, ran: null }),
@@ -94,7 +100,8 @@ export const ScheduleScreen = Native.component({
 						const busy = model.busy.includes(r.id)
 						return h.view.key(r.id).style(s.row).prop("testID", `routine-${r.id}`).children(
 							h.view.style(s.top).children(
-								h.text.style(s.name).children(r.name),
+								Pressable(h, { onPress: ScheduleMessage.PressedRoutine({ bot: bot.id, routine: r.id }), props: { ...pressFeedback(s.pressed) } })
+									.style(s.open).prop("role", "link").prop("accessibilityHint", "Opens the routine").children(h.text.style(s.name).children(r.name)),
 								Switch(h, { checked: r.active, ariaLabel: `${r.name} on`, disabled: busy || bot.paused || bot.locked !== undefined, onToggle: (active) => ScheduleMessage.ToggledRoutine({ routine: r.id, active }) }),
 							),
 							h.text.style(s.line).children(routineLine(r)),

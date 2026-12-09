@@ -97512,6 +97512,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/ReportScreen.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Routine.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Routine.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Schedule.ts"
