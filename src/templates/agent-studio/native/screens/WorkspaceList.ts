@@ -111,8 +111,7 @@ export const WorkspaceList = Native.component({
 				.prop("accessibilityLabel", [w.title, w.owner ?? "", statusWords[status], activity, w.unread ? "unread" : "", size].filter((x) => x !== "").join(", "))
 				.prop("testID", `workspace-row-${w.id}`)
 				.children(
-					// a new view when it turns on: Android keeps a view square when a background arrives after it mounted
-					h.view.key(w.unread ? "unread" : "read").style({ ...s.dot, ...(w.unread ? s.dotOn : {}) }),
+					h.view.style({ ...s.dot, ...(w.unread ? s.dotOn : {}) }),
 					h.view.style(s.text).children(
 						h.view.style(s.top).children(
 							h.text.style({ ...s.title, ...(w.unread ? s.strong : {}) }).prop("numberOfLines", 1).children(w.title),

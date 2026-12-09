@@ -335,6 +335,20 @@ describe("a sheet at each size", () => {
 		))
 })
 
+describe("rounded views on Android", () => {
+	// React Native folds a view that draws nothing into its parent; one whose background came later
+	// lost its corners on Android. Rounded styles keep their own view there, so a pill stays round.
+	it("keeps a tab's pill as its own view, before it turns current", () =>
+		at(phone, (play) =>
+			Effect.gen(function* () {
+				const pill = Locator.make("pill", (root) => Locator.elements(root).filter((n) => styleOf(n)["borderRadius"] === 16 && styleOf(n)["width"] === 64))
+				yield* play.expect(pill).toExist()
+				const pills = play.root.all(pill)
+				expect(pills.length).toBeGreaterThan(1)
+				expect(pills.every((n) => styleOf(n)["collapsable"] === false)).toBe(true)
+			}), { os: "android" }))
+})
+
 describe("one set of widths for every host", () => {
 	it("the browser's shell turns at the same widths as the size classes", async () => {
 		const { NARROW, MEDIUM: SHELL_MEDIUM } = await import("../../src/AppShell.ts")
