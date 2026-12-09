@@ -3,6 +3,8 @@ import { Command } from "effect/ui"
 import { Effect, Redacted, Schema } from "effect"
 import { AgentWorkTag } from "./domain/Agent.ts"
 import { CustomersTag } from "./domain/Customers.ts"
+import { FavoriteChange } from "../../domain/Favorites.ts"
+import { FavoritesTag } from "./domain/Favorites.ts"
 import { DocumentCommentChange, DocumentHome, DocumentsTag } from "./domain/Documents.ts"
 import { InboxTag } from "./domain/Inbox.ts"
 import { Block } from "../../Blocks.ts"
@@ -243,6 +245,16 @@ export class ChangeDocumentComment extends Command.Service<ChangeDocumentComment
 	invalidates: () => [DocumentsTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, change }) => issues.changeDocumentComment(id, change)))
+}
+
+/** Stars, unstars or moves one of the signed-in person's favorites. */
+export class ChangeFavorites extends Command.Service<ChangeFavorites>()("issue-tracker/ChangeFavorites", {
+	args: { change: FavoriteChange },
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [FavoritesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeFavorites(change)))
 }
 
 /** Logs what a customer asked for against an issue. */

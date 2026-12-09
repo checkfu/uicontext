@@ -415,6 +415,23 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("stars an issue from its bar into Favorites, and takes it off from the Favorites screen", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/issues/WEB-43")
+				yield* play.fire(role("button", { name: "Add to favorites" }), "press", press)
+				yield* play.expect(role("button", { name: "Remove from favorites" })).toExist()
+				yield* (yield* Router.Router).navigate("/favorites")
+				const row = Locator.testId("favorite-row-issue:WEB-43")
+				yield* play.expect(row).toExist()
+				yield* play.fire(role("button", { name: "WEB-43 Inline errors for expired cards options" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Remove from favorites" }), "press", press)
+				yield* play.expect(row).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("lets the views scroll to the screen's edge, the first lined up with the title", () =>
 		run(
 			Effect.gen(function* () {

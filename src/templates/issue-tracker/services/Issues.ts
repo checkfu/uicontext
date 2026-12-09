@@ -43,6 +43,7 @@ import type { SlaLength } from "../../../domain/Sla.ts"
 import { changeTemplates, defaultSlaRules, defaultTemplates, slaRulesOf, type TemplateChange } from "../domain/Team.ts"
 import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, labelChoices, type LabelChange } from "../../../domain/Labels.ts"
+import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type Customers, requestProblem } from "../domain/Customers.ts"
@@ -55,6 +56,7 @@ import {
 	seedCycles,
 	seedDescriptions,
 	seedCustomers,
+	seedFavorites,
 	seedDocuments,
 	seedIssues,
 	seedNotifications,
@@ -166,6 +168,10 @@ export class Issues extends Context.Service<Issues, {
 	/** moves a document to the trash, or brings it back */
 	readonly trashDocument: (trash: { readonly id: string; readonly trashed: boolean }) => Effect.Effect<void, IssueRefused>
 	readonly changeDocumentComment: (id: string, change: DocumentCommentChange) => Effect.Effect<void, IssueRefused>
+	/** what the signed-in person starred, in the order they chose */
+	readonly favorites: Effect.Effect<ReadonlyArray<Favorite>, Unreachable>
+	/** stars, unstars or moves one, by `changeFavorites`'s rules */
+	readonly changeFavorites: (change: FavoriteChange) => Effect.Effect<void, IssueRefused>
 	/** the customers and every request they made */
 	readonly customers: Effect.Effect<Customers, Unreachable>
 	/** logs what a customer asked for against an issue */
@@ -226,6 +232,7 @@ export class Issues extends Context.Service<Issues, {
 		const ids = yield* Ref.make(0)
 		const documents = yield* Ref.make(seedDocuments(time))
 		const customers = yield* Ref.make(seedCustomers(time))
+		const favorites = yield* Ref.make<ReadonlyArray<Favorite>>(seedFavorites)
 		const settings = yield* Ref.make(seedSettings)
 		// WEB-40 was handed to the agent as the workspace opened, so its page shows the agent at work
 		const runs = yield* Ref.make<Readonly<Record<string, SampleRun>>>({
@@ -728,6 +735,8 @@ export class Issues extends Context.Service<Issues, {
 				yield* Ref.update(runs, (all) => ({ ...all, [id]: { ...all[id]!, stoppedAt: at } }))
 				yield* record(id, { action: "stopped", to: { label: agent.name } })
 			})),
+			favorites: read(Ref.get(favorites)),
+			changeFavorites: (change) => roundTrip(Ref.update(favorites, (all) => changeFavorites(all, change))),
 			customers: read(Ref.get(customers)),
 			addRequest: ({ issue, customer, body }) => roundTrip(Effect.gen(function* () {
 				const problem = requestProblem(customer, body)

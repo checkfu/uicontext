@@ -110,6 +110,7 @@ import { imageAnnotatorLabels } from "./en/imageAnnotator.ts"
 import { imageCompareLabels } from "./en/imageCompare.ts"
 import { imageCropLabels } from "./en/imageCrop.ts"
 import { inboxLabels } from "./en/inbox.ts"
+import { favoriteButtonLabels } from "./en/favoriteButton.ts"
 import { hostFrameLabels } from "./en/hostFrame.ts"
 import { inlineAiLabels } from "./en/inlineAi.ts"
 import { inlineDatabaseLabels } from "./en/inlineDatabase.ts"
@@ -380,6 +381,7 @@ export const en = {
 	...imageCompareLabels,
 	...imageCropLabels,
 	...inboxLabels,
+	...favoriteButtonLabels,
 	...hostFrameLabels,
 	...inlineAiLabels,
 	...inlineDatabaseLabels,

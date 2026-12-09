@@ -1,4 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
+import { FavoriteStar } from "../../components/FavoriteStar.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
@@ -269,7 +270,8 @@ export const CyclePageNoDeps = Html.component({
 			ready,
 		})
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }],
+				actions: cycle === undefined ? [] : [FavoriteStar(h, { key: `favorite:${cycle.id}`, props: { kind: "cycle", target: cycle.id, label: cycleName(cycle) } })] }),
 			body(),
 			Dialog(h, { key: "rollover", open: model.confirming, title: "Move unfinished issues?", size: "sm", onOpenChange: () => CyclePageMessage.ClosedRollover(), children: [
 				DialogBody(h, [h.p.attrs(sx(styles.confirm)).children(

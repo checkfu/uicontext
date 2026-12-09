@@ -157,6 +157,18 @@ describe("issue tracker template", () => {
 		expect(mine()).not.toBeNull()
 	})
 
+	it("stars a project into the sidebar's Favorites, and takes it off from the Favorites page", async () => {
+		const root = start(IssueTrackerRoute.Project({ params: { id: "offline" } }))
+		const pinned = () => root.querySelector('nav a[href="/projects/offline"]')
+		await userEvent.click(await find(root, 'button[aria-label="Add to favorites"]'))
+		await until(() => pinned() !== null, "the project shows under Favorites")
+		await until(() => root.querySelector('button[aria-label="Remove from favorites"][aria-pressed="true"]') !== null, "the star stays on")
+		await userEvent.click(await find(root, 'a[href="/favorites"]'))
+		const remove = await found(() => root.querySelector<HTMLButtonElement>('button[aria-label="Remove from favorites: Offline mode"]') ?? undefined, "the page lists it")
+		await userEvent.click(remove)
+		await until(() => pinned() === null, "it leaves the sidebar")
+	})
+
 	it("shows an urgent issue's SLA clock on its page, and in the list", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "MOB-41" } }))
 		await until(() => root.querySelector('[role="img"][aria-label^="SLA: Due in"]') !== null, "the page shows the clock")

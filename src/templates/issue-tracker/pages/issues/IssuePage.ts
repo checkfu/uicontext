@@ -1,4 +1,5 @@
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
+import { FavoriteStar } from "../../components/FavoriteStar.ts"
 import { Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
@@ -654,7 +655,8 @@ export const IssuePageNoDeps = Html.component({
 			})
 		}
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }],
+				actions: issue === undefined ? [] : [FavoriteStar(h, { key: `favorite:${issue.id}`, props: { kind: "issue", target: issue.id, label: `${issue.id} ${issue.title}` } })] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Option.exists(AsyncResult.error(result), (e) => e._tag === "IssueNotFound")
 				? EmptyState(h, { headingLevel: 2, title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] })

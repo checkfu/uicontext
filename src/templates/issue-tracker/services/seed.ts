@@ -1,3 +1,4 @@
+import type { Favorite } from "../../../domain/Favorites.ts"
 import type { Actor } from "../../../domain/Actor.ts"
 import { defaultAppearance, defaultPersonal } from "../../../domain/Appearance.ts"
 import type { RecordLink } from "../../../RecordLinks.core.ts"
@@ -478,6 +479,13 @@ export const seedNotifications = (time: SampleTime): ReadonlyArray<Notification>
 
 const columns = { hidden: quietFields }
 const active = { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo", "started", "review"] }] }
+/** What the signed-in person starred: a view, a project and an issue, in their order. */
+export const seedFavorites: ReadonlyArray<Favorite> = [
+	{ kind: "view", target: "urgent-bugs", label: "Urgent bugs" },
+	{ kind: "project", target: "checkout", label: "Checkout redesign" },
+	{ kind: "issue", target: "WEB-40", label: "WEB-40 Pay button stays disabled after a retry" },
+]
+
 export const seedViews: ReadonlyArray<SavedView> = [
 	{ id: "all", label: "All issues", shared: true, view: defaultView("list", { groupBy: "status", sort: [{ key: "priority", direction: "asc" }], ...columns }) },
 	{ id: "active", label: "Active", shared: true, view: defaultView("list", { groupBy: "status", subGroupBy: null, sort: [{ key: "priority", direction: "asc" }], filter: active, ...columns }) },
