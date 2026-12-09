@@ -74290,6 +74290,7 @@
         "checkfu/uicontext/run-history",
         "checkfu/uicontext/run-policy",
         "checkfu/uicontext/segmented-control",
+        "checkfu/uicontext/setting-list",
         "checkfu/uicontext/settings",
         "checkfu/uicontext/sharing",
         "checkfu/uicontext/sheet",
@@ -74351,6 +74352,11 @@
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/SettingList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
           "path": "src/Share.core.ts",
@@ -74598,6 +74604,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/agent.ts"
         },
         {
+          "path": "src/templates/automation-builder/allowedApps.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/allowedApps.ts"
+        },
+        {
           "path": "src/templates/automation-builder/approvalCard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/approvalCard.ts"
@@ -74703,9 +74714,19 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workflows/runs/RunsPage.ts"
         },
         {
+          "path": "src/templates/automation-builder/pages/workspace/AppsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/AppsPage.ts"
+        },
+        {
           "path": "src/templates/automation-builder/pages/workspace/AuditPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/AuditPage.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/pages/workspace/ClientActivityPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/ClientActivityPage.ts"
         },
         {
           "path": "src/templates/automation-builder/pages/workspace/ClientsPage.ts",
@@ -79647,6 +79668,7 @@
         "checkfu/uicontext/button",
         "checkfu/uicontext/canvas",
         "checkfu/uicontext/canvas-model",
+        "checkfu/uicontext/client-grants",
         "checkfu/uicontext/color-picker",
         "checkfu/uicontext/comments",
         "checkfu/uicontext/connections",
@@ -79765,6 +79787,11 @@
           "path": "src/domain/ChangePolicy.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
+        },
+        {
+          "path": "src/domain/ClientGrant.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ClientGrant.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -84073,6 +84100,11 @@
           "target": "~/src/ui/uicontext/components/RunPolicy.core.ts"
         },
         {
+          "path": "src/SettingList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingList.core.ts"
+        },
+        {
           "path": "src/Share.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Share.core.ts"
@@ -84753,6 +84785,11 @@
           "target": "~/src/ui/uicontext/components/native/Separator.ts"
         },
         {
+          "path": "src/native/SettingList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SettingList.ts"
+        },
+        {
           "path": "src/native/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Settings.ts"
@@ -84848,6 +84885,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/automation-builder/allowedApps.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/allowedApps.ts"
+        },
+        {
           "path": "src/templates/automation-builder/approvalCard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/approvalCard.ts"
@@ -84926,6 +84968,11 @@
           "path": "src/templates/automation-builder/native/screens/ApprovalList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/ApprovalList.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/native/screens/AppsScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/AppsScreen.ts"
         },
         {
           "path": "src/templates/automation-builder/native/screens/AssistantScreen.ts",
@@ -94057,6 +94104,21 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/ClientGrants.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ClientGrants.core.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
           "path": "src/Comments.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
@@ -94065,6 +94127,11 @@
           "path": "src/Connect.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Connect.core.ts"
+        },
+        {
+          "path": "src/CopyButton.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
           "path": "src/Emit.ts",
@@ -94267,6 +94334,11 @@
           "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
+          "path": "src/domain/ClientGrant.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ClientGrant.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -94397,6 +94469,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
+          "path": "src/locale/en/clientGrants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/clientGrants.ts"
+        },
+        {
           "path": "src/locale/en/commandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
@@ -94410,6 +94487,11 @@
           "path": "src/locale/en/connect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
+          "path": "src/locale/en/copyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -94577,6 +94659,16 @@
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
         },
         {
+          "path": "src/native/ClientGrants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ClientGrants.ts"
+        },
+        {
+          "path": "src/native/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Clipboard.ts"
+        },
+        {
           "path": "src/native/Comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
@@ -94590,6 +94682,11 @@
           "path": "src/native/ContextMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ContextMenu.ts"
+        },
+        {
+          "path": "src/native/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
         },
         {
           "path": "src/native/CountBadge.ts",

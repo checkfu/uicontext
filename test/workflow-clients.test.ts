@@ -72,3 +72,29 @@ describe("AI clients", () => {
 			yield* play.expect(Locator.text("Asked to publish a draft")).toExist()
 		})))
 })
+
+describe("allowed apps", () => {
+	it("stops a step on an app an admin turned off, and says why, until it's allowed again", () =>
+		service(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			yield* workflows.setAppBlocked("chat", true)
+			expect((yield* workflows.workspace).blocked).toEqual(["chat"])
+			const run = yield* workflows.test("pipeline-digest", "2026-11-30T14:00:00Z")
+			expect(run.status).toBe("failed")
+			expect(run.reason).toContain("app turned off")
+			yield* workflows.setAppBlocked("chat", false)
+			expect((yield* workflows.workspace).blocked).toEqual([])
+			expect((yield* workflows.audit)[0]).toMatchObject({ action: "Allowed an app", target: { label: "Team Chat" } })
+		})))
+
+	it("turns an app off from a phone", () =>
+		phone(Effect.gen(function* () {
+			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+			yield* (yield* Router.Router).navigate("/apps")
+			yield* play.expect(Locator.text("Team Chat")).toExist()
+			yield* play.fire(role("switch", { name: "Team Chat" }), "change", { checked: false })
+			const off = Locator.make("Team Chat off", (root) =>
+				Locator.elements(root).filter((n) => n.props?.["role"] === "switch" && n.props?.["accessibilityLabel"] === "Team Chat" && (n.props?.["value"] === false || n.props?.["checked"] === false)))
+			yield* play.expect(off).toExist()
+		})))
+})

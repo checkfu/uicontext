@@ -39,13 +39,14 @@ import { TemplateList } from "./screens/TemplateList.ts"
 import { StepScreen } from "./screens/StepScreen.ts"
 import { AuditList, KnowledgeList, MapList, MembersList, MemoryList, TriggerList } from "./screens/WorkspaceScreens.ts"
 import { ClientActivityList, ClientsScreen } from "./screens/ClientsScreen.ts"
+import { AppsScreen } from "./screens/AppsScreen.ts"
 import { AnswerCall, ListClientActivity, ListClients, MakeGrant, RevokeGrant } from "../queries/Clients.ts"
 import { GetMap, GetWorkspace, ListAudit, ListTriggers } from "../queries/Workspace.ts"
 import { ChangeMembers, GetMembers } from "../queries/Members.ts"
 import { ForgetNotes, GetMemory } from "../queries/Memory.ts"
 import { AddKnowledge, ListKnowledge, RemoveKnowledge } from "../queries/Knowledge.ts"
 import { sampleFilePicker, sampleTextFile } from "../../../FilePicker.core.ts"
-import { PauseAll, ResumeAll, SendRecords, ShareFolder } from "../writes.ts"
+import { PauseAll, ResumeAll, SendRecords, SetAppBlocked, ShareFolder } from "../writes.ts"
 import { NewWorkflow } from "./screens/NewWorkflow.ts"
 import { SendScreen } from "./screens/SendScreen.ts"
 import { ListSends } from "../queries/ListSends.ts"
@@ -112,6 +113,7 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string, page?: Pa
 		Members: () => MembersList(s, { key: "members", props: withPage(page) }),
 		Memory: () => MemoryList(s, { key: "memory", props: withPage(page) }),
 		Knowledge: () => KnowledgeList(s, { key: "knowledge", props: withPage(page) }),
+		Apps: () => AppsScreen(s, { key: "apps", props: withPage(page) }),
 		Clients: () => ClientsScreen(s, { key: "clients", props: { now, ...withPage(page) } }),
 		ClientActivity: () => ClientActivityList(s, { key: "client-activity", props: withPage(page) }),
 		NotFound: () => list(null),
@@ -137,6 +139,7 @@ const currentLink = (route: WorkflowRoute): string | undefined => {
 		case "Knowledge": return "knowledge"
 		case "Clients":
 		case "ClientActivity": return "clients"
+		case "Apps": return "apps"
 		case "Send": return "send"
 		default: return undefined
 	}
@@ -197,6 +200,7 @@ const BuilderShell = Native.component({
 				{ id: "knowledge", label: "Knowledge files", href: WorkflowRoute.print(WorkflowRoute.Knowledge()), icon: "archive" as const },
 				{ id: "memory", label: "Memory", href: WorkflowRoute.print(WorkflowRoute.Memory()), icon: "brain" as const },
 				{ id: "members", label: "Members", href: WorkflowRoute.print(WorkflowRoute.Members()), icon: "people" as const },
+				{ id: "apps", label: "Allowed apps", href: WorkflowRoute.print(WorkflowRoute.Apps()), icon: "plug" as const },
 				{ id: "clients", label: "AI clients", href: WorkflowRoute.print(WorkflowRoute.Clients()), icon: "key" as const },
 			] },
 		]
@@ -217,6 +221,7 @@ const BuilderShell = Native.component({
 				case "Memory": return "Memory"
 				case "Knowledge": return "Knowledge files"
 				case "Clients": return "AI clients"
+				case "Apps": return "Allowed apps"
 				case "ClientActivity": return "AI activity"
 				case "Send": return "Send records"
 				default: return "Workflows"
@@ -277,7 +282,7 @@ const BuilderNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, GetMembers.layer, ChangeMembers.layer, GetMemory.layer, ForgetNotes.layer, ListKnowledge.layer, AddKnowledge.layer, RemoveKnowledge.layer, ListClients.layer, ListClientActivity.layer, MakeGrant.layer, RevokeGrant.layer, AnswerCall.layer, PauseAll.layer, ResumeAll.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
+	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, GetMap.layer, GetMembers.layer, ChangeMembers.layer, GetMemory.layer, ForgetNotes.layer, ListKnowledge.layer, AddKnowledge.layer, RemoveKnowledge.layer, ListClients.layer, ListClientActivity.layer, MakeGrant.layer, RevokeGrant.layer, AnswerCall.layer, PauseAll.layer, ResumeAll.layer, SetAppBlocked.layer, ShareFolder.layer, ListSends.layer, SendRecords.layer,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	// the sample's files to pick; an app gives its own picker with `filePickerLayer`
 	sampleFilePicker([sampleTextFile("Escalation contacts.md", "text/markdown", "# Escalation contacts\n\n- Billing: Priya Sethi\n- Outages: Dev Patel\n")]),

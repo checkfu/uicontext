@@ -222,7 +222,11 @@ export type RunSettings = typeof RunSettings.Type
 export const WorkspacePause = /* @__PURE__ */ Schema.Struct({ by: Actor, at: Schema.String, reason: Schema.String })
 export type WorkspacePause = typeof WorkspacePause.Type
 
-export const Workspace = /* @__PURE__ */ Schema.Struct({ paused: Schema.NullOr(WorkspacePause) })
+export const Workspace = /* @__PURE__ */ Schema.Struct({
+	paused: Schema.NullOr(WorkspacePause),
+	/** apps an admin turned off: no step that uses one runs, in any workflow */
+	blocked: Schema.optional(Schema.Array(Schema.String)),
+})
 export type Workspace = typeof Workspace.Type
 
 /** The refusal a run gets while every workflow is paused. */
@@ -631,13 +635,14 @@ export const holds = (conditions: string, steps: ReadonlyArray<Step>) =>
 	conditionsHold(conditionsOf(conditions), (r) => ruleHolds(r.op, resolve(r.left, steps), resolve(r.right, steps)) ?? true) !== false
 
 /** Why a step can't run yet, in a few words, or undefined when it's ready. */
-export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: ReadonlyArray<Connection>): string | undefined => {
+export const problemOf = (step: Step, all: ReadonlyArray<Step>, connections: ReadonlyArray<Connection>, blocked: ReadonlyArray<string> = []): string | undefined => {
 	if (step.disabled) return undefined
 	const app = appOf(step.app)
 	if (app === undefined) return step.kind === "trigger" ? "Choose a trigger" : "Choose an app"
 	const event = app.events.find((e) => e.id === step.event)
 	if (event === undefined) return "Choose an event"
 	if (app.disabled !== undefined) return "App not allowed"
+	if (blocked.includes(app.id)) return "App turned off"
 	if (app.auth) {
 		const account = connections.find((c) => c.id === step.account)
 		if (account === undefined) return "Choose an account"
@@ -679,11 +684,11 @@ export const publishProblemsOf = (steps: ReadonlyArray<Step>, connections: Reado
 	return [...setup, ...untested, ...lonely]
 }
 /** Every step and path that needs setup, in order, with why. */
-export const problemsOf = (steps: ReadonlyArray<Step>, connections: ReadonlyArray<Connection>) => {
+export const problemsOf = (steps: ReadonlyArray<Step>, connections: ReadonlyArray<Connection>, blocked: ReadonlyArray<string> = []) => {
 	const out: Array<{ readonly step: string; readonly text: string }> = []
 	const walk = (sequence: ReadonlyArray<Step>) => {
 		for (const s of sequence) {
-			const problem = problemOf(s, steps, connections)
+			const problem = problemOf(s, steps, connections, blocked)
 			if (problem !== undefined) out.push({ step: s.id, text: problem })
 			if (s.disabled) continue
 			for (const p of s.paths) {
