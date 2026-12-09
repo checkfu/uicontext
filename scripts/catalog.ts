@@ -361,6 +361,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"status-and-presence": ["Status and Presence", "Set a status that clears itself, or pause notifications. A person's card shows their local time.", "src/Presence.ts"],
 		call: ["Call", "A quick call as a bar that docks under the sidebar, or a stage with a tile per person.", "src/Call.ts"],
 		"call-ring": ["Call Ring", "A call to or from one person before it connects: ringing, accept or decline, and what happened when it didn't.", "src/CallRing.ts"],
+		"workflow-form": ["Workflow Form", "The form a workflow run waits on: text, paragraphs and choices, checked before it goes. Skip stops the run.", "src/WorkflowForm.ts"],
 	},
 	"Agents": {
 		"agent-tools": ["Agent Tools", "Lets agents in the browser read the page and act through the same controls people use.", "src/agent/AgentApp.ts", "src/agent/AgentPage.ts"],
@@ -659,6 +660,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"status-and-presence": ["avatar", "you only show whether someone is online"],
 	call: ["channel", "people write rather than talk"],
 	"call-ring": ["call", "the call has connected"],
+	"workflow-form": ["form-view", "people fill out a form a team built, not one a workflow asks for mid-run"],
 	"agent-tools": ["tool-confirmation", "you need people to confirm what the agent does"],
 	"schema-editor": ["repeating-fields", "people fill in values, rather than describe the shape of data"],
 	"tool-confirmation": ["approval", "the agent asks in the conversation"],

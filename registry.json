@@ -1705,6 +1705,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/workRail.ts"
         },
         {
+          "path": "src/locale/en/workflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workflowForm.ts"
+        },
+        {
           "path": "src/locale/en/workspaceList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
@@ -3068,6 +3073,11 @@
           "path": "src/locale/en/workRail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workRail.ts"
+        },
+        {
+          "path": "src/locale/en/workflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workflowForm.ts"
         },
         {
           "path": "src/locale/en/workspaceList.ts",
@@ -4440,6 +4450,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/workRail.ts"
         },
         {
+          "path": "src/locale/en/workflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workflowForm.ts"
+        },
+        {
           "path": "src/locale/en/workspaceList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
@@ -5808,6 +5823,11 @@
           "path": "src/locale/en/workRail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workRail.ts"
+        },
+        {
+          "path": "src/locale/en/workflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workflowForm.ts"
         },
         {
           "path": "src/locale/en/workspaceList.ts",
@@ -7183,6 +7203,11 @@
           "path": "src/locale/en/workRail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workRail.ts"
+        },
+        {
+          "path": "src/locale/en/workflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workflowForm.ts"
         },
         {
           "path": "src/locale/en/workspaceList.ts",
@@ -31372,6 +31397,107 @@
       ]
     },
     {
+      "name": "workflow-form",
+      "type": "registry:item",
+      "title": "Workflow Form",
+      "description": "The form a workflow run waits on: text, paragraphs and choices, checked before it goes. Skip stops the run.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/WorkflowForm.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkflowForm.core.ts"
+        },
+        {
+          "path": "src/WorkflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkflowForm.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/ChatWorkflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChatWorkflow.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/workflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workflowForm.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "agent-tools",
       "type": "registry:item",
       "title": "Agent Tools",
@@ -41443,6 +41569,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/ChatWorkflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChatWorkflow.ts"
+        },
+        {
           "path": "src/domain/Checkpoint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Checkpoint.ts"
@@ -43673,6 +43804,16 @@
           "target": "~/src/ui/uicontext/components/WorkRail.ts"
         },
         {
+          "path": "src/WorkflowForm.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkflowForm.core.ts"
+        },
+        {
+          "path": "src/WorkflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkflowForm.ts"
+        },
+        {
           "path": "src/WorkspaceList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/WorkspaceList.ts"
@@ -44291,6 +44432,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/ChatWorkflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChatWorkflow.ts"
         },
         {
           "path": "src/domain/Checkpoint.ts",
@@ -46001,6 +46147,11 @@
           "path": "src/locale/en/workRail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workRail.ts"
+        },
+        {
+          "path": "src/locale/en/workflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workflowForm.ts"
         },
         {
           "path": "src/locale/en/workspaceList.ts",
@@ -51984,6 +52135,144 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "workflow-form-core",
+      "type": "registry:item",
+      "title": "Workflow Form core",
+      "description": "The workflow form's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/WorkflowForm.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkflowForm.core.ts"
+        },
+        {
+          "path": "src/domain/ChatWorkflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChatWorkflow.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "workflow-form-native",
+      "type": "registry:item",
+      "title": "Workflow Form for Effect UI Native",
+      "description": "The workflow form for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/WorkflowForm.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkflowForm.core.ts"
+        },
+        {
+          "path": "src/domain/ChatWorkflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChatWorkflow.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/workflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workflowForm.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/WorkflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/WorkflowForm.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -80960,6 +81249,7 @@
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/settings",
         "checkfu/uicontext/skeleton",
+        "checkfu/uicontext/status",
         "checkfu/uicontext/status-and-presence",
         "checkfu/uicontext/streaming-text",
         "checkfu/uicontext/suggestions",
@@ -80971,6 +81261,7 @@
         "checkfu/uicontext/time-picker",
         "checkfu/uicontext/upload-queue",
         "checkfu/uicontext/viewing-now",
+        "checkfu/uicontext/workflow-form",
         "checkfu/uicontext/workspace-rail"
       ],
       "files": [
@@ -81103,6 +81394,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/ChatWorkflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChatWorkflow.ts"
         },
         {
           "path": "src/domain/Citation.ts",
@@ -81395,6 +81691,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/pages/unreads/UnreadsPage.ts"
         },
         {
+          "path": "src/templates/team-chat/pages/workflows/WorkflowsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/workflows/WorkflowsPage.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/ActOnMessage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ActOnMessage.ts"
@@ -81513,6 +81814,11 @@
           "path": "src/templates/team-chat/queries/Translate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Translate.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/Workflows.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Workflows.ts"
         },
         {
           "path": "src/templates/team-chat/routes.ts",
@@ -95167,6 +95473,11 @@
           "target": "~/src/ui/uicontext/components/TimePicker.core.ts"
         },
         {
+          "path": "src/WorkflowForm.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkflowForm.core.ts"
+        },
+        {
           "path": "src/blocks/AssistantPanel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.core.ts"
@@ -95220,6 +95531,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/ChatWorkflow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChatWorkflow.ts"
         },
         {
           "path": "src/domain/Citation.ts",
@@ -95537,6 +95853,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/viewingNow.ts"
         },
         {
+          "path": "src/locale/en/workflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workflowForm.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -95802,6 +96123,11 @@
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
         },
         {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
+        },
+        {
           "path": "src/native/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Switch.ts"
@@ -95845,6 +96171,11 @@
           "path": "src/native/ViewingNow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ViewingNow.ts"
+        },
+        {
+          "path": "src/native/WorkflowForm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/WorkflowForm.ts"
         },
         {
           "path": "src/native/polyfills.ts",
@@ -96022,6 +96353,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/UnreadsScreen.ts"
         },
         {
+          "path": "src/templates/team-chat/native/screens/WorkflowsScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/WorkflowsScreen.ts"
+        },
+        {
           "path": "src/templates/team-chat/native/screens/YouScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/YouScreen.ts"
@@ -96145,6 +96481,11 @@
           "path": "src/templates/team-chat/queries/Translate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Translate.ts"
+        },
+        {
+          "path": "src/templates/team-chat/queries/Workflows.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Workflows.ts"
         },
         {
           "path": "src/templates/team-chat/routes.ts",

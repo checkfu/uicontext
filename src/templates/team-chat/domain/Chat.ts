@@ -5,6 +5,7 @@ import { ActivityItem } from "../../../ActivityInbox.core.ts"
 import { CallParticipant, ChannelMessage, NotifyLevel, ConversationKind, Presence, SidebarSection, UserStatus } from "../../../Channel.core.ts"
 import { ConversationMessage, type Citation as KitCitation } from "../../../Conversation.core.ts"
 import { ProposedChange } from "../../../domain/Proposal.ts"
+import type { ChatWorkflow } from "../../../domain/ChatWorkflow.ts"
 import { RingDirection, RingStatus } from "../../../CallRing.core.ts"
 import type { ComposerCommand } from "../../../Composer.core.ts"
 import { SearchResult } from "../../../Search.core.ts"
@@ -351,6 +352,7 @@ export const ScheduledTag = Query.Tag("team-chat/scheduled")
 export const SavedTag = Query.Tag("team-chat/saved")
 export const ToolsTag = Query.Tag("team-chat/tools")
 export const AskTag = Query.Tag("team-chat/ask")
+export const WorkflowsTag = Query.Tag("team-chat/workflows")
 
 /**
  * Asking the assistant beside a conversation, which only the reader sees: their questions and its
@@ -360,11 +362,48 @@ export const AskTag = Query.Tag("team-chat/ask")
 export const AskThread = /* @__PURE__ */ Schema.Struct({ messages: Schema.Array(ConversationMessage), changes: Schema.Array(ProposedChange) })
 export type AskThread = typeof AskThread.Type
 
-/** Workflows the composer's shortcuts menu runs: each posts its message where it's started. */
-export const workflows: ReadonlyArray<{ readonly id: string; readonly name: string; readonly label: string; readonly body: string }> = [
-	{ id: "weekly-update", name: "Weekly updates", label: "Ask for weekly updates", body: "Time for the weekly check-in! Reply in the thread with what you finished and what's next. 🧵" },
-	{ id: "incident", name: "Incident intake", label: "Report an incident", body: "**New incident.** What's broken, who's affected, and since when? Updates go in the thread." },
+/** The workspace's workflows to start with: two shortcuts, a welcome for new members, a paused digest and a draft. */
+export const workflows: ReadonlyArray<ChatWorkflow> = [
+	{
+		id: "weekly-update", name: "Weekly updates", ownerName: "Maya Chen", trigger: "shortcut", conversation: "", shortcut: "Ask for weekly updates",
+		steps: [{ _tag: "Message", to: "trigger", text: "Time for the weekly check-in! Reply in the thread with what you finished and what's next. 🧵" }],
+		stage: "published", runs: 14, lastRunAt: "2026-11-27T16:00:00Z",
+	},
+	{
+		id: "incident", name: "Incident intake", ownerName: "Ben Okafor", trigger: "shortcut", conversation: "", shortcut: "Report an incident",
+		steps: [
+			{ _tag: "Form", title: "Incident details", fields: [
+				{ name: "what", label: "What's broken", kind: "text", options: [], required: true },
+				{ name: "severity", label: "Severity", kind: "choice", options: ["SEV1: customers can't work", "SEV2: degraded", "SEV3: minor"], required: true },
+				{ name: "impact", label: "Who's affected", kind: "long", options: [], required: false },
+			] },
+			{ _tag: "App", app: "Issue tracker", action: "Create an issue", input: { title: "{{what}}", priority: "{{severity}}" }, as: "issue" },
+			{ _tag: "Message", to: "trigger", text: "**New incident: {{what}}** ({{severity}}) {{impact}}\n\nTracked as {{issue}}. Updates go in the thread." },
+		],
+		stage: "published", runs: 3, lastRunAt: "2026-11-24T09:12:00Z",
+	},
+	{
+		id: "welcome", name: "Welcome to general", ownerName: "Maya Chen", trigger: "joined", conversation: "general", shortcut: "",
+		steps: [{ _tag: "Message", to: "starter", text: "Welcome aboard, {{trigger.person}}! #general is for company news; #random is for everything else. Say hi 👋" }],
+		stage: "published", runs: 41, lastRunAt: "2026-11-26T10:30:00Z",
+	},
+	{
+		id: "standup-digest", name: "Friday digest", ownerName: "Dana Ruiz", trigger: "schedule", conversation: "eng-platform", shortcut: "",
+		steps: [
+			{ _tag: "Ai", prompt: "Sum up this week in #eng-platform: what shipped, what broke, what's next.", as: "digest" },
+			{ _tag: "Message", to: "eng-platform", text: "**This week**\n\n{{digest}}" },
+		],
+		stage: "paused", runs: 9, lastRunAt: "2026-11-20T17:00:00Z",
+	},
+	{
+		id: "time-off", name: "Time off request", ownerName: "Maya Chen", trigger: "shortcut", conversation: "", shortcut: "Request time off",
+		steps: [{ _tag: "Form", title: "Time off", fields: [{ name: "dates", label: "Dates", kind: "text", options: [], required: true }] }],
+		stage: "draft", runs: 0, lastRunAt: null,
+	},
 ]
+
+/** The workflows the composer's shortcuts menu offers: published ones started from a shortcut. */
+export const shortcutsOf = (all: ReadonlyArray<ChatWorkflow>) => all.filter((w) => w.trigger === "shortcut" && w.stage === "published")
 
 /** The agents people can mention: `@Scout` anywhere in a message asks Scout. */
 export const agentsIn = (body: string, people: ReadonlyArray<Pick<Person, "id" | "name" | "kind">>) =>
