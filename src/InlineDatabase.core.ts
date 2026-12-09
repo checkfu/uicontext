@@ -30,9 +30,10 @@ export const InlineDatabaseProps = /* @__PURE__ */ Schema.Struct({
 	create: Schema.optional(Schema.String),
 	/**
 	 * more ways to add a record, in a menu beside New: a row template, "Generate with AI…". Picking
-	 * one emits `RequestedCreateFrom`.
+	 * one emits `RequestedCreateFrom`. A line parts options of different `group`s: templates from
+	 * "Generate" and "Import".
 	 */
-	createOptions: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String, description: Schema.optional(Schema.String) }))),
+	createOptions: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String, description: Schema.optional(Schema.String), group: Schema.optional(Schema.String) }))),
 	/**
 	 * what New starts a record from, chosen in the same menu: none (`value` null) or one of `options`
 	 * (row templates). Picking one emits `RequestedStartFrom`.
@@ -91,7 +92,10 @@ const BLANK = ""
  * start from" group of blank and each template.
  */
 export const createEntries = (props: Pick<InlineDatabaseProps, "createOptions" | "startFrom">, words: { readonly startFrom: string; readonly blank: string }): ReadonlyArray<MenuEntry> => [
-	...(props.createOptions ?? []).map((o) => ({ _tag: "Item" as const, value: o.id, label: o.label, ...(o.description === undefined ? {} : { description: o.description }) })),
+	...(props.createOptions ?? []).flatMap((o, i, all): ReadonlyArray<MenuEntry> => [
+		...(i > 0 && o.group !== all[i - 1]!.group ? [{ _tag: "Separator" as const }] : []),
+		{ _tag: "Item" as const, value: o.id, label: o.label, ...(o.description === undefined ? {} : { description: o.description }) },
+	]),
 	...(props.startFrom === undefined || props.startFrom.options.length === 0 ? [] : [
 		{ _tag: "Separator" as const },
 		{ _tag: "Radio" as const, group: "start-from", label: words.startFrom, value: props.startFrom.value ?? BLANK, options: [{ value: BLANK, label: words.blank }, ...props.startFrom.options] },

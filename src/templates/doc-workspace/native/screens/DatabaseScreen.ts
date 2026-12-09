@@ -403,6 +403,7 @@ export const DatabaseScreen = Native.component({
 									entries: [
 										{ _tag: "Item" as const, value: BLANK, label: `Blank ${schema.title.toLowerCase()}` },
 										...templates.map((t) => ({ _tag: "Item" as const, value: `${TEMPLATE}${t.id}`, label: t.label })),
+										{ _tag: "Separator" as const },
 										{ _tag: "Item" as const, value: GENERATE, label: "Generate with AI…", description: "Describe it; the AI fills it in." },
 										{ _tag: "Item" as const, value: IMPORT, label: "Import CSV…", description: "Columns fill the properties they’re named after." },
 										...(templates.length === 0 ? [] : [

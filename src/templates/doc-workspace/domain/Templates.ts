@@ -1,4 +1,5 @@
 import { type Block, fromMarkdown } from "../../../Blocks.ts"
+import { rowFromTemplate, type RowTemplate } from "../../../domain/RowTemplate.ts"
 
 // Page templates: a starting set of blocks for the pages a team writes again and again. An empty
 // page offers them under its title; picking one fills the page, and the title too when it has none.
@@ -33,4 +34,11 @@ export const pageTemplates: ReadonlyArray<PageTemplate> = [
 export const templateBlocks = (template: PageTemplate, page: string): ReadonlyArray<Block> => {
 	let n = 0
 	return fromMarkdown(template.markdown, () => `${page}-t${++n}`)
+}
+
+/** A row's page from one of its database's row templates: the body's blocks, ids made from the row's. */
+export const rowTemplateBlocks = (template: RowTemplate, row: string): ReadonlyArray<Block> => {
+	const { body } = rowFromTemplate(template, "")
+	let n = 0
+	return body === "" ? [] : fromMarkdown(body, () => `${row}-b${++n}`)
 }

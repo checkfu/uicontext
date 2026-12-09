@@ -1040,6 +1040,27 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("opens a row's page with its properties, starts it from a row template, and goes to its database", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/pages/task-3")
+				const row = Locator.testId("page-task-3")
+				const said = (name: string) => Locator.make(name, (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === name))
+				yield* play.expect(role("heading", { name: "Front desk permissions" }).pipe(Locator.inside(row))).toExist()
+				yield* play.expect(said("Status: In progress").pipe(Locator.inside(row))).toExist()
+				yield* play.expect(said("Owner: Ana Ruiz").pipe(Locator.inside(row))).toExist()
+				// an empty row page offers the database's row templates, not page templates
+				yield* play.expect(Locator.testId("row-template-review").pipe(Locator.inside(row))).toExist()
+				yield* play.fire(Locator.testId("row-template-bug").pipe(Locator.inside(row)), "press", press)
+				yield* play.expect(Locator.text("What happens").pipe(Locator.inside(row))).toExist()
+				yield* play.expect(Locator.testId("row-template-bug")).toBeAbsent()
+				yield* play.fire(Locator.testId("page-database").pipe(Locator.inside(row)), "press", press)
+				yield* play.expect(Locator.testId("database-screen-tasks")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("shares a page from a sheet, and asks before opening it to everyone", () =>
 		run(
 			Effect.gen(function* () {
