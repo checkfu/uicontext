@@ -15,7 +15,7 @@ import { type KnowledgeFile, KnowledgeRefused, keepProblem } from "../domain/Kno
 import { type ClientCall, ClientRefused, type ClientsView } from "../domain/Clients.ts"
 import { type ClientGrant, type GrantRequest, grantStands } from "../../../domain/ClientGrant.ts"
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
-import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
+import { applyAdminChange, isAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
 	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, labeledValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
@@ -134,6 +134,8 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	/** pause every workflow: nothing new starts; runs that arrive are refused, to replay later */
 	readonly pauseAll: (reason: string, at: string) => Effect.Effect<Workspace>
+	/** turns an app off for every workflow, or back on; only owners and admins may */
+	readonly setAppBlocked: (app: string, blocked: boolean) => Effect.Effect<Workspace, NotAllowed>
 	/** resume them: each workflow goes back to its own on or off */
 	readonly resumeAll: (at: string) => Effect.Effect<Workspace>
 	/** every published workflow's trigger, where it listens and when it last fired */
@@ -296,6 +298,7 @@ export class Workflows extends Context.Service<Workflows, {
 			const id = options.continues ?? `run-${workflow.id}-${yield* Ref.getAndUpdate(next, (x) => x + 1)}`
 			// while every workflow is paused, nothing new runs: the run is refused, to replay later
 			const stopped = (yield* Ref.get(workspace)).paused
+			const blockedApps = (yield* Ref.get(workspace)).blocked ?? []
 			if (stopped !== null && !options.test && options.seeded !== true) {
 				const refused: RunSummary = {
 					id, title: workflow.title, trigger, startedAt: at, durationMs: 0, status: "refused", statusLabel: "Paused", reason: pausedReason(stopped),
@@ -346,15 +349,17 @@ export class Workflows extends Context.Service<Workflows, {
 					const event = eventOf(s.app, s.event)
 					// what the step was given, shown for a failed step too, so its input can be checked
 					const input = Object.fromEntries((event?.fields ?? []).filter((f) => f.kind !== "conditions").map((f) => [f.label, resolve(s.fields[f.id] ?? "", all)]))
-					const problem = problemOf(s, all, accounts)
+					const problem = problemOf(s, all, accounts, blockedApps)
 					if (problem !== undefined) {
 						const account = accounts.find((c) => c.id === s.account)
 						const expired = problem === "Reconnect the account"
+						const off = problem === "App turned off"
 						const reason = expired
 							? `${app?.name ?? "The app"} refused the request: ${account?.reason ?? "the account’s sign-in expired."}`
-							: `${problem} before this step can run.`
+							: off ? `${app?.name ?? "The app"} is turned off for this workspace.` : `${problem} before this step can run.`
 						const why = expired
 							? `${app?.name ?? "The app"} signs an account out when its password changes or after 90 days unused, and every step that uses ${account?.label ?? "it"} stops. Reconnect it, then replay from this step.`
+							: off ? "An owner or admin turned it off under Allowed apps, so no step that uses it runs. Once it’s allowed again, replay from this step."
 							: "The step isn’t set up, so the run couldn’t do it. Finish it in the editor, publish, then replay."
 						out.push({ id: s.id, title: name(s), status: "failed", reason, why, ...(Object.keys(input).length === 0 ? {} : { input: JSON.stringify(input, null, 2) }), fix: { label: expired ? `Reconnect ${app?.name ?? "the account"}` : "Open the step" } })
 						state.cause = { step: s.id, problem }
@@ -816,12 +821,23 @@ export class Workflows extends Context.Service<Workflows, {
 			workspace: read(Ref.get(workspace)),
 			pauseAll: (reason, at) => roundTrip(Effect.gen(function* () {
 				const said = reason.trim() === "" ? "No reason given." : reason.trim()
-				yield* Ref.set(workspace, { paused: { by: builder, at, reason: said } })
+				yield* Ref.update(workspace, (w) => ({ ...w, paused: { by: builder, at, reason: said } }))
 				yield* record({ at, action: "Paused every workflow", kind: "workspace", result: { status: "info" }, detail: said })
 				return yield* Ref.get(workspace)
 			})),
+			setAppBlocked: (app, blocked) => roundTrip(Effect.gen(function* () {
+				const admin = yield* Ref.get(people)
+				if (!isAdmin(admin, builder.id)) return yield* Effect.fail(new NotAllowed({ reason: "Only owners and admins choose which apps workflows may use." }))
+				const name = appOf(app)?.name ?? app
+				yield* Ref.update(workspace, (w) => {
+					const rest = (w.blocked ?? []).filter((a) => a !== app)
+					return { ...w, blocked: blocked ? [...rest, app] : rest }
+				})
+				yield* record({ action: blocked ? "Turned off an app" : "Allowed an app", kind: "workspace", target: { label: name }, result: { status: "info" } })
+				return yield* Ref.get(workspace)
+			})),
 			resumeAll: (at) => roundTrip(Effect.gen(function* () {
-				yield* Ref.set(workspace, { paused: null })
+				yield* Ref.update(workspace, (w) => ({ ...w, paused: null }))
 				yield* record({ at, action: "Resumed every workflow", kind: "workspace", result: { status: "info" } })
 				return yield* Ref.get(workspace)
 			})),

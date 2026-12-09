@@ -48,6 +48,8 @@ export const WorkflowRoute = Route.union({
 	Knowledge: Route.make("/knowledge"),
 	/** outside AI clients: their grants, and the calls that wait for a yes */
 	Clients: Route.make("/ai-clients"),
+	/** which apps workflows may use */
+	Apps: Route.make("/apps"),
 	/** what AI clients did, call by call */
 	ClientActivity: Route.make("/ai-activity"),
 	/** how forms, workflows, sheets and apps connect */

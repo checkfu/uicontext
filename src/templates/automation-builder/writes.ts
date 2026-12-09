@@ -110,6 +110,16 @@ export class ShareFolder extends Command.Service<ShareFolder>()("automation-buil
 }
 
 /** Pauses every workflow: nothing new starts until someone resumes them. */
+/** Turns an app off for every workflow, or allows it again. */
+export class SetAppBlocked extends Command.Service<SetAppBlocked>()("automation-builder/SetAppBlocked", {
+	args: { app: Schema.String, blocked: Schema.Boolean },
+	success: Workspace,
+	error: NotAllowed,
+	invalidates: () => [WorkspaceTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ app, blocked }) => workflows.setAppBlocked(app, blocked)))
+}
+
 export class PauseAll extends Command.Service<PauseAll>()("automation-builder/PauseAll", {
 	args: { reason: Schema.String, at: Schema.String },
 	success: Workspace,
