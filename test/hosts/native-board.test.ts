@@ -125,6 +125,17 @@ describe("board on native", () => {
 				expect(play.root.emitted).toContainEqual(BoardEvents.RequestedCreate({ group: "doing" }))
 			}),
 		))
+
+	it("outlines each of a card's details, so they read apart and not as one run of words", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Board, { ...props, fields: [...props.fields, { key: "tag", label: "Tag", kind: "text" }], records: [{ ...props.records[0]!, values: { ...props.records[0]!.values, tag: "Public API v2" } }], card: [{ key: "tag" }, { key: "points" }] })
+				for (const value of ["Public API v2", "3"]) {
+					const outlined = play.root.all(Locator.tag("view").pipe(Locator.inside(card("t1")))).filter((n) => Locator.textOf(n) === value && Number(styleOf(n)["borderWidth"] ?? 0) > 0)
+					expect(outlined).toHaveLength(1)
+				}
+			}),
+		))
 })
 
 const calendar: CalendarProps = {
