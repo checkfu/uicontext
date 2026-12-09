@@ -862,9 +862,11 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				const window = list.slice(Math.max(0, linked - limit), end)
 				return {
 					conversation,
-					messages: window.map(view),
+					messages: window.map((m) => view(m, id)),
 					more: linked > limit,
 					later: true,
+					translating: state.translating?.includes(id) === true,
+					foreign: list.map((m) => seed.translations[m.id]?.from).find((from) => from !== undefined) ?? null,
 					lastRead: state.lastRead[id] ?? null,
 					readers: readersOf(id, window),
 					notify: state.notify[id] ?? "all",
@@ -1113,6 +1115,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			if (id === "general") return yield* new ChatRefused({ reason: "#general stays: everyone is in it." })
 			if (change._tag === "Archive") {
 				yield* set(({ archived: _, ...rest }) => (change.archived ? { ...rest, archived: true } : rest))
+				// an archived channel holds no huddle: one going on in it ends
+				if (change.archived) yield* update((s) => (s.call?.conversation === id ? { ...s, call: null } : s))
 				// back in the sidebar where it was, or under Channels
 				return yield* update((s) => (change.archived || s.sections.some((sec) => sec.rows.includes(id)) ? s
 					: { ...s, sections: s.sections.map((sec) => (sec.id === "channels" ? { ...sec, rows: [...sec.rows, id] } : sec)) }))
@@ -1144,6 +1148,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		joinCall: (conversation, at) => roundTrip(update((s) => {
 			const joined = (call: CallState) => ({ ...call, participants: [...call.participants.filter((p) => p.id !== me.id), { id: me.id, name: me.name }], invited: (call.invited ?? []).filter((id) => id !== me.id) })
 			if (s.call !== null && s.call.conversation === conversation) return { ...s, call: joined(s.call) }
+			// nobody starts a huddle in an archived channel
+			if (s.conversations.some((c) => c.id === conversation && c.archived === true)) return s
 			// a new huddle posts its start, and that message's thread is the huddle's chat
 			const chat = `huddle-${s.posted}`
 			const started = { id: chat, actor: actorOf(me), at, body: "Started a huddle" }
@@ -1170,7 +1176,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			...s,
 			translating: on ? [...(s.translating ?? []).filter((x) => x !== conversation), conversation] : (s.translating ?? []).filter((x) => x !== conversation),
 			// turning it off forgets which messages showed as written
-			originals: on ? s.originals : (s.originals ?? []).filter((id) => !(s.messages[conversation] ?? []).some((m) => m.id === id)),
+			...(on ? {} : { originals: (s.originals ?? []).filter((id) => !(s.messages[conversation] ?? []).some((m) => m.id === id)) }),
 		}))),
 		act: ({ message, action, at }) => roundTrip(Effect.gen(function* () {
 			const found = findMessage(message)
@@ -1249,7 +1255,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			const c = state.conversations.find((x) => x.id === id)
 			if (c === undefined || c.archived === true || state.muted.includes(c.id)) return []
 			const unread = unreadIn(c)
-			return unread.length === 0 ? [] : [{ conversation: c, messages: unread.map(view) }]
+			return unread.length === 0 ? [] : [{ conversation: c, messages: unread.map((m) => view(m, c.id)) }]
 		}))),
 		markAllRead: roundTrip(update((s) => ({ ...s, lastRead: { ...s.lastRead, ...Object.fromEntries(Object.entries(s.messages).map(([id, list]) => [id, list.at(-1)?.id ?? null])) } }))),
 		threads: read(Effect.sync(followedThreads)),

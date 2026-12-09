@@ -63,7 +63,7 @@ const Model = Schema.Struct({ pinned: Schema.Boolean, marks: Schema.Array(Schema
 
 const Form = Native.component({
 	name: "Form",
-	props: Schema.Struct({ busy: Schema.optional(Schema.Boolean), readOnly: Schema.optional(Schema.Boolean) }),
+	props: Schema.Struct({ busy: Schema.optional(Schema.Boolean), readOnly: Schema.optional(Schema.Boolean), full: Schema.optional(Schema.Boolean) }),
 	model: Model,
 	message: Message,
 	reads: { theme: themeSource },
@@ -98,6 +98,7 @@ const Form = Native.component({
 				label: "View",
 				testID: "view",
 				value: model.view,
+				fullWidth: h.props.full === true,
 				...(h.props.readOnly === true ? { readOnly: true } : {}),
 				options: [{ value: "list", label: "List" }, { value: "board", label: "Board", count: 3 }, { value: "chart", label: "Chart", disabled: true }],
 				onChange: (view) => Message.ChangedView({ view }),
@@ -174,6 +175,16 @@ describe("native form controls", () => {
 					expect(String(pressed)).toMatch(/nothing handles/u)
 				}),
 			),
+		))
+
+	it("SegmentedControl: segments sharing a phone's width keep a small inset, so their words fit", () =>
+		run(
+			Effect.gen(function* () {
+				const fit = yield* Play.make(Form, {})
+				expect(styleOf(fit.root.get(Locator.testId("view-list"))).paddingHorizontal).toBe(light.space.lg)
+				const full = yield* Play.make(Form, { full: true })
+				expect(styleOf(full.root.get(Locator.testId("view-list"))).paddingHorizontal).toBe(light.space.xs)
+			}),
 		))
 
 	it("SegmentedControl: once measured, a panel slides to the pick by transform", () =>

@@ -281,6 +281,19 @@ describe("team chat: the sample workspace", () => {
 			expect((yield* chat.saved).some((s) => s.conversation === "sales-deals")).toBe(false)
 		})))
 
+	it("archiving a channel ends its huddle, and nobody starts one there", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			expect((yield* chat.workspace).call?.conversation).toBe("design-crit")
+			yield* chat.changeChannel("design-crit", { _tag: "Archive", archived: true })
+			expect((yield* chat.workspace).call).toBeNull()
+			yield* chat.joinCall("design-crit", at)
+			expect((yield* chat.workspace).call).toBeNull()
+			yield* chat.changeChannel("design-crit", { _tag: "Archive", archived: false })
+			yield* chat.joinCall("design-crit", at)
+			expect((yield* chat.workspace).call?.conversation).toBe("design-crit")
+		})))
+
 	it("opens the DM or group that exists, or starts one", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

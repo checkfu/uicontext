@@ -54,6 +54,8 @@ export const ChannelHeaderProps = /* @__PURE__ */ Schema.Struct({
 	tabs: Schema.optional(Schema.Array(ChannelTab)),
 	/** what the call is called here: "Huddle"; "Call" by default */
 	callLabel: Schema.optional(Schema.String),
+	/** false where no call can start, as in an archived channel: no call button */
+	callable: Schema.optional(Schema.Boolean),
 	/** a Summarize item in the menu (`RequestedSummary`) */
 	summarize: Schema.optional(Schema.Boolean),
 	/** a Translate item in the menu, checked while it's on (`RequestedTranslate`): "Translate to English" */
@@ -295,7 +297,7 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 							),
 							h.span.attrs({ "aria-hidden": "true" }).children(count(props.members.total)),
 						),
-					h.button.attrs({
+					props.callable !== false && h.button.attrs({
 						type: "button",
 						title: props.call === null ? t(h, "channelHeader.startACallword", { callWord }) : undefined,
 						...sx(styles.pill, props.call !== null && styles.callLive),
