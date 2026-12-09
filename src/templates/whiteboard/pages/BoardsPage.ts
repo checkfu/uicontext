@@ -2,6 +2,7 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
 import { FileLibrary, TRASH } from "../../../canvas/FileLibrary.ts"
 import { LibraryChange } from "../../../canvas/FileLibrary.core.ts"
 import { frame, PageBar } from "../../../AppFrame.ts"
@@ -71,7 +72,7 @@ export const BoardsPage = Html.component({
 	view: (h, model) => {
 		const folder = h.props.folder
 		const library = h.queries.library
-		const shown = library._tag === "Success" ? library.value.folders.find((f) => f.id === folder) : undefined
+		const shown = AsyncResult.isSuccess(library) ? library.value.folders.find((f) => f.id === folder) : undefined
 		const trail = [{ label: "Boards", ...(folder === null ? {} : { href: boardsHref() }) }, ...(folder === TRASH ? [{ label: "Trash" }] : shown === undefined ? [] : [{ label: shown.name }])]
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { trail }),
