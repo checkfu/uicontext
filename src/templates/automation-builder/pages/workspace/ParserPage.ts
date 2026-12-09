@@ -15,7 +15,7 @@ import { SampleEmail } from "../../../../SampleEmail.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, family, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { type Mailbox, type MailboxEmail, ParserTemplateSchema, parsedOf, readEmail } from "../../domain/Mailboxes.ts"
 import { CreateMailbox, DeleteMailbox, ListMailboxes, PasteEmail, SaveTemplates } from "../../queries/Mailboxes.ts"
@@ -287,7 +287,7 @@ const styles = stylex.create({
 	newBox: { display: "flex", gap: space.xs, alignItems: "center" },
 	box: { display: "grid", gap: space.lg, minWidth: 0 },
 	address: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
-	code: { fontFamily: font.mono, fontSize: font.sm, overflowWrap: "anywhere", minWidth: 0 },
+	code: { fontFamily: family.mono, fontSize: font.sm, overflowWrap: "anywhere", minWidth: 0 },
 	end: { display: "flex", alignItems: "center", gap: space.xs, marginInlineStart: "auto", flexWrap: "wrap" },
 	muted: { margin: 0, fontSize: font.sm, color: color.muted },
 	columns: { display: "grid", gap: space.xl, alignItems: "start", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 900px)": "minmax(16rem, 2fr) minmax(0, 3fr)" } },
@@ -314,8 +314,8 @@ const styles = stylex.create({
 		borderTopWidth: { default: stroke.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm,
 	},
 	fieldName: { fontWeight: weight.medium, overflowWrap: "anywhere" },
-	token: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },
-	found: { fontFamily: font.mono, fontSize: font.xs, overflowWrap: "anywhere", minWidth: 0 },
+	token: { fontFamily: family.mono, fontSize: font.xs, color: color.muted },
+	found: { fontFamily: family.mono, fontSize: font.xs, overflowWrap: "anywhere", minWidth: 0 },
 	missing: { color: color.warning, fontFamily: "inherit" },
 	save: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 })
