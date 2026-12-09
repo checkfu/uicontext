@@ -4,6 +4,7 @@ import { hydrationState, launchFromLink, launchWithFixture, SampleLatency, sampl
 import { emptySeed, worstSeed } from "../src/templates/bot-console/services/worst.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 import { Design } from "../src/templates/design-tool/services/Design.ts"
+import { hugeFile } from "../src/templates/design-tool/services/huge.ts"
 import { Boards } from "../src/templates/whiteboard/services/Boards.ts"
 
 // The development server renders the plain sample: a page asked for a fixture loads its own data
@@ -102,5 +103,14 @@ describe("sample fixtures", () => {
 		const plain = await open("")
 		expect(plain.library.files.map((f) => f.id)).not.toContain("edge")
 		expect(Option.isNone(plain.edge)).toBe(true)
+	})
+
+	it("design files: the huge file's rows of screens sit as far apart as its columns, with room for the names above", () => {
+		const frames = hugeFile.pages[0]!.shapes.filter((s) => s.kind === "frame")
+		const first = frames[0]!, beside = frames[1]!, below = frames[8]!
+		const across = beside.x - (first.x + first.w)
+		const down = below.y - (first.y + first.h)
+		// a frame's name is drawn about 20 above it
+		expect(down).toBeGreaterThanOrEqual(across + 40)
 	})
 })
