@@ -29247,6 +29247,11 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/chat/ConversationList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/chat/ConversationList.core.ts"
+        },
+        {
           "path": "src/chat/ConversationList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/chat/ConversationList.ts"
@@ -44267,6 +44272,11 @@
           "path": "src/chat/ContextMeter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/chat/ContextMeter.ts"
+        },
+        {
+          "path": "src/chat/ConversationList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/chat/ConversationList.core.ts"
         },
         {
           "path": "src/chat/ConversationList.ts",
@@ -60297,6 +60307,205 @@
       ]
     },
     {
+      "name": "conversation-list-core",
+      "type": "registry:item",
+      "title": "Conversation List core",
+      "description": "The conversation list's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/chat/ConversationList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/chat/ConversationList.core.ts"
+        },
+        {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        }
+      ]
+    },
+    {
+      "name": "conversation-list-native",
+      "type": "registry:item",
+      "title": "Conversation List for Effect UI Native",
+      "description": "The conversation list for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/chat/ConversationList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/chat/ConversationList.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/commandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
+        },
+        {
+          "path": "src/locale/en/conversationList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/conversationList.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/ContextMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ContextMenu.ts"
+        },
+        {
+          "path": "src/native/ConversationList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ConversationList.ts"
+        },
+        {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "run-history-core",
       "type": "registry:item",
       "title": "Run History core",
@@ -76022,6 +76231,7 @@
         "checkfu/uicontext/citations",
         "checkfu/uicontext/comments",
         "checkfu/uicontext/connections",
+        "checkfu/uicontext/conversation-list",
         "checkfu/uicontext/data-grid",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
@@ -86104,6 +86314,11 @@
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
+          "path": "src/chat/ConversationList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/chat/ConversationList.core.ts"
+        },
+        {
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
@@ -86409,6 +86624,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
+          "path": "src/locale/en/commandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
+        },
+        {
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
@@ -86417,6 +86637,11 @@
           "path": "src/locale/en/connect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
+          "path": "src/locale/en/conversationList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/conversationList.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -86732,6 +86957,16 @@
           "path": "src/native/Connect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Connect.ts"
+        },
+        {
+          "path": "src/native/ContextMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ContextMenu.ts"
+        },
+        {
+          "path": "src/native/ConversationList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ConversationList.ts"
         },
         {
           "path": "src/native/CopyButton.ts",

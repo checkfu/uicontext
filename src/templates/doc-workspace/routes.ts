@@ -12,6 +12,8 @@ export const DocWorkspaceRoute = Route.union({
 	Database: Route.make("/databases/:id", { params: { id: Schema.String } }),
 	/** Ask, full page: answers from the workspace with their sources */
 	Ask: Route.make("/ask"),
+	/** Ask with a past conversation open, from the history */
+	AskChat: Route.make("/ask/:chat", { params: { chat: Schema.String } }),
 	/** verification reminders and mentions */
 	Inbox: Route.make("/inbox"),
 	/** every teamspace the person may find: the ones they're in, ones to join, ones to ask to join */
@@ -47,6 +49,7 @@ export const trashHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Trash()
 export const importHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Import())
 export const todayHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Today())
 export const askHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Ask())
+export const askChatHref = (chat: string) => DocWorkspaceRoute.print(DocWorkspaceRoute.AskChat({ params: { chat } }))
 export const inboxHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Inbox())
 export const publicRoute = (link: string, page?: string | null) =>
 	DocWorkspaceRoute.Public({ params: { link }, search: page == null ? {} : { page } })

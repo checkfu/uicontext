@@ -61,6 +61,15 @@ export class OpenChat extends Command.Service<OpenChat>()("doc-workspace/OpenCha
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id }) => docs.openChat(id)))
 }
 
+/** Renames a conversation, or pins it to the top of the history, or unpins it. */
+export class LabelChat extends Command.Service<LabelChat>()("doc-workspace/LabelChat", {
+	args: { id: Schema.String, title: Schema.optional(Schema.String), pinned: Schema.optional(Schema.Boolean) },
+	invalidates: () => [ChatTag],
+	optimistic: ({ id, title, pinned }) => [GetChats.patch({}, (chats) => chats.map((c) => (c.id !== id ? c : { ...c, ...(title === undefined ? {} : { title }), ...(pinned === undefined ? {} : { pinned }) })))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id, title, pinned }) => docs.labelChat(id, { ...(title === undefined ? {} : { title }), ...(pinned === undefined ? {} : { pinned }) })))
+}
+
 /** Deletes a conversation from the history. */
 export class DeleteChat extends Command.Service<DeleteChat>()("doc-workspace/DeleteChat", {
 	args: { id: Schema.String },

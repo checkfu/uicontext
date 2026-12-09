@@ -13,7 +13,7 @@ import { draftRowReply, draftWriting } from "../domain/Writer.ts"
 import { rowTemplateBlocks } from "../domain/Templates.ts"
 import { parseGeneratedRow, rowFromTemplate } from "../../../domain/RowTemplate.ts"
 import { applyBlockChange, type ChangeConflict, conflictOf } from "../../../domain/BlockChanges.ts"
-import { answerQuestion, type AskScope, type AskSources, type AskTurn, type Corpus, type PastChat, pastChats, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
+import { answerQuestion, type AskScope, type AskSources, type AskTurn, type ChatLabel, type Corpus, type PastChat, pastChats, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
 	type AccessRequest,
 	type Collection,
@@ -211,6 +211,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly openChat: (id: string) => Effect.Effect<void>
 	/** deletes a conversation; deleting the open one starts a new one */
 	readonly deleteChat: (id: string) => Effect.Effect<void>
+	/** names a conversation, or pins it to the top of the history */
+	readonly labelChat: (id: string, label: ChatLabel) => Effect.Effect<void>
 	/**
 	 * takes one change of a suggestion into the page, or turns it down; answers the conflict when the
 	 * page moved under it since (and leaves it pending), unless `force`
@@ -296,6 +298,8 @@ export class Docs extends Context.Service<Docs, {
 			readonly chatId: string
 			/** past conversations, newest first */
 			readonly past: ReadonlyArray<{ readonly id: string; readonly turns: ReadonlyArray<AskTurn> }>
+			/** conversations the person renamed or pinned, by id */
+			readonly chatLabels: Readonly<Record<string, ChatLabel>>
 			/** saved versions by page, newest first; a page missing here has its sample versions */
 			readonly versions: Readonly<Record<string, ReadonlyArray<PageVersion>>>
 			/** views the person made since the service started, by page */
@@ -335,6 +339,7 @@ export class Docs extends Context.Service<Docs, {
 			chat: [],
 			chatId: "chat-0",
 			past: [],
+			chatLabels: { "chat-expenses": { pinned: true } },
 			versions: {},
 			views: {},
 			locked: lockedSeed(time),
@@ -915,7 +920,7 @@ export class Docs extends Context.Service<Docs, {
 				const chatId = yield* id("chat")
 				yield* Ref.update(state, (s) => ({ ...s, ...shelved(s), chat: [], chatId }))
 			})),
-			chats: roundTrip(Effect.map(Ref.get(state), (s) => pastChats(s.chat.length === 0 ? s.past : [{ id: s.chatId, turns: s.chat }, ...s.past], s.chatId))),
+			chats: roundTrip(Effect.map(Ref.get(state), (s) => pastChats(s.chat.length === 0 ? s.past : [{ id: s.chatId, turns: s.chat }, ...s.past], s.chatId, s.chatLabels))),
 			openChat: (chat) => roundTrip(Ref.update(state, (s) => {
 				const found = s.past.find((c) => c.id === chat)
 				if (found === undefined || chat === s.chatId) return s
@@ -926,6 +931,7 @@ export class Docs extends Context.Service<Docs, {
 				const fresh = yield* id("chat")
 				yield* Ref.update(state, (s) => chat === s.chatId ? { ...s, chat: [], chatId: fresh } : { ...s, past: s.past.filter((c) => c.id !== chat) })
 			})),
+			labelChat: (chat, label) => roundTrip(Ref.update(state, (s) => ({ ...s, chatLabels: { ...s.chatLabels, [chat]: { ...s.chatLabels[chat], ...label } } }))),
 			decideChange: ({ page, suggestion, index, how, force }) => roundTrip(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				const found = yield* find(s, page)

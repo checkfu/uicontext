@@ -179,29 +179,49 @@ export const PastChat = /* @__PURE__ */ Schema.Struct({
 	updatedAt: Schema.String,
 	/** the open conversation */
 	current: Schema.Boolean,
+	/** kept at the top of the history */
+	pinned: Schema.optional(Schema.Boolean),
 })
 export type PastChat = typeof PastChat.Type
+
+/** What the person changed about a conversation: its name, and whether it's pinned. */
+export interface ChatLabel {
+	readonly title?: string
+	readonly pinned?: boolean
+}
 
 /** The history as a menu: each conversation to reopen, with when it last changed; then deleting the open one. */
 export const historyEntries = (chats: ReadonlyArray<PastChat>, locale = "en-US"): ReadonlyArray<MenuEntry> => {
 	const open = chats.find((c) => c.current)
+	// pinned ones first, as the list draws them
+	const ordered = [...chats.filter((c) => c.pinned === true), ...chats.filter((c) => c.pinned !== true)]
 	return [
-		...chats.map((c): MenuEntry => ({
+		...ordered.map((c): MenuEntry => ({
 			_tag: "Item",
 			value: `open:${c.id}`,
 			label: c.title,
-			description: c.current ? "Open now" : formatTime(c.updatedAt, { locale, timeZone: "UTC" }, { month: "short", day: "numeric" }),
+			description: [...(c.pinned === true ? ["Pinned"] : []), c.current ? "Open now" : formatTime(c.updatedAt, { locale, timeZone: "UTC" }, { month: "short", day: "numeric" })].join(" · "),
 			disabled: c.current,
 		})),
 		...(open === undefined ? [] : [{ _tag: "Separator" } as const, { _tag: "Item", value: `delete:${open.id}`, label: "Delete this chat", tone: "danger" } as const]),
 	]
 }
 
-/** Conversations as the history lists them, the newest first; `open` is the one on screen. */
-export const pastChats = (chats: ReadonlyArray<{ readonly id: string; readonly turns: ReadonlyArray<AskTurn> }>, open: string): ReadonlyArray<PastChat> =>
+/**
+ * Conversations as the history lists them, the newest first; `open` is the one on screen. Each is
+ * named by its first question until the person renames it.
+ */
+export const pastChats = (
+	chats: ReadonlyArray<{ readonly id: string; readonly turns: ReadonlyArray<AskTurn> }>,
+	open: string,
+	labels: Readonly<Record<string, ChatLabel>> = {},
+): ReadonlyArray<PastChat> =>
 	chats
 		.filter((c) => c.turns.length > 0)
-		.map((c) => ({ id: c.id, title: c.turns[0]!.question, updatedAt: c.turns.at(-1)!.at, current: c.id === open }))
+		.map((c) => {
+			const label = labels[c.id]
+			return { id: c.id, title: label?.title ?? c.turns[0]!.question, updatedAt: c.turns.at(-1)!.at, current: c.id === open, ...(label?.pinned === true ? { pinned: true } : {}) }
+		})
 		.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 
 /** What search and answers read: every page with its body, the tree, and each page's facts. */

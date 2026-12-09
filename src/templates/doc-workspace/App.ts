@@ -52,6 +52,9 @@ const ImportPage = Component.lazy("ImportPage", () => import("./pages/import/Imp
 // reads the route from the Router you provide (main.ts provides the browser's); `DocWorkspace`
 // brings its own in-memory Router, for mounting inside another app or a docs page.
 
+/** Ask, full page, with or without a past chat open. */
+const isAsk = (route: DocWorkspaceRoute) => route._tag === "Ask" || route._tag === "AskChat"
+
 export const DocWorkspaceMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: DocWorkspaceRoute },
 	FollowedLink: { href: Schema.String },
@@ -208,10 +211,10 @@ export const DocWorkspaceNoDeps = Html.component({
 		RequestedOpenTrash: ($) => $.run(push(DocWorkspaceRoute.Trash())),
 		PressedShortcut: ($, { key }) => (key === "k" ? $.evolve({ searchOpen: !$.model.searchOpen }) : $.evolve({ askOpen: !$.model.askOpen, searchOpen: false })),
 		ClickedSearch: ($) => $.evolve({ searchOpen: true }),
-		ClickedAsk: ($) => ($.model.route._tag === "Ask" ? $.model : $.evolve({ askOpen: !$.model.askOpen })),
+		ClickedAsk: ($) => (isAsk($.model.route) ? $.model : $.evolve({ askOpen: !$.model.askOpen })),
 		RequestedCloseSearch: ($) => $.evolve({ searchOpen: false }),
-		RequestedAskSearch: ($, { question }) => $.evolve({ searchOpen: false, askOpen: $.model.route._tag !== "Ask", ask: { question, n: $.model.ask.n + 1 } }),
-		RequestedAskQuestion: ($, { question }) => $.evolve({ askOpen: $.model.route._tag !== "Ask", ask: { question, n: $.model.ask.n + 1 } }),
+		RequestedAskSearch: ($, { question }) => $.evolve({ searchOpen: false, askOpen: !isAsk($.model.route), ask: { question, n: $.model.ask.n + 1 } }),
+		RequestedAskQuestion: ($, { question }) => $.evolve({ askOpen: !isAsk($.model.route), ask: { question, n: $.model.ask.n + 1 } }),
 		RequestedCloseAsk: ($) => $.evolve({ askOpen: false }),
 		ClickedNewPage: ($, place) => $.run(CreatePage.make(place).pipe(
 			Command.map((id) => DocWorkspaceMessage.CreatedPage({ id })),
@@ -243,10 +246,10 @@ export const DocWorkspaceNoDeps = Html.component({
 		const pageId = current
 		// the open page, which a new page can go inside
 		const inside = route._tag === "Page" ? tree?.pages.find((page) => page.id === route.params.id) : undefined
-		const askHere = route._tag === "Ask"
-		const askPanel = (layout: "panel" | "page") => AskPanel(h, {
-			key: `ask:${ask.n}`,
-			props: { layout, page: pageId, initialQuestion: ask.question },
+		const askHere = isAsk(route)
+		const askPanel = (layout: "panel" | "page", chat: string | null = null) => AskPanel(h, {
+			key: `ask:${ask.n}:${chat ?? ""}`,
+			props: { layout, page: pageId, initialQuestion: ask.question, chat, now },
 			onEmit: { RequestedClose: () => DocWorkspaceMessage.RequestedCloseAsk() },
 		})
 		const label = (text: string) => h.span.attrs(sx(styles.label)).children(text)
@@ -269,6 +272,7 @@ export const DocWorkspaceNoDeps = Html.component({
 			Page: (route) => PagePage(h, { key: `page:${route.params.id}`, props: { id: route.params.id, now, block: route.search.block ?? null } }),
 			Database: (route) => DatabasePage(h, { key: `database:${route.params.id}`, props: { id: route.params.id, now } }),
 			Ask: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Ask AI" }] }), askPanel("page")),
+			AskChat: ({ params }) => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Ask AI" }] }), askPanel("page", params.chat)),
 			Inbox: () => InboxPage(h, { key: "inbox", props: { now } }),
 			Teamspaces: () => TeamspacesPage(h, { key: "teamspaces" }),
 			Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),

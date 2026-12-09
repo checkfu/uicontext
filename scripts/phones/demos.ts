@@ -37,6 +37,7 @@ import { MemoryViewer } from "../../src/native/Memory.ts"
 import { SkillLibrary } from "../../src/native/Skills.ts"
 import { AgentEditor } from "../../src/native/AgentEditor.ts"
 import { AgentList, AgentRow } from "../../src/native/AgentList.ts"
+import { ConversationList } from "../../src/native/ConversationList.ts"
 import { RunHistory } from "../../src/native/RunHistory.ts"
 import { ComputerView } from "../../src/native/Computer.ts"
 import { screenImage } from "../../src/templates/bot-console/domain/screen.ts"
@@ -1645,6 +1646,21 @@ export const demos: Readonly<Record<string, Demo>> = {
 				{ id: "run-41", title: "Invoice sync", status: "failed", reason: "Rate limit exceeded", trigger: "Schedule", startedAt: "2026-11-29T16:00:00Z", durationMs: 4200, cost: { value: 2, unit: "tasks" }, version: "v12", can: ["replay", "replayFromStart", "delete"] },
 				{ id: "run-40", title: "New lead to CRM", status: "running", trigger: "Webhook", onBehalfOf: { id: "ada", name: "Ada Lovelace", kind: "person" }, startedAt: "2026-11-29T15:10:00Z", can: ["stop"] },
 				{ id: "run-39", title: "Weekly digest", status: "succeeded", trigger: "Schedule", startedAt: "2026-11-28T09:00:00Z", durationMs: 2100, cost: { value: 3, unit: "tasks" }, can: ["replay", "delete"] },
+			],
+		},
+	})),
+	"conversation-list": padded((h) => ConversationList(h, {
+		key: "chats",
+		props: {
+			now: "2026-12-09T12:00:00Z",
+			timeZone: "UTC",
+			current: "c2",
+			share: false,
+			conversations: [
+				{ id: "c1", title: "How do I file an expense?", updatedAt: "2026-12-02T09:00:00Z", pinned: true },
+				{ id: "c2", title: "Who is on call this week?", updatedAt: "2026-12-09T10:00:00Z" },
+				{ id: "c3", title: "Summarize the launch plan and every open question its owners still have", updatedAt: "2026-12-08T16:00:00Z" },
+				{ id: "c4", title: "What changed in the handbook?", updatedAt: "2026-11-20T16:00:00Z" },
 			],
 		},
 	})),
