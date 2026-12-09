@@ -1218,10 +1218,13 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 				wires.length > 0 && h.g.key("wires").attrs(sx(overlayTone.selection)).children(wires.map((w) => {
 					const wire = wireOnScreen(live, camera, w)
 					if (wire === null) return null
-					return h.g.key(w.id).children(
+					// the selected layer's link stands out; the rest step back while one is picked
+					const picked = props.selection.includes(w.from)
+					const width = picked ? "2.5" : "1.5"
+					return h.g.key(w.id).attrs({ "data-wire": w.id, opacity: props.selection.length > 0 && !picked ? "0.4" : "1" }).children(
 						h.circle.attrs({ cx: String(wire.start.x), cy: String(wire.start.y), r: "4", fill: "currentColor" }),
-						h.path.attrs({ d: wire.d, fill: "none", stroke: "currentColor", "stroke-width": "1.5" }),
-						h.path.attrs({ d: wire.head, fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
+						h.path.attrs({ d: wire.d, fill: "none", stroke: "currentColor", "stroke-width": width }),
+						h.path.attrs({ d: wire.head, fill: "none", stroke: "currentColor", "stroke-width": width, "stroke-linecap": "round" }),
 					)
 				})),
 				spacingFrame !== undefined && h.g.key("spacing").attrs(sx(overlayTone.guide)).children(spacingZones(live, spacingFrame).map((z, i) => {
