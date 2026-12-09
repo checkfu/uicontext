@@ -7,7 +7,9 @@ import { InlineDatabase } from "../../../InlineDatabase.ts"
 import { Skeleton, SkeletonGroup } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, density, space, stroke } from "../../../tokens.stylex.ts"
-import { type Collection, fieldsOf, shownView, tabsOf, viewsOf } from "../domain/Doc.ts"
+import { weeksOf } from "../../../Calendar.core.ts"
+import { askedFields } from "../../../FormView.core.ts"
+import { type Collection, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, viewsOf } from "../domain/Doc.ts"
 
 // A database view's grids, boards, calendars, timelines, forms and charts load with the first
 // database a person opens, so a page without one doesn't wait for them. Place it as `Database`,
@@ -40,12 +42,70 @@ export const stageHeight = (layout: DatabaseLayout, shown: number, full: boolean
 /** The title, tabs and toolbar around a view's records in a page, and the block's own padding. */
 const CHROME = 108
 
-/** How tall a database block will be in a page, once its view is in: the size to keep while it loads. */
-export const blockHeight = (found: Collection): number => {
-	const saved = shownView(found)
-	const shown = filterItems(found.items, saved.view.filter, fieldsOf(found)).length
-	return CHROME + Number.parseFloat(stageHeight(saved.view.layout, shown, false) ?? "240px")
+// What a board, a calendar and a form draw in a page, in pixels, from the kit's sizes: the toolbar
+// above them and the room around, a board column's header, a card and its wrapped title line, a
+// calendar's week row, a form question with its label (and its help line).
+const BOARD = 131
+const CARD = 73
+const CARD_LINE = 19
+const CARD_GAP = 6
+const CALENDAR = 148
+const WEEK = 121
+const FORM = 402
+const QUESTION = 66
+const HELP = 23
+const QUESTION_GAP = 28
+
+// rough widths of a 13px medium sans's letters (em), to tell which card titles take two lines
+const wide: Readonly<Record<string, number>> = { f: 0.34, i: 0.25, j: 0.25, l: 0.25, m: 0.87, r: 0.37, t: 0.35, w: 0.78, " ": 0.28, "-": 0.4 }
+const textWidth = (text: string) => [...text].reduce((sum, c) => sum + (wide[c] ?? (c >= "a" && c <= "z" ? 0.56 : 0.68)) * 13, 0)
+/** Lines a card's title takes in a narrow board column (two at most). */
+const titleLines = (title: string) => {
+	let lines = 1
+	let line = 0
+	for (const word of title.split(" ")) {
+		const width = textWidth(word)
+		const next = line === 0 ? width : line + textWidth(" ") + width
+		if (next > 172 && line > 0) {
+			lines += 1
+			line = width
+		} else line = next
+	}
+	return Math.min(2, lines)
 }
+
+/** How tall the shown view's records are drawn in a page: rows, cards, weeks or questions, whichever it shows. */
+const viewHeight = (found: Collection, now: string): number => {
+	const saved = shownView(found)
+	const fields = fieldsOf(found)
+	const items = filterItems(found.items, saved.view.filter, fields)
+	switch (saved.view.layout) {
+		case "board": {
+			// the tallest column sets the board's height
+			const key = saved.view.groupBy ?? schemaOf(found).groupBy
+			const columns = new Map<string, number>()
+			for (const item of items) {
+				const group = String(item.values[key] ?? "")
+				const card = CARD + (titleLines(item.title) - 1) * CARD_LINE
+				columns.set(group, (columns.get(group) ?? -CARD_GAP) + card + CARD_GAP)
+			}
+			return BOARD + Math.max(40, ...columns.values())
+		}
+		case "calendar":
+			return CALENDAR + WEEK * weeksOf(firstMonth(found.items, saved.view, now)).length
+		case "form": {
+			// a question asked only after an earlier answer isn't drawn at first
+			const form = formConfigOf(saved.view, found.title, fields)
+			const questions = askedFields({ label: saved.label, fields, view: { ...saved.view, form } }).filter((q) => q.when === undefined)
+			return FORM + questions.reduce((sum, q) => sum + QUESTION + (q.help === undefined ? 0 : HELP), 0) + QUESTION_GAP * Math.max(0, questions.length - 1)
+		}
+		default:
+			return Number.parseFloat(stageHeight(saved.view.layout, items.length, false) ?? "240px")
+	}
+}
+
+/** How tall a database block will be in a page, once its view is in: the size to keep while it loads. */
+export const blockHeight = (found: Collection, now: string): number => CHROME + viewHeight(found, now)
 
 const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
@@ -60,11 +120,11 @@ const styles = stylex.create({
 })
 
 /** A database block while its views load: its frame, title and tabs, and grey rows as tall as its view will be. */
-export const DatabaseLoading = <M>(h: Html.H<M>, options: { readonly block: string; readonly found: Collection; readonly readOnly?: boolean }) => {
+export const DatabaseLoading = <M>(h: Html.H<M>, options: { readonly block: string; readonly found: Collection; readonly now: string; readonly readOnly?: boolean }) => {
 	const { block, found } = options
 	const saved = shownView(found)
 	const shown = filterItems(found.items, saved.view.filter, fieldsOf(found)).length
-	const height = stageHeight(saved.view.layout, shown, false) ?? "240px"
+	const height = `${viewHeight(found, options.now)}px`
 	const rows = Math.max(3, shown + 1)
 	return InlineDatabase(h, {
 		key: block,

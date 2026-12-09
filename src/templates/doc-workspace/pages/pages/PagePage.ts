@@ -856,7 +856,7 @@ export const PagePageNoDeps = Html.component({
 									// the size each database's view will have, for the page before it's live
 									databaseHeights: Object.fromEntries(databases.flatMap((block) => {
 										const found = collections[block.embed!.id]
-										return found === undefined ? [] : [[block.id, blockHeight(found)]]
+										return found === undefined ? [] : [[block.id, blockHeight(found, h.props.now)]]
 									})),
 									// the page's own databases, which a button can add rows to
 									buttonTargets: databases.flatMap((block) => {
@@ -885,7 +885,7 @@ export const PagePageNoDeps = Html.component({
 											key: block.id,
 											props: { block: block.id, collection, now: h.props.now, found, loading: collections[collection] === undefined },
 											// while the views load, the block keeps their size
-											fallback: () => DatabaseLoading(h, { block: block.id, found }),
+											fallback: () => DatabaseLoading(h, { block: block.id, found, now: h.props.now }),
 										})
 									}),
 								},

@@ -46,11 +46,31 @@ describe("a database block loading", () => {
 		expect(final).toBeGreaterThan(300)
 		expect(heights.filter((height) => Math.abs(height - final) > 2)).toEqual([])
 		// the page's copy before the editor is live holds the same size
-		expect(blockHeight(collectionsSeed(sampleTimeAt(Date.now())).roadmap!)).toBeCloseTo(final, -0.5)
+		expect(blockHeight(collectionsSeed(sampleTimeAt(Date.now())).roadmap!, new Date().toISOString())).toBeCloseTo(final, -0.5)
 		await dispose()
 		const copy = mount(Copy, { height: final })
 		dispose = copy.dispose
 		const card = await find(copy.root, '[data-block="db"]')
 		expect(Math.round(card.getBoundingClientRect().height)).toBe(final)
+	})
+
+	it("estimates a board's, a calendar's and a form's height before they load", async () => {
+		const mounted = mount(DocWorkspace, { route: DocWorkspaceRoute.Page({ params: { id: "p-spec" } }) }, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await vi.waitFor(() => expect(document.querySelector("[data-database-for] table")).not.toBeNull(), { timeout: 30_000 })
+		const tasks = collectionsSeed(sampleTimeAt(Date.now())).tasks!
+		const measured: Array<string> = []
+		for (const [view, label] of [["board", "Board"], ["calendar", "Calendar"], ["form", "Request form"]] as const) {
+			const tab = [...root.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent?.trim() === label)!
+			tab.click()
+			await new Promise((settle) => setTimeout(settle, 1500))
+			const block = root.querySelector<HTMLElement>("[data-database]")!
+			const drawn = Math.round(block.getBoundingClientRect().height)
+			const estimate = Math.round(blockHeight({ ...tasks, view }, new Date().toISOString()))
+			measured.push(`${view}: drawn ${drawn}, estimated ${estimate}`)
+		}
+		// within a few pixels, so nothing below the block moves when the view comes in
+		expect(measured.filter((line) => { const [, drawn, estimate] = /drawn (\d+), estimated (\d+)/u.exec(line)!; return Math.abs(Number(drawn) - Number(estimate)) > 4 })).toEqual([])
 	})
 })
