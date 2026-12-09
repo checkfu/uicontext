@@ -12,7 +12,7 @@ import { sortedStops } from "../../canvas/Paint.ts"
 import { pathData } from "../../canvas/Path.ts"
 import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "../../canvas/LayoutGrid.ts"
 import { dropGuide, guideOnScreen } from "../../canvas/Rulers.ts"
-import { formatSize } from "../../canvas/Snap.ts"
+import { formatSize, type Measure, measureBetween } from "../../canvas/Snap.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "../../canvas/Sketch.ts"
@@ -319,6 +319,14 @@ export const drawScene = <M>(h: Native.H<M>, shapes: ReadonlyArray<Shape>, sketc
 
 const outlineOf = (points: ReadonlyArray<Point>) => `${polyline(points)}Z`
 
+/** The distances from the one selected layer to `measureTo`, while nothing moves. */
+const measuresOf = (props: CanvasViewportProps, model: CanvasViewportModel, live: SceneIndex): ReadonlyArray<Measure> => {
+	const target = props.measureTo === undefined || props.measureTo === null ? undefined : live.byId.get(props.measureTo)
+	const selected = props.selection.length === 1 ? live.byId.get(props.selection[0]!) : undefined
+	if (target === undefined || selected === undefined || target.id === selected.id || model.gesture._tag !== "Idle") return []
+	return measureBetween(boundsOf(live, selected), boundsOf(live, target))
+}
+
 /** Layers an agent proposed that still wait for Keep or Discard. */
 const proposedShapes = (props: CanvasViewportProps, live: SceneIndex) =>
 	canEdit(props) ? (props.proposals ?? []).flatMap((id) => { const s = live.byId.get(id); return s === undefined ? [] : [s] }) : []
@@ -363,6 +371,13 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 		paths.push(Path(h, { key: `wire-${w.id}`, d: wire.d, stroke: accent, strokeWidth: 1.5 }))
 		paths.push(Path(h, { key: `wire-head-${w.id}`, d: wire.head, stroke: accent, strokeWidth: 1.5 }))
 	}
+	// inspect's distances, from the selection to the layer it's measured against
+	measuresOf(props, model, live).forEach((m, i) => {
+		const a = toScreen(camera, m.axis === "x" ? { x: m.from, y: m.at } : { x: m.at, y: m.from })
+		const z = toScreen(camera, m.axis === "x" ? { x: m.to, y: m.at } : { x: m.at, y: m.to })
+		const tick = (p: { readonly x: number; readonly y: number }) => (m.axis === "x" ? `M${p.x},${p.y - 4}v8` : `M${p.x - 4},${p.y}h8`)
+		paths.push(Path(h, { key: `measure-${i}`, d: `${polyline([a, z])}${tick(a)}${tick(z)}`, stroke: theme.color.danger, strokeWidth: 1 }))
+	})
 	for (const mark of props.marks ?? []) {
 		const s = live.byId.get(mark.id)
 		if (s !== undefined) paths.push(Path(h, { key: `mark-${mark.id}`, d: outlineOf(cornersOnScreen(camera, { x: s.x, y: s.y, w: s.w, h: s.h }, s.rotation ?? 0)), stroke: mark.tone === "added" ? theme.color.success : mark.tone === "changed" ? theme.color.caution : theme.color.danger, strokeWidth: 2 }))
@@ -713,7 +728,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		})
 		// each equal gap or matched size, with its number at the middle of its line
 		const gesture = model.gesture
-		const gapLabels = (gesture._tag === "Moving" || gesture._tag === "Resizing" ? [...gesture.gaps, ...gesture.hints] : []).map((gap, i) => {
+		const gapLabels = (gesture._tag === "Moving" || gesture._tag === "Resizing" ? [...gesture.gaps, ...gesture.hints] : measuresOf(props, model, live)).map((gap, i) => {
 			const mid = toScreen(camera, gap.axis === "x" ? { x: (gap.from + gap.to) / 2, y: gap.at } : { x: gap.at, y: (gap.from + gap.to) / 2 })
 			return h.view.key(`gap-label-${i}`).style({ ...s.gapLabel, left: mid.x, top: mid.y }).children(h.text.style(s.gapText).children(formatSize(gap.size)))
 		})
