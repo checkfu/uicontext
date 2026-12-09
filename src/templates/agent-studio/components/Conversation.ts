@@ -1,3 +1,4 @@
+import { Component } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Outcome } from "../../../domain/Outcome.ts"
@@ -15,7 +16,6 @@ import { color, corner, font, space, stroke, weight, family } from "../../../tok
 import { formatBytes } from "../../../domain/Upload.ts"
 import { agentPrompt, type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, type Turn, turnFiles, type Workspace } from "../domain/Workspace.ts"
 import { PullRequestChips } from "./PullRequestChips.ts"
-import { ArtifactCard } from "../../../Artifact.ts"
 import { artifactHref } from "../routes.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { localeOf } from "../../../Locale.ts"
@@ -24,6 +24,10 @@ import { FIND_ATTR } from "../../../ChatFind.core.ts"
 // A workspace's conversation: the setup that made its worktree, then each turn as the person's
 // message and what the agent did, with its tool calls folded into receipts, the files it changed as
 // a card, and a footer with the time, tokens and cost. A pending approval sits at the end.
+
+// a page's card carries the whole page kit (viewer, versions, comments): it loads after the conversation
+// draws, holding the row's height with the page's link meanwhile
+const ArtifactCard = Component.lazy("ArtifactCard", () => import("../../../Artifact.ts").then((module) => module.ArtifactCard))
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.xxl, minWidth: 0, maxInlineSize: 760, marginInline: "auto", inlineSize: "100%" },
@@ -78,6 +82,7 @@ const styles = stylex.create({
 	},
 	refPath: { fontFamily: family.mono },
 	refSize: { color: color.faint },
+	pageWaiting: { display: "flex", alignItems: "center", minBlockSize: 44, paddingInline: space.md, fontSize: font.sm, color: color.fg },
 	asRead: { marginBlockStart: space.sm, fontSize: font.xs, color: color.muted },
 	asReadSummary: {
 		inlineSize: "fit-content",
@@ -217,6 +222,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 				(turn.artifacts ?? []).map((page) => h.div.key(`page:${page.name}`).attrs({ "data-anchor": "" }).children(ArtifactCard(h, {
 					key: `${turn.id}:page:${page.name}`,
 					props: { id: `${w.id}/${page.name}`, agentId: `agent-studio-page:${w.id}:${turn.id}:${page.name}`, kind: "page", title: page.title, href: artifactHref(w.id, page.name), detail: `Page · version ${page.version}`, layout: "row" },
+					fallback: () => h.a.attrs({ href: artifactHref(w.id, page.name), ...sx(styles.pageWaiting) }).children(page.title),
 				}))),
 				last && main && w.gate !== null && h.div.attrs({ "data-anchor": "", ...sx(styles.gate) }).children(Approval(h, {
 					key: `${w.id}:${w.gate.id}`,
