@@ -63,7 +63,8 @@ export const blockStyles = stylex.create({
 		// a block chosen with Escape or its handle, and the blocks a drag carries
 		backgroundColor: { default: null, ":is([data-selected])": tint.infoSoft },
 		opacity: { default: null, ":is([data-dragging])": 0.35 },
-		transitionProperty: "background-color, opacity",
+		// choosing shows at once, as a text selection does: Mod+A on a long page would start a fade per block
+		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
