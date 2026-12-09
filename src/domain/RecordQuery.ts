@@ -376,11 +376,23 @@ export const fieldLocked = (property: Property): string | undefined =>
 
 // --- order and groups ----------------------------------------------------------------------------
 
+// each choice's place in its list, found once per list: a sort compares thousands of records
+const ranks = new WeakMap<ReadonlyArray<{ readonly value: string }>, ReadonlyMap<unknown, number>>()
+const rankOf = (options: ReadonlyArray<{ readonly value: string }>) => {
+	const known = ranks.get(options)
+	if (known !== undefined) return known
+	const made = new Map<unknown, number>()
+	options.forEach((o, i) => {
+		if (!made.has(o.value)) made.set(o.value, i)
+	})
+	ranks.set(options, made)
+	return made
+}
+
 const rank = (property: Property, value: Value | undefined): number => {
 	if (property.options === undefined || isEmpty(value)) return Number.MAX_SAFE_INTEGER
 	const first = isList(value) ? value[0] : value
-	const index = property.options.findIndex((o) => o.value === first)
-	return index < 0 ? Number.MAX_SAFE_INTEGER - 1 : index
+	return rankOf(property.options).get(first) ?? Number.MAX_SAFE_INTEGER - 1
 }
 
 /** Orders two values the way a person expects: choices in their order, text by the locale, empty last. */
@@ -433,17 +445,19 @@ export const sortItems = (
 	})
 	if (sorts.length === 0) return items
 	const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" })
-	const order = (x: Item, y: Item) => {
-		for (const s of sorts) {
-			const d = compareValues(s.property, readValue(x, s.key), readValue(y, s.key), collator)
+	// each record's values are read once, not again for every comparison
+	const order = (x: ReadonlyArray<Value>, y: ReadonlyArray<Value>) => {
+		for (let i = 0; i < sorts.length; i++) {
+			const s = sorts[i]!
+			const d = compareValues(s.property, x[i], y[i], collator)
 			// empty values stay last in either direction
-			if (d !== 0) return isEmpty(readValue(x, s.key)) || isEmpty(readValue(y, s.key)) ? d : s.sign * d
+			if (d !== 0) return isEmpty(x[i]) || isEmpty(y[i]) ? d : s.sign * d
 		}
 		return 0
 	}
 	return items
-		.map((item, index) => ({ item, index }))
-		.sort((x, y) => order(x.item, y.item) || x.index - y.index)
+		.map((item, index) => ({ item, index, values: sorts.map((s) => readValue(item, s.key)) }))
+		.sort((x, y) => order(x.values, y.values) || x.index - y.index)
 		.map((x) => x.item)
 }
 
