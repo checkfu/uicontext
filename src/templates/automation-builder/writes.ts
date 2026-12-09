@@ -139,7 +139,8 @@ export class UseTemplate extends Command.Service<UseTemplate>()("automation-buil
 
 /** A new draft with these steps: a copy of a workflow, or one read from a file. Answers the draft. */
 export class MakeWorkflow extends Command.Service<MakeWorkflow>()("automation-builder/MakeWorkflow", {
-	args: { title: Schema.String, description: Schema.String, folder: Schema.optional(Schema.String), steps: Schema.Array(Step) },
+	// without steps the workflow starts with a trigger to set up
+	args: { title: Schema.String, description: Schema.String, folder: Schema.optional(Schema.String), steps: Schema.optional(Schema.Array(Step)) },
 	success: Workflow,
 	invalidates: () => [WorkflowsTag],
 }) {

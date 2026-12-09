@@ -667,6 +667,22 @@ describe("automation builder on a phone", () => {
 			{ routes: WorkflowRoute },
 		))
 
+	it("makes a workflow from the bar, named in a sheet, and opens it with a trigger to set up", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.fire(Locator.testId("new-workflow"), "press", press)
+				yield* play.fire(Locator.testId("new-workflow-create"), "press", press)
+				yield* play.expect(Locator.text("Give the workflow a name.")).toExist()
+				yield* play.fire(Locator.testId("new-workflow-title"), "input", { value: "Welcome new customers" })
+				yield* play.fire(Locator.testId("new-workflow-create"), "press", press)
+				yield* play.expect(role("heading", { name: "Welcome new customers" })).toExist()
+				yield* play.expect(Locator.testId("new-workflow-title")).toBeAbsent()
+				yield* play.expect(Locator.testId("publish")).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
 	it("finds a template, makes a draft from it, and opens the draft", () =>
 		run(
 			Effect.gen(function* () {
