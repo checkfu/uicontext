@@ -25,12 +25,12 @@ export class SetStanding extends Command.Service<SetStanding>()("automation-buil
 
 /** Answers a published version's request for your yes to use your account. */
 export class AnswerYes extends Command.Service<AnswerYes>()("automation-builder/AnswerYes", {
-	args: { id: Schema.String, choice: Schema.Literals(["approved", "declined"]), at: Schema.String },
+	args: { id: Schema.String, choice: Schema.Literals(["approved", "declined"]), at: Schema.String, days: Schema.optional(Schema.Number) },
 	success: StandingRequest,
 	error: ApprovalGone,
 	invalidates: () => [ApprovalsTag, ConnectionsTag, RunsTag],
 }) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, choice, at }) => workflows.answerYes(id, choice, at)))
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, choice, at, days }) => workflows.answerYes(id, choice, at, days)))
 }
 
 /** Turns a published workflow on or off. */

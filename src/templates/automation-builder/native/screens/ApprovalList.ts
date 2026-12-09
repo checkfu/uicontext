@@ -14,6 +14,7 @@ import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { runRoute, workflowHref, WorkflowRoute } from "../../routes.ts"
 import { AnswerYes, DecideApproval } from "../../writes.ts"
 import { ListYesRequests } from "../../queries/Standings.ts"
+import { yesAnswerOf } from "../../standingApprovals.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { GetMembers } from "../../queries/Members.ts"
@@ -59,7 +60,7 @@ export const ApprovalList = Native.component({
 				}))),
 		PickedYes: ($, { id, choice }) =>
 			$.model.outcomes.some((o) => o.request === id && o._tag === "Pending") ? $.model
-				: $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== id), pending(id)] }).run(AnswerYes.make({ id, choice: decisionOf(choice), at: $.props.now }).pipe(Command.match({
+				: $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== id), pending(id)] }).run(AnswerYes.make({ id, ...yesAnswerOf(choice), at: $.props.now }).pipe(Command.match({
 					onSuccess: () => ApprovalListMessage.Completed({ id, refusal: null }),
 					onFailure: () => ApprovalListMessage.Completed({ id, refusal: "Someone answered this already." }),
 				}))),

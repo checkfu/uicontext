@@ -3,7 +3,7 @@ import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { covering, digestOf, grant, missingYes, revoke, type StandingApproval, standingKey } from "../src/domain/StandingApproval.ts"
+import { covering, digestOf, grant, limitsOf, missingYes, ranOut, revoke, type StandingApproval, standingKey, use } from "../src/domain/StandingApproval.ts"
 import { AutomationBuilderNative } from "../src/templates/automation-builder/native/App.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
@@ -40,6 +40,16 @@ describe("standing approvals", () => {
 		expect(missingYes({ standings: taken, key: first.key, ...words })).toBe("Dev Patel took back their yes for this step on ops@northwind.example.")
 		expect(missingYes({ standings: taken, key: first.key, ...words, mine: true })).toBe("You took back your yes for this step on ops@northwind.example.")
 		expect(missingYes({ standings: [first], key: first.key, ...words })).toBeUndefined()
+	})
+
+	it("limits a yes to so many runs or days", () => {
+		const limited = yes(limitsOf({ uses: 1, days: 30, at }))
+		expect(limited).toMatchObject({ usesLeft: 1, usesGranted: 1, expiresAt: "2026-12-30T14:00:00.000Z" })
+		expect(covering([limited], limited.key, at)).toBe(limited)
+		expect(covering([limited], limited.key, "2026-12-30T14:00:00.000Z")).toBeUndefined()
+		const spent = use([limited], limited.key)
+		expect(ranOut(spent[0]!)).toBe(true)
+		expect(missingYes({ standings: spent, key: limited.key, owner: "Dev Patel", account: "ops@northwind.example", mine: false, now: at })).toBe("Dev Patel’s yes for this step on ops@northwind.example ran out.")
 	})
 
 	it("stops a step whose owner took the yes back, and runs it again once given", () =>
@@ -86,11 +96,16 @@ describe("standing approvals", () => {
 			const asked = (yield* workflows.yesRequests).filter((r) => r.state._tag === "Pending")
 			expect(asked).toMatchObject([{ automation: "failed-payment", connection: "mail-team", grantee: "priya", askedBy: "priya" }])
 			expect(yield* workflows.waitingYes("failed-payment")).toEqual([{ step: "email", text: "Waits for your yes to use team@northwind.example." }])
-			yield* workflows.answerYes(asked[0]!.id, "approved", at)
+			yield* workflows.answerYes(asked[0]!.id, "approved", at, 30)
 			expect(yield* workflows.waitingYes("failed-payment")).toEqual([])
-			expect((yield* workflows.standings).filter((s) => s.automation === "failed-payment" && s.connection === "mail-team")).toHaveLength(1)
+			expect((yield* workflows.standings).filter((s) => s.automation === "failed-payment" && s.connection === "mail-team")).toMatchObject([{ expiresAt: "2026-12-30T14:00:00.000Z" }])
 			expect((yield* workflows.audit)[0]).toMatchObject({ action: "Gave a standing yes", target: { label: "Failed payment follow-up" } })
 			expect(yield* Effect.flip(workflows.answerYes(asked[0]!.id, "declined", at))).toMatchObject({ _tag: "ApprovalGone" })
+			// a yes for so many runs counts each run
+			const tasks = () => Effect.map(workflows.standings, (all) => all.find((s) => s.automation === "urgent-tickets" && s.connection === "tasks-ops"))
+			expect(yield* tasks()).toMatchObject({ usesLeft: 7, usesGranted: 20 })
+			yield* workflows.send("urgent-tickets", [{ subject: "Checkout is down" }], at)
+			expect((yield* tasks())?.usesLeft).toBe(6)
 			// publishing a change to someone else's step asks them, and the editor says who
 			const signups = yield* workflows.get("event-signups")
 			yield* workflows.saveSteps("event-signups", signups.steps.map((s) => (s.id === "row" ? { ...s, fields: { ...s.fields, sheet: "guests" } } : s)))

@@ -48,6 +48,7 @@ export const clientCallProps = (call: ClientCall, outcome: Outcome | null, timeZ
 
 export const yesChoices = [
 	{ id: "decline", label: "Decline", answered: "Declined", dismiss: true },
+	{ id: "approve-30", label: "Yes for 30 days", answered: "Said yes for 30 days" },
 	{ id: "approve", label: "Say yes", answered: "Said yes", primary: true },
 ] as const
 

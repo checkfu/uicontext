@@ -30,10 +30,10 @@ import {
 	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess, callLoops, MAX_CALL_DEPTH,
 } from "../domain/Workflow.ts"
 import { runRoute, WorkflowRoute } from "../routes.ts"
-import { ask, covering, grant, missingYes, revoke, type StandingApproval, type StandingRequest } from "../../../domain/StandingApproval.ts"
+import { ask, covering, grant, isActive, limitsOf, missingYes, revoke, type StandingApproval, type StandingRequest, use } from "../../../domain/StandingApproval.ts"
 import { definitionDigest, keyOf, needsYes, ranUnderLine, yesesFrom } from "../standingApprovals.ts"
 import {
-	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedGrants, seedClientCalls, seedClientActivity, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows, seedYesAsks,
+	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedGrants, seedClientCalls, seedClientActivity, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows, seedYesAsks, seedYesLimits,
 } from "./seed.ts"
 
 // Every read and write the workflow builder makes goes through this service: workflows and their
@@ -181,7 +181,7 @@ export class Workflows extends Context.Service<Workflows, {
 	/** the yeses others' published versions ask of you, newest first */
 	readonly yesRequests: Effect.Effect<ReadonlyArray<StandingRequest>, Unreachable>
 	/** answers a request for your yes; saying yes lets the step run without asking */
-	readonly answerYes: (id: string, choice: "approved" | "declined", at: string) => Effect.Effect<StandingRequest, ApprovalGone>
+	readonly answerYes: (id: string, choice: "approved" | "declined", at: string, days?: number) => Effect.Effect<StandingRequest, ApprovalGone>
 	/** the live version's steps that stop for want of someone's yes, and why */
 	readonly waitingYes: (id: string) => Effect.Effect<ReadonlyArray<{ readonly step: string; readonly text: string }>, WorkflowNotFound | Unreachable>
 	/** tests every AI step that has test cases, on each model it names, and says how they did */
@@ -288,6 +288,10 @@ export class Workflows extends Context.Service<Workflows, {
 				standings: mine, workflow: w.id, steps: version?.steps ?? w.steps, connections: seedConnections, grantee, by, at: version?.at ?? "2026-11-01T09:00:00Z",
 			}), all)
 		}, []))
+		yield* Ref.update(standings, (all) => all.map((s) => {
+			const { workflow: _w, account: _a, ...limits } = seedYesLimits.find((l) => l.workflow === s.automation && l.account === s.connection) ?? { workflow: "", account: "" }
+			return { ...s, ...limits }
+		}))
 		// a version still waiting on an owner's yes: they said yes to the version before it, and are asked again
 		const asks = yield* Ref.make<ReadonlyArray<StandingRequest>>([])
 		for (const [i, a] of seedYesAsks.entries()) {
@@ -361,7 +365,7 @@ export class Workflows extends Context.Service<Workflows, {
 			for (const s of flatten(steps).filter(needsYes)) {
 				const owner = accounts.find((c) => c.id === s.account)?.owner
 				const key = keyOf(workflow.id, digest, s)
-				if (owner === undefined || owner === builder.id || covering(given, key) !== undefined) continue
+				if (owner === undefined || owner === builder.id || covering(given, key, at) !== undefined) continue
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
 				yield* Ref.update(asks, (all) => ask(all, { id: `yes-${n}`, key, automation: workflow.id, digest, connection: s.account ?? "", tool: s.event, grantee, owner, askedBy: builder.id, at, state: { _tag: "Pending" } }))
 			}
@@ -464,6 +468,7 @@ export class Workflows extends Context.Service<Workflows, {
 			const digest = options.test === true ? null : definitionDigest((yield* liveSteps(workflow.id, workflow.live)) ?? workflow.steps)
 			const first = workflow.steps[0]
 			const ranUnder = new Map<string, string>()
+			const used: Array<string> = []
 			// data the trigger received in place of its sample: a replay with changes, or a held event
 			const all = options.input === undefined || first === undefined ? workflow.steps : editStep(workflow.steps, first.id, (s) => ({
 				...s, sample: null, test: { status: "succeeded", at, output: { ...outputOf(s), ...options.input }, input: {}, stale: false },
@@ -529,7 +534,7 @@ export class Workflows extends Context.Service<Workflows, {
 						const account = accounts.find((c) => c.id === s.account)
 						const owner = account?.owner ?? ""
 						return account === undefined ? undefined : missingYes({
-							standings: yeses, key: keyOf(workflow.id, digest, s), mine: owner === builder.id,
+							standings: yeses, key: keyOf(workflow.id, digest, s), mine: owner === builder.id, now: at,
 							owner: members.find((m) => m.id === owner)?.name ?? "its owner", account: account.label,
 						})
 					})()
@@ -546,7 +551,8 @@ export class Workflows extends Context.Service<Workflows, {
 						continue
 					}
 					// the yes it ran under, named on the step
-					const yes = digest === null || options.seeded === true || !needsYes(s) ? undefined : covering(yeses, keyOf(workflow.id, digest, s))
+					const yes = digest === null || options.seeded === true || !needsYes(s) ? undefined : covering(yeses, keyOf(workflow.id, digest, s), at)
+					if (yes !== undefined) used.push(yes.key)
 					if (yes !== undefined) ranUnder.set(s.id, ranUnderLine(yes, members.find((m) => m.id === yes.grantedBy)?.name ?? "its owner"))
 					const fail = options.fail?.step === s.id ? options.fail : options.seeded === true ? undefined : stuckAt(workflow.id, s)
 					if (fail !== undefined) {
@@ -669,6 +675,8 @@ export class Workflows extends Context.Service<Workflows, {
 				: (r[workflow.id] ?? []).map((x) => (x.id === kept.id ? { ...run, trigger: kept.trigger, startedAt: kept.startedAt, ...(kept.replayCount === undefined ? {} : { replayCount: kept.replayCount }) } : x)) }))
 			yield* Ref.update(approvals, (all) => [...state.asked, ...all])
 			yield* Ref.update(runDecisions, (r) => ({ ...r, [id]: options.decisions ?? {} }))
+			// a yes for so many runs counts each run that called through it
+			yield* Ref.update(standings, (all) => [...new Set(used)].reduce(use, all))
 			yield* Ref.update(runSteps, (r) => ({ ...r, [id]: out.map((x) => (x.status === "succeeded" && ranUnder.has(x.id) ? { ...x, ranUnder: ranUnder.get(x.id)! } : x)) }))
 			yield* Ref.update(runInputs, (r) => ({ ...r, [id]: first === undefined ? {} : outputOf(all[0]!) }))
 			// the policy turns a live workflow off after too many failed runs in a row; tests don't count
@@ -1014,19 +1022,19 @@ export class Workflows extends Context.Service<Workflows, {
 				const found = (yield* Ref.get(standings)).find((s) => s.key === key)
 				if (found === undefined) return yield* Effect.fail(new NotAllowed({ reason: "That yes is gone: the workflow changed since." }))
 				if (found.grantedBy !== builder.id) return yield* Effect.fail(new NotAllowed({ reason: "Only the account’s owner gives or takes back this yes." }))
-				if ((found.revokedAt === undefined) === on) return
-				const { revokedAt: _taken, ...given } = found
+				if (isActive(found, at) === on) return
+				const { revokedAt: _taken, usesLeft: _left, usesGranted: _granted, expiresAt: _ends, ...given } = found
 				yield* Ref.update(standings, (all) => on ? all.map((s) => (s.key === key ? { ...given, at } : s)) : revoke(all, key, at))
 				const title = (yield* Ref.get(workflows)).find((w) => w.id === found.automation)?.title ?? found.automation
 				yield* record({ action: on ? "Gave a standing yes" : "Took back a standing yes", kind: "connection", place: (yield* Ref.get(connections)).find((c) => c.id === found.connection)?.label ?? found.connection, target: targetOf({ id: found.automation, title }) })
 			})),
 			yesRequests: read(Effect.map(Ref.get(asks), (all) => all.filter((r) => r.owner === builder.id))),
-			answerYes: (id, choice, at) => roundTrip(Effect.gen(function* () {
+			answerYes: (id, choice, at, days) => roundTrip(Effect.gen(function* () {
 				const asked = (yield* Ref.get(asks)).find((r) => r.id === id && r.owner === builder.id)
 				if (asked === undefined || asked.state._tag !== "Pending") return yield* Effect.fail(new ApprovalGone({ id }))
 				const answered: StandingRequest = { ...asked, state: { _tag: "Answered", choice: choice === "approved" ? "approve" : "decline", actor: builder, at } }
 				yield* Ref.update(asks, (all) => all.map((r) => (r.id === id ? answered : r)))
-				if (choice === "approved") yield* Ref.update(standings, (all) => grant(all, { key: asked.key, automation: asked.automation, digest: asked.digest, connection: asked.connection, tool: asked.tool, grantee: asked.grantee, grantedBy: builder.id, at }))
+				if (choice === "approved") yield* Ref.update(standings, (all) => grant(all, { key: asked.key, automation: asked.automation, digest: asked.digest, connection: asked.connection, tool: asked.tool, grantee: asked.grantee, grantedBy: builder.id, at, ...limitsOf({ days, at }) }))
 				const title = (yield* Ref.get(workflows)).find((w) => w.id === asked.automation)?.title ?? asked.automation
 				yield* record({ action: choice === "approved" ? "Gave a standing yes" : "Declined a standing yes", kind: "connection", place: (yield* Ref.get(connections)).find((c) => c.id === asked.connection)?.label ?? asked.connection, target: targetOf({ id: asked.automation, title }) })
 				return answered
@@ -1039,10 +1047,11 @@ export class Workflows extends Context.Service<Workflows, {
 				const given = yield* Ref.get(standings)
 				const members = (yield* Ref.get(people)).members
 				const digest = definitionDigest(live)
+				const now = new Date(yield* sampleClock).toISOString()
 				return flatten(live).filter(needsYes).flatMap((s) => {
 					const account = accounts.find((c) => c.id === s.account)
 					if (account === undefined) return []
-					const text = missingYes({ standings: given, key: keyOf(id, digest, s), mine: account.owner === builder.id, owner: members.find((m) => m.id === account.owner)?.name ?? "its owner", account: account.label })
+					const text = missingYes({ standings: given, key: keyOf(id, digest, s), now, mine: account.owner === builder.id, owner: members.find((m) => m.id === account.owner)?.name ?? "its owner", account: account.label })
 					return text === undefined ? [] : [{ step: s.id, text }]
 				})
 			})),
