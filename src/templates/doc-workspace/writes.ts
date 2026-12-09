@@ -3,7 +3,7 @@ import { Automation, FieldSet } from "../../domain/Automation.ts"
 import { Effect, Schema } from "effect"
 import { Block } from "../../Blocks.ts"
 import { applyBlockChange } from "../../domain/BlockChanges.ts"
-import { ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
+import { ChatTag, type Collection, PageNotFound, type DatabaseDetail, me, NewComment, type PageDetail, PageStyle, shareEntryFor, PagePatch, PagesTag, type Teamspace, TeamspaceAccess, TeamspaceRole, TrashTag, TreeTag } from "./domain/Doc.ts"
 import { GetDatabase } from "./queries/GetDatabase.ts"
 import { SavedView, Value } from "../../domain/Record.ts"
 import { GetChat } from "./queries/GetChat.ts"
@@ -433,4 +433,15 @@ export class ImportText extends Command.Service<ImportText>()("doc-workspace/Imp
 	invalidates: () => [PagesTag, TreeTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ name, text }) => Effect.map(docs.importFile(name, text), (page) => page.id)))
+}
+
+/** A page's typeface, text size and width, shown at once. */
+export class SetPageStyle extends Command.Service<SetPageStyle>()("doc-workspace/SetPageStyle", {
+	args: { page: Schema.String, style: PageStyle },
+	error: PageNotFound,
+	mode: "queue",
+	invalidates: () => [PagesTag],
+	optimistic: ({ page, style }) => [GetPage.patch({ id: page }, (detail) => ({ ...detail, page: { ...detail.page, style } }))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, style }) => docs.setPageStyle(page, style)))
 }

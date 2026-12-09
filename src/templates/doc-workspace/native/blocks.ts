@@ -40,6 +40,8 @@ export interface BlocksOptions<M> {
 	readonly onOpen: (page: string) => M
 	/** a database asked to show another view, be renamed, open on its own screen, or add a record */
 	readonly onDatabase: (collection: string, request: DatabaseRequest) => M
+	/** the page's own style: its typeface and smaller text */
+	readonly face?: { readonly font: "default" | "serif" | "mono"; readonly small: boolean } | undefined
 }
 
 const styles = themed((t) => ({
@@ -124,8 +126,12 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 	const numbers = numbering(blocks)
 	const skip = hidden(blocks, options.open)
 
+	// a serif the platform has: Georgia on iOS, the system serif on Android
+	const face = options.face
+	const family = face?.font === "mono" ? theme.monospace : face?.font === "serif" ? (theme.os === "android" ? "serif" : "Georgia") : undefined
+	const own = { ...(family === undefined ? {} : { fontFamily: family }), ...(face?.small === true ? { fontSize: theme.font.base, lineHeight: Math.round(theme.font.base * 1.5) } : {}) }
 	const text = (block: Block, style: object) =>
-		h.text.style({ ...s.body, ...style }).prop("selectable", true).children(...runs(h, s, block.content, options.onOpen))
+		h.text.style({ ...s.body, ...own, ...style }).prop("selectable", true).children(...runs(h, s, block.content, options.onOpen))
 
 	const draw = (block: Block) => {
 		const pad = { marginStart: indentOf(block) * theme.space.xl }

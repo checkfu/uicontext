@@ -20,6 +20,7 @@ import {
 	people,
 	type NewComment,
 	type Page,
+	type PageStyle,
 	type PageAnalytics,
 	type PageDetail,
 	type PageSuggestion,
@@ -171,6 +172,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly setOwner: (id: string, owner: string) => Effect.Effect<void, PageNotFound>
 	/** a wiki page lists the pages under it with their owners and verification */
 	readonly setWiki: (id: string, wiki: boolean) => Effect.Effect<void, PageNotFound>
+	/** the page's typeface, text size and width */
+	readonly setPageStyle: (id: string, style: PageStyle) => Effect.Effect<void, PageNotFound>
 	/** pages of yours whose verification runs out, and mentions of you */
 	readonly inbox: Effect.Effect<ReadonlyArray<InboxItem>, Unreachable>
 	// history and reach
@@ -665,6 +668,7 @@ export class Docs extends Context.Service<Docs, {
 				})
 			})),
 			setOwner: (page, owner) => roundTrip(editMeta(page, (p) => ({ ...p, owner }))),
+			setPageStyle: (page, style) => roundTrip(editMeta(page, (p) => ({ ...p, style }))),
 			setWiki: (page, wiki) => roundTrip(editMeta(page, (p) => {
 				const { kind: _, ...rest } = p
 				return wiki ? { ...rest, kind: "wiki", owner: p.owner ?? p.author ?? me.id } : rest

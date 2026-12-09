@@ -25,7 +25,8 @@ import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, elevation, family, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { editor } from "../../../../editor.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
@@ -55,6 +56,7 @@ import {
 	moveTargetsFor,
 	fieldsOf,
 	shareCandidates,
+	plainStyle,
 } from "../../domain/Doc.ts"
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
@@ -73,7 +75,7 @@ import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { TitleDrafts, TitleDraftsMessage } from "../../components/TitleDrafts.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion } from "../../writes.ts"
+import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -161,6 +163,7 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	RequestedAccess: { role: Schema.String, note: Schema.String },
 	/** how loudly the person hears about this page: a level, or "inherit" to follow the workspace */
 	PickedNotify: { level: Schema.String },
+	PickedStyle: { font: Schema.optional(Schema.String), small: Schema.optional(Schema.Boolean), wide: Schema.optional(Schema.Boolean) },
 })
 
 /** Saves the title and body still waiting on the autosave when the person leaves the page. */
@@ -383,6 +386,12 @@ const mentionOptions = (pages: ReadonlyArray<TreePage>): ReadonlyArray<MentionOp
 const wide = "@container (min-width: 1180px)"
 const narrow = "@container (max-width: 560px)"
 
+/** A full-width page's column, in pixels. */
+const WIDE = 1200
+
+/** Small text: the page's body a size down. */
+const smallText = stylex.createTheme(editor, { body: "14px", bodyCompact: "13px", lineHeight: "1.5", h1: "1.875em", h2: "1.5em", h3: "1.25em", indent: "1.625em", gap: "2px", marker: "1.625em" })
+
 const styles = stylex.create({
 	writerFailed: { margin: 0, padding: space.md, borderRadius: corner.popover, backgroundColor: color.overlay, boxShadow: elevation.menu, color: color.danger, fontSize: font.sm },
 	bar: {
@@ -410,6 +419,12 @@ const styles = stylex.create({
 	doc: { minWidth: 0, paddingBottom: 120 },
 	row: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1fr) minmax(0, 832px) minmax(0, 1fr)" }, alignItems: "start" },
 	column: { gridColumn: { default: "1", [wide]: "2" }, paddingTop: space.md },
+	// a page's own style: its typeface, and the whole width with the outline still beside it
+	serif: { fontFamily: family.serif },
+	mono: { fontFamily: family.mono },
+	// full width: the title and the body share one wide column, and the outline steps aside
+	wideRow: { gridTemplateColumns: "minmax(0, 1fr)" },
+	wideColumn: { gridColumn: "1" },
 	toc: {
 		display: { default: "none", [wide]: "block" }, gridColumn: "3", position: "sticky", top: space.xxl, alignSelf: "start",
 		maxWidth: 220, paddingTop: space.xxl, paddingInlineEnd: space.xl,
@@ -709,6 +724,13 @@ export const PagePageNoDeps = Html.component({
 			))
 			return $.model
 		},
+		PickedStyle: ($, change) => {
+			const page = AsyncResult.getOrElse($.queries.detail, () => null)?.page
+			if (page == null) return $.model
+			const was = page.style ?? plainStyle
+			const font = change.font === "serif" || change.font === "mono" || change.font === "default" ? change.font : was.font
+			return $.run(SetPageStyle.make({ page: page.id, style: { font, small: change.small ?? was.small, wide: change.wide ?? was.wide } }).pipe(Command.asNoop))
+		},
 		PickedNotify: ($, { level }) => $.run(SetNotify.make({ change: { page: { page: $.props.id, level: Schema.is(WatchLevel)(level) ? level : null } } })),
 		TrashedPage: ($, { next }) => $.run(next === null ? Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Home()).pipe(Command.asNoop) : push(next)),
 		ToggledPanel: ($, { panel }) => $.evolve({ ...closedPanel, panel: $.model.panel === panel ? null : panel }),
@@ -762,6 +784,7 @@ export const PagePageNoDeps = Html.component({
 		const threads = loaded?.threads ?? []
 		const open = threads.filter((t) => t.resolved !== true)
 		const wiki = loaded?.page.kind === "wiki"
+		const pageStyle = loaded?.page.style ?? plainStyle
 		const onWeb = loaded !== null && (loaded.web.published !== null || loaded.web.via !== null)
 		const panelButton = (panel: "comments" | "history" | "analytics", label: string, icon: "comment" | "clock" | "chart", extra: string | false = false, hideNarrow = false) =>
 			h.button.attrs({
@@ -805,6 +828,12 @@ export const PagePageNoDeps = Html.component({
 								_tag: "Radio", group: "notify", value: AsyncResult.isSuccess(h.queries.notify) ? ownLevel(h.queries.notify.value, id) ?? "inherit" : null,
 								options: [{ value: "inherit", label: "Follow the workspace" }, ...watchChoices.map((c) => ({ value: c.id, label: c.label }))],
 							}] },
+							{ _tag: "Submenu", value: "style", label: "Style", entries: [
+								{ _tag: "Radio", group: "font", label: "Font", value: pageStyle.font, options: [{ value: "default", label: "Default" }, { value: "serif", label: "Serif" }, { value: "mono", label: "Mono" }] },
+								{ _tag: "Separator" },
+								{ _tag: "Checkbox", value: "small", label: "Small text", checked: pageStyle.small },
+								{ _tag: "Checkbox", value: "wide", label: "Full width", checked: pageStyle.wide },
+							] },
 							{ _tag: "Item", value: wiki ? "unwiki" : "wiki", label: wiki ? "Turn into a regular page" : "Turn into wiki" },
 							{ _tag: "Separator" },
 							{ _tag: "Item", value: "history", label: "Page history" },
@@ -816,7 +845,8 @@ export const PagePageNoDeps = Html.component({
 					},
 					onEmit: only({
 						RequestedPick: ({ value }) => PagePageMessage.PickedPageMenu({ value }),
-						RequestedPickRadio: ({ value }) => PagePageMessage.PickedNotify({ level: value }),
+						RequestedPickRadio: ({ group, value }) => (group === "font" ? PagePageMessage.PickedStyle({ font: value }) : PagePageMessage.PickedNotify({ level: value })),
+						RequestedToggle: ({ value, checked }) => PagePageMessage.PickedStyle(value === "small" ? { small: checked } : { wide: checked }),
 					}),
 				}),
 			),
@@ -867,7 +897,7 @@ export const PagePageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			bar,
 			h.div.attrs(sx(styles.split)).onMount(LoadPanels({})).children(h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).onMount(SavePageOnLeave({ id: page.id, title: page.title, patch: model.unsaved ? unsavedPatch(model) : null })).children(
-				h.article.key(page.id).attrs(sx(styles.doc)).onMount(StartWriting({ start: loaded.page.blocks.length > 0 ? "none" : loaded.page.title === "" ? "title" : "body" })).children(
+				h.article.key(page.id).attrs(sx(styles.doc, pageStyle.font === "serif" && styles.serif, pageStyle.font === "mono" && styles.mono, pageStyle.small && smallText)).onMount(StartWriting({ start: loaded.page.blocks.length > 0 ? "none" : loaded.page.title === "" ? "title" : "body" })).children(
 					PageTitle(h, {
 						key: page.id,
 						props: {
@@ -876,6 +906,7 @@ export const PagePageNoDeps = Html.component({
 							icon: page.icon ?? null,
 							cover: page.cover ?? null,
 							body: editorId(page.id),
+							...(pageStyle.wide ? { width: WIDE } : {}),
 							...(page.record === undefined ? {} : { record: { fields: pageFields, item: { ...page.record, title: page.title } } }),
 						},
 						onEmit: {
@@ -884,8 +915,8 @@ export const PagePageNoDeps = Html.component({
 							RequestedCover: ({ cover }) => PagePageMessage.PickedCover({ cover }),
 						},
 					}),
-					h.div.attrs(sx(styles.row)).children(
-						h.div.attrs(sx(...pageColumn(), styles.column)).onMount(RevealBlock({ block: h.props.block ?? "", restored: model.restored })).children(
+					h.div.attrs(sx(styles.row, pageStyle.wide && styles.wideRow)).children(
+						h.div.attrs(sx(...pageColumn(pageStyle.wide ? WIDE : undefined), styles.column, pageStyle.wide && styles.wideColumn)).onMount(RevealBlock({ block: h.props.block ?? "", restored: model.restored })).children(
 							(wiki || page.verification !== undefined) && VerifiedBadge(h, {
 								key: page.id,
 								props: { page: page.id, owner: page.owner ?? page.author ?? me.id, now, ...(page.verification === undefined ? {} : { verification: page.verification }) },
@@ -1014,7 +1045,7 @@ export const PagePageNoDeps = Html.component({
 							}),
 							LinkedFrom(h, page.id, loaded.linkedFrom),
 						),
-						headings.length >= 3 && h.nav.attrs({ "aria-label": "On this page", ...sx(styles.toc) }).children(
+						headings.length >= 3 && !pageStyle.wide && h.nav.attrs({ "aria-label": "On this page", ...sx(styles.toc) }).children(
 							h.h2.attrs(sx(styles.tocTitle)).children("On this page"),
 							h.ul.attrs(sx(styles.tocList)).children(headings.map((b) => h.li.key(b.id).children(
 								h.a.attrs({ href: pageHref(page.id, b.id), ...sx(styles.tocLink, b.type === "heading2" && styles.toc2, b.type === "heading3" && styles.toc3) })
@@ -1128,7 +1159,7 @@ export const PagePageNoDeps = Html.component({
 export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetPage.layer, GetWorkspace.layer, EditPage.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SubmitForm.layer, GetDatabase.layer,
-		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer,
+		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer,
 		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, TrashPage.layer,
 		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,
 	).pipe(Layer.provide(DocsLive)),

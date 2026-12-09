@@ -63,6 +63,15 @@ export const Publication = /* @__PURE__ */ Schema.Struct({
 })
 export type Publication = typeof Publication.Type
 
+/** How a page reads: its typeface, smaller text, and whether it uses the screen's whole width. */
+export const PageStyle = /* @__PURE__ */ Schema.Struct({
+	font: Schema.Literals(["default", "serif", "mono"]),
+	small: Schema.Boolean,
+	wide: Schema.Boolean,
+})
+export type PageStyle = typeof PageStyle.Type
+export const plainStyle: PageStyle = { font: "default", small: false, wide: false }
+
 /** A page with its body. */
 export const Page = /* @__PURE__ */ Schema.Struct({
 	...TreePage.fields,
@@ -80,6 +89,8 @@ export const Page = /* @__PURE__ */ Schema.Struct({
 	createdAt: Schema.optional(Schema.String),
 	/** on the open web, with the pages under it */
 	published: Schema.optional(Publication),
+	/** how it reads; absent is the plain style */
+	style: Schema.optional(PageStyle),
 })
 export type Page = typeof Page.Type
 
