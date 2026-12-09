@@ -82,6 +82,14 @@ export const ringActions = (props: Pick<CallRingProps, "direction" | "video" | "
 	return props.direction === "outgoing" ? ["dismiss", "message", "call-again"] : ["dismiss", "call-again"]
 }
 
+/** How a button looks among the ones offered: red to end, green to pick up, and green for the one
+ * call-back that comes last; the rest stay quiet, so a failed video call has a single green button. */
+export const ringTone = (action: RingAction, actions: ReadonlyArray<RingAction>): "danger" | "success" | "plain" =>
+	action === "decline" || action === "cancel" ? "danger"
+	: action === "accept" || action === "accept-video" ? "success"
+	: (action === "call-again" || action === "call-audio") && actions[actions.length - 1] === action ? "success"
+	: "plain"
+
 /** A button's label. */
 export const ringActionKey = (action: RingAction): RingKey =>
 	({

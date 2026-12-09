@@ -1,5 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
-import { CallRingLogic, CallRingMessage, isWaiting, type RingAction, ringActionLabel, ringActions, ringLine } from "../CallRing.core.ts"
+import { CallRingLogic, CallRingMessage, isWaiting, type RingAction, ringActionLabel, ringActions, ringLine, ringTone } from "../CallRing.core.ts"
 import { labels } from "../locale/labels.ts"
 import { callRingLabels } from "../locale/en/callRing.ts"
 import { Avatar } from "./Avatar.ts"
@@ -26,8 +26,10 @@ const styles = themed((t) => ({
 	action: { flexGrow: 1, flexBasis: 0, minWidth: 120 },
 } as const))
 
-const toneOf = (action: RingAction) =>
-	action === "decline" || action === "cancel" ? { tone: "danger" as const } : action === "accept" || action === "accept-video" || action === "call-again" || action === "call-audio" ? { tone: "success" as const } : { emphasis: "outline" as const }
+const toneOf = (action: RingAction, actions: ReadonlyArray<RingAction>) => {
+	const tone = ringTone(action, actions)
+	return tone === "plain" ? { emphasis: "outline" as const } : { tone }
+}
 
 export const CallRing = Native.component(CallRingLogic).make({
 	view: (h) => {
@@ -35,6 +37,7 @@ export const CallRing = Native.component(CallRingLogic).make({
 		const props = h.props
 		const say = (key: Parameters<typeof t>[1]) => t(h, key)
 		const line = ringLine(props, say)
+		const actions = ringActions(props)
 		return h.view.style(s.root).prop("testID", "call-ring").children(
 			h.view
 				.style(s.who)
@@ -47,9 +50,9 @@ export const CallRing = Native.component(CallRingLogic).make({
 					h.text.style(s.line).children(line),
 				),
 			h.view.style(s.actions).children(
-				...ringActions(props).map((action) =>
+				...actions.map((action) =>
 					h.view.key(action).style(s.action).children(
-						Button(h, { label: ringActionLabel(action, say), size: "lg", ...toneOf(action), onPress: CallRingMessage.Pressed({ action }), testID: `ring-${action}` }),
+						Button(h, { label: ringActionLabel(action, say), size: "lg", ...toneOf(action, actions), onPress: CallRingMessage.Pressed({ action }), testID: `ring-${action}` }),
 					),
 				),
 			),

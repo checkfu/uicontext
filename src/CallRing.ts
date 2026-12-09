@@ -6,7 +6,7 @@ import { callRingLabels } from "./locale/en/callRing.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
-import { CallRingLogic, CallRingMessage, isWaiting, type RingAction, ringActionLabel, ringActions, ringLine } from "./CallRing.core.ts"
+import { CallRingLogic, CallRingMessage, isWaiting, type RingAction, ringActionLabel, ringActions, ringLine, ringTone } from "./CallRing.core.ts"
 
 export { CallRingEvents, CallRingProps, RingDirection, RingStatus } from "./CallRing.core.ts"
 
@@ -56,8 +56,10 @@ const styles = stylex.create({
 	actions: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.sm, marginBlockStart: space.xs },
 })
 
-const toneOf = (action: RingAction) =>
-	action === "decline" || action === "cancel" ? { tone: "danger" as const } : action === "accept" || action === "accept-video" || action === "call-again" || action === "call-audio" ? { tone: "success" as const } : { emphasis: "ghost" as const }
+const toneOf = (action: RingAction, actions: ReadonlyArray<RingAction>) => {
+	const tone = ringTone(action, actions)
+	return tone === "plain" ? { emphasis: action === "dismiss" ? ("ghost" as const) : ("outline" as const) } : { tone }
+}
 
 export const CallRing = /* @__PURE__ */ Html.component(CallRingLogic).make({
 	view: (h) => {
@@ -82,7 +84,7 @@ export const CallRing = /* @__PURE__ */ Html.component(CallRingLogic).make({
 				h.p.attrs(sx(styles.line)).children(line),
 				h.div.attrs(sx(styles.actions)).children(
 					...actions.map((action) =>
-						Button(h, { size: "sm", ...toneOf(action) })
+						Button(h, { size: "sm", ...toneOf(action, actions) })
 							.key(action)
 							.attrs({ autofocus: incoming && action === "accept" ? "" : undefined })
 							.on("click", CallRingMessage.Pressed({ action }))

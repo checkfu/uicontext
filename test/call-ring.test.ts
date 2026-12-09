@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { ringActions, ringLine } from "../src/CallRing.core.ts"
+import { ringActions, ringLine, ringTone } from "../src/CallRing.core.ts"
 
 describe("call ring", () => {
 	it("says where a call stands, from either side", () => {
@@ -22,5 +22,13 @@ describe("call ring", () => {
 		expect(ringActions({ direction: "incoming", video: false, status: "missed" })).toEqual(["dismiss", "call-again"])
 		// a video call that couldn't start can go ahead as a voice call
 		expect(ringActions({ direction: "outgoing", video: true, status: "failed" })).toEqual(["dismiss", "call-again", "call-audio"])
+	})
+	it("gives a failed video call one green button: going ahead without video", () => {
+		const failed = ringActions({ direction: "outgoing", video: true, status: "failed" })
+		expect(failed.map((a) => ringTone(a, failed))).toEqual(["plain", "plain", "success"])
+		const declined = ringActions({ direction: "outgoing", video: false, status: "declined" })
+		expect(declined.map((a) => ringTone(a, declined))).toEqual(["plain", "plain", "success"])
+		const incoming = ringActions({ direction: "incoming", video: true, status: "ringing" })
+		expect(incoming.map((a) => ringTone(a, incoming))).toEqual(["danger", "success", "success"])
 	})
 })
