@@ -11,6 +11,7 @@ import { addUpload, cancelUpload, changeUpload, editorUploads, PageUpload, retry
 import { writesBelow, writingActionsFor, writingKeepOptions } from "../../../../domain/Writing.ts"
 import { InlineAi } from "../../../../native/InlineAi.ts"
 import { SuggestedEdits } from "../../../../native/SuggestedEdits.ts"
+import { ScreenActions } from "../../../../native/BarActions.ts"
 import { answeredWriter, askWriter, keptWriting, openWriter, revealWords, stopWriter, Writer, WRITER, writerText } from "../../domain/Writer.ts"
 import type { MentionOption } from "../../../../Editor.core.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
@@ -231,7 +232,16 @@ export const PageScreen = Native.component({
 	props: PageProps,
 	model: PageModel,
 	message: PageMessage,
-	reads: { theme: themeSource },
+	reads: {
+		theme: themeSource,
+		// while editing, Done sits in the app's bar
+		bar: {
+			provider: ScreenActions,
+			optional: true,
+			report: (model) => (model.editing ? [{ id: "done", label: "Done", tone: "primary" as const }] : []),
+			onChange: ({ pressed }) => (pressed?.action === "done" ? PageMessage.PressedDone() : undefined),
+		},
+	},
 	queries: {
 		detail: { query: GetPage, args: ({ props }) => ({ id: props.id }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
@@ -471,9 +481,7 @@ export const PageScreen = Native.component({
 
 		const titleText = h.text.style({ ...s.title, ...(page.title === "" ? s.untitled : {}) }).prop("role", "heading").children(page.title || "Untitled")
 
-		const editButton = model.editing
-			? Button(h, { label: "Done", size: "sm", tone: "primary", onPress: PageMessage.PressedDone(), testID: "page-done" })
-			: Button(h, { label: "Edit", size: "sm", icon: Icon(h, "pencil", 14), onPress: PageMessage.PressedEdit(), testID: "page-edit" })
+		const editButton = Button(h, { label: "Edit", size: "sm", icon: Icon(h, "pencil", 14), onPress: PageMessage.PressedEdit(), testID: "page-edit" })
 
 		// editing, the page is the block editor under its title: it scrolls, and its toolbar rides the keyboard
 		const editor = h.view.style(s.screen).children(
@@ -484,7 +492,6 @@ export const PageScreen = Native.component({
 					.prop("accessibilityLabel", `Edit title: ${page.title || "Untitled"}`)
 					.prop("testID", "page-title")
 					.children(h.text.style({ ...s.title, ...(page.title === "" ? s.untitled : {}) }).prop("numberOfLines", 2).children(`${page.icon === undefined ? "" : `${page.icon} `}${page.title || "Untitled"}`)),
-				editButton,
 			),
 			// a page with nothing on it yet can still become a whiteboard
 			page.blocks.length === 0 && page.row === undefined && h.view.style(s.editBoard).children(

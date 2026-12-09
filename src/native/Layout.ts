@@ -6,6 +6,7 @@ import * as Native from "@effect/ui-native/Native"
 import type { RouterStack, View } from "effect/ui"
 import { Router, Subscription, UiSchema } from "effect/ui"
 import { Context, Effect, Layer, Ref, Schema, type Scope, Stream } from "effect"
+import { screenActions } from "./BarActions.ts"
 import { ReadingDirectionProvider } from "./Direction.ts"
 import { themeOf } from "./Theme.ts"
 import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack } from "../layout/key.ts"
@@ -178,8 +179,9 @@ export const stackPanes = <M, A, R, E = never>(h: Native.H<M>, options: {
 	return {
 		list: page,
 		record: split ? detail?.route : undefined,
-		main: Stack(h, { entries: page, screen: options.screen, transition: screenTransition(h) }),
-		detail: !split ? undefined : detail === undefined ? options.empty : Stack(h, { entries: [detail], screen: options.screen }),
+		// each screen reports its bar buttons (BarActions.ts); the top one's show
+		main: Stack(h, { entries: page, screen: (s, entry) => screenActions(s, { entry, top: entry.id === page.at(-1)?.id, view: () => options.screen(s, entry) }), transition: screenTransition(h) }),
+		detail: !split ? undefined : detail === undefined ? options.empty : Stack(h, { entries: [detail], screen: (s, entry) => screenActions(s, { entry, top: true, pane: "detail", view: () => options.screen(s, entry) }) }),
 	}
 }
 

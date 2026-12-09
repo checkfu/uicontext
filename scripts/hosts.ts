@@ -564,7 +564,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "SearchListProps",
 		skips: { native: { agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
-	"app-frame": { title: "App Frame", views: { native: ["src/native/AppFrame.ts", "src/native/LargeTitle.ts"] } },
+	"app-frame": { title: "App Frame", views: { native: ["src/native/AppFrame.ts", "src/native/LargeTitle.ts", "src/native/BarActions.ts"] } },
 	"app-shell": { title: "App Shell", views: { native: ["src/native/AppShell.ts"] } },
 	"record-detail": {
 		title: "Record Detail",
@@ -793,7 +793,7 @@ export const blockNative: Readonly<Record<string, { readonly views: readonly str
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values, the icons, the layout and reading direction, and the Intl polyfills an app entry loads first. */
-export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts", "src/native/Icon.ts", "src/native/Layout.ts", "src/native/Direction.ts", "src/native/TileRow.ts", "src/native/AccessibilityState.ts", "src/native/polyfills.ts", "src/native/TextLink.ts", "src/native/LargeTitle.ts", "src/native/EdgeFade.ts", "src/native/Clipboard.ts", "src/native/canvas/Pdf.ts", "src/native/Video.ts"]
+export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts", "src/native/Icon.ts", "src/native/Layout.ts", "src/native/Direction.ts", "src/native/TileRow.ts", "src/native/AccessibilityState.ts", "src/native/polyfills.ts", "src/native/TextLink.ts", "src/native/LargeTitle.ts", "src/native/BarActions.ts", "src/native/EdgeFade.ts", "src/native/Clipboard.ts", "src/native/canvas/Pdf.ts", "src/native/Video.ts"]
 
 /**
  * Pieces that only mean something in a browser, with why. Every other catalog piece gets a native

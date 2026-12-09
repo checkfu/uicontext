@@ -7,6 +7,7 @@ import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
 import { Effect, Option, Schema, type Scope } from "effect"
 import type { AppFrameOptions as WebAppFrameOptions } from "../../src/AppFrame.ts"
 import { AppFrame, barBack, type AppFrameOptions, type FrameSection } from "../../src/native/AppFrame.ts"
+import { ScreenActions, screenActions } from "../../src/native/BarActions.ts"
 import { Nav } from "../../src/native/Nav.ts"
 import type { NavSection } from "../../src/Nav.core.ts"
 import { describe, expect, it } from "vitest"
@@ -185,13 +186,54 @@ const titleOf = (route: AppRoute) =>
 const linkOf = (route: AppRoute) =>
 	AppRoute.match(route, { Inbox: () => "inbox", Issues: () => "issues", Issue: () => "issues", You: () => "you", Settings: () => "settings" })
 
-// a screen pushes the next with the Router's own Command, as a template's pages do
-const IssueListMessage = UiSchema.TaggedEnum({ Opened: {} })
-const IssueList = Native.component({ name: "IssueList", props: Schema.Struct({}), model: Schema.Null, message: IssueListMessage }).make({
-	init: () => null,
-	update: { Opened: ($) => $.run(Router.push(AppRoute, AppRoute.Issue({ params: { id: "7" } })).pipe(Command.asNoop)) },
-	view: (h) =>
-		Pressable(h, { onPress: IssueListMessage.Opened() }).prop("role", "link").prop("accessibilityLabel", "Open ENG-7").children(h.text.children("ENG-7")),
+// a screen pushes the next with the Router's own Command, as a template's pages do, and puts Select
+// in the bar, which turns to Cancel while it selects
+const IssueListMessage = UiSchema.TaggedEnum({ Opened: {}, PressedSelect: {} })
+const IssueList = Native.component({
+	name: "IssueList",
+	props: Schema.Struct({}),
+	model: Schema.Struct({ selecting: Schema.Boolean }),
+	message: IssueListMessage,
+	reads: {
+		bar: {
+			provider: ScreenActions,
+			optional: true,
+			report: (model) => [{ id: "select", label: model.selecting ? "Cancel" : "Select", tone: model.selecting ? ("primary" as const) : undefined }],
+			onChange: ({ pressed }) => (pressed?.action === "select" ? IssueListMessage.PressedSelect() : undefined),
+		},
+	},
+}).make({
+	init: () => ({ selecting: false }),
+	update: {
+		Opened: ($) => $.run(Router.push(AppRoute, AppRoute.Issue({ params: { id: "7" } })).pipe(Command.asNoop)),
+		PressedSelect: ($) => $.evolve({ selecting: (on) => !on }),
+	},
+	view: (h, model) =>
+		h.view.children(
+			Pressable(h, { onPress: IssueListMessage.Opened() }).prop("role", "link").prop("accessibilityLabel", "Open ENG-7").children(h.text.children("ENG-7")),
+			h.text.children(model.selecting ? "selecting" : "not selecting"),
+		),
+})
+
+// a pushed screen with a button of its own: each press of Edit counts
+const IssueMessage = UiSchema.TaggedEnum({ PressedEdit: {} })
+const IssueScreen = Native.component({
+	name: "IssueScreen",
+	props: Schema.Struct({ id: Schema.String }),
+	model: Schema.Struct({ edits: Schema.Number }),
+	message: IssueMessage,
+	reads: {
+		bar: {
+			provider: ScreenActions,
+			optional: true,
+			report: () => [{ id: "edit", label: "Edit" }],
+			onChange: ({ pressed }) => (pressed?.action === "edit" ? IssueMessage.PressedEdit() : undefined),
+		},
+	},
+}).make({
+	init: () => ({ edits: 0 }),
+	update: { PressedEdit: ($) => $.evolve({ edits: (n) => n + 1 }) },
+	view: (h, model) => h.view.children(h.text.children(`issue ${h.props.id}`), h.text.children(`edits ${model.edits}`)),
 })
 
 const AppMessage = UiSchema.TaggedEnum({
@@ -230,15 +272,22 @@ const App = Native.component({
 			navigate: (href) => AppMessage.Opened({ href }),
 			drawer: { open: model.drawer, onOpenChange: (open) => AppMessage.ChangedDrawer({ open }) },
 			back: under === undefined || top._tag !== "Issue" ? undefined : { onPress: AppMessage.PressedBack(), label: titleOf(under) },
+			actions: h.text.children("app actions"),
 			main: Stack(h, {
 				entries: model.stack,
-				screen: (s, { route }) =>
-					AppRoute.match(route, {
-						Issues: () => IssueList(s, { key: "issues" }),
-						Issue: ({ params }) => s.text.children(`issue ${params.id}`),
-						Inbox: () => s.text.children("inbox screen"),
-						You: () => s.text.children("you screen"),
-						Settings: () => s.text.children("settings screen"),
+				// each screen reports its own bar buttons; the top one's show
+				screen: (s, entry) =>
+					screenActions(s, {
+						entry,
+						top: entry.id === model.stack.at(-1)?.id,
+						view: () =>
+							AppRoute.match(entry.route, {
+								Issues: () => IssueList(s, { key: "issues" }),
+								Issue: ({ params }) => IssueScreen(s, { key: "issue", props: { id: params.id } }),
+								Inbox: () => s.text.children("inbox screen"),
+								You: () => s.text.children("you screen"),
+								Settings: () => s.text.children("settings screen"),
+							}),
 					}),
 			}),
 		})
@@ -288,6 +337,32 @@ describe("native app frame", () => {
 				yield* play.fire(role("button", { name: "Back to Issues" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Issues" })).toExist()
 				expect((yield* Router.Router).location().index).toBe(1)
+			}),
+		))
+
+	it("the top screen's own buttons take the bar's end, and a press reaches that screen", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(App, RouterStack.props(AppRoute))
+				// a screen with none leaves the app's
+				yield* play.expect(Locator.text("app actions")).toExist()
+				yield* play.fire(role("button", { name: "Issues" }), "press", tap)
+				yield* play.expect(role("button", { name: "Select" })).toExist()
+				yield* play.expect(Locator.text("app actions")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Select" }), "press", tap)
+				yield* play.expect(Locator.text("selecting")).toExist()
+				yield* play.expect(role("button", { name: "Cancel" })).toExist()
+				// a pushed screen's replace them; the covered one's don't show
+				yield* play.fire(role("link", { name: "Open ENG-7" }), "press", tap)
+				yield* play.expect(role("button", { name: "Edit" })).toExist()
+				yield* play.expect(role("button", { name: "Cancel" })).toBeAbsent()
+				yield* play.fire(role("button", { name: "Edit" }), "press", tap)
+				yield* play.fire(role("button", { name: "Edit" }), "press", tap)
+				yield* play.expect(Locator.text("edits 2")).toExist()
+				// the screen under still selects: the presses went to the top one only
+				yield* play.fire(role("button", { name: /^Back/u }), "press", tap)
+				yield* play.expect(role("button", { name: "Cancel" })).toExist()
+				yield* play.expect(Locator.text("selecting")).toExist()
 			}),
 		))
 
