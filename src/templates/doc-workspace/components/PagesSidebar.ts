@@ -17,6 +17,7 @@ import { Docs, DocsLive } from "../services/Docs.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
 import { CreatePage, FavoritePage, TrashPage } from "../writes.ts"
+import { TitleDrafts, TitleDraftsMessage, withTitleDrafts } from "./TitleDrafts.ts"
 
 // The sidebar's page tree: favorites, the teamspaces (each a top-level page) and private pages. Every row is a link to its
 // page; the tree's own menus create, rename, move, star, duplicate and trash pages through the
@@ -93,7 +94,7 @@ export const PagesSidebarNoDeps = Html.component({
 	props: Schema.Struct({ current: Schema.NullOr(Schema.String) }),
 	model: Schema.Struct({}),
 	message: PagesSidebarMessage,
-	reads: { locale: localeSource },
+	reads: { locale: localeSource, titles: { provider: TitleDrafts, optional: true } },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: () => ({}),
@@ -103,7 +104,7 @@ export const PagesSidebarNoDeps = Html.component({
 		RequestedOpenPage: ($, { page }) => $.run(push(DocWorkspaceRoute.Page({ params: { id: page } }))),
 		RequestedCreatePage: ($, place) => $.run(CreatePage.make(place).pipe(Command.map((id) => PagesSidebarMessage.SucceededCreatePage({ id })), Command.afterRefetch("3 seconds"))),
 		SucceededCreatePage: ($, { id }) => $.run(push(DocWorkspaceRoute.Page({ params: { id } }))),
-		RequestedRenamePage: ($, change) => $.run(RenamePage.make(change)),
+		RequestedRenamePage: ($, change) => $.run(RenamePage.make(change)).send(TitleDrafts, TitleDraftsMessage.SavedTitle({ page: change.page })),
 		RequestedMovePage: ($, move) => $.run(MovePage.make(move)),
 		RequestedFavoritePage: ($, change) => $.run(FavoritePage.make(change)),
 		RequestedDuplicatePage: ($, { page }) => $.run(DuplicatePage.make({ page })),
@@ -123,7 +124,9 @@ export const PagesSidebarNoDeps = Html.component({
 		loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading pages", shape: "rows", count: 7 })),
 		copy: { Unreachable: "Couldn’t load the pages." },
 		retry: PagesSidebarMessage.ClickedRetry(),
-		ready: ({ pages, favorites, teamspaces }) => {
+		ready: ({ pages: saved, favorites, teamspaces }) => {
+			// a title being typed shows here at once
+			const pages = withTitleDrafts(saved, h.reads.titles)
 			// a teamspace's pages join the tree once the person joins it
 			const outside = outsidePages(pages, teamspaces, me.id)
 			return PageTree(h, {

@@ -18,6 +18,7 @@ import { HostFrame } from "../shared/hostFrame.ts"
 import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
 import { pageTreeLabels } from "../../locale/en/pageTree.ts"
 import { PagesSidebar } from "./components/PagesSidebar.ts"
+import { TitleDrafts } from "./components/TitleDrafts.ts"
 import { SearchModal } from "./components/SearchModal.ts"
 import { company, homePage, me, MOVED_BLOCKS, outsidePages } from "./domain/Doc.ts"
 import { PagePage } from "./pages/pages/PagePage.ts"
@@ -377,7 +378,8 @@ export const DocWorkspaceNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const DocWorkspaceApp = DocWorkspaceNoDeps.pipe(
-	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetInbox.layer, CreatePage.layer).pipe(Layer.provideMerge(DocsLive))),
+	// the title a page is being given shows in the sidebar as it's typed
+	Component.provide([TitleDrafts, Layer.mergeAll(GetWorkspace.layer, GetInbox.layer, CreatePage.layer).pipe(Layer.provideMerge(DocsLive))]),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (the wiki by default), from the `fixture` sample. */

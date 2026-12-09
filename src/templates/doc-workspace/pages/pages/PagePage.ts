@@ -71,6 +71,7 @@ import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
+import { TitleDrafts, TitleDraftsMessage } from "../../components/TitleDrafts.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 
@@ -509,7 +510,7 @@ export const PagePageNoDeps = Html.component({
 	props: PagePageProps,
 	model: PagePageModel,
 	message: PagePageMessage,
-	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true }, titles: { provider: TitleDrafts, optional: true } },
 	queries: {
 		detail: { query: GetPage, args: ({ props }) => ({ id: props.id }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
@@ -528,14 +529,16 @@ export const PagePageNoDeps = Html.component({
 	],
 	update: {
 		ClickedRetry: ($) => $.run(ReloadDocs.make()),
-		EditedTitle: ($, { title }) => $.evolve({ title, unsaved: true, edits: (n) => n + 1 }),
+		// the sidebar shows the title as it's typed; the save after a pause takes over from there
+		EditedTitle: ($, { title }) => $.evolve({ title, unsaved: true, edits: (n) => n + 1 }).send(TitleDrafts, TitleDraftsMessage.TypedTitle({ page: $.props.id, title })),
 		RequestedSave: ($) => {
 			if (!$.model.unsaved) return $.model
 			// what others saved since the last edit goes out with the person's words, not over them
 			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
 			const body = $.model.body === null || saved === null ? $.model.body : writing($.model, saved)
 			const next = { ...$.model, body, base: saved ?? $.model.base, sent: body === null ? $.model.sent : [...$.model.sent, ...body.map(blockPrint)].slice(-MOST_SENT) }
-			return $.set({ ...next, unsaved: false }).run(EditPage.make({ id: $.props.id, patch: unsavedPatch(next) }))
+			const step = $.set({ ...next, unsaved: false }).run(EditPage.make({ id: $.props.id, patch: unsavedPatch(next) }))
+			return next.title === null ? step : step.send(TitleDrafts, TitleDraftsMessage.SavedTitle({ page: $.props.id }))
 		},
 		PickedIcon: ($, { icon }) => $.run(EditPage.make({ id: $.props.id, patch: { icon } })),
 		PickedCover: ($, { cover }) => $.run(EditPage.make({ id: $.props.id, patch: { cover } })),
@@ -667,7 +670,8 @@ export const PagePageNoDeps = Html.component({
 			h.div.attrs(sx(styles.barLeft)).children(
 				SidebarButton(h, { sidebarId: SIDEBAR, label: "Show navigation" }),
 				tree.some((p) => p.id === id) && Breadcrumbs(h, {
-					props: { trail: trailOf(tree, id), max: 3 },
+					// the title as it's typed, not as last saved
+					props: { trail: trailOf(model.title === null ? tree : tree.map((p) => (p.id === id ? { ...p, title: model.title! } : p)), id), max: 3 },
 					onEmit: { RequestedOpen: ({ id }) => PagePageMessage.BreadcrumbOpened({ page: id }) },
 				}),
 			),

@@ -145,6 +145,18 @@ describe("company brain template", () => {
 		await until(() => [...root.querySelectorAll('a[href="/pages/p-weekly"]')].some((a) => a.textContent?.includes("Weekly notes log") === true), "the tree shows the new title")
 	})
 
+	it("shows the title in the breadcrumb and the tree as it's typed, before the save", async () => {
+		const root = start(DocWorkspaceRoute.Page({ params: { id: "p-weekly" } }))
+		await until(() => title(root).includes("Weekly notes"), "the page loads")
+		const heading = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Page title"]')
+		await userEvent.click(heading)
+		await userEvent.keyboard("{End} draft")
+		// two frames: long before the save that follows a pause in the typing
+		await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+		expect([...root.querySelectorAll('[role="tree"] a[href="/pages/p-weekly"]')].map((a) => a.textContent)).toContain("Weekly notes draft")
+		expect(root.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toContain("Weekly notes draft")
+	})
+
 	it("names a new page first, and keeps fast typing when the person leaves at once", async () => {
 		const root = start()
 		await until(() => title(root).includes("Oakline wiki"), "the wiki loads")

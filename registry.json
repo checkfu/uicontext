@@ -70785,6 +70785,11 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/SearchModal.ts"
         },
         {
+          "path": "src/templates/doc-workspace/components/TitleDrafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/TitleDrafts.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/components/VerifiedBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/VerifiedBadge.ts"
