@@ -290,6 +290,24 @@ const decodeBlocks = Schema.decodeUnknownSync(Schema.Array(Block))
 
 type Snapshot = { readonly blocks: ReadonlyArray<Block>; readonly selection: Range | null }
 
+/** Pictures the app has stored since `before`: each preview's address, with the picture that replaces it. */
+const storedPictures = (before: ReadonlyArray<Block>, after: ReadonlyArray<Block>) => {
+	const now = new Map(after.map((b) => [b.id, b]))
+	const stored = new Map<string, NonNullable<Block["image"]>>()
+	for (const b of before) {
+		const image = now.get(b.id)?.image
+		if (b.image?.uploading === true && image !== undefined && image.uploading !== true && image.src !== b.image.src) stored.set(b.image.src, image)
+	}
+	return stored
+}
+
+/** Puts stored pictures in place of their previews. */
+const swapPictures = (blocks: ReadonlyArray<Block>, stored: ReadonlyMap<string, NonNullable<Block["image"]>>) =>
+	blocks.map((b) => {
+		const image = b.image === undefined ? undefined : stored.get(b.image.src)
+		return image === undefined ? b : { ...b, image }
+	})
+
 const typePlaceholder: Partial<Record<BlockType, string>> = {
 	heading1: "Heading 1",
 	heading2: "Heading 2",
@@ -3618,7 +3636,13 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (revision !== undefined && incomingRevision !== undefined && change === "replace") revision = incomingRevision
 			const changed = json !== JSON.stringify(doc)
 			if (changed || discardComposition) {
-				if (changed) record("external")
+				// a stored picture takes its preview's place everywhere, undo and redo too, so going back
+				// never shows the preview again; that swap alone isn't a step to undo
+				const stored = storedPictures(doc, next.blocks)
+				if (stored.size > 0) {
+					for (const stack of [undo, redo]) stack.splice(0, stack.length, ...stack.map((snapshot) => ({ ...snapshot, blocks: swapPictures(snapshot.blocks, stored) })))
+				}
+				if (changed && (stored.size === 0 || JSON.stringify(swapPictures(doc, stored)) !== json)) record("external")
 				const keep = focused ? read() : null
 				if (changed) doc = ensureLine(next.blocks)
 				if (discardComposition) nodes.clear()
