@@ -57,16 +57,25 @@ export const optionOf = (property: Property, value: string) => property.options?
 
 const dateOnly = /^\d{4}-\d{2}-\d{2}$/u
 
+// building a formatter costs far more than using one: a calendar of thousands of records formats each date
+const formatters = new Map<string, Intl.DateTimeFormat>()
+const formatterFor = (locale: string | undefined, utc: boolean, options: Intl.DateTimeFormatOptions | undefined) => {
+	const key = `${locale ?? ""}|${utc ? "UTC" : ""}|${options === undefined ? "" : JSON.stringify(options)}`
+	let format = formatters.get(key)
+	if (format === undefined) {
+		if (formatters.size >= 200) formatters.clear()
+		format = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: utc ? "UTC" : undefined, ...options })
+		formatters.set(key, format)
+	}
+	return format
+}
+
 /** Formats a date value with Intl; a date without a time is shown as that calendar day everywhere. */
 export const formatDate = (value: string, locale: string | undefined, options?: Intl.DateTimeFormatOptions) => {
-	const date = new Date(dateOnly.test(value) ? `${value}T00:00:00Z` : value)
+	const utc = dateOnly.test(value)
+	const date = new Date(utc ? `${value}T00:00:00Z` : value)
 	if (Number.isNaN(date.getTime())) return value
-	return new Intl.DateTimeFormat(locale, {
-		month: "short",
-		day: "numeric",
-		timeZone: dateOnly.test(value) ? "UTC" : undefined,
-		...options,
-	}).format(date)
+	return formatterFor(locale, utc, options).format(date)
 }
 
 /** The kind a field's values behave as: a rollup or formula behaves as its result; the rest as themselves. */
