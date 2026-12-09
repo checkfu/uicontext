@@ -288,6 +288,11 @@ const styles = stylex.create({
 
 const decodeBlocks = Schema.decodeUnknownSync(Schema.Array(Block))
 
+/** The comment bubbles sit this far beside the text, closer when the margin is narrow... */
+const BUBBLE_GAP = 20
+/** ...and keep this much room from the edge that ends the margin. */
+const BUBBLE_ROOM = 12
+
 type Snapshot = { readonly blocks: ReadonlyArray<Block>; readonly selection: Range | null }
 
 /** Pictures the app has stored since `before`: each preview's address, with the picture that replaces it. */
@@ -1149,6 +1154,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 		return 0
 	}
+	const clipRight = (el: HTMLElement) => {
+		for (let at = el.parentElement; at !== null && at !== document.body; at = at.parentElement) {
+			if (getComputedStyle(at).overflowX !== "visible") return Math.min(window.innerWidth, at.getBoundingClientRect().right)
+		}
+		return window.innerWidth
+	}
 	let roomBeside = true
 	const placeGutter = () => {
 		const g = gutter()
@@ -1334,7 +1345,17 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	const placeBubbles = () => {
 		const box = document.getElementById(args.bubblesId)
-		if (box === null) return
+		if (box === null || getComputedStyle(box).display === "none") return
+		// the bubbles keep clear of whatever ends the page beside them (a panel, the window): close to
+		// the text when the margin is narrow, never against its far edge
+		const host = (box.offsetParent as HTMLElement | null)?.getBoundingClientRect()
+		if (host !== undefined) {
+			const rtl = getComputedStyle(box).direction === "rtl"
+			const margin = rtl ? host.left - clipLeft(box) : clipRight(box) - host.right
+			const widest = Math.max(0, ...Array.from(box.querySelectorAll<HTMLElement>("[data-comment-bubble]"), (b) => b.offsetWidth))
+			const gap = Math.max(BUBBLE_ROOM / 3, Math.min(BUBBLE_GAP, margin - widest - BUBBLE_ROOM))
+			box.style.setProperty("inset-inline-start", `calc(100% + ${Math.round(gap)}px)`)
+		}
 		const origin = box.getBoundingClientRect()
 		let floor = Number.NEGATIVE_INFINITY
 		const placed = Array.from(box.querySelectorAll<HTMLElement>("[data-comment-bubble]"))
