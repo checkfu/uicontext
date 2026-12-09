@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { Shape } from "./Scene.ts"
+import { htmlToShapes, isHtmlLayout } from "./Html.ts"
 import { isSvg, svgToShapes } from "./Svg.ts"
 
 // Layers on the system clipboard, so a copy leaves the canvas: as JSON for any app that reads text,
@@ -35,14 +36,17 @@ const parse = (json: string): ReadonlyArray<Shape> | null => {
  * What a paste holds: layers copied from a canvas, or text to make a text layer of. Null for neither.
  * Layers from `outside` a canvas (an SVG) have no place yet: the canvas puts them where the person looks.
  */
-export type Pasted = { readonly _tag: "Layers"; readonly shapes: ReadonlyArray<Shape>; readonly outside?: boolean } | { readonly _tag: "Text"; readonly text: string }
+export type Pasted = { readonly _tag: "Layers"; readonly shapes: ReadonlyArray<Shape>; readonly outside?: boolean; readonly source?: PasteSource } | { readonly _tag: "Text"; readonly text: string }
+
+/** Where layers from outside came from: a drawing, or a piece of a web page. */
+export type PasteSource = "SVG" | "HTML"
 
 /** An SVG drawing inside HTML, as a web page or another drawing app puts one on the clipboard. */
 const svgIn = (html: string) => /<svg[\s>][\s\S]*<\/svg>/iu.exec(html)?.[0]
 
 /**
  * Reads a paste: layers from the HTML or the text, an SVG (a file's text, the plain text, or one in
- * the HTML) as layers from outside, else the text itself. `name` names an SVG with no title.
+ * the HTML) or a styled piece of a web page as layers from outside, else the text itself. `name` names an SVG with no title.
  */
 export const readPaste = (data: { readonly html: string; readonly text: string; readonly svg?: string; readonly name?: string }): Pasted | null => {
 	const marked = /data-canvas-layers="([^"]*)"/u.exec(data.html)?.[1]
@@ -50,7 +54,11 @@ export const readPaste = (data: { readonly html: string; readonly text: string; 
 	if (shapes !== null) return { _tag: "Layers", shapes }
 	const source = [data.svg, data.text, svgIn(data.html)].find((t) => t !== undefined && isSvg(t))
 	const svg = source === undefined ? null : svgToShapes(source, "svg", data.name)
-	if (svg !== null) return { _tag: "Layers", shapes: svg, outside: true }
+	if (svg !== null) return { _tag: "Layers", shapes: svg, outside: true, source: "SVG" }
+	// a piece of a web page, or HTML and CSS written out as text
+	const page = [data.html, data.text].find(isHtmlLayout)
+	const html = page === undefined ? null : htmlToShapes(page)
+	if (html !== null) return { _tag: "Layers", shapes: html, outside: true, source: "HTML" }
 	const text = data.text.replace(/\r\n?/gu, "\n").trim()
 	return text === "" ? null : { _tag: "Text", text }
 }

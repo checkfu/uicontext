@@ -216,7 +216,7 @@ const named: Readonly<Record<string, string>> = {
 }
 
 /** A CSS color as hex and alpha; null for none or what can't be read. */
-const colorOf = (value: string): { readonly color: string; readonly alpha: number } | null => {
+export const colorOf = (value: string): { readonly color: string; readonly alpha: number } | null => {
 	const v = value.trim().toLowerCase()
 	if (v === "currentcolor") return { color: "#000000", alpha: 1 }
 	if (named[v] !== undefined) return { color: named[v], alpha: 1 }
@@ -235,7 +235,8 @@ type Style = Readonly<Record<string, string>>
 const inherited = ["_dim", "fill", "stroke", "stroke-width", "fill-opacity", "stroke-opacity", "font-size", "font-family", "font-weight", "font-style", "text-anchor", "stroke-dasharray", "fill-rule"]
 const styled = [...inherited, "opacity", "display", "visibility"]
 
-const declarations = (s: string): Record<string, string> =>
+/** `a: b; c: d` as { a: b, c: d }, names lowercased, `!important` dropped. */
+export const declarations = (s: string): Record<string, string> =>
 	Object.fromEntries(s.split(";").flatMap((d) => { const i = d.indexOf(":"); return i < 0 ? [] : [[d.slice(0, i).trim().toLowerCase(), d.slice(i + 1).replace(/!important/u, "").trim()]] }))
 
 /** `.a, .b { ... }` rules from <style>, by class. */
