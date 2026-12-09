@@ -31,12 +31,13 @@ import { ChangeLabels, ChangeSettings, ChangeSla, ChangeTemplates, ChangeWorkflo
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTemplates, SlaRules } from "./TeamRules.ts"
+import { AiActivityLog } from "./AiActivity.ts"
 import { WorkflowStates } from "./Workflow.ts"
 import { LabelSettings } from "./Labels.ts"
 
 // Settings on a phone: members and invitations, the team's workflow, labels, SLAs and templates, notifications, appearance and API keys, one tab at a time as in
 // the browser. A new key shows once in its sheet, with the system's share sheet to send it where it's
-// needed; revoking one asks first. Importing from a spreadsheet is on the web.
+// needed; revoking one asks first. The AI tab puts back what the AI changed, above the keys. Importing from a spreadsheet is on the web.
 
 // short labels: five fit across a phone
 const tabs = [
@@ -44,7 +45,8 @@ const tabs = [
 	{ value: "workflow", label: "Team" },
 	{ value: "notifications", label: "Alerts" },
 	{ value: "appearance", label: "Theme" },
-	{ value: "keys", label: "Keys" },
+	// what the AI changed, and the keys outside tools use
+	{ value: "keys", label: "AI" },
 ] as const
 
 const accessOptions = [
@@ -149,7 +151,8 @@ export const SettingsScreenNoDeps = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		const tab = tabs.find((t) => t.value === (model.tab ?? h.props.tab))?.value ?? "members"
+		const asked = model.tab ?? h.props.tab
+		const tab = tabs.find((t) => t.value === (asked === "ai" ? "keys" : asked))?.value ?? "members"
 		const result = h.queries.settings
 		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }), testID: "settings-tabs" })
 		// the team's rules read the workspace, not the settings
@@ -249,7 +252,7 @@ export const SettingsScreenNoDeps = Native.component({
 					})),
 			})
 		return h.view.style(s.screen).prop("testID", "settings").children(
-			SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [header, content] }),
+			SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: tab === "keys" ? [header, AiActivityLog(h, { key: "ai" }), content] : [header, content] }),
 			Sheet(h, {
 				key: "new-key",
 				open: draft !== null,

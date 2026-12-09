@@ -23,6 +23,7 @@ import { changeTemplates, defaultTemplates, slaLabel, templatesFor } from "../..
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
 import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 import { editSaid, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { filterRuns, revertSaid } from "../../src/templates/issue-tracker/domain/AiActivity.ts"
 import { undoOf, undoToastId } from "../../src/templates/issue-tracker/native/screens/Issue.ts"
 
 // The issue tracker's sample service: what a backend must do for the template to work, checked
@@ -880,4 +881,58 @@ describe("issue tracker: settings", () => {
 			expect(after.find((t) => t.id === made.id)?.members).toEqual(["kwame", "noor"])
 			expect(after.find((t) => t.id === "mob")?.archived).toBe(true)
 		})))
+})
+
+describe("issue tracker: AI activity", () => {
+	it("puts back what the AI changed, but never over a person's newer edit", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const first = yield* issues.aiActivity
+			const assigned = first.runs.find((r) => r.feature === "ask")!
+			expect(assigned.changes.map((c) => c.stage)).toEqual(["applied", "applied", "edited"])
+			// a person edits one of them: it stays theirs
+			const edited = assigned.changes[0]!
+			yield* issues.update({ id: edited.issue, key: "assignee", value: "kwame" })
+			const second = (yield* issues.aiActivity).runs.find((r) => r.id === assigned.id)!
+			expect(second.changes[0]?.stage).toBe("edited")
+			expect(yield* issues.revertAi({ run: assigned.id, change: null })).toBe("Put back 1. 1 edited since stays.")
+			const after = (yield* issues.aiActivity).runs.find((r) => r.id === assigned.id)!
+			expect(after.changes.map((c) => c.stage)).toEqual(["edited", "reverted", "edited"])
+			expect((yield* issues.get(assigned.changes[1]!.issue)).issue.values["assignee"] ?? null).toBeNull()
+			expect((yield* Effect.flip(issues.revertAi({ run: assigned.id, change: null }))).reason).toBe("Nothing here can be put back.")
+		})))
+
+	it("runs a held write once approved, as a run of its own that can be put back", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const held = (yield* issues.aiActivity).held[0]!
+			expect(held.stage).toBe("waiting")
+			expect(yield* issues.answerHeld({ id: held.id, approve: true })).toBe(`Approved. It changed ${held.issues.length} issues.`)
+			expect((yield* Effect.flip(issues.answerHeld({ id: held.id, approve: false }))).reason).toBe("That write was already answered.")
+			for (const id of held.issues) expect((yield* issues.get(id)).issue.values["status"]).toBe("canceled")
+			const made = (yield* issues.aiActivity).runs.find((r) => r.summary === held.summary)!
+			expect(made.changes).toHaveLength(held.issues.length)
+			yield* issues.revertAi({ run: made.id, change: made.changes[0]!.id })
+			expect((yield* issues.get(made.changes[0]!.issue)).issue.values["status"]).toBe("backlog")
+		})))
+
+	it("keeps a thumbs up or down on a run, and takes it back", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.rateAi({ run: "ai-r2", rating: "down" })
+			expect((yield* issues.aiActivity).runs.find((r) => r.id === "ai-r2")?.rating).toBe("down")
+			yield* issues.rateAi({ run: "ai-r2", rating: null })
+			expect((yield* issues.aiActivity).runs.find((r) => r.id === "ai-r2")?.rating).toBeUndefined()
+		})))
+
+	it("filters runs by feature and by what can still be put back", () => {
+		const runs = [
+			{ id: "a", feature: "ask" as const, at: "2026-01-02", changes: [{ stage: "applied" as const }] },
+			{ id: "b", feature: "loop" as const, at: "2026-01-03", changes: [{ stage: "reverted" as const }] },
+		]
+		expect(filterRuns(runs, "all", "all").map((r) => r.id)).toEqual(["b", "a"])
+		expect(filterRuns(runs, "all", "open").map((r) => r.id)).toEqual(["a"])
+		expect(filterRuns(runs, "loop", "reverted").map((r) => r.id)).toEqual(["b"])
+		expect(revertSaid(0, 1)).toBe("Not put back: someone edited it since.")
+	})
 })
