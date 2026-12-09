@@ -7,8 +7,9 @@ import { find, mount } from "./harness.ts"
 // ActivityInbox in a real browser: a row's snippet stops at two whole lines, even when the row's
 // side column (a touch-sized Mark read) is taller than its text.
 
-const Host = Html.component({ name: "ActivityInboxHost", model: Schema.Struct({}) }).make({
+const Host = Html.component({ name: "ActivityInboxHost", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
+	update: ($) => $.model,
 	view: (h) =>
 		ActivityInbox(h, {
 			props: {

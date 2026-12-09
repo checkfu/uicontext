@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config"
 import { exampleMeta } from "./www/examples.plugin.ts"
 import { nativePreview } from "./www/native.plugin.ts"
 import { templatePieces } from "./www/templates.plugin.ts"
+import type { CDPSession } from "playwright"
 import type { BrowserCommand } from "vitest/node"
 
 const chrome = process.env["CHROME_PATH"]
@@ -74,7 +75,7 @@ const press: BrowserCommand<[down: boolean]> = async (context, down) => {
 }
 
 /** Slows the test page's CPU by `rate` (1 is full speed), as a busy runner would. */
-const throttled = new WeakMap<object, Promise<{ send: (method: "Emulation.setCPUThrottlingRate" | "Emulation.setTouchEmulationEnabled", params: object) => Promise<unknown> }>>()
+const throttled = new WeakMap<object, Promise<CDPSession>>()
 const throttleCpu: BrowserCommand<[rate: number]> = async (context, rate) => {
 	// one session per page: the rate lasts while it's attached, so a later call can set it back
 	const session = throttled.get(context.page) ?? context.page.context().newCDPSession(context.page)
