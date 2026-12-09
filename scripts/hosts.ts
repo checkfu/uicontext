@@ -65,6 +65,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				hints: "a phone has no keys to hint",
 				send: "Return starts a new line on a phone; the Send button sends",
 				initialDraft: "the core reads it as the field mounts, and takes a later one until something is typed",
+				returned: "the core puts each new one ahead of what's typed, as on the web",
 				focusRequest: "it puts the caret back after the browser's edit box closes; a phone opens an edit from the message's sheet",
 				outcome: "the core settles it; the view shows the refusal the model keeps",
 			},
