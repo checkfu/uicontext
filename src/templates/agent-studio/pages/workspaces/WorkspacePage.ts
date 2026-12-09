@@ -28,11 +28,12 @@ import { since } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { Conversation, itemDomId, turnsFrom } from "../../components/Conversation.ts"
+import { FindBar, FindHighlights, findMatches, FindShortcut, newestMatch, stepMatch } from "../../../../ChatFind.ts"
 import { TurnPlan } from "../../components/TurnPlan.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { Prose } from "../../../../Prose.ts"
-import { Attachment, changedFiles, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace } from "../../domain/Workspace.ts"
+import { Attachment, changedFiles, findPartsOf, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
@@ -160,6 +161,11 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	ClickedNewChat: {},
 	ClickedCloseChat: { chat: Schema.String },
 	ClickedRenameChat: { chat: Schema.String },
+	/** Mod+F, or Find in the menu: find words in the open chat */
+	OpenedFind: {},
+	EditedFind: { query: Schema.String },
+	SteppedFind: { by: Schema.Literals([1, -1]) },
+	ClosedFind: {},
 	EditedChatName: { title: Schema.String },
 	SavedChatName: {},
 	CancelledChatRename: {},
@@ -335,6 +341,8 @@ const WorkspacePageModel = Schema.Struct({
 	commitDraft: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the workspace's name, while the person edits it */
 	nameDraft: Schema.NullOr(Schema.String),
+	/** find in the open chat: the words, the match shown (reading order), and a count of steps that scroll to it */
+	find: Schema.optional(Schema.NullOr(Schema.Struct({ query: Schema.String, index: Schema.Number, token: Schema.Number }))),
 	/** a chat's name, while the person edits it */
 	chatName: Schema.optional(Schema.NullOr(Schema.Struct({ chat: Schema.String, title: Schema.String }))),
 	/** the plan the person opened or folded, by turn; otherwise it's open while the turn runs */
@@ -717,7 +725,7 @@ export const WorkspacePageNoDeps = Html.component({
 			return $.evolve({ outcomes: (o) => ({ ...o, [requestOf(action)]: pending(requestOf(action)) }), taking })
 				.run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
 		},
-		PickedChat: ($, { chat }) => $.evolve({ chat, mode: null }),
+		PickedChat: ($, { chat }) => $.evolve({ chat, mode: null, find: $.model.find == null ? null : { ...$.model.find, index: 0 } }),
 		RequestedChat: ($, { chat }) => {
 			const w = workspaceOf($.queries.workspace)
 			return w !== undefined && chatsOf(w).some((c) => c.id === chat) ? $.evolve({ chat, mode: null }) : $.model
@@ -794,6 +802,21 @@ export const WorkspacePageNoDeps = Html.component({
 				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "RenameChat", chat: draft.chat, title: draft.title } }))
 		},
 		CancelledChatRename: ($) => $.evolve({ chatName: null }),
+		OpenedFind: ($) => $.evolve({ find: { query: $.model.find?.query ?? "", index: $.model.find?.index ?? 0, token: ($.model.find?.token ?? 0) + 1 } }),
+		EditedFind: ($, { query }) => {
+			const w = workspaceOf($.queries.workspace)
+			const total = w === undefined ? 0 : findMatches(findPartsOf(chatOf(w, $.model.chat)), query).length
+			// a chat is read from its end: a search starts at the newest match
+			return $.evolve({ find: { query, index: newestMatch(total), token: ($.model.find?.token ?? 0) + 1 } })
+		},
+		SteppedFind: ($, { by }) => {
+			const w = workspaceOf($.queries.workspace)
+			const find = $.model.find
+			if (w === undefined || find == null) return $.model
+			const total = findMatches(findPartsOf(chatOf(w, $.model.chat)), find.query).length
+			return $.evolve({ find: { ...find, index: stepMatch(find.index, by, total), token: find.token + 1 } })
+		},
+		ClosedFind: ($) => $.evolve({ find: null }),
 		ToggledPlan: ($, { turn, open }) => $.evolve({ planOpen: { turn, open } }),
 		PickedMode: ($, { mode }) => $.evolve({ mode }),
 		PickedModel: ($, { model }) => (Schema.is(Model)(model) ? $.evolve({ model }) : $.model),
@@ -970,6 +993,7 @@ export const WorkspacePageNoDeps = Html.component({
 			...(mayChange && pr !== null && pr.state === "open" ? [{ _tag: "Item", value: "merge", label: `Merge into ${w.base}`, disabled: mergeBlocked !== null, ...(mergeBlocked === null ? {} : { description: mergeBlocked }) } as const] : []),
 			...(mayChange && pr?.state === "merged" && !w.archived ? [{ _tag: "Item", value: "archive", label: "Archive" } as const] : []),
 			{ _tag: "Separator" },
+			...(chat.turns.length > 0 ? [{ _tag: "Item", value: "find", label: "Find in chat" } as const] : []),
 			...(can.rename && !w.archived && mayChange ? [{ _tag: "Item", value: "rename", label: "Rename" } as const] : []),
 			...(showsShare ? [{ _tag: "Item", value: "share", label: w.share != null ? "Shared by link" : "Share" } as const] : []),
 		]
@@ -990,6 +1014,7 @@ export const WorkspacePageNoDeps = Html.component({
 				case "fix-checks": return act({ _tag: "FixChecks" })
 				case "merge": return act({ _tag: "Merge" })
 				case "archive": return act({ _tag: "Archive", archived: true })
+				case "find": return WorkspacePageMessage.OpenedFind()
 				case "rename": return WorkspacePageMessage.ClickedRename()
 				case "share": return WorkspacePageMessage.ToggledShare({ open: !model.shareOpen })
 				case "org": return WorkspacePageMessage.PickedOrganize({ value })
@@ -998,8 +1023,21 @@ export const WorkspacePageNoDeps = Html.component({
 		}
 		const uploading = Object.values(model.uploads).filter((u) => u._tag === "Uploading").length
 
-		const session = h.div.attrs(sx(styles.session)).children(
+		// find in the open chat: its matches, the one shown, and the first turn drawn so that one is on the page
+		const find = model.find ?? null
+		const matches = find === null ? [] : findMatches(findPartsOf(chat), find.query)
+		const shownIndex = Math.min(find?.index ?? 0, Math.max(0, matches.length - 1))
+		const shown = matches[shownIndex]
+		const shownTurn = shown === undefined ? -1 : chat.turns.findIndex((t) => shown.part.startsWith(`${t.id}:`))
+		const drawnFrom = turnsFrom(chat.turns.length, olderPages(model, olderKey(w.id, chat.id)))
+		const session = h.div.attrs(sx(styles.session)).onMount(FindShortcut({}).pipe(Mount.map(() => WorkspacePageMessage.OpenedFind()))).children(
 			chatTabs,
+			find !== null && FindBar(h, {
+				query: find.query, index: shownIndex, total: matches.length,
+				edited: (query) => WorkspacePageMessage.EditedFind({ query }),
+				stepped: (by) => WorkspacePageMessage.SteppedFind({ by }),
+				closed: () => WorkspacePageMessage.ClosedFind(),
+			}),
 			h.div.attrs({ ...(chatTabs === false ? {} : { role: "tabpanel", id: `chat-panel-${w.id}`, "aria-labelledby": `chat-tab-${w.id}-${chat.id}` }), ...sx(styles.viewport) }).children(ConversationViewport(h, {
 				key: `${w.id}:${chat.id}`,
 				props: {
@@ -1010,7 +1048,7 @@ export const WorkspacePageNoDeps = Html.component({
 				},
 				// a long chat draws its newest turns; reaching the top draws older ones above, in place
 				onEmit: only({ ReachedStart: () => WorkspacePageMessage.ReachedStartChat() }),
-				slots: { content: h.div.attrs(sx(styles.scroll)).children(chat.turns.length === 0
+				slots: { content: h.div.attrs(sx(styles.scroll)).onMount(FindHighlights({ query: find?.query ?? "", part: shown?.part ?? "", nth: shown?.nth ?? 0, token: find?.token ?? 0 })).children(chat.turns.length === 0
 					? EmptyState(h, onMain
 						? { title: "Nothing asked yet", hint: "The agent works on this branch. Tell it what to do." }
 						: { title: chat.mode === "ask" ? "Ask about the code" : "A new chat", hint: chat.mode === "ask" ? "This agent reads the worktree and answers. It doesn’t change files." : "This agent works in the same worktree as the others." })
@@ -1024,7 +1062,7 @@ export const WorkspacePageNoDeps = Html.component({
 					openedTask: (task) => WorkspacePageMessage.OpenedTask({ task }),
 					...(can.files || can.readFiles ? { mentionedFile: (path: string) => WorkspacePageMessage.OpenedMention({ path }) } : {}),
 					...(can.feedback ? { rated: (turn: string, rating: "up" | "down" | "none") => WorkspacePageMessage.ClickedAction({ action: { _tag: "Rate", turn, rating } }) } : {}),
-					from: turnsFrom(chat.turns.length, olderPages(model, olderKey(w.id, chat.id))),
+					from: shownTurn === -1 ? drawnFrom : Math.min(drawnFrom, shownTurn),
 				})) },
 			})),
 			h.div.attrs(sx(styles.dock)).children(

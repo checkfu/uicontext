@@ -635,6 +635,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
         },
         {
+          "path": "src/locale/en/chatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chatFind.ts"
+        },
+        {
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
@@ -2008,6 +2013,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/chatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chatFind.ts"
         },
         {
           "path": "src/locale/en/checkboxGroup.ts",
@@ -3390,6 +3400,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
         },
         {
+          "path": "src/locale/en/chatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chatFind.ts"
+        },
+        {
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
@@ -4768,6 +4783,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/chatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chatFind.ts"
         },
         {
           "path": "src/locale/en/checkboxGroup.ts",
@@ -6153,6 +6173,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/chatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chatFind.ts"
         },
         {
           "path": "src/locale/en/checkboxGroup.ts",
@@ -27226,6 +27251,101 @@
       ]
     },
     {
+      "name": "chat-find",
+      "type": "registry:item",
+      "title": "Find in Chat",
+      "description": "Find words in a long chat: every match marked, the one shown brought into view.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChatFind.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChatFind.core.ts"
+        },
+        {
+          "path": "src/ChatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChatFind.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/chatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chatFind.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "conversation-viewport",
       "type": "registry:item",
       "title": "Conversation Viewport",
@@ -42498,6 +42618,16 @@
           "target": "~/src/ui/uicontext/components/ChannelSidebar.ts"
         },
         {
+          "path": "src/ChatFind.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChatFind.core.ts"
+        },
+        {
+          "path": "src/ChatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChatFind.ts"
+        },
+        {
           "path": "src/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Checkbox.ts"
@@ -45346,6 +45476,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/chatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chatFind.ts"
         },
         {
           "path": "src/locale/en/checkboxGroup.ts",
@@ -58885,6 +59020,109 @@
           "path": "src/native/TurnFooter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TurnFooter.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "chat-find-native",
+      "type": "registry:item",
+      "title": "Find in Chat for Effect UI Native",
+      "description": "The find in chat for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChatFind.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChatFind.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/chatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chatFind.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/ChatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ChatFind.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -81221,6 +81459,7 @@
         "checkfu/uicontext/branch-strip",
         "checkfu/uicontext/button",
         "checkfu/uicontext/changed-files",
+        "checkfu/uicontext/chat-find",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/checkpoints",
         "checkfu/uicontext/ci-checks",
@@ -81266,6 +81505,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChatFind.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChatFind.core.ts"
         },
         {
           "path": "src/CommandMenu.core.ts",
@@ -94531,6 +94775,11 @@
           "target": "~/src/ui/uicontext/components/ChangeSummary.core.ts"
         },
         {
+          "path": "src/ChatFind.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChatFind.core.ts"
+        },
+        {
           "path": "src/Checkpoints.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Checkpoints.core.ts"
@@ -94831,6 +95080,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
         },
         {
+          "path": "src/locale/en/chatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chatFind.ts"
+        },
+        {
           "path": "src/locale/en/checkpoints.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
@@ -95009,6 +95263,11 @@
           "path": "src/native/ChangeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ChangeSummary.ts"
+        },
+        {
+          "path": "src/native/ChatFind.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ChatFind.ts"
         },
         {
           "path": "src/native/Checkbox.ts",

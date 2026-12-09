@@ -4118,4 +4118,10 @@ export const es: Translation = {
 	"aiDraft.empty": "No hay nada que colocar. Escribe algo o descarta el borrador.",
 	"aiDraft.close": "Cerrar",
 	"aiDraft.failed": "La IA no pudo escribir esto.",
+	"chatFind.label": "Buscar en este chat",
+	"chatFind.count": "{index} de {total}",
+	"chatFind.none": "Sin resultados",
+	"chatFind.previous": "Coincidencia anterior",
+	"chatFind.next": "Coincidencia siguiente",
+	"chatFind.close": "Cerrar búsqueda",
 }

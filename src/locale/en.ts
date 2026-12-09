@@ -248,6 +248,7 @@ import { treeTableLabels } from "./en/treeTable.ts"
 import { treeViewLabels } from "./en/treeView.ts"
 import { treemapLabels } from "./en/treemap.ts"
 import { turnFooterLabels } from "./en/turnFooter.ts"
+import { chatFindLabels } from "./en/chatFind.ts"
 import { uploadLabels } from "./en/upload.ts"
 import { uploadQueueLabels } from "./en/uploadQueue.ts"
 import { usageLabels } from "./en/usage.ts"
@@ -516,6 +517,7 @@ export const en = {
 	...treeViewLabels,
 	...treemapLabels,
 	...turnFooterLabels,
+	...chatFindLabels,
 	...uploadLabels,
 	...uploadQueueLabels,
 	...usageLabels,

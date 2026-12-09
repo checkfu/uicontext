@@ -4118,4 +4118,10 @@ export const fr: Translation = {
 	"aiDraft.empty": "Il n’y a rien à placer. Écrivez quelque chose ou supprimez le brouillon.",
 	"aiDraft.close": "Fermer",
 	"aiDraft.failed": "L’IA n’a pas pu rédiger ceci.",
+	"chatFind.label": "Rechercher dans cette discussion",
+	"chatFind.count": "{index} sur {total}",
+	"chatFind.none": "Aucun résultat",
+	"chatFind.previous": "Résultat précédent",
+	"chatFind.next": "Résultat suivant",
+	"chatFind.close": "Fermer la recherche",
 }
