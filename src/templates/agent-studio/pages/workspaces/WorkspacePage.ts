@@ -269,6 +269,8 @@ const WorkspacePageModel = Schema.Struct({
 	stops: Schema.Number,
 	/** what a Stop took back, by chat, for the composer until it's sent */
 	unsent: Schema.Record(Schema.String, Schema.Struct({ id: Schema.String, text: Schema.String })),
+	/** the message a Send in flight carries, so a refused one goes back in the field */
+	sending: Schema.optional(Schema.NullOr(Schema.Struct({ chat: Schema.String, text: Schema.String }))),
 	/** the pull request's title and description, while the person edits them */
 	prDraft: Schema.NullOr(Schema.Struct({ title: Schema.String, body: Schema.String })),
 	/** the workspace's name, while the person edits it */
@@ -554,7 +556,7 @@ export const WorkspacePageNoDeps = Html.component({
 		} },
 	},
 	// object URLs and uploads in flight don't outlive the page
-	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null, taking: null, unsent: {} }),
+	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null, taking: null, unsent: {}, sending: null }),
 }).make({
 	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, taking: null, stops: 0, unsent: {}, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null, shareOpen: false }),
 	subscriptions: ($) => [WorkspaceAgent($), watchUnread($.props.id, workspaceOf($.queries.workspace)?.unread === true)],
@@ -584,11 +586,16 @@ export const WorkspacePageNoDeps = Html.component({
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "Restore", checkpoint } })),
 		RequestedForkCheckpoint: ($, { checkpoint }) => $.evolve({ outcomes: (o) => ({ ...o, [`fork:${checkpoint}`]: pending(`fork:${checkpoint}`) }), error: null })
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "Fork", checkpoint } })),
-		FailedApplyAction: ($, { request, reason }) => $.evolve({
-			outcomes: (o) => ({ ...o, [request]: refused(request, reason) }), error: reason,
-			// a Stop that didn't happen took nothing back
-			...(request === stopRequest($.model.taking?.chat ?? "") ? { taking: null } : {}),
-		}),
+		FailedApplyAction: ($, { request, reason }) => {
+			// a refused message isn't lost: it goes back in its chat's field
+			const back = request === "Send" ? $.model.sending ?? null : null
+			return $.evolve({
+				outcomes: (o) => ({ ...o, [request]: refused(request, reason) }), error: reason,
+				// a Stop that didn't happen took nothing back
+				...(request === stopRequest($.model.taking?.chat ?? "") ? { taking: null } : {}),
+				...(back === null ? {} : { sending: null, stops: $.model.stops + 1, unsent: { ...$.model.unsent, [back.chat]: { id: `back-${$.model.stops + 1}`, text: back.text } } }),
+			})
+		},
 		SentComposer: ($, { text, files, paths }) => {
 			const held = { chat: $.model.chat, text, files, mentions: paths }
 			// what a Stop gave back has gone out: a field opened later starts empty
@@ -596,7 +603,7 @@ export const WorkspacePageNoDeps = Html.component({
 			// files still uploading: the message waits for them
 			if (files.some((key) => $.model.uploads[key]?._tag === "Uploading")) return $.evolve({ held, error: null, unsent })
 			const action = heldSend(workspaceOf($.queries.workspace), $.model, held)
-			return action === null ? $.evolve({ unsent }) : $.evolve({ outcomes: (o) => ({ ...o, Send: pending("Send") }), error: null, unsent }).run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
+			return action === null ? $.evolve({ unsent }) : $.evolve({ outcomes: (o) => ({ ...o, Send: pending("Send") }), error: null, unsent, sending: files.length === 0 ? { chat: $.model.chat, text } : null }).run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
 		},
 		AttachedComposer: ($, { added }) => $.evolve({ uploads: (u) => ({ ...u, ...Object.fromEntries(added.map(({ id, file }) => [id, { _tag: "Uploading" as const, name: file.name }])) }) })
 			.run(UploadFiles.make({ id: $.props.id, files: added.map(({ id, file }) => ({ key: id, file })) })),
