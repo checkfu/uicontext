@@ -342,7 +342,7 @@ describe("native lists and records", () => {
 
 	const fields: ReadonlyArray<Property> = [
 		{ key: "status", label: "Status", kind: "select", options: [{ value: "todo", label: "Todo" }, { value: "done", label: "Done" }] },
-		{ key: "labels", label: "Labels", kind: "multiSelect", options: [{ value: "bug", label: "Bug" }, { value: "ui", label: "UI" }] },
+		{ key: "labels", label: "Labels", kind: "multiSelect", options: [{ value: "bug", label: "Bug", tone: "red" }, { value: "ui", label: "UI" }] },
 		{ key: "points", label: "Points", kind: "number" },
 		{ key: "urgent", label: "Urgent", kind: "checkbox" },
 		{ key: "size", label: "Size", kind: "select", options: [{ value: "s", label: "S" }], empty: "No size" },
@@ -393,6 +393,17 @@ describe("native lists and records", () => {
 				const ink = (words: string) => play.root.get(Locator.text(words)).props?.color
 				expect(ink("No size")).toBeDefined()
 				expect(ink("No size")).toBe(ink("No due date"))
+			}),
+		))
+
+	it("Detail: a choice in the sheet leads with its color, as its value does on the row", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DetailScreen, { titleEditable: false })
+				yield* play.fire(role("button", { name: "Labels: Bug" }), "press", press)
+				const red = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {} }).choice.red
+				const dot = Locator.make("red dot", (root) => Locator.elements(root).filter((n) => n.props?.["backgroundColor"] === red && n.props?.["width"] === 8))
+				yield* play.expect(dot.pipe(Locator.inside(role("checkbox", { name: "Bug" })))).toExist()
 			}),
 		))
 

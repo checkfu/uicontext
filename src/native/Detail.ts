@@ -11,6 +11,7 @@ import {
 	inputText,
 	invalidValue,
 	isEmpty,
+	optionOf,
 	parseInput,
 	picksMany,
 	prunePending,
@@ -30,6 +31,7 @@ import { makeRequestNonce } from "../RequestNonce.ts"
 import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
 import { FieldValue } from "./Fields.ts"
+import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Switch } from "./Switch.ts"
 import { Sheet } from "./Sheet.ts"
@@ -104,6 +106,8 @@ const styles = themed((t) => ({
 	refusalText: { ...t.type.body, flex: 1, color: t.color.danger },
 	options: { marginHorizontal: -t.space.md },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderCurve: "continuous" },
+	optionMark: { width: 20, alignItems: "center", justifyContent: "center" },
+	optionDot: { width: 8, height: 8, borderRadius: 4 },
 	optionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
 	skeleton: { height: 14, borderRadius: 4, backgroundColor: t.color.selected },
 	skeletonTitle: { height: 28, width: "60%", borderRadius: 6, backgroundColor: t.color.selected },
@@ -259,20 +263,34 @@ export const Detail = Native.component({
 			const onOpenChange = (open: boolean) => (open ? undefined : DetailMessage.ClosedEditor())
 			if (editing.key !== TITLE && menuKind(editing)) {
 				const many = picksMany(editing)
+				const items = choiceItems(editing, shown(editing.key), NONE)
+				// each choice leads with its glyph or its tone's dot, as its value does on the row; a
+				// choice without one keeps the room, so the words line up
+				const mark = (value: string) => {
+					const option = optionOf(editing, value)
+					return option?.glyph !== undefined
+						? GlyphView(h, option.glyph)
+						: option?.tone !== undefined ? h.view.style({ ...s.optionDot, backgroundColor: theme.choice[option.tone] }) : null
+				}
+				const marked = items.some((o) => mark(o.value) !== null)
 				return Sheet(h, {
 					key: "editor",
 					open: true,
 					title: editing.label,
 					onOpenChange,
 					children: h.view.style(s.options).prop("role", many ? "list" : "radiogroup").prop("accessibilityLabel", editing.label).children(
-						choiceItems(editing, shown(editing.key), NONE).map((o) =>
+						items.map((o) =>
 							Pressable(h, { onPress: DetailMessage.PickedOption({ value: o.value }), props: { ...pressFeedback(s.pressed) } })
 								.key(o.value)
 								.style(s.option)
 								.prop("role", many ? "checkbox" : "radio")
 								.prop("accessibilityLabel", o.label)
 								.prop("accessibilityState", a11yState({ checked: o.checked === true }))
-								.children(h.text.style(s.optionLabel).prop("numberOfLines", 1).children(o.label), o.checked === true && Icon(h, "check", { size: 18, color: theme.color.accent })),
+								.children(
+									marked && h.view.style(s.optionMark).children(mark(o.value)),
+									h.text.style(s.optionLabel).prop("numberOfLines", 1).children(o.label),
+									o.checked === true && Icon(h, "check", { size: 18, color: theme.color.accent }),
+								),
 						),
 					),
 					...(many ? { footer: Button(h, { label: t(h, "agentPlan.done"), tone: "primary", onPress: DetailMessage.ClosedEditor() }) } : {}),
