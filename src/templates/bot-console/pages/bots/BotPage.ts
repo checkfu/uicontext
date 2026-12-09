@@ -584,6 +584,8 @@ export const BotPageNoDeps = Html.component({
 				open: sheetOpen,
 				side: "bottom",
 				title: panel._tag === "Profile" ? bot.name : panelTitle,
+				// the profile opens on the bot's name, big
+				titleHidden: panel._tag === "Profile",
 				onOpenChange: () => BotPageMessage.RequestedCloseSheet(),
 				style: styles.sheet,
 				children: sheetOpen ? [h.div.attrs(sx(styles.sheetBody)).children(panelView("sheet"))] : [],
