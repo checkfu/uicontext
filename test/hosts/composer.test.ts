@@ -157,6 +157,21 @@ describe("composer on native", () => {
 			}),
 		))
 
+	it("puts messages handed back ahead of what's typed, once each", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Host, composer)
+				yield* play.fire(field, "input", { value: "and the footer" })
+				play.root.setProps({ ...composer, returned: { id: "stop-1", text: "And the nav" } })
+				yield* play.expect(field).toExist()
+				expect(shown(play)).toBe("And the nav\n\nand the footer")
+				yield* play.fire(field, "input", { value: "" })
+				play.root.setProps({ ...composer, returned: { id: "stop-1", text: "And the nav" } })
+				yield* play.expect(field).toExist()
+				expect(shown(play)).toBe("")
+			}),
+		))
+
 	it("formats the selection, switches modes, and stops a running agent", () =>
 		run(
 			Effect.gen(function* () {

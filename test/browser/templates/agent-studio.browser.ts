@@ -81,6 +81,24 @@ describe("agent studio template", () => {
 		await until(() => heading(root) === "Add a health check for the queue", "the new workspace opens")
 	})
 
+	it("gives queued messages back to the composer when you stop the agent", async () => {
+		const mounted = mount(AgentStudio, { route: workspaceRoute("invoices-paging") }, { width: 1440, height: 900, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 200), Layer.succeed(SampleOutage, false)) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		const field = () => find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message the agent"]')
+		await userEvent.click(await field())
+		await userEvent.keyboard("Tidy the header{Enter}")
+		const stopButton = () => [...root.querySelectorAll("button")].find((b) => b.textContent === "Stop")
+		await until(() => stopButton() !== undefined, "the agent works")
+		await userEvent.keyboard("And the nav{Enter}")
+		await until(() => text(root).includes("Queued: And the nav"), "the message waits for the turn")
+		await userEvent.keyboard("and the footer")
+		await userEvent.click(stopButton()!)
+		await until(() => !text(root).includes("Queued: And the nav"), "the queue empties")
+		const back = await field()
+		await until(() => back.value === "And the nav\n\nand the footer", "what waited is back in the field, with what was typed")
+	})
+
 	it("sends a line comment to the agent, which answers it", async () => {
 		const root = start(workspaceRoute("webhook-retries", "changes"))
 		const add = await find<HTMLButtonElement>(root, '[aria-label="src/webhooks/send.ts"] button[aria-label="Comment on line 5"]')
