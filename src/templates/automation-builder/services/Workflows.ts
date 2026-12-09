@@ -155,7 +155,7 @@ export class Workflows extends Context.Service<Workflows, {
 	/** tasks used this month, against the plan's limit */
 	readonly usage: Effect.Effect<TaskUsage, Unreachable>
 	/** signs out of an account; steps that used it need another */
-	readonly disconnect: (account: string) => Effect.Effect<void>
+	readonly disconnect: (account: string) => Effect.Effect<void, NotAllowed>
 	/** renames it, describes it, or turns failure alerts on or off */
 	readonly update: (id: string, change: { readonly title?: string; readonly description?: string; readonly alerts?: boolean; readonly policy?: RunPolicy }) => Effect.Effect<Workflow, WorkflowNotFound>
 	readonly saveSteps: (id: string, steps: ReadonlyArray<Step>) => Effect.Effect<Workflow, WorkflowNotFound>
@@ -889,6 +889,10 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			disconnect: (account) => roundTrip(Effect.gen(function* () {
 				const gone = (yield* Ref.get(connections)).find((c) => c.id === account)
+				if (gone !== undefined && gone.owner !== builder.id) {
+					const owner = (yield* Ref.get(people)).members.find((m) => m.id === gone.owner)?.name ?? "its owner"
+					return yield* Effect.fail(new NotAllowed({ reason: `Only ${owner} can disconnect it.` }))
+				}
 				yield* Ref.update(connections, (all) => all.filter((c) => c.id !== account))
 				if (gone !== undefined) yield* record({ action: `Disconnected ${appOf(gone.app)?.name ?? gone.app}`, kind: "connection", place: gone.label })
 			})),
@@ -1258,7 +1262,7 @@ export class Workflows extends Context.Service<Workflows, {
 					const agents = flatten(w.steps).filter((s) => s.app === "ai" && s.event === "agent" && s.fields["remember"] === "true")
 					const own = kept.filter((n) => n.workflow === w.id).toSorted((a, b) => b.at.localeCompare(a.at))
 					if (agents.length === 0 && own.length === 0) return []
-					return [{ workflow: w.id, title: w.title, steps: flatten(w.steps).filter((s) => s.app === "ai").map((s) => ({ id: s.id, title: titleOf(s, w.steps) })), notes: own.map(({ workflow: _, ...n }) => n) }]
+					return [{ workflow: w.id, title: w.title, steps: flatten(w.steps).filter((s) => s.app === "ai").map((s) => ({ id: s.id, title: titleOf(s, w.steps) })), notes: own.map(({ workflow: _workflow, ...n }) => n) }]
 				})
 			})),
 			forgetNotes: (workflow, note) => roundTrip(Effect.gen(function* () {

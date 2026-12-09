@@ -39,6 +39,7 @@ export const ConnectionsPageMessage = UiSchema.TaggedEnum({
 	RequestedDisconnect: { account: Schema.String },
 	SucceededConnect: { app: Schema.String, label: Schema.String },
 	SucceededDisconnect: { label: Schema.String },
+	RefusedDisconnect: { reason: Schema.String },
 	RequestedShare: { account: Schema.String },
 	SettledShare: { label: Schema.String, shared: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
 	RequestedStanding: { key: Schema.String, on: Schema.Boolean },
@@ -103,7 +104,10 @@ export const ConnectionsPageNoDeps = Html.component({
 			case "RequestedDisconnect": {
 				const found = connections.find((c) => c.id === message.account)
 				return found === undefined ? $.model : $.run(DisconnectAccount.make({ account: found.id }).pipe(
-					Command.map(() => ConnectionsPageMessage.SucceededDisconnect({ label: accountName(found) })),
+					Command.match({
+						onSuccess: () => ConnectionsPageMessage.SucceededDisconnect({ label: accountName(found) }),
+						onFailure: ({ reason }) => ConnectionsPageMessage.RefusedDisconnect({ reason }),
+					}),
 					Command.afterRefetch("3 seconds"),
 				))
 			}
@@ -111,6 +115,8 @@ export const ConnectionsPageNoDeps = Html.component({
 				return $.evolve({ busy: null, notice: connectedNotice(message.app, message.label) })
 			case "SucceededDisconnect":
 				return $.evolve({ notice: `Disconnected ${message.label}.` })
+			case "RefusedDisconnect":
+				return $.evolve({ notice: null, refusal: message.reason })
 			case "RequestedShare": {
 				const found = connections.find((c) => c.id === message.account)
 				if (found === undefined) return $.model

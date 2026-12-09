@@ -33,6 +33,7 @@ const ConnectionListMessage = UiSchema.TaggedEnum({
 	AskedDisconnect: { account: Schema.String },
 	Connected: { app: Schema.String, label: Schema.String },
 	Disconnected: { label: Schema.String },
+	RefusedDisconnect: { reason: Schema.String },
 	AskedShare: { account: Schema.String },
 	SettledShare: { label: Schema.String, shared: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
 	AskedStanding: { key: Schema.String, on: Schema.Boolean },
@@ -66,9 +67,13 @@ export const ConnectionList = Native.component({
 		AskedDisconnect: ($, { account }) => {
 			const found = AsyncResult.getOrElse($.queries.connections, () => []).find((c) => c.id === account)
 			return found === undefined ? $.model : $.run(DisconnectAccount.make({ account }).pipe(
-				Command.map(() => ConnectionListMessage.Disconnected({ label: accountName(found) })),
+				Command.match({
+					onSuccess: () => ConnectionListMessage.Disconnected({ label: accountName(found) }),
+					onFailure: ({ reason }) => ConnectionListMessage.RefusedDisconnect({ reason }),
+				}),
 			))
 		},
+		RefusedDisconnect: ($, { reason }) => $.send(ToastProvider, showToast({ id: `disconnect:${reason}`, title: reason, variant: "danger" })),
 		Connected: ($, { app, label }) => $.evolve({ busy: null }).send(ToastProvider, showToast({ id: `connected:${app}:${label}`, title: connectedNotice(app, label), variant: "success" })),
 		Disconnected: ($, { label }) => $.send(ToastProvider, showToast({ id: `disconnected:${label}`, title: `Disconnected ${label}.` })),
 		AskedShare: ($, { account }) => {

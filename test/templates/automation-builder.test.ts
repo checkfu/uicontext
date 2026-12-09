@@ -365,6 +365,9 @@ describe("workflow builder: runs across workflows", () => {
 			yield* workflows.update("failed-payment", { policy: { ...policy, watch: true } })
 			const [fix] = (yield* workflows.assistant("failed-payment")).fixes
 			expect(fix).toMatchObject({ remedy: { _tag: "Replay" }, status: "pending" })
+			// its new version waits for Tariq's yes to use his team mail
+			const [asked] = yield* workflows.yesRequests
+			yield* workflows.answerYes(asked!.id, "approved", at)
 			const answered = yield* workflows.answerFix("failed-payment", fix!.id, "accept", fix!.run, at)
 			expect(answered.run).not.toBeNull()
 			expect((yield* workflows.runs("failed-payment"))[0]).toMatchObject({ id: answered.run, status: "succeeded" })

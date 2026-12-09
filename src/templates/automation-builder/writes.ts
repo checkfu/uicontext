@@ -116,6 +116,7 @@ export class ConnectApp extends Command.Service<ConnectApp>()("automation-builde
 export class DisconnectAccount extends Command.Service<DisconnectAccount>()("automation-builder/DisconnectAccount", {
 	args: { account: Schema.String },
 	success: Schema.Void,
+	error: NotAllowed,
 	invalidates: () => [ConnectionsTag, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ account }) => workflows.disconnect(account)))
