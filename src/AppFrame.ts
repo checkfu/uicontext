@@ -295,6 +295,8 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 		readonly sidebarId?: string | undefined
 		/** the last crumb is the page's h1; false when the page draws its own, such as Detail's title */
 		readonly heading?: boolean | undefined
+		/** the page's own title stands right under the bar: on a phone the bar leaves its last crumb out, so the name shows once */
+		readonly titleBelow?: boolean | undefined
 	},
 ) => {
 	const trail = h.nav.attrs({ "aria-label": t(h, "appFrame.breadcrumb"), ...sx(frame.trail) }).children(
@@ -307,7 +309,7 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 				const hides = (at: number) => at < options.trail.length - keep || (at < options.trail.length - 1 && options.trail[at]!.href === undefined)
 				const early = hides(index)
 				const leads = index > 0 && !early && hides(index - 1)
-				return h.span.key(`${index}`).attrs(sx(frame.crumb, last && frame.crumbLast, early && frame.trailHide)).children(
+				return h.span.key(`${index}`).attrs(sx(frame.crumb, last && frame.crumbLast, (early || (last && options.titleBelow === true)) && frame.trailHide)).children(
 					index > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(frame.trailSep, leads && frame.trailHide) }).children("/"),
 					last && options.heading !== false
 						? h.h1.attrs({ "aria-current": "page", ...sx(frame.trailCurrent, frame.trailHeading) }).children(crumb.label)

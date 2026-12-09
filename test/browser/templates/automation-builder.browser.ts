@@ -137,6 +137,16 @@ describe("workflow builder template", () => {
 		await expect.element(page.getByRole("button", { name: /^1\. Trigger/ })).toBeVisible()
 	})
 
+	it("names the workflow once on a phone: its header, not the bar too", async () => {
+		const root = start(lead, 390)
+		await until(() => text(root).includes("Split by company size"), "the editor loads")
+		const seen = (e: Element) => e.getClientRects().length > 0
+		expect([...root.querySelectorAll("h1")].filter(seen).map((e) => e.textContent?.trim())).toEqual(["New lead intake"])
+		const crumbs = [...root.querySelectorAll('nav[aria-label="Breadcrumb"] > span')].filter(seen)
+		expect(crumbs.map((c) => c.textContent)).not.toContain("/New lead intake")
+		expect(crumbs.map((c) => c.textContent)).not.toContain("New lead intake")
+	})
+
 	it("shows not-found pages for an unknown workflow and an unknown path", async () => {
 		const root = start(WorkflowRoute.Workflow({ params: { id: "nope" } }))
 		await until(() => text(root).includes("This workflow doesn’t exist"), "the workflow is missing")

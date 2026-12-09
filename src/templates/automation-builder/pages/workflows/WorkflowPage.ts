@@ -565,7 +565,8 @@ export const WorkflowPageNoDeps = Html.component({
 			.children(h.span.attrs({ "aria-hidden": "true" }).children("‹ "), "Back to steps"))
 
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR,
+			// the header below names the workflow, as its heading
+			PageBar(h, { sidebarId: SIDEBAR, heading: false, titleBelow: true,
 				trail: [{ label: "Workflows", href: home }, { label: workflow?.title ?? "Workflow" }],
 				actions: [
 					h.span.attrs({ role: "status", ...sx(frame.pill, styles.saved) }).children(savedText),

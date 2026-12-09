@@ -410,8 +410,8 @@ export const WorkflowScreen = Native.component({
 				: acting?.trigger === true ? [] : [Button(h, { label: actingPath !== undefined ? "Delete path" : "Delete step", tone: "danger", emphasis: "soft", onPress: WorkflowMessage.PressedDelete(), testID: "action-delete" })],
 		})
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			// the bar above names the workflow
 			h.view.style(s.head).children(
-				h.text.style(s.heading).prop("role", "heading").children(workflow.title),
 				workflow.description === "" ? null : h.text.style(s.description).children(workflow.description),
 				viewOnly && h.view.prop("testID", "view-only").children(Callout(h, { tone: "neutral" }, viewOnlyReason(AsyncResult.getOrElse(h.queries.folders, () => []).find((f) => f.id === workflow.folder)))),
 				viewOnly ? null : published
