@@ -52,6 +52,25 @@ describe("vector PDF", () => {
 		expect(Array.from(inflateSync(pixels.alpha))).toEqual([255, 128])
 	})
 
+	it("draws what the fonts can't set as pictures when the host can, in line with the text", () => {
+		const svg = sceneToSvg(page, { sketch: false, look: "design", background: "#FFFFFF", padding: 0 }, ["card"])!
+		const runs: Array<{ text: string; color: string; size: number; weight: number }> = []
+		const out = svgToPdf(svg.svg, new Map(), (run) => {
+			runs.push({ text: run.text, color: run.color, size: run.size, weight: run.weight })
+			return { image: { width: 4, height: 4, rgb: deflateSync(new Uint8Array(48)), alpha: deflateSync(new Uint8Array(16).fill(255)) }, width: 18, height: 20, top: 15 }
+		})!
+		const pdf = text(out.bytes)
+		expect(runs).toEqual([{ text: "🔥", color: "rgb(22 24 29)", size: 16, weight: 600 }])
+		expect(out.missing).toBe(0)
+		// the words are still text; the flame is a picture, after them
+		expect(pdf).toContain("(Keep it up ) Tj")
+		const words = /1 0 0 -1 ([\d.]+) ([\d.]+) Tm\n\(Keep it up \) Tj/u.exec(pdf)!
+		const placed = /18 0 0 -20 ([\d.]+) ([\d.]+) cm\n\/Im0 Do/u.exec(pdf)!
+		expect(Number(placed[1])).toBeGreaterThan(Number(words[1]) + 60)
+		expect(Number(placed[2]) - 20 + 15).toBeCloseTo(Number(words[2]), 1)
+		expect(pdf).toContain("/Im0 ")
+	})
+
 	it("writes a board's sketched shapes and a dark export's turned colors", () => {
 		const board: ReadonlyArray<Shape> = [
 			{ id: "n", kind: "sticky", name: "Note", x: 0, y: 0, w: 200, h: 200, text: "Ship it", fills: [{ id: "f", color: "#FFE58F" }] },
