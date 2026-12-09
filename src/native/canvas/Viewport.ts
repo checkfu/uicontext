@@ -107,7 +107,7 @@ const FINGER_SLOP = 12
 const HANDLE_REACH = 22
 const PILL_REACH = 14
 const PIN = 28
-// a whiteboard is paper: its colors were picked on white, so it stays light in dark mode too
+// a whiteboard is paper in light mode; in dark its neutral paints follow the scheme (see boardPaint)
 const PAPER = "#FAFAF9"
 const PAPER_INK = "#6B6B66"
 // room around a path for its stroke and a sketch's wobble
@@ -159,10 +159,26 @@ const rgba = (hex: string, opacity = 1) => {
 	return c === null ? hex : `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${Math.round(c.a * opacity * 1000) / 1000})`
 }
 
+type Paint = (hex: string, opacity?: number) => string
+
+/**
+ * A dark whiteboard's paints, as the browser draws them: its paper (white) turns to the panel and its
+ * ink (near-black) to the foreground, so frames and plain text don't glare or vanish. Every other
+ * color is the person's choice and stays as picked.
+ */
+export const boardPaint = (panel: string, fg: string): Paint => (hex, opacity = 1) => {
+	const c = parseHex(hex)
+	if (c === null) return rgba(hex, opacity)
+	const gray = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 12
+	if (gray && Math.min(c.r, c.g, c.b) > 245 && opacity === 1) return panel
+	if (gray && Math.max(c.r, c.g, c.b) < 48) return opacity === 1 ? fg : rgba(fg, opacity)
+	return rgba(hex, opacity)
+}
+
 /** A paint as a color native reads, its opacity folded in; null when there is none to show. */
-const paint = (paints: Shape["fills"]): string | null => {
+const paint = (paints: Shape["fills"], css: Paint = rgba): string | null => {
 	const p = (paints ?? []).filter((x) => x.visible !== false).at(-1)
-	return p === undefined ? null : rgba(p.color, p.opacity ?? 1)
+	return p === undefined ? null : css(p.color, p.opacity ?? 1)
 }
 
 /**
@@ -198,22 +214,23 @@ const polyline = (points: ReadonlyArray<Point>) => points.map((p, i) => `${i ===
 type H = Native.H<CanvasViewportMessage | typeof NativeMessage.Type>
 
 /** A shape and what it holds, placed in the layer whose top left is the world point `o`, as the browser nests them. */
-const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, sketch: boolean, editing: string | null, ids = true): ReadonlyArray<Native.NoTextInput<M>> => {
+const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, sketch: boolean, editing: string | null, ids = true, css: Paint = rgba): ReadonlyArray<Native.NoTextInput<M>> => {
 	if (s.hidden === true) return []
 	const width = s.strokeWidth ?? (isConnector(s) || s.kind === "draw" ? 2 : 1)
-	const ink = paint(s.strokes)
-	const fill = paint(s.fills)
+	const ink = paint(s.strokes, css)
+	const fill = paint(s.fills, css)
+	const plainInk = css(defaultInk)
 	const dash = dashOf(s, width)
 	const turn: Native.ViewStyle = (s.rotation ?? 0) === 0 || isConnector(s) ? {} : { transform: [{ rotate: `${s.rotation ?? 0}deg` }] }
 	// canvas coordinates: x runs left to right in any language
 	const place = (b: Box, extra: Native.ViewStyle = {}): Native.ViewStyle =>
 		({ position: "absolute", left: b.x - o.x, top: b.y - o.y, width: b.w, height: b.h, opacity: s.opacity ?? 1, ...extra })
-	const kids = (index.children.get(s.id) ?? []).flatMap((k) => drawShape(h, index, k, s, sketch, editing, ids))
+	const kids = (index.children.get(s.id) ?? []).flatMap((k) => drawShape(h, index, k, s, sketch, editing, ids, css))
 	if (isConnector(s)) {
 		const [a, b] = connectorEnds(index, s)
 		const via = connectorVia(s)
 		const path = routePath(a, b, s.route, via)
-		const color = ink ?? defaultInk
+		const color = ink ?? plainInk
 		const heads = [headPath(s.startHead ?? "none", path.after, a, width), headPath(s.endHead ?? (s.kind === "arrow" ? "arrow" : "none"), path.before, b, width)].filter((x) => x.d !== "")
 		const area = union([a, b, ...(via ?? [])].map((p) => boxFromPoints(p, p)))!
 		const box = { x: area.x - PAD * 4, y: area.y - PAD * 4, w: area.w + PAD * 8, h: area.h + PAD * 8 }
@@ -234,7 +251,7 @@ const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, ske
 	}
 	switch (s.kind) {
 		case "draw": {
-			const color = ink ?? defaultInk
+			const color = ink ?? plainInk
 			const points = s.points ?? []
 			const outline = sketch && s.highlight !== true
 			const d = outline ? inkOutline(points, inkSize(width)) : polyline(points.map(([x, y]) => ({ x, y })))
@@ -279,7 +296,7 @@ const drawShape = <M>(h: Native.H<M>, index: SceneIndex, s: Shape, o: Point, ske
 					? null
 					: h.text.style({
 						fontSize: size, lineHeight: size * (font?.lineHeight ?? 1.4), letterSpacing: font?.letterSpacing ?? 0,
-						fontWeight: String(Math.round((font?.weight ?? 400) / 100) * 100) as "400", textAlign: font?.align ?? "left", color: fill ?? defaultInk, ...typeOf(font, themeOf(h)),
+						fontWeight: String(Math.round((font?.weight ?? 400) / 100) * 100) as "400", textAlign: font?.align ?? "left", color: fill ?? plainInk, ...typeOf(font, themeOf(h)),
 					}).children(s.text ?? ""),
 			)]
 		}
@@ -441,7 +458,7 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 			: Path(h, { key: "creating", d: `M${b.x},${b.y}h${b.w}v${b.h}h${-b.w}Z`, stroke: accent, strokeWidth: 1.5, dash: [4, 3] }))
 	}
 	if (g._tag === "Drawing" || g._tag === "Lasering") {
-		const color = g._tag === "Lasering" ? theme.color.danger : (props.drawStyle?.stroke ?? defaultInk)
+		const color = g._tag === "Lasering" ? theme.color.danger : (props.sketch === true && theme.scheme === "dark" ? boardPaint(theme.color.panel, theme.color.fg) : rgba)(props.drawStyle?.stroke ?? defaultInk)
 		paths.push(Path(h, { key: "ink", d: polyline(g.points.map(([x, y]) => toScreen(camera, { x, y }))), stroke: color, strokeWidth: Math.max(2, (props.drawStyle?.strokeWidth ?? 2) * camera.zoom) }))
 	}
 	if (g._tag === "Penning") {
@@ -759,6 +776,8 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const preview = previewOf(props, index, model.gesture, model.dropped)
 		const live = preview.size === 0 ? index : indexScene(props.shapes.map((shape) => preview.get(shape.id) ?? shape))
 		const sketch = props.sketch === true
+		const dark = sketch && theme.scheme === "dark"
+		const css = dark ? boardPaint(theme.color.panel, theme.color.fg) : rgba
 
 		const top = (index.children.get(null) ?? [])
 		const named = top.filter((f) => (f.kind === "frame" || f.kind === "component") && f.hidden !== true)
@@ -767,13 +786,13 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const margin = 200 / camera.zoom
 		const near = { x: view.x - margin, y: view.y - margin, w: view.w + 2 * margin, h: view.h + 2 * margin }
 		const onScreen = (shape: Shape) => model.size.w === 0 || preview.has(shape.id) || shape.id === model.editing || intersects(boundsOf(live, live.byId.get(shape.id) ?? shape), near)
-		const shapes = top.filter(onScreen).flatMap((shape) => drawShape(h, live, live.byId.get(shape.id) ?? shape, { x: 0, y: 0 }, sketch, model.editing))
+		const shapes = top.filter(onScreen).flatMap((shape) => drawShape(h, live, live.byId.get(shape.id) ?? shape, { x: 0, y: 0 }, sketch, model.editing, true, css))
 		const namedNear = named.filter((f) => intersects(boundsOf(live, live.byId.get(f.id) ?? f), near))
 		const roomy = namedFrames(namedNear.map((f) => ({ id: f.id, ...boundsOf(live, live.byId.get(f.id) ?? f) })), camera.zoom, 10, props.selection)
 		const names = namedNear.filter((f) => roomy.has(f.id)).map((f) => {
 			const p = toScreen(camera, live.byId.get(f.id) ?? f)
 			// on a whiteboard's paper the name reads in a paper-side gray, whatever the theme
-			return h.text.key(`name-${f.id}`).style({ ...s.frameName, ...(sketch ? { color: PAPER_INK } : {}), left: p.x, top: p.y - 18, maxWidth: Math.max(40, f.w * camera.zoom) }).prop("numberOfLines", 1).children(f.name)
+			return h.text.key(`name-${f.id}`).style({ ...s.frameName, ...(sketch && !dark ? { color: PAPER_INK } : {}), left: p.x, top: p.y - 18, maxWidth: Math.max(40, f.w * camera.zoom) }).prop("numberOfLines", 1).children(f.name)
 		})
 		// each equal gap or matched size, with its number at the middle of its line
 		const gesture = model.gesture
@@ -837,7 +856,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 					.ref(Draft)
 					.style({
 						...s.draft, left: b.x, top: b.y, width: Math.max(b.w, 40), minHeight: b.h, fontSize: size, textAlign: editing.kind === "sticky" ? "center" : (editing.font?.align ?? "left"),
-						...(editing.kind === "text" ? { fontWeight: String(Math.round((editing.font?.weight ?? 400) / 100) * 100) as "400", color: paint(editing.fills) ?? defaultInk, ...typeOf(editing.font, theme) } : {}),
+						...(editing.kind === "text" ? { fontWeight: String(Math.round((editing.font?.weight ?? 400) / 100) * 100) as "400", color: paint(editing.fills, css) ?? css(defaultInk), ...typeOf(editing.font, theme) } : {}),
 					})
 					.value(model.draft)
 					.prop("multiline", true)
@@ -892,6 +911,6 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			? h.view.key("text-bar").style(s.textBar).children(TextBar(h, { shape: editing, onPress: CanvasViewportMessage.PressedTextBar(), onFormat: (action) => CanvasViewportMessage.PickedTextFormat({ action }) }))
 			: null
 
-		return h.view.style({ ...s.root, ...(sketch ? { backgroundColor: PAPER } : {}) }).children(canvas, draft, zoom, textBar)
+		return h.view.style({ ...s.root, ...(sketch && !dark ? { backgroundColor: PAPER } : {}) }).children(canvas, draft, zoom, textBar)
 	},
 })
