@@ -14,7 +14,7 @@ import { GetMap } from "../../queries/Workspace.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR, WorkflowRoute, workflowHref } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
-import { mapKinds, mapTarget, type WorkspaceMapData } from "../../workspaceMap.ts"
+import { mapKinds, mapRoute, mapTarget, type WorkspaceMapData } from "../../workspaceMap.ts"
 
 // `/map`: how the workspace connects. Forms that start workflows on the left, workflows in the
 // middle, the sheets and apps they read and write on the right. Every line is read from a
@@ -25,7 +25,7 @@ type MapPageMessage = typeof MapPageMessage.Type
 
 const hrefOf = (id: string) => {
 	const target = mapTarget(id)
-	return target._tag === "Workflow" ? workflowHref(target.id) : WorkflowRoute.print(target._tag === "Triggers" ? WorkflowRoute.Triggers() : WorkflowRoute.Connections())
+	return target._tag === "Workflow" ? workflowHref(target.id) : WorkflowRoute.print(mapRoute(id))
 }
 
 /** The map's parts, each linking where it opens. */

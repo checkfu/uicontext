@@ -28,7 +28,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
 import { GetMap, GetWorkspace, ListAudit, ListTriggers } from "../../queries/Workspace.ts"
-import { mapKinds, mapTarget } from "../../workspaceMap.ts"
+import { mapKinds, mapRoute } from "../../workspaceMap.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { WorkflowRoute } from "../../routes.ts"
 import { AdminChange, inviteRoles, isAdmin, roles } from "../../domain/Members.ts"
@@ -158,8 +158,7 @@ export const MapList = Native.component({
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		PressedItem: ($, { id }) => {
-			const target = mapTarget(id)
-			const route = target._tag === "Workflow" ? WorkflowRoute.Workflow({ params: { id: target.id } }) : target._tag === "Triggers" ? WorkflowRoute.Triggers() : WorkflowRoute.Connections()
+			const route = mapRoute(id)
 			return $.run(Router.push(WorkflowRoute, route).pipe(Command.asNoop))
 		},
 	},
