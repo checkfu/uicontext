@@ -108,6 +108,7 @@ export const editorLabels = {
 	"editor.openHref": "Open {href}",
 	"editor.outdent": "Outdent",
 	"editor.pasteOrTypeA": "Paste or type a link…",
+	"editor.linkOrPage": "Paste a link, or find a page…",
 	"editor.remove": "Remove",
 	"editor.save": "Save",
 	"editor.searchBlocks": "Search blocks",

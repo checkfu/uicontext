@@ -4,7 +4,7 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Block, type Block as BlockT, fromMarkdown, revision } from "../src/Blocks.ts"
-import { agentRange, applyBlockType, Editor, EditorEvents, EditorMessage, type EditorProps, menuItems, SeedBlockIds } from "../src/Editor.ts"
+import { agentRange, applyBlockType, Editor, EditorEvents, EditorMessage, type EditorProps, linkPages, menuItems, SeedBlockIds } from "../src/Editor.ts"
 import { BlocksView } from "../src/EditorBlocks.ts"
 import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
 
@@ -46,6 +46,18 @@ describe("K-EDITOR", () => {
 		const readOnly = await renderHtml(Editor, { ...props, readOnly: true })
 		expect(readOnly).not.toContain('contenteditable="true"')
 		expect(readOnly).toContain("Ship it")
+	})
+
+	it("offers pages for a name typed as a link, and none for an address", () => {
+		const options = [
+			{ kind: "page", id: "spec", label: "Shared calendars spec", href: "/pages/spec", detail: "Product" },
+			{ kind: "page", id: "road", label: "Roadmap", href: "/pages/road" },
+			{ kind: "page", id: "nohref", label: "Spec notes" },
+			{ kind: "person", id: "ana", label: "Ana Spec", href: "/people/ana" },
+		]
+		expect(linkPages(options, "spec").map((o) => o.id)).toEqual(["spec"])
+		expect(linkPages(options, "road")[0]?.href).toBe("/pages/road")
+		for (const address of ["", "example.com", "https://x.dev", "/pages/road", "mailto:a@b.c"]) expect(linkPages(options, address)).toEqual([])
 	})
 
 	it("renders read-only blocks with real links and numbered lists", async () => {

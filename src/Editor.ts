@@ -71,6 +71,7 @@ import {
 	EditorEvents,
 	EditorProps,
 	itemKey,
+	linkPages,
 	type MenuItem,
 	menuItems,
 	mintIds,
@@ -105,6 +106,7 @@ export {
 	fuzzyScore,
 	localBlockItems,
 	MentionOption,
+	linkPages,
 	menuItems,
 	SlashCommand,
 	ToolbarAction,
@@ -209,6 +211,7 @@ export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a color for the selected text, or behind it; "default" takes it off */
 	PickedTextColor: { kind: Schema.Literals(["color", "highlight"]), value: Schema.String },
 	UpdatedLinkDraft: { value: Schema.String },
+	PickedLinkPage: { href: Schema.String },
 	SubmittedLink: {},
 	ClickedRemoveLink: {},
 	ClickedEditLink: {},
@@ -518,6 +521,17 @@ const styles = stylex.create({
 	linkForm: { display: "flex", flexDirection: "column", gap: space.xxs, padding: space.xxs, maxInlineSize: "calc(100vw - 16px)" },
 	linkRow: { display: "flex", alignItems: "center", gap: space.xs },
 	linkInputInvalid: { borderColor: { default: color.danger, ":focus": color.danger } },
+	linkPages: { display: "flex", flexDirection: "column", gap: 1, paddingTop: space.xxs, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	linkPage: {
+		display: "flex", alignItems: "center", gap: space.sm, inlineSize: "100%", minBlockSize: 32, paddingInline: space.sm, paddingBlock: space.xxs,
+		borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", ":hover": color.hover, ":focus-visible": color.hover },
+		color: color.text, textAlign: "start", cursor: "pointer", outline: "none",
+	},
+	linkPageFirst: { backgroundColor: color.hover },
+	linkPageIcon: { flexShrink: 0, inlineSize: "1.25em", textAlign: "center" },
+	linkPageText: { display: "flex", flexDirection: "column", minInlineSize: 0, flexGrow: 1 },
+	linkPageLabel: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm },
+	linkPageDetail: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.xs, color: color.muted },
 	linkError: { margin: 0, paddingInline: space.sm, paddingBottom: space.xs, fontSize: font.xs, color: color.danger },
 	toolStrong: { fontWeight: weight.medium },
 	linkHref: { maxInlineSize: 260, justifyContent: "flex-start", color: color.muted },
@@ -1339,9 +1353,17 @@ export const Editor = /* @__PURE__ */ Html.component({
 			}
 			case "UpdatedLinkDraft":
 				return $.evolve({ linkDraft: message.value, linkError: false })
+			case "PickedLinkPage": {
+				const range = $.model.linkRange
+				if (range === null || !editable(p)) return $.evolve({ toolbar: "auto" })
+				return formatted(setLink(p.blocks, range, message.href), range)
+			}
 			case "SubmittedLink": {
 				const range = $.model.linkRange
 				if (range === null || !editable(p)) return $.evolve({ toolbar: "auto" })
+				// a page's name links the best match, as picking it would
+				const page = linkPages(p.mentionOptions, $.model.linkDraft, 1)[0]
+				if (page?.href !== undefined) return formatted(setLink(p.blocks, range, page.href), range)
 				const href = $.model.linkDraft.trim()
 				// an address the editor can't link (a script, a typo) keeps the form open and says so
 				if (href !== "" && safeHref(href) === undefined) return $.evolve({ linkError: true })
@@ -1744,7 +1766,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 													"aria-label": t(h, "editor.linkAddress"),
 													"aria-invalid": model.linkError ? "true" : undefined,
 													"aria-describedby": model.linkError ? `${ids.toolbar}-error` : undefined,
-													placeholder: t(h, "editor.pasteOrTypeA"),
+													placeholder: (p.mentionOptions ?? []).some((o) => o.kind === "page" && o.href !== undefined) ? t(h, "editor.linkOrPage") : t(h, "editor.pasteOrTypeA"),
 													autocomplete: "url",
 													...sx(styles.linkInput, model.linkError && styles.linkInputInvalid),
 												})
@@ -1764,6 +1786,28 @@ export const Editor = /* @__PURE__ */ Html.component({
 											h.p
 												.attrs({ id: `${ids.toolbar}-error`, role: "alert", ...sx(styles.linkError) })
 												.children(t(h, "editor.enterAWebOr")),
+										// pages whose name matches: Enter links the first, a press links any
+										...(() => {
+											const pages = linkPages(p.mentionOptions, model.linkDraft)
+											return pages.length === 0 ? [] : [
+												h.div.attrs({ role: "group", "aria-label": t(h, "editor.linkAPage"), ...sx(styles.linkPages) }).children(
+													...pages.map((page, i) =>
+														h.button
+															.key(page.id)
+															.attrs({ type: "button", ...sx(styles.linkPage, i === 0 && styles.linkPageFirst) })
+															.on("click", EditorMessage.PickedLinkPage({ href: page.href! }))
+															.children(
+																h.span.attrs({ "aria-hidden": "true", ...sx(styles.linkPageIcon) }).children(page.icon ?? "📄"),
+																h.span.attrs(sx(styles.linkPageText)).children(
+																	h.span.attrs(sx(styles.linkPageLabel)).children(page.label),
+																	page.detail !== undefined && h.span.attrs(sx(styles.linkPageDetail)).children(page.detail),
+																),
+																i === 0 && h.kbd.attrs({ "aria-hidden": "true", ...sx(styles.cap) }).children("↵"),
+															),
+													),
+												),
+											]
+										})(),
 									)
 							: card !== undefined
 								? h.div.attrs(sx(styles.toolbar)).children(

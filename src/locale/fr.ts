@@ -1363,6 +1363,7 @@ export const fr: Translation = {
 	"editor.openHref": "Ouvrir {href}",
 	"editor.outdent": "Réduire le retrait",
 	"editor.pasteOrTypeA": "Collez ou saisissez un lien…",
+	"editor.linkOrPage": "Collez un lien ou cherchez une page…",
 	"editor.remove": "Supprimer",
 	"editor.save": "Enregistrer",
 	"editor.searchBlocks": "Rechercher des blocs",

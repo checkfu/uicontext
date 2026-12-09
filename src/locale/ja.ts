@@ -1363,6 +1363,7 @@ export const ja: Translation = {
 	"editor.openHref": "{href} を開く",
 	"editor.outdent": "インデント解除",
 	"editor.pasteOrTypeA": "リンクを貼り付けるか入力…",
+	"editor.linkOrPage": "リンクを貼り付けるか、ページを検索…",
 	"editor.remove": "削除",
 	"editor.save": "保存",
 	"editor.searchBlocks": "ブロックを検索",
