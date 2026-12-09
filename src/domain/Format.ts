@@ -85,11 +85,7 @@ const firstGrapheme = (word: string) => {
 	return ""
 }
 
-/**
- * Up to two initials: the first and last names, skipping suffixes (Jr, III) and words that start
- * with no letter (an emoji). "Aleksandra Wiśniewska-Kowalczyk" is AW, "dana" is D, "王秀英" is 王.
- */
-export const initials = (name: string): string => {
+const initialsNow = (name: string): string => {
 	const words = name
 		.trim()
 		.split(/\s+/u)
@@ -97,6 +93,22 @@ export const initials = (name: string): string => {
 	const lettered = words.filter((w) => /^\p{L}/u.test(firstGrapheme(w)))
 	const picked = lettered.length === 0 ? words.slice(0, 1) : lettered.length === 1 ? lettered : [lettered[0]!, lettered.at(-1)!]
 	return picked.map((w) => firstGrapheme(w).toLocaleUpperCase()).join("")
+}
+
+// a canvas or a list draws the same people's initials on every frame
+const initialsOf = new Map<string, string>()
+
+/**
+ * Up to two initials: the first and last names, skipping suffixes (Jr, III) and words that start
+ * with no letter (an emoji). "Aleksandra Wiśniewska-Kowalczyk" is AW, "dana" is D, "王秀英" is 王.
+ */
+export const initials = (name: string): string => {
+	const known = initialsOf.get(name)
+	if (known !== undefined) return known
+	if (initialsOf.size > 1_000) initialsOf.clear()
+	const made = initialsNow(name)
+	initialsOf.set(name, made)
+	return made
 }
 
 /**

@@ -408,21 +408,25 @@ export const settle = (shapes: ReadonlyArray<Shape>): ReadonlyArray<Shape> => fi
 const fitGroups = (shapes: ReadonlyArray<Shape>): ReadonlyArray<Shape> => {
 	const groups = shapes.filter((s) => s.kind === "group")
 	if (groups.length === 0) return shapes
-	let next = shapes
-	// deepest first, so a group inside a group is fitted before its parent reads it
+	// one index, with each fitted group written back into it: every change to a page with hundreds
+	// of groups runs this, so it never indexes the page again per group
 	const index = indexScene(shapes)
-	const ordered = [...groups].sort((a, b) => ancestorsOf(index, b.id).length - ancestorsOf(index, a.id).length)
+	const depth = new Map(groups.map((g) => [g.id, ancestorsOf(index, g.id).length]))
+	// deepest first, so a group inside a group is fitted before its parent reads it
+	const ordered = [...groups].sort((a, b) => depth.get(b.id)! - depth.get(a.id)!)
+	const now = new Map(index.byId)
+	const live: SceneIndex = { byId: now, children: index.children }
 	for (const group of ordered) {
-		const i = indexScene(next)
-		const kids = i.children.get(group.id) ?? []
-		const bounds = union(kids.map((k) => boundsOf(i, k)))
-		if (bounds === null) {
-			next = next.filter((s) => s.id !== group.id)
-			continue
-		}
-		next = next.map((s) => (s.id === group.id ? { ...s, ...bounds } : s))
+		const kids = (index.children.get(group.id) ?? []).flatMap((k) => { const shape = now.get(k.id); return shape === undefined ? [] : [shape] })
+		const bounds = union(kids.map((k) => boundsOf(live, k)))
+		if (bounds === null) now.delete(group.id)
+		else now.set(group.id, { ...now.get(group.id)!, ...bounds })
 	}
-	return next
+	return shapes.flatMap((s) => {
+		if (s.kind !== "group") return [s]
+		const fitted = now.get(s.id)
+		return fitted === undefined ? [] : [fitted]
+	})
 }
 
 const alignOffset = (align: LayoutAlign, free: number) => (align === "start" ? 0 : align === "center" ? free / 2 : free)

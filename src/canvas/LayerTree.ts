@@ -7,9 +7,9 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { canvasColor } from "./canvas.stylex.ts"
-import { indexScene, isContainer } from "./Scene.ts"
+import { ancestorsOf, indexScene, isContainer } from "./Scene.ts"
 import {
-	dropChanges, iconOf, isWithin, kindIcons, LayerTreeEvents, LayerTreeLogic, LayerTreeMessage, type LayerTreeModel, LayerTreeProps, type Place, rowsOf, stackChanges,
+	dropChanges, iconOf, kindIcons, LayerTreeEvents, LayerTreeLogic, LayerTreeMessage, type LayerTreeModel, LayerTreeProps, type Place, rowsOf, stackChanges,
 } from "./LayerTree.core.ts"
 import { labels } from "../Locale.ts"
 import { layerTreeLabels } from "../locale/en/layerTree.ts"
@@ -269,7 +269,8 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 			.children(h.div.onMount(Reveal({ id: revealId })).children(rows.map((row) => {
 				const s = row.shape
 				const isSel = selected.has(s.id)
-				const inSel = !isSel && [...selected].some((id) => isWithin(index, s.id, id))
+				// up the row's parents, not across the selection: 500 layers chosen stay one walk per row
+				const inSel = !isSel && ancestorsOf(index, s.id).some((a) => selected.has(a.id))
 				const renaming = model.renaming?.id === s.id
 				const over = drag?.over === s.id && !drag.ids.includes(s.id)
 				const indent = 4 + row.depth * 16
