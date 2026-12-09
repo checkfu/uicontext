@@ -17,7 +17,7 @@ import { type SpacingHandle, spacingBar, spacingLabel, spacingTargets, spacingVa
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "../../canvas/Sketch.ts"
-import { canEdit, CanvasViewportEvents, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, previewOf, reduce, showsTextBar, wireOnScreen } from "../../canvas/Viewport.core.ts"
+import { canEdit, CanvasViewportEvents, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, namedFrames, previewOf, reduce, showsTextBar, wireOnScreen } from "../../canvas/Viewport.core.ts"
 import { labels } from "../../locale/labels.ts"
 import { viewportLabels } from "../../locale/en/viewport.ts"
 import { Drawing, Icon, Shape as Path } from "../Icon.ts"
@@ -768,7 +768,9 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		const near = { x: view.x - margin, y: view.y - margin, w: view.w + 2 * margin, h: view.h + 2 * margin }
 		const onScreen = (shape: Shape) => model.size.w === 0 || preview.has(shape.id) || shape.id === model.editing || intersects(boundsOf(live, live.byId.get(shape.id) ?? shape), near)
 		const shapes = top.filter(onScreen).flatMap((shape) => drawShape(h, live, live.byId.get(shape.id) ?? shape, { x: 0, y: 0 }, sketch, model.editing))
-		const names = named.map((f) => {
+		const namedNear = named.filter((f) => intersects(boundsOf(live, live.byId.get(f.id) ?? f), near))
+		const roomy = namedFrames(namedNear.map((f) => ({ id: f.id, ...boundsOf(live, live.byId.get(f.id) ?? f) })), camera.zoom, 18, props.selection)
+		const names = namedNear.filter((f) => roomy.has(f.id)).map((f) => {
 			const p = toScreen(camera, live.byId.get(f.id) ?? f)
 			// on a whiteboard's paper the name reads in a paper-side gray, whatever the theme
 			return h.text.key(`name-${f.id}`).style({ ...s.frameName, ...(sketch ? { color: PAPER_INK } : {}), left: p.x, top: p.y - 18, maxWidth: Math.max(40, f.w * camera.zoom) }).prop("numberOfLines", 1).children(f.name)

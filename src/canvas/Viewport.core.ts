@@ -394,6 +394,22 @@ const stickyTools: ReadonlySet<CanvasTool> = new Set(["hand", "pen", "highlighte
 /** A shape's paints that show, bottom first. */
 export const visiblePaints = (paints: Shape["fills"]) => (paints ?? []).filter((p) => p.visible !== false)
 
+/**
+ * The frames whose name has room: the strip above each, `height` screen points tall, is clear of every
+ * other frame. Frames packed closer than a name would otherwise wear the next one's name over their
+ * bottom edge. The ids in `keep` (the selection) keep theirs.
+ */
+export const namedFrames = (frames: ReadonlyArray<Box & { readonly id: string }>, zoom: number, height: number, keep: ReadonlyArray<string> = []): ReadonlySet<string> => {
+	const tall = height / zoom
+	const named = new Set<string>()
+	for (const f of frames) {
+		const strip = { x: f.x, y: f.y - tall, w: f.w, h: tall }
+		const covered = frames.some((o) => o !== f && strip.x < o.x + o.w && o.x < strip.x + strip.w && strip.y < o.y + o.h && o.y < strip.y + strip.h)
+		if (!covered || keep.includes(f.id)) named.add(f.id)
+	}
+	return named
+}
+
 /** The world area a minimap shows: everything, with a margin. */
 export const minimapFrame = (all: Box): Box => {
 	const pad = Math.max(all.w, all.h) * 0.1
