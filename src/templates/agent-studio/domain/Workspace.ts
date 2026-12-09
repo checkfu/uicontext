@@ -309,6 +309,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	updatedAt: Schema.String,
 	model: Model,
 	effort: Effort,
+	/** this workspace's agent held tighter than its repository allows; left out, the repository's mode */
+	permission: Schema.optional(Schema.Literals(["read_only", "ask", "accept_edits", "bypass"])),
 	/** the agent program it runs, from `harnesses`: picked when it starts, and fixed after; the default when left out */
 	harness: Schema.optional(Schema.String),
 	setup: Schema.Array(SetupStep),

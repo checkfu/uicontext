@@ -41,6 +41,7 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("Share", { on: Schema.Boolean }),
 	Schema.TaggedStruct("SetPolicy", { policy: ChangePolicy }),
 	Schema.TaggedStruct("Rate", { turn: Schema.String, rating: Schema.Literals(["up", "down", "none"]) }),
+	Schema.TaggedStruct("Hold", { permission: Schema.Literals(["read_only", "ask", "accept_edits", "bypass"]) }),
 	Schema.TaggedStruct("Artifact", { name: Schema.String, act: ArtifactAct }),
 ])
 export type PhoneAction = typeof PhoneAction.Type
@@ -67,6 +68,7 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	case "Stop": return action.chat === undefined || action.chat === MAIN_CHAT ? Effect.asVoid(ws.stop(id)) : ws.stopChat === undefined ? missing : Effect.asVoid(ws.stopChat({ id, chat: action.chat }))
 	case "RenameChat": return ws.renameChat === undefined ? missing : Effect.asVoid(ws.renameChat({ id, chat: action.chat, title: action.title }))
 	case "Rate": return ws.rate === undefined ? missing : Effect.asVoid(ws.rate({ id, turn: action.turn, rating: action.rating }))
+	case "Hold": return ws.hold === undefined ? missing : Effect.asVoid(ws.hold({ id, permission: action.permission }))
 	case "Unqueue": return ws.unqueue === undefined ? missing : Effect.asVoid(ws.unqueue({ id, text: action.text, chat: action.chat }))
 	case "AnswerGate": return Effect.asVoid(ws.answerGate({ id, approve: action.approve }))
 	case "AnswerPlan": return ws.answerPlan === undefined ? missing : Effect.asVoid(ws.answerPlan({ id, approve: action.approve, note: action.note }))
