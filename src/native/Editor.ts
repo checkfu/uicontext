@@ -43,6 +43,8 @@ import {
 	removeTableColumn,
 	addTableRow,
 	setCell,
+	pasteCells,
+	tsvRows,
 	tableRows,
 	type Inline,
 	cardBefore,
@@ -55,6 +57,7 @@ import {
 	EditorProps,
 	fieldMenuItems,
 	fieldText,
+	pastedPart,
 	cellContent,
 	fieldTrigger,
 	insertBlockAfter,
@@ -649,8 +652,14 @@ export const Editor = Native.component({
 				if (props.readOnly === true || table?.type !== "table") return $.model
 				// a cell is written as a text block's field is: its marks and links as Markdown
 				const current = tableRows(table)[row]?.[column] ?? []
-				if (fieldText({ id: "", type: "paragraph", content: current }) === text) return $.model
-				const next = setCell(blocks, block, row, column, cellContent(text, refs))
+				const was = fieldText({ id: "", type: "paragraph", content: current })
+				if (was === text) return $.model
+				// a spreadsheet's cells pasted here spread from this one, and the table grows to hold them
+				const cells = text.includes("\t") ? tsvRows(pastedPart(was, text)) : null
+				const next =
+					cells !== null && cells.flat().some((c) => c !== "")
+						? pasteCells(blocks, block, row, column, cells)
+						: setCell(blocks, block, row, column, cellContent(text.replaceAll("\t", " "), refs))
 				return $.evolve({ local: { from: revision(props.blocks), blocks: next }, target: null }).emit(EditorEvents.RequestedChange({ id: props.id, blocks: next }))
 			},
 			PressedAddRow: ({ block }) => (props.readOnly === true ? $.model : change(addTableRow(blocks, block), null)),
