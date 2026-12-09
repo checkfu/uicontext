@@ -29,6 +29,14 @@
 			} catch {
 				document.documentElement.dataset.os = "ios"
 			}
+			// A link to a screen inside a full preview (`/blocks/crm/preview/deals/42`) serves the preview's own
+			// page, drawn at its first screen. Keep that hidden until the app shows the linked screen.
+			const path = location.pathname.replace(/\/$/u, "")
+			if (/^\/blocks\/[^/]+\/preview\/./u.test(path)) {
+				const style = document.createElement("style")
+				style.textContent = `[data-preview-at]:not([data-preview-at="${CSS.escape(path)}"]) > * { visibility: hidden }`
+				document.head.append(style)
+			}
 			// Apple platforms show ⌘K in the search button from the first paint, not after hydration.
 			const platform = navigator.userAgentData?.platform ?? navigator.platform
 			if (/mac|iphone|ipad|ipod|ios/iu.test(platform)) document.documentElement.dataset.apple = ""
