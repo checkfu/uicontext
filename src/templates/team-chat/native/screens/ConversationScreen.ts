@@ -879,7 +879,8 @@ export const ConversationScreen = Native.component({
 						if (channelLike) {
 							return h.view.style(model.tab === "messages" ? s.screen : {}).children(
 								model.tab === "messages" ? body : null,
-								...detailsSheet(detail.conversation, sharedFiles(detail.messages).length),
+								// built only while open: its member list and "Add people" run to hundreds of rows
+								...(model.details === null ? [] : detailsSheet(detail.conversation, sharedFiles(detail.messages).length)),
 							)
 						}
 						const ws = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : undefined
