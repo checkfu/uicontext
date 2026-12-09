@@ -82649,6 +82649,7 @@
         "checkfu/uicontext/page-keys",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/query-view",
+        "checkfu/uicontext/radio-group",
         "checkfu/uicontext/reactions",
         "checkfu/uicontext/search",
         "checkfu/uicontext/segmented-control",
@@ -82754,6 +82755,11 @@
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Notifications.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -83001,6 +83007,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/ChannelList.ts"
         },
         {
+          "path": "src/templates/team-chat/components/DevicePush.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/DevicePush.ts"
+        },
+        {
           "path": "src/templates/team-chat/components/ForwardDialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/ForwardDialog.ts"
@@ -83141,6 +83152,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/pages/workflows/WorkflowsPage.ts"
         },
         {
+          "path": "src/templates/team-chat/push.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/push.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/ActOnMessage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ActOnMessage.ts"
@@ -83226,6 +83242,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetWorkspace.ts"
         },
         {
+          "path": "src/templates/team-chat/queries/Push.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Push.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/ReloadChat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ReloadChat.ts"
@@ -83284,6 +83305,11 @@
           "path": "src/templates/team-chat/services/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/services/Chat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/services/Push.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/services/Push.ts"
         },
         {
           "path": "src/templates/team-chat/services/huge.ts",
@@ -97205,6 +97231,11 @@
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
+          "path": "src/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Notifications.ts"
+        },
+        {
           "path": "src/RecordList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordList.core.ts"
@@ -97273,6 +97304,11 @@
           "path": "src/domain/Appearance.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/Attention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Attention.ts"
         },
         {
           "path": "src/domain/Auth.ts",
@@ -98070,6 +98106,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/CanvasAi.ts"
         },
         {
+          "path": "src/templates/team-chat/native/DevicePush.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/DevicePush.ts"
+        },
+        {
           "path": "src/templates/team-chat/native/Huddle.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/Huddle.ts"
@@ -98190,6 +98231,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/YouScreen.ts"
         },
         {
+          "path": "src/templates/team-chat/push.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/push.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/ActOnMessage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ActOnMessage.ts"
@@ -98275,6 +98321,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/GetWorkspace.ts"
         },
         {
+          "path": "src/templates/team-chat/queries/Push.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Push.ts"
+        },
+        {
           "path": "src/templates/team-chat/queries/ReloadChat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ReloadChat.ts"
@@ -98333,6 +98384,11 @@
           "path": "src/templates/team-chat/services/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/services/Chat.ts"
+        },
+        {
+          "path": "src/templates/team-chat/services/Push.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/services/Push.ts"
         },
         {
           "path": "src/templates/team-chat/services/huge.ts",

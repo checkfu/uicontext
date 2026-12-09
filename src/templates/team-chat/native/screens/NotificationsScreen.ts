@@ -10,9 +10,10 @@ import { isQuiet, NotificationPrefs } from "../../domain/Notifications.ts"
 import { GetMe } from "../../queries/GetMe.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { SetNotificationPrefs } from "../../queries/SetNotificationPrefs.ts"
+import { DevicePush } from "../DevicePush.ts"
 import { Loaded } from "../Loaded.ts"
 
-// What notifies the reader on a phone, as on the web: keywords that count like a mention, quiet
+// What notifies the reader on a phone, as on the web: pushes to this phone, keywords that count like a mention, quiet
 // hours each night, and the unread count. Each change saves at once.
 
 const NotificationsMessage = UiSchema.TaggedEnum({ Changed: { prefs: NotificationPrefs }, PressedRetry: {} })
@@ -52,6 +53,10 @@ export const NotificationsScreen = Native.component({
 				const quiet = (to: Partial<NotificationPrefs["quiet"]>) => change({ quiet: { ...prefs.quiet, ...to } })
 				const heading = (text: string) => h.text.style(s.heading).prop("role", "heading").children(text)
 				return h.scroll.contentContainerStyle(s.content).children(
+					h.view.key("device").style(s.section).children(
+						heading("This phone"),
+						DevicePush(h, { key: "device-push", props: { place: "settings", system: "sample", open: null } }),
+					),
 					h.view.key("keywords").style(s.section).children(
 						heading("Keywords"),
 						h.text.style(s.hint).children("A message with one of these words notifies you like a mention."),
