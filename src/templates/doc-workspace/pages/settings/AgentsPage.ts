@@ -18,7 +18,8 @@ import { SettingsBody, SettingsSection } from "../../../../Settings.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
-import { AgentChange, agentEditorProps, type CustomAgent, levelChoices, live, runApproval, runSummary, whenOf } from "../../domain/Agents.ts"
+import { timeZone } from "../../../shared/clock.ts"
+import { AgentChange, agentEditorProps, type CustomAgent, levelChoices, live, runApproval, runSummary, nextLabel, whenOf } from "../../domain/Agents.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { ChangeAgent, GetSettings } from "../../queries/Settings.ts"
 import { DocsLive } from "../../services/Docs.ts"
@@ -158,7 +159,7 @@ export const AgentsPageNoDeps = Html.component({
 										name: a.name,
 										persona: personaFor(a.id),
 										state: a.paused ? "idle" : last?.stage === "waiting" ? "waiting" : last?.stage === "running" ? "working" : "idle",
-										preview: [whenOf(a, titleOf), a.paused ? "Paused" : undefined, last?.stage === "waiting" ? "Needs you" : undefined].filter((x) => x !== undefined).join(" · "),
+										preview: [whenOf(a, titleOf), nextLabel(a, runs, timeZone), a.paused ? "Paused" : undefined, last?.stage === "waiting" ? "Needs you" : undefined].filter((x) => x !== undefined).join(" · "),
 										lines: 1,
 										onSelect: AgentsMessage.Opened({ agent: a.id }),
 									})
@@ -205,7 +206,7 @@ export const AgentsPageNoDeps = Html.component({
 					}),
 					h.div.key("runs").attrs(sx(styles.column)).children(RunHistory(h, {
 							key: `runs-${open.id}`,
-							props: { label: "Runs", runs: mine.map((r) => runSummary(r, titleOf)), status: "ready", timeZone: "UTC", filters: false, hideColumns: ["duration", "cost"], empty: { title: "No runs yet", hint: "Run now starts one." } },
+							props: { label: "Runs", runs: mine.map((r) => runSummary(r, titleOf)), status: "ready", timeZone, filters: false, hideColumns: ["duration", "cost"], empty: { title: "No runs yet", hint: "Run now starts one." } },
 							onEmit: only({ RequestedStop: ({ id }) => ask("stop", { _tag: "Stop", run: id }) }),
 						})),
 					Dialog(h, {

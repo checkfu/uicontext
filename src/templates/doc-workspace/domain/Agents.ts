@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { formatTime } from "../../../domain/Time.ts"
 import type { AgentEditorProps } from "../../../AgentEditor.core.ts"
 import type { ApprovalProps } from "../../../Approval.core.ts"
 import type { Outcome } from "../../../domain/Outcome.ts"
@@ -24,6 +25,8 @@ export const CustomAgent = /* @__PURE__ */ Schema.Struct({
 	every: Schema.Number,
 	/** the page a page trigger watches */
 	watch: Schema.String,
+	/** when its schedule was set, ISO: the first run comes one interval later */
+	since: Schema.optional(Schema.String),
 	/** counts from 0; each change adds one */
 	version: Schema.Number,
 	paused: Schema.Boolean,
@@ -105,6 +108,15 @@ export const whenOf = (agent: CustomAgent, titleOf: (page: string) => string) =>
 			? `When a page is added under ${titleOf(agent.watch) || "a page"}`
 			: "When you run it"
 
+/** When a scheduled agent runs next, for its row: "Next at 2:35 PM" within the day, "Next on Dec 5" for a daily or weekly one. */
+export const nextLabel = (agent: CustomAgent, runs: ReadonlyArray<AgentRun>, timeZone?: string): string | undefined => {
+	const next = nextRunAt(agent, runs)
+	if (next === undefined) return undefined
+	return agent.every < 1440
+		? `Next at ${formatTime(next, { timeZone }, { hour: "numeric", minute: "2-digit" })}`
+		: `Next on ${formatTime(next, { timeZone }, { month: "short", day: "numeric" })}`
+}
+
 /** Why it can't be saved, or undefined. */
 export const setupProblem = (agent: Pick<CustomAgent, "name" | "instructions" | "trigger" | "every" | "watch">): string | undefined =>
 	agent.name.trim() === ""
@@ -164,6 +176,7 @@ export const applyAgentChange = (
 				trigger,
 				// a schedule starts daily and a page trigger on the first page it can open, until picked
 				every: change.every ?? (trigger === "schedule" && agent.every === 0 ? 1440 : agent.every),
+				...(trigger === "schedule" && (agent.trigger !== "schedule" || (change.every !== undefined && change.every !== agent.every)) ? { since: ctx.at } : {}),
 				watch: change.watch ?? (trigger === "page_added" && agent.watch === "" ? (agent.pages[0]?.page ?? "") : agent.watch),
 				version: agent.version + 1,
 			}
@@ -185,21 +198,72 @@ export const applyAgentChange = (
 			if (agent.paused) return "Resume it first: a paused agent doesn’t run."
 			if (agent.pages.length === 0) return "Share a page with it first: it opens only pages you share."
 			if (state.runs.some((r) => r.agent === agent.id && live(r.stage))) return "It’s already running."
-			const edit = agent.pages.find((p) => p.level === "edit")
-			const read = agent.pages.length
-			const base = { id: ctx.fresh, agent: agent.id, version: agent.version, cause: "now" as const, at: ctx.at }
-			const run: AgentRun = edit === undefined
-				? { ...base, page: "", stage: "done", note: `Read ${read === 1 ? "1 page" : `${read} pages`}. It can’t edit any, so it changed nothing.` }
-				: {
-						...base,
-						page: edit.page,
-						stage: "waiting",
-						note: "Waiting for your answer.",
-						waiting: { tool: "pages.update", title: `Edit ${ctx.titleOf(edit.page) || "a page"}`, detail: `Adds a summary of this week’s changes to the top of ${ctx.titleOf(edit.page) || "the page"}.` },
-					}
-			return { ...state, runs: [run, ...state.runs] }
+			return { ...state, runs: [runOf(agent, "now", ctx), ...state.runs] }
 		}
 	}
+}
+
+/** A run over every page it can open: it asks before writing to its first edit page; without one it ends at once. */
+const runOf = (agent: CustomAgent, cause: "now" | "schedule", ctx: { readonly fresh: string; readonly at: string; readonly titleOf: (page: string) => string }): AgentRun => {
+	const edit = agent.pages.find((p) => p.level === "edit")
+	const read = agent.pages.length
+	const base = { id: ctx.fresh, agent: agent.id, version: agent.version, cause, at: ctx.at }
+	return edit === undefined
+		? { ...base, page: "", stage: "done", note: `Read ${read === 1 ? "1 page" : `${read} pages`}. It can’t edit any, so it changed nothing.` }
+		: {
+				...base,
+				page: edit.page,
+				stage: "waiting",
+				note: "Waiting for your answer.",
+				waiting: { tool: "pages.update", title: `Edit ${ctx.titleOf(edit.page) || "a page"}`, detail: `Adds a summary of this week’s changes to the top of ${ctx.titleOf(edit.page) || "the page"}.` },
+			}
+}
+
+/** When a scheduled agent next runs, ISO: one interval after its last run, or after its schedule was set. */
+export const nextRunAt = (agent: CustomAgent, runs: ReadonlyArray<AgentRun>): string | undefined => {
+	if (agent.trigger !== "schedule" || agent.paused || agent.every <= 0) return undefined
+	const last = runs.filter((r) => r.agent === agent.id).reduce<string | undefined>((latest, r) => (latest === undefined || r.at > latest ? r.at : latest), agent.since)
+	if (last === undefined) return undefined
+	return new Date(Date.parse(last) + agent.every * 60_000).toISOString()
+}
+
+/**
+ * The runs schedules owe by `now`: each scheduled agent that came due starts one run, dated when it
+ * came due. One a time, however long it was away: a missed week doesn't pile up seven daily runs.
+ */
+export const runSchedules = (state: AgentsState, now: string, ctx: { readonly fresh: () => string; readonly titleOf: (page: string) => string }): AgentsState => {
+	const started = state.agents.flatMap((agent) => {
+		const due = nextRunAt(agent, state.runs)
+		if (due === undefined || due > now || agent.pages.length === 0 || state.runs.some((r) => r.agent === agent.id && live(r.stage))) return []
+		return [runOf(agent, "schedule", { fresh: ctx.fresh(), at: due, titleOf: ctx.titleOf })]
+	})
+	return started.length === 0 ? state : { ...state, runs: [...started, ...state.runs].sort((a, b) => b.at.localeCompare(a.at)) }
+}
+
+/**
+ * The runs a new page starts: each agent watching a page above it. It acts as far as the watched
+ * page is shared with it: an edit waits for the owner, a comment is left at once, a view only reads;
+ * a watched page it can't open fails the run.
+ */
+export const runPageAdded = (
+	state: AgentsState,
+	page: { readonly id: string; readonly title: string; readonly above: ReadonlyArray<string> },
+	ctx: { readonly fresh: () => string; readonly at: string },
+): AgentsState => {
+	const title = page.title || "the new page"
+	const started = state.agents.flatMap((agent): ReadonlyArray<AgentRun> => {
+		if (agent.trigger !== "page_added" || agent.paused || !page.above.includes(agent.watch)) return []
+		if (state.runs.some((r) => r.agent === agent.id && live(r.stage))) return []
+		const base = { id: ctx.fresh(), agent: agent.id, version: agent.version, cause: "page" as const, page: page.id, at: ctx.at }
+		const level = agent.pages.filter((p) => p.page === page.id || page.above.includes(p.page)).map((p) => p.level)
+		if (level.length === 0) return [{ ...base, stage: "failed", note: "Couldn’t open the new page: it wasn’t shared with the agent." }]
+		if (level.includes("edit")) {
+			return [{ ...base, stage: "waiting", note: "Waiting for your answer.", waiting: { tool: "pages.update", title: `Edit ${title}`, detail: `Adds what’s missing to ${title}, as its instructions say.` } }]
+		}
+		if (level.includes("comment")) return [{ ...base, stage: "done", note: `Commented on ${title}.` }]
+		return [{ ...base, stage: "done", note: `Read ${title}. It can only view, so it changed nothing.` }]
+	})
+	return started.length === 0 ? state : { ...state, runs: [...started, ...state.runs] }
 }
 
 /** A run as the kit's run history lists it. */
