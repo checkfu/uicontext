@@ -430,8 +430,9 @@ export const installation: Guide = {
 					{ command: "npx expo install --fix && npx expo run:ios", label: "Copy the run command" },
 				] },
 				{ title: "Turn on pointer events for pinch", blocks: [
-					{ words: "Two-finger pinch, as on the canvas, needs React Native's pointer events to tell the fingers apart. Turn them on before the app starts, then build again:" },
-					{ code: "// ios/<app>/AppDelegate.swift, first line of application(_:didFinishLaunchingWithOptions:)\nRCTSetDispatchW3CPointerEvents(true)\n\n// android/app/src/main/java/<app>/MainApplication.kt, first line of onCreate()\ncom.facebook.react.config.ReactFeatureFlags.dispatchPointerEvents = true", label: "pointer events" },
+					{ words: "Two-finger pinch, as on the canvas, needs React Native's pointer events to tell the fingers apart. The native setup brings a config plugin that turns them on, on iOS and Android. List it in `app.json`, then build again:" },
+					{ code: "\"plugins\": [\"./plugins/pointer-events.cjs\"]", label: "pointer events" },
+					{ words: "It adds `RCTSetDispatchW3CPointerEvents(true)` to the AppDelegate and `ReactFeatureFlags.dispatchPointerEvents = true` to MainApplication each time Expo makes the native projects." },
 				] },
 			] },
 		] },

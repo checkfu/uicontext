@@ -119,6 +119,7 @@ const appTargets: Readonly<Record<string, string>> = {
 	"registry/native-setup/index.js": "~/index.js",
 	"registry/native-setup/metro.config.mjs": "~/metro.config.mjs",
 	"registry/native-setup/tsconfig.uicontext.json": "~/tsconfig.uicontext.json",
+	"registry/native-setup/pointer-events.cjs": "~/plugins/pointer-events.cjs",
 }
 const targetFor = (file: string) =>
 	appTargets[file] ??
@@ -273,6 +274,7 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 		"registry/native-setup/index.js",
 		"registry/native-setup/metro.config.mjs",
 		"registry/native-setup/tsconfig.uicontext.json",
+		"registry/native-setup/pointer-events.cjs",
 		"src/native/polyfills.ts",
 		"src/native/Starter.ts",
 	], { packages: ["vite"] }))

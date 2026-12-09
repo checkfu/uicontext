@@ -70818,6 +70818,11 @@
           "target": "~/metro.config.mjs"
         },
         {
+          "path": "registry/native-setup/pointer-events.cjs",
+          "type": "registry:file",
+          "target": "~/plugins/pointer-events.cjs"
+        },
+        {
           "path": "registry/native-setup/tsconfig.uicontext.json",
           "type": "registry:file",
           "target": "~/tsconfig.uicontext.json"
