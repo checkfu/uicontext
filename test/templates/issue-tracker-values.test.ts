@@ -8,7 +8,7 @@ vi.mock("effect", async (original) => {
 	const decodeUnknownOption = ((schema: never) => {
 		const decode = actual.Schema.decodeUnknownOption(schema)
 		return (input: unknown) => (decodes.n++, decode(input))
-	}) as typeof actual.Schema.decodeUnknownOption
+	}) as unknown as typeof actual.Schema.decodeUnknownOption
 	return { ...actual, Schema: { ...actual.Schema, decodeUnknownOption } }
 })
 
@@ -21,7 +21,8 @@ describe("issue values", () => {
 		// decoding each of 10,000 issues took 150 ms on an Android phone
 		decodes.n = 0
 		const values = Array.from({ length: 10_000 }, (_, i) => ({ status: "todo", team: i % 2 === 0 ? "web" : null, project: undefined, subscribers: ["ana"], points: i }))
-		const read = values.map((v) => issueValues({ values: v }))
+		// a value left out arrives as undefined from storage, though the type says it can't
+		const read = values.map((v) => issueValues({ values: v } as unknown as Parameters<typeof issueValues>[0]))
 		expect(decodes.n).toBe(0)
 		expect(read[0]).toEqual({ status: "todo", team: "web", project: undefined, subscribers: ["ana"] })
 	})

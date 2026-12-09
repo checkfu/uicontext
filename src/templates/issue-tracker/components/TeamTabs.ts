@@ -12,7 +12,7 @@ const styles = stylex.create({
 	tab: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: space.xs, paddingInline: space.md, borderRadius: corner.pill,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, color: color.muted, fontSize: font.sm, textDecoration: "none",
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":active": color.hover },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	tabOn: { color: color.fg, backgroundColor: color.selected, borderColor: color.controlLine, fontWeight: weight.medium },
