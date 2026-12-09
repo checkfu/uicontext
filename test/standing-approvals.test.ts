@@ -4,6 +4,7 @@ import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { covering, digestOf, grant, limitsOf, missingYes, ranOut, revoke, type StandingApproval, standingKey, use } from "../src/domain/StandingApproval.ts"
+import { givenNotice, limitOf, MAX_DAYS, MAX_RUNS } from "../src/templates/automation-builder/standingApprovals.ts"
 import { AutomationBuilderNative } from "../src/templates/automation-builder/native/App.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
@@ -127,6 +128,30 @@ describe("standing approvals", () => {
 			const workflows = yield* Workflows
 			expect(yield* Effect.flip(workflows.disconnect("chat-northwind"))).toMatchObject({ reason: "Only Priya Sethi can disconnect it." })
 			expect((yield* workflows.connections).some((c) => c.id === "chat-northwind")).toBe(true)
+		})))
+
+	it("gives a yes again with limits, and checks what's typed", () =>
+		service(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const laptop = (yield* workflows.standings).find((s) => s.automation === "new-hire" && s.connection === "tasks-ops")!
+			yield* workflows.setStanding(laptop.key, false)
+			yield* workflows.limitStanding(laptop.key, 5, 7)
+			const given = (yield* workflows.standings).find((s) => s.key === laptop.key)
+			expect(given).toMatchObject({ usesLeft: 5, usesGranted: 5 })
+			expect(given?.revokedAt).toBeUndefined()
+			expect(given?.expiresAt).toBeDefined()
+			expect(limitOf("", MAX_RUNS, "runs")).toEqual({})
+			expect(limitOf("0", MAX_DAYS, "days").problem).toBe("Enter whole days from 1 to 365, or leave it empty.")
+			expect(givenNotice(5, 7)).toBe("Gave your yes for 5 runs or 7 days, whichever ends first.")
+		})))
+
+	it("gives a yes with limits from a phone", () =>
+		phone(Effect.gen(function* () {
+			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+			yield* (yield* Router.Router).navigate("/connections")
+			yield* play.fire(Locator.testId("limit-runs"), "input", { value: "3" })
+			yield* play.fire(Locator.testId("limit-give"), "press", { x: 0, y: 0 })
+			yield* play.expect(Locator.text("Gave your yes for 3 runs.")).toExist()
 		})))
 
 	it("takes a yes back from a phone", () =>

@@ -14,10 +14,13 @@ import { ListConnections } from "../../queries/ListConnections.ts"
 import { GetMembers } from "../../queries/Members.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/Workspace.ts"
-import { ConnectApp, DisconnectAccount, SetStanding, ShareConnection } from "../../writes.ts"
+import { ConnectApp, DisconnectAccount, LimitStanding, SetStanding, ShareConnection } from "../../writes.ts"
+import { Button } from "../../../../native/Button.ts"
+import { RadioGroup } from "../../../../native/RadioGroup.ts"
+import { TextField } from "../../../../native/TextField.ts"
 import { ListStandings } from "../../queries/Standings.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
-import { standingItems, standingNotice } from "../../standingApprovals.ts"
+import { givenNotice, limitOf, MAX_DAYS, MAX_RUNS, standingItems, standingNotice } from "../../standingApprovals.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
 import { Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { styles as shared } from "../parts.ts"
@@ -38,7 +41,12 @@ const ConnectionListMessage = UiSchema.TaggedEnum({
 	SettledShare: { label: Schema.String, shared: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
 	AskedStanding: { key: Schema.String, on: Schema.Boolean },
 	SettledStanding: { key: Schema.String, on: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
+	PickedLimitStep: { key: Schema.String },
+	TypedLimit: { field: Schema.Literals(["runs", "days"]), value: Schema.String },
+	PressedLimit: {},
+	SettledLimit: { refusal: Schema.NullOr(Schema.String), uses: Schema.optional(Schema.Number), days: Schema.optional(Schema.Number) },
 })
+const noLimit = { key: null, runs: "", days: "", busy: false }
 
 const styles = themed((t) => ({
 	body: { gap: t.space.lg, paddingHorizontal: t.space.lg },
@@ -47,7 +55,7 @@ const styles = themed((t) => ({
 export const ConnectionList = Native.component({
 	name: "ConnectionList",
 	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ busy: Schema.NullOr(Schema.String), outcomes: Schema.Array(Outcome) }),
+	model: Schema.Struct({ busy: Schema.NullOr(Schema.String), outcomes: Schema.Array(Outcome), limit: Schema.Struct({ key: Schema.NullOr(Schema.String), runs: Schema.String, days: Schema.String, busy: Schema.Boolean }) }),
 	message: ConnectionListMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -58,7 +66,7 @@ export const ConnectionList = Native.component({
 		workflows: { query: ListWorkflows, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ busy: null, outcomes: [] }),
+	init: () => ({ busy: null, outcomes: [], limit: noLimit }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		Asked: ($, { app, account }) => ($.model.busy !== null ? $.model : $.evolve({ busy: account ?? app }).run(ConnectApp.make({ app, account }).pipe(
@@ -93,6 +101,21 @@ export const ConnectionList = Native.component({
 				onSuccess: () => ConnectionListMessage.SettledStanding({ key, on, refusal: null }),
 				onFailure: ({ reason }) => ConnectionListMessage.SettledStanding({ key, on, refusal: reason }),
 			})))),
+		PickedLimitStep: ($, { key }) => $.evolve({ limit: { ...$.model.limit, key } }),
+		TypedLimit: ($, { field, value }) => $.evolve({ limit: { ...$.model.limit, [field]: value } }),
+		PressedLimit: ($) => {
+			const key = $.model.limit.key ?? AsyncResult.getOrElse($.queries.standings, () => [])[0]?.key
+			const uses = limitOf($.model.limit.runs, MAX_RUNS, "runs")
+			const days = limitOf($.model.limit.days, MAX_DAYS, "days")
+			if (key === undefined || $.model.limit.busy || uses.problem !== undefined || days.problem !== undefined) return $.model
+			const limits = { ...(uses.value === undefined ? {} : { uses: uses.value }), ...(days.value === undefined ? {} : { days: days.value }) }
+			return $.evolve({ limit: { ...$.model.limit, busy: true } }).run(LimitStanding.make({ key, ...limits }).pipe(Command.match({
+				onSuccess: () => ConnectionListMessage.SettledLimit({ refusal: null, ...limits }),
+				onFailure: ({ reason }) => ConnectionListMessage.SettledLimit({ refusal: reason }),
+			})))
+		},
+		SettledLimit: ($, { refusal, uses, days }) => $.evolve({ limit: refusal === null ? { ...noLimit, key: $.model.limit.key } : { ...$.model.limit, busy: false } })
+			.send(ToastProvider, showToast({ id: "limit", title: refusal ?? givenNotice(uses, days), variant: refusal === null ? "success" : "danger" })),
 		SettledStanding: ($, { key, on, refusal }) => {
 			const next = $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== key), ...(refusal === null ? [] : [refused(key, refusal)])] })
 			return refusal !== null ? next : next.send(ToastProvider, showToast({ id: `standing:${key}`, title: standingNotice(on), variant: "success" }))
@@ -137,6 +160,17 @@ export const ConnectionList = Native.component({
 					onEmit: only({ RequestedSwitch: ({ id, on }) => ConnectionListMessage.AskedStanding({ key: id, on }) }),
 				}),
 			),
+			standings.length > 0 && h.text.style(s.section).prop("role", "heading").children("Give a yes with limits"),
+			standings.length > 0 && (() => {
+				const runs = limitOf(model.limit.runs, MAX_RUNS, "runs")
+				const days = limitOf(model.limit.days, MAX_DAYS, "days")
+				return h.view.style(s.body).children(
+					RadioGroup(h, { key: "limit-step", label: "Step", value: model.limit.key ?? standings[0]?.id ?? null, options: standings.map((x) => ({ value: x.id, label: x.label })), onChange: (key) => ConnectionListMessage.PickedLimitStep({ key }), testID: "limit-step" }),
+					TextField(h, { label: "Runs", value: model.limit.runs, placeholder: "Any number", keyboard: "numeric", onChange: (value) => ConnectionListMessage.TypedLimit({ field: "runs", value }), ...(runs.problem === undefined ? {} : { error: runs.problem }), testID: "limit-runs" }),
+					TextField(h, { label: "Days", value: model.limit.days, placeholder: "No end", keyboard: "numeric", onChange: (value) => ConnectionListMessage.TypedLimit({ field: "days", value }), ...(days.problem === undefined ? {} : { error: days.problem }), testID: "limit-days" }),
+					Button(h, { label: "Give yes", tone: "accent", busy: model.limit.busy, busyLabel: "Giving…", disabled: runs.problem !== undefined || days.problem !== undefined, onPress: ConnectionListMessage.PressedLimit(), testID: "limit-give" }),
+				)
+			})(),
 			h.text.style(s.section).prop("role", "heading").children("Connect an app"),
 			h.view.style(s.body).children(ConnectorCatalog(h, {
 				key: "apps",

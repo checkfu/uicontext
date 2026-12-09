@@ -23,6 +23,16 @@ export class SetStanding extends Command.Service<SetStanding>()("automation-buil
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ key, on }) => workflows.setStanding(key, on)))
 }
 
+/** Gives a yes again, fresh, limited to so many runs or days. */
+export class LimitStanding extends Command.Service<LimitStanding>()("automation-builder/LimitStanding", {
+	args: { key: Schema.String, uses: Schema.optional(Schema.Number), days: Schema.optional(Schema.Number) },
+	success: Schema.Void,
+	error: NotAllowed,
+	invalidates: () => [ConnectionsTag, RunsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ key, uses, days }) => workflows.limitStanding(key, uses, days)))
+}
+
 /** Answers a published version's request for your yes to use your account. */
 export class AnswerYes extends Command.Service<AnswerYes>()("automation-builder/AnswerYes", {
 	args: { id: Schema.String, choice: Schema.Literals(["approved", "declined"]), at: Schema.String, days: Schema.optional(Schema.Number) },
