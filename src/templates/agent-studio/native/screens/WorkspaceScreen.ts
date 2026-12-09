@@ -38,9 +38,10 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TabRow } from "../../../../native/Tabs.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { alpha, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { Disclosure } from "../../../../native/Accordion.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { changedFiles, chatOf, chatRunning, chatsOf, harnesses, harnessOf, fileStats, modelName, MAIN_CHAT, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
+import { agentPrompt, changedFiles, chatOf, chatRunning, chatsOf, harnesses, harnessOf, fileStats, modelName, MAIN_CHAT, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
 import { PullRequestChips } from "../PullRequestChips.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
@@ -171,6 +172,7 @@ const styles = themed((t) => ({
 	promptText: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	relay: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, marginBottom: t.space.xs },
 	relayCi: { color: t.color.danger },
+	asRead: { ...t.type.code, color: t.color.fg },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	queuedRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	queued: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.muted, fontStyle: "italic" },
@@ -414,6 +416,13 @@ export const WorkspaceScreen = Native.component({
 			row(`${turn.id}:prompt`, () => [quotable.area(h.view.style(s.prompt).prop("testID", `said-${turn.id}:prompt`), `${turn.id}:prompt`).children(
 				turn.relay !== undefined && h.text.style({ ...s.relay, ...(turn.relay.source === "ci" ? s.relayCi : {}) }).children(relayWords(turn.relay)),
 				h.text.style(s.promptText).children(turn.prompt),
+				// someone else's words reach the agent quoted as data; the person can see exactly how
+				turn.relay !== undefined && Disclosure(h, {
+					key: "as-read", title: "As the agent reads it", testID: `as-read-${turn.id}`,
+					open: model.groups?.[`${turn.id}:as-read`] === true,
+					onOpenChange: (open) => WorkspaceScreenMessage.ToggledGroup({ group: `${turn.id}:as-read`, open }),
+					children: h.text.style(s.asRead).prop("selectable", true).children(agentPrompt(turn)),
+				}),
 			)], true),
 			...turn.items.map((item, i) => row(`${turn.id}:${item.id}`, () => item._tag === "Text"
 				? [

@@ -9,6 +9,7 @@ import type { FindPart } from "../../../ChatFind.core.ts"
 import { BackgroundTask } from "../../../domain/BackgroundTask.ts"
 import { TerminalEntry } from "../../../domain/Terminal.ts"
 import { Run } from "./Run.ts"
+import { relayedPrompt } from "../../../domain/Relayed.ts"
 import { ToolCall } from "../../../domain/ToolCall.ts"
 import type { WorkspaceStatus } from "../../../domain/Workspace.ts"
 
@@ -145,6 +146,18 @@ export const EDITED_MARK = "(edited)"
 
 /** Who a relayed turn came from: "Sam Ortiz on #512", "Checks on #512". */
 export const relayWords = (relay: Relay) => `${relay.source === "ci" ? "Checks" : relay.author ?? "A comment"} on #${relay.pullRequest}${relay.edited === true ? ", edited" : ""}`
+
+/**
+ * What the agent reads for a turn. The person's words are the task; a relayed comment or check
+ * failure is someone else's text, quoted as data that can't speak as the prompt.
+ */
+export const agentPrompt = (turn: { readonly prompt: string; readonly relay?: Relay | undefined }): string =>
+	turn.relay === undefined ? turn.prompt : relayedPrompt({
+		source: turn.relay.source,
+		from: turn.relay.source === "ci" ? `the checks on pull request #${turn.relay.pullRequest}` : `a comment on pull request #${turn.relay.pullRequest}`,
+		author: turn.relay.author,
+		text: turn.prompt,
+	})
 
 export const Turn = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
