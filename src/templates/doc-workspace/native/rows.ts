@@ -13,6 +13,8 @@ export interface PageRowOptions<M> {
 	readonly detail?: string | undefined
 	readonly when?: string | undefined
 	readonly onPress: M
+	/** a long press: the row's actions */
+	readonly onLongPress?: M | undefined
 	/** after the text: a Restore button */
 	readonly end?: Native.NoTextInput<M>
 	readonly testID?: string | undefined
@@ -36,7 +38,7 @@ const styles = themed((t) => ({
 export const PageRow = <M>(h: Native.H<M>, options: PageRowOptions<M>) => {
 	const t = themeOf(h)
 	const s = styles(t)
-	return Pressable(h, { onPress: options.onPress, props: { ...pressFeedback(s.pressed) } })
+	return Pressable(h, { onPress: options.onPress, ...(options.onLongPress === undefined ? {} : { onLongPress: options.onLongPress }), props: { ...pressFeedback(s.pressed) } })
 		.key(options.key)
 		.style(s.row)
 		.prop("role", "link")

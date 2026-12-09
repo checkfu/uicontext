@@ -32,7 +32,7 @@ import { SearchPages } from "../queries/SearchPages.ts"
 import { askHref, DocWorkspaceRoute, homeHref, importHref, inboxHref, notificationsHref, settingsHref, pageHref, pageRoute, teamspaceHref, teamspacesHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 
-import { AddRecord, ApplyRowTemplate, AnswerRequest, ReadNotices, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, DeleteChat, LabelChat, OpenChat, ImportPicked, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, SetProperty, MoveBlocks, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../writes.ts"
+import { AddRecord, DeletePageForever, ApplyRowTemplate, AnswerRequest, ReadNotices, AskQuestion, AskToJoin, EditTeamspace, ChangeSharing, ClearChat, CreatePage, DeleteChat, LabelChat, OpenChat, ImportPicked, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, SetProperty, MoveBlocks, FavoritePage, OpenDailyNote, PostComment, PublishPage, RequestAccess, ResolveThread, RestorePage, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../writes.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
 import { ImportScreen } from "./screens/ImportScreen.ts"
 import { DatabaseScreen } from "./screens/DatabaseScreen.ts"
@@ -283,7 +283,8 @@ const DocShell = Native.component({
 					...(panes.list.length > 1 ? { back: { onPress: DocMessage.PressedBack() } } : {}),
 					actions: h.view.style({ flexDirection: "row" }).children(
 						Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: DocMessage.PressedSearch(), testID: "search" }),
-						Button(h, { label: "New page", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: DocMessage.PressedNewPage(), testID: "new-page" }),
+						// dims while the page is made, so a slow one isn't pressed twice
+						Button(h, { label: "New page", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: DocMessage.PressedNewPage(), busy: h.isRunning(CreatePage), busyLabel: "Making a page…", testID: "new-page" }),
 					),
 					main: panes.main,
 					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record, pages, home, spaces) }),
@@ -327,7 +328,7 @@ const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
 	GetWorkspace.layer, GetPage.layer, GetDatabase.layer, GetInbox.layer, GetChat.layer, ListTrash.layer, SearchPages.layer,
-	ViewPage.layer, EditPage.layer, MoveBlocks.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, FavoritePage.layer, VerifyPage.layer,
+	ViewPage.layer, EditPage.layer, MoveBlocks.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, DeletePageForever.layer, FavoritePage.layer, VerifyPage.layer,
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenChat.layer, DeleteChat.layer, LabelChat.layer, GetChats.layer, OpenDailyNote.layer,
 	EditCollection.layer, AddRecord.layer, ApplyRowTemplate.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SetRowDefault.layer, ChangeSharing.layer,
 	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer, ReadNotices.layer, EditTeamspace.layer, AskToJoin.layer,

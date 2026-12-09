@@ -16,6 +16,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { AnswerRequest, ReadNotices } from "../../writes.ts"
+import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../native/ContextMenu.ts"
 import { listStyles, PageRow } from "../rows.ts"
 
 // What waits on you: people asking for access to a page, to let in or decline; your pages whose
@@ -27,6 +28,8 @@ const InboxMessage = UiSchema.TaggedEnum({
 	PressedItem: { page: Schema.String, block: Schema.NullOr(Schema.String), read: Schema.optional(Schema.String) },
 	PressedMarkAllRead: { ids: Schema.Array(Schema.String) },
 	PressedAnswer: { request: Schema.String, role: Schema.NullOr(Schema.String) },
+	ChangedMenu: { menu: ContextMenuState },
+	PickedAction: { action: Schema.String, item: Schema.String },
 })
 
 const styles = themed((t) => ({
@@ -43,7 +46,7 @@ const styles = themed((t) => ({
 export const InboxScreen = Native.component({
 	name: "InboxScreen",
 	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({}),
+	model: Schema.Struct({ menu: ContextMenuState }),
 	message: InboxMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -51,7 +54,7 @@ export const InboxScreen = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({}),
+	init: () => ({ menu: contextMenuClosed }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedItem: ($, { page, block, read }) => {
@@ -59,9 +62,19 @@ export const InboxScreen = Native.component({
 			return read === undefined ? $.run(open) : $.run(ReadNotices.make({ ids: [read], read: true }), open)
 		},
 		PressedMarkAllRead: ($, { ids }) => $.run(ReadNotices.make({ ids, read: true })),
+		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
+		// a long press on a notice: open it, or mark it read or unread without opening it
+		PickedAction: ($, { action, item }) => {
+			const closed = $.evolve({ menu: contextMenuClosed })
+			const found = AsyncResult.getOrElse($.queries.inbox, () => []).find((i) => i.id === item)
+			if (found === undefined) return closed
+			if (action === "read" || action === "unread") return closed.run(ReadNotices.make({ ids: [item], read: action === "read" }))
+			const open = Router.push(DocWorkspaceRoute, pageRoute(found.page, found.block ?? null)).pipe(Command.asNoop)
+			return found.read === true || !isNotice(found) ? closed.run(open) : closed.run(ReadNotices.make({ ids: [item], read: true }), open)
+		},
 		PressedAnswer: ($, { request, role }) => $.run(AnswerRequest.make({ request, role })),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const s = listStyles(themeOf(h))
 		const theme = themeOf(h)
 		const a = styles(theme)
@@ -71,9 +84,12 @@ export const InboxScreen = Native.component({
 		const items = result.value
 		if (items.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "Nothing waiting on you", hint: "Requests for access, your reminders, what automations tell you, pages to verify, and mentions of you show up here.", headingLevel: 2 }))
 		const tree = AsyncResult.getOrElse(h.queries.workspace, () => null)?.pages ?? []
+		const headline = (item: InboxItem) => {
+			const title = item.title ?? (tree.find((p) => p.id === item.page)?.title || "Untitled")
+			return item.kind === "mention" ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : item.kind === "reminder" ? `Reminder in ${title}` : item.kind === "automation" ? `Automation on ${title}` : title
+		}
 		const row = (item: InboxItem) => {
 			const page = tree.find((p) => p.id === item.page)
-			const title = item.title ?? (page?.title || "Untitled")
 			const mention = item.kind === "mention"
 			const reminder = item.kind === "reminder"
 			const told = item.kind === "automation"
@@ -82,9 +98,10 @@ export const InboxScreen = Native.component({
 				unread,
 				key: item.id,
 				icon: reminder ? "⏰" : told ? "⚡" : (page?.icon ?? "📄"),
-				title: mention ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : reminder ? `Reminder in ${title}` : told ? `Automation on ${title}` : title,
+				title: headline(item),
 				detail: mention || reminder || told ? item.excerpt : `Verification ${item.kind === "expired" ? "ran" : "runs"} out ${since(item.at, now)}. Check it, then verify it again.`,
 				onPress: InboxMessage.PressedItem({ page: item.page, block: item.block ?? null, ...(unread ? { read: item.id } : {}) }),
+				...(isNotice(item) ? { onLongPress: InboxMessage.ChangedMenu({ menu: { open: true, target: item.id, submenu: null } }) } : {}),
 				testID: `inbox-${item.id}`,
 			})
 		}
@@ -115,7 +132,8 @@ export const InboxScreen = Native.component({
 		const due = items.filter((i) => i.kind === "reminder")
 		const told = items.filter((i) => i.kind === "automation")
 		const unread = unreadNotices(items)
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
+		const held = items.find((i) => i.id === model.menu.target)
+		const list = h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
 			LargeTitle(h, page),
 			unread.length > 0 && h.view.key("tools").style(a.tools).children(Button(h, { label: "Mark all as read", size: "sm", emphasis: "ghost", onPress: InboxMessage.PressedMarkAllRead({ ids: unread }), testID: "mark-all-read" })),
 			asks.length > 0 && h.text.key("access").style(s.group).prop("role", "heading").children("Access requests"),
@@ -129,5 +147,16 @@ export const InboxScreen = Native.component({
 			mentions.length > 0 && h.text.key("mentions").style(s.group).prop("role", "heading").children("Mentions"),
 			...mentions.map(row),
 		)
+		return h.view.style(s.screen).children(ContextMenu(h, {
+			state: model.menu,
+			title: held === undefined ? undefined : headline(held),
+			onStateChange: (menu) => InboxMessage.ChangedMenu({ menu }),
+			entries: [
+				{ _tag: "Item", value: "open", label: "Open" },
+				held?.read === true ? { _tag: "Item", value: "unread", label: "Mark as unread" } : { _tag: "Item", value: "read", label: "Mark as read" },
+			],
+			onSelect: (event, target) => (event._tag === "RequestedPick" && target !== null ? InboxMessage.PickedAction({ action: event.value, item: target }) : undefined),
+			view: () => list,
+		}))
 	},
 })

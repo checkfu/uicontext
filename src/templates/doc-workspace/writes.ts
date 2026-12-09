@@ -200,6 +200,15 @@ export class TrashPage extends Command.Service<TrashPage>()("doc-workspace/Trash
 }
 
 /** Brings a page back from the trash; answers its id. */
+/** Deletes a page in the trash, and the pages inside it, for good. */
+export class DeletePageForever extends Command.Service<DeletePageForever>()("doc-workspace/DeletePageForever", {
+	args: { page: Schema.String },
+	invalidates: () => [TrashTag, TreeTag],
+	optimistic: ({ page }) => [ListTrash.patchAll((trash) => trash.filter((t) => t.page.id !== page))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => docs.deleteForever(page)))
+}
+
 export class RestorePage extends Command.Service<RestorePage>()("doc-workspace/RestorePage", {
 	args: { page: Schema.String },
 	success: Schema.String,

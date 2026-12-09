@@ -10,16 +10,15 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
-import { TrashTag, TreeTag } from "../../domain/Doc.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, homeHref, SIDEBAR } from "../../routes.ts"
-import { Docs, DocsLive } from "../../services/Docs.ts"
+import { DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
 import { localeSource } from "../../../../Locale.ts"
-import { RestorePage } from "../../writes.ts"
+import { DeletePageForever, RestorePage } from "../../writes.ts"
 
 // `/trash`: pages moved to the trash, with the subpages they took along. Restore one to put it
 // back where it was (or at the top of the workspace when its parent is gone too), or delete it
@@ -31,14 +30,6 @@ export const TrashPageMessage = UiSchema.TaggedEnum({
 	SucceededRestorePage: { page: Schema.String },
 	ClickedRetry: {},
 })
-
-export class DeletePageForever extends Command.Service<DeletePageForever>()("doc-workspace/DeletePageForever", {
-	args: { page: Schema.String },
-	invalidates: () => [TrashTag, TreeTag],
-	optimistic: ({ page }) => [ListTrash.patchAll((trash) => trash.filter((t) => t.page.id !== page))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => docs.deleteForever(page)))
-}
 
 const day = (value: string | number | Date) => formatTime(value, { locale: "en" }, { month: "short", day: "numeric" })
 
