@@ -127,7 +127,7 @@ export const BackgroundTasks = Native.component(BackgroundTasksLogic).make({
 			)
 		}
 
-		if (tasks.length === 0) return null
+		if (tasks.length === 0) return h.view
 		const picked = model.picked
 		return h.view.style(s.bar).prop("testID", "background-tasks").children(
 			Pressable(h, { onPress: BackgroundTasksMessage.ToggledOpen({ open: !model.open }), props: { ...pressFeedback(s.pressed) } })

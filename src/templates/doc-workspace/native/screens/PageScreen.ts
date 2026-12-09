@@ -249,10 +249,18 @@ export const PageScreen = Native.component({
 		},
 		ClosedWriter: ($) => $.evolve({ writer: null }),
 		DecidedChange: ($, { suggestion, index, how, force }) =>
-			$.run(DecideChange.make({ page: $.props.id, suggestion, index, how, force }).pipe(Command.map((conflict) => PageMessage.FoundConflict({ conflict })))),
-		SettledSuggestion: ($, { suggestion, how }) => $.run(SettleSuggestion.make({ page: $.props.id, suggestion, how })),
+			$.run(DecideChange.make({ page: $.props.id, suggestion, index, how, force }).pipe(Command.match({
+				onSuccess: (conflict) => PageMessage.FoundConflict({ conflict }),
+				onFailure: () => PageMessage.FoundConflict({ conflict: "missing" }),
+			}))),
+		SettledSuggestion: ($, { suggestion, how }) => $.run(SettleSuggestion.make({ page: $.props.id, suggestion, how }).pipe(Command.match({
+			onSuccess: () => PageMessage.FoundConflict({ conflict: null }),
+			onFailure: () => PageMessage.FoundConflict({ conflict: "missing" }),
+		}))),
 		FoundConflict: ($, { conflict }) =>
-			conflict === null ? $.model : $.send(ToastProvider, showToast({ id: `conflict:${$.model.seq}`, title: conflict === "gone" ? "That block is gone from the page" : "The page changed there since", description: "Accept anyway to take the suggestion over it.", variant: "neutral" })),
+			conflict === null ? $.model : $.send(ToastProvider, showToast(conflict === "missing"
+				? { id: `conflict:${$.model.seq}`, title: "This page is gone", description: "It may be in the trash.", variant: "neutral" }
+				: { id: `conflict:${$.model.seq}`, title: conflict === "gone" ? "That block is gone from the page" : "The page changed there since", description: "Accept anyway to take the suggestion over it.", variant: "neutral" })),
 		MovedBlocks: ($, { to, blocks }) => {
 			const target = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.pages.find((p) => p.id === to) : undefined
 			const count = blocks.length === 1 ? "Block" : `${blocks.length} blocks`

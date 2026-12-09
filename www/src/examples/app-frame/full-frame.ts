@@ -12,25 +12,23 @@ import { only } from "../../../../src/Emit.ts"
 import { sx, visuallyHidden } from "../../../../src/Sx.ts"
 import { color, corner, font, motion, space, weight } from "../../../../src/tokens.stylex.ts"
 
-const hover = "@media (hover: hover) and (pointer: fine)"
-
 const styles = stylex.create({
 	box: { inlineSize: "100%", blockSize: 560, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
 	picker: { display: "flex", minWidth: 0 },
-	list: { display: "grid", gap: 2, margin: 0, padding: 0, listStyle: "none" },
+	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		display: "flex", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: 40, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
-		backgroundColor: { default: "transparent", ":hover": { default: null, [hover]: color.hover } }, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "background-color", transitionDuration: motion.fast, WebkitTapHighlightColor: "transparent",
 	},
-	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, [hover]: color.selected } } },
+	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	rowText: { display: "grid", minWidth: 0, flexGrow: 1, lineHeight: 1.3 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	risk: { flexShrink: 0, inlineSize: 8, blockSize: 8, borderRadius: corner.pill, backgroundColor: color.danger },
 	account: { display: "grid", placeItems: "center", borderRadius: corner.pill, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
-	page: { display: "grid", gap: space.lg, alignContent: "start", padding: space.xl, overflowY: "auto" },
+	page: { display: "grid", gap: space.lg, alignContent: "start", padding: space.xl, overflowY: "auto", overscrollBehavior: "contain" },
 	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	facts: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))", gap: space.md, margin: 0 },
 	fact: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: corner.card, backgroundColor: color.panel },

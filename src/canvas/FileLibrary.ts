@@ -121,7 +121,7 @@ const coverOf = (file: LibraryFile): string | null => {
 export const FileLibrary = /* @__PURE__ */ Html.component(FileLibraryLogic).make({
 	view: (h, model) => {
 		const props = h.props
-		const locale = localeOf(h)
+		const locale = localeOf(h, undefined)
 		const files = shownFiles(props, model.query)
 		const folder = props.folders.find((f) => f.id === props.place)
 		const renaming = renamingFolder(model.naming)

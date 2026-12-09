@@ -608,6 +608,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		},
 	},
 	"version-history": { title: "Version History", core: "src/canvas/VersionHistory.core.ts", views: { native: ["src/native/canvas/VersionHistory.ts"] } },
+	"file-library": { title: "File Library", core: "src/canvas/FileLibrary.core.ts", views: { native: ["src/native/canvas/FileLibrary.ts"] }, props: "FileLibraryProps" },
 	"layer-tree": {
 		title: "Layer Tree",
 		core: "src/canvas/LayerTree.core.ts",

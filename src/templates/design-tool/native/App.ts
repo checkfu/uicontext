@@ -97,11 +97,11 @@ const DesignShell = Native.component({
 			app: { name: "Design", mark: "D", href: filesHref() },
 			sections: open === null
 				? [{ label: "Files", items: [
-					{ id: "all", label: "All files", href: filesHref(), icon: "files" },
-					...folders.map((f) => ({ id: f.id, label: f.name, href: filesHref(f.id), icon: "folder" })),
-					{ id: TRASH, label: "Trash", href: filesHref(TRASH), icon: "trash" },
-				] }, { label: "Team", items: [{ id: "settings", label: "Settings", href: settingsHref(), icon: "settings" }] }]
-				: [{ label: file?.name ?? "Pages", items: pages.map((p) => ({ id: p.id, label: p.name, href: pageHref(open, p.id), icon: "doc" })) }],
+					{ id: "all", label: "All files", href: filesHref(), icon: "files" as const },
+					...folders.map((f) => ({ id: f.id, label: f.name, href: filesHref(f.id), icon: "folder" as const })),
+					{ id: TRASH, label: "Trash", href: filesHref(TRASH), icon: "trash" as const },
+				] }, { label: "Team", items: [{ id: "settings", label: "Settings", href: settingsHref(), icon: "settings" as const }] }]
+				: [{ label: file?.name ?? "Pages", items: pages.map((p) => ({ id: p.id, label: p.name, href: pageHref(open, p.id), icon: "doc" as const })) }],
 			current,
 			title: open === null ? placeName : (pages.find((p) => p.id === current)?.name ?? file?.name ?? "Design"),
 			...(file === undefined ? {} : { account: { name: file.me.name, meta: file.project } }),

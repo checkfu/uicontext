@@ -59,7 +59,7 @@ export const PagesSheet = Native.component({
 	init: () => ({ open: false, renaming: null, edited: null }),
 	update: {
 		ChangedOpen: ($, { open }) => $.evolve({ open, renaming: null }),
-		Picked: ($, { id }) => $.evolve({ open: false }).run(Router.replace(DesignRoute, DesignRoute.Page({ params: { page: id } })).pipe(Command.asNoop)),
+		Picked: ($, { id }) => $.evolve({ open: false }).run(Router.replace(DesignRoute, DesignRoute.Page({ params: { file: $.props.file, page: id } })).pipe(Command.asNoop)),
 		StartedRename: ($, { id }) => {
 			const page = listOf($.model.edited, AsyncResult.getOrElse($.queries.file, () => undefined)).find((p) => p.id === id)
 			return page === undefined ? $.model : $.evolve({ renaming: page })

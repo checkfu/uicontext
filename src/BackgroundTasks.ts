@@ -1,3 +1,4 @@
+import { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle, ButtonLabel } from "./Button.ts"
@@ -177,7 +178,7 @@ export const BackgroundTasks = /* @__PURE__ */ Html.component(BackgroundTasksLog
 			)
 		}
 
-		if (tasks.length === 0) return null
+		if (tasks.length === 0) return View.text("")
 		const listId = h.id("tasks")
 		return h.section.attrs({ "aria-label": label, ...sx(styles.bar) }).children(
 			h.button.attrs({ type: "button", "aria-expanded": `${model.open}`, "aria-controls": listId, ...sx(styles.summary) })

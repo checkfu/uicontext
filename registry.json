@@ -37426,6 +37426,118 @@
       ]
     },
     {
+      "name": "file-library",
+      "type": "registry:item",
+      "title": "File Library",
+      "description": "A team's canvas files as cards in folders, with search, a menu per file and a trash.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/canvas",
+        "checkfu/uicontext/canvas-model",
+        "checkfu/uicontext/dialog",
+        "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/menu",
+        "checkfu/uicontext/toggle"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/canvas/FileLibrary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.core.ts"
+        },
+        {
+          "path": "src/canvas/FileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "sign-in-form",
       "type": "registry:item",
       "title": "Sign-in Form",
@@ -63296,6 +63408,328 @@
       ]
     },
     {
+      "name": "file-library-core",
+      "type": "registry:item",
+      "title": "File Library core",
+      "description": "The file library's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/canvas-model"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/canvas/FileLibrary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "file-library-native",
+      "type": "registry:item",
+      "title": "File Library for Effect UI Native",
+      "description": "The file library for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Export.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
+        },
+        {
+          "path": "src/canvas/FileLibrary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.core.ts"
+        },
+        {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Hit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/LayoutGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayoutGrid.ts"
+        },
+        {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
+          "path": "src/canvas/Rulers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Rulers.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/fileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewport.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/Toggle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Toggle.ts"
+        },
+        {
+          "path": "src/native/canvas/FileLibrary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/FileLibrary.ts"
+        },
+        {
+          "path": "src/native/canvas/TextBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/TextBar.ts"
+        },
+        {
+          "path": "src/native/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/Viewport.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "layer-tree-core",
       "type": "registry:item",
       "title": "Layer Tree core",
@@ -78166,11 +78600,10 @@
         "checkfu/uicontext/comments",
         "checkfu/uicontext/connections",
         "checkfu/uicontext/context-menu",
-        "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/file-library",
         "checkfu/uicontext/glyphs",
-        "checkfu/uicontext/input",
         "checkfu/uicontext/inspect-panel",
         "checkfu/uicontext/inspector-controls",
         "checkfu/uicontext/layer-tree",
@@ -78187,7 +78620,6 @@
         "checkfu/uicontext/status",
         "checkfu/uicontext/suggestions",
         "checkfu/uicontext/tabs",
-        "checkfu/uicontext/toggle",
         "checkfu/uicontext/toolbar",
         "checkfu/uicontext/usage",
         "checkfu/uicontext/version-history"
@@ -78219,11 +78651,6 @@
           "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
-          "path": "src/Menu.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.core.ts"
-        },
-        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -78247,16 +78674,6 @@
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
-        },
-        {
-          "path": "src/canvas/FileLibrary.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.core.ts"
-        },
-        {
-          "path": "src/canvas/FileLibrary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/FileLibrary.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
@@ -78364,24 +78781,9 @@
           "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
         },
         {
-          "path": "src/locale/en/count.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/fileLibrary.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/fileLibrary.ts"
-        },
-        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/locale/labels.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
           "path": "src/templates/design-tool/App.ts",

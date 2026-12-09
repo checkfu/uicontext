@@ -122,6 +122,8 @@ describe("native parity", () => {
 				view: /\b(?:layoutOf|rowsOf|chipFields|toolbarView)\(props\b/u,
 				// a view toolbar reads its view and layouts through the core
 				layouts: /\bofferedLayouts\(props\b/u,
+				// a file library shows the files its search and place pick
+				files: /\bshownFiles\(props\b/u,
 				// a search lists recent searches before anything is typed
 				recent: /\brecentOf\(props\b/u,
 				// a calendar record's marks come from its core
