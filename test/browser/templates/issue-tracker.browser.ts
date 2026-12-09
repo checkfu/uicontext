@@ -335,4 +335,16 @@ describe("issue tracker template: projects", () => {
 		await userEvent.click(timeline)
 		await until(() => timeline.getAttribute("aria-checked") === "true", "Timeline is chosen")
 	})
+
+	it("keeps the inbox off a phone's edges", async () => {
+		const mounted = mount(IssueTracker, { route: IssueTrackerRoute.Inbox() }, { width: 390, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await until(() => text(root).includes("Mark all read"), "the inbox shows")
+		const edge = root.getBoundingClientRect()
+		const mark = [...root.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.trim() === "Mark all read")!
+		const all = [...root.querySelectorAll<HTMLElement>("button, [role=tab], [role=radio]")].find((b) => b.textContent?.trim() === "All")!
+		expect(all.getBoundingClientRect().left - edge.left).toBeGreaterThanOrEqual(12)
+		expect(edge.right - mark.getBoundingClientRect().right).toBeGreaterThanOrEqual(12)
+	})
 })
