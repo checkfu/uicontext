@@ -75843,6 +75843,7 @@
       "registryDependencies": [
         "checkfu/uicontext/activity-feed",
         "checkfu/uicontext/agent-tools",
+        "checkfu/uicontext/ai-draft",
         "checkfu/uicontext/ai-summary",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
@@ -75906,6 +75907,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AiDraft.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiDraft.core.ts"
         },
         {
           "path": "src/Channel.core.ts",
@@ -76278,6 +76284,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-activity.ts"
         },
         {
+          "path": "src/templates/issue-tracker/ai-menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-menu.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/commands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/commands.ts"
@@ -76286,6 +76297,11 @@
           "path": "src/templates/issue-tracker/components/AiActivity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/AiActivity.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/AiMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/AiMenu.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/CustomerRequests.ts",
@@ -76376,6 +76392,11 @@
           "path": "src/templates/issue-tracker/domain/AiActivity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/AiActivity.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Assist.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Assist.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Customers.ts",
@@ -76553,6 +76574,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/AiActivity.ts"
         },
         {
+          "path": "src/templates/issue-tracker/queries/Assist.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Assist.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/queries/Customers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Customers.ts"
@@ -76621,6 +76647,11 @@
           "path": "src/templates/issue-tracker/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/routes.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/services/Assist.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Assist.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/Issues.ts",
@@ -85269,6 +85300,11 @@
           "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
         },
         {
+          "path": "src/AiDraft.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiDraft.core.ts"
+        },
+        {
           "path": "src/Appearance.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Appearance.core.ts"
@@ -85644,6 +85680,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
         },
         {
+          "path": "src/locale/en/aiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -85814,6 +85855,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
         },
         {
+          "path": "src/locale/en/stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
           "path": "src/locale/en/suggest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/suggest.ts"
@@ -85847,6 +85893,11 @@
           "path": "src/native/AccountMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
+          "path": "src/native/AiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AiDraft.ts"
         },
         {
           "path": "src/native/AppFrame.ts",
@@ -86104,6 +86155,11 @@
           "target": "~/src/ui/uicontext/components/native/StatTile.ts"
         },
         {
+          "path": "src/native/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Stream.ts"
+        },
+        {
           "path": "src/native/Suggest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Suggest.ts"
@@ -86164,6 +86220,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-activity.ts"
         },
         {
+          "path": "src/templates/issue-tracker/ai-menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-menu.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/board.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/board.ts"
@@ -86182,6 +86243,11 @@
           "path": "src/templates/issue-tracker/domain/AiActivity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/AiActivity.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Assist.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Assist.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Customers.ts",
@@ -86257,6 +86323,11 @@
           "path": "src/templates/issue-tracker/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/labels.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/AiMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/AiMenu.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/App.ts",
@@ -86374,6 +86445,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/AiActivity.ts"
         },
         {
+          "path": "src/templates/issue-tracker/queries/Assist.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Assist.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/queries/Customers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Customers.ts"
@@ -86442,6 +86518,11 @@
           "path": "src/templates/issue-tracker/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/routes.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/services/Assist.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Assist.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/Issues.ts",
