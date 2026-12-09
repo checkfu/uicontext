@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { filterAudit } from "../../../../Audit.ts"
+import { filterAudit } from "../../../../domain/Audit.ts"
 import { only } from "../../../../Emit.ts"
 import { AuditLog } from "../../../../native/AuditLog.ts"
 import { Menu } from "../../../../native/Menu.ts"
