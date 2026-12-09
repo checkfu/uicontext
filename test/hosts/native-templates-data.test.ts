@@ -338,6 +338,27 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("keeps one of the agent's variations and reverts the others", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(role("heading", { name: "Cover" })).toExist()
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				yield* play.fire(Locator.testId("agent-prompt"), "input", { value: "a paywall" })
+				yield* play.fire(role("button", { name: "Design it" }), "press", press)
+				yield* play.expect(Locator.text("3 frames to review")).toExist()
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				yield* play.expect(Locator.text("3 variations")).toExist()
+				yield* play.fire(Locator.testId("keep-only-cover-ask-0-1"), "press", press)
+				yield* play.expect(Locator.text("3 frames to review")).toBeAbsent()
+				yield* play.expect(role("button", { name: "Keep Paywall / Light" })).toBeAbsent()
+				yield* play.expect(Locator.testId("shape-cover-ask-0-0")).toBeAbsent()
+				yield* play.expect(Locator.testId("shape-cover-ask-0-1")).toExist()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("zooms, selects a layer with a tap, moves it with a drag, and undoes the move", () =>
 		run(
 			Effect.gen(function* () {

@@ -140,7 +140,7 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	/** screen pixels that bars floating over the canvas cover on each side; fitting to the page or a selection keeps clear of them */
 	insets: Schema.optional(Schema.Struct({ top: Schema.optional(Schema.Number), right: Schema.optional(Schema.Number), bottom: Schema.optional(Schema.Number), left: Schema.optional(Schema.Number) })),
 	/**
-	 * Fit a shape (its id) or everything ("all") into view. Each new value moves the camera once;
+	 * Fit a shape (its id), several ("a,b,c") or everything ("all") into view. Each new value moves the camera once;
 	 * add a suffix after a colon ("home:2") to ask again for the same shape.
 	 */
 	reveal: Schema.optional(Schema.NullOr(Schema.String)),
@@ -563,9 +563,11 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 	const ruler = props.rulers === true ? RULER : 0
 	const insets = { ...props.insets, top: Math.max(props.insets?.top ?? 0, ruler), left: Math.max(props.insets?.left ?? 0, ruler) }
 	const fitTo = (target: string, size: { readonly w: number; readonly h: number }): Camera | null => {
+		// "all", one layer's id, or several ids joined by commas, fitted together
+		const ids = target.split(",").filter((id) => index.byId.has(id))
 		const bounds = target === "all"
 			? union((index.children.get(null) ?? []).filter((s) => !isHidden(index, s)).map((s) => boundsOf(index, s)))
-			: index.byId.has(target) ? boundsOf(index, index.byId.get(target)!) : null
+			: ids.length === 0 ? null : union(ids.map((id) => boundsOf(index, index.byId.get(id)!)))
 		if (bounds === null || size.w === 0) return null
 		// a tall, narrow viewport fits a wide board by its width; a design's frames fit whole, as drawn
 		const narrow = props.sketch !== undefined && size.w < 560 && size.h > size.w && bounds.w / bounds.h > size.w / size.h
