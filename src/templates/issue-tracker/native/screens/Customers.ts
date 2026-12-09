@@ -208,6 +208,7 @@ const CustomerScreenNoDeps = Native.component({
 		PressedCustomer: ($) => $.model,
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedThemes: ($) => $.run(push(IssueTrackerRoute.Themes())),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
