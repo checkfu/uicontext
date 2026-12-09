@@ -45,7 +45,7 @@ const ComposerHost = Html.component({
 					RequestedAttach: () => undefined,
 					RequestedRetryUpload: () => undefined,
 					RequestedStop: () => ComposerMessage.Stopped(),
-					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedConfirm: () => undefined, RequestedEditLast: () => undefined,
 					RequestedDraft: () => undefined,
 				},
 			}),
