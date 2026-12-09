@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
-import { Locator, Play } from "effect/ui/testing"
+import { Locator, Play, Scene } from "effect/ui/testing"
 import { Effect, Redacted, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { CommentsEvents, type CommentsProps } from "../../src/Comments.core.ts"
@@ -19,7 +19,7 @@ import { toggleReaction } from "../../src/Channel.core.ts"
 import { Reaction } from "../../src/domain/Comment.ts"
 import { Members } from "../../src/native/Members.ts"
 import { type ReactionsOptions, Reactions } from "../../src/native/Reactions.ts"
-import { themeSource } from "../../src/native/Theme.ts"
+import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { ReactionsOptions as WebReactionsOptions } from "../../src/Reactions.ts"
 import type { ViewingNowOptions } from "../../src/native/ViewingNow.ts"
 import type { ViewingNowOptions as WebViewingNowOptions } from "../../src/ViewingNow.ts"
@@ -416,6 +416,17 @@ describe("channel on native", () => {
 				])
 			}),
 		))
+
+	it("draws the sheet's quick reactions on discs that stand off the sheet in light and dark", () => {
+		for (const scheme of ["light", "dark"] as const) {
+			const value = { name: "default", scheme, reduceMotion: false, fonts: {} }
+			const s = Scene.start(Channel, channel)
+			s.shared(themeSource.provider, value)
+			s.fire(Locator.testId("message-m3"), "longPress", press)
+			const disc = s.get(role("button", { name: "React with 🎉" }))
+			expect(disc.props?.backgroundColor).not.toBe(themeFor(value).color.overlay)
+		}
+	})
 
 	it("reacts, saves and edits from a message's sheet", () =>
 		run(
