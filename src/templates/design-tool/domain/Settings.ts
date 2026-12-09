@@ -1,0 +1,141 @@
+import { Query } from "effect/ui"
+import { Schema } from "effect"
+import { CatalogConnector, isConnected } from "../../../Connect.core.ts"
+import { AuditEntry } from "../../../domain/Audit.ts"
+import { AdminChange, applyAdminChange, isAdmin, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
+import type { MemberRole } from "../../../Members.core.ts"
+
+export { AdminChange, isAdmin } from "../../../domain/WorkspaceAdmin.ts"
+
+// The team's settings: who's here, how it looks, the outside apps its agents use, the AI clients
+// that act for people, what those clients did, and what the design agent may spend this month. The
+// people and the look follow the kit's rules (domain/WorkspaceAdmin.ts); the rest are this file's.
+
+export const SettingsTag = Query.Tag("design-tool/settings")
+
+/** A change the settings refused, with why. */
+export class SettingsRefused extends Schema.TaggedError<SettingsRefused>()("SettingsRefused", { reason: Schema.String }) {}
+
+/** One run of the design agent against the month's limit: a change, variations, a critique. */
+export const SpendRun = Schema.Struct({
+	id: Schema.String,
+	/** what it was: "Variations of the onboarding screen" */
+	what: Schema.String,
+	/** who asked */
+	by: Schema.String,
+	at: Schema.String,
+	/** running holds tokens back; settled spent them; refused started nothing */
+	status: Schema.Literals(["running", "settled", "refused"]),
+	/** tokens held back while it runs, or spent once settled */
+	tokens: Schema.Number,
+	reason: Schema.optional(Schema.String),
+})
+export type SpendRun = typeof SpendRun.Type
+
+export const Spend = Schema.Struct({
+	/** tokens spent this month */
+	used: Schema.Number,
+	/** null: no limit */
+	limit: Schema.NullOr(Schema.Number),
+	runs: Schema.Array(SpendRun),
+})
+export type Spend = typeof Spend.Type
+
+export const DesignSettings = Schema.Struct({
+	...WorkspaceAdmin.fields,
+	/** the signed-in person's id */
+	me: Schema.String,
+	/** outside apps the team's agents use */
+	apps: Schema.Array(CatalogConnector),
+	/** AI clients that may act for the reader */
+	clients: Schema.Array(CatalogConnector),
+	/** what AI clients did, newest first */
+	activity: Schema.Array(AuditEntry),
+	spend: Spend,
+})
+export type DesignSettings = typeof DesignSettings.Type
+
+export const SettingsChange = Schema.Union([
+	Schema.TaggedStruct("Admin", { change: AdminChange }),
+	/** connect or disconnect an app or a client */
+	Schema.TaggedStruct("Connection", { id: Schema.String, connected: Schema.Boolean }),
+	/** the month's limit in tokens; null for none */
+	Schema.TaggedStruct("Limit", { limit: Schema.NullOr(Schema.Number) }),
+])
+export type SettingsChange = typeof SettingsChange.Type
+
+/** Tokens held back by runs still going. */
+export const heldOf = (spend: Spend) => spend.runs.reduce((n, r) => (r.status === "running" ? n + r.tokens : n), 0)
+
+/** What `change`, asked by `me`, does to the settings: the next settings, or why not. */
+export const applySettingsChange = (
+	settings: DesignSettings,
+	change: SettingsChange,
+	context: { readonly me: string; readonly fresh: string; readonly at: string },
+): { readonly _tag: "Changed"; readonly settings: DesignSettings } | { readonly _tag: "Refused"; readonly reason: string } => {
+	switch (change._tag) {
+		case "Admin": {
+			const next = applyAdminChange(settings, change.change, context)
+			return next._tag === "Refused" ? next : { _tag: "Changed", settings: { ...settings, ...next.admin } }
+		}
+		case "Connection": {
+			const flip = (list: ReadonlyArray<CatalogConnector>) => list.map((c) => {
+				if (c.id !== change.id) return c
+				const { detail: _, account: __, ...rest } = c
+				return change.connected ? { ...rest, status: "connected" as const, detail: "Connected just now" } : { ...rest, status: "disconnected" as const }
+			})
+			const known = [...settings.apps, ...settings.clients].find((c) => c.id === change.id)
+			if (known === undefined) return { _tag: "Refused", reason: "This app is no longer here." }
+			if (!change.connected && !isConnected(known.status) && known.status !== "expired" && known.status !== "failed") return { _tag: "Refused", reason: `${known.name} isn't connected.` }
+			return { _tag: "Changed", settings: { ...settings, apps: flip(settings.apps), clients: flip(settings.clients) } }
+		}
+		case "Limit": {
+			if (!isAdmin(settings, context.me)) return { _tag: "Refused", reason: "Only owners and admins set the limit." }
+			if (change.limit !== null && (!Number.isSafeInteger(change.limit) || change.limit < 0)) return { _tag: "Refused", reason: "Enter a whole number of tokens." }
+			return { _tag: "Changed", settings: { ...settings, spend: { ...settings.spend, limit: change.limit } } }
+		}
+	}
+}
+
+export const roles: ReadonlyArray<MemberRole> = [
+	{ value: "owner", label: "Owner", description: "Everything, including the spend limit and deleting the team." },
+	{ value: "admin", label: "Admin", description: "Manage people, connected apps and the spend limit." },
+	{ value: "member", label: "Member", description: "Make files, edit the ones shared with them, and ask the agent." },
+	{ value: "guest", label: "Guest", description: "Only the files they're invited to." },
+]
+
+/** Roles a new person can be invited with; the first is the default. */
+export const inviteRoles = ["member", "admin", "guest"]
+
+/** The settings' tabs, in order; the first is `/settings`. */
+export const settingsTabs = [
+	{ value: "members", label: "Members", hint: "Who's on the team, and who's invited" },
+	{ value: "appearance", label: "Appearance", hint: "Theme and density" },
+	{ value: "apps", label: "Connected apps", hint: "Outside apps the agent uses" },
+	{ value: "clients", label: "AI clients", hint: "Assistants that act for you" },
+	{ value: "activity", label: "Activity", hint: "What AI clients did for you" },
+	{ value: "spend", label: "Spend", hint: "What the agent may use this month" },
+] as const
+export type SettingsTab = (typeof settingsTabs)[number]["value"]
+
+export const isSettingsTab = (tab: string): tab is SettingsTab => settingsTabs.some((t) => t.value === tab)
+
+/** A run's status in a word, with its tone. */
+export const runWords: Record<SpendRun["status"], { readonly label: string; readonly tone: "accent" | "neutral" | "danger" }> = {
+	running: { label: "Running", tone: "accent" },
+	settled: { label: "Done", tone: "neutral" },
+	refused: { label: "Refused", tone: "danger" },
+}
+
+/** What a run used, or holds back while it runs: "41,750 tokens", "60,000 held". */
+export const runTokens = (run: SpendRun) =>
+	run.status === "refused" ? "Nothing used" : `${new Intl.NumberFormat("en-US").format(run.tokens)} ${run.status === "running" ? "held" : "tokens"}`
+
+/** What happens at the limit, said where the limit is set. */
+export const atLimit = "New agent runs are refused until the 1st. Runs already going finish."
+
+/** The activity log's filters: what kind of call, and how it ended. */
+export const activityFilters = [
+	{ id: "kind", label: "Kind", field: "kind", options: [{ value: "read", label: "Read" }, { value: "edit", label: "Edit" }, { value: "export", label: "Export" }] },
+	{ id: "status", label: "Outcome", field: "status", options: [{ value: "succeeded", label: "Done" }, { value: "refused", label: "Refused" }, { value: "failed", label: "Failed" }] },
+] as const

@@ -32602,6 +32602,11 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
           "path": "src/tints.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tints.stylex.ts"
@@ -40554,6 +40559,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Labels.ts"
+        },
+        {
           "path": "src/domain/Memory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Memory.ts"
@@ -43252,6 +43262,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Labels.ts"
         },
         {
           "path": "src/domain/Memory.ts",
@@ -59784,6 +59799,11 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -71448,6 +71468,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Labels.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -71598,6 +71623,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/DocumentList.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/LabelSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/LabelSettings.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/NewIssueDialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/NewIssueDialog.ts"
@@ -71731,6 +71761,11 @@
           "path": "src/templates/issue-tracker/issueTemplates.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/issueTemplates.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/labels.ts"
         },
         {
           "path": "src/templates/issue-tracker/main.ts",
@@ -77762,12 +77797,15 @@
       "registryDependencies": [
         "checkfu/uicontext/agent-tools",
         "checkfu/uicontext/app-frame",
+        "checkfu/uicontext/appearance",
+        "checkfu/uicontext/audit-log",
         "checkfu/uicontext/badge",
         "checkfu/uicontext/button",
         "checkfu/uicontext/canvas",
         "checkfu/uicontext/canvas-model",
         "checkfu/uicontext/color-picker",
         "checkfu/uicontext/comments",
+        "checkfu/uicontext/connections",
         "checkfu/uicontext/context-menu",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
@@ -77778,16 +77816,21 @@
         "checkfu/uicontext/inspector-controls",
         "checkfu/uicontext/layer-tree",
         "checkfu/uicontext/locale",
+        "checkfu/uicontext/members",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/number-scrubber",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/segmented-control",
+        "checkfu/uicontext/settings",
         "checkfu/uicontext/sharing",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/sortable-list",
+        "checkfu/uicontext/status",
         "checkfu/uicontext/suggestions",
+        "checkfu/uicontext/tabs",
         "checkfu/uicontext/toggle",
         "checkfu/uicontext/toolbar",
+        "checkfu/uicontext/usage",
         "checkfu/uicontext/version-history"
       ],
       "files": [
@@ -77795,6 +77838,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Connect.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Connect.core.ts"
         },
         {
           "path": "src/Emit.ts",
@@ -77805,6 +77853,11 @@
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
           "path": "src/Menu.core.ts",
@@ -77872,6 +77925,21 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/Audit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Audit.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -77897,14 +77965,44 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
           "path": "src/domain/Share.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceAdmin.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
+        },
+        {
+          "path": "src/locale/en/audit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/audit.ts"
+        },
+        {
+          "path": "src/locale/en/connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -77957,6 +78055,11 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Design.ts"
         },
         {
+          "path": "src/templates/design-tool/domain/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Settings.ts"
+        },
+        {
           "path": "src/templates/design-tool/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/main.ts"
@@ -77972,6 +78075,11 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/pages/FilesPage.ts"
         },
         {
+          "path": "src/templates/design-tool/pages/SettingsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/pages/SettingsPage.ts"
+        },
+        {
           "path": "src/templates/design-tool/queries/GetFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/GetFile.ts"
@@ -77985,6 +78093,11 @@
           "path": "src/templates/design-tool/queries/ReloadFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/ReloadFile.ts"
+        },
+        {
+          "path": "src/templates/design-tool/queries/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/Settings.ts"
         },
         {
           "path": "src/templates/design-tool/routes.ts",
@@ -78005,6 +78118,11 @@
           "path": "src/templates/design-tool/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/services/seed.ts"
+        },
+        {
+          "path": "src/templates/design-tool/services/seedSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/seedSettings.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -78040,6 +78158,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -79747,6 +79870,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Labels.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -80452,6 +80580,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/issueTemplates.ts"
         },
         {
+          "path": "src/templates/issue-tracker/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/labels.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/App.ts"
@@ -80490,6 +80623,11 @@
           "path": "src/templates/issue-tracker/native/screens/IssueList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/IssueList.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/Labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Labels.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/NewIssue.ts",
@@ -80650,6 +80788,11 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/plain.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/plain.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",
@@ -91597,6 +91740,11 @@
           "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
         },
         {
+          "path": "src/Appearance.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Appearance.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -91607,9 +91755,19 @@
           "target": "~/src/ui/uicontext/components/Comments.core.ts"
         },
         {
+          "path": "src/Connect.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Connect.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
           "path": "src/Mention.ts",
@@ -91772,6 +91930,16 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
+        },
+        {
+          "path": "src/domain/Audit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Audit.ts"
+        },
+        {
           "path": "src/domain/Automation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Automation.ts"
@@ -91780,6 +91948,11 @@
           "path": "src/domain/BlockButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
+          "path": "src/domain/ChangePolicy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ChangePolicy.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -91842,14 +92015,29 @@
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
         },
         {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
           "path": "src/domain/Share.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
+          "path": "src/domain/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Team.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceAdmin.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
           "path": "src/frame.ts",
@@ -91882,6 +92070,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
+        },
+        {
+          "path": "src/locale/en/audit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/audit.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -91895,6 +92093,11 @@
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
+        },
+        {
+          "path": "src/locale/en/connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -91927,6 +92130,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/layerTree.ts"
         },
         {
+          "path": "src/locale/en/members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/members.ts"
+        },
+        {
+          "path": "src/locale/en/meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
+        },
+        {
           "path": "src/locale/en/numberInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/numberInput.ts"
@@ -91950,6 +92163,11 @@
           "path": "src/locale/en/reactions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/reactions.ts"
+        },
+        {
+          "path": "src/locale/en/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
         },
         {
           "path": "src/locale/en/share.ts",
@@ -92012,14 +92230,34 @@
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
         },
         {
+          "path": "src/native/Appearance.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Appearance.ts"
+        },
+        {
+          "path": "src/native/AuditLog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AuditLog.ts"
+        },
+        {
           "path": "src/native/Avatar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
         },
         {
           "path": "src/native/Chip.ts",
@@ -92030,6 +92268,11 @@
           "path": "src/native/Comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
+        },
+        {
+          "path": "src/native/Connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Connect.ts"
         },
         {
           "path": "src/native/ContextMenu.ts",
@@ -92067,6 +92310,11 @@
           "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
+          "path": "src/native/GroupedList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/GroupedList.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -92082,9 +92330,19 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Meter.ts"
         },
         {
           "path": "src/native/NumberInput.ts",
@@ -92112,6 +92370,16 @@
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Settings.ts"
+        },
+        {
           "path": "src/native/Share.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Share.ts"
@@ -92125,6 +92393,11 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
         },
         {
           "path": "src/native/Suggest.ts",
@@ -92212,6 +92485,11 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Design.ts"
         },
         {
+          "path": "src/templates/design-tool/domain/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Settings.ts"
+        },
+        {
           "path": "src/templates/design-tool/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/native/App.ts"
@@ -92240,6 +92518,11 @@
           "path": "src/templates/design-tool/native/screens/Pages.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/native/screens/Pages.ts"
+        },
+        {
+          "path": "src/templates/design-tool/native/screens/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/native/screens/Settings.ts"
         },
         {
           "path": "src/templates/design-tool/native/screens/ShareSheet.ts",
@@ -92272,6 +92555,11 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/ReloadFile.ts"
         },
         {
+          "path": "src/templates/design-tool/queries/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/Settings.ts"
+        },
+        {
           "path": "src/templates/design-tool/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/routes.ts"
@@ -92290,6 +92578,11 @@
           "path": "src/templates/design-tool/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/services/seed.ts"
+        },
+        {
+          "path": "src/templates/design-tool/services/seedSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/seedSettings.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",

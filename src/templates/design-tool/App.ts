@@ -17,6 +17,8 @@ import { GetFile } from "./queries/GetFile.ts"
 import { ReloadFile } from "./queries/ReloadFile.ts"
 import { DesignRoute, filesHref, pageHref } from "./routes.ts"
 import { FilesPage } from "./pages/FilesPage.ts"
+import { SettingsPage } from "./pages/SettingsPage.ts"
+import { ChangeSettings, GetSettings } from "./queries/Settings.ts"
 import { ChangeLibrary, GetLibrary } from "./queries/GetLibrary.ts"
 import { DesignLive } from "./services/Design.ts"
 import { localeSource } from "../../Locale.ts"
@@ -84,6 +86,8 @@ export const DesignToolNoDeps = Html.component({
 	},
 	view: (h, { route, now }) => {
 		if (route._tag === "Files") return h.div.attrs(sx(frame.root, frame.column)).onMount(FollowLinks()).children(FilesPage(h, { key: "files", props: { folder: route.search.folder ?? null, now } }))
+		if (route._tag === "Settings" || route._tag === "SettingsTab")
+			return h.div.attrs(sx(frame.root, frame.column)).onMount(FollowLinks()).children(SettingsPage(h, { key: "settings", props: { tab: route._tag === "Settings" ? "members" : route.params.tab, now } }))
 		if (route._tag === "NotFound")
 			return h.div.attrs(sx(frame.root, frame.column, frame.middle)).onMount(FollowLinks()).children(
 				EmptyState(h, { headingLevel: 2, title: "Page not found", hint: "Nothing lives at this link.", actions: [h.a.attrs({ href: filesHref() }).children("Go to your files")] }),
@@ -120,7 +124,7 @@ export const DesignToolNoDeps = Html.component({
 })
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
-export const DesignToolApp = DesignToolNoDeps.pipe(Component.provide(Layer.mergeAll(GetFile.layer, GetLibrary.layer, ChangeLibrary.layer).pipe(Layer.provideMerge(DesignLive))))
+export const DesignToolApp = DesignToolNoDeps.pipe(Component.provide(Layer.mergeAll(GetFile.layer, GetLibrary.layer, ChangeLibrary.layer, GetSettings.layer, ChangeSettings.layer).pipe(Layer.provideMerge(DesignLive))))
 
 /** The whole app on its own in-memory Router, starting at `route` (the team's files by default). */
 export const DesignTool = DesignToolApp.pipe(Component.provide((props: { readonly route?: DesignRoute | undefined }) =>

@@ -10,7 +10,10 @@ import { localeSource } from "../../../locale/key.ts"
 import { topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetFile } from "../queries/GetFile.ts"
-import { DesignRoute, filesHref, pageHref } from "../routes.ts"
+import { DesignRoute, filesHref, pageHref, settingsHref } from "../routes.ts"
+import { settingsTabs } from "../domain/Settings.ts"
+import { ChangeSettings, GetSettings } from "../queries/Settings.ts"
+import { SettingsScreen } from "./screens/Settings.ts"
 import { TRASH } from "../../../canvas/FileLibrary.core.ts"
 import { ChangeLibrary, GetLibrary } from "../queries/GetLibrary.ts"
 import { DesignLive } from "../services/Design.ts"
@@ -82,10 +85,14 @@ const DesignShell = Native.component({
 		const library = AsyncResult.getOrElse(h.queries.library, () => undefined)
 		const pages = file?.pages ?? []
 		const first = pages[0]?.id ?? ""
-		const current = top._tag === "Page" ? top.params.page : top._tag === "Files" ? (top.search.folder ?? "all") : first
+		const current = top._tag === "Page" ? top.params.page : top._tag === "Files" ? (top.search.folder ?? "all") : top._tag === "Settings" || top._tag === "SettingsTab" ? "settings" : first
 		const folders = library?.folders ?? []
 		const place = top._tag === "Files" ? (top.search.folder ?? null) : null
-		const placeName = place === TRASH ? "Trash" : (folders.find((f) => f.id === place)?.name ?? "Files")
+		const settingsTab = top._tag === "SettingsTab" ? top.params.tab : null
+		const inSettings = top._tag === "Settings" || top._tag === "SettingsTab"
+		const placeName = inSettings
+			? (settingsTabs.find((t) => t.value === settingsTab)?.label ?? "Settings")
+			: place === TRASH ? "Trash" : (folders.find((f) => f.id === place)?.name ?? "Files")
 		return AppFrame(h, {
 			app: { name: "Design", mark: "D", href: filesHref() },
 			sections: open === null
@@ -93,7 +100,7 @@ const DesignShell = Native.component({
 					{ id: "all", label: "All files", href: filesHref(), icon: "files" },
 					...folders.map((f) => ({ id: f.id, label: f.name, href: filesHref(f.id), icon: "folder" })),
 					{ id: TRASH, label: "Trash", href: filesHref(TRASH), icon: "trash" },
-				] }]
+				] }, { label: "Team", items: [{ id: "settings", label: "Settings", href: settingsHref(), icon: "settings" }] }]
 				: [{ label: file?.name ?? "Pages", items: pages.map((p) => ({ id: p.id, label: p.name, href: pageHref(open, p.id), icon: "doc" })) }],
 			current,
 			title: open === null ? placeName : (pages.find((p) => p.id === current)?.name ?? file?.name ?? "Design"),
@@ -110,13 +117,14 @@ const DesignShell = Native.component({
 			drawer: { open: model.drawer, onOpenChange: (open) => DesignMessage.ChangedDrawer({ open }) },
 			bottomBar: true,
 			// the canvas takes the room a large title would; the files list has one
-			largeTitle: open === null,
-			...(model.stack.length > 1 ? { back: { onPress: DesignMessage.PressedBack(), label: "Files" } } : {}),
+			largeTitle: open === null && settingsTab === null,
+			...(model.stack.length > 1 ? { back: { onPress: DesignMessage.PressedBack(), label: settingsTab !== null ? "Settings" : "Files" } } : {}),
 			main: Stack(h, {
 				transition: screenTransition(h),
 				entries: model.stack,
 				screen: (s, { route }) => {
 					const id = fileOf(route)
+					if (route._tag === "Settings" || route._tag === "SettingsTab") return SettingsScreen(s, { key: `settings:${route._tag === "SettingsTab" ? route.params.tab : ""}`, props: { tab: route._tag === "SettingsTab" ? route.params.tab : null, now: model.now } })
 					if (id === null) return FilesScreen(s, { key: `files:${route._tag === "Files" ? (route.search.folder ?? "") : ""}`, props: { folder: route._tag === "Files" ? (route.search.folder ?? null) : null, now: model.now } })
 					const page = route._tag === "Page" ? route.params.page : (id === open ? first : "")
 					const node = route._tag === "Page" ? (route.search.node ?? null) : null
@@ -139,4 +147,4 @@ const DesignNoDeps = Native.component({
 })
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
-export const DesignToolNative = DesignNoDeps.pipe(Component.provide(Layer.mergeAll(SwitchTab.layer, GetFile.layer, GetLibrary.layer, ChangeLibrary.layer, SavePage.layer, SaveFollowers.layer, SaveTokens.layer, SaveWires.layer, SaveVersion.layer, SavePageList.layer, SaveSharing.layer, SaveThread.layer, AskAgent.layer.pipe(Layer.provideMerge(DesignAgentLive))).pipe(Layer.provideMerge(DesignLive))))
+export const DesignToolNative = DesignNoDeps.pipe(Component.provide(Layer.mergeAll(SwitchTab.layer, GetFile.layer, GetLibrary.layer, ChangeLibrary.layer, SavePage.layer, SaveFollowers.layer, SaveTokens.layer, SaveWires.layer, SaveVersion.layer, SavePageList.layer, SaveSharing.layer, SaveThread.layer, GetSettings.layer, ChangeSettings.layer, AskAgent.layer.pipe(Layer.provideMerge(DesignAgentLive))).pipe(Layer.provideMerge(DesignLive))))

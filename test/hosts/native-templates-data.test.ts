@@ -104,6 +104,25 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("opens the team's settings from the drawer, connects an app and saves the month's limit", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Settings/u }), "press", press)
+				yield* play.fire(Locator.testId("settings-apps"), "press", press)
+				yield* play.fire(Locator.testId("connect-chat"), "press", press)
+				yield* play.expect(Locator.testId("disconnect-chat")).toExist()
+				yield* play.fire(role("button", { name: /Settings/u }), "press", press)
+				yield* play.fire(Locator.testId("settings-spend"), "press", press)
+				yield* play.expect(Locator.text("Recent runs")).toExist()
+				yield* play.fire(role("button", { name: /^Increase/u }), "press", press)
+				yield* play.fire(Locator.testId("save-limit"), "press", press)
+				yield* play.expect(Locator.text("812,400 of 1,100,000 tokens")).toExist()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("opens a page from the drawer, picks a layer from the list, and reads its properties", () =>
 		run(
 			Effect.gen(function* () {
