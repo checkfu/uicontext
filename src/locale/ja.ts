@@ -791,6 +791,7 @@ export const ja: Translation = {
 	"composer.send": "送信",
 	"composer.sending": "送信中…",
 	"composer.shortcuts": "ショートカット",
+	"composer.earlierMessages": "以前のメッセージ",
 	"composer.showFormatting": "書式を表示",
 	"composer.stop": "停止",
 	"composer.strikethrough": "取り消し線",

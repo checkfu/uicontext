@@ -473,3 +473,12 @@ export const findPartsOf = (chat: Pick<Chat, "turns">): ReadonlyArray<FindPart> 
 		...(turn.comments === undefined ? [{ id: `${turn.id}:prompt`, text: turn.prompt }] : []),
 		...turn.items.flatMap((item) => (item._tag === "Text" ? [{ id: `${turn.id}:${item.id}`, text: item.body }] : [])),
 	])
+
+/**
+ * What Up brings back in a chat's composer: the messages the person sent, oldest first, then the queued ones.
+ * Review rounds are comments sent for them, not words they wrote; a message sent twice running counts once.
+ */
+export const sentIn = (chat: Pick<Chat, "turns" | "queued">): ReadonlyArray<string> => {
+	const sent = [...chat.turns.flatMap((t) => (t.comments === undefined ? [t.prompt] : [])), ...chat.queued].filter((text) => text.trim() !== "")
+	return sent.filter((text, i) => i === 0 || text !== sent[i - 1])
+}

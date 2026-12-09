@@ -791,6 +791,7 @@ export const fr: Translation = {
 	"composer.send": "Envoyer",
 	"composer.sending": "Envoi…",
 	"composer.shortcuts": "Raccourcis",
+	"composer.earlierMessages": "Messages précédents",
 	"composer.showFormatting": "Afficher la mise en forme",
 	"composer.stop": "Arrêter",
 	"composer.strikethrough": "Barré",

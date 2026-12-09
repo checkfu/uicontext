@@ -79,6 +79,10 @@ export const ComposerMessageFields = {
 	PickedPath: { path: Schema.String },
 	PickedEmoji: { emoji: Schema.String },
 	PressedEditLastKey: {},
+	/** Up or Down to step through `history` */
+	PressedRecallKey: { direction: Schema.Literals(["up", "down"]) },
+	/** a message from `history`, picked from a list: `at` steps back from the newest */
+	PickedRecall: { at: Schema.Number },
 	ToggledBroadcast: { checked: Schema.Boolean },
 	PickedCommand: { name: Schema.String },
 	ClickedStop: {},
@@ -177,6 +181,8 @@ export const ComposerModel = /* @__PURE__ */ Schema.Struct({
 	dropping: Schema.optional(Schema.Boolean),
 	/** the thread reply goes to the channel too */
 	broadcast: Schema.optional(Schema.Boolean),
+	/** the `history` message the field holds, counted back from the newest; null when it holds none */
+	recall: Schema.optional(Schema.NullOr(Schema.Number)),
 	submission: Schema.optional(Schema.Struct({
 		nonce: Schema.String,
 		sequence: Schema.Number,
@@ -422,6 +428,11 @@ export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	channels: Schema.optional(Schema.Array(ComposerChannel)),
 	/** Up in an empty field asks to edit the last message (`RequestedEditLast`) */
 	editLast: Schema.optional(Schema.Boolean),
+	/**
+	 * What the person sent before, oldest first: Up in an empty field brings back the newest, again goes
+	 * further back, Down comes forward to an empty field. A phone lists them instead. Wins over `editLast`.
+	 */
+	history: Schema.optional(Schema.Array(Schema.String)),
 	/** ":" offers emoji by name */
 	emoji: Schema.optional(Schema.Boolean),
 	/** the text the field starts with: the draft the app kept from `RequestedDraft`. A later one fills the field until something is typed. */
@@ -495,7 +506,18 @@ const formatted = (format: string, start: number, end: number) => ComposerDefini
 const untouched = (model: ComposerModel) => model.draft === (model.seeded ?? "") && model.files.length === 0 && !isSending(model)
 
 /** A message ends with what's in the field emptied: words, files and the broadcast choice. */
-const emptied = { draft: "", caret: null, files: [], broadcast: false }
+const emptied = { draft: "", caret: null, files: [], broadcast: false, recall: null }
+
+/** The message `at` steps back from the newest in `history`. */
+export const recalled = (history: ReadonlyArray<string>, at: number): string | undefined => history[history.length - 1 - at]
+
+/** Whether the field still holds the `history` message it brought back, untouched: Up and Down keep stepping. */
+export const recalling = (model: Pick<ComposerModel, "recall" | "draft">, history: ReadonlyArray<string> | undefined): boolean =>
+	model.recall != null && history !== undefined && recalled(history, model.recall) === model.draft
+
+/** Where Up (further back) or Down (forward, to an empty field) goes from `at`; null is the empty field. */
+export const stepRecall = (at: number | null, direction: "up" | "down", total: number): number | null =>
+	total === 0 ? null : direction === "up" ? (at === null ? 0 : Math.min(total - 1, at + 1)) : at === null || at === 0 ? null : at - 1
 
 /**
  * The composer with no view. Hosts finish it with their own (`Html.component(ComposerLogic)`,
@@ -557,6 +579,19 @@ export const ComposerLogic = ComposerDefinition.logic({
 		},
 		PickedShortcutMenu: ($, { value }) =>
 			($.props.shortcuts ?? []).some((s) => s.id === value) ? $.emit(ComposerEvents.RequestedPickShortcut({ id: value })) : $.model,
+		PressedRecallKey: ($, { direction }) => {
+			const history = $.props.history ?? []
+			const holding = recalling($.model, history)
+			if (isSending($.model) || (!holding && !(direction === "up" && $.model.draft === ""))) return $.model
+			const at = stepRecall(holding ? $.model.recall ?? null : null, direction, history.length)
+			const draft = at === null ? "" : recalled(history, at) ?? ""
+			return $.evolve({ draft, recall: at, caret: draft.length, end: draft.length, mention: null }).emit(ComposerEvents.RequestedDraft({ text: draft }))
+		},
+		PickedRecall: ($, { at }) => {
+			const draft = recalled($.props.history ?? [], at)
+			if (draft === undefined || isSending($.model)) return $.model
+			return $.evolve({ draft, recall: at, caret: draft.length, end: draft.length, mention: null }).emit(ComposerEvents.RequestedDraft({ text: draft }))
+		},
 		PressedEditLastKey: ($) => $.model.draft === "" && !isSending($.model) ? $.emit(ComposerEvents.RequestedEditLast()) : $.model,
 		ToggledBroadcast: ($, { checked }) => $.evolve({ broadcast: checked }),
 		PickedPath: ($, { path }) => {

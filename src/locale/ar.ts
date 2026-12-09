@@ -792,6 +792,7 @@ export const ar: Translation = {
 	"composer.send": "إرسال",
 	"composer.sending": "جارٍ الإرسال…",
 	"composer.shortcuts": "الاختصارات",
+	"composer.earlierMessages": "الرسائل السابقة",
 	"composer.showFormatting": "إظهار التنسيق",
 	"composer.stop": "إيقاف",
 	"composer.strikethrough": "يتوسطه خط",

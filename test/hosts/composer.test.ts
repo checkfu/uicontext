@@ -30,6 +30,21 @@ describe("composer core", () => {
 		expect(s.model.draft).toBe("")
 	})
 
+	it("brings back what was sent with Up, further back with Up again, and forward to empty with Down", () => {
+		const s = Story.start(ComposerLogic, { ...composer, history: ["Page the table", "Keep the sort"] })
+		s.send(ComposerMessage.PressedRecallKey({ direction: "up" })).emitted(ComposerEvents.RequestedDraft({ text: "Keep the sort" }))
+		s.send(ComposerMessage.PressedRecallKey({ direction: "up" })).emitted(ComposerEvents.RequestedDraft({ text: "Page the table" }))
+		// the oldest is as far back as it goes
+		s.send(ComposerMessage.PressedRecallKey({ direction: "up" })).emitted(ComposerEvents.RequestedDraft({ text: "Page the table" }))
+		s.send(ComposerMessage.PressedRecallKey({ direction: "down" })).emitted(ComposerEvents.RequestedDraft({ text: "Keep the sort" }))
+		s.send(ComposerMessage.PressedRecallKey({ direction: "down" })).emitted(ComposerEvents.RequestedDraft({ text: "" }))
+		// once the person edits it, the arrows move the caret again
+		s.send(ComposerMessage.PressedRecallKey({ direction: "up" })).emitted(ComposerEvents.RequestedDraft({ text: "Keep the sort" }))
+		s.send(ComposerMessage.UpdatedDraft({ text: "Keep the sort, and the page", caret: 27 })).emitted(ComposerEvents.RequestedDraft({ text: "Keep the sort, and the page" }))
+		s.send(ComposerMessage.PressedRecallKey({ direction: "up" }))
+		expect(s.model.draft).toBe("Keep the sort, and the page")
+	})
+
 	it("waits for every attached file to upload before Send, and says why one failed", () => {
 		const file = (id: string) => ({ id, name: `${id}.png`, size: 1000, type: "image/png", preview: null })
 		const model: ComposerModel = { draft: "Here", mode: null, files: [file("file-1"), file("file-2")] }
@@ -126,6 +141,18 @@ describe("composer on native", () => {
 	const shown = (play: { readonly root: { readonly get: (l: Locator.Locator) => unknown } }) => (play.root.get(field) as { readonly props?: { readonly value?: unknown } }).props?.value
 	const selected = (play: { readonly root: { readonly get: (l: Locator.Locator) => unknown } }, name: string) =>
 		(play.root.get(role("button", { name })) as { readonly props?: { readonly accessibilityState?: { readonly selected?: boolean } } }).props?.accessibilityState?.selected === true
+
+	it("lists earlier messages, newest first, and puts the one picked in the field", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Host, { ...composer, history: ["Page the table", "Keep the sort"] })
+				yield* play.fire(role("button", { name: "Earlier messages" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Page the table" }), "press", press)
+				expect(shown(play)).toBe("Page the table")
+				yield* play.fire(field, "input", { value: "Page the table, 25 rows" })
+				yield* play.expect(role("button", { name: "Earlier messages" })).toBeAbsent()
+			}),
+		))
 
 	it("types, taps a mention, and sends with the Send button", () =>
 		run(

@@ -47,7 +47,7 @@ import { changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../
 import { webUrl } from "../../../shared/native/WebOnly.ts"
 import { ActOnWorkspace, MarkSeen, OpenPhoneChat, PhoneAction } from "../commands.ts"
 import { FindBar, findMatches, newestMatch, stepMatch } from "../../../../native/ChatFind.ts"
-import { findPartsOf } from "../../domain/Workspace.ts"
+import { findPartsOf, sentIn } from "../../domain/Workspace.ts"
 import { emptyArrangement } from "../../../../domain/Arrangement.ts"
 import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
 import { organizeChange, organizeSettings } from "../../components/Organize.ts"
@@ -467,6 +467,7 @@ export const WorkspaceScreen = Native.component({
 				props: {
 					label: "Message the agent",
 					...(model.returned == null ? {} : { returned: model.returned }),
+					history: sentIn(conv),
 					placeholder: locked !== undefined ? "Read only" : waiting ? "Answer the agent above first" : chatRunning(conv) ? "Queue a follow-up" : onMain ? "Ask for a change" : "Ask a side question",
 					// while the agent works, a message waits its turn: the button says Queue
 					busy: chatRunning(conv),
