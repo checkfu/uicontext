@@ -7,7 +7,7 @@ import { attached, attachedFiles, attachEntries, detached, everywhere, historyEn
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
-import { browsable, fieldsOf, importNote, me, nameOf, outsidePages, pageTrail, people, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
+import { browsable, fieldsOf, importNote, inboxBadge, me, nameOf, outsidePages, pageTrail, people, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { appConnector, applyAppChange, tokenKey, visibleApps } from "../../src/templates/doc-workspace/domain/Settings.ts"
 import { databaseCsv } from "../../src/templates/doc-workspace/domain/Export.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
@@ -214,6 +214,16 @@ describe("company brain: sample Docs service", () => {
 			const { page } = yield* docs.page("p-pto")
 			expect(page.blocks).toEqual(oldest.blocks)
 			expect((yield* docs.versions("p-pto"))[0]?.note).toMatch(/^Restored from /u)
+		})))
+
+	it("counts the inbox the same way everywhere: everything waiting, mentions named in the label", () =>
+		run(Effect.gen(function* () {
+			const inbox = yield* (yield* Docs).inbox
+			const badge = inboxBadge(inbox)
+			expect(badge.count).toBe(inbox.length)
+			expect(badge.mentions).toBeLessThan(badge.count)
+			expect(badge.label).toBe(`${inbox.length} waiting, ${badge.mentions} mentions`)
+			expect(inboxBadge([]).label).toBe("0 waiting")
 		})))
 
 	it("verifies a page, changes its owner, and reminds the owner before it runs out", () =>

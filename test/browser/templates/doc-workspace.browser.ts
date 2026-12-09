@@ -96,6 +96,14 @@ describe("company brain template", () => {
 		await until(() => root.querySelector("[data-revealed]")?.getAttribute("data-revealed") === block, "at the cited block")
 	})
 
+	it("shows everything waiting in the inbox's number, not only the mentions", async () => {
+		const root = start()
+		const count = () => root.querySelector<HTMLElement>('a[href$="/inbox"] [aria-label$="mentions"], a[href$="/inbox"] [aria-label$="mention"]')
+		await until(() => count() !== null, "the inbox number shows")
+		const waiting = Number(/^(\d+) waiting/u.exec(count()!.getAttribute("aria-label") ?? "")?.[1])
+		expect(count()!.textContent).toBe(String(waiting))
+	})
+
 	it("titles the Ask page once, in its bar", async () => {
 		const root = start(DocWorkspaceRoute.Ask())
 		await until(() => text(root).includes("What do you want to know?"), "Ask opens")

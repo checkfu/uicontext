@@ -414,6 +414,16 @@ export const InboxItem = /* @__PURE__ */ Schema.Struct({
 })
 export type InboxItem = typeof InboxItem.Type
 
+/** The inbox's number, the same on every screen: what waits on you, and how many of those name you. */
+export const inboxBadge = (items: ReadonlyArray<InboxItem>): { readonly count: number; readonly mentions: number; readonly label: string } => {
+	const mentions = items.filter((item) => item.kind === "mention").length
+	return {
+		count: items.length,
+		mentions,
+		label: mentions === 0 ? `${items.length} waiting` : `${items.length} waiting, ${formatCount(mentions, "mention")}`,
+	}
+}
+
 /** What a notify automation told someone about a row: the row's page opens from it. */
 export interface Notice {
 	readonly id: string
