@@ -101,6 +101,12 @@ const styles = stylex.create({
 	meta: { margin: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	refusal: { margin: 0, paddingInline: space.md, paddingBlockEnd: space.sm, fontSize: font.xs, color: color.danger },
 	paneRefusal: { margin: 0, fontSize: font.xs, color: color.danger },
+	fold: { minWidth: 0, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	foldSummary: { listStyle: "none", "::-webkit-details-marker": { display: "none" } },
+	foldBody: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: space.xs, paddingInline: space.sm, paddingBlockEnd: space.sm },
+	foldOpen: { alignSelf: "flex-start" },
+	// in a transcript the word says this isn't the agent's own call, even on a phone
+	kindShown: { display: "inline" },
 	enter: {
 		animationName: stylex.keyframes({ from: { opacity: 0, transform: "translateY(-2px)" }, to: { opacity: 1, transform: "none" } }),
 		animationDuration: motion.fast, animationTimingFunction: motion.easeOut,
@@ -122,6 +128,32 @@ const Chevron = <M>(h: Html.H<M>, open: boolean) =>
 		h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
 			.children(h.path.attr("d", "m6 15 6-6 6 6")),
 	)
+
+/**
+ * One subagent in its turn's transcript, folded to a line: what it was asked, how it went. Opened, its own
+ * calls, and Open to follow it in the tasks pane. Its calls are its own, so they stay out of the turn's list.
+ *
+ *   SubagentFold(h, { id: `${w.id}:${turn.id}`, task, now, onOpen: (task) => Msg.OpenedTask({ task }) })
+ */
+export const SubagentFold = <M>(h: Html.H<M>, o: { readonly id: string; readonly task: BackgroundTask; readonly now: string; readonly onOpen?: ((task: string) => M) | undefined }) => {
+	const task = o.task
+	const calls = task.calls ?? []
+	return h.details.key(`subagent:${task.id}`).attrs({ "data-subagent": task.id, ...sx(styles.fold) }).children(
+		h.summary.attrs(sx(styles.row, styles.rowButton, styles.foldSummary)).children(
+			Mark(h, task),
+			h.span.attrs(sx(styles.kind, styles.kindShown)).children(kindWord(h, task)),
+			h.span.attrs({ title: task.title, ...sx(styles.name) }).children(task.title),
+			h.span.attrs(sx(styles.time)).children(stateLine(h, task, o.now)),
+		),
+		h.div.attrs(sx(styles.foldBody)).children(
+			calls.length > 0 && ToolCallGroup(h, { key: `calls:${task.id}`, props: { id: `${o.id}:${task.id}`, calls } }),
+			calls.length === 0 && task.output !== "" && h.p.attrs(sx(styles.meta)).children(task.output),
+			o.onOpen !== undefined && h.button.attrs({ type: "button", "aria-label": t(h, "backgroundTasks.openTask", { title: task.title }), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.foldOpen })) })
+				.on("click", o.onOpen(task.id))
+				.children(t(h, "backgroundTasks.open")),
+		),
+	)
+}
 
 export const BackgroundTasks = /* @__PURE__ */ Html.component(BackgroundTasksLogic).make({
 	view: (h, model) => {

@@ -6,6 +6,7 @@ import { PlanReview } from "../../../PlanReview.ts"
 import { ChangeSummary } from "../../../ChangeSummary.ts"
 import { Prose } from "../../../Prose.ts"
 import { type ToolCall, ToolCallGroup } from "../../../ToolCallGroup.ts"
+import { SubagentFold } from "../../../BackgroundTasks.ts"
 import { TurnFooter } from "../../../TurnFooter.ts"
 import { only } from "../../../Emit.ts"
 import { sx } from "../../../Sx.ts"
@@ -90,6 +91,8 @@ export interface ConversationOptions<M> {
 	readonly reviewed: () => M
 	/** a file the prompt named with "@" was pressed: show it */
 	readonly mentionedFile?: (path: string) => M
+	/** a subagent's Open was pressed: follow it in the tasks pane */
+	readonly openedTask?: (task: string) => M
 }
 
 /** The element id of an item in a turn, so the view can open on it. */
@@ -142,6 +145,9 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 					: h.div.key(item.id).attrs({ id: itemDomId(w.id, item.id), "data-anchor": "" }).children(
 						ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls, agentId: `agent-studio-calls:${w.id}:${turn.id}:${item.id}` } }),
 					)),
+				// what each subagent did, folded to one line; its calls are its own, not the turn's
+				(turn.tasks ?? []).filter((task) => task.kind === "subagent").map((task) =>
+					h.div.key(`subagent:${task.id}`).attrs({ "data-anchor": "" }).children(SubagentFold(h, { id: `${w.id}:${turn.id}`, task, now: o.now, onOpen: o.openedTask }))),
 				last && main && w.gate !== null && h.div.attrs({ "data-anchor": "", ...sx(styles.gate) }).children(Approval(h, {
 					key: `${w.id}:${w.gate.id}`,
 					props: {

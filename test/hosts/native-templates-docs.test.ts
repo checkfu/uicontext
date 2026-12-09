@@ -727,6 +727,17 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("folds the subagent a turn started into its transcript", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/w/dark-mode")
+				yield* play.fire(role("button", { name: /^Subagent, Find every hard-coded color under src\/settings/u }), "press", press)
+				yield* play.expect(Locator.text("Two files set colors by hand", { exact: false })).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("picks workspaces on the list, archives them, and files the rest in a new section", () =>
 		run(
 			Effect.gen(function* () {
