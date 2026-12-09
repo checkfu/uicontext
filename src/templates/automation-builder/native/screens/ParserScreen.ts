@@ -135,8 +135,8 @@ export const ParserScreen = Native.component({
 					Button(h, { label: "Make", size: "sm", disabled: model.busy, onPress: ParserScreenMessage.PressedMake(), testID: "parser-make" }),
 				),
 				model.said !== null && h.text.style(model.said.danger ? s.danger : s.note).prop("role", model.said.danger ? "alert" : "status").children(model.said.text),
-				box === undefined
-					? EmptyState(h, { title: "No mailboxes yet", hint: "Make one. Forward it an email, mark the fields you want, and start workflows from each email it reads." })
+				...(box === undefined
+					? [EmptyState(h, { title: "No mailboxes yet", hint: "Make one. Forward it an email, mark the fields you want, and start workflows from each email it reads." })]
 					: [
 						SettingsSection(h, {
 							title: box.name, description: `${box.emails.length} emails · ${templates.length} templates`,
@@ -194,7 +194,7 @@ export const ParserScreen = Native.component({
 							state: model.busy && dirty ? "saving" : dirty ? "dirty" : model.saved ? "saved" : "clean",
 							onSave: ParserScreenMessage.PressedSave(), onDiscard: ParserScreenMessage.PressedDiscard(), saveLabel: "Save templates",
 						}),
-					],
+					]),
 			],
 		}))
 	},
