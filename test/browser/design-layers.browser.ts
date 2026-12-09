@@ -13,7 +13,7 @@ let dispose = async () => {}
 afterEach(() => dispose())
 
 const open = async () => {
-	const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+	const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
 	dispose = mounted.dispose
 	await find(mounted.root, '[data-shape="welcome-sun"]')
 	await userEvent.click(page.getByRole("button", { name: "Open Onboarding / 1 Welcome" }))
@@ -45,7 +45,7 @@ describe("design tool layers panel", () => {
 	})
 
 	it("opens the layers on a phone, where the file is view only", async () => {
-		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 390, height: 780, layer: Layer.succeed(SampleLatency, 0) })
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 390, height: 780, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose
 		await find(mounted.root, '[data-shape="welcome-sun"]')
 		await userEvent.click(page.getByRole("button", { name: "Layers", exact: true }))
@@ -87,7 +87,7 @@ describe("design tool layers panel", () => {
 	})
 
 	it("keeps the rows a selection opened open after it's cleared", async () => {
-		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose
 		const root = mounted.root
 		await userEvent.click(await find(root, '[data-shape="welcome-sun"]'))

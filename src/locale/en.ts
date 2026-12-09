@@ -87,6 +87,7 @@ import { facetFiltersLabels } from "./en/facetFilters.ts"
 import { feedbackSurveyLabels } from "./en/feedbackSurvey.ts"
 import { fieldEditorLabels } from "./en/fieldEditor.ts"
 import { fileBrowserLabels } from "./en/fileBrowser.ts"
+import { fileLibraryLabels } from "./en/fileLibrary.ts"
 import { fileFieldLabels } from "./en/fileField.ts"
 import { filePickerLabels } from "./en/filePicker.ts"
 import { fileListLabels } from "./en/fileList.ts"
@@ -346,6 +347,7 @@ export const en = {
 	...feedbackSurveyLabels,
 	...fieldEditorLabels,
 	...fileBrowserLabels,
+	...fileLibraryLabels,
 	...fileFieldLabels,
 	...filePickerLabels,
 	...fileListLabels,

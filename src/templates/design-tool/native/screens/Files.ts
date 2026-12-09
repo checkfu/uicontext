@@ -1,0 +1,96 @@
+import * as Native from "@effect/ui-native/Native"
+import { Command, Router, UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { FileLibrary } from "../../../../native/canvas/FileLibrary.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { makeRequestNonce } from "../../../../RequestNonce.ts"
+import { LibraryChange } from "../../domain/Design.ts"
+import { ChangeLibrary, GetLibrary, ReloadLibrary } from "../../queries/GetLibrary.ts"
+import { DesignRoute } from "../../routes.ts"
+
+// The team's files on a phone: the same library, changes and routes as the browser's home. A file
+// opens on top of the list, so Back comes home; a folder or the trash takes the list's place.
+
+const FilesMessage = UiSchema.TaggedEnum({
+	Browsed: { place: Schema.NullOr(Schema.String) },
+	Opened: { id: Schema.String },
+	AskedNewFile: { folder: Schema.NullOr(Schema.String) },
+	AskedDuplicate: { id: Schema.String },
+	AskedFolder: { name: Schema.String },
+	Changed: { change: LibraryChange },
+	Made: { file: Schema.String },
+	Copied: {},
+	Failed: { note: Schema.String },
+	Settled: {},
+	Retried: {},
+})
+type FilesMessage = typeof FilesMessage.Type
+
+const styles = themed((t) => ({
+	scroll: { flex: 1 },
+	body: { paddingTop: t.space.sm, paddingBottom: t.space.xxl },
+	note: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.md, paddingBottom: t.space.sm },
+}) as const)
+
+const change = (c: LibraryChange, at: string, done: FilesMessage) =>
+	ChangeLibrary.make({ change: c, at }).pipe(Command.match({ onSuccess: () => done, onFailure: () => FilesMessage.Failed({ note: "That didn’t save. Try again." }) }))
+
+export const FilesScreen = Native.component({
+	name: "DesignFilesScreen",
+	props: Schema.Struct({ folder: Schema.NullOr(Schema.String), now: Schema.String }),
+	model: Schema.Struct({ copying: Schema.NullOr(Schema.String), creating: Schema.Boolean, note: Schema.NullOr(Schema.String), nonce: Schema.String, made: Schema.Number }),
+	message: FilesMessage,
+	reads: { theme: themeSource },
+	queries: { library: { query: GetLibrary, args: () => ({}) } },
+}).make({
+	init: () => ({ copying: null, creating: false, note: null, nonce: makeRequestNonce().slice(0, 6), made: 0 }),
+	update: {
+		Browsed: ($, { place }) => $.run(Router.replace(DesignRoute, DesignRoute.Files({ search: place === null ? {} : { folder: place } })).pipe(Command.asNoop)),
+		Opened: ($, { id }) => $.run(Router.push(DesignRoute, DesignRoute.File({ params: { file: id } })).pipe(Command.asNoop)),
+		AskedNewFile: ($, { folder }) => {
+			const id = `file-${$.model.nonce}-${$.model.made}`
+			return $.evolve({ note: null, creating: true, made: $.model.made + 1 }).run(change({ _tag: "CreateFile", id, name: "Untitled", page: "page-1", folder }, $.props.now, FilesMessage.Made({ file: id })))
+		},
+		AskedDuplicate: ($, { id }) =>
+			$.evolve({ copying: id, note: null, made: $.model.made + 1 }).run(change({ _tag: "DuplicateFile", id, copy: `file-${$.model.nonce}-${$.model.made}` }, $.props.now, FilesMessage.Copied())),
+		AskedFolder: ($, { name }) =>
+			$.evolve({ note: null, made: $.model.made + 1 }).run(change({ _tag: "CreateFolder", id: `folder-${$.model.nonce}-${$.model.made}`, name }, $.props.now, FilesMessage.Settled())),
+		Changed: ($, { change: c }) => $.evolve({ note: null }).run(change(c, $.props.now, FilesMessage.Settled())),
+		Made: ($, { file }) => $.evolve({ creating: false }).run(Router.push(DesignRoute, DesignRoute.File({ params: { file } })).pipe(Command.asNoop)),
+		Copied: ($) => $.evolve({ copying: null }),
+		Failed: ($, { note }) => $.evolve({ copying: null, creating: false, note }),
+		Settled: ($) => $.model,
+		Retried: ($) => $.run(ReloadLibrary.make()),
+	},
+	view: (h, model) => {
+		const s = styles(themeOf(h))
+		return h.scroll.style(s.scroll).contentContainerStyle(s.body).keyboardShouldPersistTaps("handled").prop("keyboardDismissMode", "on-drag").prop("testID", "design-files").children(
+			model.note !== null && h.text.style(s.note).prop("role", "alert").children(model.note),
+			QueryView(h, h.queries.library, {
+				label: "Loading files",
+				copy: { Unreachable: "Couldn’t load the files." },
+				retry: FilesMessage.Retried(),
+				ready: (lib) =>
+					FileLibrary(h, {
+						key: "library",
+						props: { label: "Files", files: lib.files, folders: lib.folders, place: h.props.folder, now: h.props.now, creating: model.creating, copying: model.copying },
+						onEmit: {
+							RequestedPlace: ({ place }) => FilesMessage.Browsed({ place }),
+							RequestedOpen: ({ id }) => FilesMessage.Opened({ id }),
+							RequestedNewFile: ({ folder }) => FilesMessage.AskedNewFile({ folder }),
+							RequestedRename: ({ id, name }) => FilesMessage.Changed({ change: { _tag: "RenameFile", id, name } }),
+							RequestedDuplicate: ({ id }) => FilesMessage.AskedDuplicate({ id }),
+							RequestedMove: ({ id, folder }) => FilesMessage.Changed({ change: { _tag: "MoveFile", id, folder } }),
+							RequestedTrash: ({ id }) => FilesMessage.Changed({ change: { _tag: "TrashFile", id } }),
+							RequestedRestore: ({ id }) => FilesMessage.Changed({ change: { _tag: "RestoreFile", id } }),
+							RequestedDelete: ({ id }) => FilesMessage.Changed({ change: { _tag: "DeleteFile", id } }),
+							RequestedNewFolder: ({ name }) => FilesMessage.AskedFolder({ name }),
+							RequestedRenameFolder: ({ id, name }) => FilesMessage.Changed({ change: { _tag: "RenameFolder", id, name } }),
+							RequestedDeleteFolder: ({ id }) => FilesMessage.Changed({ change: { _tag: "DeleteFolder", id } }),
+						},
+					}),
+			}),
+		)
+	},
+})

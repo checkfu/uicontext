@@ -55,8 +55,9 @@ describe("design tool on a phone", () => {
 	it("says when the file can't load, and offers to try again", () =>
 		run(
 			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
-				for (const path of ["/"]) {
+				for (const path of ["/", "/files/habit-app"]) {
 					yield* (yield* Router.Router).navigate(path)
 					yield* play.expect(role("button", { name: "Try again" })).toExist()
 				}
@@ -64,9 +65,49 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("lists the team's files, finds one in a folder, renames, trashes and restores one, and opens another", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(Locator.testId("file-habit-app")).toExist()
+				// trashed files wait in the trash
+				yield* play.expect(Locator.testId("file-icons")).toBeAbsent()
+				// a folder narrows the list; a search looks in every folder
+				yield* play.fire(Locator.testId("place-web"), "press", press)
+				yield* play.expect(Locator.testId("file-landing")).toExist()
+				yield* play.expect(Locator.testId("file-habit-app")).toBeAbsent()
+				yield* play.fire(Locator.testId("file-search"), "input", { value: "habit" })
+				yield* play.expect(Locator.testId("file-habit-app")).toExist()
+				yield* play.fire(Locator.testId("file-search"), "input", { value: "" })
+				yield* play.fire(Locator.testId("place-all"), "press", press)
+				// a long press renames; a viewer's file has no rename
+				yield* play.fire(Locator.testId("file-untitled"), "longPress", press)
+				yield* play.fire(Locator.testId("rename-untitled"), "input", { value: "Settings screens" })
+				yield* play.fire(Locator.testId("rename-untitled"), "submit", {})
+				yield* play.expect(Locator.text("Settings screens")).toExist()
+				yield* play.fire(role("button", { name: "Actions for Settings screens" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Move to trash" }), "press", press)
+				yield* play.expect(Locator.testId("file-untitled")).toBeAbsent()
+				yield* play.fire(Locator.testId("place-@trash"), "press", press)
+				yield* play.fire(role("button", { name: "Actions for Settings screens" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Restore" }), "press", press)
+				yield* play.expect(Locator.testId("file-untitled")).toBeAbsent()
+				yield* play.fire(Locator.testId("place-all"), "press", press)
+				yield* play.expect(Locator.testId("file-untitled")).toExist()
+				yield* play.fire(role("button", { name: "Actions for Marketing site — spring launch landing page, hero and pricing explorations" }), "press", press)
+				yield* play.expect(role("menuitem", { name: "Rename" })).toBeAbsent()
+				yield* play.expect(role("menuitem", { name: "Duplicate" })).toExist()
+				// a file opens on top of the list, on its first page
+				yield* play.fire(Locator.testId("file-habit-app"), "press", press)
+				yield* play.expect(role("heading", { name: "Cover" })).toExist()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("opens a page from the drawer, picks a layer from the list, and reads its properties", () =>
 		run(
 			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.expect(role("heading", { name: "Cover" })).toExist()
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
@@ -92,7 +133,7 @@ describe("design tool on a phone", () => {
 	it("resets an instance's override, binds a field to a token and keeps dark mode from page to page", () =>
 		run(
 			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate("/pages/flows?node=home-dark-card-0")
+				yield* (yield* Router.Router).navigate("/files/habit-app/pages/flows?node=home-dark-card-0")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.fire(role("button", { name: "Inspect" }), "press", press)
 				yield* play.expect(Locator.text("Fill changed")).toExist()
@@ -114,7 +155,7 @@ describe("design tool on a phone", () => {
 				yield* play.fire(role("radio", { name: "Dark" }), "press", press)
 				yield* play.expect(Locator.text("#8C9EFF")).toExist()
 				// another page keeps Dark
-				yield* (yield* Router.Router).navigate("/pages/components", { replace: true })
+				yield* (yield* Router.Router).navigate("/files/habit-app/pages/components", { replace: true })
 				yield* play.fire(Locator.inside(Locator.testId("canvas-components"), role("button", { name: "Tokens" })), "press", press)
 				yield* play.expect(Locator.inside(Locator.testId("canvas-components"), Locator.text("#8C9EFF"))).toExist()
 			}),
@@ -124,7 +165,7 @@ describe("design tool on a phone", () => {
 	it("shows a saved version from the history, restores it as one edit and names a new one", () =>
 		run(
 			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate("/pages/flows")
+				yield* (yield* Router.Router).navigate("/files/habit-app/pages/flows")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				const undoOff = () => (Locator.get(play.root.container, role("button", { name: "Undo" }))!.props!["accessibilityState"] as { disabled?: boolean } | undefined)?.disabled === true
 				expect(undoOff()).toBe(true)
@@ -149,7 +190,7 @@ describe("design tool on a phone", () => {
 	it("links a layer to a frame from its inspector and shows the links on the canvas", () =>
 		run(
 			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate("/pages/flows")
+				yield* (yield* Router.Router).navigate("/files/habit-app/pages/flows")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				const checked = (name: string) => (Locator.get(play.root.container, role("radio", { name }))!.props!["accessibilityState"] as { checked?: boolean }).checked
 				yield* play.fire(role("button", { name: "Layers" }), "press", press)
@@ -172,7 +213,7 @@ describe("design tool on a phone", () => {
 	it("critiques a page, fixes a finding and makes a repeated color a token", () =>
 		run(
 			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate("/pages/flows")
+				yield* (yield* Router.Router).navigate("/files/habit-app/pages/flows")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
 				yield* play.fire(role("button", { name: "Critique this page" }), "press", press)
@@ -190,12 +231,12 @@ describe("design tool on a phone", () => {
 	it("takes a layer out of a main component, and its instances on another page follow", () =>
 		run(
 			Effect.gen(function* () {
-				yield* (yield* Router.Router).navigate("/pages/flows")
+				yield* (yield* Router.Router).navigate("/files/habit-app/pages/flows")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.expect(Locator.testId("shape-home-avatar:initials")).toExist()
-				yield* (yield* Router.Router).navigate("/pages/components?node=avatar-initials")
+				yield* (yield* Router.Router).navigate("/files/habit-app/pages/components?node=avatar-initials")
 				yield* play.fire(role("button", { name: "Delete" }), "press", press)
-				yield* (yield* Router.Router).navigate("/pages/flows")
+				yield* (yield* Router.Router).navigate("/files/habit-app/pages/flows")
 				yield* play.expect(role("heading", { name: "Flows" })).toExist()
 				yield* play.expect(Locator.testId("shape-home-avatar:initials")).toBeAbsent()
 			}),
@@ -205,6 +246,7 @@ describe("design tool on a phone", () => {
 	it("renames, hides and reorders layers from the list", () =>
 		run(
 			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.expect(role("heading", { name: "Cover" })).toExist()
 				yield* play.fire(role("button", { name: "Layers" }), "press", press)
@@ -233,6 +275,7 @@ describe("design tool on a phone", () => {
 	it("searches the layers list", () =>
 		run(
 			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.expect(role("heading", { name: "Cover" })).toExist()
 				yield* play.fire(role("button", { name: "Layers" }), "press", press)
@@ -253,6 +296,7 @@ describe("design tool on a phone", () => {
 	it("asks the agent for a screen, discards one frame and keeps the rest", () =>
 		run(
 			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.expect(role("heading", { name: "Cover" })).toExist()
 				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
@@ -272,6 +316,7 @@ describe("design tool on a phone", () => {
 	it("zooms, selects a layer with a tap, moves it with a drag, and undoes the move", () =>
 		run(
 			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* canvasAtTop
 				yield* play.expect(role("heading", { name: "Cover" })).toExist()
@@ -315,6 +360,7 @@ describe("design tool on a phone", () => {
 	it("reads a layer's comments and replies, mentioning a collaborator", () =>
 		run(
 			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app")
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
 				yield* play.fire(role("link", { name: /^Flows/u }), "press", press)
