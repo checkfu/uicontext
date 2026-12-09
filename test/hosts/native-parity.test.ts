@@ -174,6 +174,9 @@ describe("native parity", () => {
 				dates: /\bmentionChoicesOf\(props\b/u,
 				// open as the person left it is the core's rule
 				open: /\bisOpen\(model, props\)/u,
+				// a workflow's draft and its description seed the core's model, which the view reads
+				draft: /\bNative\.component\(WorkflowEditorLogic\b/u,
+				description: /\bNative\.component\(WorkflowEditorLogic\b/u,
 			}
 			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])
