@@ -152,14 +152,16 @@ const panelFor = <M, R>(h: Native.H<M>, options: SheetOptions<M, R>, layout: Lay
 			.style(s.frame)
 			.children(
 				scrim,
-				// the panel rises with the keyboard, so the field being typed in stays in sight
+				// the panel rises with the keyboard, so the field being typed in stays in sight. On Android
+				// the screen still pads the navigation bar's inset under it, so the skirt rises too and
+				// fills that band with the panel's color
 				KeyboardAvoidingView(h, {
 					props: { behavior: "padding" },
 					view: (avoiding) =>
 						avoiding
 							.root(h.view.style({ ...(center ? s.center : side === "bottom" ? s.bottom : s.side), ...(side === "end" ? s.sideEnd : {}) }))
 							.prop("pointerEvents", "box-none")
-							.children(...(android && sheet ? [h.view.style(s.skirt).prop("importantForAccessibility", "no"), SafeArea(h).style(s.bottom).prop("pointerEvents", "box-none").children(panel)] : [panel])),
+							.children(...(android && sheet ? [h.view.style({ ...s.skirt, bottom: avoiding.inset }).prop("importantForAccessibility", "no"), SafeArea(h).style(s.bottom).prop("pointerEvents", "box-none").children(panel)] : [panel])),
 				}),
 			),
 	)

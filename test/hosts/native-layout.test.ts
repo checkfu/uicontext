@@ -284,6 +284,19 @@ describe("a sheet at each size", () => {
 				expect(play.root.all(insets).some((area) => Locator.elements(area).includes(panels[0]!))).toBe(true)
 			}), { sheet: true, os: "android" }))
 
+	it("on Android with the keyboard up, the panel's color fills the inset band over the keyboard", () =>
+		at(phone, (play) =>
+			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				const skirt = (bottom: number) => styled(`skirt ${bottom} up`, (s) => s["height"] === 96 && s["position"] === "absolute" && s["bottom"] === bottom)
+				yield* play.expect(skirt(0)).toExist()
+				device.setMeasure(() => ({ x: 0, y: 0, width: phone.width, height: phone.height }))
+				device.showKeyboard(300)
+				yield* play.expect(skirt(300)).toExist()
+				device.hideKeyboard()
+				yield* play.expect(skirt(0)).toExist()
+			}), { sheet: true, os: "android" }))
+
 	it("stands in the middle of a tablet, as a dialog", () =>
 		at(tablet, (play) =>
 			Effect.gen(function* () {
