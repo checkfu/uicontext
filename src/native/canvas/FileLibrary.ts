@@ -2,7 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { exportBounds } from "../../canvas/Export.ts"
 import {
-	can, confirmingOf, emptyNote, fileEntries, fileMeta, FileLibraryLogic, FileLibraryMessage, folderEntries, type LibraryFile, NEW_FOLDER, renamingFolder, shownFiles, TRASH,
+	can, cardMeta, confirmingOf, emptyNote, fileEntries, FileLibraryLogic, FileLibraryMessage, folderEntries, type LibraryFile, NEW_FOLDER, renamingFolder, shownFiles, TRASH,
 } from "../../canvas/FileLibrary.core.ts"
 import { relativeTime } from "../../domain/Time.ts"
 import { labels, localeRead } from "../../locale/labels.ts"
@@ -128,7 +128,7 @@ export const FileLibrary = Native.component(FileLibraryLogic).make({
 		)
 		const row = (file: LibraryFile) => {
 			const edited = relativeTime(file.edited, props.now, { locale }, "narrow")
-			const meta = props.copying === file.id ? t(h, "fileLibrary.copying") : fileMeta(h, edited)
+			const meta = cardMeta(h, file, edited, props)
 			const entries = fileEntries(h, file, props.folders)
 			const naming = model.naming === file.id
 			const text = h.view.style(s.text).children(
@@ -151,7 +151,7 @@ export const FileLibrary = Native.component(FileLibraryLogic).make({
 				return h.view.key(file.id).style({ ...s.row, ...(file.trashed ? s.trashed : {}) }).prop("testID", `file-${file.id}`).children(Cover(h, file), text, menu)
 			return Pressable(h, {
 				onPress: FileLibraryMessage.PressedFile({ id: file.id }),
-				...(can(file.role, "editor") ? { onLongPress: FileLibraryMessage.PickedFileAction({ id: file.id, value: "rename" }) } : {}),
+				...(can(file.role, "editor") && file.joined !== false ? { onLongPress: FileLibraryMessage.PickedFileAction({ id: file.id, value: "rename" }) } : {}),
 				props: { ...pressFeedback(s.pressed) },
 			})
 				.key(file.id)

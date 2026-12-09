@@ -15,10 +15,10 @@ import { Toggle } from "../Toggle.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { sceneToSvg, svgDataUrl } from "./Export.ts"
 import {
-	confirmingOf, emptyNote, fileEntries, fileMeta, FileLibraryLogic, FileLibraryMessage, folderEntries, type LibraryFile, NEW_FOLDER, renamingFolder, shownFiles, TRASH,
+	cardMeta, confirmingOf, emptyNote, fileEntries, FileLibraryLogic, FileLibraryMessage, folderEntries, type LibraryFile, NEW_FOLDER, renamingFolder, shownFiles, TRASH,
 } from "./FileLibrary.core.ts"
 
-export { can, emptyNote, fileEntries, FileLibraryEvents, FileLibraryLogic, FileLibraryMessage, FileLibraryProps, folderOf, LibraryFile, LibraryFolder, LibraryRole, shownFiles, TRASH } from "./FileLibrary.core.ts"
+export { can, cardMeta, emptyNote, fileEntries, FileLibraryEvents, FileLibraryLogic, FileLibraryMessage, FileLibraryProps, folderOf, LibraryFile, LibraryFolder, LibraryRole, shownFiles, TRASH } from "./FileLibrary.core.ts"
 
 const { t } = labels(fileLibraryLabels)
 
@@ -159,7 +159,7 @@ export const FileLibrary = /* @__PURE__ */ Html.component(FileLibraryLogic).make
 		const card = (file: LibraryFile) => {
 			const cover = coverOf(file)
 			const edited = relativeTime(file.edited, props.now, { locale })
-			const copying = props.copying === file.id
+			const meta = cardMeta(h, file, edited, props)
 			const picture = h.span.attrs({ "aria-hidden": "true", ...sx(styles.cover) }).children(
 				cover === null ? h.span.attrs(sx(styles.blank)).children(t(h, "fileLibrary.empty")) : h.img.attrs({ src: cover, alt: "", loading: "lazy", decoding: "async", ...sx(styles.picture) }),
 			)
@@ -167,13 +167,13 @@ export const FileLibrary = /* @__PURE__ */ Html.component(FileLibraryLogic).make
 				model.naming === file.id
 					? nameField(t(h, "fileLibrary.fileName"), `rename-${file.id}`, true)
 					: h.span.attrs({ dir: "auto", title: file.name, ...sx(styles.name) }).children(file.name),
-				h.span.attrs({ ...sx(styles.meta) }).children(copying ? t(h, "fileLibrary.copying") : fileMeta(h, edited)),
+				h.span.attrs({ ...sx(styles.meta) }).children(meta),
 			)
 			const entries = fileEntries(h, file, props.folders)
 			const body = file.trashed || model.naming === file.id
 				? h.div.attrs({ "data-file": file.id, ...sx(styles.card, file.trashed && styles.trashed) }).children(picture, text)
 				: h.button
-					.attrs({ type: "button", "data-file": file.id, "aria-label": `${file.name}, ${fileMeta(h, edited)}`, ...sx(styles.card, styles.pressable) })
+					.attrs({ type: "button", "data-file": file.id, "aria-label": `${file.name}, ${meta}`, ...sx(styles.card, styles.pressable) })
 					.on("click", FileLibraryMessage.PressedFile({ id: file.id }))
 					.children(picture, text)
 			return h.li.key(file.id).attrs(sx(styles.cell)).children(

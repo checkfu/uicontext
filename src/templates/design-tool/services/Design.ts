@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Ref } from "effect"
 import { settle } from "../../../canvas/Scene.ts"
 import type { FileVersion } from "../../../domain/FileVersion.ts"
 import { read, roundTrip, sampleHuge, type Unreachable } from "../../shared/sample.ts"
-import { copyName, type DesignFile, type DesignLibrary, type DesignPage, type DevStatus, FileNotFound, type FileSharing, type FileTokens, type Interaction, type LibraryChange, type PinnedThread, roleOf } from "../domain/Design.ts"
+import { copyName, type DesignFile, type DesignLibrary, type DesignPage, type DevStatus, FileNotFound, type FileSharing, type FileTokens, type Interaction, joinedOf, type LibraryChange, type PinnedThread, roleOf } from "../domain/Design.ts"
 import { hugeFile } from "./huge.ts"
 import { seedFile, seedFiles, seedFolders, seedPlaces } from "./seed.ts"
 import { applySettingsChange, type DesignSettings, SettingsRefused, type SettingsChange } from "../domain/Settings.ts"
@@ -70,6 +70,8 @@ export class Design extends Context.Service<Design, {
 						yield* Ref.update(files, (x) => ({ ...x, [c.copy]: copy }))
 						yield* Ref.update(places, (x) => ({ ...x, [c.copy]: { folder: at0?.folder ?? null, trashed: false } }))
 					})
+				case "JoinFile":
+					return update(c.id, (f) => joinedOf(f.sharing) ? f : { ...f, sharing: { ...f.sharing, entries: [...f.sharing.entries, { id: f.me.id, name: f.me.name, kind: "person", role: "edit", you: true }] } })
 				case "MoveFile":
 					return place(c.id, (p) => ({ ...p, folder: c.folder }))
 				case "TrashFile":
@@ -104,6 +106,7 @@ export class Design extends Context.Service<Design, {
 						edited: f.versions[0]?.at ?? "",
 						pages: f.pages.length,
 						role: roleOf(f.sharing),
+						...(joinedOf(f.sharing) ? {} : { joined: false }),
 						cover: f.pages[0]?.shapes ?? [],
 					})),
 				}
