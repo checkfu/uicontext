@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { AuditEntry, AuditFilter, auditClock, auditDay, auditStatusWords as statusWords, auditTime } from "./domain/Audit.ts"
+import { AuditEntry, AuditFilter, auditClock, auditDay, auditStatusWords as statusWords, auditTime, filterAudit } from "./domain/Audit.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
@@ -94,48 +94,8 @@ export const AuditLogEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	},
 })
 
-const fieldOf = (entry: AuditEntry, f: AuditFilter["field"]): string | undefined => {
-	switch (f) {
-		case "actor":
-			return entry.actor.id
-		case "actorKind":
-			return entry.actor.kind
-		case "kind":
-			return entry.kind
-		case "place":
-			return entry.place
-		default:
-			return entry.result.status
-	}
-}
-
-const searchText = (entry: AuditEntry) =>
-	[entry.actor.name, entry.onBehalfOf?.name, entry.via, entry.action, entry.target?.label, entry.place, entry.result.label, entry.result.reason, entry.detail]
-		.filter((part) => part !== undefined)
-		.join(" ")
-		.toLocaleLowerCase()
-
-/**
- * The entries every chosen filter matches, and every word of `query`. An empty value matches
- * everything.
- */
-export const filterAudit = (
-	entries: ReadonlyArray<AuditEntry>,
-	filters: ReadonlyArray<AuditFilter>,
-	selected: Readonly<Record<string, string>>,
-	query = "",
-): ReadonlyArray<AuditEntry> => {
-	const words = query.trim().toLocaleLowerCase().split(/\s+/u).filter((w) => w !== "")
-	return entries.filter((entry) => {
-		if (!filters.every((f) => {
-			const value = selected[f.id] ?? ""
-			return value === "" || fieldOf(entry, f.field) === value
-		})) return false
-		if (words.length === 0) return true
-		const text = searchText(entry)
-		return words.every((w) => text.includes(w))
-	})
-}
+// filtering is plain data, so the phone uses it without the browser's view
+export { filterAudit }
 
 /** The entries as CSV, one row each with a header row, for an export the app hands to the person. */
 export const auditToCsv = (entries: ReadonlyArray<AuditEntry>): string =>
