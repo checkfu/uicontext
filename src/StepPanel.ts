@@ -789,7 +789,7 @@ const styles = stylex.create({
 	resultKey: { color: color.muted },
 	resultValue: { margin: 0, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" },
 	checks: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none", fontSize: font.sm },
-	check: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, rowGap: space.xxs },
+	caseCheck: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, rowGap: space.xxs },
 	checkLabel: { minWidth: 0, overflowWrap: "anywhere" },
 	checkDetail: { gridColumn: "1 / -1", color: color.muted, fontSize: font.xs, overflowWrap: "anywhere" },
 	output: {
@@ -1785,7 +1785,7 @@ export const StepPanel = /* @__PURE__ */ Html.component({
 							h.p.attrs({ id: `${base}-checks`, ...sx(styles.note) }).children(test.checks.label),
 							h.ul.attrs({ "aria-labelledby": `${base}-checks`, ...sx(styles.checks) }).children(
 								...test.checks.items.map((c, i) =>
-									h.li.key(String(i)).attrs(sx(styles.check)).children(
+									h.li.key(String(i)).attrs(sx(styles.caseCheck)).children(
 										h.span.attrs(sx(styles.checkLabel)).children(c.label),
 										StatusBadge(h, { tone: c.passed ? "success" : "danger", label: c.passed ? t(h, "stepPanel.checkPasses") : t(h, "stepPanel.checkFails") }),
 										c.detail !== undefined && h.span.attrs(sx(styles.checkDetail)).children(c.detail),
