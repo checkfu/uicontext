@@ -1,7 +1,9 @@
 export const channelHeaderLabels = {
 	"channelHeader.back": "Back",
 	"channelHeader.conversationOptions": "Conversation options",
+	"channelHeader.call": "Call",
 	"channelHeader.copyLink": "Copy link",
+	"channelHeader.videoCall": "Video call",
 	"channelHeader.everyNewMessage": "Every new message",
 	"channelHeader.inCallword": "In {callWord}",
 	"channelHeader.joinPeople": "Join · {people}",

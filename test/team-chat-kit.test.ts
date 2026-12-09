@@ -98,6 +98,15 @@ describe("channel header", () => {
 		s.send(ChannelHeaderMessage.PickedNotifyMenu({ value: "summarize" })).emitted(ChannelHeaderEvents.RequestedSummary())
 	})
 
+	it("rings a person from a DM's menu, by voice or video, and only where asked", () => {
+		const s = Story.start(ChannelHeader, header({ kind: "dm", name: "Ada", callMenu: true }))
+		s.send(ChannelHeaderMessage.PickedNotifyMenu({ value: "video" })).emitted(ChannelHeaderEvents.RequestedCall({ video: true }))
+		s.send(ChannelHeaderMessage.PickedNotifyMenu({ value: "call" })).emitted(ChannelHeaderEvents.RequestedCall({ video: false }))
+		const channel = Story.start(ChannelHeader, header())
+		channel.send(ChannelHeaderMessage.PickedNotifyMenu({ value: "video" }))
+		expect(channel.current.emitted).toEqual([])
+	})
+
 	it("moves between its tabs with the arrow keys, wrapping at the ends", () => {
 		const s = Story.start(ChannelHeader, header())
 		s.send(ChannelHeaderMessage.PressedTabKey({ key: "ArrowRight" })).emitted(ChannelHeaderEvents.RequestedTab({ tab: "canvas" }))
