@@ -7,6 +7,7 @@ import stylex from "@stylexjs/unplugin"
 import { defineConfig, type Plugin } from "vite"
 import { exampleMeta } from "./examples.plugin.ts"
 import { nativePreview } from "./native.plugin.ts"
+import { previewPreloads } from "./previewPreloads.plugin.ts"
 import { templatePieces } from "./templates.plugin.ts"
 import { redirectsFile, robotsTxt, sitemapXml } from "./src/pages.ts"
 import { earlyInputScript } from "../src/EditorEarly.ts"
@@ -82,6 +83,7 @@ export default defineConfig({
 		prerender({ entry: "/src/entry.server.ts" }),
 		crawlerFiles(),
 		textFiles(),
+		previewPreloads(),
 		exampleMeta(), templatePieces(), nativePreview(),
 		apiReference(),
 		requireQuality(),
