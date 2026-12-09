@@ -31,5 +31,5 @@ describe("run history on native, 10,000 runs", () => {
 			yield* play.fire(Locator.testId("run-search"), "input", { value: "row" })
 			yield* play.expect(role("button", { name: "Show 60 more" })).toExist()
 			expect(rows(play.root.container)).toBe(60)
-		}).pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise))
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })

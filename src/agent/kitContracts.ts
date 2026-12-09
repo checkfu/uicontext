@@ -58,7 +58,7 @@ export interface KitContracts {
 	readonly InlineAi: "Asked" | "ClickedDiscard" | "ClickedKeep" | "ClickedPreset" | "ClickedRetry" | "ClickedRun" | "ClickedStop"
 	readonly LayerTree: "PickedLayers" | "RenamedLayer"
 	readonly Members: "ClickedResend" | "ClickedRestore" | "ClickedRevoke" | "ClickedSuspend" | "ConfirmedRemove" | "PickedInviteRole" | "PickedRole" | "SubmittedInvite" | "UpdatedEmail" | "UpdatedQuery"
-	readonly MemoryViewer: "ClickedApprove" | "ClickedCorrect" | "ClickedForget" | "ClickedReject" | "ClickedReset" | "ConfirmedForget" | "ConfirmedReset" | "ContinuedReset" | "SubmittedCorrection" | "ToggledMemory" | "UpdatedDraft"
+	readonly MemoryViewer: "ClickedApprove" | "ClickedCorrect" | "ClickedForget" | "ClickedMore" | "ClickedReject" | "ClickedReset" | "ConfirmedForget" | "ConfirmedReset" | "ContinuedReset" | "SubmittedCorrection" | "ToggledMemory" | "UpdatedDraft"
 	readonly ModelPicker: "PickedModel"
 	readonly Nav: "ActivatedItem" | "ClickedItemAction" | "ClickedSection" | "ClickedSectionAdd" | "MovedItem" | "ToggledItem"
 	readonly PageTree: "MovedPage" | "OpenedPage"

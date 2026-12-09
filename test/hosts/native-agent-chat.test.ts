@@ -45,5 +45,5 @@ describe("agent chat on native, 2,000 tool calls", () => {
 			yield* at(59_400)
 			yield* play.expect(header).toExist()
 			expect(play.root.get(header).props?.accessibilityState?.expanded).toBe(true)
-		}).pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise))
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })

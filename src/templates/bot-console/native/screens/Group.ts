@@ -110,7 +110,7 @@ export const GroupScreen = Native.component({
 				entries.length === 0
 					? h.view.style(s.list).children(EmptyState(h, { title: `Say hello to ${name}`, hint: "Type @ to ask one of the bots.", headingLevel: 2 }))
 					: VirtualList(h, {
-						props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: entries.length, followEnd: true, scrollTo: { target: { _tag: "End" } } },
+						props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: 30, overscan: 8, followEnd: true, scrollTo: { target: { _tag: "End" } } },
 						view: (v) => v.list(h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", name)).children(
 							v.items.map((index) => v.item({ element: ConversationEntry(h, entries[index]!, { bots, entries, now: h.props.now, retry: sent }) ?? h.view.key(entries[index]!.id), index })),
 						),

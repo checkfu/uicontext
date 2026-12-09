@@ -1,6 +1,6 @@
 import { Effect, Fiber, Layer, Redacted, Schema, Stream } from "effect"
 import { describe, expect, it } from "vitest"
-import { Query } from "effect/ui"
+import { Command, Query } from "effect/ui"
 import { checksSummary } from "../../src/Checks.ts"
 import { changeCount } from "../../src/DiffStat.ts"
 import { toolCallSummary } from "../../src/ToolCallGroup.ts"
@@ -14,6 +14,8 @@ import { branchFor, titleFor } from "../../src/templates/agent-studio/services/s
 import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 import { hugeWorkspaces } from "../../src/templates/agent-studio/services/huge.ts"
+import { Html, HtmlServer } from "effect/ui/html"
+import { Conversation, TURN_PAGE, turnsFrom } from "../../src/templates/agent-studio/components/Conversation.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
 import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, sectionId } from "../../src/templates/agent-studio/components/Organize.ts"
@@ -25,6 +27,9 @@ import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domai
 
 // The agent studio's sample runner: what a backend must do for the template to work. With no
 // latency the runner's background work settles at once, so each check waits for the state it needs.
+
+/** The query cache is provided above; the type still names the framework's services. */
+const withoutFramework = <A, E, R>(effect: Effect.Effect<A, E, R>) => effect as Effect.Effect<A, E, Exclude<R, Command.FrameworkService>>
 
 const run = <A, E>(effect: Effect.Effect<A, E, Workspaces>, latency = 0, fixture: "sample" | "worst" | "empty" | "no-repos" = "sample") =>
 	Effect.runPromise(Effect.scoped(effect.pipe(Effect.provide(Workspaces.sample.pipe(Layer.provide(Layer.mergeAll(Layer.succeed(SampleLatency, latency), Layer.succeed(WorkspacesFixture, fixture))))))))
@@ -356,6 +361,23 @@ describe("agent studio: words and rows", () => {
 		for (let i = 0; i < 30; i++) diffSize(big)
 		// thirty renders' worth: each diffed every file before, about 50 ms apiece
 		expect(performance.now() - start).toBeLessThan(150)
+	})
+
+	it("draws a long chat's newest turns, and a page more each time the reader reaches the top", async () => {
+		const big = hugeWorkspaces(sampleTimeAt(Date.parse("2026-11-30T14:00:00.000Z")))[0]!
+		expect(big.turns.length).toBe(40)
+		expect(turnsFrom(40, 0)).toBe(40 - TURN_PAGE)
+		expect(turnsFrom(40, 3)).toBe(0)
+		const Chat = Html.component({ name: "Chat", props: Schema.Struct({ from: Schema.Number }), model: Schema.Struct({}), message: Schema.Never }).make({
+			init: () => ({}),
+			update: ($) => $.model,
+			view: (h) => Conversation(h, { workspace: big, now: "2026-11-30T14:00:00.000Z", timeZone: "UTC", gateOutcome: null, answeredGate: () => undefined as never, openedFile: () => undefined as never, reviewed: () => undefined as never, from: h.props.from }),
+		})
+		const page = (await Effect.runPromise(HtmlServer.renderToHtml(Chat, { from: turnsFrom(40, 0) }))).html
+		expect(page).toContain("Step 40:")
+		expect(page).toContain("Step 31:")
+		expect(page).not.toContain("Step 30:")
+		expect((await Effect.runPromise(HtmlServer.renderToHtml(Chat, { from: turnsFrom(40, 1) }))).html).toContain("Step 21:")
 	})
 
 	it("a running workspace's row says what the agent is doing", () =>
@@ -696,7 +718,7 @@ describe("agent studio: your own sidebar", () => {
 describe("agent studio: Organize, many workspaces at once", () => {
 	// the command both hosts run, over the runner in scope
 	const organize = (ids: ReadonlyArray<string>, action: Parameters<typeof Organize.make>[0]["action"]) =>
-		Effect.provide(Effect.gen(function* () { return yield* (yield* Organize)({ ids, action }) }), Organize.layer.pipe(Layer.provide(Query.layer())))
+		withoutFramework(Effect.provide(Effect.gen(function* () { return yield* (yield* Organize)({ ids, action }) }), Organize.layer.pipe(Layer.provide(Query.layer()))))
 
 	it("archives, marks read, pins, files and sets status for many at once; one refused is named and the rest go through", () =>
 		run(Effect.gen(function* () {
@@ -741,7 +763,7 @@ describe("agent studio: Organize, many workspaces at once", () => {
 
 describe("agent studio: Home, every workspace by status", () => {
 	const organize = (ids: ReadonlyArray<string>, action: Parameters<typeof Organize.make>[0]["action"]) =>
-		Effect.provide(Effect.gen(function* () { return yield* (yield* Organize)({ ids, action }) }), Organize.layer.pipe(Layer.provide(Query.layer())))
+		withoutFramework(Effect.provide(Effect.gen(function* () { return yield* (yield* Organize)({ ids, action }) }), Organize.layer.pipe(Layer.provide(Query.layer()))))
 	const read = <A>(stream: Stream.Stream<A, unknown>) => Stream.runHead(stream).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : undefined)))
 
 	it("groups by the status each person sees, filters, and keeps archived ones to read and restore", () =>
