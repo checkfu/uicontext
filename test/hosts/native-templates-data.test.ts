@@ -305,6 +305,21 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
+	it("makes swatches drawn by hand one component from the critique", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/files/habit-app/pages/components")
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				yield* play.fire(role("button", { name: "Critique this page" }), "press", press)
+				yield* play.expect(Locator.text("Make Swatch a component")).toExist()
+				yield* play.fire(role("button", { name: "Make component" }), "press", press)
+				yield* play.expect(Locator.text("Made Swatch a component")).toExist()
+				yield* play.expect(Locator.testId("shape-swatch-1")).toBeAbsent()
+			}),
+			{ routes: DesignRoute },
+		))
+
 	it("takes a layer out of a main component, and its instances on another page follow", () =>
 		run(
 			Effect.gen(function* () {

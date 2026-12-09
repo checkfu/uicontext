@@ -100,10 +100,12 @@ const colorsFrame: ReadonlyArray<Shape> = inFrame(
 		label("colors-title", "Colors", 32, 28, 300, 20, 600, "color/ink"),
 		...colorTokens.flatMap((t, i): ReadonlyArray<Shape> => {
 			const x = 32 + i * 138
+			// each swatch is drawn by hand, the same way: the critique offers it as a component
 			return [
-				{ id: `swatch-${i}`, kind: "rect", name: t.name, x, y: 72, w: 122, h: 88, radius: 10, fills: tok(`swatch-${i}`, t.name), strokes: [{ id: `swatch-${i}-s`, color: "#16181D", opacity: 0.08 }], strokeWidth: 1 },
-				label(`swatch-${i}-name`, t.name.replace("color/", ""), x, 172, 122, 13, 600, "color/ink"),
-				label(`swatch-${i}-hex`, t.light, x, 192, 122, 12, 400),
+				{ id: `swatch-${i}`, kind: "frame", name: "Swatch", parent: "colors", x, y: 72, w: 122, h: 136, fills: [] },
+				{ id: `swatch-${i}-chip`, kind: "rect", name: "Color", parent: `swatch-${i}`, x, y: 72, w: 122, h: 88, radius: 10, fills: tok(`swatch-${i}-chip`, t.name), strokes: [{ id: `swatch-${i}-s`, color: "#16181D", opacity: 0.08 }], strokeWidth: 1 },
+				{ ...label(`swatch-${i}-name`, t.name.replace("color/", ""), x, 172, 122, 13, 600, "color/ink"), name: "Name", parent: `swatch-${i}` },
+				{ ...label(`swatch-${i}-hex`, t.light, x, 192, 122, 12, 400), name: "Hex", parent: `swatch-${i}` },
 			]
 		}),
 	],

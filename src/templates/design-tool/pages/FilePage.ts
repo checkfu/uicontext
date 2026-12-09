@@ -51,6 +51,7 @@ import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
 import { changesBetween, marksOn, outermost, tally } from "../domain/Compare.ts"
 import { batchShapes, finishedBy, keepOnly, markOf, planOf, planProgress, variationsOf } from "../domain/Batch.ts"
+import { adoptComponent } from "../domain/ComponentSuggestion.ts"
 import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../domain/Critique.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
@@ -234,6 +235,8 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	DecidedFinding: { id: Schema.String, fix: Schema.Boolean },
 	/** Add token (or Dismiss) on a token suggestion */
 	DecidedTokenSuggestion: { id: Schema.String, accept: Schema.Boolean },
+	/** Make component (or Dismiss) on a component suggestion */
+	DecidedComponentSuggestion: { id: Schema.String, accept: Schema.Boolean },
 	ClickedShowFinding: { id: Schema.String },
 	// inspector
 	EditedNumber: { field: Field, value: Schema.Number, live: Schema.Boolean },
@@ -1403,6 +1406,14 @@ export const FilePageNoDeps = Html.component({
 				const adopted = adoptSuggestion(m.tokens, m.canvas.shapes, suggestion)
 				return save({ ...m, review, tokens: adopted.tokens, canvas: changeCanvas(m.canvas, adopted.changes), edit: m.edit + 1 }).run(SaveTokens.make({ id: p.initialFile.id, tokens: adopted.tokens }))
 			}
+			case "DecidedComponentSuggestion": {
+				const suggestion = m.review?.components.find((x) => x.id === message.id)
+				if (m.review === null || suggestion === undefined) return $.set(m)
+				const review = settle(m.review, suggestion.id, message.accept ? "applied" : "dismissed")
+				if (!message.accept || viewOnly || m.review.page !== m.page) return $.set({ ...m, review })
+				const changes = adoptComponent(m.canvas.shapes, suggestion, `${suggestion.id}-${m.edit}-`)
+				return changes.length === 0 ? $.set({ ...m, review }) : save({ ...m, review, canvas: changeCanvas(m.canvas, changes), edit: m.edit + 1 })
+			}
 			case "ClickedShowFinding": {
 				const finding = m.review?.findings.find((f) => f.id === message.id)
 				const index = indexScene(m.canvas.shapes)
@@ -2458,12 +2469,16 @@ const ReviewList = (h: Html.H<FilePageMessage>, review: Review, canEdit: boolean
 		RequestedDismiss: ({ id }) => FilePageMessage.DecidedFinding({ id, fix: false }),
 		RequestedAction: ({ id }) => FilePageMessage.ClickedShowFinding({ id }),
 	})
+	const onComponent = only<typeof SuggestEvents.Type, FilePageMessage>({
+		RequestedAccept: ({ id }) => FilePageMessage.DecidedComponentSuggestion({ id, accept: true }),
+		RequestedDismiss: ({ id }) => FilePageMessage.DecidedComponentSuggestion({ id, accept: false }),
+	})
 	const onToken = only<typeof SuggestEvents.Type, FilePageMessage>({
 		RequestedAccept: ({ id }) => FilePageMessage.DecidedTokenSuggestion({ id, accept: true }),
 		RequestedDismiss: ({ id }) => FilePageMessage.DecidedTokenSuggestion({ id, accept: false }),
 	})
 	return h.section.key(`review-${review.page}`).attrs({ "aria-label": "Critique", ...sx(agentStyles.run) }).children(
-		open.findings.length + open.suggestions.length === 0 && h.p.attrs(sx(agentStyles.worked)).children(reviewDone(review)),
+		open.findings.length + open.suggestions.length + open.components.length === 0 && h.p.attrs(sx(agentStyles.worked)).children(reviewDone(review)),
 		shown.findings.map(({ finding: f, status }) => Suggest(h, {
 			key: f.id,
 			props: {
@@ -2480,6 +2495,14 @@ const ReviewList = (h: Html.H<FilePageMessage>, review: Review, canEdit: boolean
 				title: status === "accepted" ? `Added ${x.name}` : `Make ${x.value} a token`, reason: x.reason, source: "Critique", acceptLabel: `Add ${x.name}`, ...(canEdit ? {} : { can: [] }),
 			},
 			onEmit: onToken,
+		})),
+		shown.components.map(({ suggestion: x, status }) => Suggest(h, {
+			key: x.id,
+			props: {
+				id: x.id, agentId: `component-suggestion:${x.id}`, field: "Component", value: { value: x.name, label: x.name }, status, layout: "card",
+				title: status === "accepted" ? `Made ${x.name} a component` : `Make ${x.name} a component`, reason: x.reason, source: "Critique", acceptLabel: "Make component", ...(canEdit ? {} : { can: [] }),
+			},
+			onEmit: onComponent,
 		})),
 	)
 }

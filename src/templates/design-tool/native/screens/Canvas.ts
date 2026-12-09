@@ -41,6 +41,7 @@ import { batchShapes, finishedBy, keepOnly, markOf, planOf, planProgress, variat
 import { TextField } from "../../../../native/TextField.ts"
 import { SaveFollowers, SavePage, SaveThread, SaveTokens, SaveVersion, SaveWires } from "../commands.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
+import { adoptComponent } from "../../domain/ComponentSuggestion.ts"
 import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../../domain/Critique.ts"
 import type { SuggestEvents } from "../../../../Suggest.core.ts"
 import { Suggest } from "../../../../native/Suggest.ts"
@@ -129,6 +130,8 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	DecidedFinding: { id: Schema.String, fix: Schema.Boolean },
 	/** Add token (or Dismiss) on a token suggestion */
 	DecidedTokenSuggestion: { id: Schema.String, accept: Schema.Boolean },
+	/** Make component (or Dismiss) on a component suggestion */
+	DecidedComponentSuggestion: { id: Schema.String, accept: Schema.Boolean },
 	/** a saved version to show, read-only; the newest goes back to the live page */
 	PickedVersion: { id: Schema.String, latest: Schema.Boolean },
 	ToggledVersionRun: { first: Schema.String },
@@ -345,6 +348,19 @@ export const CanvasScreen = Native.component({
 			return $.evolve({ review, canvas }).run(save($.props, canvas.shapes)).run(
 				SaveTokens.make({ file: $.props.file, tokens: adopted.tokens }).pipe(Command.match({ onSuccess: () => CanvasMessage.SavedPage(), onFailure: () => CanvasMessage.SavedPage() })),
 			)
+		},
+		DecidedComponentSuggestion: ($, { id, accept }) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			const suggestion = $.model.review?.components.find((x) => x.id === id)
+			if ($.model.review === null || suggestion === undefined || page === undefined) return $.model
+			const review = settle($.model.review, id, accept ? "applied" : "dismissed")
+			if (!accept) return $.evolve({ review })
+			const before = stateOf($.model, page.shapes)
+			const changes = adoptComponent(before.shapes, suggestion, `${id}-${$.model.asks}-`)
+			if (changes.length === 0) return $.evolve({ review })
+			const canvas = changeCanvas(before, changes)
+			return $.evolve({ review, canvas, asks: (n) => n + 1 }).run(save($.props, canvas.shapes))
 		},
 		// leaving the history goes back to the live page
 		ClosedSheet: ($) => $.evolve({ sheet: "none", viewing: null, compare: null }),
@@ -895,13 +911,17 @@ const ReviewList = (h: Native.H<CanvasMessage>, review: Review) => {
 		RequestedAccept: ({ id }) => CanvasMessage.DecidedFinding({ id, fix: true }),
 		RequestedDismiss: ({ id }) => CanvasMessage.DecidedFinding({ id, fix: false }),
 	})
+	const onComponent = only<typeof SuggestEvents.Type, CanvasMessage>({
+		RequestedAccept: ({ id }) => CanvasMessage.DecidedComponentSuggestion({ id, accept: true }),
+		RequestedDismiss: ({ id }) => CanvasMessage.DecidedComponentSuggestion({ id, accept: false }),
+	})
 	const onToken = only<typeof SuggestEvents.Type, CanvasMessage>({
 		RequestedAccept: ({ id }) => CanvasMessage.DecidedTokenSuggestion({ id, accept: true }),
 		RequestedDismiss: ({ id }) => CanvasMessage.DecidedTokenSuggestion({ id, accept: false }),
 	})
 	const s = styles(themeOf(h))
 	return h.view.key(`review-${review.page}`).style(s.review).children(
-		open.findings.length + open.suggestions.length === 0 && h.text.style(s.agentNote).children(reviewDone(review)),
+		open.findings.length + open.suggestions.length + open.components.length === 0 && h.text.style(s.agentNote).children(reviewDone(review)),
 		...shown.findings.map(({ finding: f, status }) => Suggest(h, {
 			key: f.id,
 			props: {
@@ -914,6 +934,11 @@ const ReviewList = (h: Native.H<CanvasMessage>, review: Review) => {
 			key: x.id,
 			props: { id: x.id, field: "Token", value: { value: x.name, label: x.name }, status, layout: "card", title: status === "accepted" ? `Added ${x.name}` : `Make ${x.value} a token`, reason: x.reason, source: "Critique", acceptLabel: `Add ${x.name}` },
 			onEmit: onToken,
+		})),
+		...shown.components.map(({ suggestion: x, status }) => Suggest(h, {
+			key: x.id,
+			props: { id: x.id, field: "Component", value: { value: x.name, label: x.name }, status, layout: "card", title: status === "accepted" ? `Made ${x.name} a component` : `Make ${x.name} a component`, reason: x.reason, source: "Critique", acceptLabel: "Make component" },
+			onEmit: onComponent,
 		})),
 	)
 }
