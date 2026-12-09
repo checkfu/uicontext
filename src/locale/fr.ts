@@ -4089,9 +4089,4 @@ export const fr: Translation = {
 	"properties.width": "Largeur",
 	"properties.x": "X",
 	"properties.y": "Y",
-	"workflowForm.asks": "{workflow} vous demande de remplir ceci.",
-	"workflowForm.pickOne": "Choisir une option",
-	"workflowForm.submit": "Envoyer",
-	"workflowForm.later": "Plus tard",
-	"workflowForm.skip": "Ignorer ce formulaire",
 }

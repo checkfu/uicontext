@@ -4382,9 +4382,4 @@ export const ar: Translation = {
 	"properties.width": "العرض",
 	"properties.x": "X",
 	"properties.y": "Y",
-	"workflowForm.asks": "يطلب منك {workflow} ملء هذا.",
-	"workflowForm.pickOne": "اختر واحدًا",
-	"workflowForm.submit": "إرسال",
-	"workflowForm.later": "لاحقًا",
-	"workflowForm.skip": "تخطَّ هذا النموذج",
 }
