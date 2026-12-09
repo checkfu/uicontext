@@ -811,6 +811,15 @@ export const scalePath = (path: VectorPath, kx: number, ky: number): VectorPath 
 export const kindName = (kind: ShapeKind) => kindNames[kind]
 
 /** "Rectangle 4": the next free numbered name for a kind. */
+/** A text layer's name from what it says: its first line, cut short. */
+export const textName = (text: string) => {
+	const line = text.trim().split("\n")[0]!.trim()
+	return line.length > 40 ? `${line.slice(0, 39).trimEnd()}…` : line
+}
+
+/** Whether a text layer's name still follows what it says: the name it was made with, or its text's. */
+export const namedByText = (s: Shape) => s.kind === "text" && (new RegExp(`^${kindNames.text} \\d+$`, "u").test(s.name) || s.name === textName(s.text ?? ""))
+
 export const nextName = (shapes: ReadonlyArray<Shape>, kind: ShapeKind) => {
 	const base = kindNames[kind]
 	let n = 1

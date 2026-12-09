@@ -77,4 +77,12 @@ describe("design tool layers panel", () => {
 			Object.defineProperty(clipboard, "writeText", { value: saved.writeText, configurable: true })
 		}
 	})
+
+	it("names a new text layer by what it says, until it's renamed", async () => {
+		const root = await open()
+		await userEvent.keyboard("t")
+		await userEvent.click(root.querySelector('[data-shape="welcome-sun"]')!)
+		await userEvent.keyboard("Hello habits{Escape}")
+		await until(() => [...root.querySelectorAll("[role=treeitem]")].some((r) => r.textContent?.includes("Hello habits")), "the layer is named by its text")
+	})
 })

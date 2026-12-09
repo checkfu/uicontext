@@ -10,7 +10,7 @@ import { type Box, box, boxFromPoints, center, containsPoint, intersects, type P
 import { isBoard, marqueeCandidates, pickTarget } from "./Hit.ts"
 import {
 	type AlignEdge, alignChanges, ancestorsOf, applyChanges, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, create, Dash, descendantsOf, distributeChanges, FillStyle,
-	HandleName, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, PathNode, reparent,
+	HandleName, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, namedByText, nextName, patch, textName, PathNode, reparent,
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, type TextStyle, topmost, type VectorPath,
 } from "./Scene.ts"
 import { dragPart, nodeAt, partAt, placePath, smoothNode, toggleSmooth } from "./Path.ts"
@@ -463,7 +463,7 @@ const newShape = (props: CanvasViewportProps, kind: ShapeKind, id: string, b: Bo
 					...(style.fillStyle !== undefined && style.fillStyle !== "solid" && { fillStyle: style.fillStyle }), ...faded(style), ...extra,
 				}
 		case "text":
-			return { ...base, text: "", fills: [{ id: `${id}-f`, color: style?.stroke ?? defaultInk }], font: { ...defaultFont, size: style?.fontSize ?? 16, ...(style?.font !== undefined && { family: style.font }) }, ...faded(style), ...extra }
+			return { ...base, ...(extra.text !== undefined && textName(extra.text) !== "" && { name: textName(extra.text) }), text: "", fills: [{ id: `${id}-f`, color: style?.stroke ?? defaultInk }], font: { ...defaultFont, size: style?.fontSize ?? 16, ...(style?.font !== undefined && { family: style.font }) }, ...faded(style), ...extra }
 		case "sticky":
 			return { ...base, name: "Sticky", text: "", fills: [{ id: `${id}-f`, color: style?.sticky ?? defaultSticky }], font: { ...defaultFont, size: 18, lineHeight: 1.35, ...(style?.font !== undefined && { family: style.font }) }, ...extra }
 		case "image":
@@ -545,7 +545,9 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			h: Math.ceil(Math.max(shape.h, lines.length * lh)),
 			w: Math.ceil(Math.max(shape.w, ...lines.map((l) => l.length * fontSize * 0.56 + 4))),
 		} : {}
-		return { model: next, events: [change([patch([{ id: shape.id, patch: { text, ...grow } }])])] }
+		// a text layer's name follows what it says until it's renamed
+		const name = namedByText(shape) && textName(text) !== "" ? { name: textName(text) } : {}
+		return { model: next, events: [change([patch([{ id: shape.id, patch: { text, ...grow, ...name } }])])] }
 	}
 	const startEditing = (id: string): Result => {
 		const found = index.byId.get(id)
