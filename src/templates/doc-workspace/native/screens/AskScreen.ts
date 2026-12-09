@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Prose } from "../../../../native/Prose.ts"
+import { Prose, ProseLine, proseWords } from "../../../../native/Prose.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -101,12 +101,12 @@ export const AskScreen = Native.component({
 						.key(`${t.id}-${src.n}`)
 						.style(s.source)
 						.prop("role", "link")
-						.prop("accessibilityLabel", `Source ${src.n}: ${src.title}. ${src.quote}`)
+						.prop("accessibilityLabel", `Source ${src.n}: ${src.title}. ${proseWords(src.quote)}`)
 						.children(
 							h.text.style(s.n).children(String(src.n)),
 							h.view.style(s.sourceText).children(
 								h.text.style(s.sourceTitle).prop("numberOfLines", 1).children(`${src.icon === undefined ? "" : `${src.icon} `}${src.title}`),
-								h.text.style(s.quote).prop("numberOfLines", 2).children(src.quote),
+								ProseLine(h, src.quote, { style: s.quote, lines: 2 }),
 							),
 						)),
 				last && t.followUps.length > 0 && h.view.style(s.follow).children(

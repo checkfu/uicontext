@@ -103,6 +103,15 @@ describe("company brain template", () => {
 		expect(head.closest("header")!.getBoundingClientRect().height).toBeLessThanOrEqual(1)
 	})
 
+	it("quotes a source's command as code, not in backticks", async () => {
+		const root = start(DocWorkspaceRoute.Ask())
+		await until(() => text(root).includes("What do you want to know?"), "Ask opens")
+		await userEvent.click(button(/How do I roll back a deploy\?/u))
+		const source = await find<HTMLAnchorElement>(root, 'section[aria-label="Sources"] a')
+		expect(source.querySelector("code")?.textContent).toBe("oak deploy rollback --service api --to previous")
+		expect(source.textContent).not.toContain("`")
+	})
+
 	it("verifies a page, and restores an earlier version", async () => {
 		const root = start(DocWorkspaceRoute.Page({ params: { id: "p-travel" } }))
 		await until(() => text(root).includes("Your verification of this page has run out"), "the owner is reminded")
