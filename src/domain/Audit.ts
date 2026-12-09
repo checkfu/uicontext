@@ -2,6 +2,8 @@ import { Schema } from "effect"
 import { Actor } from "./Actor.ts"
 import { RunStatus } from "./Run.ts"
 import { formatTime } from "./Time.ts"
+import type { auditLabels } from "../locale/en/audit.ts"
+import type { Tone } from "../variants.ts"
 
 // An audit log's entries: who did what, where, and how it ended. Data only, so a phone's screens and
 // a server read them without the browser's table.
@@ -59,3 +61,24 @@ export type AuditFilter = typeof AuditFilter.Type
 /** "Nov 29, 4:02 PM", in the reader's time zone. */
 export const auditTime = (iso: string, timeZone?: string, locale?: string) =>
 	formatTime(iso, { locale, timeZone }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+
+/** "Saturday, November 29", the day an entry falls on in the reader's time zone, to group rows by. */
+export const auditDay = (iso: string, timeZone?: string, locale?: string) =>
+	formatTime(iso, { locale, timeZone }, { weekday: "long", month: "long", day: "numeric", year: "numeric" })
+
+/** "4:02 PM", for a row under its day. */
+export const auditClock = (iso: string, timeZone?: string, locale?: string) =>
+	formatTime(iso, { locale, timeZone }, { hour: "numeric", minute: "2-digit" })
+
+/** An audit log's own word and tone for each status, on every host: a finished action is "Done", one awaiting approval "Held". */
+export const auditStatusWords: Readonly<Record<AuditStatus, { readonly label: keyof typeof auditLabels; readonly tone: Tone }>> = {
+	queued: { label: "audit.statusQueued", tone: "neutral" },
+	running: { label: "audit.statusRunning", tone: "accent" },
+	waiting: { label: "audit.statusHeld", tone: "info" },
+	succeeded: { label: "audit.statusDone", tone: "success" },
+	failed: { label: "audit.statusFailed", tone: "danger" },
+	stopped: { label: "audit.statusStopped", tone: "neutral" },
+	skipped: { label: "audit.statusSkipped", tone: "neutral" },
+	refused: { label: "audit.statusRefused", tone: "warning" },
+	info: { label: "audit.statusRecorded", tone: "neutral" },
+}
