@@ -11,7 +11,7 @@ import { ConversationMessage } from "../../../Conversation.core.ts"
 import { ReplayField } from "../../../ReplayInput.core.ts"
 import { appOf, type Connection, eventOf, operatorLabel, scheduleOf } from "./Apps.ts"
 import { parseClock, scheduleSentence } from "../../../domain/Schedule.ts"
-import { formatNumber } from "../../../domain/Format.ts"
+import { formatMoney, formatNumber } from "../../../domain/Format.ts"
 
 // The workflow builder's nouns. A workflow is a trigger and the steps after it; a paths step
 // carries its paths and a loop its body, each a sequence of steps. The steps here are the draft;
@@ -544,6 +544,14 @@ export const resolve = (value: string, steps: ReadonlyArray<Step>) =>
 export const readableValue = (step: Step, path: string, value: string) =>
 	eventOf(step.app, step.event)?.outputs.find((o) => o.path === path)?.type === "number" && value.trim() !== "" && Number.isFinite(Number(value))
 		? formatNumber(Number(value), "en-US") : value
+/** A sample value standing on its own, under its label: money also says its currency, $7,200. */
+export const labeledValue = (step: Step, path: string, value: string) => {
+	const currency = eventOf(step.app, step.event)?.outputs.find((o) => o.path === path)?.currency
+	const n = Number(value)
+	return currency !== undefined && value.trim() !== "" && Number.isFinite(n)
+		? formatMoney(n, currency, Number.isInteger(n) ? { maximumFractionDigits: 0 } : {}, "en-US")
+		: readableValue(step, path, value)
+}
 /** {@link resolve}, for text people read: "Invoice Acme for $7,200". */
 export const resolveReadable = (value: string, steps: ReadonlyArray<Step>) =>
 	value.replaceAll(TOKEN, (all, step: string, path: string) => {
