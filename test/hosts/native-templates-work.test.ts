@@ -386,7 +386,8 @@ describe("issue tracker on native", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
 				yield* (yield* Router.Router).navigate("/inbox")
-				yield* play.expect(Locator.testId("ai-menu-inbox")).toExist()
+				// at the end of the Inbox's views, not a row of its own
+				yield* play.expect(Locator.testId("ai-menu-inbox").pipe(Locator.inside(role("tablist", { name: "Inbox views" })))).toExist()
 				yield* (yield* Router.Router).navigate("/settings/ai")
 				yield* play.expect(Locator.testId("credits-spent")).toExist()
 				// two days back: in the last 30 days, not the last 24 hours
@@ -399,6 +400,17 @@ describe("issue tracker on native", () => {
 				const rows = Locator.make("inbox rows", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("inbox-row-")))
 				yield* play.expect(rows).toExist()
 				yield* play.expect(Locator.testId("ai-menu-inbox")).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("names an issue's team above its title, not the id the bar already shows", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/issues/WEB-43")
+				yield* play.expect(Locator.text("Web")).toExist()
+				yield* play.expect(Locator.text("Web / WEB-43")).toBeAbsent()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

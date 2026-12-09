@@ -17,7 +17,6 @@ import { me } from "../../domain/Issue.ts"
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
-	ai: { paddingHorizontal: t.space.md, paddingTop: t.space.sm },
 } as const))
 
 // the phone's own: Try again after the inbox fails to load
@@ -31,10 +30,11 @@ export const InboxScreen = Native.component(NotificationsLogic, { message: Phone
 		if (!AsyncResult.isSuccess(h.queries.inbox)) return h.view.style(s.screen).children(QueryView(h, h.queries.inbox, { label: "Loading your inbox", fill: true, retry: PhoneMessage.PressedRetry(), ready: () => null }))
 		const items = notificationItems(AsyncResult.getOrElse(h.queries.inbox, () => []), AsyncResult.getOrElse(h.queries.issues, () => []), model, AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).states)
 		return h.view.style(s.screen).children(
-			h.view.style(s.ai).children(AiMenu(h, { key: "ai:inbox", props: { entity: "inbox", ref: me.id, label: "Inbox", heading: false } })),
 			Inbox(h, {
 				key: "inbox",
 				props: { label: "Inbox", items, now, snoozeChoices: snoozeChoices(now), empty: "You're all caught up.", preview: "two-lines" },
+				// the AI menu ends the views row, not a row of its own
+				slots: { trailing: AiMenu(h, { key: "ai:inbox", props: { entity: "inbox", ref: me.id, label: "Inbox", heading: false } }) },
 				onEmit: only({
 					RequestedOpen: ({ item }) => NotificationsMessage.RequestedOpen({ item }),
 					RequestedRead: ({ items, read }) => NotificationsMessage.RequestedRead({ items, read }),
