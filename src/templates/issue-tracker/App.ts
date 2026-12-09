@@ -57,6 +57,8 @@ import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
+import { DraftsPage } from "./pages/drafts/DraftsPage.ts"
+import { AssistLive } from "./services/Assist.ts"
 
 // The issue tracker's root: it holds the route and the clock, draws the app frame (Inbox, My issues
 // and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
@@ -195,7 +197,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -344,6 +346,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Initiatives": case "Initiative": return "initiatives"
 				case "Documents": case "Document": return "documents"
 				case "Insights": return "insights"
+				case "Drafts": return "drafts"
 				case "Customers": case "Customer": return "customers"
 				case "Search": return "search"
 				case "Settings": case "SettingsTab": return "settings"
@@ -389,6 +392,7 @@ export const IssueTrackerNoDeps = Html.component({
 			Customers: () => CustomersPage(h, { key: "customers", props: {} }),
 			Customer: (r) => CustomerPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Insights: (r) => InsightsPage(h, { key: "insights", props: { team: r.search.team ?? null, now } }),
+			Drafts: () => DraftsPage(h, { key: "drafts", props: { now } }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members" } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab } }),
@@ -406,6 +410,7 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "inbox", label: "Inbox", href: IssueTrackerRoute.print(IssueTrackerRoute.Inbox()), icon: "inbox", count: loaded && unread > 0 ? unread : undefined },
 			{ id: "mine", label: "My issues", href: IssueTrackerRoute.print(IssueTrackerRoute.MyIssues()), icon: "person" },
 			{ id: "triage", label: "Triage", href: IssueTrackerRoute.print(IssueTrackerRoute.Triage()), icon: "funnel", count: loaded && triage > 0 ? triage : undefined },
+			{ id: "drafts", label: "AI drafts", href: IssueTrackerRoute.print(IssueTrackerRoute.Drafts()), icon: "spark" },
 		] }
 		const screens: FrameSection = { label: "Workspace", items: [
 			{ id: "issues", label: teamViews[0]?.label ?? "All issues", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()), icon: "issues" },
@@ -500,7 +505,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(IssuesLive))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(Layer.merge(AssistLive, IssuesLive)))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))

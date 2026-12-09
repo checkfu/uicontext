@@ -25,6 +25,8 @@ export const IssueTrackerRoute = Route.union({
 	/** the documents a team keeps on its own; the first team's when `team` is left out */
 	/** a team's numbers: closed per week, cycle time, workload; the first team's when `team` is left out */
 	Insights: Route.make("/insights", { search: { team: Schema.optional(Schema.String) } }),
+	/** what the AI drafted for you from a page and you haven't settled */
+	Drafts: Route.make("/ai-drafts"),
 	/** the customers, with what they pay and how many requests they made */
 	Customers: Route.make("/customers"),
 	/** one customer: who looks after them and everything they asked for */
