@@ -63,7 +63,7 @@ const styles = stylex.create({
 	meta: { margin: 0, fontSize: font.xs, color: color.muted, minWidth: 0, overflowWrap: "anywhere" },
 	grow: { flexGrow: 1, flexBasis: { default: "auto", "@container (max-width: 559px)": "100%" } },
 	form: { display: "flex", flexDirection: "column", gap: space.lg, padding: { default: space.xl, "@container (max-width: 639px)": space.lg }, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.raised },
-	formTitle: { margin: 0, fontSize: font.md, fontWeight: weight.semibold },
+	formTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	pair: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 559px)": "minmax(0, 1fr)" }, gap: space.md },
 	mono: { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", direction: "ltr" },
 	next: { margin: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },

@@ -1,5 +1,6 @@
 import { type Bot, type ChannelThread, timeZone, workspace, type WorkspaceChannel } from "./domain/Bot.ts"
 import { formatTime } from "../../domain/Time.ts"
+import type { Tone } from "../../variants.ts"
 import { type AutoReview, decide, type ReviewedAction, sampleVerdict } from "./review.ts"
 
 // Where a bot works in team chat, for the web panel and the phone screen alike: whether it's in
@@ -60,4 +61,4 @@ export const threadMeta = (t: ChannelThread) =>
 	`#${t.channel} · ${t.app === true ? `${t.from}, an app` : t.from} · ${formatTime(t.at, { timeZone, locale: "en-US" }, { timeStyle: "short" })}`
 
 /** The badge tone of what came of a thread. */
-export const threadTone = (t: ChannelThread) => (t.outcome.state === "stopped" ? "danger" : t.outcome.state === "waiting" ? "info" : "success")
+export const threadTone = (t: ChannelThread): Tone => (t.outcome.state === "stopped" ? "danger" : t.outcome.state === "waiting" ? "info" : "success")
