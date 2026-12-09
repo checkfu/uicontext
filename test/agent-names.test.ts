@@ -87,6 +87,11 @@ describe("agent names", () => {
 		])
 	})
 
+	it("takes a component no loaded code declares for one a page loads later, not a typo of a different name", () => {
+		// a lazy file page declares LayerTree; the files home has only PageTree loaded
+		expect(unknownEntries({ actions: ["LayerTree.*"] }, new Map([["PageTree", ["PickedPage"]]]))).toEqual([])
+	})
+
 	it("refuses a renamed component or a missing kit action as a type", () => {
 		const ok = allowList({ actions: ["DataGrid.*", "Picker", "Crm.*", "Crm.Anything"] })
 		// @ts-expect-error Table is now DataGrid
