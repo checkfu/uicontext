@@ -56,6 +56,10 @@ describe("agent studio template", () => {
 	it("starts a workspace from the keyboard and the agent works in it", async () => {
 		const root = start()
 		await until(() => text(root).includes("What should an agent work on?"), "home loads")
+		// Home's field takes focus only if the document hasn't autofocused anything yet, which
+		// depends on the tests before; step out of it either way, as a person reaching for "n" would
+		await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+		await userEvent.click(root.querySelector("h1")!)
 		await userEvent.keyboard("n")
 		const task = await find<HTMLTextAreaElement>(document.body, '[role="dialog"] textarea[aria-label="What should the agent work on?"]')
 		await userEvent.type(task, "add a health check for the queue")
