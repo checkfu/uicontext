@@ -539,6 +539,31 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("renames a label and adds a single-select group", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate(IssueTrackerRoute.print(IssueTrackerRoute.Settings()))
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId("settings-tabs-workflow"), "press", press)
+				yield* play.expect(Locator.testId("label-docs")).toExist()
+				yield* play.fire(role("button", { name: "Docs options" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Rename" }), "press", press)
+				yield* play.fire(Locator.testId("label-name"), "input", { value: "Bug" })
+				yield* play.fire(Locator.testId("save-label"), "press", press)
+				yield* play.expect(Locator.text("There's already a label called Bug.")).toExist()
+				yield* play.fire(Locator.testId("label-name"), "input", { value: "Documentation" })
+				yield* play.fire(Locator.testId("save-label"), "press", press)
+				yield* play.expect(Locator.text("Documentation")).toExist()
+				yield* play.fire(Locator.testId("add-label-group"), "press", press)
+				yield* play.fire(Locator.testId("label-name"), "input", { value: "Platform" })
+				yield* play.fire(role("switch", { name: "One per issue" }), "change", { checked: true })
+				yield* play.fire(Locator.testId("save-label"), "press", press)
+				yield* play.expect(Locator.text("Platform")).toExist()
+				yield* play.expect(Locator.text("No labels yet.")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("creates a project, renames it from its screen, and moves it to the trash", () =>
 		run(
 			Effect.gen(function* () {

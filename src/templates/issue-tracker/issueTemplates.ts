@@ -119,8 +119,8 @@ export const TemplatesLogic = TemplatesDefinition.logic({
 export const templatesLead = "A new issue can start from one: its words and fields fill in. A team's own templates show only in that team."
 
 /** "Platform · Todo · Urgent · Noor Patel · 2 points · Bug", or that it sets no fields. */
-export const templateSummary = (t: Omit<IssueTemplate, "id" | "name" | "title" | "description">, states: ReadonlyArray<WorkflowState>, teams: ReadonlyArray<LiveTeam> = startingTeams) => {
-	const labels = t.labels.map((l) => labelOptions.find((o) => o.value === l)?.label ?? l).join(", ")
+export const templateSummary = (t: Omit<IssueTemplate, "id" | "name" | "title" | "description">, states: ReadonlyArray<WorkflowState>, teams: ReadonlyArray<LiveTeam> = startingTeams, choices: ReadonlyArray<{ readonly value: string; readonly label: string }> = labelOptions) => {
+	const labels = t.labels.map((l) => choices.find((o) => o.value === l)?.label ?? l).join(", ")
 	return [
 		t.team === null ? "Every team" : teams.find((x) => x.id === t.team)?.name,
 		stateOf(states, t.status)?.name,

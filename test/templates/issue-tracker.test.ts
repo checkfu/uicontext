@@ -733,6 +733,23 @@ describe("issue tracker: settings", () => {
 			expect((yield* Effect.flip(issues.changeWorkflow({ _tag: "Remove", state: "triage", into: "todo" }))).reason).toBe("Triage can't be removed.")
 		})))
 
+	it("keeps one Type label per issue, and takes a removed label off every issue", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const created = yield* issues.create({ title: "Labelled", values: { team: "web", labels: ["bug", "docs"] } })
+			const swapped = yield* issues.update({ id: created.id, key: "labels", value: ["bug", "docs", "feature"] })
+			expect(swapped.values["labels"]).toEqual(["docs", "feature"])
+			yield* issues.changeLabels({ _tag: "Rename", label: "docs", name: "Documentation" })
+			yield* issues.changeLabels({ _tag: "AddGroup", name: "Platform", exclusive: true })
+			const { labels } = yield* issues.workspace
+			expect(labels.labels.find((l) => l.id === "docs")!.name).toBe("Documentation")
+			const platform = labels.groups.find((g) => g.name === "Platform")!
+			yield* issues.changeLabels({ _tag: "Move", label: "docs", group: platform.id })
+			yield* issues.changeLabels({ _tag: "Remove", label: "docs" })
+			expect((yield* issues.list).some((i) => Array.isArray(i.values["labels"]) && i.values["labels"].includes("docs"))).toBe(false)
+			expect((yield* Effect.flip(issues.changeLabels({ _tag: "Rename", label: "bug", name: "feature" }))).reason).toBe("There's already a label called Feature.")
+		})))
+
 	it("turns a spreadsheet row into an issue, leaving words it doesn't know for triage", () => {
 		expect(importedIssue({ title: " Cache the index ", status: "in progress", priority: "URGENT", assignee: "jonas keller", labels: "Performance; bug, Nope", estimate: "5" }, "plat", S)).toEqual({
 			title: "Cache the index",

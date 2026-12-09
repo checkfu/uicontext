@@ -10,7 +10,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf } from "../../../../native/Theme.ts"
-import { labelOptions } from "../../domain/Issue.ts"
+import { labelChoices } from "../../../../domain/Labels.ts"
 import { activeTeams, emptyWorkspace } from "../../domain/Workspace.ts"
 import { slaRulesOf } from "../../domain/Team.ts"
 import { fieldChoice, fieldChoices, priorityChoice, priorityChoices, templateMenu, TemplatesLogic, TemplatesMessage, templateSummary } from "../../issueTemplates.ts"
@@ -72,7 +72,8 @@ export const IssueTemplates = Native.component(TemplatesLogic).make({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		const { templates, states, teams: liveTeams } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const { templates, states, teams: liveTeams, labels: labelSet } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const labelOptions = labelChoices(labelSet)
 		const choices = fieldChoices(states)
 		const d = model.editing
 		const removing = templates.find((t) => t.id === model.removing)
@@ -88,7 +89,7 @@ export const IssueTemplates = Native.component(TemplatesLogic).make({
 						h.view.key(t.id).style(s.row).prop("testID", `template-${t.id}`).children(
 							h.view.style(s.what).children(
 								h.text.style(s.name).prop("numberOfLines", 1).children(t.name),
-								h.text.style(s.meta).prop("numberOfLines", 1).children(templateSummary(t, states, liveTeams)),
+								h.text.style(s.meta).prop("numberOfLines", 1).children(templateSummary(t, states, liveTeams, labelOptions)),
 							),
 							Menu(h, {
 								key: `template:${t.id}`,

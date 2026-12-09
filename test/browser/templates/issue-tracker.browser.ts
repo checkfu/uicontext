@@ -245,6 +245,20 @@ describe("issue tracker template", () => {
 		expect(box.value).toBe("")
 	})
 
+	it("renames a label in place from Settings, and refuses a name taken", async () => {
+		const root = start(IssueTrackerRoute.SettingsTab({ params: { tab: "labels" } }))
+		await find<HTMLElement>(root, 'ul[aria-label="Type labels"]')
+		await userEvent.click(await find<HTMLButtonElement>(root, 'button[aria-label="Docs options"]'))
+		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((e) => e.textContent?.includes("Rename")), "the Rename item"))
+		const field = await find<HTMLInputElement>(root, 'input[aria-label="Rename Docs"]')
+		await userEvent.clear(field)
+		await userEvent.keyboard("Bug{Enter}")
+		await until(() => root.querySelector('[role="alert"]')?.textContent === "There's already a label called Bug.", "the refusal shows")
+		await userEvent.clear(field)
+		await userEvent.keyboard("Documentation{Enter}")
+		await until(() => text(root.querySelector('ul[aria-label="Labels"]')!).includes("Documentation"), "the new name shows")
+	})
+
 	it("lists initiatives with their projects' health, and opens one to its projects", async () => {
 		const root = start(IssueTrackerRoute.Initiatives())
 		const list = await find<HTMLElement>(root, 'ul[aria-label="Initiatives"]')

@@ -1,3 +1,4 @@
+import { LabelChange } from "../../domain/Labels.ts"
 import { Command } from "effect/ui"
 import { Effect, Redacted, Schema } from "effect"
 import { AgentWorkTag } from "./domain/Agent.ts"
@@ -292,6 +293,16 @@ export class ChangeWorkflow extends Command.Service<ChangeWorkflow>()("issue-tra
 	invalidates: () => [WorkspaceTag, IssuesTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeWorkflow(change)))
+}
+
+/** Adds, renames, recolors, moves or removes a label or a label group. */
+export class ChangeLabels extends Command.Service<ChangeLabels>()("issue-tracker/ChangeLabels", {
+	args: { change: LabelChange },
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [WorkspaceTag, IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeLabels(change)))
 }
 
 /** Sets how long a priority gives a team's issues before they're late, or clears its SLA. */

@@ -24,6 +24,7 @@ import { me, type NewIssue } from "../../domain/Issue.ts"
 import { importedIssue, importFields, importSample, inviteRoles, notifyChannels, notifyGroups, roles, SettingsChange } from "../../domain/Settings.ts"
 import { emptyWorkspace, teams, activeTeams } from "../../domain/Workspace.ts"
 import { WorkflowStates } from "../../components/WorkflowStates.ts"
+import { LabelSettings } from "../../components/LabelSettings.ts"
 import { IssueTemplates, SlaRules } from "../../components/TeamRules.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -31,13 +32,13 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { GetSettings } from "../../queries/Settings.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
-import { ChangeSettings, ChangeSla, ChangeTemplates, ChangeWorkflow, ImportIssues } from "../../writes.ts"
+import { ChangeLabels, ChangeSettings, ChangeSla, ChangeTemplates, ChangeWorkflow, ImportIssues } from "../../writes.ts"
 
 // `/settings/:tab`: who's in the workspace and who's invited, the workflow's states, SLAs and templates, what each event tells you and where,
 // how the workspace looks, the API keys, and bringing issues in from a spreadsheet. Each tab is a kit piece; this page wires
 // their requests to the service and passes back how each one settled.
 
-const Tab = Schema.Literals(["members", "teams", "workflow", "sla", "templates", "notifications", "appearance", "keys", "import"])
+const Tab = Schema.Literals(["members", "teams", "workflow", "labels", "sla", "templates", "notifications", "appearance", "keys", "import"])
 type Tab = typeof Tab.Type
 
 const SettingsPageMessage = UiSchema.TaggedEnum({
@@ -99,6 +100,7 @@ export const SettingsPageNoDeps = Html.component({
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "members"
 		const ask = (request: string, change: SettingsChange) => SettingsPageMessage.Requested({ request, change })
 		const panel = (value: Tab) => value === "workflow" ? WorkflowStates(h, { key: "workflow" })
+			: value === "labels" ? LabelSettings(h, { key: "labels" })
 			: value === "sla" ? SlaRules(h, { key: "sla" })
 			: value === "templates" ? IssueTemplates(h, { key: "templates" })
 			: QueryView(h, h.queries.settings, {
@@ -204,7 +206,7 @@ export const SettingsPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,
-				items: [{ value: "members", label: "Members" }, { value: "teams", label: "Teams" }, { value: "workflow", label: "Workflow" }, { value: "sla", label: "SLAs" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "appearance", label: "Appearance" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
+				items: [{ value: "members", label: "Members" }, { value: "teams", label: "Teams" }, { value: "workflow", label: "Workflow" }, { value: "labels", label: "Labels" }, { value: "sla", label: "SLAs" }, { value: "templates", label: "Templates" }, { value: "notifications", label: "Notifications" }, { value: "appearance", label: "Appearance" }, { value: "keys", label: "API keys" }, { value: "import", label: "Import" }],
 				onChange: (tab) => SettingsPageMessage.SelectedTab({ tab }),
 				panel,
 			}))),
@@ -221,4 +223,4 @@ const changed = (request: string, change: SettingsChange) =>
 		}),
 	)
 
-export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, ImportIssues.layer, GetWorkspace.layer, ListIssues.layer, ChangeWorkflow.layer, ChangeSla.layer, ChangeTemplates.layer).pipe(Layer.provide(IssuesLive))))
+export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, ImportIssues.layer, GetWorkspace.layer, ListIssues.layer, ChangeWorkflow.layer, ChangeLabels.layer, ChangeSla.layer, ChangeTemplates.layer).pipe(Layer.provide(IssuesLive))))

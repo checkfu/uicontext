@@ -9,7 +9,7 @@ import { Menu, type MenuEntry } from "../../../Menu.ts"
 import { SettingsBody, SettingsSection } from "../../../Settings.ts"
 import { sx } from "../../../Sx.ts"
 import { color, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
-import { labelOptions } from "../domain/Issue.ts"
+import { labelChoices } from "../../../domain/Labels.ts"
 import { activeTeams, emptyWorkspace } from "../domain/Workspace.ts"
 import { fieldChoice, fieldChoices, priorityChoice, priorityChoices, templateMenu, TemplatesLogic, TemplatesMessage, templatesLead, templateSummary } from "../issueTemplates.ts"
 import { SlaLogic, SlaMessage, slaLead, slaRows } from "../sla.ts"
@@ -82,7 +82,8 @@ export const SlaRules = Html.component(SlaLogic).make({
 
 export const IssueTemplates = Html.component(TemplatesLogic).make({
 	view: (h, model) => {
-		const { templates, states, teams: liveTeams } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const { templates, states, teams: liveTeams, labels: labelSet } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const labelOptions = labelChoices(labelSet)
 		const choices = fieldChoices(states)
 		const d = model.editing
 		const removing = templates.find((t) => t.id === model.removing)
@@ -104,7 +105,7 @@ export const IssueTemplates = Html.component(TemplatesLogic).make({
 							...templates.map((t) => h.li.key(t.id).attrs(sx(styles.row)).children(
 								h.div.attrs(sx(styles.what)).children(
 									h.span.attrs(sx(styles.name)).children(t.name),
-									h.span.attrs(sx(styles.meta)).children(templateSummary(t, states, liveTeams)),
+									h.span.attrs(sx(styles.meta)).children(templateSummary(t, states, liveTeams, labelOptions)),
 								),
 								Menu(h, {
 									key: `template:${t.id}`,

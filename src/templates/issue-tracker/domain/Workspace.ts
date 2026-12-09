@@ -4,6 +4,7 @@ import { Reaction, toggleReaction } from "../../../domain/Comment.ts"
 import type { Item } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
+import { LabelSet } from "../../../domain/Labels.ts"
 import { issueValues } from "./IssueValues.ts"
 import { IssueTemplate, TeamSlaRules } from "./Team.ts"
 
@@ -247,11 +248,27 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	cycles: Schema.Array(Cycle),
 	projects: Schema.Array(Project),
 	initiatives: Schema.Array(Initiative),
+	labels: LabelSet,
 })
 export type Workspace = typeof Workspace.Type
 
+/** The labels a workspace starts with: a single-select Type, an Area group, and a few free ones. */
+export const defaultLabels: LabelSet = {
+	groups: [{ id: "type", name: "Type", exclusive: true }, { id: "area", name: "Area", exclusive: false }],
+	labels: [
+		{ id: "bug", name: "Bug", tone: "red", group: "type" },
+		{ id: "feature", name: "Feature", tone: "indigo", group: "type" },
+		{ id: "improvement", name: "Improvement", tone: "blue", group: "type" },
+		{ id: "design", name: "Design", tone: "purple", group: "area" },
+		{ id: "performance", name: "Performance", tone: "orange", group: "area" },
+		{ id: "security", name: "Security", tone: "yellow", group: "area" },
+		{ id: "customer", name: "Customer", tone: "green", group: null },
+		{ id: "docs", name: "Docs", tone: "gray", group: null },
+	],
+}
+
 /** Before the workspace loads: nothing, not even a workflow. */
-export const emptyWorkspace: Workspace = { teams: startingTeams, states: [], slaRules: {}, templates: [], cycles: [], projects: [], initiatives: [] }
+export const emptyWorkspace: Workspace = { teams: startingTeams, states: [], slaRules: {}, templates: [], cycles: [], projects: [], initiatives: [], labels: defaultLabels }
 
 /**
  * The teams as the settings keep them, with what issues need: a key for their numbers and a color.
