@@ -4,7 +4,8 @@ import { noFilters } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
-import { browsable, fieldsOf, me, outsidePages, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
+import { browsable, fieldsOf, me, nameOf, outsidePages, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
+import { appConnector, applyAppChange, visibleApps } from "../../src/templates/doc-workspace/domain/Settings.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
 import { DocWorkspaceRoute, formHref, notificationsHref, settingsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
@@ -503,6 +504,27 @@ describe("company brain: routes", () => {
 			yield* docs.setAi({ ...invited.ai, mode: "own", personal: "Answer in bullets." })
 			const ai = (yield* docs.settings).ai
 			expect([ai.mode, ai.personal]).toEqual(["own", "Answer in bullets."])
+		})))
+
+	it("connects an app, shares it, limits what the AI uses it for, and keeps others' apps theirs", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const app = (id: string) => Effect.map(docs.settings, (s) => s.apps.find((a) => a.id === id))
+			yield* docs.changeApp({ _tag: "Connect", id: "chat" })
+			expect(yield* app("chat")).toMatchObject({ by: me.id, shared: false, uses: ["ask", "previews"] })
+			yield* docs.changeApp({ _tag: "Share", id: "chat", shared: true })
+			yield* docs.changeApp({ _tag: "Uses", id: "chat", uses: ["previews", "actions", "bogus"] })
+			expect(yield* app("chat")).toMatchObject({ shared: true, uses: ["previews", "actions"] })
+			yield* docs.changeApp({ _tag: "Connect", id: "code" })
+			expect((yield* app("code"))?.broken).toBeUndefined()
+			yield* docs.changeApp({ _tag: "Disconnect", id: "chat" })
+			expect(yield* app("chat")).toMatchObject({ shared: false, uses: [] })
+			expect((yield* app("chat"))?.account).toBeUndefined()
+			const apps = (yield* docs.settings).apps
+			expect(visibleApps(apps, "theo").map((a) => a.id)).not.toContain("crm")
+			const ana = appConnector(apps.find((a) => a.id === "tickets")!, { me: "theo", admin: false }, nameOf)
+			expect([ana.owner, ana.can, ana.appliesTo?.options[0]?.lockedReason]).toEqual(["Ana Ruiz’s, shared with the workspace", [], "Set by Ana Ruiz"])
+			expect(applyAppChange(apps, { _tag: "Disconnect", id: "tickets" }, { me: "theo", email: "theo@oakline.example", admin: false })).toContain("Only who connected it")
 		})))
 
 	it("keeps a page's style", () =>

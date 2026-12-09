@@ -1,5 +1,6 @@
 import { Command, Query } from "effect/ui"
-import { AdminChange, AiSettings, DocSettings, SettingsRefused, SettingsTag } from "../domain/Settings.ts"
+import { AdminChange, AiSettings, AppChange, applyAppChange, DocSettings, isAdmin, SettingsRefused, SettingsTag } from "../domain/Settings.ts"
+import { me } from "../domain/Doc.ts"
 import { Docs } from "../services/Docs.ts"
 import { Unreachable } from "../../shared/sample.ts"
 
@@ -31,4 +32,18 @@ export class SetAi extends Command.Service<SetAi>()("doc-workspace/SetAi", {
 	optimistic: ({ ai }) => [GetSettings.patch({}, (s) => ({ ...s, ai }))],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ ai }) => docs.setAi(ai)))
+}
+
+/** Connects an app, disconnects it, shares it, or says what Brain AI may use it for. */
+export class ChangeApp extends Command.Service<ChangeApp>()("doc-workspace/ChangeApp", {
+	args: { change: AppChange },
+	error: SettingsRefused,
+	mode: "queue",
+	invalidates: () => [SettingsTag],
+	optimistic: ({ change }) => [GetSettings.patch({}, (s) => {
+		const apps = applyAppChange(s.apps, change, { me: me.id, email: `${me.id}@oakline.example`, admin: isAdmin(s.admin, me.id) })
+		return typeof apps === "string" ? s : { ...s, apps }
+	})],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ change }) => docs.changeApp(change)))
 }

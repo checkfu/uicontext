@@ -17,10 +17,11 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Tabs } from "../../../../Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
-import { AdminChange, agentModes, AgentMode, type AiSettings, inviteRoles, isAdmin, isSettingsTab, models, roles, type SettingsTab, settingsTabs } from "../../domain/Settings.ts"
-import { me } from "../../domain/Doc.ts"
+import { AdminChange, agentModes, AgentMode, type AiSettings, appConnector, AppChange, inviteRoles, isAdmin, isSettingsTab, models, roles, type SettingsTab, settingsTabs, visibleApps } from "../../domain/Settings.ts"
+import { ConnectorCatalog } from "../../../../Connect.ts"
+import { me, nameOf } from "../../domain/Doc.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
-import { ChangeSettings, GetSettings, SetAi } from "../../queries/Settings.ts"
+import { ChangeApp, ChangeSettings, GetSettings, SetAi } from "../../queries/Settings.ts"
 import { DocWorkspaceRoute, settingsRoute, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 
@@ -33,6 +34,7 @@ const NotificationsPage = Component.lazy("NotificationsPage", () => import("./No
 const SettingsPageMessage = UiSchema.TaggedEnum({
 	SelectedTab: { tab: Schema.String },
 	Requested: { request: Schema.String, change: AdminChange },
+	RequestedApp: { change: AppChange },
 	Settled: { request: Schema.String },
 	Refused: { request: Schema.String, reason: Schema.String },
 	ClickedRetry: {},
@@ -68,6 +70,13 @@ const changed = (request: string, change: AdminChange) =>
 		onFailure: ({ reason }) => SettingsPageMessage.Refused({ request, reason }),
 	}))
 
+/** A change to an app, answered under the app's id once it settles. */
+const changedApp = (change: AppChange) =>
+	ChangeApp.make({ change }).pipe(Command.match({
+		onSuccess: () => SettingsPageMessage.Settled({ request: change.id }),
+		onFailure: ({ reason }) => SettingsPageMessage.Refused({ request: change.id, reason }),
+	}))
+
 const savedAi = (request: string, ai: AiSettings) =>
 	SetAi.make({ ai }).pipe(Command.match({
 		onSuccess: () => SettingsPageMessage.Settled({ request }),
@@ -86,6 +95,7 @@ export const SettingsPageNoDeps = Html.component({
 	update: {
 		SelectedTab: ($, { tab }) => $.evolve({ outcome: null }).run(Router.push(DocWorkspaceRoute, settingsRoute(tab)).pipe(Command.asNoop)),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),
+		RequestedApp: ($, { change }) => $.evolve({ outcome: pending(change.id) }).run(changedApp(change)),
 		Settled: ($, { request }) => $.evolve({ outcome: accepted(request), ...(request === "instructions" ? { personal: null, workspace: null } : {}) }),
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 		ClickedRetry: ($) => $.run(ReloadDocs.make()),
@@ -117,7 +127,7 @@ export const SettingsPageNoDeps = Html.component({
 				loading: () => SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 }),
 				copy: { Unreachable: "Couldn’t load settings." },
 				retry: SettingsPageMessage.ClickedRetry(),
-				ready: ({ admin: w, ai }) => {
+				ready: ({ admin: w, ai, apps }) => {
 					const admin = isAdmin(w, me.id)
 					switch (value) {
 						case "ai": {
@@ -203,6 +213,25 @@ export const SettingsPageNoDeps = Html.component({
 								}),
 							}) })
 						}
+						case "apps": {
+							const app = (id: string) => apps.find((a) => a.id === id)
+							const uses = (id: string, values: ReadonlyArray<string>) => SettingsPageMessage.RequestedApp({ change: { _tag: "Uses", id, uses: values } })
+							return SettingsBody(h, { title: "Connected apps", headingLevel: 1, lead: "Outside apps Brain AI may search, preview and act in, through the account that connected them.", children: [
+								// a refused change is said above the list: a row can't say it
+								outcome?._tag === "Refused" && apps.some((a) => a.id === outcome.request) && h.p.attrs({ role: "alert", ...sx(styles.refused) }).children(outcome.reason),
+								ConnectorCatalog(h, {
+									key: "apps",
+									props: { label: "Connected apps", agentId: "doc-workspace-apps", layout: "row", connectors: visibleApps(apps, me.id).map((a) => appConnector(a, { me: me.id, admin }, nameOf)) },
+									onEmit: only({
+										RequestedConnect: ({ id }) => SettingsPageMessage.RequestedApp({ change: { _tag: "Connect", id } }),
+										RequestedReconnect: ({ id }) => SettingsPageMessage.RequestedApp({ change: { _tag: "Connect", id } }),
+										RequestedDisconnect: ({ id }) => SettingsPageMessage.RequestedApp({ change: { _tag: "Disconnect", id } }),
+										RequestedSecondary: ({ id }) => SettingsPageMessage.RequestedApp({ change: { _tag: "Share", id, shared: app(id)?.shared !== true } }),
+										RequestedApplies: ({ id, values }) => uses(id, values),
+									}),
+								}),
+							] })
+						}
 						case "appearance": return SettingsBody(h, { title: "Appearance", headingLevel: 1, children: Appearance(h, {
 							key: "appearance",
 							props: { workspace: w.appearance, personal: w.personal, outcome, ...(admin ? {} : { readOnly: "Only owners and admins can change this." }) },
@@ -230,4 +259,4 @@ export const SettingsPageNoDeps = Html.component({
 	},
 })
 
-export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, SetAi.layer).pipe(Layer.provide(DocsLive))))
+export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, ChangeApp.layer, SetAi.layer).pipe(Layer.provide(DocsLive))))
