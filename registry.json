@@ -1690,6 +1690,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
         },
         {
+          "path": "src/locale/en/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceMap.ts"
+        },
+        {
           "path": "src/locale/en/workspaceRail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workspaceRail.ts"
@@ -3028,6 +3033,11 @@
           "path": "src/locale/en/workspaceList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
+        },
+        {
+          "path": "src/locale/en/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceMap.ts"
         },
         {
           "path": "src/locale/en/workspaceRail.ts",
@@ -4375,6 +4385,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
         },
         {
+          "path": "src/locale/en/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceMap.ts"
+        },
+        {
           "path": "src/locale/en/workspaceRail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workspaceRail.ts"
@@ -5718,6 +5733,11 @@
           "path": "src/locale/en/workspaceList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
+        },
+        {
+          "path": "src/locale/en/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceMap.ts"
         },
         {
           "path": "src/locale/en/workspaceRail.ts",
@@ -7068,6 +7088,11 @@
           "path": "src/locale/en/workspaceList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
+        },
+        {
+          "path": "src/locale/en/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceMap.ts"
         },
         {
           "path": "src/locale/en/workspaceRail.ts",
@@ -35600,6 +35625,103 @@
       ]
     },
     {
+      "name": "workspace-map",
+      "type": "registry:item",
+      "title": "Workspace Map",
+      "description": "How a workspace's parts connect, read from what runs: a map of lines, or a list where it doesn't fit.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/WorkspaceMap.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceMap.core.ts"
+        },
+        {
+          "path": "src/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceMap.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceMap.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceMap.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "held-runs",
       "type": "registry:item",
       "title": "Held Runs",
@@ -40764,6 +40886,11 @@
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
+          "path": "src/domain/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceMap.ts"
+        },
+        {
           "path": "src/domain/Writing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Writing.ts"
@@ -42624,6 +42751,16 @@
           "target": "~/src/ui/uicontext/components/WorkspaceList.ts"
         },
         {
+          "path": "src/WorkspaceMap.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceMap.core.ts"
+        },
+        {
+          "path": "src/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceMap.ts"
+        },
+        {
           "path": "src/WorkspaceRail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/WorkspaceRail.ts"
@@ -43472,6 +43609,11 @@
           "path": "src/domain/WorkspaceAdmin.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceMap.ts"
         },
         {
           "path": "src/domain/Writing.ts",
@@ -44842,6 +44984,11 @@
           "path": "src/locale/en/workspaceList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/workspaceList.ts"
+        },
+        {
+          "path": "src/locale/en/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceMap.ts"
         },
         {
           "path": "src/locale/en/workspaceRail.ts",
@@ -53970,6 +54117,130 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "workspace-map-core",
+      "type": "registry:item",
+      "title": "Workspace Map core",
+      "description": "The workspace map's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/WorkspaceMap.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceMap.core.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceMap.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "workspace-map-native",
+      "type": "registry:item",
+      "title": "Workspace Map for Effect UI Native",
+      "description": "The workspace map for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/WorkspaceMap.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceMap.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceMap.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceMap.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/WorkspaceMap.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -72769,7 +73040,8 @@
         "checkfu/uicontext/tabs",
         "checkfu/uicontext/toggle",
         "checkfu/uicontext/trigger-address",
-        "checkfu/uicontext/usage"
+        "checkfu/uicontext/usage",
+        "checkfu/uicontext/workspace-map"
       ],
       "files": [
         {
@@ -72983,6 +73255,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceMap.ts"
+        },
+        {
           "path": "src/locale/en/audit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/audit.ts"
@@ -73096,6 +73373,11 @@
           "path": "src/templates/automation-builder/pages/workspace/AuditPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/AuditPage.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/pages/workspace/MapPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/MapPage.ts"
         },
         {
           "path": "src/templates/automation-builder/pages/workspace/SendPage.ts",
@@ -73226,6 +73508,11 @@
           "path": "src/templates/automation-builder/usageReport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/usageReport.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/workspaceMap.ts"
         },
         {
           "path": "src/templates/automation-builder/writes.ts",
@@ -82248,6 +82535,11 @@
           "target": "~/src/ui/uicontext/components/TriggerAddress.core.ts"
         },
         {
+          "path": "src/WorkspaceMap.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/WorkspaceMap.core.ts"
+        },
+        {
           "path": "src/blocks/AssistantPanel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/blocks/AssistantPanel.core.ts"
@@ -82438,6 +82730,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/domain/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/WorkspaceMap.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -82606,6 +82903,11 @@
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/en/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/workspaceMap.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -82873,6 +83175,11 @@
           "target": "~/src/ui/uicontext/components/native/TriggerAddress.ts"
         },
         {
+          "path": "src/native/WorkspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/WorkspaceMap.ts"
+        },
+        {
           "path": "src/native/polyfills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/polyfills.ts"
@@ -83116,6 +83423,11 @@
           "path": "src/templates/automation-builder/usageReport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/usageReport.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/workspaceMap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/workspaceMap.ts"
         },
         {
           "path": "src/templates/automation-builder/writes.ts",

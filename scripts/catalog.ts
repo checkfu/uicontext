@@ -404,6 +404,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"step-picker": ["Step Picker", "Choose what a workflow step does from a searchable catalog of apps and events.", "src/StepPicker.ts"],
 		"run-history": ["Run History", "Every run of an automation, its status, and each step's result.", "src/Runs.ts"],
 		"replay-input": ["Replay Input", "Replay a run with its trigger's data changed: each field as it arrived, editable, then Replay.", "src/ReplayInput.ts"],
+		"workspace-map": ["Workspace Map", "How a workspace's parts connect, read from what runs: a map of lines, or a list where it doesn't fit.", "src/WorkspaceMap.ts"],
 		"held-runs": ["Held Runs", "Events an automation kept while it was off: run them all, or discard them after a confirmation.", "src/HeldRuns.ts"],
 		"trigger-address": ["Trigger Address", "Where an automation listens: a webhook URL or email address to copy, and whether anything has arrived.", "src/TriggerAddress.ts"],
 		"run-policy": ["Run Policy", "What an automation does on its own when runs fail: retry, turn itself off, stop over a budget.", "src/RunPolicy.ts"],

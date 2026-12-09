@@ -4,6 +4,7 @@ import { AuditEntry } from "../../../domain/Audit.ts"
 import { ConnectionsTag, RunsTag, TriggerEntry, WorkflowsTag, Workspace, WorkspaceTag } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { WorkspaceMapData } from "../workspaceMap.ts"
 
 /** Whether every workflow is paused, by whom and why. */
 export class GetWorkspace extends Query.Service<GetWorkspace>()("automation-builder/GetWorkspace", {
@@ -33,4 +34,14 @@ export class ListAudit extends Query.Service<ListAudit>()("automation-builder/Li
 	tags: [WorkflowsTag, RunsTag, ConnectionsTag, WorkspaceTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.audit))
+}
+
+/** How the workspace connects, read from every workflow's steps. */
+export class GetMap extends Query.Service<GetMap>()("automation-builder/GetMap", {
+	success: WorkspaceMapData,
+	error: Unreachable,
+	staleTime: "30 seconds",
+	tags: [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.map))
 }

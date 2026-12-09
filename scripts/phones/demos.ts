@@ -122,6 +122,7 @@ import { RunPolicy } from "../../src/native/RunPolicy.ts"
 import { ConnectorCatalog } from "../../src/native/Connect.ts"
 import { StepPanel } from "../../src/native/StepPanel.ts"
 import { HeldRuns } from "../../src/native/HeldRuns.ts"
+import { WorkspaceMap } from "../../src/native/WorkspaceMap.ts"
 import { ReplayInput } from "../../src/native/ReplayInput.ts"
 import { TriggerAddress } from "../../src/native/TriggerAddress.ts"
 import { GlyphView } from "../../src/native/Glyph.ts"
@@ -1076,6 +1077,23 @@ export const demos: Readonly<Record<string, Demo>> = {
 	routines: padded((h) => ScheduleForm(h, {
 		props: { initial: { title: "Weekly pipeline review", instruction: "Sum up new deals and the ones that slipped." }, timeZone: "America/New_York", today: "2026-12-07" },
 	})),
+	"workspace-map": scene((h) => h.scroll.children(h.view.style({ paddingVertical: 12 }).children(WorkspaceMap(h, {
+		props: {
+			label: "Workspace map",
+			kinds: [{ id: "form", label: "Form", tone: "info" }, { id: "workflow", label: "Workflow", tone: "neutral" }, { id: "app", label: "App", tone: "agent" }],
+			columns: [
+				{ label: "Forms", items: [{ id: "form:demo", kind: "form", label: "Demo requests", detail: "Form · 214 answers" }] },
+				{ label: "Workflows", items: [{ id: "flow:intake", kind: "workflow", label: "Route demo requests", detail: "On · 5 steps" }, { id: "flow:digest", kind: "workflow", label: "Weekly pipeline digest", detail: "Draft · 4 steps", muted: true }] },
+				{ label: "Apps", items: [{ id: "app:crm", kind: "app", label: "Sales CRM" }, { id: "app:chat", kind: "app", label: "Team chat" }] },
+			],
+			links: [
+				{ from: "form:demo", to: "flow:intake", label: "starts", passive: "started by" },
+				{ from: "flow:intake", to: "app:crm", label: "writes", passive: "written by" },
+				{ from: "flow:intake", to: "app:chat", label: "writes", passive: "written by" },
+				{ from: "flow:digest", to: "app:crm", label: "reads", passive: "read by" },
+			],
+		},
+	})))),
 	"held-runs": padded((h) => HeldRuns(h, {
 		props: { count: 3, reason: "They arrived while the workflow was off.", oldest: "yesterday" },
 	})),
