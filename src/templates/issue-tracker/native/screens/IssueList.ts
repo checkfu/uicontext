@@ -6,7 +6,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import type { Item } from "../../../../domain/Record.ts"
+import type { Item, View } from "../../../../domain/Record.ts"
 import { Edit, type Group, groupItems, pickForAll, picksMany } from "../../../../domain/RecordQuery.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -89,6 +89,24 @@ const styles = themed((t) => ({
 	optionPressed: { backgroundColor: t.color.hover },
 	optionDot: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 3 },
 } as const))
+
+/**
+ * A view's issues in its order, and its groups: 10,000 issues take a filter, a sort and a grouping,
+ * so the last result is kept until the issues, the view or the scope change, not built again for
+ * each pick of a row.
+ */
+const ordered = (() => {
+	let last: { readonly key: ReadonlyArray<unknown>; readonly issues: ReadonlyArray<Item>; readonly groups: ReadonlyArray<Group> } | undefined
+	return (all: ReadonlyArray<Item>, scope: IssueScope, workspace: Workspace, view: View, fields: ReturnType<typeof issueFieldsFor>) => {
+		const key = [all, JSON.stringify(scope), workspace.states, view, fields]
+		if (last !== undefined && last.key.every((k, i) => k === key[i])) return last
+		const issues = viewOrder(scopeIssues(all, scope, workspace.states), view, fields)
+		const by = fields.find((f) => f.key === (view.groupBy ?? "status"))
+		const groups: ReadonlyArray<Group> = by === undefined ? [{ value: "all", label: "Issues", items: issues }] : groupItems(issues, by, {})
+		last = { key, issues, groups }
+		return last
+	}
+})()
 
 export const IssueList = Native.component({
 	name: "IssueList",
@@ -184,7 +202,7 @@ export const IssueList = Native.component({
 		const list = () => {
 			if (AsyncResult.isFailure(h.queries.issues)) return h.view.style(s.screen).children(header, QueryView(h, h.queries.issues, { label: "Loading issues", fill: true, retry: IssueListMessage.PressedRetry(), ready: () => null }))
 			if (loading || saved === undefined) return h.view.children(header, h.view.style(s.loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
-			const issues = viewOrder(scopeIssues(all, scope, workspace.states), saved.view, fields)
+			const { issues, groups } = ordered(all, scope, workspace, saved.view, fields)
 			if (saved.view.layout === "board") {
 				return h.view.style(s.screen).children(header, Board(h, {
 					key: `board:${saved.id}:${JSON.stringify(scope)}`,
@@ -196,8 +214,6 @@ export const IssueList = Native.component({
 				}))
 			}
 			if (issues.length === 0) return h.view.style(s.screen).children(header, EmptyState(h, { title: "No issues here", hint: "Issues that match this view show here." }))
-			const by = fields.find((f) => f.key === (saved.view.groupBy ?? "status"))
-			const groups: ReadonlyArray<Group> = by === undefined ? [{ value: "all", label: "Issues", items: issues }] : groupItems(issues, by, {})
 			// the headings and rows in one list, each heading pinned while its rows pass under it
 			const entries = groups.flatMap((g) => [{ key: `g-${g.value}`, group: g } as const, ...g.items.map((issue) => ({ key: issue.id, issue }) as const)])
 			return VirtualList(h, {
