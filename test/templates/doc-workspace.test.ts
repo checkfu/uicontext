@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect"
 import { trailOf } from "../../src/domain/PageTree.ts"
 import { describe, expect, it } from "vitest"
 import { unzipFiles, zipFiles } from "../../src/domain/Zip.ts"
-import { everywhere, historyEntries, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel } from "../../src/templates/doc-workspace/domain/Brain.ts"
+import { attached, attachEntries, detached, everywhere, historyEntries, MAX_ATTACHED, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
@@ -533,6 +533,24 @@ describe("company brain: search and answers", () => {
 			expect(chats.find((c) => c.id === "chat-expenses")?.pinned).toBeUndefined()
 			const first = historyEntries(chats)[0]
 			expect(first).toMatchObject({ label: "On call", value: "open:chat-oncall" })
+		})))
+
+	it("reads attached pages whatever narrows the rest, and summarizes one", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const pto = { id: "p-pto", title: "Paid time off" }
+			const sources = attached({ ...openSources, sinceDays: 1, author: "kofi" }, pto)
+			expect(attached(sources, pto)).toBe(sources)
+			const turn = yield* docs.ask({ question: "How many days of paid time off do we get?", scope: everywhere, sources })
+			expect(turn).toMatchObject({ found: true, attached: ["Paid time off"] })
+			expect(turn.sources[0]?.page).toBe("p-pto")
+			const summary = yield* docs.ask({ question: "Summarize this", scope: everywhere, sources: attached(openSources, pto) })
+			expect(summary.answer).toMatch(/^Here are the key points of \*\*Paid time off\*\*/u)
+			expect(detached(sources, "p-pto").attach).toEqual([])
+			let full = openSources
+			for (const n of [1, 2, 3, 4, 5, 6]) full = attached(full, { id: `p${n}`, title: `P${n}` })
+			expect(full.attach).toHaveLength(MAX_ATTACHED)
+			expect(attachEntries(full, [{ id: "x", title: "X" }])).toEqual([{ _tag: "Label", label: "Attach up to 5 pages" }])
 		})))
 
 	it("narrows an answer by its sources, and asks one database", () =>
