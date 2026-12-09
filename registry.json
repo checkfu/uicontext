@@ -835,6 +835,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
         },
         {
+          "path": "src/locale/en/eventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/eventTriggers.ts"
+        },
+        {
           "path": "src/locale/en/facetFilters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
@@ -2183,6 +2188,11 @@
           "path": "src/locale/en/eventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
+        },
+        {
+          "path": "src/locale/en/eventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/eventTriggers.ts"
         },
         {
           "path": "src/locale/en/facetFilters.ts",
@@ -3540,6 +3550,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
         },
         {
+          "path": "src/locale/en/eventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/eventTriggers.ts"
+        },
+        {
           "path": "src/locale/en/facetFilters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
@@ -4893,6 +4908,11 @@
           "path": "src/locale/en/eventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
+        },
+        {
+          "path": "src/locale/en/eventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/eventTriggers.ts"
         },
         {
           "path": "src/locale/en/facetFilters.ts",
@@ -6253,6 +6273,11 @@
           "path": "src/locale/en/eventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
+        },
+        {
+          "path": "src/locale/en/eventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/eventTriggers.ts"
         },
         {
           "path": "src/locale/en/facetFilters.ts",
@@ -41027,6 +41052,11 @@
           "target": "~/src/ui/uicontext/components/domain/EditHistory.ts"
         },
         {
+          "path": "src/domain/EventTrigger.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EventTrigger.ts"
+        },
+        {
           "path": "src/domain/FileVersion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
@@ -41975,6 +42005,16 @@
           "path": "src/EvalCompare.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EvalCompare.ts"
+        },
+        {
+          "path": "src/EventTriggers.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EventTriggers.core.ts"
+        },
+        {
+          "path": "src/EventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EventTriggers.ts"
         },
         {
           "path": "src/FacetFilters.ts",
@@ -43792,6 +43832,11 @@
           "target": "~/src/ui/uicontext/components/domain/EditHistory.ts"
         },
         {
+          "path": "src/domain/EventTrigger.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EventTrigger.ts"
+        },
+        {
           "path": "src/domain/FileVersion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
@@ -44545,6 +44590,11 @@
           "path": "src/locale/en/eventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
+        },
+        {
+          "path": "src/locale/en/eventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/eventTriggers.ts"
         },
         {
           "path": "src/locale/en/facetFilters.ts",
@@ -79673,10 +79723,12 @@
         "checkfu/uicontext/comments",
         "checkfu/uicontext/connections",
         "checkfu/uicontext/context-menu",
+        "checkfu/uicontext/copy-button",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/file-library",
         "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/input",
         "checkfu/uicontext/inspect-panel",
         "checkfu/uicontext/inspector-controls",
         "checkfu/uicontext/layer-tree",
@@ -79685,6 +79737,7 @@
         "checkfu/uicontext/menu",
         "checkfu/uicontext/number-scrubber",
         "checkfu/uicontext/query-view",
+        "checkfu/uicontext/secrets",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/settings",
         "checkfu/uicontext/sharing",
@@ -79712,6 +79765,16 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EventTriggers.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EventTriggers.core.ts"
+        },
+        {
+          "path": "src/EventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EventTriggers.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -79799,6 +79862,11 @@
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
         },
         {
+          "path": "src/domain/EventTrigger.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EventTrigger.ts"
+        },
+        {
           "path": "src/domain/FileVersion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
@@ -79857,6 +79925,11 @@
           "path": "src/locale/en/connect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
+          "path": "src/locale/en/eventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/eventTriggers.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -94139,6 +94212,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EventTriggers.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EventTriggers.core.ts"
+        },
+        {
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
@@ -94344,6 +94422,11 @@
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
         },
         {
+          "path": "src/domain/EventTrigger.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/EventTrigger.ts"
+        },
+        {
           "path": "src/domain/FileVersion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
@@ -94507,6 +94590,11 @@
           "path": "src/locale/en/dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/eventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/eventTriggers.ts"
         },
         {
           "path": "src/locale/en/fileLibrary.ts",
@@ -94712,6 +94800,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/EventTriggers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EventTriggers.ts"
         },
         {
           "path": "src/native/Glyph.ts",
