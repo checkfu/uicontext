@@ -122,6 +122,13 @@ describe("standing approvals", () => {
 			yield* play.expect(role("button", { name: "Say yes" })).toHaveCount(0)
 		})))
 
+	it("lets only an account's owner disconnect it", () =>
+		service(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			expect(yield* Effect.flip(workflows.disconnect("chat-northwind"))).toMatchObject({ reason: "Only Priya Sethi can disconnect it." })
+			expect((yield* workflows.connections).some((c) => c.id === "chat-northwind")).toBe(true)
+		})))
+
 	it("takes a yes back from a phone", () =>
 		phone(Effect.gen(function* () {
 			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
