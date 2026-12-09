@@ -8610,7 +8610,8 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button"
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/inline-notice"
       ],
       "files": [
         {
@@ -83401,6 +83402,7 @@
         "checkfu/uicontext/event-triggers",
         "checkfu/uicontext/file-library",
         "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/inspect-panel",
         "checkfu/uicontext/inspector-controls",
