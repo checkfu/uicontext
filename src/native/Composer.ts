@@ -31,12 +31,18 @@ const ComposerPhoneFields = {
 	FailedAttach: { reason: PickFailure, file: Schema.optional(Schema.String) },
 	PressedRemoveFile: { id: Schema.String },
 	PressedDismissAttach: {},
+	FocusedField: {},
+	BlurredField: {},
 }
 const ComposerPhoneMessage = /* @__PURE__ */ UiSchema.TaggedEnum(ComposerPhoneFields)
 const ComposerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ...ComposerMessageFields, ...ComposerPhoneFields })
 type ComposerMessage = typeof ComposerMessage.Type
 
-const PhoneModel = /* @__PURE__ */ Schema.Struct({ attachFailed: Schema.NullOr(Schema.Struct({ reason: PickFailure, file: Schema.optional(Schema.String) })) })
+const PhoneModel = /* @__PURE__ */ Schema.Struct({
+	attachFailed: Schema.NullOr(Schema.Struct({ reason: PickFailure, file: Schema.optional(Schema.String) })),
+	/** whether the field has focus, which brings a collapsible composer's tools back */
+	focused: Schema.Boolean,
+})
 
 // The app's picker when it provides one (`filePickerLayer`, see ../FilePicker.core.ts); without one,
 // Attach says picking isn't available, so a composer without attachments needs no picker at all.
@@ -127,6 +133,10 @@ const styles = themed((t) => ({
 		textAlignVertical: "top",
 	},
 	bar: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingStart: t.space.xxs },
+	// the field, and Send beside it while a collapsible composer rests
+	line: { flexDirection: "row", alignItems: "flex-end", gap: t.space.xs },
+	lineField: { flex: 1, minWidth: 0 },
+	boxResting: { paddingTop: t.space.xs },
 	spacer: { flex: 1 },
 	status: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	reason: { ...t.type.meta, color: t.color.warning, paddingHorizontal: t.space.md },
@@ -159,7 +169,7 @@ const extensionOf = (name: string) => {
 }
 
 export const Composer = Native.component(ComposerLogic, { message: ComposerPhoneMessage, model: PhoneModel }).make({
-	init: () => ({ attachFailed: null }),
+	init: () => ({ attachFailed: null, focused: false }),
 	update: {
 		PickedAttachSource: ($, { value }) =>
 			isSending($.model) || $.props.attachments !== true || (value !== "photos" && value !== "files") ? $.model
@@ -173,6 +183,8 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 		},
 		FailedAttach: ($, failed) => $.evolve({ attachFailed: () => (failed.file === undefined ? { reason: failed.reason } : { reason: failed.reason, file: failed.file }) }),
 		PressedDismissAttach: ($) => $.evolve({ attachFailed: () => null }),
+		FocusedField: ($) => $.evolve({ focused: () => true }),
+		BlurredField: ($) => $.evolve({ focused: () => false }),
 		PressedRemoveFile: ($, { id }) => {
 			if (isSending($.model) || !$.model.files.some((f) => f.id === id)) return $.model
 			const files = $.model.files.filter((f) => f.id !== id)
@@ -224,6 +236,29 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 		const modes = props.modes ?? []
 		const sendLabel = props.submitLabel ?? (queue ? t(h, "composer.queue") : t(h, "composer.send"))
 
+		// a collapsible composer with nothing in it rests as one line, the field beside Send; focus brings the tools
+		const resting = props.collapsible === true && !model.focused && model.draft === "" && model.files.length === 0 && !blocked && !sending
+		const send =
+			stop
+				? Button(h, {
+						label: t(h, "composer.stop"),
+						iconOnly: true,
+						size: "sm",
+						tone: "primary",
+						onPress: ComposerMessage.ClickedStop(),
+						icon: h.view.style(s.stop),
+						testID: "composer-send",
+					}).key("send")
+				: Button(h, {
+						label: sendLabel,
+						size: "sm",
+						tone: "primary",
+						disabled: !canSubmit(model, props),
+						onPress: ComposerMessage.SubmittedDraft(),
+						...(props.submitLabel === undefined ? { iconOnly: true, icon: Icon(h, "send", { size: 16, color: theme.color.accentFg }) } : {}),
+						testID: "composer-send",
+					}).key("send")
+
 		return h.view.style(s.root).children(
 			ahead !== null &&
 				h.view
@@ -231,7 +266,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 					.style(s.suggestions)
 					.prop("accessibilityLabel", ahead.kind === "mention" ? t(h, "composer.peopleAndAgents") : ahead.kind === "path" ? t(h, "composer.files") : HEADINGS[ahead.kind])
 					.children(h.text.style(s.heading).prop("importantForAccessibility", "no").children(HEADINGS[ahead.kind]), ...rows(ahead)),
-			h.view.key("box").style({ ...s.box, ...(blocked ? s.boxBlocked : {}) }).children(
+			h.view.key("box").style({ ...s.box, ...(blocked ? s.boxBlocked : {}), ...(resting ? s.boxResting : {}) }).children(
 				props.formatting === true && model.formatting === true && !blocked &&
 					h.view.style(s.formats).prop("role", "toolbar").prop("accessibilityLabel", t(h, "composer.formatting")).children(
 						...FORMATS.map(([format, glyph, label]) =>
@@ -281,27 +316,32 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 							)
 						}),
 					),
-				// iOS keeps typed text in the color it was typed in: a new field per scheme repaints it
-				h.input
-					.key(`field-${theme.scheme}`)
-					.style(s.input)
-					.value(model.draft)
-					.placeholder(placeholder)
-					.prop("multiline", true)
-					.prop("editable", !blocked && !sending)
-					.prop("autoFocus", props.autoFocus === true)
-					.prop("placeholderTextColor", theme.color.faint)
-					.prop("selectionColor", theme.color.accent)
-					.prop("accessibilityLabel", props.label)
-					.prop("accessibilityHint", blocked ? (props.disabledReason ?? undefined) : undefined)
-					.prop("testID", "composer-field")
-					.on("input", ({ value }) => {
-						// the text after the caret stays put as someone types, so the caret keeps its distance from the end
-						const tail = Math.max(0, model.draft.length - (model.end ?? model.caret ?? model.draft.length))
-						const caret = Math.max(0, value.length - tail)
-						return ComposerMessage.UpdatedDraft({ text: value, caret, end: caret })
-					})
-					.on("selectionChange", ({ selection }) => ComposerMessage.MovedCaret({ caret: selection.start, end: selection.end })),
+				h.view.key("line").style(s.line).children(
+					// iOS keeps typed text in the color it was typed in: a new field per scheme repaints it
+					h.input
+						.key(`field-${theme.scheme}`)
+						.style({ ...s.input, ...s.lineField })
+						.value(model.draft)
+						.placeholder(placeholder)
+						.prop("multiline", true)
+						.prop("editable", !blocked && !sending)
+						.prop("autoFocus", props.autoFocus === true)
+						.prop("placeholderTextColor", theme.color.faint)
+						.prop("selectionColor", theme.color.accent)
+						.prop("accessibilityLabel", props.label)
+						.prop("accessibilityHint", blocked ? (props.disabledReason ?? undefined) : undefined)
+						.prop("testID", "composer-field")
+						.on("input", ({ value }) => {
+							// the text after the caret stays put as someone types, so the caret keeps its distance from the end
+							const tail = Math.max(0, model.draft.length - (model.end ?? model.caret ?? model.draft.length))
+							const caret = Math.max(0, value.length - tail)
+							return ComposerMessage.UpdatedDraft({ text: value, caret, end: caret })
+						})
+						.on("selectionChange", ({ selection }) => ComposerMessage.MovedCaret({ caret: selection.start, end: selection.end }))
+						.on("focus", ComposerMessage.FocusedField())
+						.on("blur", ComposerMessage.BlurredField()),
+					resting && send,
+				),
 				blocked && h.text.style(s.reason).prop("accessibilityLiveRegion", "polite").children(props.disabledReason ?? ""),
 				refusal !== null && !blocked && h.text.style(s.refusal).prop("accessibilityLiveRegion", "polite").children(refusal),
 				model.attachFailed !== null && h.view.style(s.attachFailed).children(
@@ -313,7 +353,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 					),
 					Button(h, { label: picker.t(h, "filePicker.dismiss"), size: "sm", emphasis: "ghost", onPress: ComposerMessage.PressedDismissAttach() }),
 				),
-				h.view.style(s.bar).children(
+				!resting && h.view.style(s.bar).children(
 					props.attachments === true && !blocked &&
 						Menu(h, {
 							key: "attach",
@@ -397,25 +437,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 							},
 							onEmit: only({ RequestedPick: ({ value }) => ComposerMessage.PickedScheduleMenu({ value }) }),
 						}),
-					stop
-						? Button(h, {
-								label: t(h, "composer.stop"),
-								iconOnly: true,
-								size: "sm",
-								tone: "primary",
-								onPress: ComposerMessage.ClickedStop(),
-								icon: h.view.style(s.stop),
-								testID: "composer-send",
-							}).key("send")
-						: Button(h, {
-								label: sendLabel,
-								size: "sm",
-								tone: "primary",
-								disabled: !canSubmit(model, props),
-								onPress: ComposerMessage.SubmittedDraft(),
-								...(props.submitLabel === undefined ? { iconOnly: true, icon: Icon(h, "send", { size: 16, color: theme.color.accentFg }) } : {}),
-								testID: "composer-send",
-							}).key("send"),
+					send,
 				),
 			),
 		)

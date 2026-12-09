@@ -189,6 +189,24 @@ describe("composer on native", () => {
 			}),
 		))
 
+	it("rests as one line beside Send when collapsible, and brings its tools back with focus or text", () =>
+		run(
+			Effect.gen(function* () {
+				const schedule = role("button", { name: "Schedule message" })
+				const play = yield* Play.make(Host, { ...composer, collapsible: true, schedule: [{ id: "later", label: "In an hour", at: "2026-12-04T10:00:00Z" }] })
+				yield* play.expect(role("button", { name: "Send" })).toExist()
+				yield* play.expect(schedule).toBeAbsent()
+				yield* play.fire(field, "focus", {})
+				yield* play.expect(schedule).toExist()
+				yield* play.fire(field, "input", { value: "hi" })
+				yield* play.fire(field, "blur", {})
+				yield* play.expect(schedule).toExist()
+				yield* play.fire(field, "input", { value: "" })
+				yield* play.expect(schedule).toBeAbsent()
+				yield* play.expect(role("button", { name: "Send" })).toExist()
+			}),
+		))
+
 	it("says why it can't send, and takes no text then", () =>
 		run(
 			Effect.gen(function* () {

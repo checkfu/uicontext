@@ -1,4 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
+import { TestDevice } from "@effect/ui-native/testing"
 import { UiSchema } from "effect/ui"
 import { Locator, Play, Scene } from "effect/ui/testing"
 import { Effect, Layer, Redacted, Schema } from "effect"
@@ -477,6 +478,42 @@ describe("channel on native", () => {
 			}).pipe(Effect.provide(device)),
 		)
 	})
+
+	it("keeps the newest message in view when the keyboard shortens the list, but not after scrolling back", () =>
+		run(
+			Effect.gen(function* () {
+				const many = Array.from({ length: 30 }, (_, i) => ({ id: `n${i}`, actor: alan, body: `Note ${i}`, at: `2026-12-04T09:${String(i).padStart(2, "0")}:00Z` }))
+				const play = yield* Play.make(Channel, { label: "#t", messages: many, lastRead: "n26", locale: "en-US", timeZone: "UTC" })
+				const device = yield* TestDevice.TestDevice
+				const list = Locator.make("list", (root) => Locator.elements(root).filter((n) => n.tag === "scroll"))
+				const toEnd = () => device.log().filter((e) => e._tag === "Command" && (e.name === "scrollToEnd" || e.name === "scrollTo")).length
+				const at = (y: number, height: number) => play.fire(list, "scroll", { x: 0, y, width: 390, height, contentWidth: 390, contentHeight: 2000 })
+				yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 600 } })
+				yield* play.fire(list, "contentSizeChange", { width: 390, height: 2000 })
+				yield* at(1400, 600)
+				const before = toEnd()
+				// the composer grows a row: the list's top would stay put and the newest drop out of view
+				yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 520 } })
+				expect(toEnd()).toBeGreaterThan(before)
+				yield* at(1480, 520)
+				// then the keyboard comes up and takes 300 more: it follows again
+				const once = toEnd()
+				device.showKeyboard(300)
+				yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 220 } })
+				const followed = toEnd()
+				expect(followed).toBeGreaterThan(once)
+				yield* at(1780, 220)
+				// reading back, then the keyboard goes and comes again: the place is kept
+				device.hideKeyboard()
+				yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 520 } })
+				yield* play.fire(list, "scrollBeginDrag", {})
+				yield* at(200, 520)
+				yield* play.fire(list, "scrollEndDrag", {})
+				device.showKeyboard(300)
+				yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 220 } })
+				expect(toEnd()).toBe(followed)
+			}),
+		))
 
 	it("pins and unpins from a message's sheet", () =>
 		run(
