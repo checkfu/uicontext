@@ -117,7 +117,13 @@ const currentLink = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, h
 	}
 }
 
-const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home: string, spaces: ReadonlyArray<{ readonly id: string; readonly name: string }>): string => {
+/** The names the bar needs beyond the pages': the teamspaces' and the databases'. */
+interface Names {
+	readonly spaces: ReadonlyArray<{ readonly id: string; readonly name: string }>
+	readonly databases: ReadonlyArray<{ readonly id: string; readonly title: string }>
+}
+
+const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home: string, { spaces, databases }: Names): string => {
 	switch (route._tag) {
 		case "Home": return pages.find((p) => p.id === home)?.title || "Home"
 		// a page the person can't open names nothing
@@ -132,7 +138,8 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 		case "Settings": return "Settings"
 		case "SettingsTab": return route.params.tab === "agents" ? "Agents" : "Settings"
 		case "Import": return "Import"
-		case "Database": return "Database"
+		// a linked view isn't listed: it goes by its kind
+		case "Database": return databases.find((d) => d.id === route.params.id)?.title || "Database"
 		case "Public": return "On the web"
 		case "Form": return "Form"
 		default: return "Page not found"
@@ -214,17 +221,17 @@ const DocShell = Native.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const pages = workspace?.pages ?? []
 		const home = homeOf(pages)
-		const spaces = workspace?.teamspaces ?? []
+		const names: Names = { spaces: workspace?.teamspaces ?? [], databases: workspace?.databases ?? [] }
 		// the lists draw their large titles and scroll them away
 		// a page heads itself with its path, icon and title; the bar's title waits until that title is under it
 		const headed = (entry: RouterStack.Entry<DocWorkspaceRoute>): Page | undefined => {
 			const id = entry.route._tag === "Home" ? home : entry.route._tag === "Page" ? entry.route.params.id : undefined
 			const shown = id === undefined ? undefined : pages.find((p) => p.id === id)
 			if (shown === undefined) return undefined
-			return headedPage(entry, titleOf(entry.route, pages, home, spaces), titlePast(themeOf(h), { trail: ancestorsOf(pages, shown.id).length > 0, icon: shown.icon !== undefined }))
+			return headedPage(entry, titleOf(entry.route, pages, home, names), titlePast(themeOf(h), { trail: ancestorsOf(pages, shown.id).length > 0, icon: shown.icon !== undefined }))
 		}
 		const pageFor = (entry: RouterStack.Entry<DocWorkspaceRoute>): Page | undefined =>
-			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home, spaces), entry.route._tag === "Notifications" || entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined)
+			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home, names), entry.route._tag === "Notifications" || entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined)
 		// a page reads best at full width; one opened from the inbox sits beside it
 		const panes = stackPanes(h, {
 			entries: model.stack,
@@ -281,7 +288,7 @@ const DocShell = Native.component({
 					sections,
 					tabBar: places,
 					current: currentLink(topOf(model.stack), pages, home),
-					title: titleOf(top, pages, home, spaces),
+					title: titleOf(top, pages, home, names),
 					// a page heads itself; the lists' titles show large
 					largeTitle: top._tag !== "Home" && top._tag !== "Page",
 					// a list's large title on a first screen; a page's own title on any
@@ -296,7 +303,7 @@ const DocShell = Native.component({
 						Button(h, { label: "New page", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: DocMessage.PressedNewPage(), busy: h.isRunning(CreatePage), busyLabel: "Making a page…", testID: "new-page" }),
 					),
 					main: panes.main,
-					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record, pages, home, spaces) }),
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record, pages, home, names) }),
 				}),
 				model.searching !== null && Search(h, {
 					key: `search:${model.searching}`,

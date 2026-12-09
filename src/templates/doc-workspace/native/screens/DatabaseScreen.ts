@@ -420,7 +420,8 @@ export const DatabaseScreen = Native.component({
 					}
 					return h.view.style({ flex: 1 }).children(
 						h.view.style(s.head).children(
-							h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 2).children(label),
+							// the bar names a database; a linked view, which the bar can't name, says its own
+							collection.source !== undefined && h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 2).children(label),
 							collection.source !== undefined && h.text.style(s.linked).children(`↗ Linked to ${collection.source.title}`),
 							page !== null && Pressable(h, { onPress: DatabaseMessage.PressedPage({ page: page.id }), props: { ...pressFeedback({ opacity: 0.6 }) } })
 								.style({ alignSelf: "flex-start" })

@@ -139,7 +139,7 @@ const styles = themed((t) => ({
 	optionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
 	options: { marginHorizontal: -t.space.md },
 	pending: { opacity: 0.6 },
-	fold: { width: 24, height: 24, marginEnd: -t.space.sm, borderRadius: t.corner.control, alignItems: "center", justifyContent: "center" },
+	fold: { width: 32, height: 32, marginEnd: -t.space.sm, borderRadius: t.corner.control, alignItems: "center", justifyContent: "center" },
 } as const))
 
 /** The view's order: its sort and grouping. */
@@ -321,18 +321,6 @@ export const RecordList = Native.component({
 				.prop("testID", `record-${item.id}`)
 				.children(
 					model.selecting && h.view.style({ ...s.check, ...(on ? s.checkOn : {}) }).children(on && Icon(h, "check", { size: 14, color: theme.color.accentFg })),
-					// a parent's fold toggle, or its room, so nested titles line up
-					entry.children !== undefined &&
-						(entry.children === 0
-							? h.view.style(s.fold)
-							: Pressable(h, { onPress: RecordListMessage.ToggledGroup({ group: foldKey(item.id) }), props: { ...pressFeedback(s.chipPressed) } })
-								.style(s.fold)
-								.prop("role", "button")
-								.prop("hitSlop", { top: 10, bottom: 10, left: 10, right: 10 })
-								.prop("accessibilityLabel", t(h, entry.folded === true ? "recordList.showSubItems" : "recordList.hideSubItems", { count: formatNumber(entry.children, locale) }))
-								.prop("accessibilityState", a11yState({ expanded: entry.folded !== true }))
-								.prop("testID", `fold-${item.id}`)
-								.children(h.view.style(entry.folded === true ? s.closed : {}).children(Icon(h, "chevronDown", { size: 14, color: theme.color.muted })))),
 					starts.map((c) => startMark(item, c.column, c.property)),
 					h.view.style(s.text).children(
 						h.view.style(s.titleLine).children(
@@ -342,6 +330,16 @@ export const RecordList = Native.component({
 						item.note !== undefined && h.text.style(s.note).prop("numberOfLines", 1).children(item.note),
 						ends.length > 0 && h.view.style(s.chips).children(ends.map((c) => chip(item, c.column, c.property))),
 					),
+					// a parent's fold toggle, at the end as a phone's outlines have it, so every title starts at the edge
+					entry.children !== undefined && entry.children > 0 &&
+						Pressable(h, { onPress: RecordListMessage.ToggledGroup({ group: foldKey(item.id) }), props: { ...pressFeedback(s.chipPressed) } })
+							.style(s.fold)
+							.prop("role", "button")
+							.prop("hitSlop", { top: 10, bottom: 10, left: 10, right: 10 })
+							.prop("accessibilityLabel", t(h, entry.folded === true ? "recordList.showSubItems" : "recordList.hideSubItems", { count: formatNumber(entry.children, locale) }))
+							.prop("accessibilityState", a11yState({ expanded: entry.folded !== true }))
+							.prop("testID", `fold-${item.id}`)
+							.children(h.view.style(entry.folded === true ? s.closed : {}).children(Icon(h, "chevronDown", { size: 14, color: theme.color.muted }))),
 				)
 		}
 
