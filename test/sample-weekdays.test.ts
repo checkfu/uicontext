@@ -31,9 +31,12 @@ const mentions = files(root).flatMap((file) => {
 	const text = readFileSync(file, "utf8")
 	const found: Array<{ readonly where: string; readonly said: string; readonly is: string }> = []
 	const where = (index: number) => `${file.slice(root.length + 1)}:${text.slice(0, index).split("\n").length}`
-	// "Friday, Dec 4", "Thursday December 3"
-	for (const m of text.matchAll(new RegExp(String.raw`\b${day},? ${month} (\d{1,2})\b`, "g")))
-		found.push({ where: where(m.index), said: m[0], is: weekdayOf(nearest(months.indexOf(m[2]!.slice(0, 3).toLowerCase()), Number(m[3]))) })
+	// "Friday, Dec 4", "Thursday December 3", or with its year, "Sunday, November 7, 2027"
+	for (const m of text.matchAll(new RegExp(String.raw`\b${day},? ${month} (\d{1,2})\b(?:, (\d{4})\b)?`, "g"))) {
+		const monthIndex = months.indexOf(m[2]!.slice(0, 3).toLowerCase())
+		const date = m[4] === undefined ? nearest(monthIndex, Number(m[3])) : Date.UTC(Number(m[4]), monthIndex, Number(m[3]))
+		found.push({ where: where(m.index), said: m[0], is: weekdayOf(date) })
+	}
 	// "Dec 4 (Friday)"
 	for (const m of text.matchAll(new RegExp(String.raw`\b${month} (\d{1,2}) \(${day}\)`, "g")))
 		found.push({ where: where(m.index), said: m[0], is: weekdayOf(nearest(months.indexOf(m[1]!.slice(0, 3).toLowerCase()), Number(m[2]))) })
