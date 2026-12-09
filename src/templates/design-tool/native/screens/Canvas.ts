@@ -216,6 +216,10 @@ const styles = themed((t) => ({
 	name: { ...t.type.control, color: t.color.fg },
 	section: { gap: t.space.sm, paddingBottom: t.space.lg },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
+	quick: {
+		position: "absolute", bottom: t.space.md, start: t.space.md, flexDirection: "row", alignItems: "center",
+		borderRadius: t.corner.control, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line, ...t.shadow.raised,
+	},
 	agentBar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	agentTitle: { ...t.type.meta, color: t.color.agent, fontWeight: t.weight.semibold },
 	agentNote: { ...t.type.meta, color: t.color.muted },
@@ -694,16 +698,19 @@ export const CanvasScreen = Native.component({
 				proposals: waiting(model.run),
 			},
 			onEmit: answer,
-		}))
+		}),
+		// what's used most sits where a thumb rests, across from the zoom bar, instead of at the end of the tools
+		h.view.style(s.quick).children(
+			Button(h, { label: "Ask the agent", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 18), onPress: CanvasMessage.Opened({ sheet: "agent" }) }),
+			Button(h, { label: "Layers", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "layers" }) }),
+			Button(h, { label: "Tokens", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "tokens" }) }),
+		))
 
 		const toolbar = Toolbar(h, {
 			tool: model.tool,
 			groups: tools,
 			onToolChange: (tool) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedTool({ tool }), base: page.shapes }),
 			end: h.view.style({ flexDirection: "row", gap: t.space.xxs }).children(
-				Button(h, { label: "Ask the agent", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 18), onPress: CanvasMessage.Opened({ sheet: "agent" }) }),
-				Button(h, { label: "Layers", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "layers" }) }),
-				Button(h, { label: "Tokens", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "tokens" }) }),
 				Button(h, { label: `Comments${threads.length > 0 ? ` ${threads.length}` : ""}`, emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "comments" }) }),
 				Button(h, { label: "History", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "history" }) }),
 				Button(h, { label: model.links === true ? "Hide links" : "Links", emphasis: "ghost", size: "sm", onPress: CanvasMessage.ToggledLinks() }),
@@ -941,7 +948,7 @@ export const CanvasScreen = Native.component({
 						key: "prompt", label: "What to design", value: model.prompt, placeholder: "A settings screen, a paywall, a profile…",
 						returnKey: "send", onChange: (prompt) => CanvasMessage.TypedPrompt({ prompt }), onSubmit: CanvasMessage.Asked(), testID: "agent-prompt",
 					}),
-					run?.status !== "working" && Button(h, { label: "Design it", icon: Icon(h, "send", 16), disabled: model.prompt.trim() === "", onPress: CanvasMessage.Asked() }),
+					run?.status !== "working" && Button(h, { label: "Design it", tone: "primary", icon: Icon(h, "send", 16), disabled: model.prompt.trim() === "", onPress: CanvasMessage.Asked() }),
 					Button(h, { label: model.review?.page === page.id ? "Critique again" : "Critique this page", emphasis: "ghost", onPress: CanvasMessage.PressedCritique() }),
 					model.review !== null && model.review.page === page.id && ReviewList(h, model.review),
 					ImageStudio(h, {
