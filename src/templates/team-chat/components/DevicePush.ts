@@ -5,12 +5,12 @@ import { Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../Button.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, elevation, font, motion, space, weight } from "../../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { devicePushes } from "../queries/Push.ts"
 import { browserPushLayers, PushLogic, PushMessage, showsPrompt } from "../push.ts"
 
-// Push to this device in the browser: the prompt and each push in a corner. The settings for this
-// browser are ./DevicePushSettings.ts. What both do is in ../push.ts, shared with the phone.
+// Push to this device in the browser: the prompt in the sidebar (`place: "prompt"`), each push in a
+// corner (`banner`). The settings for this browser are ./DevicePushSettings.ts. What both do is in ../push.ts, shared with the phone.
 
 const enter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-8px) scale(0.98)" }, to: { opacity: 1, transform: "none" } })
 
@@ -20,9 +20,10 @@ const styles = stylex.create({
 		insetInlineStart: { default: "auto", "@media (max-width: 639px)": space.md },
 		display: "grid", gap: space.sm, inlineSize: { default: 360, "@media (max-width: 639px)": "auto" }, pointerEvents: "none",
 	},
-	card: {
-		pointerEvents: "auto", display: "grid", gap: space.sm, padding: space.md, borderRadius: corner.popover, backgroundColor: color.raised,
-		boxShadow: elevation.menu, animationName: enter, animationDuration: motion.enter, animationTimingFunction: motion.easeOut,
+	inline: {
+		display: "grid", gap: space.sm, marginInline: space.sm, marginBlock: space.sm, padding: space.md, borderRadius: corner.card,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised,
+		animationName: enter, animationDuration: motion.enter, animationTimingFunction: motion.easeOut,
 	},
 	push: {
 		pointerEvents: "auto", position: "relative", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "start", gap: space.sm,
@@ -45,16 +46,21 @@ const DevicePushNoDeps = Html.component(PushLogic).make({
 	subscriptions: ($) => $.props.place === "banner" ? [Subscription.make("device-pushes", devicePushes.pipe(Stream.map((push) => PushMessage.Heard({ push }))))] : [],
 	view: (h, model) => {
 		const device = AsyncResult.isSuccess(h.queries.device) ? h.queries.device.value : null
+		// the prompt sits in the sidebar, where it covers nothing; pushes arrive in the corner
+		if (h.props.place === "prompt") {
+			return showsPrompt(device)
+				? h.section.attrs({ "aria-labelledby": "push-prompt", ...sx(styles.inline) }).children(
+					h.p.attrs({ id: "push-prompt", ...sx(styles.title) }).children("Get notified on this device"),
+					h.p.attrs(sx(styles.lead)).children("Hear about direct messages, mentions and keywords when the app isn’t open."),
+					h.div.attrs(sx(styles.actions)).children(
+						Button(h, { size: "sm", emphasis: "ghost" }).on("click", PushMessage.PressedNotNow()).children("Not now"),
+						Button(h, { size: "sm", tone: "primary" }).attrs(model.busy ? { "aria-disabled": "true" } : {}).on("click", PushMessage.PressedTurnOn()).children("Turn on"),
+					),
+				)
+				: h.div.children()
+		}
 		const push = model.shown
 		return h.div.attrs({ "aria-live": "polite", ...sx(styles.stack) }).children(
-			showsPrompt(device) && h.section.key("prompt").attrs({ "aria-labelledby": "push-prompt", ...sx(styles.card) }).children(
-				h.p.attrs({ id: "push-prompt", ...sx(styles.title) }).children("Get notified on this device"),
-				h.p.attrs(sx(styles.lead)).children("Hear about direct messages, mentions and keywords when the app isn’t open."),
-				h.div.attrs(sx(styles.actions)).children(
-					Button(h, { size: "sm", emphasis: "ghost" }).on("click", PushMessage.PressedNotNow()).children("Not now"),
-					Button(h, { size: "sm", tone: "primary" }).attrs(model.busy ? { "aria-disabled": "true" } : {}).on("click", PushMessage.PressedTurnOn()).children("Turn on"),
-				),
-			),
 			push !== null && h.div.key(push.id).attrs({ "data-push": push.id, ...sx(styles.push) }).children(
 				h.button.attrs({ type: "button", "aria-label": `${push.title}: ${push.body}. Open`, ...sx(styles.open) }).on("click", PushMessage.PressedPush()).children(
 					h.p.attrs(sx(styles.title)).children(push.title),

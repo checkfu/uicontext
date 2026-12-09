@@ -137,9 +137,18 @@ export const stepLine = (step: WorkflowStep, where: (id: string) => string = (id
 export const fillVariables = (text: string, vars: Readonly<Record<string, string>>): string =>
 	text.replaceAll(/\{\{\s*([^{}]+?)\s*\}\}/gu, (_m, name: string) => vars[name] ?? "")
 
+/** What each trigger gives its steps. */
+export const triggerVariables: Readonly<Record<WorkflowTrigger, ReadonlyArray<string>>> = {
+	shortcut: ["trigger.person", "trigger.conversation"],
+	joined: ["trigger.person", "trigger.conversation"],
+	reaction: ["trigger.person", "trigger.conversation", "trigger.emoji", "trigger.message"],
+	schedule: ["trigger.conversation"],
+	app: ["trigger.person", "trigger.conversation"],
+}
+
 /** The variables a step can use: the trigger's, then what each earlier step gave. */
-export const variablesBefore = (steps: ReadonlyArray<WorkflowStep>, index: number): ReadonlyArray<string> => [
-	"trigger.person", "trigger.conversation", "trigger.emoji", "trigger.message",
+export const variablesBefore = (steps: ReadonlyArray<WorkflowStep>, index: number, trigger?: WorkflowTrigger): ReadonlyArray<string> => [
+	...(trigger === undefined ? triggerVariables.reaction : triggerVariables[trigger]),
 	...steps.slice(0, index).flatMap((s) => (s._tag === "Form" ? s.fields.map((f) => f.name) : s._tag === "App" || s._tag === "Ai" ? [s.as] : [])),
 ]
 
@@ -152,6 +161,8 @@ export const workflowProblem = (steps: ReadonlyArray<WorkflowStep>): string | nu
 		if (step._tag === "Form" && step.fields.length === 0) return `${n}: a form needs at least one field.`
 		if (step._tag === "Form" && step.fields.some((f) => f.kind === "choice" && f.options.length === 0)) return `${n}: a choice needs options.`
 		if (step._tag === "Ai" && step.prompt.trim() === "") return `${n}: the prompt is empty.`
+		if (step._tag === "App" && (step.app === "" || step.action === "")) return `${n}: pick the app and what it does.`
+		if (step._tag === "Form" && step.fields.some((f) => f.label.trim() === "")) return `${n}: every field needs a question.`
 	}
 	return null
 }
@@ -167,4 +178,110 @@ export const answersFor = (fields: ReadonlyArray<WorkflowFormField>, given: Read
 		answers[f.name] = v.slice(0, 4000)
 	}
 	return { answers }
+}
+
+// Building a workflow: a draft holds what starts it and its steps until it's saved. A new one starts
+// from a shortcut with one message step.
+
+/** A connected app's actions a step can call, with the inputs each takes. */
+export const WorkflowApp = /* @__PURE__ */ Schema.Struct({
+	app: Schema.String,
+	actions: Schema.Array(Schema.Struct({ action: Schema.String, inputs: Schema.Array(Schema.String) })),
+})
+export type WorkflowApp = typeof WorkflowApp.Type
+
+/** A workflow as its builder edits it. `id` is null until it's saved; `every` is in minutes. */
+export const WorkflowDraft = /* @__PURE__ */ Schema.Struct({
+	id: Schema.NullOr(Schema.String),
+	name: Schema.String,
+	trigger: WorkflowTrigger,
+	conversation: Schema.String,
+	shortcut: Schema.String,
+	emoji: Schema.String,
+	every: Schema.Number,
+	steps: Schema.Array(WorkflowStep),
+})
+export type WorkflowDraft = typeof WorkflowDraft.Type
+
+export const WorkflowStepKind = /* @__PURE__ */ Schema.Literals(["Message", "Form", "App", "Ai"])
+export type WorkflowStepKind = typeof WorkflowStepKind.Type
+
+export const stepKindLabel: Readonly<Record<WorkflowStepKind, string>> = {
+	Message: "Send a message",
+	Form: "Collect info in a form",
+	App: "Use a connected app",
+	Ai: "Ask AI",
+}
+
+/** How often a schedule can repeat, in minutes. */
+export const everyChoices: ReadonlyArray<number> = [15, 60, 1_440, 10_080]
+
+/** A workflow holds at most this many steps. */
+export const MAX_STEPS = 20
+
+/** A step of this kind with nothing filled in yet. */
+export const freshStep = (kind: WorkflowStepKind): WorkflowStep => {
+	switch (kind) {
+		case "Message": return { _tag: "Message", to: "trigger", text: "" }
+		case "Form": return { _tag: "Form", title: "", fields: [{ name: "answer", label: "", kind: "text", options: [], required: true }] }
+		case "App": return { _tag: "App", app: "", action: "", input: {}, as: "result" }
+		case "Ai": return { _tag: "Ai", prompt: "", as: "answer" }
+	}
+}
+
+/** A new workflow: from a shortcut, one message. */
+export const blankDraft = (): WorkflowDraft =>
+	({ id: null, name: "", trigger: "shortcut", conversation: "", shortcut: "", emoji: "", every: 1_440, steps: [freshStep("Message")] })
+
+/** A saved workflow, to edit. */
+export const draftOf = (w: ChatWorkflow): WorkflowDraft =>
+	({ id: w.id, name: w.name, trigger: w.trigger, conversation: w.conversation, shortcut: w.shortcut, emoji: w.emoji ?? "", every: w.every ?? 1_440, steps: w.steps })
+
+/** A variable's name from what people read: "What's broken" is `whats_broken`. */
+export const variableName = (label: string, fallback: string): string =>
+	label.toLowerCase().replaceAll(/['’]/gu, "").replaceAll(/[^a-z0-9]+/gu, "_").replaceAll(/^_+|_+$/gu, "").slice(0, 40) || fallback
+
+/** One of a step's text settings changed: an app picked anew clears its action and inputs. */
+export const editStep = (step: WorkflowStep, key: string, value: string): WorkflowStep => {
+	switch (step._tag) {
+		case "Message": return key === "to" ? { ...step, to: value } : key === "text" ? { ...step, text: value } : step
+		case "Form": return key === "title" ? { ...step, title: value } : step
+		case "Ai": return key === "prompt" ? { ...step, prompt: value } : key === "as" ? { ...step, as: variableName(value, "answer") } : step
+		case "App":
+			if (key === "app") return { ...step, app: value, action: "", input: {} }
+			if (key === "action") return { ...step, action: value, input: {} }
+			if (key === "as") return { ...step, as: variableName(value, "result") }
+			return key.startsWith("input.") ? { ...step, input: { ...step.input, [key.slice(6)]: value } } : step
+	}
+}
+
+/** One of a form field's settings changed. A new question renames its variable; choices come comma separated. */
+export const editField = (field: WorkflowFormField, key: string, value: string, index: number): WorkflowFormField => {
+	switch (key) {
+		case "label": return { ...field, label: value, name: variableName(value, `field_${index + 1}`) }
+		case "kind": return value === "text" || value === "long" || value === "choice" ? { ...field, kind: value } : field
+		case "options": return { ...field, options: value.split(",").map((o) => o.trim()).filter((o) => o !== "") }
+		case "required": return { ...field, required: value === "true" }
+		default: return field
+	}
+}
+
+/** A list with the item at `index` moved by `by`, or the same list when it can't move. */
+export const moved = <A>(list: ReadonlyArray<A>, index: number, by: number): ReadonlyArray<A> => {
+	const to = index + by
+	if (index < 0 || index >= list.length || to < 0 || to >= list.length) return list
+	const next = [...list]
+	const [item] = next.splice(index, 1)
+	next.splice(to, 0, item!)
+	return next
+}
+
+/** Why the draft can't be saved, or null. */
+export const draftProblem = (d: WorkflowDraft): string | null => {
+	if (d.name.trim() === "") return "Give the workflow a name."
+	if (d.trigger === "shortcut" && d.shortcut.trim() === "") return "Say what the shortcut is called."
+	if (d.trigger === "reaction" && d.emoji.trim() === "") return "Pick the emoji that starts it."
+	if (d.trigger === "joined" && d.conversation === "") return "Pick the channel people join."
+	if (d.trigger === "schedule" && d.conversation === "") return "Pick the channel it posts in."
+	return workflowProblem(d.steps)
 }

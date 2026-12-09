@@ -215,6 +215,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	},
 	"call-ring": { title: "Call Ring", core: "src/CallRing.core.ts", views: { native: ["src/native/CallRing.ts"] }, props: "CallRingProps" },
 	"workflow-form": { title: "Workflow Form", core: "src/WorkflowForm.core.ts", views: { native: ["src/native/WorkflowForm.ts"] }, props: "WorkflowFormProps" },
+	"workflow-editor": { title: "Workflow Editor", core: "src/WorkflowEditor.core.ts", views: { native: ["src/native/WorkflowEditor.ts"] }, props: "WorkflowEditorProps" },
 	"avatar-group": { title: "Avatar Group", core: "src/AvatarGroup.core.ts", views: { native: ["src/native/AvatarGroup.ts"] }, props: "AvatarGroupProps" },
 	chip: { title: "Chip", views: { native: ["src/native/Chip.ts"] } },
 	accordion: { title: "Accordion", views: { native: ["src/native/Accordion.ts"] } },

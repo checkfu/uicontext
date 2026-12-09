@@ -67,6 +67,21 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("asks to turn on pushes from the Home list only, never over a channel's header", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				const prompt = Locator.testId("push-prompt")
+				yield* play.expect(prompt.pipe(Locator.inside(Locator.testId("conversations-all")))).toExist()
+				yield* play.fire(role("link", { name: "channel design-crit, unread, 1 mention" }), "press", tap)
+				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
+				// the one prompt is still the list's, under the channel, not a layer over the screen
+				expect(play.root.all(prompt)).toHaveLength(1)
+				yield* play.expect(prompt.pipe(Locator.inside(Locator.testId("conversations-all")))).toExist()
+				yield* play.expect(prompt.pipe(Locator.inside(Locator.testId("conversation-design-crit")))).toBeAbsent()
+			}),
+		))
+
 	it("opens a channel from Home, sends a message, and opens a thread", () =>
 		run(
 			Effect.gen(function* () {

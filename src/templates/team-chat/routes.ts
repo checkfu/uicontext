@@ -23,6 +23,8 @@ export const TeamChatRoute = Route.union({
 	Scheduled: Route.make("/scheduled"),
 	/** what runs on its own: each workflow's trigger, steps and recent runs */
 	Workflows: Route.make("/workflows"),
+	/** building a workflow: `new` for a new one, else the workflow's id */
+	Workflow: Route.make("/workflows/:id", { params: { id: Schema.String } }),
 	Search: Route.make("/search", { search: { q: Schema.optional(Schema.String) } }),
 	You: Route.make("/you"),
 	/** keywords, quiet hours and the unread count in the tab */
@@ -61,6 +63,8 @@ export const threadsHref = () => TeamChatRoute.print(TeamChatRoute.Threads())
 export const savedHref = () => TeamChatRoute.print(TeamChatRoute.Saved())
 export const scheduledHref = () => TeamChatRoute.print(TeamChatRoute.Scheduled())
 export const workflowsHref = () => TeamChatRoute.print(TeamChatRoute.Workflows())
+/** Building a workflow; a new one with no id. */
+export const workflowHref = (id?: string) => TeamChatRoute.print(TeamChatRoute.Workflow({ params: { id: id ?? "new" } }))
 export const youHref = () => TeamChatRoute.print(TeamChatRoute.You())
 export const searchHref = (q?: string) => TeamChatRoute.print(TeamChatRoute.Search({ search: q === undefined || q === "" ? {} : { q } }))
 export const settingsHref = (tab?: string) => TeamChatRoute.print(tab === undefined || tab === "members" ? TeamChatRoute.Settings() : TeamChatRoute.SettingsTab({ params: { tab } }))

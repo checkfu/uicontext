@@ -14,7 +14,8 @@ import {
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
 import type { Viewer } from "../../../domain/Viewers.ts"
 import type { ProposedChange } from "../../../domain/Proposal.ts"
-import { type ChatWorkflow, fillVariables, isRunLive, type WorkflowFormRequest, type WorkflowRun, type WorkflowStage, workflowProblem } from "../../../domain/ChatWorkflow.ts"
+import { type ChatWorkflow, draftProblem, fillVariables, isRunLive, type WorkflowDraft, type WorkflowFormRequest, type WorkflowRun, type WorkflowStage, workflowProblem } from "../../../domain/ChatWorkflow.ts"
+import { designWorkflow } from "../domain/WorkflowDesign.ts"
 import * as seed from "./seed.ts"
 import { hugeChannel, hugeChannelId, hugeConversations, hugeIds, hugeThread, hugeTypists } from "./huge.ts"
 import { conversationHref, dmsHref, messageHref, threadHref } from "../routes.ts"
@@ -172,6 +173,10 @@ export class Chat extends Context.Service<Chat, {
 	readonly cancelWorkflowRun: (cancel: { readonly run: string; readonly at: string }) => Effect.Effect<void, ChatRefused>
 	/** publish, pause or unpublish a workflow; one with a problem can't be published */
 	readonly setWorkflowStage: (change: { readonly id: string; readonly stage: WorkflowStage }) => Effect.Effect<void, ChatRefused>
+	/** a new workflow or a change to one, by its owner; `publish` turns it on too. Gives its id */
+	readonly saveWorkflow: (save: { readonly draft: WorkflowDraft; readonly publish: boolean }) => Effect.Effect<string, ChatRefused>
+	/** the AI drafts a workflow from a sentence, for the person to check */
+	readonly designWorkflow: (description: string) => Effect.Effect<WorkflowDraft, ChatRefused>
 	/** who else has a conversation's canvas open, and what they're doing there, as it changes */
 	readonly canvasViewers: (conversation: string) => Stream.Stream<ReadonlyArray<Viewer>>
 	/** who's here and who's invited, the teams, and how the workspace looks */
@@ -665,7 +670,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				yield* set({ next: run.next + 1, step: run.next + 1 })
 				continue
 			}
-			const value = step._tag === "App" ? `ISS-${300 + (state.runs ?? []).length}` : "Two deploys shipped, one rollback on Tuesday, the queue migration is next."
+			const value = step._tag === "App" ? (step.app === "Issue tracker" ? `ISS-${300 + (state.runs ?? []).length}` : fillVariables(step.input["title"] ?? step.input["text"] ?? step.action, run.vars)) : "Two deploys shipped, one rollback on Tuesday, the queue migration is next."
 			yield* set({ next: run.next + 1, step: run.next + 1, vars: { ...run.vars, [step.as]: value } })
 		}
 	})
@@ -1711,6 +1716,28 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			// a schedule turned on is due a few seconds out in the sample; off, it has no next time
 			const next = flow.trigger !== "schedule" ? {} : { nextAt: stage === "published" ? new Date((yield* sampleClock) + 12_000).toISOString() : null }
 			yield* update((s) => ({ ...s, flows: flowsNow().map((w) => (w.id === id ? { ...w, stage, ...next } : w)) }))
+		})),
+		saveWorkflow: ({ draft, publish }) => roundTrip(Effect.gen(function* () {
+			const problem = draftProblem(draft) ?? (publish ? workflowProblem(draft.steps) : null)
+			if (problem !== null) return yield* new ChatRefused({ reason: problem })
+			const was = draft.id === null ? undefined : flowsNow().find((w) => w.id === draft.id)
+			if (draft.id !== null && was === undefined) return yield* new ChatRefused({ reason: "That workflow is gone." })
+			const id = was?.id ?? `wf-${draft.name.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-").replaceAll(/^-|-$/gu, "").slice(0, 24) || "new"}-${flowsNow().length}`
+			const stage = publish ? "published" as const : was?.stage ?? "draft" as const
+			if (stage === "published" && workflowProblem(draft.steps) !== null) return yield* new ChatRefused({ reason: workflowProblem(draft.steps)! })
+			const flow: ChatWorkflow = {
+				id, name: draft.name, ownerName: was?.ownerName ?? me.name, trigger: draft.trigger, conversation: draft.conversation,
+				shortcut: draft.trigger === "shortcut" ? draft.shortcut : "", steps: draft.steps, stage, runs: was?.runs ?? 0, lastRunAt: was?.lastRunAt ?? null,
+				...(draft.trigger === "reaction" ? { emoji: draft.emoji } : {}),
+				// a schedule saved on is due a few seconds out in the sample, as one just published is
+				...(draft.trigger === "schedule" ? { every: draft.every, nextAt: null } : {}),
+			}
+			yield* update((s) => ({ ...s, flows: was === undefined ? [flow, ...flowsNow()] : flowsNow().map((w) => (w.id === id ? flow : w)) }))
+			return id
+		})),
+		designWorkflow: (description) => roundTrip(Effect.gen(function* () {
+			if (description.trim() === "") return yield* new ChatRefused({ reason: "Say what the workflow should do." })
+			return designWorkflow(description, state.conversations.filter((c) => (c.kind === "public" || c.kind === "private") && c.archived !== true).map((c) => ({ id: c.id, name: c.name })))
 		})),
 		// the sample: whoever last edited a canvas is still in it, writing, with a teammate reading; the
 		// writer stops after a while, and the reader leaves

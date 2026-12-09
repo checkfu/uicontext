@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Button } from "../../../../Button.ts"
+import { Button, ButtonLink } from "../../../../Button.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -14,14 +14,14 @@ import { type ChatWorkflow, isRunLive, stageLabel, stageTone, stepLine, triggerL
 import { Conversation, conversationLabel } from "../../domain/Chat.ts"
 import { CancelWorkflowRun, GetWorkflowRuns, GetWorkflows, SetWorkflowStage } from "../../queries/Workflows.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
-import { conversationHref } from "../../routes.ts"
+import { conversationHref, workflowHref } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
 import { whenLabel, whenPhrase } from "../../domain/Schedule.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/workflows`: what runs on its own here. Each workflow says what starts it (a shortcut in the
 // composer, someone joining, a reaction, a schedule, a connected app), its steps in order, and how
-// often it ran; its owner publishes or pauses it. Recent runs are under it, and a waiting one can be
+// often it ran; its owner edits, publishes or pauses it. New workflow opens the builder. Recent runs are under it, and a waiting one can be
 // canceled.
 
 export const WorkflowsPageMessage = UiSchema.TaggedEnum({
@@ -36,6 +36,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "baseline", gap: space.sm, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 	count: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+	add: { marginInlineStart: "auto", alignSelf: "center" },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	item: { display: "flex", flexDirection: "column", gap: space.sm, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	top: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
@@ -94,6 +95,7 @@ export const WorkflowsPageNoDeps = Html.component({
 					h.h2.attrs(sx(styles.name)).children(w.name),
 					StatusBadge(h, { tone: stageTone(w.stage), label: stageLabel[w.stage] }),
 					h.div.attrs(sx(styles.actions)).children(
+						ButtonLink(h, workflowHref(w.id), { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Edit ${w.name}` }).children("Edit"),
 						w.stage === "published"
 							? Button(h, { size: "sm", emphasis: "outline" }).attrs({ "aria-label": `Pause ${w.name}` }).on("click", WorkflowsPageMessage.ClickedStage({ id: w.id, stage: "paused" })).children("Pause")
 							: Button(h, { size: "sm", emphasis: "outline" }).attrs({ "aria-label": `Publish ${w.name}` }).on("click", WorkflowsPageMessage.ClickedStage({ id: w.id, stage: "published" })).children("Publish"),
@@ -111,6 +113,7 @@ export const WorkflowsPageNoDeps = Html.component({
 			h.div.attrs(sx(styles.head)).children(
 				h.h1.attrs(sx(styles.title)).children("Workflows"),
 				AsyncResult.isSuccess(result) && h.span.attrs(sx(styles.count)).children(`${flows.filter((w) => w.stage === "published").length} on`),
+				ButtonLink(h, workflowHref(), { size: "sm", tone: "primary", style: styles.add }).children("New workflow"),
 			),
 			model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 			QueryView(h, result, {
@@ -118,7 +121,7 @@ export const WorkflowsPageNoDeps = Html.component({
 				fill: true,
 				loading: () => h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading workflows", shape: "rows", count: 3 })),
 				isEmpty: () => flows.length === 0,
-				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, { headingLevel: 2, title: "No workflows yet", hint: "A workflow posts, asks and acts for you, from a shortcut, a schedule or an event." })),
+				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, { headingLevel: 2, title: "No workflows yet", hint: "A workflow posts, asks and acts for you, from a shortcut, a schedule or an event.", actions: ButtonLink(h, workflowHref(), { tone: "primary" }).children("New workflow") })),
 				copy: { Unreachable: "Couldn’t load workflows." },
 				retry: WorkflowsPageMessage.ClickedRetry(),
 				ready: () => h.ul.attrs({ "aria-label": "Workflows", ...sx(styles.list) }).children(...flows.map(item)),

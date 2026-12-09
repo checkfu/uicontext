@@ -53,7 +53,8 @@ import { CreateTool, EditList, SaveCanvas } from "./screens/ChannelTools.ts"
 import { ConversationsScreen } from "./screens/ConversationsScreen.ts"
 import { CancelScheduled, ScheduledScreen, SendScheduledNow } from "./screens/ScheduledScreen.ts"
 import { WorkflowsScreen } from "./screens/WorkflowsScreen.ts"
-import { AnswerWorkflowForm, CancelWorkflowRun, GetWorkflowForms, GetWorkflowRuns, GetWorkflows, RunWorkflow, SetWorkflowStage } from "../queries/Workflows.ts"
+import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
+import { AnswerWorkflowForm, CancelWorkflowRun, GetWorkflowForms, GetWorkflowRuns, GetWorkflows, RunWorkflow, SetWorkflowStage, SaveWorkflow, DesignWorkflow } from "../queries/Workflows.ts"
 import { CompleteSaved, SavedScreen, Unsave } from "./screens/SavedScreen.ts"
 import { FilesScreen } from "./screens/FilesScreen.ts"
 import { SearchScreen } from "./screens/SearchScreen.ts"
@@ -120,6 +121,7 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 		Saved: () => "home",
 		Scheduled: () => "home",
 		Workflows: () => "home",
+		Workflow: () => "home",
 		Search: () => "home",
 		You: () => "you",
 		Notifications: () => "you",
@@ -155,6 +157,7 @@ const screenFor = (now: string, pageFor: (entry: RouterStack.Entry<TeamChatRoute
 		Saved: () => SavedScreen(s, { key: "saved", props: {} }),
 		Scheduled: () => ScheduledScreen(s, { key: "scheduled", props: { now } }),
 		Workflows: () => WorkflowsScreen(s, { key: "workflows", props: { now } }),
+		Workflow: ({ params }) => WorkflowScreen(s, { key: `workflow-${params.id}`, props: { id: params.id } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", me: me.id } }),
 		SettingsTab: ({ params }) => SettingsScreen(s, { key: `settings-${params.tab}`, props: { tab: params.tab, me: me.id } }),
@@ -262,6 +265,7 @@ const TeamChatShell = Native.component({
 				Saved: () => "Saved",
 				Scheduled: () => "Scheduled",
 				Workflows: () => "Workflows",
+				Workflow: ({ params }) => (params.id === "new" ? "New workflow" : "Edit workflow"),
 				Search: () => "Search",
 				You: () => "You",
 				Notifications: () => "Notifications",
@@ -398,7 +402,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			Refetch.layer, GetWorkspace.layer, GetConversation.layer, GetDraft.layer, KeepDraft.layer, GetThread.layer, FollowThread.layer, GetMe.layer, SetNotificationPrefs.layer, GetActivity.layer,
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer, ActOnCard.layer, TranslateConversation.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetThreads.layer, ReadThread.layer, ReadAllThreads.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
-			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, GetWorkflows.layer, GetWorkflowRuns.layer, GetWorkflowForms.layer, RunWorkflow.layer, AnswerWorkflowForm.layer, CancelWorkflowRun.layer, SetWorkflowStage.layer, SearchChat.layer, MarkActivityRead.layer,
+			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, GetWorkflows.layer, GetWorkflowRuns.layer, GetWorkflowForms.layer, RunWorkflow.layer, AnswerWorkflowForm.layer, CancelWorkflowRun.layer, SetWorkflowStage.layer, SaveWorkflow.layer, DesignWorkflow.layer, SearchChat.layer, MarkActivityRead.layer,
 			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer, GetRecap.layer, CallPerson.layer, AnswerRing.layer, EndRing.layer, UseDevice.layer, GetAsk.layer, AskAbout.layer, AnswerAsk.layer,
 			phonePushLayers,
 		).pipe(Layer.provideMerge(ChatLive)),

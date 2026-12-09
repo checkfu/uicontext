@@ -33,6 +33,7 @@ import { SearchPage } from "./pages/search/SearchPage.ts"
 import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
 import { ThreadsPage } from "./pages/threads/ThreadsPage.ts"
 import { WorkflowsPage } from "./pages/workflows/WorkflowsPage.ts"
+import { WorkflowPage } from "./pages/workflows/WorkflowPage.ts"
 import { chatEvents, Refetch } from "./queries/ChatEvents.ts"
 import { DevicePush } from "./components/DevicePush.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
@@ -296,7 +297,7 @@ const sectionsWith = (sections: ReadonlyArray<SidebarSection>, model: TeamChatMo
 
 const routeTitle: Record<TeamChatRoute["_tag"], string> = {
 	Home: "Home", Conversation: "Conversation", Files: "Files", Thread: "Thread", Ask: "Ask", Dms: "Direct messages", Activity: "Activity", Unreads: "Unreads", Threads: "Threads",
-	Saved: "Saved", Scheduled: "Scheduled", Workflows: "Workflows", Search: "Search", You: "You", Notifications: "Notifications", NewMessage: "New message", Channels: "Channels",
+	Saved: "Saved", Scheduled: "Scheduled", Workflows: "Workflows", Workflow: "Workflow", Search: "Search", You: "You", Notifications: "Notifications", NewMessage: "New message", Channels: "Channels",
 	Settings: "Settings", SettingsTab: "Settings", SignIn: "Sign in", Join: "Join", NotFound: "Not found",
 }
 
@@ -568,7 +569,7 @@ export const TeamChatNoDeps = Html.component({
 			place("threads", threadsHref(), "Threads", workspace?.threads ?? 0, route._tag === "Threads"),
 			place("saved", savedHref(), "Saved", workspace?.saved ?? 0, route._tag === "Saved"),
 			place("scheduled", scheduledHref(), "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled"),
-			place("workflows", workflowsHref(), "Workflows", 0, route._tag === "Workflows"),
+			place("workflows", workflowsHref(), "Workflows", 0, route._tag === "Workflows" || route._tag === "Workflow"),
 			place("channels", channelsHref(), "Browse channels", 0, route._tag === "Channels"),
 			place("compose", newMessageHref(), "New message", 0, route._tag === "NewMessage"),
 		)
@@ -614,6 +615,7 @@ export const TeamChatNoDeps = Html.component({
 				Saved: () => SavedPage(h, { key: "saved", props: { now } }),
 				Scheduled: () => ScheduledPage(h, { key: "scheduled", props: { now, conversations } }),
 				Workflows: () => WorkflowsPage(h, { key: "workflows", props: { now, conversations } }),
+				Workflow: (r) => WorkflowPage(h, { key: `workflow:${r.params.id}`, props: { id: r.params.id, conversations } }),
 				Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", people, conversations } }),
 				NewMessage: () => NewMessagePage(h, { key: "new-message", props: { me: me.id, people, conversations } }),
 				Channels: (r) => ChannelsPage(h, { key: `channels:${r.search.new ?? ""}`, props: { me: me.id, conversations, ...(r.search.new === undefined ? {} : { create: r.search.new }) } }),
@@ -718,6 +720,7 @@ export const TeamChatNoDeps = Html.component({
 						),
 						views("views"),
 						h.div.attrs(sx(styles.list)).children(sidebarOf(undefined, "sidebar")),
+						DevicePush(h, { key: "push-prompt", props: { place: "prompt", system: "browser", open: null } }),
 						inCall && model.call.layout === "bar" && h.div.attrs(sx(styles.callDock)).children(callView("bar")),
 					),
 					main: page,

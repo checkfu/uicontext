@@ -363,6 +363,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		call: ["Call", "A quick call as a bar that docks under the sidebar, or a stage with a tile per person.", "src/Call.ts"],
 		"call-ring": ["Call Ring", "A call to or from one person before it connects: ringing, accept or decline, and what happened when it didn't.", "src/CallRing.ts"],
 		"workflow-form": ["Workflow Form", "The form a workflow run waits on: text, paragraphs and choices, checked before it goes. Skip stops the run.", "src/WorkflowForm.ts"],
+		"workflow-editor": ["Workflow Editor", "Build a chat workflow: what starts it, its steps in order with the variables each can use, and a draft from a sentence.", "src/WorkflowEditor.ts"],
 	},
 	"Agents": {
 		"agent-tools": ["Agent Tools", "Lets agents in the browser read the page and act through the same controls people use.", "src/agent/AgentApp.ts", "src/agent/AgentPage.ts"],
@@ -663,6 +664,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	call: ["channel", "people write rather than talk"],
 	"call-ring": ["call", "the call has connected"],
 	"workflow-form": ["form-view", "people fill out a form a team built, not one a workflow asks for mid-run"],
+	"workflow-editor": ["step-panel", "the flow is a graph of steps with branches, not a short list a chat runs in order"],
 	"agent-tools": ["tool-confirmation", "you need people to confirm what the agent does"],
 	"schema-editor": ["repeating-fields", "people fill in values, rather than describe the shape of data"],
 	"tool-confirmation": ["approval", "the agent asks in the conversation"],

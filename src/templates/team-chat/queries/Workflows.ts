@@ -1,6 +1,6 @@
 import { Command, Query } from "effect/ui"
 import { Schema } from "effect"
-import { ChatWorkflow, WorkflowFormRequest, WorkflowRun, WorkflowStage } from "../../../domain/ChatWorkflow.ts"
+import { ChatWorkflow, WorkflowDraft, WorkflowFormRequest, WorkflowRun, WorkflowStage } from "../../../domain/ChatWorkflow.ts"
 import { ChatRefused, MessagesTag, WorkflowsTag } from "../domain/Chat.ts"
 import { Chat } from "../services/Chat.ts"
 import { Unreachable } from "../../shared/sample.ts"
@@ -52,4 +52,18 @@ export class SetWorkflowStage extends Command.Service<SetWorkflowStage>()("team-
 	args: { id: Schema.String, stage: WorkflowStage }, error: ChatRefused, invalidates: () => [WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (change) => chat.setWorkflowStage(change)))
+}
+
+/** Saves a new workflow or a change to one; `publish` turns it on. Gives its id. */
+export class SaveWorkflow extends Command.Service<SaveWorkflow>()("team-chat/SaveWorkflow", {
+	args: { draft: WorkflowDraft, publish: Schema.Boolean }, success: Schema.String, error: ChatRefused, invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (save) => chat.saveWorkflow(save)))
+}
+
+/** The AI drafts a workflow from a sentence; nothing is saved until the person saves it. */
+export class DesignWorkflow extends Command.Service<DesignWorkflow>()("team-chat/DesignWorkflow", {
+	args: { description: Schema.String }, success: WorkflowDraft, error: ChatRefused,
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ description }) => chat.designWorkflow(description)))
 }
