@@ -52,6 +52,8 @@ const styles = themed((t) => ({
 	body: { gap: t.space.lg, paddingHorizontal: t.space.lg },
 	field: { gap: t.space.xs },
 	label: { ...t.type.control, color: t.color.fg },
+	// drawn as a field, like the step screen's pickers
+	control: { minHeight: t.density.control, justifyContent: "center", borderWidth: t.stroke.control, borderColor: t.color.controlLine, borderRadius: t.corner.control, backgroundColor: t.color.panel },
 } as const))
 
 const noGlyph = { _tag: "Text", text: "" } as const
@@ -172,11 +174,11 @@ export const ConnectionList = Native.component({
 					// one row that opens the steps in a sheet, as the web's select does, rather than a radio per step
 					h.view.style(s.field).children(
 						h.text.style(s.label).prop("importantForAccessibility", "no").children("Step"),
-						Combobox(h, {
+						h.view.style(s.control).children(Combobox(h, {
 							key: "limit-step",
 							props: { name: "Step", options: standings.map((x) => ({ value: x.id, label: x.label, glyph: noGlyph })), selected: model.limit.key ?? standings[0]?.id ?? null, empty: { value: "", label: "Choose a step", glyph: noGlyph } },
 							onEmit: only({ RequestedChange: ({ value }) => ConnectionListMessage.PickedLimitStep({ key: value }) }),
-						}),
+						})),
 					),
 					TextField(h, { label: "Runs", value: model.limit.runs, placeholder: "Any number", keyboard: "numeric", onChange: (value) => ConnectionListMessage.TypedLimit({ field: "runs", value }), ...(runs.problem === undefined ? {} : { error: runs.problem }), testID: "limit-runs" }),
 					TextField(h, { label: "Days", value: model.limit.days, placeholder: "No end", keyboard: "numeric", onChange: (value) => ConnectionListMessage.TypedLimit({ field: "days", value }), ...(days.problem === undefined ? {} : { error: days.problem }), testID: "limit-days" }),
