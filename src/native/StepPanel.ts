@@ -367,7 +367,8 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 			const { broken } = configureProblems(props)
 			const missingData = broken.some((b) => b.id === f.id)
 			return h.view.key(f.id).style(s.section).children(
-				h.text.style(s.label).children(`${f.label}${f.required === true ? t(h, "stepPanel.required") : ""}`),
+				// a switch says its own label and hint
+				f.kind !== "boolean" && h.text.style(s.label).children(`${f.label}${f.required === true ? t(h, "stepPanel.required") : ""}`),
 				f.kind === "text" || f.kind === "long"
 					? [
 						textEditor(f),
@@ -389,12 +390,12 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 							),
 						]
 						: f.kind === "boolean"
-							? Switch(h, { label: f.label, checked: f.value === "true", disabled: !editable, onToggle: (on) => StepPanelMessage.ToggledField({ field: f.id, on }), testID: `step-switch-${f.id}` })
+							? Switch(h, { label: f.label, ...(f.hint === undefined ? {} : { description: f.hint }), checked: f.value === "true", disabled: !editable, onToggle: (on) => StepPanelMessage.ToggledField({ field: f.id, on }), testID: `step-switch-${f.id}` })
 							: [
 								h.text.style(s.hint).children(ruleWords(props, f) === undefined ? t(h, "stepPanel.everyRuleMustHold") : t(h, "stepPanel.passesWhenWords", { words: ruleWords(props, f)! })),
 								rulesEditor(f),
 							],
-				f.hint !== undefined && h.text.style(s.hint).children(f.hint),
+				f.hint !== undefined && f.kind !== "boolean" && h.text.style(s.hint).children(f.hint),
 				missingData && h.text.style({ ...s.hint, color: theme.color.danger }).children(t(h, "stepPanel.thisDataIsNo")),
 				f.error !== undefined && h.text.style({ ...s.hint, color: theme.color.danger }).children(f.error),
 			)
