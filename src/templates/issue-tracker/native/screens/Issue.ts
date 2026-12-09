@@ -37,6 +37,7 @@ import { TriageSuggestions } from "../suggestions.ts"
 import { AiMenu } from "../AiMenu.ts"
 import { DocumentList } from "./Documents.ts"
 import { CustomerRequests } from "./Customers.ts"
+import { ShipsIn } from "../ShipsIn.ts"
 
 // One issue on a phone, pushed over its list: the title and the fields as rows, then the description
 // and what happened, then the comments, where @ mentions a teammate. A tap on a field edits it in a
@@ -257,6 +258,7 @@ export const IssueScreen = Native.component({
 				slots: {
 					body: h.view.style(s.section).children(
 						sla !== null && SlaBadge(h, { clock: sla, now: h.props.now, long: true, testID: `sla-${issue.id}` }),
+						ShipsIn(h, { key: `ships:${issue.id}`, props: { issue: issue.id, now: h.props.now } }),
 						h.text.style(s.heading).prop("role", "heading").children("Description"),
 						text === "" ? h.text.style(s.empty).children("No description.") : Prose(h, { key: `description:${issue.id}`, props: { text, size: "reading" } }),
 					),

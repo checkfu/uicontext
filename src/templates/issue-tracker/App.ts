@@ -59,6 +59,8 @@ import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
 import { issueValues } from "./domain/IssueValues.ts"
 import { DraftsPage } from "./pages/drafts/DraftsPage.ts"
 import { FavoritesPage } from "./pages/favorites/FavoritesPage.ts"
+import { ReleasePage } from "./pages/releases/ReleasePage.ts"
+import { ReleasesPage } from "./pages/releases/ReleasesPage.ts"
 import { ListFavorites } from "./queries/Favorites.ts"
 import { favoriteKey } from "../../domain/Favorites.ts"
 import { favoriteHref, favoriteIcon } from "./domain/Favorites.ts"
@@ -204,7 +206,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Favorites", "Themes", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Customers", "Customer", "Insights", "Drafts", "Favorites", "Releases", "Release", "Themes", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -356,6 +358,7 @@ export const IssueTrackerNoDeps = Html.component({
 				case "Insights": return "insights"
 				case "Drafts": return "drafts"
 				case "Favorites": return "favorites"
+				case "Releases": case "Release": return "releases"
 				case "Customers": case "Customer": case "Themes": return "customers"
 				case "Search": return "search"
 				case "Settings": case "SettingsTab": return "settings"
@@ -403,6 +406,8 @@ export const IssueTrackerNoDeps = Html.component({
 			Insights: (r) => InsightsPage(h, { key: "insights", props: { team: r.search.team ?? null, now } }),
 			Drafts: () => DraftsPage(h, { key: "drafts", props: { now } }),
 			Favorites: () => FavoritesPage(h, { key: "favorites", props: {} }),
+			Releases: () => ReleasesPage(h, { key: "releases", props: { now } }),
+			Release: (r) => ReleasePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now } }),
 			Themes: () => ThemesPage(h, { key: "themes", props: {} }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members", now } }),
@@ -428,6 +433,7 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "cycles", label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()), icon: "clock" },
 			{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
 			{ id: "initiatives", label: "Initiatives", href: IssueTrackerRoute.print(IssueTrackerRoute.Initiatives()), icon: "flag" },
+			{ id: "releases", label: "Releases", href: IssueTrackerRoute.print(IssueTrackerRoute.Releases()), icon: "tag" },
 			{ id: "documents", label: "Documents", href: IssueTrackerRoute.print(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
 			{ id: "customers", label: "Customers", href: IssueTrackerRoute.print(IssueTrackerRoute.Customers()), icon: "building" },
 			{ id: "insights", label: "Insights", href: IssueTrackerRoute.print(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },

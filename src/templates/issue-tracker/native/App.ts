@@ -41,10 +41,13 @@ import { DocumentScreen, DocumentsScreen } from "./screens/Documents.ts"
 import { InsightsScreen } from "./screens/Insights.ts"
 import { DraftsScreen } from "./screens/Drafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
+import { ReleaseScreen, ReleasesScreen } from "./screens/Releases.ts"
 import { FavoriteStar } from "./FavoriteStar.ts"
 import { favoriteKey } from "../../../domain/Favorites.ts"
 import { type FavoriteKind, favoriteHref, favoriteIcon } from "../domain/Favorites.ts"
 import { ListFavorites } from "../queries/Favorites.ts"
+import { ListReleases } from "../queries/Releases.ts"
+import type { Releases } from "../../../domain/Release.ts"
 import { ListDocuments } from "../queries/Documents.ts"
 import type { DocumentSummary } from "../domain/Documents.ts"
 import { ThemesScreen } from "./screens/Themes.ts"
@@ -100,7 +103,7 @@ const push = pushTo(IssueTrackerRoute)
 
 
 /** A top-level screen, as opposed to one record's page. */
-const isPlace = (route: IssueTrackerRoute) => route._tag !== "Issue" && route._tag !== "Cycle" && route._tag !== "Project" && route._tag !== "Initiative" && route._tag !== "Document" && route._tag !== "Customer"
+const isPlace = (route: IssueTrackerRoute) => route._tag !== "Issue" && route._tag !== "Cycle" && route._tag !== "Project" && route._tag !== "Initiative" && route._tag !== "Document" && route._tag !== "Customer" && route._tag !== "Release"
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: IssueTrackerRoute): string | undefined => {
@@ -118,6 +121,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Insights": return "insights"
 		case "Drafts": return "drafts"
 		case "Favorites": return "favorites"
+		case "Releases": case "Release": return "releases"
 		case "Customers": case "Customer": case "Themes": return "customers"
 		case "Search": return "search"
 		case "Settings": case "SettingsTab": return "settings"
@@ -139,6 +143,7 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Insights": return "Insights"
 		case "Drafts": return "AI drafts"
 		case "Favorites": return "Favorites"
+		case "Releases": case "Release": return "Releases"
 		case "Customers": case "Customer": return "Customers"
 		case "Themes": return "Themes"
 		case "Search": return "Search"
@@ -149,7 +154,7 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 }
 
 /** What the bar's star pins on this screen: the record it shows, or the list's team or view. */
-const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: ReadonlyArray<Item>, views: ReadonlyArray<SavedView>, documents: ReadonlyArray<DocumentSummary>): { readonly kind: FavoriteKind; readonly target: string; readonly label: string } | undefined => {
+const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: ReadonlyArray<Item>, views: ReadonlyArray<SavedView>, documents: ReadonlyArray<DocumentSummary>, releases: Releases): { readonly kind: FavoriteKind; readonly target: string; readonly label: string } | undefined => {
 	const view = (id: string | undefined, mine: boolean) => {
 		const saved = views.find((v) => v.id === id)
 		return saved === undefined ? undefined : { kind: "view" as const, target: saved.id, label: mine ? `My issues: ${saved.label}` : saved.label }
@@ -175,6 +180,10 @@ const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: Read
 			const doc = documents.find((d) => d.id === route.params.id)
 			return doc === undefined ? undefined : { kind: "document", target: doc.id, label: doc.title || "Untitled" }
 		}
+		case "Release": {
+			const release = releases.releases.find((r) => r.id === route.params.id)
+			return release === undefined ? undefined : { kind: "release", target: release.id, label: release.name }
+		}
 		case "Team": case "TeamView": {
 			const team = teamIn(workspace, route.params.team)
 			return team === undefined ? undefined : { kind: "team", target: team.id, label: team.name }
@@ -190,7 +199,7 @@ const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: Read
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "Favorites": case "Themes": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "Initiatives": case "Documents": case "Customers": case "Insights": case "Drafts": case "Favorites": case "Releases": case "Themes": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -226,6 +235,8 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Drafts: () => DraftsScreen(s, { key: "drafts", props: { now, ...withPage(page) } }),
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
+		Releases: () => ReleasesScreen(s, { key: "releases", props: { now, ...withPage(page) } }),
+		Release: ({ params }) => ReleaseScreen(s, { key: `release:${params.id}`, props: { id: params.id, now } }),
 		Themes: () => ThemesScreen(s, { key: "themes", props: { ...withPage(page) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", now, ...withPage(page) } }),
@@ -262,6 +273,7 @@ const TrackerShell = Native.component({
 		inbox: { query: ListNotifications, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		favorites: { query: ListFavorites, args: () => ({}) },
+		releases: { query: ListReleases, args: () => ({}) },
 		documents: { query: ListDocuments, args: () => ({}) },
 	},
 }).make({
@@ -331,7 +343,7 @@ const TrackerShell = Native.component({
 			...favorites.map((f) => ({ id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, firstView), icon: favoriteIcon(f.kind) })),
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: link(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
-		const starOn = favoriteOn(top, workspace, AsyncResult.getOrElse(h.queries.issues, () => []), allViews, AsyncResult.getOrElse(h.queries.documents, () => []))
+		const starOn = favoriteOn(top, workspace, AsyncResult.getOrElse(h.queries.issues, () => []), allViews, AsyncResult.getOrElse(h.queries.documents, () => []), AsyncResult.getOrElse(h.queries.releases, () => ({ pipelines: [], releases: [] })))
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
 			favoriteLinks,
@@ -341,6 +353,7 @@ const TrackerShell = Native.component({
 				{ id: "cycles", label: "Cycles", href: link(IssueTrackerRoute.Cycles()), icon: "clock" },
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
 				{ id: "initiatives", label: "Initiatives", href: link(IssueTrackerRoute.Initiatives()), icon: "flag" },
+				{ id: "releases", label: "Releases", href: link(IssueTrackerRoute.Releases()), icon: "tag" },
 				{ id: "documents", label: "Documents", href: link(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
 				{ id: "customers", label: "Customers", href: link(IssueTrackerRoute.Customers()), icon: "building" },
 				{ id: "insights", label: "Insights", href: link(IssueTrackerRoute.Insights({ search: {} })), icon: "pulse" },
@@ -409,7 +422,7 @@ const TrackerNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ListDocuments.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
+	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ListReleases.layer, ListDocuments.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
 	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 )
