@@ -7,7 +7,7 @@ import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
 import { viewedStates } from "../../src/domain/Diff.ts"
 import { freeTab, stageWords } from "../../src/templates/agent-studio/domain/Run.ts"
-import { harnessOf, ownerOf, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
+import { harnessOf, ownerOf, pullRequestLinksIn, pullRequestUrl, relayWords, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
 import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor, titleFor } from "../../src/templates/agent-studio/services/seed.ts"
@@ -39,6 +39,7 @@ const until = (id: string, done: (w: Workspace) => boolean) => Effect.gen(functi
 	const found = yield* Effect.scoped(ws.watch(id).pipe(Stream.filter(done), Stream.runHead))
 	return found._tag === "Some" ? found.value : undefined
 })
+const textOfTurn = (turn: Workspace["turns"][number]) => turn.items.flatMap((i) => (i._tag === "Text" ? [i.body] : [])).join("\n")
 const reasonOf = (error: { readonly _tag: string }) => ("reason" in error ? error.reason : error._tag)
 const idle = (w: Workspace) => w.turns.at(-1)?.state !== "running" && w.setup.every((s) => s.state === "done")
 
@@ -489,6 +490,43 @@ describe("agent studio: words and rows", () => {
 			expect(reasonOf(yield* Effect.flip(ws.editCommitMessage!({ id: created.id, message: "  " })))).toBe("A commit message needs a summary line.")
 			const mine = yield* ws.editCommitMessage!({ id: created.id, message: "Check the queue's health\n\nSo the deploy waits for it." })
 			expect(mine.pullRequest!.commitMessage).toEqual({ state: "edited", text: "Check the queue's health\n\nSo the deploy waits for it." })
+		})))
+
+	it("relays a teammate's comment and failed checks to the agent once each; the chips say where linked pull requests stand", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const created = yield* ws.create({ repo: "fieldwork/web", base: "main", task: "Add a CSV export to invoices", model: "quill-4", effort: "low", mode: "code" })
+			yield* until(created.id, idle)
+			yield* ws.createPullRequest(created.id)
+			const opened = (yield* until(created.id, (w) => w.pullRequest !== null && w.turns.length >= 2 && idle(w)))!
+			const number = opened.pullRequest!.number
+			const url = pullRequestUrl("fieldwork/web", number)
+			expect(pullRequestLinksIn(textOfTurn(opened.turns[1]!))).toEqual([url])
+			// once the checks pass, a teammate asks for one more thing; it reaches the agent once
+			const answered = (yield* until(created.id, (w) => w.turns.some((t) => t.relay?.source === "pr_comment") && idle(w) && checksSummary(w.pullRequest!.checks).state === "passed"))!
+			const relayedTurns = answered.turns.filter((t) => t.relay !== undefined)
+			expect(relayedTurns).toHaveLength(1)
+			expect(relayedTurns[0]).toMatchObject({ relay: { source: "pr_comment", author: "Sam Ortiz", pullRequest: number } })
+			expect(relayWords(relayedTurns[0]!.relay!)).toBe(`Sam Ortiz on #${number}`)
+			expect(answered.files.find((f) => f.path === "CHANGELOG.md")?.after).toContain("Add a CSV export to invoices")
+			const links = yield* ws.pullRequestStatuses!([url, "https://fieldwork.dev/fieldwork/web/pull/1", pullRequestUrl("fieldwork/web", 512)])
+			expect(links.map((l) => [l.number, l.state, l.checks])).toEqual([[number, "open", "passed"], [512, "open", "failed"]])
+
+			// checks that fail on a push reach the agent once; with Auto-fix off it says what broke
+			const ciTurns = (w: Workspace) => w.turns.filter((t) => t.relay?.source === "ci").length
+			yield* until("invoices-paging", idle)
+			yield* ws.rerunCheck({ id: "invoices-paging", check: "Unit tests" })
+			const told = (yield* until("invoices-paging", (w) => ciTurns(w) === 1 && idle(w)))!
+			expect(told.turns.at(-1)!.prompt).toBe("Unit tests failed: InvoicesTable › keeps the page after sorting: expected 2, received 1")
+			expect(textOfTurn(told.turns.at(-1)!)).toContain("Press Fix checks")
+			// the same push failing again isn't news
+			yield* ws.rerunCheck({ id: "invoices-paging", check: "Unit tests" })
+			const again = (yield* until("invoices-paging", (w) => idle(w) && w.pullRequest!.checks.every((c) => c.status !== "pending")))!
+			expect(ciTurns(again)).toBe(1)
+			// with Auto-fix on, the relayed failure is the fix's prompt
+			yield* ws.setAutoFix({ id: "invoices-paging", on: true })
+			const fixed = (yield* until("invoices-paging", (w) => idle(w) && checksSummary(w.pullRequest!.checks).state === "passed"))!
+			expect(fixed.turns.at(-1)!.prompt).toMatch(/^(Unit tests failed|Fix the failing check)/u)
 		})))
 
 	it("reopens an archived workspace as a new one on its branch, with its files and open pull request; the archived one links to it", () =>

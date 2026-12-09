@@ -8,7 +8,7 @@ import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts
 import { arrange, type Arrangement, type ArrangementChange, emptyArrangement } from "../../../domain/Arrangement.ts"
 import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
+	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type PullRequest, type PullRequestLink, pullRequestUrl, type Relay, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	withLock, WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
@@ -127,6 +127,8 @@ export interface WorkspacesShape {
 	 * Continues an archived workspace as a new one on its branch, and answers that new workspace; the
 	 * archived one stays as it ended, readable, and links to it. Left out, an archived workspace shows no Reopen.
 	 */
+	/** where each linked pull request stands now, for the chips under a message; a link it can't read is left out */
+	readonly pullRequestStatuses?: (urls: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<PullRequestLink>, Unreachable>
 	readonly reopen?: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 
 	/** opens another chat in the workspace's worktree, appended to `chats`; "ask" for one that only reads */
@@ -412,11 +414,12 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			}
 		})
 
-		interface TurnExtras { readonly comments?: number | undefined; readonly attachments?: ReadonlyArray<Attachment> | undefined; readonly mentions?: ReadonlyArray<string> | undefined }
+		interface TurnExtras { readonly relay?: Relay | undefined; readonly comments?: number | undefined; readonly attachments?: ReadonlyArray<Attachment> | undefined; readonly mentions?: ReadonlyArray<string> | undefined }
 		const startTurn = (id: string, prompt: string, mode: Mode, model: Model, extras: TurnExtras = {}, chat: string = MAIN_CHAT) => change(id, (w, at) => withChat(w, chat, (c) => ({
 			...c,
 			turns: [...c.turns, {
 				id: nextId("turn"), prompt, mode, items: [], state: "running", startedAt: at, endedAt: null, model, tokens: 0, cost: 0,
+				...(extras.relay === undefined ? {} : { relay: extras.relay }),
 				...(extras.comments === undefined ? {} : { comments: extras.comments }),
 				...(extras.attachments === undefined || extras.attachments.length === 0 ? {} : { attachments: extras.attachments }),
 				...(extras.mentions === undefined || extras.mentions.length === 0 ? {} : { mentions: extras.mentions }),
@@ -523,14 +526,80 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			if (pr === null || pr.state !== "open") return
 			const { state } = checksSummary(pr.checks)
 			if (state === "passed" && pr.autoMerge && w.conflicts.length === 0) yield* mergeNow(id)
-			if (state === "failed" && pr.autoFix && !busyOnBranch(w)) yield* beginFix(id)
+			// failed checks reach the agent once a push: it fixes them when Auto-fix is on, and says what broke when it isn't
+			if (state === "failed" && !relayed.has(`ci:${id}:${heads.get(id) ?? 0}`)) {
+				relayed.add(`ci:${id}:${heads.get(id) ?? 0}`)
+				yield* Effect.forkIn(Effect.ignore(whenFree(id, pr.autoFix ? beginFix(id, true) : explainFailure(id))), scope)
+			}
+			// a teammate reads a pull request opened here and asks for one more thing, once
+			if (state === "passed" && openedHere.has(id) && !relayed.has(`comment:${id}:${pr.number}`) && (yield* find(id)).pullRequest?.state === "open") {
+				relayed.add(`comment:${id}:${pr.number}`)
+				yield* Effect.forkIn(Effect.ignore(whenFree(id, answerComment(id))), scope)
+			}
 		})
 
-		const beginFix = (id: string) => Effect.gen(function* () {
+		/** What the host sent, relayed once each: the key is the comment, or the push the checks ran on. */
+		const relayed = new Set<string>()
+		/** pushes to each workspace's pull request: failed checks are news once a push */
+		const heads = new Map<string, number>()
+		/** A push: the checks start over on a new head. */
+		const pushed = (x: Workspace) => {
+			heads.set(x.id, (heads.get(x.id) ?? 0) + 1)
+			return newChecks(x.repo === "fieldwork/web")
+		}
+		/** pull requests opened in this session: only those draw a teammate's comment */
+		const openedHere = new Set<string>()
+		/** Runs `effect` once the agent on this branch is free: nothing running, nothing waiting on the person. */
+		const whenFree = <A, E>(id: string, effect: Effect.Effect<A, E>) => Effect.gen(function* () {
+			yield* SubscriptionRef.changes(ref).pipe(
+				Stream.filter((all) => { const w = all.find((x) => x.id === id); return w === undefined || (!busyOnBranch(w) && w.gate === null) }),
+				Stream.runHead,
+			)
+			return yield* effect
+		})
+		const failedOf = (w: Workspace) => w.pullRequest?.checks.filter((c) => c.status === "failed") ?? []
+		/** The checks' failure as the host reports it: the turn's prompt when it reaches the agent. */
+		const failureText = (w: Workspace) => failedOf(w).map((c) => `${c.name} failed${c.description === undefined ? "." : `: ${c.description}`}`).join("\n")
+
+		const explainFailure = (id: string) => Effect.gen(function* () {
+			const w = yield* find(id)
+			const failed = failedOf(w)
+			if (w.pullRequest === null || failed.length === 0) return
+			yield* startTurn(id, failureText(w), "code", w.model, { relay: { source: "ci", pullRequest: w.pullRequest.number } })
+			yield* background(id, play(id, [
+				doCall({ kind: "fetch", target: `CI log: ${failed[0]!.name}` }, 900),
+				say(failed[0]!.description !== undefined && failed[0]!.description.includes("keeps the page after sorting")
+					? "The unit test caught sorting resetting the page to 1. Press Fix checks, or turn on Auto-fix, and I'll fix it and push."
+					: `${failed.map((c) => c.name).join(" and ")} failed on this push. Press Fix checks, or turn on Auto-fix, and I'll fix it and push.`),
+			]))
+		})
+
+		const reviewer = "Sam Ortiz"
+		const changelog = "CHANGELOG.md"
+		const answerComment = (id: string) => Effect.gen(function* () {
+			const w = yield* find(id)
+			if (w.pullRequest === null || w.pullRequest.state !== "open") return
+			const known = w.files.find((f) => f.path === changelog)
+			const before = known?.after ?? "# Changelog\n\n## Unreleased\n"
+			const after = `${before.trimEnd()}\n- ${w.title}\n`
+			yield* startTurn(id, "Looks good. Can you add a line about this to the changelog?", "code", w.model, { relay: { source: "pr_comment", author: reviewer, pullRequest: w.pullRequest.number } })
+			yield* background(id, play(id, [
+				doCall({ kind: "read", target: changelog }, 400),
+				doCall({ kind: "edit", target: changelog, ...changeCount(known?.after ?? "", after) }, 1200, writeFile(changelog, known?.before ?? null, after)),
+				doCall({ kind: "run", target: `git push origin ${w.branch}` }, 1000, (x) => x.pullRequest === null ? x : {
+					...x, pullRequest: { ...x.pullRequest, checks: pushed(x), ...(x.pullRequest.commitMessage?.state === "edited" ? {} : { commitMessage: { state: "writing" as const, text: "" } }) },
+				}),
+				say(`Added it under Unreleased in \`${changelog}\` and pushed; the checks are running again.`),
+			]).pipe(Effect.andThen(Effect.forkIn(Effect.ignore(writeCommitMessage(id)), scope)), Effect.andThen(runChecks(id))))
+		})
+
+		const beginFix = (id: string, relay = false) => Effect.gen(function* () {
 			const w = yield* find(id)
 			const failed = w.pullRequest?.checks.filter((c) => c.status === "failed") ?? []
 			const target = w.files.find((f) => f.path === "src/invoices/InvoicesTable.tsx") ?? changedFiles(w)[0]
-			yield* startTurn(id, `Fix the failing ${failed.length === 1 ? "check" : "checks"}: ${failed.map((c) => c.name).join(", ")}.`, "code", w.model)
+			// relayed from the host, the turn opens on what the checks said; pressed, on what the person asked
+			yield* startTurn(id, relay && w.pullRequest !== null ? failureText(w) : `Fix the failing ${failed.length === 1 ? "check" : "checks"}: ${failed.map((c) => c.name).join(", ")}.`, "code", w.model,
+				relay && w.pullRequest !== null ? { relay: { source: "ci", pullRequest: w.pullRequest.number } } : {})
 			const fixed = target === undefined ? "" : target.path === "src/invoices/InvoicesTable.tsx" ? tableFixed : `${target.after.trimEnd()}\n`
 			yield* background(id, play(id, [
 				doCall({ kind: "fetch", target: `CI log: ${failed[0]?.name ?? "checks"}` }, 900),
@@ -540,7 +609,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				]),
 				doCall({ kind: "run", target: "bun test" }, 2200, terminal("bun test", "✓ keeps the page after sorting\n\n14 passed · 0 failed")),
 				doCall({ kind: "run", target: `git push origin ${w.branch}` }, 1000, (x) => x.pullRequest === null ? x : {
-					...x, pullRequest: { ...x.pullRequest, checks: newChecks(x.repo === "fieldwork/web"), ...(x.pullRequest.commitMessage?.state === "edited" ? {} : { commitMessage: { state: "writing" as const, text: "" } }) },
+					...x, pullRequest: { ...x.pullRequest, checks: pushed(x), ...(x.pullRequest.commitMessage?.state === "edited" ? {} : { commitMessage: { state: "writing" as const, text: "" } }) },
 				}),
 				say(failed[0]?.description !== undefined
 					? "Sorting reset the page to 1, which the test says it shouldn’t. It keeps the page now; I pushed the fix and the checks are running again."
@@ -891,7 +960,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 					}),
 					doCall({ kind: "run", target: "bun test" }, 2000, terminal("bun test", "All tests pass.")),
 					say(`Addressed ${drafts.length === 1 ? "your comment" : `all ${drafts.length} comments`}; each thread has my answer.${w.pullRequest?.state === "open" ? " I pushed, so the checks run again." : ""}`),
-					{ _tag: "Do", apply: (x) => x.pullRequest?.state === "open" ? { ...x, pullRequest: { ...x.pullRequest, checks: newChecks(x.repo === "fieldwork/web") } } : x },
+					{ _tag: "Do", apply: (x) => x.pullRequest?.state === "open" ? { ...x, pullRequest: { ...x.pullRequest, checks: pushed(x) } } : x },
 				]).pipe(Effect.andThen(runChecks(id))))
 				return yield* find(id)
 			})),
@@ -902,13 +971,14 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (changedFiles(w).length === 0) return yield* refuse("There’s nothing to open a pull request for yet.")
 				yield* idle(w)
 				const number = counter.pr++
+				openedHere.add(id)
 				yield* startTurn(id, "Create a pull request.", "code", w.model)
 				yield* background(id, play(id, [
 					doCall({ kind: "run", target: `git push -u origin ${w.branch}` }, 1200, terminal(`git push -u origin ${w.branch}`, `To fieldwork.dev:${w.repo}.git\n * [new branch]      ${w.branch} -> ${w.branch}`)),
 					doCall({ kind: "fetch", target: `Open pull request #${number}`, label: "Opened a pull request" }, 900, (x) => ({
-						...x, pullRequest: { number, title: x.title, body: pullRequestBody(x), state: drafts.has(id) ? "draft" : "open", checks: newChecks(x.repo === "fieldwork/web"), autoFix: false, autoMerge: false, commitMessage: { state: "writing", text: "" } },
+						...x, pullRequest: { number, title: x.title, body: pullRequestBody(x), state: drafts.has(id) ? "draft" : "open", checks: pushed(x), autoFix: false, autoMerge: false, commitMessage: { state: "writing", text: "" } },
 					})),
-					say(`Opened #${number}${drafts.has(id) ? " as a draft" : ""}. The checks are running; turn on Auto-merge to ship it once they pass.`),
+					say(`Opened [#${number}](${pullRequestUrl(w.repo, number)})${drafts.has(id) ? " as a draft" : ""}. The checks are running; turn on Auto-merge to ship it once they pass.`),
 				]).pipe(Effect.andThen(Effect.forkIn(Effect.ignore(writeCommitMessage(id)), scope)), Effect.andThen(runChecks(id))))
 				return yield* find(id)
 			})),
@@ -987,6 +1057,12 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* guard(yield* find(id))
 				return yield* change(id, (x) => ({ ...x, archived, unread: false }))
 			})),
+			pullRequestStatuses: (urls) => read(Effect.map(SubscriptionRef.get(ref), (all) => urls.flatMap((url): ReadonlyArray<PullRequestLink> => {
+				const w = all.find((x) => x.pullRequest !== null && pullRequestUrl(x.repo, x.pullRequest.number) === url)
+				if (w === undefined || w.pullRequest === null) return []
+				const pr = w.pullRequest
+				return [{ url, repo: w.repo, number: pr.number, title: pr.title, state: pr.state, checks: checksSummary(pr.checks).state, base: w.base }]
+			}))),
 			reopen: (id) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
 				yield* guard(w)
@@ -1094,7 +1170,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 						const { movingTo: _, ...rest } = x.pullRequest
 						return base.startsWith("release/")
 							? { ...x, pullRequest: { ...rest, baseRefused: `The host refused: ${base} takes only hotfix branches.` } }
-							: { ...x, base, behind: 0, conflicts: [], pullRequest: { ...rest, checks: newChecks(x.repo === "fieldwork/web") } }
+							: { ...x, base, behind: 0, conflicts: [], pullRequest: { ...rest, checks: pushed(x) } }
 					})
 					if (moved.base === base) yield* runChecks(id)
 				})), scope)

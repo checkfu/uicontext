@@ -13,7 +13,8 @@ import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
-import { type Chat, MAIN_CHAT, modelName, turnFiles, type Workspace } from "../domain/Workspace.ts"
+import { type Chat, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, turnFiles, type Workspace } from "../domain/Workspace.ts"
+import { PullRequestChips } from "./PullRequestChips.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { localeOf } from "../../../Locale.ts"
 
@@ -43,6 +44,7 @@ const styles = stylex.create({
 	promptMeta: { display: "flex", alignItems: "center", gap: space.sm, marginBlockEnd: space.xs, fontSize: font.xs, color: color.muted },
 	tag: { paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, backgroundColor: color.selected, color: color.muted },
 	askTag: { backgroundColor: tint.infoSoft, color: color.info },
+	ciTag: { backgroundColor: tint.dangerSoft, color: color.danger },
 	reviewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm },
 	reviewPath: { fontFamily: family.mono, fontSize: font.xs, color: color.muted },
 	text: { fontSize: font.base, lineHeight: 1.6, color: color.fg, minWidth: 0 },
@@ -128,7 +130,8 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 			const last = turn === lastTurn
 			return h.article.key(turn.id).attrs({ "aria-label": `Turn: ${turn.prompt.split("\n")[0]}`, ...sx(styles.turn) }).children(
 				h.div.attrs({ "data-anchor": "", ...sx(styles.prompt) }).children(
-					(turn.mode !== "code" || turn.comments !== undefined) && h.div.attrs(sx(styles.promptMeta)).children(
+					(turn.mode !== "code" || turn.comments !== undefined || turn.relay !== undefined) && h.div.attrs(sx(styles.promptMeta)).children(
+						turn.relay !== undefined && h.span.attrs(sx(styles.tag, turn.relay.source === "ci" && styles.ciTag)).children(relayWords(turn.relay)),
 						turn.mode === "ask" && h.span.attrs(sx(styles.tag, styles.askTag)).children("Ask"),
 						turn.mode === "plan" && h.span.attrs(sx(styles.tag, styles.askTag)).children("Plan"),
 						turn.comments !== undefined && h.span.attrs(sx(styles.tag)).children(`Review · ${formatCount(turn.comments, "comment")}`),
@@ -149,7 +152,10 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 					),
 				),
 				turn.items.map((item) => item._tag === "Text"
-					? h.div.key(item.id).attrs({ id: itemDomId(w.id, item.id), "data-anchor": "", ...sx(styles.text) }).children(Prose(h, item.body))
+					? h.div.key(item.id).attrs({ id: itemDomId(w.id, item.id), "data-anchor": "", ...sx(styles.text) }).children(
+						Prose(h, item.body),
+						pullRequestLinksIn(item.body).length > 0 && PullRequestChips(h, { key: `${item.id}:prs`, props: { text: item.body } }),
+					)
 					: h.div.key(item.id).attrs({ id: itemDomId(w.id, item.id), "data-anchor": "" }).children(
 						ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls, agentId: `agent-studio-calls:${w.id}:${turn.id}:${item.id}` } }),
 					)),

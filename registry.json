@@ -80522,6 +80522,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/Pickers.ts"
         },
         {
+          "path": "src/templates/agent-studio/components/PullRequestChips.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/PullRequestChips.ts"
+        },
+        {
           "path": "src/templates/agent-studio/components/RunPane.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/RunPane.ts"
@@ -80670,6 +80675,11 @@
           "path": "src/templates/agent-studio/queries/ListWorkspaces.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListWorkspaces.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/PullRequestStatuses.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/PullRequestStatuses.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/Reload.ts",
@@ -94098,6 +94108,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/App.ts"
         },
         {
+          "path": "src/templates/agent-studio/native/PullRequestChips.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/PullRequestChips.ts"
+        },
+        {
           "path": "src/templates/agent-studio/native/commands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/native/commands.ts"
@@ -94196,6 +94211,11 @@
           "path": "src/templates/agent-studio/queries/ListWorkspaces.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListWorkspaces.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/PullRequestStatuses.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/PullRequestStatuses.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/Reload.ts",
