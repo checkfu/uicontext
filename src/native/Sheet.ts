@@ -45,6 +45,8 @@ export interface SheetOptions<M, R = never> {
 	readonly children: Native.NoTextInput<M, R>
 	/** actions at the bottom, the primary one last */
 	readonly footer?: Native.NoTextInput<M>
+	/** `grouped` for a sheet of inset groups (GroupedList.ts' GroupedSection): the panel takes their gray ground */
+	readonly ground?: "grouped" | undefined
 }
 
 const widths = { sm: "70%", md: "85%", lg: "100%" } as const
@@ -71,6 +73,7 @@ const styles = themed((t) => ({
 	// Android: the panel's color carries on under the navigation bar, below the screen's safe area
 	flat: { elevation: 0, shadowOpacity: 0 },
 	skirt: { position: "absolute", bottom: 0, start: 0, end: 0, height: 96, backgroundColor: t.color.overlay },
+	grouped: { backgroundColor: t.color.grouped },
 	handle: t.os === "android"
 		? { alignSelf: "center" as const, width: 32, height: 4, borderRadius: 2, marginTop: 16, backgroundColor: alpha(t.color.muted, 0.4) }
 		: { alignSelf: "center" as const, width: 36, height: 5, borderRadius: 3, marginTop: t.space.sm, backgroundColor: t.color.lineStrong },
@@ -136,6 +139,7 @@ const panelFor = <M, R>(h: Native.H<M>, options: SheetOptions<M, R>, layout: Lay
 			// its shadow would fall on the color under the navigation bar
 			...(android && sheet ? s.flat : {}),
 			...(center ? s.panelCenter : side === "bottom" ? s.panelBottom : { ...s.panelSide, width: (wide ? wideWidths : widths)[options.size ?? "md"] }),
+			...(options.ground === "grouped" ? s.grouped : {}),
 		})
 		.prop("accessibilityViewIsModal", true)
 		.prop("accessibilityLabel", options.title === "" ? undefined : options.title)
@@ -161,7 +165,7 @@ const panelFor = <M, R>(h: Native.H<M>, options: SheetOptions<M, R>, layout: Lay
 						avoiding
 							.root(h.view.style({ ...(center ? s.center : side === "bottom" ? s.bottom : s.side), ...(side === "end" ? s.sideEnd : {}) }))
 							.prop("pointerEvents", "box-none")
-							.children(...(android && sheet ? [h.view.style({ ...s.skirt, bottom: avoiding.inset }).prop("importantForAccessibility", "no"), SafeArea(h).style(s.bottom).prop("pointerEvents", "box-none").children(panel)] : [panel])),
+							.children(...(android && sheet ? [h.view.style({ ...s.skirt, ...(options.ground === "grouped" ? s.grouped : {}), bottom: avoiding.inset }).prop("importantForAccessibility", "no"), SafeArea(h).style(s.bottom).prop("pointerEvents", "box-none").children(panel)] : [panel])),
 				}),
 			),
 	)

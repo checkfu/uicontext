@@ -48,6 +48,7 @@ import { ButtonStep } from "../../../../domain/BlockButton.ts"
 import { AddRecord, ApplyRowTemplate, buttonRowOf, ChangeSharing, CreatePage, pressButton, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../../writes.ts"
 import { Share as ShareSheet } from "@effect/ui-native/kit/Share"
 import { Switch } from "../../../../native/Switch.ts"
+import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
@@ -194,6 +195,8 @@ const mentionOptionsOf = (pages: ReadonlyArray<{ readonly id: string; readonly t
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	notify: { gap: t.space.xs },
+	// a control filling a grouped row
+	groupedControl: { paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 	notifyLabel: { ...t.type.meta, color: t.color.muted },
 	// a page keeps a readable measure on a tablet
 	content: { padding: t.space.xl, paddingBottom: t.space.xxl * 2, gap: t.space.xl, width: "100%", maxWidth: t.density.prose + t.space.xl * 2, alignSelf: "center" },
@@ -738,16 +741,18 @@ export const PageScreen = Native.component({
 				open: model.sheet === "more",
 				title: page.title || "Untitled",
 				onOpenChange: (o) => (o ? undefined : PageMessage.ClosedSheet()),
+				ground: "grouped",
 				children: [
-					state === "none" || state === "expired" || state === "expiring"
-						? Button(h, { label: "Verify for 90 days", icon: Icon(h, "check", 14), onPress: PageMessage.PressedVerify({ remove: false }) })
-						: Button(h, { label: "Remove verification", onPress: PageMessage.PressedVerify({ remove: true }) }),
-					Button(h, { label: web.published !== null ? "On the web" : "Publish to web", icon: Icon(h, "globe", 14), onPress: PageMessage.PressedPublish(), testID: "page-publish" }),
-					Button(h, { label: "New page inside", icon: Icon(h, "plus", 14), onPress: PageMessage.PressedNewSubpage() }),
-					Button(h, { label: "Export as Markdown", icon: Icon(h, "upload", 14), onPress: PageMessage.PressedExport(), testID: "page-export" }),
-					AsyncResult.isSuccess(h.queries.notify) && h.view.key("notify").style(s.notify).children(
-						h.text.style(s.notifyLabel).children("Notify me"),
-						SegmentedControl(h, {
+					GroupedSection(h, { key: "page", icons: true, rows: [
+						state === "none" || state === "expired" || state === "expiring"
+							? GroupedRow(h, { label: "Verify for 90 days", icon: "check", role: "button", onPress: PageMessage.PressedVerify({ remove: false }) })
+							: GroupedRow(h, { label: "Remove verification", icon: "check", role: "button", onPress: PageMessage.PressedVerify({ remove: true }) }),
+						GroupedRow(h, { label: web.published !== null ? "On the web" : "Publish to web", icon: "globe", onPress: PageMessage.PressedPublish(), testID: "page-publish" }),
+						GroupedRow(h, { label: "New page inside", icon: "plus", role: "button", onPress: PageMessage.PressedNewSubpage() }),
+						GroupedRow(h, { label: "Export as Markdown", icon: "upload", role: "button", onPress: PageMessage.PressedExport(), testID: "page-export" }),
+					] }),
+					AsyncResult.isSuccess(h.queries.notify) && GroupedSection(h, { key: "notify", title: "Notify me", rows: [
+						h.view.key("notify").style(s.groupedControl).children(SegmentedControl(h, {
 							key: "notify",
 							label: "Notify me",
 							value: ownLevel(h.queries.notify.value, id) ?? "inherit",
@@ -756,11 +761,10 @@ export const PageScreen = Native.component({
 							options: [{ value: "inherit", label: "Workspace" }, ...watchChoices.map((c) => ({ value: c.id, label: c.short }))],
 							onChange: (level) => PageMessage.PickedNotify({ level }),
 							testID: "page-notify",
-						}),
-					),
-					h.view.key("style").style(s.notify).children(
-						h.text.style(s.notifyLabel).children("Font"),
-						SegmentedControl(h, {
+						})),
+					] }),
+					GroupedSection(h, { key: "style", title: "Text", rows: [
+						h.view.key("font").style(s.groupedControl).children(SegmentedControl(h, {
 							key: "font",
 							label: "Font",
 							value: (page.style ?? plainStyle).font,
@@ -769,10 +773,12 @@ export const PageScreen = Native.component({
 							options: [{ value: "default", label: "Default" }, { value: "serif", label: "Serif" }, { value: "mono", label: "Mono" }],
 							onChange: (font) => PageMessage.PickedStyle({ font }),
 							testID: "page-font",
-						}),
-						Switch(h, { label: "Small text", checked: (page.style ?? plainStyle).small, onToggle: (small) => PageMessage.PickedStyle({ small }), testID: "page-small" }),
-					),
-					Button(h, { label: "Move to trash", tone: "danger", emphasis: "outline", icon: Icon(h, "trash", { size: 14, color: theme.color.danger }), onPress: PageMessage.PressedTrash(), testID: "page-trash" }),
+						})),
+						GroupedRow(h, { key: "small", label: "Small text", end: Switch(h, { ariaLabel: "Small text", checked: (page.style ?? plainStyle).small, onToggle: (small) => PageMessage.PickedStyle({ small }), testID: "page-small" }) }),
+					] }),
+					GroupedSection(h, { key: "trash", rows: [
+						GroupedRow(h, { label: "Move to trash", tone: "danger", role: "button", onPress: PageMessage.PressedTrash(), testID: "page-trash" }),
+					] }),
 				],
 			}),
 		)

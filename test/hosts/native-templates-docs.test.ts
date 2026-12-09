@@ -1175,6 +1175,20 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("lists a page's More actions in inset groups, trash on its own", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/p-onboarding")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(role("button", { name: "More" }), "press", press)
+				for (const name of [/^(Verify for 90 days|Remove verification)$/u, "New page inside", "Export as Markdown", "Move to trash"]) yield* play.expect(role("button", { name })).toExist()
+				yield* play.expect(role("link", { name: "Publish to web" })).toExist()
+				yield* play.expect(role("heading", { name: "Notify me" })).toExist()
+				yield* play.expect(role("heading", { name: "Text" })).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("imports a zip and a file picked together under one page", () =>
 		run(
 			Effect.gen(function* () {
