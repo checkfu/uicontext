@@ -183,3 +183,46 @@ describe("whiteboard", () => {
 		await until(() => root.querySelector("[role=toolbar][aria-label=Slides]") === null, "Escape stops presenting")
 	})
 })
+
+describe("a picture dropped on a design", () => {
+	// a BMP of noise, so nothing about it is small
+	const bmp = (side: number) => {
+		const row = side * 3, size = 54 + row * side
+		const bytes = new Uint8Array(size), view = new DataView(bytes.buffer)
+		bytes[0] = 0x42; bytes[1] = 0x4d; view.setUint32(2, size, true); view.setUint32(10, 54, true); view.setUint32(14, 40, true)
+		view.setInt32(18, side, true); view.setInt32(22, side, true); view.setUint16(26, 1, true); view.setUint16(28, 24, true); view.setUint32(34, row * side, true)
+		let x = 7
+		for (let i = 54; i + 4 <= size; i += 4) { x = (x * 1103515245 + 12345) >>> 0; view.setUint32(i, x, true) }
+		return new File([bytes], "Hero photo.bmp", { type: "image/bmp" })
+	}
+	const pictures = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>("[data-shape]")].filter((el) => (el.getAttribute("style") ?? "").includes("url("))
+	const veiled = (el: Element) => getComputedStyle(el, "::after").content !== "none"
+
+	it("shows from a local preview while it's stored, so the scene never holds the picture", async () => {
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 300) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		const target = await find(root, '[data-shape="welcome-sun"]')
+		const before = pictures(root).length
+		const file = bmp(2048)
+		const data = new DataTransfer()
+		data.items.add(file)
+		const r = target.getBoundingClientRect()
+		target.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true, clientX: r.x + 4, clientY: r.y + 4 }))
+		await until(() => pictures(root).length > before, "the picture is on the canvas")
+		const picture = () => pictures(root).at(-1)!
+		const style = picture().getAttribute("style") ?? ""
+		// a short address, not the picture's 12 MB read into the page
+		expect(style).toContain('url("blob:')
+		expect(style.length).toBeLessThan(2000)
+		expect(veiled(picture())).toBe(true)
+		await until(() => !veiled(picture()), "stored, the veil lifts")
+		await until(() => (root.textContent ?? "").includes("Saved"), "the stored address saves")
+		root.querySelector<HTMLElement>("[data-canvas]")!.focus()
+		await userEvent.keyboard("{Meta>}z{/Meta}")
+		await until(() => pictures(root).length === before, "undo takes it away")
+		await userEvent.keyboard("{Meta>}{Shift>}z{/Shift}{/Meta}")
+		await until(() => pictures(root).length > before, "redo puts it back")
+		expect(veiled(picture())).toBe(false)
+	})
+})

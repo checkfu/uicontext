@@ -62,3 +62,31 @@ export const redo = (state: Edit): Edit => {
 		history: { past: [...state.history.past, { shapes: state.shapes, selection: state.selection }], future: state.history.future.slice(1), group: null },
 	}
 }
+
+/**
+ * Pictures the app stored: each layer drawn from a local preview (`uploading`) takes the address it
+ * was stored at, in the scene and in every undo and redo step, so going back never shows a preview
+ * that's gone. It isn't a step of its own. `stored` maps each preview to its address.
+ */
+export const storeImages = <S extends Edit>(state: S, stored: ReadonlyMap<string, string>): S => {
+	if (stored.size === 0) return state
+	const swap = (shapes: ReadonlyArray<Shape>) => storedShapes(shapes, stored)
+	const steps = (list: SceneHistory["past"]) => list.map((step) => {
+		const shapes = swap(step.shapes)
+		return shapes === step.shapes ? step : { ...step, shapes }
+	})
+	return { ...state, shapes: swap(state.shapes), history: { ...state.history, past: steps(state.history.past), future: steps(state.history.future) } }
+}
+
+/** `storeImages` for a scene without its history: a page that isn't open. The same array when nothing changed. */
+export const storedShapes = (shapes: ReadonlyArray<Shape>, stored: ReadonlyMap<string, string>): ReadonlyArray<Shape> => {
+	let changed = false
+	const next = shapes.map((s) => {
+		const src = s.uploading === true && s.src !== undefined ? stored.get(s.src) : undefined
+		if (src === undefined) return s
+		changed = true
+		const { uploading: _, ...rest } = s
+		return { ...rest, src }
+	})
+	return changed ? next : shapes
+}

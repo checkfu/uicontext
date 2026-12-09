@@ -168,6 +168,8 @@ const shapeFields = {
 	fillStyle: Schema.optional(FillStyle),
 	/** an image's address */
 	src: Schema.optional(Schema.String),
+	/** an image the app is still storing: `src` is a local preview until `storeImages` gives its address */
+	uploading: Schema.optional(Schema.Boolean),
 	/** an instance's main component */
 	component: Schema.optional(Schema.String),
 	/** a component's variant properties: { variant: "primary", size: "md" } */

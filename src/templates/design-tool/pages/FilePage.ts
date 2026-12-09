@@ -9,7 +9,7 @@ import { Suggest, type SuggestEvents } from "../../../Suggest.ts"
 import { canvasColor } from "../../../canvas/canvas.stylex.ts"
 import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, clipboardWith, copyShapes, pasteCanvas } from "../../../canvas/Editor.ts"
 import { layersHtml, layersJson } from "../../../canvas/Clipboard.ts"
-import { canRedo, canUndo } from "../../../canvas/History.ts"
+import { canRedo, canUndo, storedShapes, storeImages } from "../../../canvas/History.ts"
 import { canvasMenuEntries, canvasMenuPick } from "../../../canvas/CanvasMenu.ts"
 import { InspectPanel } from "../../../canvas/InspectPanel.ts"
 import { defaultGrid, GridPattern, setGridField } from "../../../canvas/LayoutGrid.ts"
@@ -316,6 +316,8 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	PickedPage: { page: Schema.String },
 	// saving and presence
 	SucceededSave: { seq: Schema.Number },
+	/** a picture dropped or pasted is stored: `src` replaces its local `preview` */
+	StoredImage: { preview: Schema.String, src: Schema.String },
 	FailedSave: { seq: Schema.Number },
 	MeasuredWidth: { width: Schema.Number },
 	ToggledShare: { open: Schema.Boolean },
@@ -350,6 +352,16 @@ export class SavePages extends Command.Service<SavePages>()("design-tool/SavePag
 			onSuccess: () => FilePageMessage.SucceededSave({ seq }),
 			onFailure: () => FilePageMessage.FailedSave({ seq }),
 		}))))
+}
+
+/** Stores a picture dropped or pasted on the canvas; until it answers, the layer shows the local preview. */
+export class StoreImage extends Command.Service<StoreImage>()("design-tool/StoreImage", {
+	args: { preview: Schema.String, name: Schema.String },
+	success: FilePageMessage,
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ preview, name }) =>
+		// not stored: the preview stays, for as long as the page is open
+		design.storeImage(preview, name).pipe(Effect.orElseSucceed(() => preview), Effect.map((src) => FilePageMessage.StoredImage({ preview, src })))))
 }
 
 export class SaveVersion extends Command.Service<SaveVersion>()("design-tool/SaveVersion", {
@@ -1168,6 +1180,8 @@ export const FilePageNoDeps = Html.component({
 					case "LeftPointer":
 					case "RequestedMoveCamera":
 						return $.set(m)
+					case "RequestedUpload":
+						return viewOnly ? $.set(m) : $.set(m).run(StoreImage.make({ preview: e.preview, name: e.name }))
 					case "RequestedGuides":
 						if (viewOnly) return $.set(m)
 						return save({ ...m, pages: m.pages.map((x) => (x.id === m.page ? { ...x, guides: e.guides } : x)), edit: m.edit + 1 })
@@ -1690,6 +1704,11 @@ export const FilePageNoDeps = Html.component({
 				return message.page === m.page ? $.set(m) : $.set(m).run(Router.push(DesignRoute, DesignRoute.Page({ params: { file: p.initialFile.id, page: message.page } })).pipe(Command.asNoop))
 			case "SucceededSave":
 				return message.seq === m.saveSeq ? $.set({ ...m, save: "saved" }) : $.set(m)
+			case "StoredImage": {
+				// the stored address replaces the preview everywhere, undo too, and is saved; it isn't an undo step
+				const stored = new Map([[message.preview, message.src]])
+				return save({ ...m, canvas: storeImages(m.canvas, stored), pages: m.pages.map((pg) => ({ ...pg, shapes: storedShapes(pg.shapes, stored) })) })
+			}
 			case "FailedSave":
 				return message.seq === m.saveSeq ? $.set({ ...m, save: "failed" }) : $.set(m)
 			case "ToggledShare":
@@ -2105,6 +2124,8 @@ export const FilePageNoDeps = Html.component({
 									reveal: m.reveal,
 									show: m.show ?? null,
 									clipboardBehind: m.clipboardBehind === true,
+									// a picture dropped or pasted shows from the device while it's stored
+									uploads: true,
 									rulers: !phone,
 									// the toolbar floats at the top (at the bottom on a phone), the prompt at the bottom
 									insets: phone ? { bottom: 64 } : { top: 60, bottom: canEdit ? 64 : 0 },
@@ -2603,6 +2624,6 @@ const inspectorEvents = {
 
 /** The editor with its Commands' services: saving, and the design agent. */
 export const FilePage = FilePageNoDeps.pipe(Component.provide(Layer.mergeAll(
-	Layer.mergeAll(SavePages.layer, SaveVersion.layer, SaveSharing.layer, SaveTokens.layer, LoadTokens.layer, GetLibrary.layer).pipe(Layer.provideMerge(DesignLive)),
+	Layer.mergeAll(SavePages.layer, StoreImage.layer, SaveVersion.layer, SaveSharing.layer, SaveTokens.layer, LoadTokens.layer, GetLibrary.layer).pipe(Layer.provideMerge(DesignLive)),
 	GenerateDesign.layer.pipe(Layer.provideMerge(DesignAgentLive)),
 )))

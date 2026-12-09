@@ -175,6 +175,11 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	sketch: Schema.optional(Schema.Boolean),
 	/** the picture the image tool places, at its natural size */
 	image: Schema.optional(Schema.NullOr(Schema.Struct({ src: Schema.String, w: Schema.Number, h: Schema.Number }))),
+	/**
+	 * The app stores pictures dropped and pasted (`RequestedUpload`): each shows from a local preview
+	 * until `storeImages` puts its address in. Without it, a picture is read into the scene whole.
+	 */
+	uploads: Schema.optional(Schema.Boolean),
 	/** keep this world point in the middle of the view: following someone's cursor */
 	follow: Schema.optional(Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number }))),
 	agentId: Schema.optional(Schema.String),
@@ -300,7 +305,8 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	 * an image dropped at (x, y) on the viewport, or pasted (`at` false: in the middle of the view), read
 	 * into an address; `index` spreads several out
 	 */
-	DroppedImage: { name: Schema.String, src: Schema.String, w: Schema.Number, h: Schema.Number, x: Schema.Number, y: Schema.Number, at: Schema.Boolean, index: Schema.Number },
+	/** `preview`: `src` is a local preview the app stores (`uploads`), of a file `size` bytes of `type` */
+	DroppedImage: { name: Schema.String, src: Schema.String, w: Schema.Number, h: Schema.Number, x: Schema.Number, y: Schema.Number, at: Schema.Boolean, index: Schema.Number, preview: Schema.optional(Schema.Struct({ size: Schema.Number, type: Schema.String })) },
 	/** a drop held on screen waited long enough for the app's shapes */
 	LetGoOfDrop: {},
 	/** Mod+V found layers on the system clipboard (`readPaste` in Clipboard.ts) */
@@ -355,6 +361,11 @@ export const CanvasViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedReview: { id: Schema.String, keep: Schema.Boolean },
 	/** show the canvas's menu, for the layer at `target` or the page; a browser's right-click opens its own */
 	RequestedMenu: { target: Schema.NullOr(Schema.String) },
+	/**
+	 * With `uploads`: a picture was dropped or pasted as layer `id`, drawn from the local `preview`.
+	 * Store the file (fetch it from `preview`), then `storeImages` puts its address in, undo too.
+	 */
+	RequestedUpload: { id: Schema.String, name: Schema.String, size: Schema.Number, type: Schema.String, preview: Schema.String },
 })
 export type CanvasViewportEvents = typeof CanvasViewportEvents.Type
 type ViewportEvent = CanvasViewportEvents
@@ -1183,8 +1194,10 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			const at = { x: Math.round(p.x - w / 2 + step), y: Math.round(p.y - h / 2 + step) }
 			const id = idAt(0)
 			const board = boardAt(index, p, new Set())
-			const shape = newShape(props, "image", id, { ...at, w, h }, { name: message.name, src: message.src, ...(board !== null && { parent: board }) })
-			return { model: { ...m, counter: m.counter + 1 }, events: [change([create([shape])]), select([id])] }
+			const uploading = message.preview !== undefined
+			const shape = newShape(props, "image", id, { ...at, w, h }, { name: message.name, src: message.src, ...(uploading && { uploading: true }), ...(board !== null && { parent: board }) })
+			const upload = message.preview === undefined ? [] : [CanvasViewportEvents.RequestedUpload({ id, name: message.name, size: message.preview.size, type: message.preview.type, preview: message.src })]
+			return { model: { ...m, counter: m.counter + 1 }, events: [change([create([shape])]), select([id]), ...upload] }
 		}
 		case "LetGoOfDrop":
 			return m.dropped === undefined || m.dropped === null ? none : { model: { ...m, dropped: null }, events: [] }
