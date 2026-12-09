@@ -65,8 +65,8 @@ const styles = stylex.create({
 		display: "grid", gap: space.md, alignItems: "start",
 		gridTemplateColumns: { default: "minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)", "@container (max-width: 639px)": "minmax(0, 1fr) minmax(0, 1fr)" },
 	},
-	wide: { gridColumn: { default: null, "@container (max-width: 639px)": "1 / -1" } },
-	actions: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
+	wide: { gridColumnStart: { default: null, "@container (max-width: 639px)": "1" }, gridColumnEnd: { default: null, "@container (max-width: 639px)": "-1" } },
+	actions: { gridColumnStart: "1", gridColumnEnd: "-1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 })
 
 const Limit = Schema.Struct({ key: Schema.NullOr(Schema.String), runs: Schema.String, days: Schema.String, busy: Schema.Boolean, done: Schema.NullOr(Schema.String) })
