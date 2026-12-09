@@ -433,8 +433,7 @@ export const mentions = (body: string, person: Pick<Person, "name">) => body.inc
 export const firstLink = (body: string) => /https?:\/\/[^\s<>()]+/u.exec(body)?.[0]
 
 /** The web addresses a message previews: the first three, each once. */
-export const previewLinks = (body: string): ReadonlyArray<string> =>
-	[...new Set(Array.from(body.matchAll(/https?:\/\/[^\s<>()]+/gu), (m) => m[0].replace(/[.,;:!?]+$/u, "")))].slice(0, 3)
+export { previewLinks } from "../../../domain/MessageCard.ts"
 
 /** The message action that takes a message's link previews away: its author's, for everyone. */
 export const removePreviewAction = "remove-preview"

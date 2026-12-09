@@ -26,6 +26,9 @@ import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templat
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { CONVERSATION_PAGE, drawnBlocks, drawnFrom, entryDomId } from "../../src/templates/bot-console/components/Conversation.ts"
 import { hugeSeed } from "../../src/templates/bot-console/services/huge.ts"
+import { sampleLinkCards } from "../../src/templates/bot-console/services/links.ts"
+import { previewLinks } from "../../src/domain/MessageCard.ts"
+import { TestClock } from "effect/testing"
 
 const reasonOf = (error: { readonly _tag: string }) => ("reason" in error ? String(error.reason) : error._tag)
 
@@ -619,6 +622,21 @@ describe("bots: sample service", () => {
 			const bots = yield* Bots
 			expect((yield* Effect.flip(bots.saveRoutine("briefing", { name: "Briefing", instruction: "Brief me.", schedules: ["Fridays"] }))).reason).toContain("needs a time")
 		})))
+})
+
+describe("bots: links in replies", () => {
+	it("finds a reply's links, cards only what the person may read, and a card follows its thing", async () => {
+		expect(previewLinks("See https://docs.northfield.example/weekly-plan. And (https://a.example/x), https://a.example/x again")).toEqual(["https://docs.northfield.example/weekly-plan", "https://a.example/x"])
+		await run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const urls = ["https://tracker.northfield.example/issues/NF-212", "https://docs.northfield.example/payroll", "https://help.northfield.example/tickets/4127"]
+			const cards = yield* bots.linkCards!(urls)
+			expect(cards.map((c) => [c.site, c.state])).toEqual([["Issue tracker", "In review"], ["Help desk", "Open"]])
+			yield* TestClock.adjust("61 seconds")
+			expect((yield* bots.linkCards!(urls))[0]!.state).toBe("Done")
+		}).pipe(Effect.provide(TestClock.layer())))
+		expect(sampleLinkCards(["https://tracker.northfield.example/issues/NF-212"], 0)[0]!.state).toBe("In review")
+	})
 })
 
 describe("bots: members and joining", () => {

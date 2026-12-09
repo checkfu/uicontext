@@ -97,7 +97,8 @@ const styles = stylex.create({
 	linkText: { display: "grid", gap: space.xxs, minWidth: 0 },
 	// one bar the height of a title line, so the card doesn't jump when the preview lands
 	bar: { display: "block", blockSize: "0.875rem", inlineSize: "min(16rem, 60vw)", borderRadius: corner.pill, marginBlock: "0.3rem" },
-	site: { fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
+	site: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
+	state: { paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg, fontWeight: weight.medium, whiteSpace: "nowrap" },
 	title: {
 		fontSize: font.sm,
 		fontWeight: weight.semibold,
@@ -246,7 +247,7 @@ export const AttachmentCards = <M>(h: Html.H<M>, attachments: ReadonlyArray<Mess
 export const LinkCard = <M>(h: Html.H<M>, link: LinkPreview) =>
 	h.div.attrs(sx(styles.link)).children(
 		h.div.attrs(sx(styles.linkText)).children(
-			h.span.attrs(sx(styles.site)).children(link.site),
+			h.span.attrs(sx(styles.site)).children(link.site, link.state !== undefined && h.span.attrs(sx(styles.state)).children(link.state)),
 			h.a.attrs({ href: link.url, target: "_blank", rel: "noreferrer", ...sx(styles.title) }).children(link.title),
 			link.description !== undefined && h.p.attrs(sx(styles.description)).children(link.description),
 		),

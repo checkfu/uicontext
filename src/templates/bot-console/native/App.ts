@@ -14,6 +14,7 @@ import { Toaster } from "../../../native/Toast.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { company, me } from "../domain/Bot.ts"
+import { LinkCards } from "../queries/LinkCards.ts"
 import { ListMemory } from "../queries/ListMemory.ts"
 import { ListSkills } from "../queries/ListSkills.ts"
 import { ListPages } from "../queries/ListPages.ts"
@@ -287,7 +288,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, WatchGroupSession.layer, MessageGroup.layer, MarkGroupSeen.layer, MakeGroup.layer, ListMemory.layer, ListSkills.layer,
 	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeWebhook.layer, ChangeAppEvent.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
-	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer, GetMembers.layer, ChangeMembers.layer, GetInvitation.layer, JoinWorkspace.layer, GetBudgets.layer, SetLimit.layer, GetActivity.layer, WatchAutoReview.layer, ChangeAutoReview.layer,
+	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer, GetMembers.layer, ChangeMembers.layer, GetInvitation.layer, JoinWorkspace.layer, GetBudgets.layer, SetLimit.layer, GetActivity.layer, WatchAutoReview.layer, ChangeAutoReview.layer, LinkCards.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

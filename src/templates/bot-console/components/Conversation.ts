@@ -22,6 +22,8 @@ import { ReportCard } from "./Report.ts"
 import { tint } from "./tint.ts"
 import { localeOf } from "../../../Locale.ts"
 import { EnterNew } from "../../../EnterNew.ts"
+import { previewLinks } from "../../../domain/MessageCard.ts"
+import { ReplyLinks } from "./ReplyLinks.ts"
 
 // A conversation with one bot or several, drawn like messaging a coworker: your messages in ink on
 // the end side, each bot's in a wash of its own color on the start side, under its face and name
@@ -207,6 +209,8 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 									...(entry.cost === undefined ? {} : { cost: entry.cost }),
 									...(entry.text === "" ? {} : { copy: entry.text }),
 								}),
+								// what the reply links to, as live cards
+								entry.text !== "" && entry.status !== "working" && previewLinks(entry.text).length > 0 && ReplyLinks(h, { key: `${entry.id}:links`, props: { text: entry.text } }),
 								report !== undefined && bot !== undefined && ReportCard(h, { report, bot: botOf(report.bot) ?? bot, now: options.now, ...(options.followUp === undefined ? {} : { onFollowUp: options.followUp(report.id) }) }),
 							)
 						}),

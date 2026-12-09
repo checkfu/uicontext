@@ -152,7 +152,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	channel: {
 		title: "Channel",
 		core: "src/Channel.core.ts",
-		views: { native: ["src/native/Channel.ts"] },
+		views: { native: ["src/native/Channel.ts", "src/native/MessageCards.ts"] },
 		props: "ChannelProps",
 		skips: {
 			native: {

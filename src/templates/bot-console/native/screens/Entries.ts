@@ -8,6 +8,8 @@ import { PersonaAvatar } from "../../../../native/Persona.ts"
 import { themed, themeOf } from "../../../../native/Theme.ts"
 import { TurnFooter } from "../../../../native/TurnFooter.ts"
 import { ProgressList } from "../../../../native/WorkRail.ts"
+import { previewLinks } from "../../../../domain/MessageCard.ts"
+import { ReplyLinks } from "../ReplyLinks.ts"
 import { askedBefore, type Bot, type Entry, planSteps, timeZone, turnState } from "../../domain/Bot.ts"
 
 // What a conversation says on a phone, a bot's or a group's: your messages on the end side; each reply under
@@ -64,6 +66,8 @@ export const ConversationEntry = <M>(h: Native.H<M>, e: Entry, o: EntryOptions<M
 				e.status === "working" && (e.plan ?? []).length > 1 && ProgressList(h, planSteps(e), "Plan"),
 				e.failed !== undefined && h.text.style(s.failed).prop("role", "alert").children(e.failed),
 				asked !== undefined && h.view.style(s.start).children(Button(h, { label: "Try again", size: "sm", emphasis: "outline", testID: `retry-${e.id}`, onPress: o.retry(asked) })),
+				// what the reply links to, as live cards
+				e.text !== "" && e.status !== "working" && previewLinks(e.text).length > 0 && ReplyLinks(h, { key: `${e.id}:links`, props: { text: e.text } }),
 				e.status !== "working" && e.model !== undefined && TurnFooter(h, {
 					key: e.id,
 					elapsed: e.startedAt === undefined ? 0 : Math.max(0, Date.parse(e.at) - Date.parse(e.startedAt)),
