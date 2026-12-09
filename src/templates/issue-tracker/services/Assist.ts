@@ -9,6 +9,7 @@ import { IssueRefused, me } from "../domain/Issue.ts"
 import { Credits, CreditsLive } from "./Credits.ts"
 import { cycleName, type Health, healthLabel, personName, type Workspace } from "../domain/Workspace.ts"
 import { Issues, IssuesLive } from "./Issues.ts"
+import { formatCount, formatNumber } from "../../../domain/Format.ts"
 
 // The AI menu's writer and its drafts. A request starts a draft that fills in as the writer goes; the
 // page reads it again until it's all in, or stops it. A draft belongs to the person who asked: only
@@ -40,7 +41,7 @@ export class Assist extends Context.Service<Assist, {
 		const counter = yield* Ref.make(0)
 
 		/** what the writer reads from the page, as short lines */
-		const factsOf = (entity: AssistEntity, ref: string, picked: ReadonlyArray<string>): Effect.Effect<{ readonly label: string; readonly facts: ReadonlyArray<string>; readonly body: string }, IssueRefused> =>
+		const factsOf = (entity: AssistEntity, ref: string, picked: ReadonlyArray<string>, named: string): Effect.Effect<{ readonly label: string; readonly facts: ReadonlyArray<string>; readonly body: string }, IssueRefused> =>
 			Effect.gen(function* () {
 				const workspace = yield* issues.workspace.pipe(Effect.orElseSucceed((): Workspace | null => null))
 				const all = yield* issues.list.pipe(Effect.orElseSucceed((): ReadonlyArray<Item> => []))
@@ -110,7 +111,8 @@ export class Assist extends Context.Service<Assist, {
 						const scope = entity === "team" ? all.filter((i) => i.values["team"] === ref) : all.filter((i) => picked.includes(i.id))
 						const open = scope.filter((i) => !done(i))
 						const team = workspace?.teams.find((t) => t.id === ref)
-						return { label: team?.name ?? ref, body: "", facts: [`${open.length} of ${scope.length} issues open`, ...open.slice(0, 6).map(line)] }
+						// a view by its name ("the Urgent bugs view"), never its id
+						return { label: team?.name ?? (entity === "view" ? `the ${named} view` : named), body: "", facts: [`${formatNumber(open.length)} of ${formatCount(scope.length, "issue")} open`, ...open.slice(0, 6).map(line)] }
 					}
 				}
 			})
@@ -218,7 +220,7 @@ export class Assist extends Context.Service<Assist, {
 			ask: (ask) => roundTrip(Effect.gen(function* () {
 				// each draft is a run the workspace pays for: admitted first, or refused with why
 				yield* credits.spend({ feature: "writer", person: me.id })
-				const read = yield* factsOf(ask.entity, ask.ref, ask.issues ?? [])
+				const read = yield* factsOf(ask.entity, ask.ref, ask.issues ?? [], ask.label)
 				const n = yield* Ref.updateAndGet(counter, (c) => c + 1)
 				const started = yield* sampleClock
 				const draft: AssistDraft = { id: `draft-${n}`, entity: ask.entity, ref: ask.ref, label: ask.label === "" ? read.label : ask.label, action: ask.action, language: ask.language, status: "writing", text: "", at: new Date(started).toISOString() }

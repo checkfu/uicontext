@@ -63,7 +63,9 @@ describe("issue tracker: AI menu", () => {
 			yield* TestClock.adjust("30 seconds")
 			const summary = yield* assist.draft(view.id)
 			expect(summary.label).toBe("Urgent bugs")
-			expect(summary.text).toContain("1 of 1 issues open")
+			expect(summary.text).toContain("1 of 1 issue open")
+			// a view by its name, never its id
+			expect(summary.text).toContain("## Where the Urgent bugs view stands")
 			const doc = (yield* issues.documents)[0]!
 			const asked = yield* assist.ask({ entity: "document", ref: doc.id, label: "", action: "translate", language: "es" })
 			yield* TestClock.adjust("30 seconds")
