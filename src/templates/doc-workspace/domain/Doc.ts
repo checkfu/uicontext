@@ -13,6 +13,7 @@ import { nestRefusal } from "../../../domain/RecordTree.ts"
 import { Automation } from "../../../domain/Automation.ts"
 import { aiInputs, isAiProperty, staleAfter } from "../../../domain/AiProperty.ts"
 import { RowTemplate } from "../../../domain/RowTemplate.ts"
+import { formatCount } from "../../../domain/Format.ts"
 import { draftAiCell } from "./Writer.ts"
 import { type RoleOption, ShareEntry } from "../../../domain/Share.ts"
 
@@ -647,7 +648,7 @@ export const aiWriting = (items: ReadonlyArray<Item>, key: string): ReadonlyArra
 export const ImportedRows = Schema.Struct({ added: Schema.Number, updated: Schema.Number, ignored: Schema.Array(Schema.String), untitled: Schema.Number })
 export type ImportedRows = typeof ImportedRows.Type
 
-const rows = (n: number) => `${n} ${n === 1 ? "row" : "rows"}`
+const rows = (n: number) => formatCount(n, "row")
 
 /** What an import did, in a line: "Added 2 rows, updated 1. Left out the column “Mood”: …" */
 export const importNote = ({ added, updated, ignored, untitled }: ImportedRows): string => [
