@@ -1,6 +1,6 @@
 import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import { checksSummary } from "../../../domain/Checks.ts"
-import { changeCount, type DiffSide } from "../../../domain/Diff.ts"
+import { changeCount, type DiffSide, textFingerprint } from "../../../domain/Diff.ts"
 import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts"
@@ -94,6 +94,8 @@ export interface WorkspacesShape {
 	readonly send: (input: SendInput) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly stop: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly answerGate: (input: { readonly id: string; readonly approve: boolean }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** marks a changed file viewed as it reads now, or takes the mark off; reading is open to all, so a locked workspace takes it too */
+	readonly markViewed?: (input: { readonly id: string; readonly path: string; readonly viewed: boolean }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly addComment: (input: { readonly id: string; readonly path: string; readonly side: DiffSide; readonly line: number; readonly body: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly deleteComment: (input: { readonly id: string; readonly comment: string }) => Effect.Effect<Workspace, WorkspaceNotFound>
 	/** sends every draft comment to the agent as one review: it answers each and changes the code */
@@ -775,6 +777,18 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const w = yield* find(id)
 				if (!w.files.some((f) => f.path === path)) return yield* refuse(`${path} isn’t in this change.`)
 				return yield* change(id, (x) => ({ ...x, comments: [...x.comments, { id: nextId("comment"), path, side, line, body, author: me.name, state: "draft" }] }))
+			})),
+			markViewed: ({ id, path, viewed }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				const file = w.files.find((f) => f.path === path)
+				if (file === undefined) return yield* refuse(`${path} isn’t in this change.`)
+				// a reviewer's own mark: the workspace's activity doesn't move
+				const mark = (x: Workspace): Workspace => {
+					const { [path]: _, ...rest } = x.viewed ?? {}
+					return { ...x, viewed: viewed ? { ...rest, [path]: textFingerprint(file.after) } : rest }
+				}
+				yield* SubscriptionRef.update(ref, (all) => all.map((x) => (x.id === id ? mark(x) : x)))
+				return yield* find(id)
 			})),
 			deleteComment: ({ id, comment }) => roundTrip(change(id, (x) => ({ ...x, comments: x.comments.filter((c) => !(c.id === comment && c.state === "draft")) }))),
 			sendReview: (id) => roundTrip(Effect.gen(function* () {

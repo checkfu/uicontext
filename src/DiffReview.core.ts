@@ -1,6 +1,6 @@
 import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { DiffSide, ReviewComment, ReviewCommentState } from "./domain/Diff.ts"
+import { DiffSide, ReviewComment, ReviewCommentState, ViewedState } from "./domain/Diff.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { localeSource } from "./locale/key.ts"
 import { themeSource } from "./theme/key.ts"
@@ -9,7 +9,7 @@ import { themeSource } from "./theme/key.ts"
 // Comments stay drafts until Send sends them all as one review; adding, deleting and sending are
 // requests the app answers. The browser draws it in DiffReview.ts, a phone in native/DiffReview.ts.
 
-export { ReviewComment, ReviewCommentState }
+export { ReviewComment, ReviewCommentState, ViewedState }
 
 export const ReviewFile = /* @__PURE__ */ Schema.Struct({
 	path: Schema.String,
@@ -24,8 +24,10 @@ export const DiffReviewProps = /* @__PURE__ */ Schema.Struct({
 	files: Schema.Array(ReviewFile),
 	comments: Schema.Array(ReviewComment),
 	layout: Schema.optional(Schema.Literals(["unified", "split"])),
-	/** "comment" lets the person write on lines; "send" sends the drafts */
-	can: Schema.Array(Schema.Literals(["comment", "send"])),
+	/** "comment" lets the person write on lines; "send" sends the drafts; "view" lets them mark a file viewed */
+	can: Schema.Array(Schema.Literals(["comment", "send", "view"])),
+	/** the files the person marked, by path: viewed folds away, changed says it reads differently now (see `viewedStates`) */
+	viewed: Schema.optional(Schema.Record(Schema.String, ViewedState)),
 	/** "Send to agent" by default */
 	sendLabel: Schema.optional(Schema.String),
 	/** the app's answer to the last send ("send") */
@@ -58,6 +60,8 @@ export const DiffReviewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedClose: {},
 	ClickedDelete: { comment: Schema.String },
 	ClickedSend: {},
+	/** the person marked a file viewed, or took the mark off */
+	ToggledViewed: { path: Schema.String, viewed: Schema.Boolean },
 	/** an agent writes a comment on a line in one step */
 	RequestedComment: { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String },
 })
@@ -70,6 +74,8 @@ export const DiffReviewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedDeleteComment: { id: Schema.String, comment: Schema.String },
 	/** send every draft to the agent as one review; answer with outcome "send" */
 	RequestedSend: { id: Schema.String, comments: Schema.Array(Schema.String) },
+	/** mark a file viewed as it reads now, or take the mark off */
+	RequestedViewed: { id: Schema.String, path: Schema.String, viewed: Schema.Boolean },
 })
 
 /** The comments not sent yet. */
@@ -119,6 +125,8 @@ export const DiffReviewLogic = /* @__PURE__ */ DiffReviewDefinition.logic({
 					? $.evolve({ open: { path, side, line } }).emit(DiffReviewEvents.RequestedAddComment({ id: $.props.id, path, side, line, body: body.trim() }))
 					: $.model,
 			ClickedClose: () => $.evolve({ open: null, draft: "" }),
+			ToggledViewed: ({ path, viewed }) =>
+				$.props.can.includes("view") && $.props.files.some((f) => f.path === path) ? $.emit(DiffReviewEvents.RequestedViewed({ id: $.props.id, path, viewed })) : $.model,
 			ClickedDelete: ({ comment }) =>
 				$.props.comments.some((c) => c.id === comment && c.state === "draft") ? $.emit(DiffReviewEvents.RequestedDeleteComment({ id: $.props.id, comment })) : $.model,
 			ClickedSend: () => {

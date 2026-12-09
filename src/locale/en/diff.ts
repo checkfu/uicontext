@@ -7,6 +7,7 @@ export const diffLabels = {
 	"diff.addedAdded": "{added} added",
 	"diff.addedRemovedAtLine": "+{added} -{removed} at line {afterStart}",
 	"diff.changedFiles": "Changed files",
+	"diff.changedSinceViewed": "Changed since you viewed it",
 	"diff.changes": "Changes",
 	"diff.commentOnLine": "Comment on line {line}",
 	"diff.commentOnOldLine": "Comment on line {line} of the old version",
@@ -43,4 +44,6 @@ export const diffLabels = {
 	"diff.split": "Split",
 	"diff.theChanges": "the changes",
 	"diff.unified": "Unified",
+	"diff.viewed": "Viewed",
+	"diff.viewedCount": "{viewed} of {files} viewed",
 } as const
