@@ -4,6 +4,7 @@ import { Actor } from "../../../domain/Actor.ts"
 import { ActivityItem } from "../../../ActivityInbox.core.ts"
 import { CallParticipant, ChannelMessage, NotifyLevel, ConversationKind, Presence, SidebarSection, UserStatus } from "../../../Channel.core.ts"
 import type { Citation as KitCitation } from "../../../Conversation.core.ts"
+import type { ComposerCommand } from "../../../Composer.core.ts"
 import { SearchResult } from "../../../Search.core.ts"
 import { CanvasDoc, ChannelListDoc } from "./ChannelTools.ts"
 import { NotificationPrefs } from "./Notifications.ts"
@@ -29,6 +30,8 @@ export const Conversation = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	kind: ConversationKind,
 	topic: Schema.optional(Schema.String),
+	/** what the channel is for, longer-lived than its topic */
+	purpose: Schema.optional(Schema.String),
 	/** only admins post: #announcements */
 	readOnly: Schema.optional(Schema.Boolean),
 	/** everyone in it, by person id; the workspace's whole count for #general */
@@ -297,3 +300,34 @@ export const mentions = (body: string, person: Pick<Person, "name">) => body.inc
 
 /** The first link in a text, or undefined. */
 export const firstLink = (body: string) => /https?:\/\/[^\s<>()]+/u.exec(body)?.[0]
+
+/** The slash commands the composer offers, typed at the start of a message. */
+export const chatCommands: ReadonlyArray<ComposerCommand> = [
+	{ name: "me", description: "Say what you're doing, in italics" },
+	{ name: "shrug", description: "Add ¯\\_(ツ)_/¯ to your message" },
+	{ name: "topic", description: "Set the channel's topic" },
+	{ name: "purpose", description: "Set the channel's purpose" },
+	{ name: "rename", description: "Rename the channel" },
+	{ name: "invite", description: "Add @people to the channel" },
+	{ name: "join", description: "Join a #channel" },
+	{ name: "leave", description: "Leave the channel" },
+	{ name: "remind", description: "Remind me to … in 20 minutes" },
+	{ name: "status", description: "Set your status, or clear it" },
+	{ name: "away", description: "Show as away" },
+	{ name: "active", description: "Show as active" },
+	{ name: "dnd", description: "Pause notifications for a while" },
+]
+
+/** A message that starts with one of `chatCommands`: its name and what follows. */
+export const slashIn = (text: string): { readonly command: string; readonly rest: string } | undefined => {
+	const found = /^\/([a-z]+)(?:\s+([\s\S]*))?$/u.exec(text.trim())
+	if (found === null || !chatCommands.some((c) => c.name === found[1])) return undefined
+	return { command: found[1]!, rest: (found[2] ?? "").trim() }
+}
+
+/** What /me and /shrug post in place of the command; undefined for a command that changes something. */
+export const slashPost = (slash: { readonly command: string; readonly rest: string }): string | undefined => {
+	if (slash.command === "me") return slash.rest === "" ? undefined : `_${slash.rest}_`
+	if (slash.command === "shrug") return `${slash.rest} ¯\\\\\\_(ツ)\\_/¯`.trim()
+	return undefined
+}

@@ -29,7 +29,8 @@ import { ChannelDetailsDialog } from "../../components/ChannelDetailsDialog.ts"
 import { ForwardDialog } from "../../components/ForwardDialog.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { AddUploads, ChangeUpload, simulatedTransport, uploadsLayer, WatchUploads } from "../../../../upload/Uploads.ts"
-import { agentsIn, Conversation, conversationLabel, typingIn, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { agentsIn, chatCommands, Conversation, conversationLabel, slashIn, slashPost, typingIn, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { RunSlash } from "../../queries/Slash.ts"
 import { ListItem, ListStatus, ListView, newListItem } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
@@ -94,6 +95,8 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	AnsweredDetails: { left: Schema.Boolean, reason: Schema.NullOr(Schema.String) },
 	ClosedDetails: {},
 	JoinedChannel: { reason: Schema.NullOr(Schema.String) },
+	/** a slash command settled: what happened, or why not */
+	RanSlash: { note: Schema.NullOr(Schema.String), reason: Schema.NullOr(Schema.String) },
 	UpdatedForwardTo: { value: Schema.String },
 	UpdatedForwardNote: { value: Schema.String },
 	ClickedConfirmForward: {},
@@ -598,7 +601,15 @@ export const ConversationPageNoDeps = Html.component({
 		RequestedOlderChannel: ($) =>
 			AsyncResult.isSuccess($.queries.detail) && $.queries.detail.value.more ? $.evolve({ limit: (n) => n + PAGE }) : $.model,
 		SentComposer: ($, { text, files }) => {
-			const next = post($, text, { parent: null, broadcast: false, files })
+			const slash = files.length === 0 ? slashIn(text) : undefined
+			const posted = slash === undefined ? undefined : slashPost(slash)
+			if (slash !== undefined && posted === undefined) {
+				return $.evolve({ note: null, error: null }).run(RunSlash.make({ conversation: $.props.id, command: slash.command, rest: slash.rest, at: $.props.now }).pipe(Command.match({
+					onSuccess: (note) => ConversationPageMessage.RanSlash({ note, reason: null }),
+					onFailure: ({ reason }) => ConversationPageMessage.RanSlash({ note: null, reason }),
+				})))
+			}
+			const next = post($, posted ?? text, { parent: null, broadcast: false, files })
 			// the files are the message's now: off the upload list
 			return next === undefined ? $.model : $.set(next.model).run(...next.commands, ...files.map((f) => ChangeUpload.make({ id: uploadId($, f.id), action: "remove" })))
 		},
@@ -700,6 +711,7 @@ export const ConversationPageNoDeps = Html.component({
 			return closed ? next.run(routeTo(TeamChatRoute.Home())) : next
 		},
 		ClosedDetails: ($) => ($.model.details?.busy === true ? $.model : $.evolve({ details: null })),
+		RanSlash: ($, { note, reason }) => $.evolve({ note, error: reason }),
 		JoinedChannel: ($, { reason }) => $.evolve({ joining: false, error: reason, note: reason === null ? "You joined." : null }),
 		RequestedForwardChannel: ($, { message }) =>
 			$.evolve({ forwarding: { message, to: "", note: "", busy: false, error: null }, note: null }),
@@ -1065,6 +1077,7 @@ export const ConversationPageNoDeps = Html.component({
 										mentionables,
 										channels: conversations.filter((c) => c.kind === "public" || c.kind === "private").map((c) => ({ id: c.id, name: c.name })),
 										emoji: true,
+										commands: chatCommands,
 										editLast: true,
 										// opening a conversation puts the caret where the reader writes; a thread's reply has it when one is open
 										autoFocus: props.thread === null,
@@ -1225,7 +1238,7 @@ const chatTransport = simulatedTransport({
 
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer,
+		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer,
 		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, GetDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive), Layer.merge(uploadsLayer(chatTransport))),

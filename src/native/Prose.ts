@@ -183,9 +183,9 @@ export const Prose = Native.component({
  *
  *   ProseLine(h, source.quote, { style: s.quote, lines: 2 })
  */
-export const ProseLine = <M>(h: Native.H<M>, text: string, options: { readonly style?: object; readonly lines?: number } = {}) => {
+export const ProseLine = <M>(h: Native.H<M>, text: string, options: { readonly style?: object; readonly lines?: number; readonly breaks?: boolean } = {}) => {
 	const s = styles(themeOf(h))
-	const runs = parseInline(text.replaceAll("\n", " "))
+	const runs = parseInline(options.breaks === true ? text : text.replaceAll("\n", " "))
 	return h.text
 		.style(options.style ?? s.body)
 		.prop("numberOfLines", options.lines ?? 0)

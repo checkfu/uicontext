@@ -34,6 +34,7 @@ import { ActivityScreen, MarkActivityRead } from "./screens/ActivityScreen.ts"
 import { ChangeMembership, ChannelsScreen, CreateChannel } from "./screens/ChannelsScreen.ts"
 import { NewMessageScreen, OpenDm } from "./screens/NewMessageScreen.ts"
 import { AskAgent, ChangeMessage, ChangeChannelMembers, ConversationScreen, conversationTitle, ForwardMessage, JoinConversation, PostMessage, ReactToMessage, ScheduleMessage } from "./screens/ConversationScreen.ts"
+import { RunSlash } from "../queries/Slash.ts"
 import { CreateTool, EditList, SaveCanvas } from "./screens/ChannelTools.ts"
 import { ConversationsScreen } from "./screens/ConversationsScreen.ts"
 import { CancelScheduled, ScheduledScreen, SendScheduledNow } from "./screens/ScheduledScreen.ts"
@@ -270,7 +271,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 			splitPush(isRecord),
 			SwitchTab.layer,
 			Refetch.layer, GetWorkspace.layer, GetConversation.layer, GetDraft.layer, KeepDraft.layer, GetThread.layer, FollowThread.layer, GetMe.layer, SetNotificationPrefs.layer, GetActivity.layer,
-			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, OpenDm.layer,
+			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer, ForwardMessage.layer, ChangeMembership.layer, CreateChannel.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, OpenDm.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetThreads.layer, ReadThread.layer, ReadAllThreads.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
 			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
 			ScheduleMessage.layer, GetTools.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, GetSettings.layer, ChangeSettings.layer,

@@ -151,6 +151,19 @@ describe("team chat template", () => {
 		await until(() => row.querySelector('button[aria-label^="👍 1"]') !== null, "the reaction shows")
 	})
 
+	it("offers slash commands, sets the topic with /topic, and says why a /rename can't", async () => {
+		const root = start({ route: conversation("eng-platform") })
+		const field = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #eng-platform"]')
+		await userEvent.click(field)
+		await userEvent.keyboard("/to")
+		await until(() => text(root).includes("Set the channel's topic"), "the command list shows")
+		await userEvent.keyboard("pic Freeze starts Friday{Enter}")
+		await until(() => [...root.querySelectorAll('[role="status"]')].some((e) => e.textContent === "Set the topic."), "the topic is set")
+		expect(field.value).toBe("")
+		await userEvent.keyboard("/rename random{Enter}")
+		await until(() => [...root.querySelectorAll('[role="alert"]')].some((e) => e.textContent === "#random already exists."), "the rename is refused")
+	})
+
 	it("shows the other person typing in a DM, then their answer", async () => {
 		const root = start({ route: conversation("dm-ben") })
 		const field = await find<HTMLTextAreaElement>(root, 'textarea[aria-label^="Message"]')

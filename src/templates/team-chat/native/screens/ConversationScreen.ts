@@ -22,7 +22,8 @@ import { TextField } from "../../../../native/TextField.ts"
 import { Channel } from "../../../../native/Channel.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { typingIn, agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ScheduledTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { typingIn, agentsIn, chatCommands, slashIn, slashPost, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ScheduledTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { RunSlash } from "../../queries/Slash.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetDraft, KeepDraft } from "../../queries/SaveDraft.ts"
@@ -49,6 +50,8 @@ import { ChannelTools } from "./ChannelTools.ts"
 
 export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Sent: { text: Schema.String, broadcast: Schema.Boolean },
+	/** a slash command settled: what happened, or why not */
+	RanSlash: { note: Schema.NullOr(Schema.String), reason: Schema.NullOr(Schema.String) },
 	Drafted: { text: Schema.String },
 	PressedThread: { id: Schema.String },
 	PressedFollow: { on: Schema.Boolean },
@@ -269,7 +272,7 @@ export const ConversationScreen = Native.component({
 		draft: Schema.Struct({ text: Schema.String, version: Schema.Number }),
 		/** what was just scheduled, said above the composer; or why it couldn't be */
 		note: Schema.NullOr(Schema.String),
-		scheduleError: Schema.NullOr(Schema.String) }),
+		problem: Schema.NullOr(Schema.String) }),
 	message: ConversationScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: {
@@ -282,12 +285,20 @@ export const ConversationScreen = Native.component({
 	},
 }).make({
 	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null,
-		tab: "messages" as const, scheduling: null, draft: { text: "", version: 0 }, note: null, scheduleError: null }),
+		tab: "messages" as const, scheduling: null, draft: { text: "", version: 0 }, note: null, problem: null }),
 	update: {
 		// the conversation's own composer keeps a draft; a thread's reply doesn't
 		Drafted: ($, { text }) => ($.props.thread !== null ? $.model : $.run(KeepDraft.make({ conversation: $.props.id, text }))),
 		Sent: ($, { text, broadcast }) => {
-			const body = text.trim()
+			const slash = slashIn(text)
+			const posted = slash === undefined ? undefined : slashPost(slash)
+			if (slash !== undefined && posted === undefined) {
+				return $.evolve({ note: null, problem: null }).run(RunSlash.make({ conversation: $.props.id, command: slash.command, rest: slash.rest, at: $.props.now }).pipe(Command.match({
+					onSuccess: (note) => ConversationScreenMessage.RanSlash({ note, reason: null }),
+					onFailure: ({ reason }) => ConversationScreenMessage.RanSlash({ note: null, reason }),
+				})))
+			}
+			const body = (posted ?? text).trim()
 			const detail = $.queries.detail
 			const me = $.queries.me
 			if (body === "" || !AsyncResult.isSuccess(detail) || !AsyncResult.isSuccess(me)) return $.model
@@ -305,6 +316,7 @@ export const ConversationScreen = Native.component({
 				...asked.map((agent, i) => AskAgent.make({ conversation: conversation.id, parent, agent: agent.id, question: body, id: `${id}-${agent.id}-${i}`, at: $.props.now })),
 			)
 		},
+		RanSlash: ($, { note, reason }) => $.evolve({ note, problem: reason }),
 		PressedResend: ($, { id }) => {
 			const post = $.model.posts.find((p) => p.message.id === id)
 			if (post === undefined || post.failed === null) return $.model
@@ -377,7 +389,7 @@ export const ConversationScreen = Native.component({
 				const first = toLocalInput(sendLaterChoices($.props.now)[0]?.id ?? $.props.now)
 				return $.evolve({ scheduling: { text, day: first.slice(0, 10), time: first.slice(11, 16), tried: false } })
 			}
-			return $.evolve({ sent: (n) => n + 1, note: null, scheduleError: null }).run(scheduleMessage($.props, $.model.sent, text, preset))
+			return $.evolve({ sent: (n) => n + 1, note: null, problem: null }).run(scheduleMessage($.props, $.model.sent, text, preset))
 		},
 		ChangedScheduleText: ($, { text }) => $.evolve({ scheduling: (x) => (x === null ? null : { ...x, text }) }),
 		PickedScheduleDay: ($, { day }) => $.evolve({ scheduling: (x) => (x === null ? null : { ...x, day }) }),
@@ -387,15 +399,15 @@ export const ConversationScreen = Native.component({
 			if (x === null) return $.model
 			const at = scheduledAt(x)
 			if (x.text.trim() === "" || at === null || timeProblem(at, $.props.now) !== null) return $.evolve({ scheduling: { ...x, tried: true } })
-			return $.evolve({ scheduling: null, sent: (n) => n + 1, note: null, scheduleError: null }).run(scheduleMessage($.props, $.model.sent, x.text, at))
+			return $.evolve({ scheduling: null, sent: (n) => n + 1, note: null, problem: null }).run(scheduleMessage($.props, $.model.sent, x.text, at))
 		},
 		// putting off a custom time keeps what was written: it goes back in the composer
 		ClosedSchedule: ($) => {
 			const x = $.model.scheduling
 			return x === null ? $.model : $.evolve({ scheduling: null, draft: (d) => ({ text: x.text, version: d.version + 1 }) })
 		},
-		Scheduled: ($, { at }) => $.evolve({ note: `Scheduled for ${whenPhrase(at, $.props.now)}.`, scheduleError: null }),
-		FailedSchedule: ($, { reason }) => $.evolve({ note: null, scheduleError: reason }),
+		Scheduled: ($, { at }) => $.evolve({ note: `Scheduled for ${whenPhrase(at, $.props.now)}.`, problem: null }),
+		FailedSchedule: ($, { reason }) => $.evolve({ note: null, problem: reason }),
 		PressedScheduled: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Scheduled()).pipe(Command.asNoop)),
 	},
 	// who's typing here, as others start and stop: in this conversation, or in this thread
@@ -463,9 +475,9 @@ export const ConversationScreen = Native.component({
 		const locale = localeRead(h)?.locale
 		// what waits to send from here, and what just went in the queue
 		const queued = AsyncResult.isSuccess(h.queries.scheduled) ? h.queries.scheduled.value.filter((x) => x.conversation === h.props.id && x.parent === null).length : 0
-		const strip = thread === null && (queued > 0 || model.note !== null || model.scheduleError !== null) && h.view.style(s.detailsRow).prop("testID", "scheduled-strip").children(
-			model.scheduleError !== null
-				? h.text.style({ ...s.error, flex: 1 }).prop("role", "alert").children(model.scheduleError)
+		const strip = thread === null && (queued > 0 || model.note !== null || model.problem !== null) && h.view.style(s.detailsRow).prop("testID", "scheduled-strip").children(
+			model.problem !== null
+				? h.text.style({ ...s.error, flex: 1 }).prop("role", "alert").children(model.problem)
 				: h.text.style(s.note).prop("role", "status").children(model.note ?? `${queued} scheduled to send here`),
 			queued > 0 && Pressable(h, { onPress: ConversationScreenMessage.PressedScheduled(), props: { ...pressFeedback(s.pressed) } })
 				.prop("role", "link").prop("testID", "open-scheduled").children(h.text.style(s.link).children("View")),
@@ -478,6 +490,7 @@ export const ConversationScreen = Native.component({
 					placeholder: label,
 					mentionables: people.map((p) => ({ id: p.id, name: p.name, kind: p.kind })),
 					emoji: true,
+					...(thread === null ? { commands: chatCommands } : {}),
 					// one line beside Send at rest, so the conversation keeps the screen
 					collapsible: true,
 					...(thread === null ? { schedule: sendLaterChoices(h.props.now, locale) } : { broadcast: "Also send to the conversation" }),
@@ -564,6 +577,7 @@ export const ConversationScreen = Native.component({
 				onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedDetails()),
 				children: [h.view.style(s.sheet).children(
 					h.text.style(s.detailsTopic).children(c.topic ?? "No topic yet."),
+					c.purpose !== undefined && c.purpose !== "" && h.text.style(s.detailsTopic).children(`Purpose: ${c.purpose}`),
 					Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "channel-files" }),
 					h.text.style(s.detailsHeading).prop("role", "heading").children(`${c.memberCount} members`),
 					h.view.children(
