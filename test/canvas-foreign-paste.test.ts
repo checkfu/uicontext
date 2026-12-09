@@ -15,7 +15,7 @@ const enumOf = (name: string, ...values: ReadonlyArray<string>): Definition => (
 
 const schema: ReadonlyArray<Definition> = [
 	enumOf("NodeType", "DOCUMENT", "CANVAS", "FRAME", "RECTANGLE", "ELLIPSE", "TEXT", "VECTOR", "SYMBOL", "INSTANCE", "LINE"),
-	enumOf("PaintType", "SOLID", "GRADIENT_LINEAR", "IMAGE"),
+	enumOf("PaintType", "SOLID", "GRADIENT_LINEAR", "GRADIENT_RADIAL", "GRADIENT_ANGULAR", "IMAGE"),
 	enumOf("StackMode", "NONE", "HORIZONTAL", "VERTICAL"),
 	enumOf("StackAlign", "MIN", "CENTER", "MAX"),
 	enumOf("EffectType", "DROP_SHADOW", "INNER_SHADOW", "LAYER_BLUR"),
@@ -77,7 +77,9 @@ const nodes = [
 	node(3, 2, "TEXT", { name: "Title", size: { x: 288, y: 24 }, transform: at(16, 24), textData: { characters: "Hello there" }, fontSize: 20, fontName: { family: "Inter", style: "Semi Bold Italic" }, fillPaints: [solid(0.0863, 0.0941, 0.1137)] }),
 	node(4, 2, "RECTANGLE", {
 		name: "Banner", size: { x: 288, y: 80 }, transform: at(16, 56), opacity: 0.5,
-		fillPaints: [{ type: "GRADIENT_LINEAR", visible: true, transform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0 }, stops: [{ color: { r: 1, g: 0, b: 0, a: 1 }, position: 0 }, { color: { r: 0, g: 0, b: 1, a: 0 }, position: 1 }] }],
+		fillPaints: [{ type: "GRADIENT_LINEAR", visible: true, transform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0 }, stops: [{ color: { r: 1, g: 0, b: 0, a: 1 }, position: 0 }, { color: { r: 0, g: 0, b: 1, a: 0 }, position: 1 }] },
+			{ type: "GRADIENT_RADIAL", visible: true, transform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0 }, stops: [{ color: { r: 1, g: 1, b: 1, a: 1 }, position: 0 }, { color: { r: 0, g: 0, b: 0, a: 1 }, position: 1 }] },
+			{ type: "GRADIENT_ANGULAR", visible: true, transform: { m00: 0, m01: -1, m02: 0, m10: 1, m11: 0, m12: 1 }, stops: [{ color: { r: 1, g: 0, b: 0, a: 1 }, position: 0 }, { color: { r: 0, g: 1, b: 0, a: 1 }, position: 1 }] }],
 		strokePaints: [solid(0, 0, 0)], strokeWeight: 2,
 	}),
 	node(5, 1, "VECTOR", { name: "Arrowhead", size: { x: 20, y: 20 }, transform: at(500, 60), fillPaints: [solid(0, 0.5, 0)], fillGeometry: [{ windingRule: "NONZERO", commandsBlob: 0 }] }),
@@ -131,6 +133,9 @@ describe("pasting another design app's layers", () => {
 			expect(by("Title").font).toMatchObject({ family: "Inter", size: 20, weight: 600, italic: true, align: "left" })
 			expect(by("Banner")).toMatchObject({ kind: "rect", x: 116, y: 106, opacity: 0.5, strokeWidth: 2, strokes: [{ color: "#000000" }] })
 			expect(by("Banner").fills![0]!.gradient).toEqual({ angle: 90, stops: [{ color: "#FF0000", at: 0 }, { color: "#0000FF00", at: 1 }] })
+			// radial fills the ellipse inside the layer; angular keeps where it starts (here turned a quarter, so up)
+			expect(by("Banner").fills![1]!.gradient).toEqual({ kind: "radial", angle: 0, stops: [{ color: "#FFFFFF", at: 0 }, { color: "#000000", at: 1 }] })
+			expect(by("Banner").fills![2]!.gradient).toMatchObject({ kind: "angular", angle: 0 })
 			expect(by("Arrowhead")).toMatchObject({ kind: "path", x: 500, y: 60, w: 20, h: 20, path: { closed: true, nodes: [{ x: 0, y: 20 }, { x: 10, y: 0 }, { x: 20, y: 20 }] } })
 			// turned about its middle; hidden stays hidden
 			expect(by("Dot")).toMatchObject({ kind: "ellipse", rotation: 90, hidden: true, w: 40, h: 20 })

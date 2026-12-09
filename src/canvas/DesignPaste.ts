@@ -101,9 +101,11 @@ const paintsOf = (v: Value | undefined, id: string, w: number, h: number, counts
 		if (type.startsWith("GRADIENT_")) {
 			const stops = recs(p["stops"]).map((s) => ({ color: hex8(rec(s["color"])), at: r2(num(s["position"])) }))
 			if (stops.length === 0) return []
-			// a radial, angular or diamond gradient comes in as a linear one of the same colors
-			const angle = type === "GRADIENT_LINEAR" ? gradientAngle(p, w, h) : 180
-			return [{ ...base, color: stops[0]!.color.slice(0, 7), gradient: { angle, stops } }]
+			// a radial gradient fills the ellipse inside the layer, an angular one turns from where it starts;
+			// a diamond comes in radial
+			const angle = type === "GRADIENT_RADIAL" || type === "GRADIENT_DIAMOND" ? 0 : gradientAngle(p, w, h)
+			const kind = type === "GRADIENT_ANGULAR" ? "angular" as const : type === "GRADIENT_RADIAL" || type === "GRADIENT_DIAMOND" ? "radial" as const : null
+			return [{ ...base, color: stops[0]!.color.slice(0, 7), gradient: { ...(kind !== null && { kind }), angle, stops } }]
 		}
 		if (type === "IMAGE") {
 			counts.pictures++

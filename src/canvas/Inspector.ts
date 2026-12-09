@@ -10,7 +10,7 @@ import { ColorPicker, type ColorSwatch } from "./ColorPicker.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import { NumberScrubber } from "./NumberScrubber.ts"
 import type { GridPattern, LayoutGrid } from "./LayoutGrid.ts"
-import { addStop, paintImage, removeStop, toLinear, toSolid, withAngle, withStopAt, withStopColor } from "./Paint.ts"
+import { addStop, type GradientKind, paintImage, paintKind, removeStop, toGradient, toSolid, withAngle, withStopAt, withStopColor } from "./Paint.ts"
 import type { AlignEdge, EffectKind, LayoutAlign, Paint, ShapeEffect, Sizing, TextStyle } from "./Scene.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { inspectorLabels } from "../locale/en/inspector.ts"
@@ -389,7 +389,7 @@ export const SizingControl = <M>(h: Html.H<M>, options: {
 // --- paints ---------------------------------------------------------------------------------------
 
 const hex = (c: string) => toHex6(parseHex(c) ?? { r: 0, g: 0, b: 0, a: 1 }).slice(1)
-const paintLabel = <M>(h: Html.H<M>, paint: Paint) => (paint.image !== undefined ? t(h, "inspector.image") : paint.gradient !== undefined ? t(h, "inspector.linear") : paint.token ?? hex(paint.color))
+const paintLabel = <M>(h: Html.H<M>, paint: Paint) => (paint.image !== undefined ? t(h, "inspector.image") : paint.gradient !== undefined ? t(h, `inspector.${paintKind(paint) as GradientKind}`) : paint.token ?? hex(paint.color))
 
 export interface PaintListOptions<M> {
 	/** names the list's popovers and fields: "fill", "stroke" */
@@ -492,12 +492,12 @@ const pickerOf = <M>(h: Html.H<M>, options: PaintListOptions<M>, paint: Paint, p
 				size: "sm",
 				fullWidth: true,
 				disabled,
-				value: gradient === undefined ? "solid" : "linear",
-				options: [{ value: "solid", label: t(h, "inspector.solid") }, { value: "linear", label: t(h, "inspector.linear") }],
-				onChange: (kind) => onPaint(paint.id, kind === "linear" ? toLinear(paint) : toSolid(paint), false),
+				value: paintKind(paint),
+				options: (["solid", "linear", "radial", "angular"] as const).map((kind) => ({ value: kind, label: t(h, `inspector.${kind}`) })),
+				onChange: (kind) => onPaint(paint.id, kind === "solid" ? toSolid(paint) : toGradient(paint, kind as GradientKind), false),
 			}),
 			...(gradient === undefined ? [] : [
-				h.div.key("ramp").attrs({ role: "group", "aria-label": t(h, "inspector.stops"), ...sx(styles.ramp, dyn.image(paintImage({ ...paint, gradient: { ...gradient, angle: 90 } }))) }).children(
+				h.div.key("ramp").attrs({ role: "group", "aria-label": t(h, "inspector.stops"), ...sx(styles.ramp, dyn.image(paintImage({ ...paint, gradient: { stops: gradient.stops, angle: 90 } }))) }).children(
 					...gradient.stops.map((s, i) => {
 						const marker = h.button.key(`stop-${i}`).attrs({
 							type: "button",
@@ -509,7 +509,8 @@ const pickerOf = <M>(h: Html.H<M>, options: PaintListOptions<M>, paint: Paint, p
 					}),
 				),
 				h.div.key("fields").attrs(sx(styles.stopRow)).children(
-					NumberScrubber(h, {
+					// a radial gradient has no angle
+					gradient.kind !== "radial" && NumberScrubber(h, {
 						key: `${popover}-angle`,
 						props: { label: "∠", name: t(h, "inspector.angle"), value: gradient.angle, unit: "°", precision: 0, disabled },
 						onEmit: {

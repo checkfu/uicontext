@@ -218,8 +218,11 @@ const alphaOp = (w: Writer, fill: number, stroke: number) => {
 const rgbOp = (c: Rgb, op: "rg" | "RG") => `${fmt(c.r)} ${fmt(c.g)} ${fmt(c.b)} ${op}`
 const refOf = (paint: string | undefined) => /^url\(\s*#([^)\s]+)\s*\)$/u.exec(paint ?? "")?.[1]
 
-/** A linear gradient as an axial shading over its line, its stops as one function. */
-const shadingOf = (w: Writer, grad: SvgNode, filter: ColorFilter | null): { readonly name: string; readonly alpha: number; readonly mask?: string } | null => {
+/**
+ * A linear gradient as an axial shading over its line, or a radial one as a shading between circles (its
+ * `gradientTransform` as `matrix`, for the page to apply first), its stops as one function.
+ */
+const shadingOf = (w: Writer, grad: SvgNode, filter: ColorFilter | null): { readonly name: string; readonly alpha: number; readonly mask?: string; readonly matrix?: string } | null => {
 	const stops = grad.children.filter((c) => c.tag === "stop").flatMap((s) => {
 		const c = rgbOf(s.attrs["stop-color"], filter)
 		return c === null ? [] : [{ at: Math.max(0, Math.min(1, num(s.attrs["offset"]))), c }]
@@ -232,18 +235,25 @@ const shadingOf = (w: Writer, grad: SvgNode, filter: ColorFilter | null): { read
 		return runs.length === 1 ? runs[0]! : `<< /FunctionType 3 /Domain [0 1] /Functions [${runs.join(" ")}] /Bounds [${stops.slice(1, -1).map((s) => fmt(s.at)).join(" ")}] /Encode [${runs.map(() => "0 1").join(" ")}] >>`
 	}
 	const a = grad.attrs
-	const coords = `/Coords [${[a["x1"], a["y1"], a["x2"], a["y2"]].map((v) => fmt(num(v))).join(" ")}]`
+	const radial = grad.tag === "radialgradient"
+	const type = radial ? 3 : 2
+	// a radial gradient's circle sits well inside positive coordinates (its transform moves it back): a
+	// renderer may cut a soft mask's box at the origin
+	const r = num(a["r"], 0.5), shift = radial ? r * 10 + 1 : 0
+	const cx = num(a["cx"], 0.5) + shift, cy = num(a["cy"], 0.5) + shift
+	const coords = radial ? `/Coords [${[cx, cy, 0, cx, cy, r].map(fmt).join(" ")}]` : `/Coords [${[a["x1"], a["y1"], a["x2"], a["y2"]].map((v) => fmt(num(v))).join(" ")}]`
+	const matrix = radial ? `${a["gradientTransform"] === undefined ? "" : `${transformOf(a["gradientTransform"]).map(fmt).join(" ")} cm\n`}1 0 0 1 ${fmt(-shift)} ${fmt(-shift)} cm` : undefined
 	const name = `/Sh${w.shadings.length}`
-	w.shadings.push(`${name} << /ShadingType 2 /ColorSpace /DeviceRGB ${coords} /Function ${fnOf((c) => [c.r, c.g, c.b])} /Extend [true true] >>`)
+	w.shadings.push(`${name} << /ShadingType ${type} /ColorSpace /DeviceRGB ${coords} /Function ${fnOf((c) => [c.r, c.g, c.b])} /Extend [true true] >>`)
 	const top = Math.max(...stops.map((s) => s.c.a))
-	if (stops.every((s) => Math.abs(s.c.a - top) < 0.001)) return { name, alpha: top }
+	if (stops.every((s) => Math.abs(s.c.a - top) < 0.001)) return { name, alpha: top, ...(matrix !== undefined && { matrix }) }
 	// stops that fade: their opacities, as a gray shading along the same line, mask the colors
 	// the mask covers what the line could reach, and no more: a renderer may clip a vast box
-	const [x1, y1, x2, y2] = [a["x1"], a["y1"], a["x2"], a["y2"]].map((v) => num(v)) as [number, number, number, number]
-	const reach = (Math.abs(x2 - x1) + Math.abs(y2 - y1)) * 2 + 1
+	const [x1, y1, x2, y2] = (radial ? [cx - r, cy - r, cx + r, cy + r] : [a["x1"], a["y1"], a["x2"], a["y2"]].map((v) => num(v))) as [number, number, number, number]
+	const reach = radial ? r * 9 : (Math.abs(x2 - x1) + Math.abs(y2 - y1)) * 2 + 1
 	const box = [Math.min(x1, x2) - reach, Math.min(y1, y2) - reach, Math.max(x1, x2) + reach, Math.max(y1, y2) + reach].map(fmt).join(" ")
-	w.masks.push({ shading: `<< /ShadingType 2 /ColorSpace /DeviceGray ${coords} /Function ${fnOf((c) => [c.a])} /Extend [true true] >>`, box })
-	return { name, alpha: 1, mask: `/SM${w.masks.length - 1}` }
+	w.masks.push({ shading: `<< /ShadingType ${type} /ColorSpace /DeviceGray ${coords} /Function ${fnOf((c) => [c.a])} /Extend [true true] >>`, box })
+	return { name, alpha: 1, mask: `/SM${w.masks.length - 1}`, ...(matrix !== undefined && { matrix }) }
 }
 
 interface Paint { readonly fill: string | undefined; readonly stroke: string | undefined }
@@ -270,11 +280,17 @@ const drawShape = (w: Writer, n: SvgNode, paint: Paint, alpha: number, filter: C
 	const fill = n.attrs["fill"] ?? paint.fill ?? "#000000"
 	const stroke = n.attrs["stroke"] ?? paint.stroke
 	const grad = refOf(fill)
-	if (grad !== undefined) {
-		const def = w.ids.get(grad)
+	const def = grad === undefined ? undefined : w.ids.get(grad)
+	if (def?.tag === "pattern") {
+		// a pattern's shapes (an angular gradient's wedges), cut to the outline
+		w.ops.push("q", path, evenOdd ? "W* n" : "W n")
+		for (const k of def.children) walk(w, k, { fill: undefined, stroke: undefined }, alpha, filter)
+		w.ops.push("Q")
+	} else if (grad !== undefined) {
 		const sh = def === undefined ? null : shadingOf(w, def, filter)
 		if (sh !== null) {
 			w.ops.push("q", path, evenOdd ? "W* n" : "W n")
+			if (sh.matrix !== undefined) w.ops.push(sh.matrix)
 			if (sh.mask !== undefined) w.ops.push(`${sh.mask} gs`)
 			alphaOp(w, sh.alpha * alpha, 1)
 			w.ops.push(`${sh.name} sh`, "Q")
