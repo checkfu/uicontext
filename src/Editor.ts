@@ -1480,7 +1480,12 @@ export const Editor = /* @__PURE__ */ Html.component({
 			.on("focusout", ({ within }) => (within ? undefined : EditorMessage.MovedFocus({ within: false })))
 			.children(
 				// keyed: the static copy goes away when the editor is live, and nothing else may move
-				!model.live && BlocksView(h, { blocks: p.blocks, density: compactOf(p) ? "compact" : "comfortable", ...(p.databaseHeights === undefined ? {} : { databaseHeights: p.databaseHeights }) }).key("static"),
+				// a press and typing here before then are kept and handed to the editor (EditorEarly.ts)
+				!model.live &&
+					h.div
+						.key("static")
+						.attrs({ "data-editor-static": p.id })
+						.children(BlocksView(h, { blocks: p.blocks, density: compactOf(p) ? "compact" : "comfortable", ...(p.databaseHeights === undefined ? {} : { databaseHeights: p.databaseHeights }) })),
 				h.div.key("layer").attrs({ id: ids.layer, "aria-hidden": "true", ...sx(styles.layer) }),
 				h.div
 					.key("root")
