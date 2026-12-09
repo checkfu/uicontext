@@ -773,7 +773,8 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
-	file: { display: "grid", minWidth: 0, lineHeight: 1.2 },
+	// a long name ends in "…" before the people and Share, on a phone too
+	file: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, flexShrink: 1, lineHeight: 1.2 },
 	home: {
 		display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, borderRadius: corner.control, color: color.muted,
 		position: "relative", "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
@@ -781,7 +782,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	fileName: { fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	fileMeta: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	fileMeta: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontVariantNumeric: "tabular-nums" },
 	spacer: { flexGrow: 1 },
 	faces: { display: "flex", alignItems: "center" },
 	face: { display: "inline-flex", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },

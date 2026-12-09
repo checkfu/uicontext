@@ -47,13 +47,14 @@ export const roundTrip = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effec
 export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable", {}) {}
 
 /**
- * In development, `?fixture=worst`, `?fixture=empty` or `?fixture=huge` in the page's URL (on a
+ * In development, `?fixture=worst` (or `edge`), `?fixture=empty` or `?fixture=huge` in the page's URL (on a
  * device, `launchWithFixture`): the data a sample service starts from. `huge` is the scale check:
  * tens of thousands of records.
  */
 export const sampleFixture = (): "worst" | "empty" | "huge" | undefined => {
 	const fixture = fixtureParam()
-	return fixture === "worst" || fixture === "empty" || fixture === "huge" ? fixture : undefined
+	// `edge` is another name for the worst case
+	return fixture === "edge" ? "worst" : fixture === "worst" || fixture === "empty" || fixture === "huge" ? fixture : undefined
 }
 
 /**

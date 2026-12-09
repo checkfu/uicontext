@@ -2,6 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type ButtonOptions, buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
+import { labelCell } from "./Truncated.ts"
 import { color } from "./tokens.stylex.ts"
 
 // Toggle: a button that stays pressed, such as Bold or Pin. `aria-pressed` follows the caller's
@@ -18,9 +19,10 @@ export interface ToggleOptions extends Omit<ButtonOptions, "type"> {
 	readonly pressed: boolean
 }
 
+// a label too long for its space ends in "…", as a Button's does
 export const Toggle = <M>(h: Html.H<M>, options: ToggleOptions) =>
-	h.button.attrs({
+	labelCell(h.button.attrs({
 		type: "button",
 		"aria-pressed": options.pressed ? "true" : "false",
 		...sx(...buttonStyle({ emphasis: "ghost", ...options }), options.pressed && styles.pressed),
-	})
+	}))

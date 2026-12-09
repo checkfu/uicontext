@@ -61,8 +61,11 @@ const DesignToolAgent = Agent.contract({
 
 const styles = stylex.create({
 	loading: { display: "grid", gridTemplateRows: "48px minmax(0, 1fr)", height: "100%", backgroundColor: color.panel },
-	loadingBar: { borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, padding: space.md },
-	loadingBody: { display: "grid", gridTemplateColumns: "240px minmax(0, 1fr) 272px", gap: space.lg, padding: space.lg },
+	loadingBar: { minWidth: 0, overflow: "hidden", borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, padding: space.md },
+	// the file's own shape as it opens: layers, canvas and properties; on a phone, the canvas alone
+	loadingBody: { display: "grid", gridTemplateColumns: { default: "240px minmax(0, 1fr) 272px", "@media (max-width: 1099px)": "240px minmax(0, 1fr)", "@media (max-width: 699px)": "minmax(0, 1fr)" }, gap: space.lg, padding: space.lg, minWidth: 0, overflow: "hidden" },
+	loadingLayers: { display: { default: null, "@media (max-width: 699px)": "none" } },
+	loadingProperties: { display: { default: null, "@media (max-width: 1099px)": "none" } },
 })
 
 export const DesignToolNoDeps = Html.component({
@@ -103,7 +106,11 @@ export const DesignToolNoDeps = Html.component({
 				fill: true,
 				loading: () => h.div.attrs({ "aria-busy": "true", ...sx(styles.loading) }).children(
 					h.div.attrs(sx(styles.loadingBar)).children(SkeletonList(h, { label: "Opening the file", count: 1 })),
-					h.div.attrs(sx(styles.loadingBody)).children(SkeletonList(h, { label: "Loading layers", shape: "rows", count: 8 }), h.div(), SkeletonList(h, { label: "Loading properties", count: 6 })),
+					h.div.attrs(sx(styles.loadingBody)).children(
+						h.div.attrs(sx(styles.loadingLayers)).children(SkeletonList(h, { label: "Loading layers", shape: "rows", count: 8 })),
+						h.div(),
+						h.div.attrs(sx(styles.loadingProperties)).children(SkeletonList(h, { label: "Loading properties", count: 6 })),
+					),
 				),
 				copy: { Unreachable: "Couldn’t load this file." },
 				retry: DesignToolMessage.ClickedRetry(),

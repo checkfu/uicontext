@@ -36,7 +36,8 @@ const styles = stylex.create({
 	search: { flexGrow: 1, flexBasis: 220, maxInlineSize: 360, minInlineSize: 0 },
 	// the row scrolls sideways, so its places never widen the library: it takes the width it is given
 	places: { contain: "inline-size", display: "flex", alignItems: "center", gap: space.xs, overflowX: "auto", scrollbarWidth: "none", marginInline: `calc(-1 * ${space.xs})`, paddingInline: space.xs, paddingBlock: 2 },
-	place: { flexShrink: 0 },
+	// a folder named past a phone's width ends in "…" rather than pushing the others away
+	place: { flexShrink: 0, maxInlineSize: "min(16rem, 70vw)" },
 	nameField: { inlineSize: 180, flexShrink: 0 },
 	// two to a row on a phone, where one fills the screen with a single cover
 	grid: {

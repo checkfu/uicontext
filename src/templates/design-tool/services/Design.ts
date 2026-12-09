@@ -1,10 +1,11 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import { settle } from "../../../canvas/Scene.ts"
 import type { FileVersion } from "../../../domain/FileVersion.ts"
-import { read, roundTrip, sampleHuge, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, type Unreachable } from "../../shared/sample.ts"
 import { copyName, copyPages, type DesignFile, type LibraryOutcome, type DesignLibrary, type DesignPage, type DevStatus, FileNotFound, type FileSharing, type FileTokens, type Interaction, joinedOf, type LibraryChange, type PinnedThread, roleOf } from "../domain/Design.ts"
 import { hugeFile } from "./huge.ts"
 import { seedFile, seedFiles, seedFolders, seedPlaces } from "./seed.ts"
+import { worstFiles, worstFolders, worstPlaces } from "./worst.ts"
 import { applySettingsChange, type DesignSettings, SettingsRefused, type SettingsChange } from "../domain/Settings.ts"
 import { seedSettings } from "./seedSettings.ts"
 import type { GrantRequest } from "../../../domain/ClientGrant.ts"
@@ -35,11 +36,16 @@ export class Design extends Context.Service<Design, {
 	/** adds a hook or a poll; a hook's secret is in this answer and nowhere after */
 	readonly addTrigger: (request: TriggerRequest, at: string) => Effect.Effect<{ readonly trigger: string; readonly secret: string | null }, SettingsRefused>
 }>()("design-tool/Design") {
-	/** The sample team's files in memory, with a short delay on every call; `?fixture=huge` in development adds a 1,000-layer file. */
+	/** The sample team's files in memory, with a short delay on every call; `?fixture=huge` in development adds a 1,000-layer file,
+	 * `worst` files named every hard way, and `empty` starts with none. */
 	static readonly sample = Layer.effect(Design, Effect.gen(function* () {
-		const files = yield* Ref.make<Readonly<Record<string, DesignFile>>>(Object.fromEntries((sampleHuge() ? [hugeFile, ...seedFiles] : seedFiles).map((f) => [f.id, { ...f, pages: f.pages.map((p) => ({ ...p, shapes: settle(p.shapes) })) }])))
-		const places = yield* Ref.make<Readonly<Record<string, { readonly folder: string | null; readonly trashed: boolean }>>>(sampleHuge() ? { ...seedPlaces, huge: { folder: null, trashed: false } } : seedPlaces)
-		const folders = yield* Ref.make(seedFolders)
+		const fixture = sampleFixture()
+		const start = fixture === "huge" ? [hugeFile, ...seedFiles] : fixture === "worst" ? [...seedFiles, ...worstFiles] : fixture === "empty" ? [] : seedFiles
+		const files = yield* Ref.make<Readonly<Record<string, DesignFile>>>(Object.fromEntries(start.map((f) => [f.id, { ...f, pages: f.pages.map((p) => ({ ...p, shapes: settle(p.shapes) })) }])))
+		const places = yield* Ref.make<Readonly<Record<string, { readonly folder: string | null; readonly trashed: boolean }>>>(
+			fixture === "huge" ? { ...seedPlaces, huge: { folder: null, trashed: false } } : fixture === "worst" ? { ...seedPlaces, ...worstPlaces } : fixture === "empty" ? {} : seedPlaces,
+		)
+		const folders = yield* Ref.make(fixture === "worst" ? [...seedFolders, ...worstFolders] : fixture === "empty" ? [] : seedFolders)
 		const settings = yield* Ref.make(seedSettings)
 		const made = yield* Ref.make(0)
 		const get = (id: string) => Effect.flatMap(Ref.get(files), (all) => (all[id] === undefined ? Effect.fail(new FileNotFound({ id })) : Effect.succeed(all[id])))

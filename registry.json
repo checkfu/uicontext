@@ -7620,6 +7620,11 @@
           "target": "~/src/ui/uicontext/components/Toggle.ts"
         },
         {
+          "path": "src/Truncated.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Truncated.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -84256,6 +84261,11 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/services/seedSettings.ts"
         },
         {
+          "path": "src/templates/design-tool/services/worst.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/worst.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
@@ -100323,6 +100333,11 @@
           "path": "src/templates/design-tool/services/seedSettings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/services/seedSettings.ts"
+        },
+        {
+          "path": "src/templates/design-tool/services/worst.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/worst.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
