@@ -350,6 +350,19 @@ export const paragraph = (id: string, text = ""): Block => ({
 export const ensureLine = (blocks: ReadonlyArray<Block>, makeId: MakeId = newBlockId): ReadonlyArray<Block> =>
 	blocks.length === 0 ? [paragraph(makeId())] : blocks
 
+/**
+ * A line to write on after everything: the last block when it is already an empty top-level line,
+ * otherwise a new one after it (a page that ends in code, a table or a list item).
+ */
+export const lineAtEnd = (blocks: ReadonlyArray<Block>, makeId: MakeId = newBlockId): Edit => {
+	const last = blocks.at(-1)
+	if (last !== undefined && last.type === "paragraph" && (last.indent ?? 0) === 0 && last.column === undefined && contentLength(last.content) === 0) {
+		return { blocks, caret: { block: last.id, offset: 0 } }
+	}
+	const line = paragraph(makeId())
+	return { blocks: [...blocks, line], caret: { block: line.id, offset: 0 } }
+}
+
 const indexOf = (blocks: ReadonlyArray<Block>, id: string) => blocks.findIndex((b) => b.id === id)
 
 const replaceAt = (blocks: ReadonlyArray<Block>, index: number, count: number, ...items: ReadonlyArray<Block>) => [
