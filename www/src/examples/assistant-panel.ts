@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { AssistantMode, AssistantPanel, ProposedChange } from "../../../src/blocks/AssistantPanel.ts"
+import { AssistantMode, AssistantPanelWithDiff, ProposedChange } from "../../../src/blocks/AssistantPanelDiff.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
 import { ConversationMessage } from "../../../src/Conversation.ts"
@@ -110,7 +110,7 @@ export const WorkflowAssistant = Html.component({
 			h.div.attrs({ "aria-label": "Workflow", ...sx(styles.surface) }).children(
 				steps.map((step) => h.div.key(step.id).attrs(sx(styles.step, focused === step.id && styles.target)).children(step.label)),
 			),
-			h.div.attrs(sx(styles.side)).children(AssistantPanel(h, {
+			h.div.attrs(sx(styles.side)).children(AssistantPanelWithDiff(h, {
 				props: { agent: relay, me: ada.id, mode, messages, changes, outcomes, context: "New lead intake" },
 				onEmit: only({
 					RequestedMode: ({ mode }) => Message.PickedAssistantMode({ mode }),

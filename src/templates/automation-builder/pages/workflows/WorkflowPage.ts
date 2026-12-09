@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
-import { AssistantMode, AssistantPanel } from "../../../../blocks/AssistantPanel.ts"
+import { AssistantMode, AssistantPanelWithDiff } from "../../../../blocks/AssistantPanelDiff.ts"
 import { Button } from "../../../../Button.ts"
 import { Toggle } from "../../../../Toggle.ts"
 import { ConfirmDialog, Dialog } from "../../../../Dialog.ts"
@@ -680,7 +680,7 @@ export const WorkflowPageNoDeps = Html.component({
 						panel.open
 							? h.div.key("assistant").attrs(sx(styles.assistant, model.detail && styles.inspectorHere)).children(
 								h.div.attrs(sx(styles.assistantBack)).children(backButton),
-								AssistantPanel(h, {
+								AssistantPanelWithDiff(h, {
 									key: "assistant",
 									props: { agentId: `assistant:${workflow.id}`, agent: assistant, me: builder.id, mode: panel.mode, context: workflow.title,
 										messages: AsyncResult.isSuccess(talk) ? talk.value.messages : [], changes: AsyncResult.isSuccess(talk) ? talk.value.changes : [],

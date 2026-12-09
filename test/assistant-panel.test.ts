@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { AssistantPanel, isValueChange, type ProposedChange } from "../src/blocks/AssistantPanel.ts"
+import { AssistantPanel, AssistantPanelWithDiff, isValueChange, type ProposedChange } from "../src/blocks/AssistantPanelDiff.ts"
 import { Diff, newlineDiffers } from "../src/Diff.ts"
 import { renderHtml } from "./kitHarness.ts"
 
@@ -29,7 +29,7 @@ describe("AssistantPanel's changes", () => {
 	})
 
 	it("shows a value change inline, the old value struck through and the changed words marked", async () => {
-		const html = await renderHtml(AssistantPanel, {
+		const html = await renderHtml(AssistantPanelWithDiff, {
 			agent, mode: "build", messages: [],
 			changes: [change("subject", "New lead", "New lead from {{company}}"), change("filter", "email exists\n", "email exists\nAND not a test\n")],
 		})
@@ -40,5 +40,12 @@ describe("AssistantPanel's changes", () => {
 		// the multi-line change keeps the full diff, with its line numbers
 		expect(html).toContain("AND not a test")
 		expect(html.match(/<del[ >]/gu)?.length).toBe(1)
+	})
+
+	it("without the diff view, shows a multi-line change as its old and new lines", async () => {
+		const html = await renderHtml(AssistantPanel, { agent, mode: "build", messages: [], changes: [change("filter", "email exists\n", "email exists\nAND not a test\n")] })
+		expect(html).toContain("AND not a test")
+		expect(html).toMatch(/<ins [^>]*>/u)
+		expect(html).not.toContain("No newline at end of file")
 	})
 })

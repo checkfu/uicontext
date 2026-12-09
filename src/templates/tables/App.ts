@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { AssistantMode, AssistantPanel } from "../../blocks/AssistantPanel.ts"
+import { AssistantMode, AssistantPanelWithDiff } from "../../blocks/AssistantPanelDiff.ts"
 import { accepted, Outcome, refused } from "../../domain/Outcome.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
@@ -175,7 +175,7 @@ export const TablesNoDeps = Html.component({
 				open: assistant.open,
 				label: "Assistant",
 				closed: TablesMessage.ClosedAssistant(),
-				content: AssistantPanel(h, {
+				content: AssistantPanelWithDiff(h, {
 					key: "assistant",
 					props: { agentId: "tables-assistant", agent: crmAssistant, me: crmMe.id, mode: assistant.mode, context: "Customer CRM",
 						messages: AsyncResult.isSuccess(talk) ? talk.value.messages : [], changes: AsyncResult.isSuccess(talk) ? talk.value.changes : [],
