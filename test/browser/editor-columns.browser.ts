@@ -127,16 +127,6 @@ describe("columns", () => {
 			tell(`move ${event.clientX},${event.clientY}${inGutter(event.target) ? " gutter" : ""}`)
 		}
 		const leftPage = () => tell("pointer left the page")
-		// the gutter hides 150ms after the pointer leaves its band: say when such a wait starts and ends
-		const plainTimeout = window.setTimeout
-		window.setTimeout = ((run: () => void, ms?: number, ...rest: Array<unknown>) => {
-			if (ms !== 150) return plainTimeout(run, ms, ...rest)
-			tell("150ms wait set")
-			return plainTimeout(() => {
-				tell("150ms wait ran")
-				run()
-			}, ms)
-		}) as typeof window.setTimeout
 		// what the press landed on, and whether any block was ever lifted
 		let pressed: unknown = null
 		let lifted: Array<string | undefined> = []
@@ -175,7 +165,6 @@ describe("columns", () => {
 			document.removeEventListener("pointermove", track)
 			document.removeEventListener("pointerdown", note, { capture: true })
 			document.documentElement.removeEventListener("pointerleave", leftPage)
-			window.setTimeout = plainTimeout
 			watch.disconnect()
 			await stop()
 		}
@@ -183,18 +172,6 @@ describe("columns", () => {
 			pressed = null
 			lifted = []
 			story = []
-			// who hides the gutter: its `data-visible` goes through `dataset`, so the test watches that
-			const g = document.querySelector<HTMLElement>("[id$='-gutter']")
-			if (g !== null && !Object.hasOwn(g, "dataset")) {
-				const real = g.dataset
-				const watched = new Proxy(real, {
-					deleteProperty: (target, key) => {
-						if (key === "visible" && "visible" in target) tell(`hidden by ${new Error().stack?.split("\n").slice(2, 8).map((line) => line.trim()).join(" < ")}`)
-						return Reflect.deleteProperty(target, key)
-					},
-				})
-				Object.defineProperty(g, "dataset", { configurable: true, get: () => watched })
-			}
 			await commands.pointTo(`#live [data-block="${id}"] [data-text]`, 3)
 			await commands.pointTo("[data-block-handle] button", 3)
 			await commands.press(true)
@@ -247,5 +224,27 @@ describe("columns", () => {
 		await commands.pointTo(`#live [data-block="l2"]`, 12, 0, 40)
 		await commands.press(false)
 		await until(() => held() === "Above | Right one@0 | Left one@1 | Left two@1 | Below", "Above's column is gone")
+	})
+
+	it("leaves the next page's handles alone after it's put away mid-slide", async () => {
+		const first = mount(Host, {}, { width: 900 })
+		dispose = first.dispose
+		await find(first.root, `#live [data-block="r1"]`)
+		await userEvent.hover(first.root.querySelector(`#live [data-block="l2"] [data-text]`)!)
+		const handle = await find(document, "[data-block-handle] button")
+		const from = handle.getBoundingClientRect()
+		const target = left(first.root, `#live [data-block="r1"]`)
+		handle.setAttribute("data-test-handle", "")
+		await commands.dragBy("[data-test-handle]", target.left + 20 - (from.left + from.width / 2), target.top + 3 - (from.top + from.height / 2), 50)
+		await until(() => (first.root.querySelector("output")!.textContent ?? "").includes("Left two@1"), "the block moved")
+		// put away while the blocks still slide; a page with the same editor id comes up under the pointer
+		await first.dispose()
+		const second = mount(Host, {}, { width: 900 })
+		dispose = second.dispose
+		await find(second.root, `#live [data-block="z"]`)
+		await commands.pointTo(`#live [data-block="z"] [data-text]`, 3)
+		await commands.pointTo("[data-block-handle] button", 1)
+		await new Promise((r) => setTimeout(r, 300))
+		expect(document.querySelector("[id$='-gutter']")!.hasAttribute("data-visible")).toBe(true)
 	})
 })
