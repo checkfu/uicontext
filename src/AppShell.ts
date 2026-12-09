@@ -5,7 +5,7 @@ import { Effect, Layer, Option, Queue, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Dialog, DialogBody } from "./Dialog.ts"
 import { Kbd } from "./Kbd.ts"
-import { sx, varName } from "./Sx.ts"
+import { type Style, sx, varName } from "./Sx.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke, weight, typography } from "./tokens.stylex.ts"
 import { shellVars } from "./appShell.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
@@ -44,8 +44,8 @@ type LabelKey = keyof typeof english
 // Sizes follow the frame's own width (container queries and a ResizeObserver), not the window's, so
 // the shell works inside any box. Below 1024px the side panel floats over the page. Below 640px the
 // sidebar is a drawer, the side panel a sheet from the bottom, the rail a tab bar along the bottom,
-// and the status bar steps aside. Widths and the sidebar's state are kept per `storageKey` in this
-// browser; put `layoutScript(storageKey)` in the page's <head> and a server-rendered page paints at
+// and the status bar moves to the drawer's foot. A kept width gives way when the frame narrows, so the
+// page keeps its room. Widths and the sidebar's state are kept per `storageKey` in this browser; put `layoutScript(storageKey)` in the page's <head> and a server-rendered page paints at
 // the kept widths from the start.
 
 /** Below this frame width the sidebar is a drawer, the panel a sheet, and the rail a bottom bar. */
@@ -583,7 +583,8 @@ const styles = stylex.create({
 		insetBlock: { default: "auto", [narrowQuery]: 0 },
 		insetInlineStart: { default: "auto", [narrowQuery]: 0 },
 		insetInlineEnd: "auto",
-		width: { default: shellVars.sidebar, [narrowQuery]: "min(320px, 86vw)" },
+		// a kept width gives way on a smaller frame, so the page keeps its room, and comes back on a wider one
+		width: { default: `min(${shellVars.sidebar}, max(200px, 28cqi))`, [narrowQuery]: "min(320px, 86vw)" },
 		height: "100%",
 		maxHeight: "none",
 		margin: 0,
@@ -723,7 +724,7 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		flexShrink: 0,
-		width: { default: shellVars.panel, [mediumQuery]: `min(${shellVars.panel}, calc(100% - 48px))`, [narrowQuery]: "auto" },
+		width: { default: `min(${shellVars.panel}, max(300px, 34cqi))`, [mediumQuery]: `min(${shellVars.panel}, calc(100% - 48px))`, [narrowQuery]: "auto" },
 		// a set height on a phone, so a chat inside can keep its composer at the bottom
 		height: { default: "auto", [narrowQuery]: "88%" },
 		marginBlock: { default: space.md, [narrowQuery]: 0 },
@@ -786,6 +787,21 @@ const styles = stylex.create({
 		fontWeight: weight.semibold,
 	},
 	panelBody: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
+	statusDrawer: {
+		display: "flex",
+		flexShrink: 0,
+		alignItems: "center",
+		minWidth: 0,
+		paddingInline: space.md,
+		paddingBlockStart: space.sm,
+		paddingBlockEnd: `max(${space.sm}, ${safeArea.bottom})`,
+		borderTopWidth: stroke.hairline,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		color: color.muted,
+		fontSize: font.xs,
+		outline: "none",
+	},
 	status: {
 		gridArea: "status",
 		display: { default: "flex", [narrowQuery]: "none" },
@@ -1048,6 +1064,9 @@ const AppShellNoDeps = /* @__PURE__ */ Html.component({
 			.children(SidebarIcon(h))
 		const barTitle = props.title === undefined ? null : h.span.attrs(sx(styles.toggleTitle)).children(props.title)
 		const panelId = h.id("panel")
+		const statusInDrawer = model.narrow && hasSidebar && filled.status
+		const statusRegion = (style: Style) =>
+			h.section.attrs({ "aria-label": props.statusLabel ?? t(h, "appShell.status"), "data-shell-region": "status", ...sx(style) }).children(h.slots.status)
 		const panelLabel = props.panelLabel ?? "Panel"
 		const panelOpen = props.panelOpen === true
 		// the collapsed sidebar's button goes on the rail when there is one; a phone's goes in the tab strip
@@ -1113,6 +1132,8 @@ const AppShellNoDeps = /* @__PURE__ */ Html.component({
 								toggle("sidebar"),
 							),
 							h.div.attrs(sx(styles.sidebarBody)).children(h.slots.sidebar),
+							// a phone has no room for the status bar under the page: it sits at the drawer's foot
+							statusInDrawer && statusRegion(styles.statusDrawer),
 							!model.collapsed && resizer("sidebar", model.sidebar, label.toLowerCase(), sidebarId),
 						),
 					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus, !hasSidebar && styles.centerBare)).children(
@@ -1149,8 +1170,7 @@ const AppShellNoDeps = /* @__PURE__ */ Html.component({
 									),
 								h.div.attrs(sx(styles.panelBody)).children(h.slots.panel),
 							),
-					filled.status &&
-						h.section.attrs({ "aria-label": props.statusLabel ?? t(h, "appShell.status"), "data-shell-region": "status", ...sx(styles.status) }).children(h.slots.status),
+					filled.status && !statusInDrawer && statusRegion(styles.status),
 				),
 				help,
 			)
@@ -1241,8 +1261,9 @@ const mountShell: (h: Html.H<any>, options: AppShellOptions<any> & { readonly pr
 // ---------------------------------------------------------------------------
 
 const statusStyles = stylex.create({
-	bar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.lg, flexGrow: 1, minWidth: 0 },
-	side: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
+	// in a phone's drawer the two sides stack when they don't fit
+	bar: { display: "flex", flexWrap: { default: "nowrap", [narrowQuery]: "wrap" }, alignItems: "center", justifyContent: "space-between", columnGap: space.lg, rowGap: space.xs, flexGrow: 1, minWidth: 0 },
+	side: { display: "flex", flexWrap: { default: "nowrap", [narrowQuery]: "wrap" }, alignItems: "center", gap: space.md, minWidth: 0 },
 	end: { flexShrink: 0 },
 	// the shortcut list is for a keyboard: a phone has none, as KeyHints knows
 	keyboardOnly: { display: { default: null, "@media (pointer: coarse)": "none" } },
@@ -1251,7 +1272,8 @@ const statusStyles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		minWidth: 0,
-		height: 22,
+		// a finger's height in a phone's drawer
+		height: { default: 22, [narrowQuery]: 32 },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
