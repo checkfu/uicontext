@@ -89,7 +89,7 @@ const closest = (name: string, among: Iterable<string>) => {
 		const d = distance(name, candidate)
 		if (best === undefined || d < best.distance) best = { name: candidate, distance: d }
 	}
-	return best !== undefined && best.distance <= Math.max(2, Math.floor(name.length / 3)) ? best.name : undefined
+	return best !== undefined && best.distance <= Math.max(2, Math.floor(name.length / 4)) ? best.name : undefined
 }
 
 /**
