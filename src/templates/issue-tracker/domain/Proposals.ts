@@ -13,6 +13,8 @@ export const Proposal = /* @__PURE__ */ Schema.Struct({
 	description: Schema.String,
 	/** the files it was read from, by id: they go with it when it's created */
 	inputs: Schema.Array(Schema.String),
+	/** the points the AI guesses it takes, from `estimateOptions`; null for no guess */
+	estimate: Schema.NullOr(Schema.String),
 })
 export type Proposal = typeof Proposal.Type
 
@@ -27,6 +29,12 @@ const nouns: Readonly<Record<AiInput["kind"], string>> = { image: "picture", doc
 
 /** The words a file goes by in a description: "the picture Crash.png". */
 export const inputPhrase = (input: Pick<AiInput, "kind" | "name">) => `the ${nouns[input.kind]} ${input.name}`
+
+/** The sample's guess at the points: more words and more files, more work. */
+const guessEstimate = (title: string, files: number) => {
+	const words = title.split(/\s+/u).length
+	return words <= 4 && files === 0 ? "1" : words <= 8 ? "2" : "3"
+}
 
 const sentence = (s: string) => {
 	const t = s.trim().replace(/^[-*•\d.)\s]+/u, "").replace(/[.!?]+$/u, "")
@@ -45,6 +53,7 @@ export const proposeSample = (ask: Pick<ProposalAsk, "text" | "inputs">): Readon
 		.filter((s) => s.split(/\s+/u).length >= 2)
 	const fromText = parts.map((title) => ({
 		title: title.slice(0, PROPOSAL_TITLE_MAX),
+		estimate: guessEstimate(title, ask.inputs.length),
 		description: `${title}.\n\nFrom what you wrote${ask.inputs.length === 0 ? "" : `, with ${ask.inputs.map(inputPhrase).join(", ")}`}.`,
 		inputs: ask.inputs.map((i) => i.id),
 	}))
@@ -53,5 +62,6 @@ export const proposeSample = (ask: Pick<ProposalAsk, "text" | "inputs">): Readon
 		title: `Look into ${input.name.replace(/\.[a-z0-9]+$/iu, "")}`.slice(0, PROPOSAL_TITLE_MAX),
 		description: `Read from ${inputPhrase(input)}.`,
 		inputs: [input.id],
+		estimate: null,
 	}))
 }
