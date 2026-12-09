@@ -206,7 +206,7 @@ const RoutinesPageNoDeps = Html.component({
 									agentId: `agent-studio-routine:${r.id}`,
 									title: r.name,
 									trigger: r.trigger._tag === "Schedule"
-										? { kind: "schedule", text: triggerWords(r.trigger), parsed: r.trigger.cron }
+										? { kind: "schedule", text: triggerWords(r.trigger), ...(triggerWords(r.trigger) === r.trigger.cron ? {} : { parsed: r.trigger.cron }) }
 										: { kind: "event", text: triggerWords(r.trigger) },
 									state: r.on ? "active" : "paused",
 									stateLabel: running !== undefined ? "Running" : r.on ? "On" : "Off",
