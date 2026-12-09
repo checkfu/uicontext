@@ -81,6 +81,8 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	/** an agent posts in this conversation as the reader */
 	RequestedPost: { text: Schema.String },
 	RequestedOlderChannel: {},
+	RequestedNewerChannel: {},
+	RequestedLatestChannel: {},
 	RequestedReactionChannel: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	RequestedOpenThreadChannel: { message: Schema.String },
 	RequestedEditChannel: { message: Schema.String, body: Schema.String },
@@ -360,6 +362,8 @@ const Pending = Schema.Struct({
 const ConversationPageModel = Schema.Struct({
 	/** how many messages to show; grows as the reader scrolls up */
 	limit: Schema.Number,
+	/** past a linked message far back, how many newer ones to show; grows as the reader scrolls down */
+	after: Schema.Number,
 	/** what the reader had read when they opened the conversation: the "New" line; undefined until it loads */
 	unreadFrom: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the reader's posts the server doesn't have yet, or refused */
@@ -575,7 +579,7 @@ export const ConversationPageNoDeps = Html.component({
 	queries: {
 		detail: {
 			query: GetConversation,
-			args: ({ props, model }) => ({ id: props.id, limit: model.limit, ...(props.focus === undefined || props.thread !== null ? {} : { around: props.focus }) }),
+			args: ({ props, model }) => ({ id: props.id, limit: model.limit, ...(props.focus === undefined || props.thread !== null ? {} : { around: props.focus, after: model.after }) }),
 		},
 		thread: { query: GetThread, args: ({ props }) => (props.thread === null ? undefined : { conversation: props.id, parent: props.thread }) },
 		reply: { query: GetDraft, args: ({ props }) => (props.thread === null ? undefined : { conversation: threadDraftKey(props.id, props.thread) }) },
@@ -586,7 +590,7 @@ export const ConversationPageNoDeps = Html.component({
 	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false, details: null, unarchiving: false }),
 }).make({
 	init: ($) => ({
-		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null, refocus: 0,
+		limit: PAGE, after: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null, refocus: 0,
 		typing: [], tab: $.props.tab ?? "messages", draft: null, confirmDelete: null, error: null,
 		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false, details: null, unarchiving: false,
 	}),
@@ -624,6 +628,10 @@ export const ConversationPageNoDeps = Html.component({
 		},
 		PressedEscape: ($) => $.evolve({ unreadFrom: null }),
 		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		RequestedNewerChannel: ($) =>
+			AsyncResult.isSuccess($.queries.detail) && $.queries.detail.value.later === true ? $.evolve({ after: (n) => n + PAGE }) : $.model,
+		// the newest, from a window around a link: the conversation without the link
+		RequestedLatestChannel: ($) => $.run(routeTo(TeamChatRoute.Conversation({ params: { id: $.props.id } }))),
 		RequestedOlderChannel: ($) =>
 			AsyncResult.isSuccess($.queries.detail) && $.queries.detail.value.more ? $.evolve({ limit: (n) => n + PAGE }) : $.model,
 		SentComposer: ($, { text, files }) => {
@@ -1101,6 +1109,7 @@ export const ConversationPageNoDeps = Html.component({
 							},
 							onEmit: channelEvents,
 							older: { more: model.tab === "messages" && detail.more && !olderFailed, request: ConversationPageMessage.RequestedOlderChannel() },
+							newer: { more: model.tab === "messages" && detail.later === true, request: ConversationPageMessage.RequestedNewerChannel(), latest: ConversationPageMessage.RequestedLatestChannel() },
 							profile,
 							empty: model.tab === "pins" ? "Nothing pinned yet." : "No messages yet. Say hello.",
 						}),

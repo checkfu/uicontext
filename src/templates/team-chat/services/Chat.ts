@@ -47,8 +47,11 @@ export const ChatKeeps: Context.Reference<boolean> = Context.Reference<boolean>(
 export class Chat extends Context.Service<Chat, {
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	/** the newest `limit` messages of a conversation */
-	/** the newest `limit` messages, reaching back to `around` (a message a link led to) when it's older */
-	readonly conversation: (id: string, limit: number, around?: string) => Effect.Effect<ConversationDetail, ConversationNotFound | Unreachable>
+	/**
+	 * The newest `limit` messages. With `around` (a message a link led to) far back, a window instead:
+	 * `limit` messages up to it and `after` past it, `later` while newer ones are left out.
+	 */
+	readonly conversation: (id: string, limit: number, around?: string, after?: number) => Effect.Effect<ConversationDetail, ConversationNotFound | Unreachable>
 	readonly thread: (conversation: string, parent: string) => Effect.Effect<ThreadDetail, ConversationNotFound | Unreachable>
 	readonly post: (post: Post) => Effect.Effect<void, ChatRefused>
 	readonly edit: (edit: { readonly id: string; readonly body: string }) => Effect.Effect<void, ChatRefused>
@@ -849,10 +852,27 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				scheduled: state.scheduled.length,
 			}
 		})),
-		conversation: (id, limit, around) => read(Effect.gen(function* () {
+		conversation: (id, limit, around, after = limit) => read(Effect.gen(function* () {
 			const conversation = yield* info(id)
 			const list = (state.messages[id] ?? []).filter((m) => !(m.deleted === true && (state.threads[m.id] ?? []).length === 0))
 			const linked = around === undefined ? -1 : list.findIndex((m) => m.id === around)
+			// a link far back: the messages around it, not everything since
+			const end = linked === -1 ? list.length : linked + 1 + after
+			if (end < list.length) {
+				const window = list.slice(Math.max(0, linked - limit), end)
+				return {
+					conversation,
+					messages: window.map(view),
+					more: linked > limit,
+					later: true,
+					lastRead: state.lastRead[id] ?? null,
+					readers: readersOf(id, window),
+					notify: state.notify[id] ?? "all",
+					muted: state.muted.includes(id),
+					draft: state.drafts[id] ?? "",
+					next: state.posted + 1,
+				}
+			}
 			// back to a linked message, and to where the reader stopped reading so the "New" line shows (up to a limit)
 			const mark = state.lastRead[id] ?? null
 			const read = mark === null ? -1 : list.findLastIndex((m) => m.id === mark)

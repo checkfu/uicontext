@@ -197,16 +197,20 @@ describe("team chat: the sample workspace", () => {
 			expect((yield* chat.conversation("design-crit", 60)).messages.filter((m) => m.pinned === true).map((m) => m.id)).toEqual(["design-crit-2"])
 		})))
 
-	it("reaches back to a linked message older than the page it loads", () =>
+	it("loads a window around a linked message far back, both ways, and reaches the newest as it grows", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat
 			// read to the end, so the page doesn't reach back to a "New" line
 			yield* chat.markRead({ conversation: "general", message: null })
 			const newest = yield* chat.conversation("general", 2)
 			expect(newest.messages.some((m) => m.id === "general-1")).toBe(false)
-			const linked = yield* chat.conversation("general", 2, "general-1")
-			expect(linked.messages.some((m) => m.id === "general-1")).toBe(true)
-			expect(linked.messages.at(-1)?.id).toBe(newest.messages.at(-1)?.id)
+			const linked = yield* chat.conversation("general", 2, "general-1", 1)
+			expect(linked.messages.map((m) => m.id)).toEqual(["general-1", "general-2"])
+			expect(linked.later).toBe(true)
+			const grown = yield* chat.conversation("general", 2, "general-1", 1_000)
+			expect(grown.messages.some((m) => m.id === "general-1")).toBe(true)
+			expect(grown.messages.at(-1)?.id).toBe(newest.messages.at(-1)?.id)
+			expect(grown.later).toBeUndefined()
 		})))
 
 	it("forwards a message with a note, quoting it with a link back", () =>

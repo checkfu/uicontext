@@ -21,6 +21,7 @@ export const channelLabels = {
 	"channel.isTyping": "{name} is typing…",
 	"channel.lastReplyValue": "Last reply {value}",
 	"channel.loadingEarlierMessages": "Loading earlier messages…",
+	"channel.loadingNewerMessages": "Loading newer messages…",
 	"channel.manyTyping": "{name} and {others} are typing…",
 	"channel.markUnread": "Mark unread",
 	"channel.mentionsYou": "mentions you",

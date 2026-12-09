@@ -505,6 +505,7 @@ export const ar: Translation = {
 	"channel.isTyping": "{name} يكتب…",
 	"channel.lastReplyValue": "آخر رد {value}",
 	"channel.loadingEarlierMessages": "جارٍ تحميل الرسائل السابقة…",
+	"channel.loadingNewerMessages": "جارٍ تحميل الرسائل الأحدث…",
 	"channel.manyTyping": "{name} و{others} يكتبون…",
 	"channel.markUnread": "تعليم كغير مقروءة",
 	"channel.mentionsYou": "، يذكرك",

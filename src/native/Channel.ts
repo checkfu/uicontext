@@ -52,9 +52,14 @@ export { ChannelEvents, ChannelProps } from "../Channel.core.ts"
  * asks for them (`RequestedEarlier`) when the reader scrolls to the top, and keeps their place as
  * they arrive above.
  */
-export const ChannelNativeProps = /* @__PURE__ */ Schema.Struct({ ...ChannelProps.fields, earlier: Schema.optional(Schema.Boolean) })
+export const ChannelNativeProps = /* @__PURE__ */ Schema.Struct({
+	...ChannelProps.fields,
+	earlier: Schema.optional(Schema.Boolean),
+	/** newer messages the app can still load, as in a window around a linked message: the end asks (`RequestedLater`), and the list doesn't follow it */
+	later: Schema.optional(Schema.Boolean),
+})
 export type ChannelNativeProps = typeof ChannelNativeProps.Type
-export const ChannelNativeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...ChannelEventFields, RequestedEarlier: {} })
+export const ChannelNativeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...ChannelEventFields, RequestedEarlier: {}, RequestedLater: {} })
 export type ChannelNativeEvents = typeof ChannelNativeEvents.Type
 
 const { t } = labels(channelLabels)
@@ -108,6 +113,8 @@ const ChannelModel = Schema.Struct({
 	follow: Schema.Struct({ times: Schema.Number, offset: Schema.Number }),
 	/** the first message when the list last asked for earlier ones, so it asks once for each page */
 	asked: Schema.NullOr(Schema.String),
+	/** the last message when the list last asked for later ones */
+	askedLater: Schema.NullOr(Schema.String),
 })
 
 /** The tallest and widest a picture or video shows in a message, in points. */
@@ -226,7 +233,7 @@ export const Channel = Native.component({
 	events: ChannelNativeEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
-	init: () => ({ sheet: null, picker: null, editing: null, seen: { pinned: false, height: 0 }, follow: { times: 0, offset: 0 }, asked: null }),
+	init: () => ({ sheet: null, picker: null, editing: null, seen: { pinned: false, height: 0 }, follow: { times: 0, offset: 0 }, asked: null, askedLater: null }),
 	update: ($, message) => {
 		const props = $.props
 		const closed = { sheet: null, picker: null }
@@ -298,9 +305,17 @@ export const Channel = Native.component({
 				const shrank = !scrolling && pinned && !atEnd && height < $.model.seen.height - 1
 				const follow = { times: $.model.follow.times + 1, offset: Math.max(0, length - height) }
 				const first = props.messages[0]?.id ?? null
+				const last = props.messages.at(-1)?.id ?? null
 				const ask = atStart && scrolling && props.earlier === true && first !== null && first !== $.model.asked
-				const next = $.evolve({ seen: { pinned: scrolling ? atEnd : pinned || atEnd, height }, ...(shrank ? { follow } : {}), ...(ask ? { asked: first } : {}) })
-				return ask ? next.emit(ChannelNativeEvents.RequestedEarlier()) : next
+				const askLater = atEnd && props.later === true && last !== null && last !== $.model.askedLater
+				const next = $.evolve({
+					seen: { pinned: props.later === true ? false : scrolling ? atEnd : pinned || atEnd, height },
+					...(shrank && props.later !== true ? { follow } : {}),
+					...(ask ? { asked: first } : {}),
+					...(askLater ? { askedLater: last } : {}),
+				})
+				const asked = ask ? next.emit(ChannelNativeEvents.RequestedEarlier()) : next
+				return askLater ? asked.emit(ChannelNativeEvents.RequestedLater()) : asked
 			},
 		})
 	},
@@ -477,7 +492,8 @@ export const Channel = Native.component({
 			}
 		}
 		const typing = (props.typing ?? []).filter((a) => a.id !== props.me)
-		if (typing.length > 0) push(":typing", () => h.text.style(s.typing).prop("accessibilityLiveRegion", "polite").children(typingWords(h, typing.map((a) => a.name))))
+		if (props.later === true) push(":later", () => h.text.style(s.earlier).prop("role", "status").children(t(h, "channel.loadingNewerMessages")))
+		else if (typing.length > 0) push(":typing", () => h.text.style(s.typing).prop("accessibilityLiveRegion", "polite").children(typingWords(h, typing.map((a) => a.name))))
 
 		// it opens at the message a link led to, or else at the New line
 		const linked = props.focus !== undefined && messages.some((m) => m.id === props.focus)
@@ -523,7 +539,7 @@ export const Channel = Native.component({
 					itemSize: 64,
 					initialCount: 24,
 					overscan: 6,
-					followEnd: true,
+					followEnd: props.later !== true,
 					scrollTo: model.follow.times > 0 && !linked
 						? { target: { _tag: "Offset", offset: model.follow.offset }, id: `end:${model.follow.times}` }
 						: { target: linked ? { _tag: "Key", key: props.focus! } : unreadId === undefined ? { _tag: "End" } : { _tag: "Key", key: ":new" }, id: linked ? `open:${props.focus}` : "open", align: "start" },

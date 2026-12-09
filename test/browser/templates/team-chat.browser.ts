@@ -59,8 +59,9 @@ describe("team chat template", () => {
 		const root = start({ route: TeamChatRoute.Conversation({ params: { id: "design-crit" }, search: { m: "design-crit-2" } }) })
 		const linked = await found(() => root.querySelector<HTMLElement>('li[aria-current="true"]') ?? undefined, "the linked message is marked")
 		await until(() => linked.getBoundingClientRect().top >= 0 && linked.getBoundingClientRect().top < window.innerHeight, "it's in view")
-		const copy = [...linked.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Copy link")!
-		await userEvent.click(copy)
+		await userEvent.hover(linked)
+		await userEvent.click(linked.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!)
+		await userEvent.click(await found(() => [...linked.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Copy link"), "the menu opens"))
 		await until(() => text(root).includes("Link copied.") || text(root).includes("Couldn’t copy the link"), "it says whether the link was copied")
 	})
 
@@ -120,7 +121,9 @@ describe("team chat template", () => {
 	it("forwards a message to another channel with a note", async () => {
 		const root = start({ route: TeamChatRoute.Conversation({ params: { id: "design-crit" }, search: { m: "design-crit-2" } }) })
 		const linked = await found(() => root.querySelector<HTMLElement>('li[aria-current="true"]') ?? undefined, "the message loads")
-		await userEvent.click([...linked.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Forward")!)
+		await userEvent.hover(linked)
+		await userEvent.click(linked.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!)
+		await userEvent.click(await found(() => [...linked.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Forward"), "the menu opens"))
 		const to = await find<HTMLSelectElement>(document.body, "select#forward-to")
 		await until(() => document.activeElement === to, "the destination has focus")
 		await userEvent.selectOptions(to, "general")
@@ -263,6 +266,27 @@ describe("team chat template", () => {
 		await new Promise((resolve) => setTimeout(resolve, 1500))
 		expect(line()).not.toBeNull()
 		expect(root.querySelectorAll("li[data-anchor]").length).toBeLessThanOrEqual(220)
+	})
+
+	it("opens a link 49,900 back with the messages around it, loads newer ones on the way down, and jumps to the newest", async () => {
+		const root = start({ route: TeamChatRoute.Conversation({ params: { id: "firehose" }, search: { m: "fh-100" } }), fixture: "huge" })
+		const rows = () => root.querySelectorAll("li[data-anchor]")
+		await until(() => root.querySelector("li[aria-current=true]") !== null, "the linked message shows")
+		// the window around the link, not the 49,900 messages since
+		expect(rows().length).toBeLessThanOrEqual(200)
+		expect(text(root)).toContain("Loading newer messages")
+		const viewport = [...root.querySelectorAll<HTMLElement>("[role=region]")].find((r) => r.querySelector("li[aria-current=true]") !== null)!
+		const last = () => rows()[rows().length - 1]?.querySelector("[id]")?.id ?? ""
+		const before = last()
+		viewport.dispatchEvent(new WheelEvent("wheel", { deltaY: 100 }))
+		viewport.scrollTop = viewport.scrollHeight
+		await until(() => last() !== before, "newer messages load below")
+		// the bottom of the window doesn't pull the reader on through the history
+		await new Promise((resolve) => setTimeout(resolve, 800))
+		expect(rows().length).toBeLessThanOrEqual(260)
+		;[...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes("Jump to latest"))!.click()
+		await until(() => last().includes("fh-50000"), "the newest shows")
+		expect(text(root)).not.toContain("Loading newer messages")
 	})
 
 	it("opens a 2,000-reply thread at its newest replies, scrolling in its own pane, with no closed menu in the way", async () => {

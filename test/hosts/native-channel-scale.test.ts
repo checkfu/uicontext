@@ -76,4 +76,27 @@ describe("channel on native at scale", () => {
 				yield* play.expect(Locator.text("📎 notes.pdf")).toExist()
 			}),
 		))
+
+	it("asks once for later messages at the end of a window, and doesn't follow it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Channel, { label: "#firehose", messages: messages(120).slice(0, 60), me: "ada", later: true, focus: "m30" })
+				const list = Locator.make("list", (root) => Locator.elements(root).filter((n) => n.tag === "scroll"))
+				const at = (y: number) => play.fire(list, "scroll", { x: 0, y, width: 390, height: 600, contentWidth: 390, contentHeight: 4000 })
+				const asked = () => play.root.emitted.filter((e) => e._tag === "RequestedLater").length
+				yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 600 } })
+				yield* play.fire(list, "contentSizeChange", { width: 390, height: 4000 })
+				yield* at(1000)
+				expect(asked()).toBe(0)
+				yield* at(3400)
+				yield* at(3390)
+				yield* at(3400)
+				expect(asked()).toBe(1)
+				play.root.setProps({ label: "#firehose", messages: messages(120), me: "ada", later: true, focus: "m30" })
+				yield* play.expect(list).toExist()
+				yield* at(3000)
+				yield* at(3400)
+				expect(asked()).toBe(2)
+			}),
+		))
 })
