@@ -43,15 +43,19 @@ export const Switch = <M>(h: Native.H<M>, options: SwitchOptions<M>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const locked = options.disabled === true || options.readOnly === true
+	const ios = theme.os === "ios"
+	// iOS's own off track: its fill gray over the page, lighter than a line
+	const offTrack = ios ? (theme.scheme === "dark" ? "#39393d" : "#e9e9ea") : theme.color.lineStrong
 	const control = KitSwitch(h, {
 		props: {
 			checked: options.checked,
 			disabled: locked,
-			trackColor: { true: theme.color.accent, false: theme.color.lineStrong },
+			trackColor: { true: theme.color.accent, false: offTrack },
 			// Android paints its thumb this one color in both states, so it follows the state to stand
-			// out on either track: the accent's ink when on, and a light thumb on the dark scheme's track
-			thumbColor: options.checked ? theme.color.accentFg : theme.scheme === "dark" ? theme.color.muted : theme.color.panel,
-			iosBackgroundColor: theme.color.lineStrong,
+			// out on either track: the accent's ink when on, and a light thumb on the dark scheme's track.
+			// iOS keeps its white thumb on the light gray track the system draws when off
+			thumbColor: options.checked ? theme.color.accentFg : ios ? "#ffffff" : theme.scheme === "dark" ? theme.color.muted : theme.color.panel,
+			iosBackgroundColor: offTrack,
 		},
 		onToggle: ({ checked }) => options.onToggle(checked),
 	})
