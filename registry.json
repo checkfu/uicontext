@@ -38316,6 +38316,11 @@
           "target": "~/src/ui/uicontext/components/canvas/InspectPanel.ts"
         },
         {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -83725,6 +83730,11 @@
           "path": "src/canvas/LayoutGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/LayoutGrid.ts"
+        },
+        {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
           "path": "src/canvas/Path.ts",
