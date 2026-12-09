@@ -177,8 +177,8 @@ export class Bots extends Context.Service<Bots, {
 	/** every card waiting on the person, in every bot's conversation, live */
 	readonly waiting: Stream.Stream<ReadonlyArray<Waiting>, Unreachable>
 	readonly markReportRead: (report: string) => Effect.Effect<void>
-	/** sends a message; `mentions` are the ids of other bots it names; `about` is the report it follows up on */
-	readonly send: (bot: string, text: string, mentions: ReadonlyArray<string>, about?: string, files?: ReadonlyArray<SentFile>) => Effect.Effect<void, BotRefused | BotNotFound>
+	/** sends a message; `mentions` are the ids of other bots it names; `about` is the report it follows up on; `model` runs this message alone on another model ("" or none: the bot's own) */
+	readonly send: (bot: string, text: string, mentions: ReadonlyArray<string>, about?: string, files?: ReadonlyArray<SentFile>, model?: string) => Effect.Effect<void, BotRefused | BotNotFound>
 	/** sends to a group: a mentioned bot answers, and one not in the group joins it */
 	readonly sendGroup: (group: string, text: string, mentions: ReadonlyArray<string>) => Effect.Effect<void, BotRefused>
 	readonly createGroup: (name: string, members: ReadonlyArray<string>) => Effect.Effect<Group, BotRefused>
@@ -322,10 +322,13 @@ export class Bots extends Context.Service<Bots, {
 			}), { discard: true })
 		const say = (bot: string, reply: string, text: string, report?: string) => Effect.flatMap(now, (at) =>
 			patchEntry(bot, reply, (e) => (e._tag === "Reply" ? { ...e, at, text, status: "done", doing: undefined, cost: turnCost(text, e.plan), ...(report === undefined ? {} : { report }) } : e)))
+		/** the model a bot's current turn runs on, when the person picked one for that message alone */
+		const turnModels = new Map<string, string>()
 		const startReply = (bot: string) => Effect.gen(function* () {
 			const id = nextId("reply-")
 			const at = yield* now
-			yield* append(bot, { _tag: "Reply", id, from: bot, text: "", at, startedAt: at, status: "working", model: modelNameOf(botModels, modelOf((yield* Effect.orElseSucceed(find(bot), () => ({}))))) })
+			const model = turnModels.get(bot) ?? modelOf(yield* Effect.orElseSucceed(find(bot), () => ({})))
+			yield* append(bot, { _tag: "Reply", id, from: bot, text: "", at, startedAt: at, status: "working", model: modelNameOf(botModels, model) })
 			return id
 		})
 		const finish = (bot: string) => patchSession(bot, (s) => ({ ...s, running: false, screen: { ...s.screen, state: "idle" } }))
@@ -475,7 +478,7 @@ export class Bots extends Context.Service<Bots, {
 			const relay = yield* startReply(bot.id)
 			yield* say(bot.id, relay, `${owner.name}'s done: ${result.text}`, result.report)
 			yield* said(bot.id, `${owner.name} finished: ${firstSentence(result.text)}`)
-		}).pipe(Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(bot.id)), finish(bot.id))))
+		}).pipe(Effect.ensuring(Effect.andThen(Effect.sync(() => { runs.delete(bot.id); turnModels.delete(bot.id) }), finish(bot.id))))
 
 		/** What happens after the person answers a card. */
 		const followUp = (bot: string, entry: string, choice: string) => Effect.gen(function* () {
@@ -562,9 +565,10 @@ export class Bots extends Context.Service<Bots, {
 				Stream.changesWith((a, b) => a.length === b.length && a.every((x, i) => x.entry === b[i]?.entry)),
 			)),
 			markReportRead: (report) => update((s) => (s.reports.some((r) => r.id === report && !r.read) ? { ...s, reports: s.reports.map((r) => (r.id === report ? { ...r, read: true } : r)) } : s)),
-			send: (bot, text, mentions, about, files = []) => roundTrip(Effect.gen(function* () {
+			send: (bot, text, mentions, about, files = [], model = "") => roundTrip(Effect.gen(function* () {
 				const found = yield* find(bot)
 				if (text.trim() === "" && files.length === 0) return yield* new BotRefused({ reason: "Write something or attach a file." })
+				if (model !== "" && !botModels.some((m) => m.id === model)) return yield* new BotRefused({ reason: "That model isn’t offered here." })
 				if (found.paused) return yield* new BotRefused({ reason: `${found.name} is paused. Resume it to send messages.` })
 				if (runs.has(bot)) return yield* new BotRefused({ reason: `${found.name} is still working. Stop it or wait for the reply.` })
 				const overBudget = budgetRefusal(found, budgetsOf(yield* read, yield* sampleClock))
@@ -578,6 +582,8 @@ export class Bots extends Context.Service<Bots, {
 				yield* patchSession(bot, (s) => ({ ...s, running: true }))
 				yield* patchBot(bot, (b) => ({ ...b, at, state: "thinking", unread: false }))
 				// a message that is only files reads as their names, so the bot has something to answer
+				if (model === "" || model === modelOf(found)) turnModels.delete(bot)
+				else turnModels.set(bot, model)
 				runs.set(bot, yield* Effect.forkDetach(run(found, text.trim() === "" ? files.map((f) => f.name).join(", ") : text, mentions, about)))
 			})),
 			sendGroup: (group, text, mentions) => roundTrip(Effect.gen(function* () {

@@ -9,10 +9,10 @@ import { Bots } from "../services/Bots.ts"
 
 /** Messages a bot; it answers in its conversation. */
 export class MessageBot extends Command.Service<MessageBot>()("bot-console/native/MessageBot", {
-	args: { bot: Schema.String, text: Schema.String, mentions: Schema.Array(Schema.String) },
+	args: { bot: Schema.String, text: Schema.String, mentions: Schema.Array(Schema.String), model: Schema.optional(Schema.String) },
 	error: Schema.Union([BotRefused, BotNotFound]),
 }) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, text, mentions }) => bots.send(bot, text, mentions)))
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, text, mentions, model }) => bots.send(bot, text, mentions, undefined, [], model ?? "")))
 }
 
 /** Stops the reply a bot is writing. */

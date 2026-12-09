@@ -36,6 +36,8 @@ import { ListSkills } from "../../queries/ListSkills.ts"
 import { botHref, BotsRoute, directoryHref, Panel, reportHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { only } from "../../../../Emit.ts"
+import { Menu } from "../../../../Menu.ts"
+import { turnModelMenu, turnModelOf } from "../../settings.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ChangeRoutine, MarkReportRead } from "../../writes.ts"
 
@@ -54,6 +56,8 @@ export const BotPageMessage = UiSchema.TaggedEnum({
 	/** ⌘↵ in an empty composer: Yes to the one card waiting, if there's only one */
 	ConfirmedFromComposer: {},
 	SucceededSendMessage: { request: Schema.String },
+	/** the model for the next message alone, from the composer; "" is the bot's own */
+	PickedTurnModel: { model: Schema.String },
 	FailedSendMessage: { request: Schema.String, reason: Schema.String },
 	SawUnread: {},
 	/** the reader scrolled to the top of what's drawn: draw a page of older messages */
@@ -94,11 +98,11 @@ export const BotPageMessage = UiSchema.TaggedEnum({
 type BotPageMessage = typeof BotPageMessage.Type
 
 export class SendMessage extends Command.Service<SendMessage>()("bot-console/SendMessage", {
-	args: { bot: Schema.String, text: Schema.String, mentions: Schema.Array(Schema.String), about: Schema.optional(Schema.String), files: Schema.optional(Schema.Array(SentFile)), request: Schema.String },
+	args: { bot: Schema.String, text: Schema.String, mentions: Schema.Array(Schema.String), about: Schema.optional(Schema.String), files: Schema.optional(Schema.Array(SentFile)), model: Schema.optional(Schema.String), request: Schema.String },
 	success: BotPageMessage,
 }) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, text, mentions, about, files, request }) =>
-		bots.send(bot, text, mentions, about, files).pipe(Effect.match({
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, text, mentions, about, files, model, request }) =>
+		bots.send(bot, text, mentions, about, files, model).pipe(Effect.match({
 			onSuccess: () => BotPageMessage.SucceededSendMessage({ request }),
 			onFailure: (error) => BotPageMessage.FailedSendMessage({ request, reason: error._tag === "BotRefused" ? error.reason : "This bot no longer exists." }),
 		}))))
@@ -251,6 +255,8 @@ const BotPageModel = Schema.Struct({
 	routine: Schema.NullOr(Outcome),
 	change: Schema.NullOr(Outcome),
 	seq: Schema.Number,
+	/** the model picked in the composer for the message being written; "" (or none) runs it on the bot's own */
+	turnModel: Schema.optional(Schema.String),
 	/** pages of older messages drawn above the newest, for the bot they were drawn for */
 	older: Schema.optional(Schema.Struct({ bot: Schema.String, pages: Schema.Number })),
 })
@@ -284,7 +290,7 @@ const send = ($: Step, text: string, mentions: ReadonlyArray<string>, request?: 
 	const id = request ?? `send-${$.model.seq + 1}`
 	return {
 		id,
-		run: SendMessage.make({ bot: $.props.bot.id, text, mentions: [...mentions], request: id, ...($.model.about === null ? {} : { about: $.model.about }), ...(files.length === 0 ? {} : { files: [...files] }) }),
+		run: SendMessage.make({ bot: $.props.bot.id, text, mentions: [...mentions], request: id, ...($.model.about === null ? {} : { about: $.model.about }), ...(files.length === 0 ? {} : { files: [...files] }), ...(($.model.turnModel ?? "") === "" ? {} : { model: $.model.turnModel }) }),
 	}
 }
 const botRoute = (bot: string) => BotsRoute.Bot({ params: { bot } })
@@ -339,13 +345,15 @@ export const BotPageNoDeps = Html.component({
 	update: {
 		SentComposer: ($, { text, mentions, request, files }) => {
 			const { id, run } = send($, text, mentions, request, files)
-			return $.evolve({ send: pending(id), seq: (n) => n + 1, screenOpen: false, about: null }).run(run)
+			// the picked model was for this message alone
+			return $.evolve({ send: pending(id), seq: (n) => n + 1, screenOpen: false, about: null, turnModel: "" }).run(run)
 		},
 		RequestedSend: ($, { text }) => {
 			const { id, run } = send($, text, mentionedIn(text, $.props.bots.filter((b) => b.id !== $.props.bot.id)))
-			return $.evolve({ send: pending(id), seq: (n) => n + 1, about: null }).run(run)
+			return $.evolve({ send: pending(id), seq: (n) => n + 1, about: null, turnModel: "" }).run(run)
 		},
 		SucceededSendMessage: ($, { request }) => $.evolve({ send: accepted(request) }),
+		PickedTurnModel: ($, { model }) => $.evolve({ turnModel: model }),
 		FailedSendMessage: ($, { request, reason }) => $.evolve({ send: refused(request, reason) }),
 		RequestedStopComposer: ($) => $.run(StopBot.make({ bot: $.props.bot.id })),
 		SawUnread: ($) => $.run(MarkRead.make({ bot: $.props.bot.id })),
@@ -568,6 +576,13 @@ export const BotPageNoDeps = Html.component({
 								// "/" runs one of its skills; "@" names another bot or one of its apps
 								commands: skillCommands(AsyncResult.getOrElse(h.queries.skills, () => [])),
 								mentionables: [...others.map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })), ...appMentions(bot)],
+							},
+							slots: {
+								tools: Menu(h, {
+									key: "turn-model",
+									props: { ...turnModelMenu(bot, model.turnModel ?? ""), emphasis: "ghost", size: "sm" },
+									onEmit: only({ RequestedPickRadio: ({ value }) => BotPageMessage.PickedTurnModel({ model: turnModelOf(bot, value) }) }),
+								}),
 							},
 							onEmit: only({
 								RequestedSend: ({ text, request, mentions, files }) => BotPageMessage.SentComposer({
