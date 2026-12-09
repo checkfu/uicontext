@@ -19,50 +19,14 @@ export type CodeFormat = "css" | "jsx"
 
 const px = (n: number) => `${Math.round(n * 100) / 100}px`
 const hex = (p: Paint) => toHex6(parseHex(p.color) ?? { r: 0, g: 0, b: 0, a: 1 })
-const colorValue = (p: Paint) => (p.opacity ?? 1) < 1 || (parseHex(p.color)?.a ?? 1) < 1 ? toCss(p.color, p.opacity ?? 1) : hex(p)
 /** "#000000 10%": how a shadow's color reads in a spec. */
 const shadowColor = (c: string) => {
 	const rgb = parseHex(c) ?? { r: 0, g: 0, b: 0, a: 1 }
 	return rgb.a < 1 ? `${toHex6(rgb)} ${Math.round(rgb.a * 100)}%` : toHex6(rgb)
 }
-const tokenVar = (token: string) => `var(--${token.replaceAll("/", "-")})`
 
-/** The layer's styles as CSS declarations, tokens as custom properties. */
-export const cssOf = (shape: Shape): ReadonlyArray<readonly [string, string]> => {
-	const out: Array<readonly [string, string]> = []
-	out.push(["width", px(shape.w)], ["height", px(shape.h)])
-	if (shape.layout !== undefined) {
-		const [t, r, b, l] = shape.layout.padding
-		const align = { start: "flex-start", center: "center", end: "flex-end" } as const
-		out.push(["display", "flex"], ["flex-direction", shape.layout.direction], ["gap", px(shape.layout.gap)], ["padding", [t, r, b, l].map(px).join(" ")])
-		out.push(["align-items", align[shape.layout.direction === "row" ? shape.layout.alignY : shape.layout.alignX]], ["justify-content", align[shape.layout.direction === "row" ? shape.layout.alignX : shape.layout.alignY]])
-	}
-	if ((shape.radius ?? 0) > 0) out.push(["border-radius", px(shape.radius!)])
-	if (shape.kind === "ellipse") out.push(["border-radius", "50%"])
-	const fills = (shape.fills ?? []).filter((f) => f.visible !== false)
-	if (shape.kind === "text") {
-		const f = fills[0]
-		if (f !== undefined) out.push(["color", f.token !== undefined ? tokenVar(f.token) : colorValue(f)])
-		if (shape.font !== undefined) {
-			out.push(["font-family", `"${shape.font.family}"`], ["font-size", px(shape.font.size)], ["font-weight", String(shape.font.weight)], ["line-height", String(shape.font.lineHeight)])
-			if (shape.font.letterSpacing !== 0) out.push(["letter-spacing", px(shape.font.letterSpacing)])
-			if (shape.font.align !== "left") out.push(["text-align", shape.font.align])
-		}
-	} else if (fills.length === 1) {
-		out.push(["background", fills[0]!.token !== undefined ? tokenVar(fills[0]!.token) : colorValue(fills[0]!)])
-	} else if (fills.length > 1) {
-		out.push(["background", [...fills].reverse().map((f) => `linear-gradient(${colorValue(f)}, ${colorValue(f)})`).join(", ")])
-	}
-	const stroke = (shape.strokes ?? []).find((s) => s.visible !== false)
-	if (stroke !== undefined) out.push(["border", `${px(shape.strokeWidth ?? 1)} ${shape.dash ?? "solid"} ${stroke.token !== undefined ? tokenVar(stroke.token) : colorValue(stroke)}`])
-	const shadows = (shape.effects ?? []).filter((e) => e.visible !== false && e.kind !== "blur")
-	if (shadows.length > 0) out.push(["box-shadow", shadows.map((e) => `${e.kind === "inner-shadow" ? "inset " : ""}${px(e.x)} ${px(e.y)} ${px(e.blur)} ${px(e.spread)} ${toCss(e.color)}`).join(", ")])
-	const blur = (shape.effects ?? []).find((e) => e.visible !== false && e.kind === "blur")
-	if (blur !== undefined) out.push(["filter", `blur(${px(blur.blur)})`])
-	if ((shape.opacity ?? 1) < 1) out.push(["opacity", String(shape.opacity)])
-	if ((shape.rotation ?? 0) !== 0) out.push(["rotate", `${shape.rotation}deg`])
-	return out
-}
+export { cssOf } from "./CodeExport.ts"
+import { cssOf } from "./CodeExport.ts"
 
 const pascal = (name: string) => name.replace(/[^a-z0-9]+/giu, " ").trim().split(" ").map((w) => (w[0] ?? "").toUpperCase() + w.slice(1)).join("") || "Layer"
 
