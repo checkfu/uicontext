@@ -42,6 +42,8 @@ export const WorkflowRoute = Route.union({
 	Send: Route.make("/send", { search: { workflow: Schema.optional(Schema.String) } }),
 	/** who's in the workspace, their roles, invitations and the email domain anyone may join from */
 	Members: Route.make("/members"),
+	/** what agent steps remember, per workflow */
+	Memory: Route.make("/memory"),
 	/** how forms, workflows, sheets and apps connect */
 	Map: Route.make("/map"),
 	/** who changed what in the workspace */

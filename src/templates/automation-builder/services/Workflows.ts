@@ -9,6 +9,7 @@ import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
+import { MemoryRefused, type WorkflowMemory } from "../domain/Memory.ts"
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import {
@@ -19,7 +20,7 @@ import {
 	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess,
 } from "../domain/Workflow.ts"
 import {
-	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
+	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
 } from "./seed.ts"
 
 // Every read and write the workflow builder makes goes through this service: workflows and their
@@ -137,6 +138,10 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly audit: Effect.Effect<ReadonlyArray<AuditEntry>, Unreachable>
 	/** who's in the workspace, who's invited, and the email domain anyone may join from */
 	readonly members: Effect.Effect<WorkspaceAdmin, Unreachable>
+	/** what agent steps remember, one set of notes per workflow with an agent step that remembers */
+	readonly memory: Effect.Effect<ReadonlyArray<WorkflowMemory>, Unreachable>
+	/** deletes one note, or every note of a workflow when `note` is left out */
+	readonly forgetNotes: (workflow: string, note?: string) => Effect.Effect<void, MemoryRefused>
 	/** a change to who's here; a refusal says why. Each change goes in the audit log. */
 	readonly changeMembers: (change: AdminChange) => Effect.Effect<void, MembersRefused>
 	/** how the workspace connects: forms, workflows, sheets and apps, read from every workflow's steps */
@@ -180,6 +185,7 @@ export class Workflows extends Context.Service<Workflows, {
 		// what people did in the workspace, newest first; publishing is read from the versions
 		const log = yield* Ref.make<ReadonlyArray<AuditEntry>>([])
 		const people = yield* Ref.make(membersSeed)
+		const notes = yield* Ref.make(seedNotes)
 		const logged = yield* Ref.make(0)
 		const record = (entry: Omit<AuditEntry, "id" | "at" | "actor" | "result"> & { readonly at?: string; readonly actor?: Actor; readonly result?: AuditEntry["result"] }) => Effect.gen(function* () {
 			const n = yield* Ref.getAndUpdate(logged, (x) => x + 1)
@@ -797,6 +803,24 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			map: read(Effect.map(Ref.get(workflows), workspaceMap)),
 			members: read(Ref.get(people)),
+			memory: read(Effect.gen(function* () {
+				const all = yield* Ref.get(workflows)
+				const kept = yield* Ref.get(notes)
+				return all.flatMap((w): ReadonlyArray<WorkflowMemory> => {
+					const agents = flatten(w.steps).filter((s) => s.app === "ai" && s.event === "agent" && s.fields["remember"] === "true")
+					const own = kept.filter((n) => n.workflow === w.id).toSorted((a, b) => b.at.localeCompare(a.at))
+					if (agents.length === 0 && own.length === 0) return []
+					return [{ workflow: w.id, title: w.title, steps: flatten(w.steps).filter((s) => s.app === "ai").map((s) => ({ id: s.id, title: titleOf(s, w.steps) })), notes: own.map(({ workflow: _, ...n }) => n) }]
+				})
+			})),
+			forgetNotes: (workflow, note) => roundTrip(Effect.gen(function* () {
+				const all = yield* Ref.get(notes)
+				const gone = all.filter((n) => n.workflow === workflow && (note === undefined || n.id === note))
+				if (gone.length === 0) return yield* Effect.fail(new MemoryRefused({ reason: note === undefined ? "There are no notes to delete." : "That note is already gone." }))
+				yield* Ref.set(notes, all.filter((n) => !gone.includes(n)))
+				const title = (yield* Ref.get(workflows)).find((w) => w.id === workflow)?.title ?? workflow
+				yield* record({ action: note === undefined ? `Deleted every agent note (${gone.length})` : "Deleted an agent note", kind: "memory", target: targetOf({ id: workflow, title }), result: { status: "info" } })
+			})),
 			changeMembers: (change) => roundTrip(Effect.gen(function* () {
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
 				const before = yield* Ref.get(people)

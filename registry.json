@@ -73470,6 +73470,7 @@
         "checkfu/uicontext/line-chart",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/members",
+        "checkfu/uicontext/memory",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/query-view",
@@ -73641,6 +73642,11 @@
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
+          "path": "src/domain/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Memory.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -73791,6 +73797,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Members.ts"
         },
         {
+          "path": "src/templates/automation-builder/domain/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Memory.ts"
+        },
+        {
           "path": "src/templates/automation-builder/domain/Workflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Workflow.ts"
@@ -73864,6 +73875,11 @@
           "path": "src/templates/automation-builder/pages/workspace/MembersPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/MembersPage.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/pages/workspace/MemoryPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/workspace/MemoryPage.ts"
         },
         {
           "path": "src/templates/automation-builder/pages/workspace/SendPage.ts",
@@ -73954,6 +73970,11 @@
           "path": "src/templates/automation-builder/queries/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Members.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Memory.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/Reload.ts",
@@ -82994,6 +83015,11 @@
           "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
+          "path": "src/Memory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Memory.core.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -83162,6 +83188,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Memory.ts"
         },
         {
           "path": "src/domain/Message.ts",
@@ -83349,6 +83380,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
           "path": "src/locale/en/filePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
@@ -83372,6 +83408,11 @@
           "path": "src/locale/en/members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/members.ts"
+        },
+        {
+          "path": "src/locale/en/memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/memory.ts"
         },
         {
           "path": "src/locale/en/pageHeader.ts",
@@ -83564,6 +83605,11 @@
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
         },
         {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
+        },
+        {
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
@@ -83602,6 +83648,11 @@
           "path": "src/native/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
+          "path": "src/native/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Memory.ts"
         },
         {
           "path": "src/native/Menu.ts",
@@ -83762,6 +83813,11 @@
           "path": "src/templates/automation-builder/domain/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Members.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Memory.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Workflow.ts",
@@ -83942,6 +83998,11 @@
           "path": "src/templates/automation-builder/queries/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Members.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Memory.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/Reload.ts",
