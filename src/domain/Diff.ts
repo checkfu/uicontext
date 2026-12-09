@@ -332,3 +332,14 @@ export const textFingerprint = (text: string): string => {
  */
 export const viewedStates = (marks: Readonly<Record<string, string>>, files: ReadonlyArray<{ readonly path: string; readonly after: string }>): Record<string, ViewedState> =>
 	Object.fromEntries(files.flatMap((f) => (marks[f.path] === undefined ? [] : [[f.path, marks[f.path] === textFingerprint(f.after) ? "viewed" : "changed"] as const])))
+
+/** Where a change starts in the after text, 1-based: its first added line, or the line after the first removal. 1 when nothing changed. */
+export const firstChangedLine = (lines: ReadonlyArray<DiffLine>): number => {
+	let last = 0
+	for (const line of lines) {
+		if (line.op === "insert") return line.after ?? last + 1
+		if (line.op === "delete") return last + 1
+		last = line.after ?? last
+	}
+	return 1
+}

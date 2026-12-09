@@ -44,6 +44,8 @@ export const CopyButtonProps = /* @__PURE__ */ Schema.Struct({
 	accessibleName: Schema.optionalKey(Schema.String),
 	/** "ghost" for a quiet button among other facts, such as a turn's footer; "outline" by default */
 	emphasis: Schema.optionalKey(Schema.Literals(["outline", "ghost"])),
+	/** a square button with a copy glyph, for a row with no room for words; `label` names it and shows on hover */
+	iconOnly: Schema.optionalKey(Schema.Boolean),
 })
 
 const CopyButtonDefinition = /* @__PURE__ */ Component.define({

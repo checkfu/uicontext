@@ -24,8 +24,8 @@ export const DiffReviewProps = /* @__PURE__ */ Schema.Struct({
 	files: Schema.Array(ReviewFile),
 	comments: Schema.Array(ReviewComment),
 	layout: Schema.optional(Schema.Literals(["unified", "split"])),
-	/** "comment" lets the person write on lines; "send" sends the drafts; "view" lets them mark a file viewed */
-	can: Schema.Array(Schema.Literals(["comment", "send", "view"])),
+	/** "comment" lets the person write on lines; "send" sends the drafts; "view" lets them mark a file viewed; "open" opens a file at its first change; "copy" copies a file's path */
+	can: Schema.Array(Schema.Literals(["comment", "send", "view", "open", "copy"])),
 	/** the files the person marked, by path: viewed folds away, changed says it reads differently now (see `viewedStates`) */
 	viewed: Schema.optional(Schema.Record(Schema.String, ViewedState)),
 	/** "Send to agent" by default */
@@ -62,6 +62,8 @@ export const DiffReviewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedSend: {},
 	/** the person marked a file viewed, or took the mark off */
 	ToggledViewed: { path: Schema.String, viewed: Schema.Boolean },
+	/** the person pressed a file's path, to open it where its change starts */
+	PressedOpenFile: { path: Schema.String, line: Schema.Number },
 	/** an agent writes a comment on a line in one step */
 	RequestedComment: { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String },
 })
@@ -76,6 +78,8 @@ export const DiffReviewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedSend: { id: Schema.String, comments: Schema.Array(Schema.String) },
 	/** mark a file viewed as it reads now, or take the mark off */
 	RequestedViewed: { id: Schema.String, path: Schema.String, viewed: Schema.Boolean },
+	/** open a file at `line` (1-based, in the after text), where its change starts */
+	RequestedOpen: { id: Schema.String, path: Schema.String, line: Schema.Number },
 })
 
 /** The comments not sent yet. */
@@ -127,6 +131,8 @@ export const DiffReviewLogic = /* @__PURE__ */ DiffReviewDefinition.logic({
 			ClickedClose: () => $.evolve({ open: null, draft: "" }),
 			ToggledViewed: ({ path, viewed }) =>
 				$.props.can.includes("view") && $.props.files.some((f) => f.path === path) ? $.emit(DiffReviewEvents.RequestedViewed({ id: $.props.id, path, viewed })) : $.model,
+			PressedOpenFile: ({ path, line }) =>
+				$.props.can.includes("open") && $.props.files.some((f) => f.path === path) ? $.emit(DiffReviewEvents.RequestedOpen({ id: $.props.id, path, line })) : $.model,
 			ClickedDelete: ({ comment }) =>
 				$.props.comments.some((c) => c.id === comment && c.state === "draft") ? $.emit(DiffReviewEvents.RequestedDeleteComment({ id: $.props.id, comment })) : $.model,
 			ClickedSend: () => {

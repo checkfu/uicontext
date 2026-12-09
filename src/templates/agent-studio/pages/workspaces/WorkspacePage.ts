@@ -156,6 +156,8 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	ClickedNewChat: {},
 	ClickedCloseChat: { chat: Schema.String },
 	OpenedMention: { path: Schema.String },
+	/** a changed file's path, pressed in the review: open it where its change starts */
+	RequestedOpenReview: { path: Schema.String, line: Schema.Number },
 	ClickedAiReview: {},
 	ClickedEditPullRequest: {},
 	EditedPullRequestTitle: { title: Schema.String },
@@ -300,6 +302,8 @@ const WorkspacePageModel = Schema.Struct({
 	checksOpen: Schema.Boolean,
 	paneHidden: Schema.Boolean,
 	file: Schema.NullOr(Schema.String),
+	/** the line the open file scrolls to */
+	fileLine: Schema.NullOr(Schema.Number),
 	/** the background task the Tasks pane shows */
 	task: Schema.NullOr(Schema.String),
 	/** the chat the conversation shows */
@@ -614,7 +618,7 @@ export const WorkspacePageNoDeps = Html.component({
 	// object URLs and uploads in flight don't outlive the page
 	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null, taking: null, unsent: {}, sending: null }),
 }).make({
-	init: () => ({ wide: true, phone: false, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, task: null, chat: MAIN_CHAT, uploads: {}, held: null, taking: null, stops: 0, unsent: {}, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null, shareOpen: false }),
+	init: () => ({ wide: true, phone: false, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, fileLine: null, task: null, chat: MAIN_CHAT, uploads: {}, held: null, taking: null, stops: 0, unsent: {}, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null, shareOpen: false }),
 	subscriptions: ($) => [WorkspaceAgent($), watchUnread($.props.id, workspaceOf($.queries.workspace)?.unread === true)],
 	update: {
 		MeasuredWidth: ($, { wide }) => $.evolve({ wide }),
@@ -707,7 +711,8 @@ export const WorkspacePageNoDeps = Html.component({
 			: $.evolve({ outcomes: (o) => ({ ...o, OpenChat: pending("OpenChat") }), error: null }).run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "OpenChat" } })),
 		ClickedCloseChat: ($, { chat }) => $.evolve({ outcomes: (o) => ({ ...o, [`close:${chat}`]: pending(`close:${chat}`) }), error: null })
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "CloseChat", chat } })),
-		OpenedMention: ($, { path }) => $.evolve({ file: path, paneHidden: false }).run(push(workspaceRoute($.props.id, "files"))),
+		OpenedMention: ($, { path }) => $.evolve({ file: path, fileLine: null, paneHidden: false }).run(push(workspaceRoute($.props.id, "files"))),
+		RequestedOpenReview: ($, { path, line }) => $.evolve({ file: path, fileLine: line, paneHidden: false }).run(push(workspaceRoute($.props.id, "files"))),
 		ClickedAiReview: ($) => $.model.outcomes["ReviewWithAi"]?._tag === "Pending" ? $.model
 			: $.evolve({ outcomes: (o) => ({ ...o, ReviewWithAi: pending("ReviewWithAi") }), error: null, paneHidden: false })
 				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "ReviewWithAi" } }))
@@ -782,7 +787,7 @@ export const WorkspacePageNoDeps = Html.component({
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "RerunCheck", check } })),
 		RequestedAutoFixChecks: ($, { on }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "SetAutoFix", on } })),
 		RequestedAutoMergeChecks: ($, { on }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "SetAutoMerge", on } })),
-		RequestedOpenFileTree: ($, { path }) => $.evolve({ file: path }),
+		RequestedOpenFileTree: ($, { path }) => $.evolve({ file: path, fileLine: null }),
 		DismissedError: ($) => $.evolve({ error: null }),
 		PickedOrganize: ($, pick) => {
 			const change = organizeChange($.props.id, pick)
@@ -1074,7 +1079,7 @@ export const WorkspacePageNoDeps = Html.component({
 							files: changed.map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
 							// on a teammate's locked workspace you comment for its owner to send
 							// viewed marks are the reader's own, so they work on any workspace they can read
-							comments: w.comments, layout: model.layout, can: w.archived || pr?.state === "merged" ? ["view"] : mayChange ? ["comment", "send", "view"] : ["comment", "view"], outcome: outcome("SendReview"),
+							comments: w.comments, layout: model.layout, can: [...(w.archived || pr?.state === "merged" ? ["view" as const] : mayChange ? ["comment" as const, "send" as const, "view" as const] : ["comment" as const, "view" as const]), "copy" as const, "open" as const], outcome: outcome("SendReview"),
 							viewed: viewedStates(w.viewed ?? {}, changed),
 							sendLabel: busy ? "Send when the agent is done" : "Send to agent",
 						},
@@ -1084,6 +1089,7 @@ export const WorkspacePageNoDeps = Html.component({
 							RequestedDeleteComment: ({ comment }) => WorkspacePageMessage.RequestedDeleteCommentReview({ comment }),
 							RequestedSend: () => WorkspacePageMessage.RequestedSendReview(),
 							RequestedViewed: ({ path, viewed }) => WorkspacePageMessage.RequestedViewedReview({ path, viewed }),
+							RequestedOpen: ({ path, line }) => WorkspacePageMessage.RequestedOpenReview({ path, line }),
 						},
 					})]
 				case "checks": return pr === null
@@ -1197,7 +1203,7 @@ export const WorkspacePageNoDeps = Html.component({
 							open !== undefined
 								? h.div.attrs(sx(styles.editor)).children(FileEditor(h, {
 									key: `${w.id}:${open.path}`,
-									props: { id: `${w.id}:${open.path}`, path: open.path, value: open.after, language: languageOf(open.path),
+									props: { id: `${w.id}:${open.path}`, path: open.path, value: open.after, language: languageOf(open.path), ...(model.fileLine === null || model.file !== open.path ? {} : { line: model.fileLine }),
 										readOnly: "Ask the agent to change it, or comment on the change.", can: [], agentId: `agent-studio-editor:${w.id}` },
 								}))
 								: read !== null && h.div.attrs(sx(styles.editor)).children(text === null

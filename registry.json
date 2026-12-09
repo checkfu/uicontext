@@ -8669,6 +8669,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/copyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
@@ -25005,6 +25010,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Syntax.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Syntax.ts"
+        },
+        {
           "path": "src/locale/en/codeBlock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/codeBlock.ts"
@@ -25232,6 +25242,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
+        "checkfu/uicontext/copy-button",
         "checkfu/uicontext/inline-notice"
       ],
       "files": [
@@ -25289,6 +25300,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Syntax.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Syntax.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -41992,6 +42008,11 @@
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
         },
         {
+          "path": "src/domain/Syntax.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Syntax.ts"
+        },
+        {
           "path": "src/domain/Team.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
@@ -44885,6 +44906,11 @@
           "path": "src/domain/StepCatalog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/StepCatalog.ts"
+        },
+        {
+          "path": "src/domain/Syntax.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Syntax.ts"
         },
         {
           "path": "src/domain/Team.ts",
@@ -51477,7 +51503,8 @@
       "dependencies": [
         "@effect/ui-native@4.2.1",
         "@react-native-clipboard/clipboard",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -51504,6 +51531,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -51544,6 +51576,11 @@
           "path": "src/native/CopyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -56830,7 +56867,8 @@
       "dependencies": [
         "@effect/ui-native@4.2.1",
         "@react-native-clipboard/clipboard",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -56862,6 +56900,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -56907,6 +56950,11 @@
           "path": "src/native/CopyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -58519,7 +58567,8 @@
       "dependencies": [
         "@effect/ui-native@4.2.1",
         "@react-native-clipboard/clipboard",
-        "effect@4.2.1"
+        "effect@4.2.1",
+        "react-native-svg"
       ],
       "files": [
         {
@@ -58551,6 +58600,11 @@
           "path": "src/domain/Terminal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -58606,6 +58660,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/StatusBadge.ts",
@@ -59241,6 +59300,7 @@
       "description": "The code review for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
+        "@react-native-clipboard/clipboard",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -59249,6 +59309,21 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
+          "path": "src/CopyButton.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
           "path": "src/DiffReview.core.ts",
@@ -59271,9 +59346,19 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Syntax.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Syntax.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/copyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -59314,6 +59399,16 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Clipboard.ts"
+        },
+        {
+          "path": "src/native/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
         },
         {
           "path": "src/native/DiffReview.ts",
@@ -94259,6 +94354,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Syntax.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Syntax.ts"
         },
         {
           "path": "src/domain/Terminal.ts",
