@@ -44,8 +44,8 @@ export const ImageStudio = /* @__PURE__ */ Native.component(ImageStudioLogic).ma
 			Button(h, { label: m.making ? "Drawing…" : opLabels[m.op], disabled: blocked !== null || m.making, onPress: Message.PressedMake(), testID: "make-images" }),
 			m.note !== null && h.text.style(s.note).prop("role", "status").children(m.note),
 			m.error !== null && h.text.style(s.error).prop("role", "alert").children(m.error),
-			m.made.length > 0 && h.view.style(s.grid).prop("accessibilityLabel", "New images").children(
-				...m.made.map((image) => h.view.key(image.id).style(s.card).children(
+			h.props.made.length > 0 && h.view.style(s.grid).prop("accessibilityLabel", "New images").children(
+				...h.props.made.map((image) => h.view.key(image.id).style(s.card).children(
 					Image(h, { source: { uri: image.src }, resizeMode: "contain" }).style(s.thumb).prop("accessibilityLabel", image.name).prop("accessible", true).prop("role", "img"),
 					h.text.style(s.name).prop("numberOfLines", 1).children(`${image.name} · ${image.w} × ${image.h}`),
 					Button(h, { label: "Add to page", size: "sm", emphasis: "ghost", disabled: !h.props.canEdit, onPress: Message.PressedAdd({ image }), testID: `add-${image.id}` }),
