@@ -20,13 +20,13 @@ const Bar = Native.component({ name: "Bar", props: Schema.Struct({}), model: Sch
 	view: (h) => Toolbar(h, { tool: "select", groups: boardTools, onToolChange: (tool) => Message.Picked({ tool }) }),
 })
 
-const all = (s: Scene.Scene<any, any, any, any>) => s.all(Locator.make("all", (root) => Locator.elements(root)))
+const everything = Locator.make("all", (root) => Locator.elements(root))
 
 const start = (scheme: "light" | "dark", os: "ios" | "android") => {
 	const value = { name: "default", scheme, reduceMotion: false, fonts: {}, os } as const
 	const s = Scene.start(Bar, {})
 	s.shared(themeSource.provider, value)
-	return { nodes: all(s), theme: themeFor(value) }
+	return { nodes: s.all(everything), theme: themeFor(value) }
 }
 
 // the solid end of a fade's gradient, as native reads it

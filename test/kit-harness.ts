@@ -51,9 +51,9 @@ export const withAgent = <P>(
 		return { registry, root, tool, snapshot, act }
 	})
 
-/** The server-rendered HTML of a component, before any script runs. */
-export const ssr = (component: any, props: any) =>
-	Effect.runPromise(HtmlServer.renderToHtml(component, props)).then((r) => r.html)
+/** The server-rendered HTML of a component, before any script runs; a `budget` of 0 renders before lazy code or slow data arrives. */
+export const ssr = (component: any, props: any, options?: { readonly budget?: number }) =>
+	Effect.runPromise(HtmlServer.renderToHtml(component, props, options)).then((r) => r.html)
 
 /** The visible text of some HTML, roughly: tags dropped, whitespace collapsed. */
 export const textOf = (html: string) =>

@@ -7,7 +7,7 @@ import { mount, until } from "./harness.ts"
 // A group's two faces sit on the diagonal. The front one may cover the back one's edge, never the
 // middle, where its initial is.
 
-const Host = Html.component({ name: "ConversationIconHost", model: Schema.Struct({}) }).make({
+const Host = Html.component({ name: "ConversationIconHost", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
 	// a row lays the icon out as a flex item, as the sidebar and the DMs list do
 	view: (h) => h.div.attrs({ style: "display: flex; padding: 16px" }).children(
