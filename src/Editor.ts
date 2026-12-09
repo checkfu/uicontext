@@ -840,7 +840,7 @@ export const blockMenuEntries = (
 }
 
 /** A small sample of a block type, drawn in the `/` menu's preview. */
-const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
+const previewBlocks = (type: BlockType, toggle = false): ReadonlyArray<Block> => {
 	const line = (id: string, text: string, t: BlockType = "paragraph", extra: Partial<Block> = {}): Block => ({
 		id,
 		type: t,
@@ -851,7 +851,9 @@ const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
 		case "heading1":
 		case "heading2":
 		case "heading3":
-			return [line("a", "Launch plan", type), line("b", "Goals, owners and dates.")]
+			return toggle
+				? [line("a", "Launch plan", type, { toggle: true }), line("b", "Goals, owners and dates.", "paragraph", { indent: 1 })]
+				: [line("a", "Launch plan", type), line("b", "Goals, owners and dates.")]
 		case "bulleted":
 		case "numbered":
 			return [line("a", "Draft the brief", type), line("b", "Review with design", type), line("c", "Ship it", type)]
@@ -894,7 +896,8 @@ const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
 	}
 }
 
-const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.type !== "table" && i.columns === undefined)
+// a heading that folds is a heading here: Turn into keeps whether it folds
+const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.type !== "table" && i.columns === undefined && i.toggle === undefined)
 
 /** A soft gradient that stands in for a picture in the `/` menu's preview. */
 const PREVIEW_PICTURE =
@@ -1058,7 +1061,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 			}
 			const edit =
 				item.item.columns === undefined
-					? applyBlockType(blocks, trigger, item.item.type, ids.make)
+					? applyBlockType(blocks, trigger, item.item.type, ids.make, item.item.toggle === true)
 					: (() => {
 							const cleared = deleteRange(blocks, triggerRange(trigger))
 							return insertColumns(cleared.blocks, trigger.block, item.item.columns, ids.make)
@@ -1695,7 +1698,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 									h.div.attrs(sx(styles.previewPage)).children(BlocksView(h, {
 											blocks:
 												activeItem.item.columns === undefined
-													? previewBlocks(activeItem.item.type)
+													? previewBlocks(activeItem.item.type, activeItem.item.toggle === true)
 													: Array.from({ length: activeItem.item.columns }, (_, column): Block => ({
 															id: `c${column}`,
 															type: "paragraph",
