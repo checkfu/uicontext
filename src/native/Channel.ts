@@ -29,7 +29,7 @@ import {
 import type { Grouped } from "../Conversation.core.ts"
 import { formatTime, relativeTime } from "../domain/Time.ts"
 import { linkHost } from "../domain/MessageCard.ts"
-import { labels, localeRead } from "../locale/labels.ts"
+import { countLabel, labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
 import { channelLabels } from "../locale/en/channel.ts"
 import { themeSource } from "../theme/key.ts"
@@ -222,7 +222,7 @@ const typingWords = (h: object, names: ReadonlyArray<string>) =>
 		? t(h, "channel.isTyping", { name: names[0]! })
 		: names.length === 2
 			? t(h, "channel.twoTyping", { name: names[0]!, other: names[1]! })
-			: t(h, "channel.manyTyping", { name: names[0]!, others: String(names.length - 1) })
+			: t(h, "channel.manyTyping", { name: names[0]!, others: countLabel(h, names.length - 1, "other") })
 
 export const Channel = Native.component({
 	name: "Channel",
