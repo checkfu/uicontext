@@ -197,16 +197,24 @@ describe("team chat template", () => {
 		await until(() => text(root).includes("Replied to a thread:"), "the reply shows in the channel too")
 	})
 
+	it("counts conversations on Unreads the way the sidebar does", async () => {
+		const root = start({ route: TeamChatRoute.Unreads() })
+		await putOffPushes(root)
+		const header = await found(() => /(\d+) conversations? · \d+ new messages?/u.exec(text(root)) ?? undefined, "the unreads load")
+		const count = `${header[1]} conversation${header[1] === "1" ? "" : "s"}`
+		await until(() => root.querySelector('a[href="/unreads"] [aria-label]')?.getAttribute("aria-label") === count, "the sidebar counts the same conversations")
+	})
+
 	it("lists followed threads, replies from the list, and marks them all read", async () => {
 		const root = start({ route: TeamChatRoute.Threads() })
 		await putOffPushes(root)
-		await until(() => text(root).includes("3 new in 2 threads"), "the followed threads load")
+		await until(() => text(root).includes("2 threads · 3 new replies"), "the followed threads load")
 		const reply = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Reply in the thread in #design-crit"]')
 		await userEvent.click(reply)
 		await userEvent.keyboard("Locking the copy too{Enter}")
-		await until(() => text(root).includes("Locking the copy too") && text(root).includes("2 new in 1 thread"), "the reply shows and reads its thread")
+		await until(() => text(root).includes("Locking the copy too") && text(root).includes("1 thread · 2 new replies"), "the reply shows and reads its thread")
 		await userEvent.click(await found(() => [...root.querySelectorAll("button")].find((b) => b.textContent === "Mark all read"), "Mark all read"))
-		await until(() => !text(root).includes(" new in "), "nothing new is left")
+		await until(() => !text(root).includes(" new repl"), "nothing new is left")
 		expect(root.querySelector('a[href="/threads"]')?.textContent).toBe("Threads")
 	})
 

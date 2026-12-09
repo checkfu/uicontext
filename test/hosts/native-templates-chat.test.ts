@@ -490,7 +490,7 @@ describe("team chat on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
 				const back = role("button", { name: "Back to Northwind Labs" })
-				yield* play.expect(role("link", { name: /^Unreads/ })).toExist()
+				yield* play.expect(role("link", { name: /^Unreads, \d+ conversations$/u })).toExist()
 
 				yield* play.fire(role("link", { name: /^Unreads/ }), "press", tap)
 				yield* play.expect(role("heading", { name: "Unreads" })).toExist()
@@ -500,7 +500,7 @@ describe("team chat on a phone", () => {
 				yield* play.expect(crit).toBeAbsent()
 				yield* play.fire(back, "press", tap)
 
-				yield* play.fire(role("link", { name: "Saved, 2" }), "press", tap)
+				yield* play.fire(role("link", { name: "Saved, 2 items" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Saved" })).toExist()
 				yield* play.fire(Locator.testId("record-design-crit-5"), "longPress", tap)
 				yield* play.fire(role("button", { name: "Mark done" }), "press", tap)
@@ -510,7 +510,7 @@ describe("team chat on a phone", () => {
 				yield* play.fire(role("button", { name: "Back to Saved" }), "press", tap)
 				yield* play.fire(back, "press", tap)
 
-				yield* play.fire(role("link", { name: "Scheduled, 2" }), "press", tap)
+				yield* play.fire(role("link", { name: "Scheduled, 2 messages" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Scheduled" })).toExist()
 				yield* play.fire(Locator.testId("record-scheduled-2"), "longPress", tap)
 				yield* play.fire(role("button", { name: "Cancel" }), "press", tap)
@@ -603,7 +603,7 @@ describe("team chat on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
-				yield* play.fire(role("link", { name: "Threads, 2" }), "press", tap)
+				yield* play.fire(role("link", { name: "Threads, 2 threads" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Threads" })).toExist()
 				const platform = Locator.testId("followed-eng-platform-2")
 				yield* play.expect(Locator.text("2 new").pipe(Locator.inside(platform))).toExist()

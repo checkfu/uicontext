@@ -561,18 +561,19 @@ export const TeamChatNoDeps = Html.component({
 				RequestedSaveDraft: (draft) => TeamChatMessage.DraftedConversation(draft),
 			},
 		})
-		const place = (id: keyof typeof placeIcons, href: string, text: string, count: number, on: boolean) =>
+		// a count says what it counts: Unreads counts conversations, as the Unreads page does
+		const place = (id: keyof typeof placeIcons, href: string, text: string, count: number, on: boolean, noun = "item") =>
 			h.a.key(id).attrs({ href, "aria-current": on ? "page" : undefined, ...sx(styles.place, on && styles.placeOn) }).children(
 				h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w180, styles.placeIcon) })
 					.children(h.path.attrs({ d: placeIcons[id] })),
 				h.span.attrs(sx(styles.placeLabel)).children(text),
-				count > 0 && h.span.attrs({ "aria-label": formatCount(count, "item"), ...sx(styles.placeCount) }).children(formatNumber(count, localeOf(h, undefined) ?? "en-US")),
+				count > 0 && h.span.attrs({ "aria-label": formatCount(count, noun), ...sx(styles.placeCount) }).children(formatNumber(count, localeOf(h, undefined) ?? "en-US")),
 			)
 		const views = (key: string) => h.nav.key(key).attrs({ "aria-label": "Views", ...sx(styles.places) }).children(
-			place("unreads", unreadsHref(), "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads"),
-			place("threads", threadsHref(), "Threads", workspace?.threads ?? 0, route._tag === "Threads"),
+			place("unreads", unreadsHref(), "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads", "conversation"),
+			place("threads", threadsHref(), "Threads", workspace?.threads ?? 0, route._tag === "Threads", "thread"),
 			place("saved", savedHref(), "Saved", workspace?.saved ?? 0, route._tag === "Saved"),
-			place("scheduled", scheduledHref(), "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled"),
+			place("scheduled", scheduledHref(), "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled", "message"),
 			place("workflows", workflowsHref(), "Workflows", 0, route._tag === "Workflows" || route._tag === "Workflow"),
 			place("channels", channelsHref(), "Browse channels", 0, route._tag === "Channels"),
 			place("compose", newMessageHref(), "New message", 0, route._tag === "NewMessage"),

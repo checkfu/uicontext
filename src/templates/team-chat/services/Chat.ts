@@ -544,6 +544,13 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		const from = mark === null ? 0 : list.findLastIndex((m) => m.id === mark) + 1
 		return list.slice(Math.max(0, from)).filter((m) => m.actor.id !== me.id && m.deleted !== true)
 	}
+	/** What's new, a group per conversation in the sidebar's order: the Unreads page, and its count in the sidebar. */
+	const unreadGroups = (): ReadonlyArray<UnreadGroup> => state.sections.flatMap((section) => section.rows).flatMap((id) => {
+		const c = state.conversations.find((x) => x.id === id)
+		if (c === undefined || c.archived === true || !c.members.includes(me.id) || state.muted.includes(c.id)) return []
+		const unread = unreadIn(c)
+		return unread.length === 0 ? [] : [{ conversation: c, messages: unread.map((m) => view(m, c.id)) }]
+	})
 	/** The threads the reader follows in conversations they're in, newest reply first. */
 	const followedThreads = (): ReadonlyArray<ThreadSummary> => state.conversations
 		.filter((c) => c.members.includes(me.id))
@@ -1152,7 +1159,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				activity,
 				call: state.call === null ? null : { ...state.call, said: state.call.chat === undefined ? 0 : (state.threads[state.call.chat] ?? []).length },
 				ring: state.ring ?? null,
-				unreads: state.conversations.filter((c) => c.members.includes(me.id) && c.archived !== true && !state.muted.includes(c.id) && unreadIn(c).length > 0).length,
+				// conversations, as the Unreads page counts them
+				unreads: unreadGroups().length,
 				threads: followedThreads().filter((t) => t.unread > 0).length,
 				saved: state.saved.filter((id) => !state.done.includes(id)).length,
 				scheduled: state.scheduled.length,
@@ -1602,12 +1610,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			return { ...s, saved: s.saved.includes(message) ? s.saved : [...s.saved, message], done: s.done.filter((x) => x !== message), reminders: at === null ? rest : { ...rest, [message]: at } }
 		})),
 		completeSaved: ({ message, done }) => roundTrip(update((s) => ({ ...s, done: done ? [...s.done.filter((x) => x !== message), message] : s.done.filter((x) => x !== message) }))),
-		unreads: read(Effect.sync(() => state.sections.flatMap((section) => section.rows).flatMap((id): ReadonlyArray<UnreadGroup> => {
-			const c = state.conversations.find((x) => x.id === id)
-			if (c === undefined || c.archived === true || state.muted.includes(c.id)) return []
-			const unread = unreadIn(c)
-			return unread.length === 0 ? [] : [{ conversation: c, messages: unread.map((m) => view(m, c.id)) }]
-		}))),
+		unreads: read(Effect.sync(unreadGroups)),
 		markAllRead: roundTrip(update((s) => ({ ...s, lastRead: { ...s.lastRead, ...Object.fromEntries(Object.entries(s.messages).map(([id, list]) => [id, list.at(-1)?.id ?? null])) } }))),
 		threads: read(Effect.sync(followedThreads)),
 		markAllThreadsRead: roundTrip(update((s) => ({
