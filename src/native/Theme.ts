@@ -174,11 +174,28 @@ export const themed = <S>(make: (t: Theme) => S): ((t: Theme) => S) => {
 	return (t) => {
 		let styles = cache.get(t)
 		if (styles === undefined) {
-			styles = make(t)
+			styles = t.os === "android" ? keepRounded(make(t)) : make(t)
 			cache.set(t, styles)
 		}
 		return styles
 	}
+}
+
+const corners = ["borderRadius", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius", "borderTopStartRadius", "borderTopEndRadius", "borderBottomStartRadius", "borderBottomEndRadius"]
+
+/**
+ * Android only: every rounded style keeps its own native view. React Native folds a view that draws
+ * nothing (rounded corners alone draw nothing) into its parent; when a background arrives later, the
+ * view Android makes for it loses its corners and stays square. `collapsable: false` keeps the view,
+ * so a dot or a pill that turns on later is round.
+ */
+export const keepRounded = <S>(styles: S): S => {
+	if (typeof styles !== "object" || styles === null) return styles
+	const out: Record<string, unknown> = {}
+	for (const [name, style] of Object.entries(styles)) {
+		out[name] = typeof style === "object" && style !== null && !Array.isArray(style) && corners.some((c) => c in style) ? { ...style, collapsable: false } : style
+	}
+	return out as S
 }
 
 const channels = (hex: string) => {

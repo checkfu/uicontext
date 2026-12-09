@@ -101,8 +101,7 @@ export const TabBar = <M>(h: Native.H<M>, options: TabBarOptions<M>) => {
 						? CountOverlay(h, { tone: "alert", ...(item.count === undefined ? {} : { count: item.count }), ...(item.dot === true ? { dot: true } : {}) }, icon).style({ alignSelf: "center" }).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true)
 						: icon
 				const content = [
-					// a new pill when the tab turns current: Android keeps a view square when its background arrives after mount
-					android ? h.view.key(current ? "pill-current" : "pill").style({ ...s.pill, ...(current ? s.pillCurrent : {}) }).children(glyph) : glyph,
+					android ? h.view.style({ ...s.pill, ...(current ? s.pillCurrent : {}) }).children(glyph) : glyph,
 					// a tab's name grows only a little with the reader's text size: five share the bar's width
 					h.text.style({ ...s.label, ...(current ? (android ? s.labelCurrentAndroid : s.labelCurrent) : {}) }).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", 1.3).children(item.label),
 				]
