@@ -41,7 +41,7 @@ import {
 } from "../domain/Issue.ts"
 import type { SlaLength } from "../../../domain/Sla.ts"
 import { changeTemplates, defaultSlaRules, defaultTemplates, slaRulesOf, type TemplateChange } from "../domain/Team.ts"
-import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, type Workspace } from "../domain/Workspace.ts"
+import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, labelChoices, type LabelChange } from "../../../domain/Labels.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -300,7 +300,8 @@ export class Issues extends Context.Service<Issues, {
 		})
 
 		return Issues.of({
-			list: read(Ref.get(issues)),
+			// an archived issue leaves the lists; its page and search still find it
+			list: read(Effect.map(Ref.get(issues), (all) => all.filter((i) => !isArchived(i)))),
 			get: (id) => read(Effect.gen(function* () {
 				const issue = yield* find(id)
 				return {
@@ -360,6 +361,7 @@ export class Issues extends Context.Service<Issues, {
 					return yield* new IssueRefused({ reason: `Estimate ${issue.id} before marking it ${stateOf(flow, value)!.name}.` })
 				}
 				if (key === "title" && String(value ?? "").trim() === "") return yield* new IssueRefused({ reason: "An issue needs a title." })
+				if (key === "archivedAt" && value !== null && !isClosed(flow, issue)) return yield* new IssueRefused({ reason: `Finish or cancel ${issue.id} before archiving it.` })
 				const targets = Array.isArray(value) ? value : typeof value === "string" ? [value] : []
 				if ((relationKeys as ReadonlyArray<string>).includes(key) && targets.includes(issue.id)) {
 					return yield* new IssueRefused({ reason: `${issue.id} can’t be related to itself.` })
@@ -904,6 +906,17 @@ const keyLabels: Readonly<Record<string, string>> = {
 
 const changeEntry = (key: string, before: Value, after: Value, workspace: Workspace): Omit<ActivityEntry, "id" | "actor" | "at"> => {
 	if (key === "assignee") return after === null ? { action: "removed the assignee", from: shown(key, before) } : { action: "assigned", to: shown(key, after) }
+	if (key === "archivedAt") return { action: after === null ? "unarchived the issue" : "archived the issue" }
+	// a relation names what was added or taken out, not the whole list before and after
+	if ((relationKeys as ReadonlyArray<string>).includes(key)) {
+		const list = (v: Value) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : [])
+		const gone = list(before).filter((x) => !list(after).includes(x))
+		const added = list(after).filter((x) => !list(before).includes(x))
+		const label = keyLabels[key] ?? key
+		if (after === null && gone.length > 0) return { action: key === "parent" ? `removed the parent issue ${gone[0]}` : `unmarked it as a duplicate of ${gone[0]}` }
+		if (added.length === 0 && gone.length > 0) return { action: `removed ${gone.join(", ")} from the ${label}` }
+		if (gone.length === 0 && added.length > 0) return { action: `added ${added.join(", ")} to the ${label}` }
+	}
 	return { action: `changed the ${keyLabels[key] ?? key}`, from: shown(key, before, workspace), to: shown(key, after, workspace) }
 }
 

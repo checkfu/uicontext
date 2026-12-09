@@ -27,12 +27,12 @@ import { changeOf, describeChange } from "../../../../domain/EditHistory.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
-import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
+import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { changeToast, PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { commentCount, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
+import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../SlaBadge.ts"
-import { emptyWorkspace, inTriage, isClosed, personName, teamIn } from "../../domain/Workspace.ts"
+import { canArchive, emptyWorkspace, inTriage, isArchived, isClosed, personName, teamIn } from "../../domain/Workspace.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -303,7 +303,7 @@ export const IssuePageNoDeps = Html.component({
 			const id = changeToast(request)
 			const fields = issueFieldsFor(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), all)
 			return step.emit(PageEvents.Changed({ change, toast: id }))
-				.send(ToastProvider, showToast({ id, title: describeChange(change, fields, all, { one: "issue", other: "issues" }) }))
+				.send(ToastProvider, showToast({ id, title: (change.length === 1 ? editSaid(change[0]!) : undefined) ?? describeChange(change, fields, all, { one: "issue", other: "issues" }) }))
 		},
 		SucceededEditIssue: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEditIssue: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
@@ -406,12 +406,20 @@ export const IssuePageNoDeps = Html.component({
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			const issue = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
+			// a command's edit takes the same path as one from the rail: a toast saying what changed, and Undo
 			const write = (key: string, value: Value) => {
 				if (issue === undefined) return $.model
 				// a command's request id only has to be unique among this page's edits
 				const request = editRequest($.model, key, Array.isArray(value) ? value.join(",") : value)
-				return $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
+				const step = $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
 					.run(EditIssue.make({ id: issue.id, key, value }).pipe(edited(request), Command.afterRefetch("3 seconds")))
+				const all = AsyncResult.getOrElse($.queries.issues, () => [])
+				const change = changeOf([{ item: issue.id, key, value }], all.some((i) => i.id === issue.id) ? all : [...all, issue])
+				if (change.length === 0) return step
+				const toast = changeToast(request)
+				const fields = issueFieldsFor(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), all)
+				return step.emit(PageEvents.Changed({ change, toast }))
+					.send(ToastProvider, showToast({ id: toast, title: editSaid(change[0]!) ?? describeChange(change, fields, all, { one: "issue", other: "issues" }) }))
 			}
 			switch (command?._tag) {
 				case "go": return $.run(push(command.route))
@@ -424,6 +432,9 @@ export const IssuePageNoDeps = Html.component({
 					return write(command.key, list.includes(command.value) ? list.filter((v) => v !== command.value) : [...list, command.value])
 				}
 				case "relate": return issue === undefined ? $.model : write(command.key, relatedValue(issue, command.key, command.target))
+				case "unrelate": return issue === undefined ? $.model
+					: write(command.key, unrelatedValue(issue, command.key, command.target))
+				case "archive": return issue === undefined ? $.model : write("archivedAt", command.on ? $.props.now : null)
 				default: return $.model
 			}
 		},
@@ -448,14 +459,17 @@ export const IssuePageNoDeps = Html.component({
 			const subscribers = issueValues(issue).subscribers ?? []
 			const subscribed = subscribers.includes(me.id)
 			const duplicate = typeof issue.values["duplicateOf"] === "string" ? issue.values["duplicateOf"] : null
-			const banner = inTriage(states, issue)
+			const banner = isArchived(issue)
+				? { tone: "neutral" as const, text: "Archived. It's out of every list until it's unarchived.", action: { id: commandId({ _tag: "archive", on: false }), label: "Unarchive" } }
+				: inTriage(states, issue)
 				? { tone: "warning" as const, text: `Waiting in triage${issueValues(issue).source == null ? "" : `, from ${issueValues(issue).source}`}.`, action: { id: "accept", label: "Accept" } }
-				: duplicate !== null ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.` } : null
+				: duplicate !== null ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.`, action: { id: commandId({ _tag: "unrelate", key: "duplicateOf", target: duplicate }), label: "Remove duplicate" } } : null
 			const sla = slaOf(issue, states)
 			return Detail(h, {
 				key: issue.id,
 				props: {
 					record: issue, fields, panel: issuePanel(issue, states), outcomes, titleEditable: true, undoKeys: false, shortcuts: issueShortcuts, banner,
+					...(canArchive(states, issue) ? { actions: [{ id: commandId({ _tag: "archive", on: true }), label: "Archive" }] } : {}),
 					agentId: `issue-tracker-issue:${issue.id}`, locale: localeOf(h, undefined) ?? "en-US",
 					...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
 				},
@@ -629,7 +643,8 @@ export const IssuePageNoDeps = Html.component({
 				onEmit: {
 					RequestedOpen: ({ item }) => IssuePageMessage.RequestedOpen({ item }),
 					RequestedEdit: (e) => IssuePageMessage.RequestedEdit(e),
-					RequestedAction: ({ action }) => IssuePageMessage.ClickedDetailAction({ action }),
+					// Archive, Unarchive and Remove duplicate are the command menu's own commands
+					RequestedAction: ({ action }) => (commandOf(action) === undefined ? IssuePageMessage.ClickedDetailAction({ action }) : IssuePageMessage.RequestedCommand({ id: action })),
 				},
 			})
 		}
@@ -650,7 +665,7 @@ export const IssuePageNoDeps = Html.component({
 			TrackerCommands(h, {
 				placeholder: issue === undefined ? "Jump to a view or an issue…" : "Change this issue, or jump anywhere…",
 				context: issue === undefined ? null : `${issue.id} ${issue.title}`,
-				commands: [...(issue === undefined ? [] : issueCommands(issue, fields, issues)), ...navigationCommands(issues, views, workspace, h.props.now)],
+				commands: [...(issue === undefined ? [] : issueCommands(issue, fields, issues, canArchive(states, issue) ? "archive" : isArchived(issue) ? "unarchive" : null)), ...navigationCommands(issues, views, workspace, h.props.now)],
 				onCommand: (id) => IssuePageMessage.RequestedCommand({ id }),
 			}),
 		)] }))

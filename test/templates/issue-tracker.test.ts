@@ -21,7 +21,9 @@ import { importedIssue } from "../../src/templates/issue-tracker/domain/Settings
 import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { changeTemplates, defaultTemplates, slaLabel, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
-import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
+import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
+import { editSaid, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { undoOf, undoToastId } from "../../src/templates/issue-tracker/native/screens/Issue.ts"
 
 // The issue tracker's sample service: what a backend must do for the template to work, checked
 // against the in-memory implementation; the measures its cycle and project pages draw; and the
@@ -472,6 +474,54 @@ describe("issue tracker: command ids", () => {
 		expect(decoded).toContainEqual({ _tag: "relate", key: "blocks", target: "WEB-2" })
 		expect(commandOf("field|status")).toBeUndefined()
 	})
+})
+
+describe("issue tracker: taking back relations and archiving", () => {
+	it("offers each relation held to remove, Remove duplicate, and Archive on a finished issue", () => {
+		const issue = { id: "WEB-1", title: "One", values: { status: "done", blocks: ["WEB-2"], related: ["WEB-3"], duplicateOf: "WEB-4" } }
+		const others = [{ id: "WEB-2", title: "Two", values: {} }, { id: "WEB-3", title: "Three", values: {} }, { id: "WEB-4", title: "Four", values: {} }]
+		const fields = issueFieldsFor({ ...emptyWorkspace, states: S }, [issue, ...others])
+		const commands = issueCommands(issue, fields, [issue, ...others], "archive")
+		const decoded = commands.map((c) => commandOf(c.id))
+		expect(commands.find((c) => c.id === "relation|remove")?.label).toBe("Remove relation…")
+		expect(commands.filter((c) => c.parent === "relation|remove").map((c) => c.label)).toEqual(["Blocks Two", "Related to Three"])
+		expect(decoded).toContainEqual({ _tag: "unrelate", key: "duplicateOf", target: "WEB-4" })
+		expect(decoded).toContainEqual({ _tag: "archive", on: true })
+		expect(issueCommands({ ...issue, values: { status: "todo" } }, fields, others).some((c) => c.id === "relation|remove")).toBe(false)
+		expect(unrelatedValue(issue, "blocks", "WEB-2")).toEqual([])
+		expect(unrelatedValue(issue, "duplicateOf", "WEB-4")).toBeNull()
+		expect(editSaid({ item: "WEB-1", key: "blocks", before: ["WEB-2", "WEB-5"], after: ["WEB-5"] })).toBe("WEB-1: no longer blocking WEB-2")
+		expect(editSaid({ item: "WEB-1", key: "archivedAt", before: null, after: "2026-01-01" })).toBe("Archived WEB-1")
+		expect(editSaid({ item: "WEB-1", key: "priority", before: 1, after: 2 })).toBeUndefined()
+		expect(commandOf(commandId({ _tag: "archive", on: false }))).toEqual({ _tag: "archive", on: false })
+		const undo = { item: "WEB-1", key: "blocks", value: ["WEB-2", "WEB-5"] }
+		expect(undoOf(undoToastId(undo))).toEqual(undo)
+		expect(undoOf("created:WEB-1")).toBeUndefined()
+	})
+
+	it("archives only a finished issue, takes it out of the list, and brings it back", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const all = yield* issues.list
+			const open = all.find((i) => i.values["status"] === "todo")!
+			expect(yield* Effect.flip(issues.update({ id: open.id, key: "archivedAt", value: "2026-01-01T00:00:00.000Z" }))).toMatchObject({ reason: `Finish or cancel ${open.id} before archiving it.` })
+			const done = all.find((i) => i.values["status"] === "done")!
+			yield* issues.update({ id: done.id, key: "archivedAt", value: "2026-01-01T00:00:00.000Z" })
+			expect((yield* issues.list).some((i) => i.id === done.id)).toBe(false)
+			expect((yield* issues.get(done.id)).issue.values["archivedAt"]).toBe("2026-01-01T00:00:00.000Z")
+			yield* issues.update({ id: done.id, key: "archivedAt", value: null })
+			expect((yield* issues.list).some((i) => i.id === done.id)).toBe(true)
+		})))
+
+	it("takes a blocking relation back from both sides", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const [a, b] = (yield* issues.list).slice(0, 2)
+			yield* issues.update({ id: a!.id, key: "blocks", value: [b!.id] })
+			expect((yield* issues.get(b!.id)).issue.values["blockedBy"]).toContain(a!.id)
+			yield* issues.update({ id: a!.id, key: "blocks", value: [] })
+			expect((yield* issues.get(b!.id)).issue.values["blockedBy"] ?? []).not.toContain(a!.id)
+		})))
 })
 
 describe("issue tracker: values read by name", () => {

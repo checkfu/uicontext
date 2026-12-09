@@ -1,10 +1,13 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, Subscription, UiSchema } from "effect/ui"
-import { Schema, Stream } from "effect"
+import { Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { toMarkdown } from "../../../../Blocks.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
+import { Value } from "../../../../domain/Record.ts"
+import { changeOf, describeChange } from "../../../../domain/EditHistory.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { Delegation } from "../../../../native/Delegation.ts"
 import { working } from "../../../../Delegation.core.ts"
@@ -16,9 +19,9 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { commentCount, type IssueDetail, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
+import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
 import { SlaBadge } from "../../../../native/SlaBadge.ts"
-import { emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
+import { canArchive, emptyWorkspace, isArchived, teamIn } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -65,6 +68,13 @@ const IssueMessage = UiSchema.TaggedEnum({
 	SucceededSuggestion: {},
 	FailedSuggestion: { id: Schema.String, reason: Schema.String },
 })
+
+/** The edit that puts a value back, carried in its toast's id so the app's Undo can send it. */
+const UndoEdit = /* @__PURE__ */ Schema.fromJsonString(Schema.Struct({ item: Schema.String, key: Schema.String, value: Value }))
+const UNDO = "undo-edit:"
+export const undoToastId = (edit: typeof UndoEdit.Type) => `${UNDO}${Schema.encodeSync(UndoEdit)(edit)}`
+/** The edit an Undo toast puts back, or undefined for another toast. */
+export const undoOf = (toast: string) => (toast.startsWith(UNDO) ? Option.getOrUndefined(Schema.decodeUnknownOption(UndoEdit)(toast.slice(UNDO.length))) : undefined)
 
 const reasonOf = (e: { readonly _tag: string; readonly reason?: string }) =>
 	e._tag === "IssueRefused" && e.reason !== undefined ? e.reason : "This issue no longer exists."
@@ -126,13 +136,23 @@ export const IssueScreen = Native.component({
 	],
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
-		RequestedEdit: ($, { request, item, key, value }) =>
-			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
+		// every edit says what changed in a toast whose Undo puts the old value back
+		RequestedEdit: ($, { request, item, key, value }) => {
+			const step = $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
 				EditIssue.make({ id: item, key, value }).pipe(Command.match({
 					onSuccess: () => IssueMessage.SucceededEdit({ request }),
 					onFailure: (e) => IssueMessage.FailedEdit({ request, reason: reasonOf(e) }),
 				})),
-			),
+			)
+			const issue = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
+			const all = AsyncResult.getOrElse($.queries.issues, () => [])
+			const records = issue === undefined || all.some((i) => i.id === issue.id) ? all : [...all, issue]
+			const [change] = changeOf([{ item, key, value }], records)
+			if (change === undefined) return step
+			const fields = issueFieldsFor(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), all)
+			const title = editSaid(change) ?? describeChange([change], fields, records, { one: "issue", other: "issues" })
+			return step.send(ToastProvider, showToast({ id: undoToastId({ item, key, value: change.before }), title }))
+		},
 		SucceededEdit: ($, { request }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEdit: ($, { request, reason }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedComment: ($, { request, thread, body, mentions }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Post", thread, body, mentions } }))),
@@ -205,6 +225,18 @@ export const IssueScreen = Native.component({
 		const text = toMarkdown(description).trim()
 		const team = teamIn(workspace, String(issue.values["team"] ?? ""))
 		const sla = slaOf(issue, workspace.states)
+		const duplicate = issue.values["duplicateOf"]
+		const banner = isArchived(issue)
+			? { tone: "neutral" as const, text: "Archived. It's out of every list until it's unarchived.", action: { id: "unarchive", label: "Unarchive" } }
+			: typeof duplicate === "string" ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.`, action: { id: "unmark", label: "Remove duplicate" } }
+			: null
+		// the header's and banner's buttons are edits: Archive, Unarchive, Remove duplicate
+		const acted = (action: string) => {
+			const request = `action:${action}:${model.outcomes.length}`
+			return action === "archive" || action === "unarchive" ? IssueMessage.RequestedEdit({ request, item: issue.id, key: "archivedAt", value: action === "archive" ? h.props.now : null })
+				: action === "unmark" && typeof duplicate === "string" ? IssueMessage.RequestedEdit({ request, item: issue.id, key: "duplicateOf", value: unrelatedValue(issue, "duplicateOf", duplicate) })
+				: undefined
+		}
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 			Detail(h, {
 				key: issue.id,
@@ -215,9 +247,11 @@ export const IssueScreen = Native.component({
 					outcomes: model.outcomes,
 					titleEditable: true,
 					trail: team === undefined ? [issue.id] : [team.name, issue.id],
+					banner,
+					...(canArchive(workspace.states, issue) ? { actions: [{ id: "archive", label: "Archive" }] } : {}),
 				},
-				// the page shows no header actions and no previous and next, so only edits come up
-				onEmit: { RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: () => undefined, RequestedOpen: () => undefined },
+				// the screen shows no previous and next
+				onEmit: { RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: ({ action }) => acted(action), RequestedOpen: () => undefined },
 				slots: {
 					body: h.view.style(s.section).children(
 						sla !== null && SlaBadge(h, { clock: sla, now: h.props.now, long: true, testID: `sla-${issue.id}` }),
