@@ -71,12 +71,12 @@ export const Today = Native.component({
 			h.text.key("summary").style(s.summary).children(`${formatTime(now, format, { weekday: "long", month: "long", day: "numeric" })} · ${parts.length === 0 ? "Nothing needs you" : parts.join(", ")}`),
 			Heading(h, "h-input", "Needs input", waiting.length),
 			...(waiting.length === 0 ? [Empty(h, "e-input", "Nothing is waiting on your OK.")] : waiting.map((w) => Row(h, {
-				key: `w-${w.entry}`, bot: botOf(w.bot), title: w.title, line: `Needs input · ${botOf(w.bot)?.name ?? ""}`, when: relativeTime(w.at, now, format),
+				key: `w-${w.entry}`, bot: botOf(w.bot), title: w.title, line: `Needs input · ${botOf(w.bot)?.name ?? ""}`, when: relativeTime(w.at, now, format, "narrow"),
 				onPress: open(BotsRoute.Bot({ params: { bot: w.bot } })), testID: `waiting-${w.entry}`,
 			}))),
 			Heading(h, "h-review", "Ready for review", unread.length),
 			...(unread.length === 0 ? [Empty(h, "e-review", "You've read every report.")] : unread.map((r) => Row(h, {
-				key: `r-${r.id}`, bot: botOf(r.bot), showState: false, title: r.title, line: `${botOf(r.bot)?.name ?? ""} · ${r.summary}`, when: relativeTime(r.at, now, format),
+				key: `r-${r.id}`, bot: botOf(r.bot), showState: false, title: r.title, line: `${botOf(r.bot)?.name ?? ""} · ${r.summary}`, when: relativeTime(r.at, now, format, "narrow"),
 				onPress: open(BotsRoute.Report({ params: { bot: r.bot, report: r.id } })), testID: `report-${r.id}`,
 			}))),
 			...(working.length === 0 ? [] : [
