@@ -9,7 +9,7 @@ type PrintModule = { readonly printToFileAsync: (options: object) => Promise<{ r
 const printModule = (): PrintModule | undefined =>
 	(globalThis as { readonly expo?: { readonly modules?: { readonly ExpoPrint?: PrintModule } } }).expo?.modules?.ExpoPrint
 
-export class PdfFailed extends Schema.TaggedError<PdfFailed>()("PdfFailed", { cause: Schema.Defect }) {}
+export class PdfFailed extends Schema.TaggedError<PdfFailed>()("PdfFailed", { cause: Schema.Unknown }) {}
 
 /** The page as print HTML: the SVG alone on a page its size, a CSS pixel to the point (0.75pt). */
 export const pdfHtml = (svg: string, w: number, h: number) =>

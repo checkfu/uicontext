@@ -13,7 +13,7 @@ import { Clipboard, ClipboardUnavailable } from "../Clipboard.ts"
 // records `setString` and answers `getString`.
 
 type ClipboardModule = { readonly setString?: (text: string) => void; readonly getString?: () => Promise<string> }
-const clipboardOf = (device: Native.Device["Service"]): ClipboardModule | undefined =>
+const clipboardOf = (device: Native.Device): ClipboardModule | undefined =>
 	(device.module("RNCClipboard") as ClipboardModule | undefined) ?? (device.module("Clipboard") as ClipboardModule | undefined)
 
 export const deviceClipboard: Layer.Layer<never> = /* @__PURE__ */ Layer.succeed(Clipboard, {
