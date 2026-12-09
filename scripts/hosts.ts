@@ -634,7 +634,6 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				comments: "a phone reads and writes comments in the page's comment sheet",
 				activeComment: "a phone reads and writes comments in the page's comment sheet",
 				pageTitle: "a phone has no arrow keys to move into the title",
-				buttonTargets: "a button's steps are set up in the browser; a phone presses it",
 			},
 		},
 	},
