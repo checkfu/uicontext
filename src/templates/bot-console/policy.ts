@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { SettingItem } from "../../SettingList.ts"
+import type { SettingItem } from "../../SettingList.core.ts"
 
 // The workspace's policy: what members may do with bots. Owners and admins are never held to it, and
 // only they change it. A member who may not create bots is told so on New bot, before they write

@@ -181,7 +181,12 @@ const sizeOf = async (piece: Piece): Promise<Size | null> => {
 		})
 	})
 	if (code !== 0) return null
-	const files = readdirSync(out, { recursive: true, encoding: "utf8" }).map((file) => join(out, file))
+	// gzip reads the chunks as one text, so their order moves the weight: order them by name without
+	// the content hash, not by how the file system lists them (Linux lists by the hash)
+	const unhashed = (file: string) => file.replace(/-[\w-]{8}(\.\w+)$/u, "$1")
+	const files = readdirSync(out, { recursive: true, encoding: "utf8" })
+		.toSorted((a, b) => unhashed(a).localeCompare(unhashed(b), "en") || a.localeCompare(b, "en"))
+		.map((file) => join(out, file))
 	const weigh = (chosen: ReadonlyArray<string>) => {
 		const text = chosen.map((file) => readFileSync(file)).reduce((all, b) => Buffer.concat([all, b]), Buffer.alloc(0))
 		return [text.length, text.length === 0 ? 0 : gzipSync(text, { level: 9 }).length] as const
