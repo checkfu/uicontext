@@ -6,7 +6,7 @@ import { makeRequestNonce } from "../RequestNonce.ts"
 import { themeSource } from "../theme/key.ts"
 import { bringIntoView, Camera, centerOn, fitBounds, fitWidth, initialCamera, panBy, stepZoom, toScreen, toWorld, visibleBounds, wheelZoom, zoomAt } from "./Camera.ts"
 import { defaultInk, defaultSticky, isLight } from "./Color.ts"
-import { type Box, box, boxFromPoints, center, containsPoint, intersects, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
+import { type Box, box, boxFromPoints, center, containsPoint, intersects, mainCluster, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
 import { isBoard, marqueeCandidates, pickTarget } from "./Hit.ts"
 import {
 	type AlignEdge, alignChanges, ancestorsOf, applyChanges, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, create, Dash, descendantsOf, distributeChanges, FillStyle,
@@ -601,8 +601,10 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 	const fitTo = (target: string, size: { readonly w: number; readonly h: number }): Camera | null => {
 		// "all", one layer's id, or several ids joined by commas, fitted together
 		const ids = target.split(",").filter((id) => index.byId.has(id))
+		// opening on everything: the body of it, not a note left far off that would shrink it to a speck
+		const boxes = target === "all" ? (index.children.get(null) ?? []).filter((s) => !isHidden(index, s)).map((s) => boundsOf(index, s)) : []
 		const bounds = target === "all"
-			? union((index.children.get(null) ?? []).filter((s) => !isHidden(index, s)).map((s) => boundsOf(index, s)))
+			? union(mainCluster(boxes).map((i) => boxes[i]!))
 			: ids.length === 0 ? null : union(ids.map((id) => boundsOf(index, index.byId.get(id)!)))
 		if (bounds === null || size.w === 0) return null
 		// a tall, narrow viewport fits a wide board by its width; a design's frames fit whole, as drawn
