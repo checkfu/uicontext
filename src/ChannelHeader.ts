@@ -175,6 +175,8 @@ const styles = stylex.create({
 		justifyContent: "center",
 		paddingBlock: 0,
 		paddingInline: { default: 0, [coarse]: tabPad },
+		// the underline spans the label, inside the touch padding
+		"--tab-pad": { default: "0px", [coarse]: tabPad },
 		borderWidth: 0,
 		backgroundColor: "transparent",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
@@ -187,14 +189,14 @@ const styles = stylex.create({
 		"::after": {
 			content: "''",
 			position: "absolute",
-			insetInline: { default: 0, [coarse]: tabPad },
+			insetInline: "var(--tab-pad)",
 			insetBlockEnd: -1,
 			blockSize: 2,
 			borderRadius: corner.pill,
 			backgroundColor: "transparent",
 		},
 	},
-	tabOn: { color: color.fg, "::after": { content: "''", position: "absolute", insetInline: { default: 0, [coarse]: tabPad }, insetBlockEnd: -1, blockSize: 2, borderRadius: corner.pill, backgroundColor: color.fg } },
+	tabOn: { color: color.fg, "::after": { content: "''", position: "absolute", insetInline: "var(--tab-pad)", insetBlockEnd: -1, blockSize: 2, borderRadius: corner.pill, backgroundColor: color.fg } },
 	tabCount: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	icon: { flexShrink: 0 },
 })

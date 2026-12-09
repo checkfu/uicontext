@@ -8,8 +8,9 @@ import { find, mount } from "./harness.ts"
 // ChannelHeader on a touch screen: the tabs' labels stand evenly apart, short ones ("List", "Pins")
 // included, and each is still a whole target.
 
-const Host = Html.component({ name: "ChannelHeaderTabsHost", model: Schema.Struct({}) }).make({
+const Host = Html.component({ name: "ChannelHeaderTabsHost", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
+	update: ($) => $.model,
 	view: (h) =>
 		ChannelHeader(h, {
 			props: {

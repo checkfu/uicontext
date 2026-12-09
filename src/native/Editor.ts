@@ -1143,7 +1143,7 @@ export const Editor = Native.component({
 					.children(
 						h.text.style({ ...s.itemDescription, flex: 1 }).prop("numberOfLines", 1).children(label),
 						h.text.style(s.itemLabel).prop("numberOfLines", 1).children(value),
-						Icon(h, "chevron-right", { size: 16, color: theme.color.faint }),
+						Icon(h, "forward", { size: 16, color: theme.color.faint }),
 					)
 			const remove = (label: string, testID: string, onPress: EditorMessage) =>
 				Pressable(h, { onPress, props: { ...pressFeedback(s.pressed), hitSlop: 8 } }).style(s.remove).prop("role", "button").prop("accessibilityLabel", label).prop("testID", testID).children(h.text.style(s.danger).prop("importantForAccessibility", "no").children("✕"))
