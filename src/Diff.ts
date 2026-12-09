@@ -7,7 +7,7 @@ import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { type Change, Decision, type DiffLine, type Hunk, type Op, applyDecisions, diff, diffLines, diffWords, hunks, words, DiffSide } from "./domain/Diff.ts"
+import { type Change, Decision, type DiffLine, type Hunk, type Op, applyDecisions, diff, diffLines, diffWords, hunks, words, DiffSide, ViewedState } from "./domain/Diff.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
@@ -69,6 +69,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.lg, [tiny]: space.md },
 		backgroundColor: color.panel,
 	},
+	headOneLine: { flexWrap: "nowrap" },
 	headRule: { borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	fold: {
 		display: "inline-flex",
@@ -118,6 +119,17 @@ const styles = stylex.create({
 	plus: { color: color.success },
 	minus: { color: color.danger },
 	stale: { color: color.danger, fontSize: font.xs, fontWeight: weight.medium },
+	changedSince: { color: color.warning, fontSize: font.xs, fontWeight: weight.medium, whiteSpace: "nowrap" },
+	// the mark sits at the header's end, a box and its word, as a reviewer ticks off each file
+	viewed: {
+		display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, marginInlineStart: "auto",
+		minBlockSize: { default: 24, "@media (pointer: coarse)": 32 }, paddingInline: space.sm, borderRadius: corner.tag,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
+		color: color.muted, fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer", userSelect: "none",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+	},
+	viewedOn: { color: color.fg, backgroundColor: color.selected, borderColor: "transparent" },
+	viewedBox: { margin: 0, accentColor: color.accent, cursor: "pointer" },
 	spacer: { flexGrow: 1 },
 	actions: { display: "inline-flex", gap: space.xs, marginInlineStart: "auto" },
 	body: { overflowX: "auto" },
@@ -127,9 +139,10 @@ const styles = stylex.create({
 	codeLine: { whiteSpace: { default: "pre-wrap", [tiny]: "pre" }, overflowWrap: { default: "anywhere", [tiny]: "normal" } },
 	// the gutter stays put while the code scrolls sideways: opaque, with the line's own wash
 	gutter: { position: { default: "relative", [tiny]: "sticky" }, zIndex: { default: null, [tiny]: 1 }, backgroundColor: { default: null, [tiny]: color.panel } },
-	gutter0: { insetInlineStart: 0 },
-	gutter1: { insetInlineStart: 34 },
-	gutter2: { insetInlineStart: 68 },
+	// offsets only where it's sticky: on a relative cell they'd push the gutter over the code
+	gutter0: { insetInlineStart: { default: null, [tiny]: 0 } },
+	gutter1: { insetInlineStart: { default: null, [tiny]: 34 } },
+	gutter2: { insetInlineStart: { default: null, [tiny]: 68 } },
 	gutterAdded: { backgroundImage: { default: null, [tiny]: `linear-gradient(${tint.successWash}, ${tint.successWash})` } },
 	gutterRemoved: { backgroundImage: { default: null, [tiny]: `linear-gradient(${tint.dangerWash}, ${tint.dangerWash})` } },
 	// a tap on a line shows its comment button, on touch where there's no hover
@@ -409,8 +422,10 @@ export const DiffProps = /* @__PURE__ */ Schema.Struct({
 	comments: Schema.optional(Schema.Array(DiffComment)),
 	/** the line whose thread shows under it, in the `thread` slot */
 	openComment: Schema.optional(Schema.NullOr(DiffLineRef)),
-	/** "comment" offers a button on each line to start a discussion */
-	can: Schema.optional(Schema.Array(Schema.Literals(["comment"]))),
+	/** "comment" offers a button on each line to start a discussion; "view" a Viewed mark on the header */
+	can: Schema.optional(Schema.Array(Schema.Literals(["comment", "view"]))),
+	/** the person's mark: viewed as it reads now, or changed since they viewed it */
+	viewed: Schema.optional(ViewedState),
 })
 export type DiffProps = typeof DiffProps.Type
 
@@ -450,6 +465,7 @@ export const DiffMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedShowAll: {},
 	ClickedLoad: {},
 	ClickedFold: {},
+	ClickedViewed: {},
 	ClickedAddComment: { side: DiffSide, line: Schema.Number },
 	ClickedComment: { comment: Schema.String },
 	PressedCommentKey: { key: Schema.String, side: DiffSide, line: Schema.Number },
@@ -488,6 +504,8 @@ export const DiffEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpenComment: { id: Schema.String, comment: Schema.String },
 	/** the fold button was pressed, with `folded` set: fold the diff away or open it */
 	RequestedFold: { id: Schema.String, folded: Schema.Boolean },
+	/** the Viewed mark was pressed: mark the change viewed as it reads now, or take the mark off */
+	RequestedViewed: { id: Schema.String, viewed: Schema.Boolean },
 })
 
 /** A thread opened under a line takes focus, so the person types the comment at once. */
@@ -829,6 +847,8 @@ export const Diff = /* @__PURE__ */ Html.component({
 		ClickedLoad: ($) => $.evolve({ loaded: true }),
 		MeasuredWidth: ($, { narrow }) => $.evolve({ narrow }),
 		TappedLine: ($, ref) => (canComment($.props) && $.props.stale !== true ? $.evolve({ tapped: lineKey(ref), cursor: lineKey(ref) }) : $.model),
+		// a file that changed since it was viewed is marked again as it reads now
+		ClickedViewed: ($) => ($.props.can ?? []).includes("view") ? $.emit(DiffEvents.RequestedViewed({ id: $.props.id, viewed: $.props.viewed !== "viewed" })) : $.model,
 		ClickedFold: ($) =>
 			$.props.collapsible !== true ? $.model
 				: $.props.folded !== undefined ? $.emit(DiffEvents.RequestedFold({ id: $.props.id, folded: !$.props.folded }))
@@ -1084,7 +1104,8 @@ export const Diff = /* @__PURE__ */ Html.component({
 		const multi = (diffed?.hunks.length ?? 0) > 1
 		const frame = h.section.attrs({ "aria-label": p.title ?? t(h, "diff.changes"), ...sx(styles.frame) })
 		return (p.layout === "split" ? frame.onMount(MeasureWidth()) : frame).children(
-			h.header.attrs(sx(styles.head, !folded && styles.headRule)).children(
+			// with a Viewed mark the path gives way, so the mark stays on the header's row
+			h.header.attrs(sx(styles.head, !folded && styles.headRule, (p.can ?? []).includes("view") && p.viewed !== "changed" && styles.headOneLine)).children(
 				p.collapsible === true &&
 					h.button
 						.attrs({
@@ -1105,6 +1126,11 @@ export const Diff = /* @__PURE__ */ Html.component({
 							h.span.attrs({ role: "img", "aria-label": t(h, "diff.removedRemoved", { removed: diffed.removed }), ...sx(styles.minus) }).children(`−${diffed.removed.toLocaleString("en-US")}`),
 						),
 				p.stale && h.span.attrs(sx(styles.stale)).children(t(h, "diff.noLongerCurrent")),
+				p.viewed === "changed" && h.span.attrs(sx(styles.changedSince)).children(t(h, "diff.changedSinceViewed")),
+				(p.can ?? []).includes("view") && h.label.attrs(sx(styles.viewed, p.viewed === "viewed" && styles.viewedOn)).children(
+					h.input.attrs({ type: "checkbox", "aria-label": p.title === undefined ? t(h, "diff.viewed") : `${t(h, "diff.viewed")}, ${p.title}`, ...sx(styles.viewedBox) }).checked(p.viewed === "viewed").on("change", DiffMessage.ClickedViewed()),
+					t(h, "diff.viewed"),
+				),
 				open(p) &&
 					multi &&
 					!folded &&
@@ -1151,6 +1177,8 @@ export const ChangedFile = /* @__PURE__ */ Schema.Struct({
 	from: Schema.optional(Schema.String),
 	/** discussions on its lines */
 	comments: Schema.optional(Schema.Array(DiffComment)),
+	/** the person's mark: viewed folds it away; changed says it reads differently since */
+	viewed: Schema.optional(ViewedState),
 })
 export type ChangedFile = typeof ChangedFile.Type
 
@@ -1170,8 +1198,8 @@ export const ChangedFilesProps = /* @__PURE__ */ Schema.Struct({
 	layout: Schema.optional(Schema.Literals(["unified", "split"])),
 	/** unchanged lines around each change; 3 by default */
 	context: Schema.optional(Schema.Number),
-	/** "comment" offers a button on each line */
-	can: Schema.optional(Schema.Array(Schema.Literals(["comment"]))),
+	/** "comment" offers a button on each line; "view" a Viewed mark on each file */
+	can: Schema.optional(Schema.Array(Schema.Literals(["comment", "view"]))),
 	/** the line whose thread shows under it, in the `thread` slot */
 	openComment: Schema.optional(Schema.NullOr(FileLineRef)),
 })
@@ -1196,6 +1224,7 @@ export const ChangedFilesMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedCommentFile: { path: Schema.String, side: DiffSide, line: Schema.Number },
 	OpenedCommentFile: { path: Schema.String, comment: Schema.String },
 	RequestedFoldFile: { path: Schema.String, folded: Schema.Boolean },
+	RequestedViewedFile: { path: Schema.String, viewed: Schema.Boolean },
 	CompletedFocusFile: { found: Schema.Boolean, retry: Schema.Number },
 	CompletedWaitForPaint: { retry: Schema.Number },
 })
@@ -1207,6 +1236,8 @@ export const ChangedFilesEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedComment: { id: Schema.String, path: Schema.String, side: DiffSide, line: Schema.Number },
 	/** a comment marker was clicked: show its thread */
 	RequestedOpenComment: { id: Schema.String, path: Schema.String, comment: Schema.String },
+	/** a file's Viewed mark was pressed: mark it viewed as it reads now, or take the mark off */
+	RequestedViewed: { id: Schema.String, path: Schema.String, viewed: Schema.Boolean },
 })
 
 const treeNarrow = "@container files (max-width: 760px)"
@@ -1284,6 +1315,9 @@ const fileStyles = stylex.create({
 		outlineOffset: -2,
 	},
 	fileOn: { backgroundColor: color.selected },
+	// a viewed file steps back in the tree, so what's left to read stands out
+	fileViewed: { color: color.faint, textDecorationLine: "none" },
+	viewedCount: { flexShrink: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	fileName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	status: { flexShrink: 0, width: 12, fontWeight: weight.semibold, textAlign: "center" },
 	statusAdded: { color: color.success },
@@ -1419,6 +1453,9 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 			// a jump far down draws its file a frame later: try again once it's painted
 			found || retry >= 3 ? $.model : $.run(HtmlCommand.waitForPaint(() => ChangedFilesMessage.CompletedWaitForPaint({ retry: retry + 1 }))),
 		CompletedWaitForPaint: ($, { retry }) => $.run(focusFile(retry)),
+		// a file marked viewed folds away, and opens again when the mark comes off
+		RequestedViewedFile: ($, { path, viewed }) => $.evolve({ folded: (all) => (viewed ? [...all.filter((p) => p !== path), path] : all.filter((p) => p !== path)) })
+			.emit(ChangedFilesEvents.RequestedViewed({ id: $.props.id, path, viewed })),
 		RequestedFoldFile: ($, { path, folded }) => $.evolve({ folded: (all) => (folded ? [...all.filter((p) => p !== path), path] : all.filter((p) => p !== path)) }),
 		ClickedLayout: ($, { layout }) => ((($.props.layout ?? "unified") === layout) ? $.model : $.emit(ChangedFilesEvents.RequestedLayout({ id: $.props.id, layout }))),
 		ToggledTree: ($) => $.evolve({ treeOpen: (o) => !o }),
@@ -1456,7 +1493,7 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 					.on("click", ChangedFilesMessage.ClickedFile({ path: file.path }))
 					.children(
 						statusGlyph(file),
-						h.span.attrs(sx(fileStyles.fileName)).children(baseName(file.path)),
+						h.span.attrs(sx(fileStyles.fileName, file.viewed === "viewed" && fileStyles.fileViewed)).children(baseName(file.path)),
 						threads > 0 &&
 							h.span
 								.attrs({ "aria-label": countLabel(h, threads, "openComment"), role: "img", ...sx(fileStyles.badge) })
@@ -1487,6 +1524,8 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountAdded", { formatCount: countLabel(h, added, "line") }), ...sx(styles.plus) }).children(`+${formatNumber(added)}`),
 					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountRemoved", { formatCount: countLabel(h, removed, "line") }), ...sx(styles.minus) }).children(`−${formatNumber(removed)}`),
 				),
+				(p.can ?? []).includes("view") && p.files.length > 0 && h.span.attrs({ "aria-live": "polite", ...sx(fileStyles.viewedCount) })
+					.children(t(h, "diff.viewedCount", { viewed: formatNumber(p.files.filter((f) => f.viewed === "viewed").length), files: formatNumber(p.files.length) })),
 				h.button
 					.attrs({ type: "button", "aria-expanded": model.treeOpen ? "true" : "false", "aria-controls": navId, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" }), fileStyles.treeToggle) })
 					.on("click", ChangedFilesMessage.ToggledTree())
@@ -1535,6 +1574,7 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 											folded: folded.has(file.path),
 											comments: file.comments ?? [],
 											can: p.can ?? [],
+											...(file.viewed === undefined ? {} : { viewed: file.viewed }),
 											openComment:
 												p.openComment !== undefined && p.openComment !== null && p.openComment.path === file.path
 													? { side: p.openComment.side, line: p.openComment.line }
@@ -1544,6 +1584,7 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 											RequestedComment: ({ side, line }) => ChangedFilesMessage.RequestedCommentFile({ path: file.path, side, line }),
 											RequestedOpenComment: ({ comment }) => ChangedFilesMessage.OpenedCommentFile({ path: file.path, comment }),
 											RequestedFold: ({ folded }) => ChangedFilesMessage.RequestedFoldFile({ path: file.path, folded }),
+											RequestedViewed: ({ viewed }) => ChangedFilesMessage.RequestedViewedFile({ path: file.path, viewed }),
 										}),
 										slots: {
 											thread: p.openComment !== undefined && p.openComment !== null && p.openComment.path === file.path ? h.slots.thread : false,
