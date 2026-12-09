@@ -200,7 +200,8 @@ export const WorkspaceScreen = Native.component({
 						RequestedOpen: () => WorkspaceScreenMessage.PickedPane({ pane: "changes" }),
 					}),
 				}),
-				TurnFooter(h, {
+				// while the agent waits on an approval the card says so; a running clock would say it's still working
+				!(turn.state === "running" && w.gate !== null) && TurnFooter(h, {
 					key: `${w.id}:${turn.id}`,
 					elapsed: Math.max(0, Date.parse(turn.endedAt ?? h.props.now) - Date.parse(turn.startedAt)),
 					at: turn.endedAt ?? undefined,
