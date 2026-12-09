@@ -1,8 +1,8 @@
+import { Component } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Item, Property } from "../../../domain/Record.ts"
 import { ancestorsOf } from "../../../PageTree.ts"
-import { DataGrid } from "../../../DataGrid.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, typography } from "../../../tokens.stylex.ts"
 import { teamspaceOf } from "../domain/Brain.ts"
@@ -25,6 +25,10 @@ const fields = (workspace: Workspace): ReadonlyArray<Property> => [
 	{ key: "teamspace", label: "Teamspace", kind: "select", options: workspace.teamspaces.map((t) => ({ value: t.id, label: `${t.icon} ${t.name}` })) },
 	{ key: "edited", label: "Last edited", kind: "date" },
 ]
+
+// The grid loads after the page draws; its place keeps its height meanwhile, so nothing moves when
+// it arrives.
+const DataGrid = Component.lazy("DataGrid", () => import("../../../DataGrid.ts").then((module) => module.DataGrid))
 
 const order: Record<string, number> = { expired: 0, expiring: 1, none: 2, verified: 3 }
 
