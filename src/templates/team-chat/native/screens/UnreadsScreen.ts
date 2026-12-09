@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Option, Schema } from "effect"
 import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -11,7 +11,9 @@ import { GetUnreads } from "../../queries/GetUnreads.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { Chat } from "../../services/Chat.ts"
+import { Icon } from "../../../../native/Icon.ts"
 import { Loaded } from "../Loaded.ts"
+import { RecapSheet } from "../RecapSheet.ts"
 import { MessageRow } from "../MessageRow.ts"
 import { conversationTitle } from "./ConversationScreen.ts"
 
@@ -23,6 +25,9 @@ export const UnreadsScreenMessage = UiSchema.TaggedEnum({
 	PressedMarkRead: { conversation: Schema.String, message: Schema.String },
 	PressedMarkAllRead: {},
 	PressedRetry: {},
+	PressedCatchUp: {},
+	ClosedRecap: {},
+	OpenedSource: { href: Schema.String },
 })
 
 export class MarkConversationRead extends Command.Service<MarkConversationRead>()("team-chat/native/MarkConversationRead", {
@@ -38,7 +43,7 @@ export class MarkAllRead extends Command.Service<MarkAllRead>()("team-chat/nativ
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	content: { paddingBottom: t.space.xl },
-	bar: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: t.space.lg, paddingTop: t.space.sm },
+	bar: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingTop: t.space.sm },
 	group: { paddingBottom: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingStart: t.space.lg, paddingEnd: t.space.sm, paddingTop: t.space.md },
 	name: { flex: 1, minHeight: t.density.control, justifyContent: "center" },
@@ -51,22 +56,43 @@ export const UnreadsScreen = Native.component({
 	name: "UnreadsScreen",
 	props: Schema.Struct({}),
 	// conversations marked read here, hidden before the refetch
-	model: Schema.Struct({ read: Schema.Array(Schema.String), all: Schema.Boolean }),
+	model: Schema.Struct({
+		read: Schema.Array(Schema.String),
+		all: Schema.Boolean,
+		/** Catch up: how many times it was asked (each reads again), and whether its sheet shows */
+		recap: Schema.Struct({ asked: Schema.Number, open: Schema.Boolean }),
+	}),
 	message: UnreadsScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: { unreads: { query: GetUnreads, args: () => ({}) } },
 }).make({
-	init: () => ({ read: [], all: false }),
+	init: () => ({ read: [], all: false, recap: { asked: 0, open: false } }),
 	update: {
 		PressedConversation: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Conversation({ params: { id } })).pipe(Command.asNoop)),
 		PressedMarkRead: ($, { conversation, message }) => $.evolve({ read: (all) => [...all, conversation] }).run(MarkConversationRead.make({ conversation, message })),
 		PressedMarkAllRead: ($) => $.evolve({ all: () => true }).run(MarkAllRead.make()),
 		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedCatchUp: ($) => $.evolve({ recap: (r) => ({ asked: r.asked + 1, open: true }) }),
+		ClosedRecap: ($) => $.evolve({ recap: (r) => ({ ...r, open: false }) }),
+		OpenedSource: ($, { href }) =>
+			Option.match(TeamChatRoute.parse(href), {
+				onNone: () => $.model,
+				onSome: (route) => $.evolve({ recap: (r) => ({ ...r, open: false }) }).run(Router.push(TeamChatRoute, route).pipe(Command.asNoop)),
+			}),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const read = new Set(model.read)
 		return h.view.style(s.screen).prop("testID", "unreads").children(
+			model.recap.asked > 0 && RecapSheet(h, {
+				key: "catch-up",
+				props: { open: model.recap.open, conversation: null, parent: null, asked: `catch-up-${model.recap.asked}` },
+				onEmit: {
+					RequestedClose: () => UnreadsScreenMessage.ClosedRecap(),
+					RequestedAgain: () => UnreadsScreenMessage.PressedCatchUp(),
+					OpenedSource: ({ href }) => UnreadsScreenMessage.OpenedSource({ href }),
+				},
+			}),
 			Loaded(h, h.queries.unreads, {
 				label: "Loading unreads",
 				failed: "Couldn't load your unreads.",
@@ -77,7 +103,10 @@ export const UnreadsScreen = Native.component({
 						return h.view.style(s.empty).children(EmptyState(h, { title: "You're all caught up", hint: "New messages show here.", headingLevel: 2 }))
 					}
 					return h.scroll.contentContainerStyle(s.content).children(
-						h.view.style(s.bar).children(Button(h, { label: "Mark all read", emphasis: "ghost", onPress: UnreadsScreenMessage.PressedMarkAllRead() })),
+						h.view.style(s.bar).children(
+							Button(h, { label: "Catch up", icon: Icon(h, "spark", 16), emphasis: "outline", size: "sm", onPress: UnreadsScreenMessage.PressedCatchUp(), testID: "catch-up" }),
+							Button(h, { label: "Mark all read", emphasis: "ghost", size: "sm", onPress: UnreadsScreenMessage.PressedMarkAllRead() }),
+						),
 						...left.map(({ conversation, messages }) => {
 							const title = conversationTitle(conversation)
 							const last = messages.at(-1)!

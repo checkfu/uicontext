@@ -444,6 +444,32 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("sums up a channel from the bar and opens a cited message; Catch up sums up the unreads", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: "channel design-crit, unread, 1 mention" }), "press", tap)
+				yield* play.fire(role("button", { name: "Summarize" }), "press", tap)
+				const recap = Locator.testId("recap")
+				yield* play.expect(role("heading", { name: "Summary of #design-crit" }).pipe(Locator.inside(recap))).toExist()
+				yield* play.expect(role("heading", { name: "Sources" }).pipe(Locator.inside(recap))).toExist()
+				// a source opens its message, and the sheet goes
+				const firstSource = Locator.make("the first source", (root) => Locator.all(root, role("link").pipe(Locator.inside(Locator.testId("recap")))).slice(-1))
+				yield* play.fire(firstSource, "press", tap)
+				yield* play.expect(recap).toBeAbsent()
+				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
+				expect((yield* Router.Router).location().url).toMatch(/design-crit.*m=/u)
+				yield* play.fire(role("button", { name: "Back to #design-crit" }), "press", tap)
+				yield* play.fire(role("button", { name: "Back to Northwind Labs" }), "press", tap)
+
+				yield* play.fire(role("link", { name: /^Unreads/ }), "press", tap)
+				yield* play.fire(role("button", { name: "Catch up" }), "press", tap)
+				yield* play.expect(role("heading", { name: "What you missed" }).pipe(Locator.inside(recap))).toExist()
+				yield* play.fire(role("button", { name: "Done" }), "press", tap)
+				yield* play.expect(recap).toBeAbsent()
+			}),
+		))
+
 	it("opens Threads from Home, marks one read, and opens one to reply", () =>
 		run(
 			Effect.gen(function* () {
