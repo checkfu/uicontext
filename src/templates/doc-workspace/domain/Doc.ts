@@ -82,6 +82,8 @@ export const Page = /* @__PURE__ */ Schema.Struct({
 	blocks: Schema.Array(Block),
 	/** a page that is a record in a database */
 	record: Schema.optional(Item),
+	/** a database row's own page: the database it's a row of; it isn't in the page tree */
+	row: Schema.optional(Schema.String),
 	/** "wiki": the page lists the pages under it, each with an owner and a verification */
 	kind: Schema.optional(Schema.Literal("wiki")),
 	/** who answers for it: a person's id */

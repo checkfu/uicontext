@@ -16,6 +16,8 @@ export const RowTemplate = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	/** values a new row starts with, by property key */
 	values: Schema.Record(Schema.String, Value),
+	/** what the row's page starts with, as Markdown; may hold placeholders, which are taken out */
+	body: Schema.optional(Schema.String),
 })
 export type RowTemplate = typeof RowTemplate.Type
 
@@ -29,10 +31,10 @@ export const placeholdersOf = (text: string): ReadonlyArray<string> =>
 export const withoutPlaceholders = (text: string): string =>
 	text.replaceAll(PLACEHOLDER, "").replaceAll(/[ \t]{2,}/gu, " ").replaceAll(/[ \t]+$/gmu, "").trim()
 
-/** A new row from a template, by hand: its values, and its title with the placeholders gone. */
-export const rowFromTemplate = (template: RowTemplate, fallbackTitle: string): { readonly title: string; readonly values: Readonly<Record<string, Value>> } => {
+/** A new row from a template, by hand: its values, its page's Markdown, and its title, the placeholders gone. */
+export const rowFromTemplate = (template: RowTemplate, fallbackTitle: string): { readonly title: string; readonly values: Readonly<Record<string, Value>>; readonly body: string } => {
 	const title = withoutPlaceholders(template.title).replace(/[:\-–—\s]+$/u, "")
-	return { title: title === "" ? fallbackTitle : title, values: template.values }
+	return { title: title === "" ? fallbackTitle : title, values: template.values, body: withoutPlaceholders(template.body ?? "") }
 }
 
 /** Properties the AI never writes: links to other rows and what the database works out itself. */

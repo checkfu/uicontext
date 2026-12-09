@@ -216,7 +216,7 @@ export const collectionsSeed = (time: SampleTime): Readonly<Record<string, Colle
 		title: "Launch tasks", schema: "tasks", items: aiWritten(tasksSeed(time), [...fieldsOf({ title: "Launch tasks", schema: "tasks", items: [] }), taskSummary], taskSummary.key), view: "all",
 		added: [taskSummary],
 		templates: [
-			{ id: "bug", label: "Bug fix", title: "Fix: {{ what breaks }}", values: { status: "todo" } },
+			{ id: "bug", label: "Bug fix", title: "Fix: {{ what breaks }}", values: { status: "todo" }, body: "## What happens\n\nWhat breaks, and where.\n\n## Steps to see it\n\n1. Go to where it breaks\n\n## Done when\n\n- [ ] The fix is tested\n- [ ] Support knows" },
 			{ id: "review", label: "Design review", title: "Review {{ what to review }}", values: { status: "todo", owner: "iris" } },
 		],
 		automations: [

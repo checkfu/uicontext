@@ -19,7 +19,8 @@ describe("row templates", () => {
 	it("finds and drops placeholders, and starts a row from a template by hand", () => {
 		expect(placeholdersOf("Fix: {{ what breaks }} in {{area}}")).toEqual(["what breaks", "area"])
 		expect(withoutPlaceholders("Fix {{ x }} now")).toBe("Fix now")
-		expect(rowFromTemplate(bug, "New task")).toEqual({ title: "Fix", values: { status: "todo" } })
+		expect(rowFromTemplate(bug, "New task")).toEqual({ title: "Fix", values: { status: "todo" }, body: "" })
+		expect(rowFromTemplate({ ...bug, body: "## Steps\n\n1. {{ how to see it }}\n\n## Expected\n" }, "New task").body).toBe("## Steps\n\n1.\n\n## Expected")
 		expect(rowFromTemplate({ ...bug, title: "{{ what }}" }, "New task").title).toBe("New task")
 	})
 

@@ -1139,6 +1139,22 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("opens a task as its own page, its body from the row template it started from", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/databases/tasks")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				const screen = Locator.testId("database-screen-tasks")
+				yield* play.fire(role("button", { name: "All tasks" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.fire(role("button", { name: "New task" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.fire(role("menuitem", { name: "Bug fix" }), "press", press)
+				yield* play.fire(Locator.text("Fix").pipe(Locator.inside(screen)), "press", press)
+				yield* play.expect(role("heading", { name: "What happens" })).toExist()
+				yield* play.expect(Locator.text("Go to where it breaks")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("sets up an AI property on a phone, edits it, and stops it", () =>
 		run(
 			Effect.gen(function* () {

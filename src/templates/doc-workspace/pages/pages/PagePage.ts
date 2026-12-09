@@ -933,7 +933,7 @@ export const PagePageNoDeps = Html.component({
 							cover: page.cover ?? null,
 							body: editorId(page.id),
 							...(pageStyle.wide ? { width: WIDE } : {}),
-							...(page.record === undefined ? {} : { record: { fields: pageFields, item: { ...page.record, title: page.title } } }),
+							...(page.record === undefined ? {} : { record: { fields: page.row === undefined ? pageFields : fieldsOf(collections[page.row] ?? { title: "", items: [] }), item: { ...page.record, title: page.title } } }),
 						},
 						onEmit: {
 							RequestedTitle: ({ title }) => PagePageMessage.EditedTitle({ title }),

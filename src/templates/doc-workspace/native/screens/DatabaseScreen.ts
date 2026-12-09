@@ -331,7 +331,8 @@ export const DatabaseScreen = Native.component({
 								return RecordList(h, {
 									key,
 									props: { label, records, fields, view, columns: [...schema.card, ...ai.map((p) => p.key).filter((k) => !view.hidden.includes(k))].map((k) => ({ key: k })), create: schema.create, outcomes: model.outcomes, empty: { title: `No ${noun.other} here`, hint: `${schema.title}s that match this view show here.` } },
-									onEmit: only(edit),
+									// a row opens as its own page
+									onEmit: only({ ...edit, RequestedOpen: ({ item }: { readonly item: string }) => DatabaseMessage.PressedPage({ page: item }) }),
 								})
 						}
 					}
