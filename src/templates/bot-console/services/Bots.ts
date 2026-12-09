@@ -12,6 +12,8 @@ import { type ChangePolicy, lockedReason } from "../../../domain/ChangePolicy.ts
 import { jobs, researchReport, runNow, seed, type State, usageSample } from "./seed.ts"
 import { sessionLimit, type UsagePeriod, usagePeriods, type UsageReport, type UsageRow } from "../usage.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
+import type { AdminChange, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
+import { changeMembers, type Invitation, invitationOf, joinWith } from "../members.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleHuge, Unreachable } from "../../shared/sample.ts"
 import { hugeSeed, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -220,6 +222,14 @@ export class Bots extends Context.Service<Bots, {
 	readonly usage: (period: UsagePeriod) => Effect.Effect<UsageReport, Unreachable>
 	/** adds it to team chat or takes it out, and picks its channels; the bots stream carries the change */
 	readonly changeChannels: (bot: string, change: ChannelChange) => Effect.Effect<void, BotRefused>
+	/** who's in the workspace and who's invited */
+	readonly members: Effect.Effect<WorkspaceAdmin, Unreachable>
+	/** a change to who's here, asked by the person using the app; a refusal says why */
+	readonly changeMembers: (change: AdminChange) => Effect.Effect<void, BotRefused>
+	/** what an invitation link's page shows */
+	readonly invitation: (code: string) => Effect.Effect<Invitation, Unreachable>
+	/** joins with an invitation, under the name given */
+	readonly join: (code: string, name: string) => Effect.Effect<void, BotRefused>
 }>()("bot-console/Bots") {
 	/**
 	 * An in-memory company of six bots with a short delay on every call. A message runs a script: the
@@ -651,6 +661,18 @@ export class Bots extends Context.Service<Bots, {
 					},
 				}))
 				return bot
+			})),
+			members: sampleRead(Effect.map(read, (s) => s.admin)),
+			changeMembers: (change) => roundTrip(Effect.gen(function* () {
+				const result = changeMembers((yield* read).admin, change, nextId("member-"))
+				if (result._tag === "Refused") return yield* Effect.fail(new BotRefused({ reason: result.reason }))
+				yield* update((s) => ({ ...s, admin: result.admin }))
+			})),
+			invitation: (code) => sampleRead(Effect.map(read, (s) => invitationOf(s.admin, code))),
+			join: (code, name) => roundTrip(Effect.gen(function* () {
+				const result = joinWith((yield* read).admin, code, name, nextId("member-"))
+				if (result._tag === "Refused") return yield* Effect.fail(new BotRefused({ reason: result.reason }))
+				yield* update((s) => ({ ...s, admin: result.admin }))
 			})),
 			usage: (period) => sampleRead(Effect.sync(() => {
 				const days = usagePeriods.find((p) => p.value === period)?.days ?? 7

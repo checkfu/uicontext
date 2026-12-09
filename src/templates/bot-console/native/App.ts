@@ -23,7 +23,7 @@ import { ListTeamBots } from "../queries/ListTeamBots.ts"
 import { ListSecrets } from "../queries/ListSecrets.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "../queries/WatchBots.ts"
 import { WatchGroupSession, WatchSession } from "../queries/WatchSession.ts"
-import { botHref, BotsRoute, directoryHref, pagesHref, searchHref, scheduleHref, todayHref, usageHref } from "../routes.ts"
+import { botHref, BotsRoute, directoryHref, pagesHref, searchHref, scheduleHref, todayHref, usageHref, membersHref } from "../routes.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { BotsLive } from "../services/Bots.ts"
 import { AnswerAction, ChangeControl, MakeGroup, MarkBotRead, MarkGroupSeen, MessageBot, MessageGroup, StopReply } from "./commands.ts"
@@ -39,7 +39,10 @@ import { SecretsScreen } from "./screens/Secrets.ts"
 import { ChannelsScreen } from "./screens/Channels.ts"
 import { SearchScreen } from "./screens/Search.ts"
 import { UsageScreen } from "./screens/Usage.ts"
+import { MembersScreen } from "./screens/Members.ts"
+import { JoinScreen } from "./screens/Join.ts"
 import { GetUsage } from "../queries/GetUsage.ts"
+import { ChangeMembers, GetInvitation, GetMembers, JoinWorkspace } from "../queries/Members.ts"
 import { SearchWork } from "../queries/SearchWork.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
 import { ReportScreen } from "./screens/ReportScreen.ts"
@@ -90,6 +93,7 @@ const currentLink = (route: BotsRoute): string | undefined => {
 		case "Pages": case "Page": return "pages"
 		case "Search": return "search"
 		case "Usage": return "usage"
+		case "Members": return "members"
 		case "Bot": case "Report": case "Routine": case "Memory": case "Skills": case "Team": case "Secrets": case "Settings": case "Channels": return `bot:${route.params.bot}`
 		default: return undefined
 	}
@@ -98,7 +102,7 @@ const currentLink = (route: BotsRoute): string | undefined => {
 /** The places whose screens draw their large title at the top of what they scroll. */
 const scrollsTitle = (route: BotsRoute) => {
 	switch (route._tag) {
-		case "Today": case "Directory": case "New": case "NewGroup": case "Schedule": case "Pages": case "Usage": case "NotFound": return true
+		case "Today": case "Directory": case "New": case "NewGroup": case "Schedule": case "Pages": case "Usage": case "Members": case "NotFound": return true
 		default: return false
 	}
 }
@@ -127,6 +131,8 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) 
 		NewGroup: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
 		Connections: () => WebOnly(s, { title: "Connections", href: webUrl("bot-console", BotsRoute.print(route)) }),
 		Usage: () => UsageScreen(s, { key: "usage", props: withPage(page) }),
+		Members: () => MembersScreen(s, { key: "members", props: {} }),
+		Join: ({ params }) => JoinScreen(s, { key: `join:${params.code}`, props: { code: params.code } }),
 		New: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
 		NotFound: () => Today(s, { key: "today", props: { now, ...withPage(page) } }),
 	})
@@ -179,6 +185,8 @@ const BotsShell = Native.component({
 				case "Group": return groups.find((g) => g.id === route.params.group)?.name ?? "Group"
 				case "Connections": return "Connections"
 				case "Usage": return "Usage"
+				case "Members": return "Members"
+				case "Join": return "Join"
 				case "New": return "New bot"
 				case "NewGroup": return "New group"
 				case "Schedule": return "Routines"
@@ -203,7 +211,7 @@ const BotsShell = Native.component({
 		] }
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
-			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }, { id: "usage", label: "Usage", href: usageHref(), icon: "chart" }] },
+			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }, { id: "usage", label: "Usage", href: usageHref(), icon: "chart" }, { id: "members", label: "Members", href: membersHref(), icon: "people" }] },
 			{ label: "Bots", items: bots.map((b) => ({ id: `bot:${b.id}`, label: b.name, href: botHref(b.id), icon: "bot" as const })) },
 		]
 		// a first screen draws its large title and scrolls it away
@@ -267,7 +275,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, WatchGroupSession.layer, MessageGroup.layer, MarkGroupSeen.layer, MakeGroup.layer, ListMemory.layer, ListSkills.layer,
 	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
-	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer,
+	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer, GetMembers.layer, ChangeMembers.layer, GetInvitation.layer, JoinWorkspace.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

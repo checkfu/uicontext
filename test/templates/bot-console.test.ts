@@ -12,6 +12,8 @@ import { channelRowsOf, channelsSummary } from "../../src/templates/bot-console/
 import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
 import { alertsState, checkInHint, fallbackChoices, modelChoices, modelNote } from "../../src/templates/bot-console/settings.ts"
 import { notesFrom } from "../../src/templates/bot-console/memoryImport.ts"
+import { MembersPage } from "../../src/templates/bot-console/pages/members/MembersPage.ts"
+import { JoinPage } from "../../src/templates/bot-console/pages/members/JoinPage.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
 import { sessionLimit, totalOf, totalsBy, unpricedNote } from "../../src/templates/bot-console/usage.ts"
@@ -510,6 +512,37 @@ describe("bots: sample service", () => {
 		run(Effect.gen(function* () {
 			const bots = yield* Bots
 			expect((yield* Effect.flip(bots.saveRoutine("briefing", { name: "Briefing", instruction: "Brief me.", schedules: ["Fridays"] }))).reason).toContain("needs a time")
+		})))
+})
+
+describe("bots: members and joining", () => {
+	it("invites, changes roles and the join domain; a link joins once and then says it's used", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const first = yield* bots.members
+			expect(first.members.map((m) => m.role)).toEqual(["owner", "admin", "member", "member", "member"])
+			yield* bots.changeMembers({ _tag: "Invite", email: "", role: "member" })
+			const code = (yield* bots.members).invitations.at(-1)!.id
+			expect((yield* Effect.flip(bots.changeMembers({ _tag: "Invite", email: "ana@northfield.example", role: "member" }))).reason).toBe("ana@northfield.example is already in the workspace.")
+			expect((yield* Effect.flip(bots.changeMembers({ _tag: "JoinDomain", domain: "northfield" }))).reason).toBe("northfield isn't a domain. Write it as example.com.")
+			const invite = yield* bots.invitation(code)
+			expect(invite).toEqual({ workspace: "Northfield Coffee", role: "Member", from: "Bea Navarro" })
+			expect((yield* bots.invitation("rio")).closed).toBe("This invitation has expired.")
+			expect((yield* Effect.flip(bots.join(code, "  "))).reason).toBe("Add your name.")
+			yield* bots.join(code, "Kai Moreno")
+			const after = yield* bots.members
+			expect(after.members.at(-1)).toMatchObject({ name: "Kai Moreno", role: "member" })
+			expect(after.invitations.some((i) => i.id === code)).toBe(false)
+			expect((yield* bots.invitation(code)).closed).toBe("This invitation was used or taken back.")
+			expect((yield* Effect.flip(bots.join(code, "Kai Moreno"))).reason).toContain("used or taken back")
+		})))
+
+	it("draws the members page and an invitation link in the browser", () =>
+		Effect.runPromise(Effect.gen(function* () {
+			const members = textOf(yield* Effect.promise(() => ssr(MembersPage, { sidebarId: "sidebar" })))
+			expect(members).toContain("Allowed email domain")
+			const join = textOf(yield* Effect.promise(() => ssr(JoinPage, { code: "kei" })))
+			expect(join).toContain("Join Northfield Coffee")
 		})))
 })
 

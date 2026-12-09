@@ -220,6 +220,25 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("lists the workspace's members, suspends one, and joins from an invitation link", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/members")
+				yield* play.expect(Locator.testId("member-tomas")).toExist()
+				yield* play.fire(Locator.testId("suspend-jo"), "press", press)
+				yield* play.expect(Locator.testId("restore-jo")).toExist()
+				yield* (yield* Router.Router).navigate("/join/kei")
+				yield* play.expect(Locator.text("Join Northfield Coffee")).toExist()
+				yield* play.fire(Locator.testId("join-name"), "input", { value: "Kei Sato" })
+				yield* play.fire(Locator.testId("join"), "press", press)
+				yield* play.expect(Locator.text("You’re in Northfield Coffee")).toExist()
+				yield* (yield* Router.Router).navigate("/join/rio")
+				yield* play.expect(Locator.text("This invitation has expired. Ask Tomás Lind for a new one.")).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("opens a group from the bots, asks one bot by name, and starts a new group", () =>
 		run(
 			Effect.gen(function* () {

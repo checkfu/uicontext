@@ -1,3 +1,5 @@
+import type { WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
+import { membersSeed } from "../members.ts"
 import { nextRun, type Schedule } from "../../../domain/Schedule.ts"
 import type { Bot, BotSecret, BotTeam, Entry, Group, GroupSession, KeptPage, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
 import { timeZone, waitsOnPerson } from "../domain/Bot.ts"
@@ -26,6 +28,8 @@ export interface State {
 	readonly sharing: Readonly<Record<string, Readonly<Record<string, string>>>>
 	/** bots coworkers shared with the team that you haven't added */
 	readonly shelf: ReadonlyArray<Bot>
+	/** who's in the workspace, who's invited, and the email domain anyone may join from */
+	readonly admin: WorkspaceAdmin
 }
 
 const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
@@ -589,6 +593,7 @@ export const seed = (now: number): State => {
 				invited: [{ id: "inv-1", email: "kei@northfield.example", role: "collaborator" }],
 			},
 		},
+		admin: membersSeed,
 		shelf: [
 			{
 				id: "tally", name: "Tally", persona: { shape: "hexagon", color: "brown" }, role: "Bookkeeping", owner: "Tomás Lind",
