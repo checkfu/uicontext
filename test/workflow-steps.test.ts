@@ -1,4 +1,10 @@
-import { Effect, Layer } from "effect"
+import { TestDevice } from "@effect/ui-native/testing"
+import { Router, RouterStack } from "effect/ui"
+import { Locator, Play, TestHost } from "effect/ui/testing"
+import { Effect, Layer, type Scope } from "effect"
+import { AutomationBuilderNative } from "../src/templates/automation-builder/native/App.ts"
+import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
+import { role } from "./hosts/native.ts"
 import { describe, expect, it } from "vitest"
 import { emptyStep } from "../src/templates/automation-builder/domain/Workflow.ts"
 import { seedConnections } from "../src/templates/automation-builder/services/seed.ts"
@@ -12,6 +18,11 @@ import { SampleLatency } from "../src/templates/shared/sample.ts"
 
 const run = <A, E>(effect: Effect.Effect<A, E, Workflows>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0))))))
+
+const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes: WorkflowRoute }), Layer.succeed(SampleLatency, 0))
+const phone = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<typeof layers>>) => effect.pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise)
+const press = { x: 0, y: 0 }
+const lastOf = (locator: Locator.Locator) => Locator.make("the last match", (root) => Locator.all(root, locator).slice(-1))
 
 const state = { testing: [], recent: [], connecting: null } as const
 
@@ -54,5 +65,25 @@ describe("API request step", () => {
 			expect(result.output["pages"]).toBe("3")
 			expect(JSON.parse(result.output["items"] ?? "[]")).toHaveLength(6)
 			expect(result.input).not.toHaveProperty("body")
+		})))
+
+	it("sets up on a phone, showing the cursor fields only once cursor paging is chosen", () =>
+		phone(Effect.gen(function* () {
+			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+			yield* (yield* Router.Router).navigate("/workflows/lead-intake")
+			const lastAdd = Locator.make("the last Add a step", (root) => Locator.all(root, role("button", { name: "Add a step" })).slice(-1))
+			yield* play.fire(lastAdd, "press", press)
+			yield* play.fire(role("button", { name: /^App\b(?!rov)/u }), "press", press)
+			yield* play.fire(Locator.tag("input"), "input", { value: "API" })
+			yield* play.fire(lastOf(role("radio", { name: "API request" })), "press", press)
+			yield* play.fire(lastOf(role("button", { name: /^Event/ })), "press", press)
+			yield* play.fire(role("radio", { name: "API request" }), "press", press)
+			yield* play.expect(Locator.text("Path")).toExist()
+			yield* play.expect(Locator.text("Where the next cursor is")).toBeAbsent()
+			yield* play.expect(Locator.text("Body")).toBeAbsent()
+			yield* play.fire(lastOf(role("button", { name: /^Paging/ })), "press", press)
+			yield* play.fire(role("radio", { name: "A cursor in the answer" }), "press", press)
+			yield* play.expect(Locator.text("Where the next cursor is")).toExist()
+			yield* play.expect(Locator.text("Page size")).toBeAbsent()
 		})))
 })
