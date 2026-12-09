@@ -146,3 +146,68 @@ export const terminalText = (entries: ReadonlyArray<TerminalEntry>): string =>
 				.join("\n"),
 		)
 		.join("\n\n")
+
+/** A run of one line's text in one style; `error` marks standard error. */
+export interface TerminalPiece {
+	readonly text: string
+	readonly style: AnsiStyle
+	readonly error: boolean
+}
+export type TerminalLine = ReadonlyArray<TerminalPiece>
+
+// Parsing is the expensive part of a long log, and a view runs often: keep each entry's lines for as
+// long as its output is the same array. A running command's output is a new array each time it grows.
+const parsed = new WeakMap<TerminalEntry["output"], ReadonlyArray<TerminalLine>>()
+
+/** An entry's output as lines of styled pieces, the style carried across chunks. */
+export const terminalLines = (entry: TerminalEntry): ReadonlyArray<TerminalLine> => {
+	const known = parsed.get(entry.output)
+	if (known !== undefined) return known
+	const lines: Array<Array<TerminalPiece>> = [[]]
+	let style: AnsiStyle = {}
+	for (const chunk of entry.output) {
+		const result = parseAnsi(chunk.text, style)
+		style = result.style
+		for (const segment of result.segments) {
+			segment.text.split("\n").forEach((part, i) => {
+				if (i > 0) lines.push([])
+				if (part.length > 0) lines.at(-1)?.push({ text: part, style: segment.style, error: chunk.error === true })
+			})
+		}
+	}
+	// a trailing newline ends the last line; it doesn't start an empty one
+	if (lines.length > 1 && lines.at(-1)?.length === 0) lines.pop()
+	parsed.set(entry.output, lines)
+	return lines
+}
+
+/**
+ * One row of a terminal drawn as a list: a command's prompt, the fold of its earliest lines, one line,
+ * or its exit. `first` marks the row that starts an entry. A long log draws only the rows near the view.
+ */
+export type TerminalRow =
+	| { readonly _tag: "Head"; readonly key: string; readonly entry: TerminalEntry; readonly first: boolean }
+	| { readonly _tag: "Earlier"; readonly key: string; readonly entry: TerminalEntry; readonly lines: ReadonlyArray<TerminalLine>; readonly first: boolean }
+	| { readonly _tag: "Line"; readonly key: string; readonly line: TerminalLine; readonly first: boolean }
+	| { readonly _tag: "Exit"; readonly key: string; readonly code: number; readonly first: boolean }
+
+/**
+ * The rows of a log: each entry's prompt (or, with `copy`, a row for the copy button of output with no
+ * command), its lines before the last `maxLines` folded into one, the rest one row each, and a row for
+ * a failed exit.
+ */
+export const terminalRows = (entries: ReadonlyArray<TerminalEntry>, options: { readonly maxLines: number; readonly copy: boolean }): ReadonlyArray<TerminalRow> => {
+	const rows: Array<TerminalRow> = []
+	for (const e of entries) {
+		const lines = e.output.length === 0 ? [] : terminalLines(e)
+		const hidden = Math.max(0, lines.length - options.maxLines)
+		const head = e.command !== undefined || (options.copy && lines.length > 0)
+		const start = rows.length
+		if (head) rows.push({ _tag: "Head", key: `${e.id}:$`, entry: e, first: false })
+		if (hidden > 0) rows.push({ _tag: "Earlier", key: `${e.id}:earlier`, entry: e, lines: lines.slice(0, hidden), first: false })
+		for (let i = hidden; i < lines.length; i++) rows.push({ _tag: "Line", key: `${e.id}:${i}`, line: lines[i]!, first: false })
+		if (e.exitCode !== undefined && e.exitCode !== null && e.exitCode !== 0) rows.push({ _tag: "Exit", key: `${e.id}:exit`, code: e.exitCode, first: false })
+		if (rows.length > start) rows[start] = { ...rows[start]!, first: true }
+	}
+	return rows
+}

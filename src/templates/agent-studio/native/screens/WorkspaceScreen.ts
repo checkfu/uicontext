@@ -376,8 +376,9 @@ export const WorkspaceScreen = Native.component({
 					),
 		)
 
-		const terminal = h.scroll.key("terminal").style(s.body).contentContainerStyle(s.content).children(
-			Terminal(h, { label: "Terminal", entries: w.terminal, streaming: running(w), empty: { title: "Nothing run yet", hint: "Commands the agent runs show here." } }),
+		// the log is its own scroll, so a long one draws only the lines in view
+		const terminal = h.view.key("terminal").style({ ...s.body, ...s.content }).children(
+			Terminal(h, { label: "Terminal", entries: w.terminal, streaming: running(w), scroll: true, empty: { title: "Nothing run yet", hint: "Commands the agent runs show here." } }),
 			w.terminal.length > 0 && h.text.style(s.hint).children("The latest output. Type commands on a computer."),
 		)
 

@@ -14,16 +14,21 @@ const entries: ReadonlyArray<TerminalEntry> = [
 	{ id: "2", output: Array.from({ length: 30 }, (_, i) => ({ text: `line ${i}\n` })) },
 ]
 
+// a hundred thousand lines of test output
+const huge: ReadonlyArray<TerminalEntry> = [{ id: "big", command: "bun test", output: [{ text: Array.from({ length: 100_000 }, (_, i) => `case ${i}`).join("\n") }], exitCode: 0 }]
+
 const Screen = Native.component({
 	name: "Screen",
-	props: Schema.Struct({ empty: Schema.Boolean }),
+	props: Schema.Struct({ empty: Schema.Boolean, huge: Schema.optional(Schema.Boolean) }),
 	model: Schema.Struct({}),
 	message: Schema.Never,
 	reads: { theme: themeSource },
 }).make({
 	init: () => ({}),
 	update: {},
-	view: (h) => Terminal(h, { label: "Terminal", entries: h.props.empty ? [] : entries, maxLines: 10 }),
+	view: (h) => h.props.huge === true
+		? Terminal(h, { label: "Terminal", entries: huge, scroll: true })
+		: Terminal(h, { label: "Terminal", entries: h.props.empty ? [] : entries, maxLines: 10 }),
 })
 
 describe("terminal on native", () => {
@@ -34,6 +39,14 @@ describe("terminal on native", () => {
 			yield* play.expect(Locator.text("delivers once")).toExist()
 			yield* play.expect(Locator.text("Exited with 1")).toExist()
 			yield* play.expect(Locator.text("20 earlier lines")).toExist()
+		})))
+
+	it("as its own scroll, opens at the newest line and draws only the lines near it", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(Screen, { empty: false, huge: true })
+			yield* play.expect(Locator.text("case 99999")).toExist()
+			yield* play.expect(Locator.text("case 0")).toBeAbsent()
+			yield* play.expect(Locator.text("case 99000")).toBeAbsent()
 		})))
 
 	it("says nothing has run yet", () =>

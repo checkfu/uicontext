@@ -1,5 +1,6 @@
 import type * as Native from "@effect/ui-native/Native"
-import { type AnsiColor, type AnsiStyle, parseAnsi, type TerminalEntry, terminalText } from "../domain/Terminal.ts"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
+import { type AnsiColor, type AnsiStyle, type TerminalEntry, type TerminalPiece, terminalLines, terminalRows, terminalText } from "../domain/Terminal.ts"
 import { countLabel, labels } from "../locale/labels.ts"
 import { shellLabels } from "../locale/en/shell.ts"
 import { CopyButton } from "./CopyButton.ts"
@@ -33,6 +34,12 @@ export interface TerminalOptions {
 	readonly maxLines?: number
 	/** a Copy button on each command; off by default, as it needs the app's clipboard */
 	readonly copy?: boolean
+	/**
+	 * The log is its own scroll, filling its parent: it opens at the newest line, follows new lines
+	 * while the reader is there, and draws only the lines near the view, so any length stays light.
+	 * Off by default, for a log inside a screen that scrolls.
+	 */
+	readonly scroll?: boolean
 }
 
 const styles = themed((t) => ({
@@ -47,6 +54,10 @@ const styles = themed((t) => ({
 	earlier: { ...t.type.meta, color: t.color.faint },
 	cursor: { width: 7, height: 14, backgroundColor: t.color.muted },
 	loading: { ...t.type.meta, color: t.color.muted },
+	scroll: { flex: 1, borderRadius: t.corner.card, backgroundColor: t.color.raised },
+	scrollBody: { padding: t.space.lg },
+	entryStart: { paddingTop: t.space.md },
+	exitRow: { alignItems: "flex-start", paddingTop: 2 },
 } as const))
 
 const fgOf = (theme: Theme, c: AnsiColor) =>
@@ -61,35 +72,16 @@ const styleOf = (theme: Theme, style: AnsiStyle, error: boolean) => ({
 	...(style.underline === true ? { textDecorationLine: "underline" as const } : {}),
 })
 
-type Piece = { readonly text: string; readonly style: AnsiStyle; readonly error: boolean }
-
-/** An entry's output as lines of styled pieces, the style carried across chunks. */
-const linesOf = (entry: TerminalEntry) => {
-	const lines: Array<Array<Piece>> = [[]]
-	let style: AnsiStyle = {}
-	for (const chunk of entry.output) {
-		const parsed = parseAnsi(chunk.text, style)
-		style = parsed.style
-		for (const segment of parsed.segments) {
-			segment.text.split("\n").forEach((part, i) => {
-				if (i > 0) lines.push([])
-				if (part.length > 0) lines.at(-1)?.push({ text: part, style: segment.style, error: chunk.error === true })
-			})
-		}
-	}
-	if (lines.length > 1 && lines.at(-1)?.length === 0) lines.pop()
-	return lines
-}
-
 export const Terminal = <M>(h: Native.H<M>, options: TerminalOptions) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	if (options.status === "loading") return h.text.style(s.loading).prop("accessibilityLiveRegion", "polite").children(t(h, "shell.loadingLabel", { label: options.label.toLowerCase() }))
 	if (options.entries.length === 0 && options.streaming !== true) return EmptyState(h, options.empty ?? { title: t(h, "shell.nothingHasRunYet") })
+	if (options.scroll === true) return scrolling(h, options)
 	const maxLines = options.maxLines ?? 200
 	return h.view.style(s.log).prop("accessibilityLabel", options.label).prop("accessibilityLiveRegion", "polite").children(
 		...options.entries.map((e, i) => {
-			const lines = e.output.length === 0 ? [] : linesOf(e)
+			const lines = e.output.length === 0 ? [] : terminalLines(e)
 			const hidden = Math.max(0, lines.length - maxLines)
 			const last = i === options.entries.length - 1
 			return h.view.key(e.id).style(s.entry).children(
@@ -115,4 +107,50 @@ export const Terminal = <M>(h: Native.H<M>, options: TerminalOptions) => {
 			)
 		}),
 	)
+}
+
+const piece = <M>(h: Native.H<M>, theme: Theme, p: TerminalPiece, key: string) =>
+	p.error || Object.keys(p.style).length > 0 ? h.text.key(key).style(styleOf(theme, p.style, p.error)).children(p.text) : p.text
+
+/** The log as its own scroll, one row per line, drawing only the rows near the view. */
+const scrolling = <M>(h: Native.H<M>, options: TerminalOptions) => {
+	const theme = themeOf(h)
+	const s = styles(theme)
+	const rows = terminalRows(options.entries, { maxLines: options.maxLines ?? Number.POSITIVE_INFINITY, copy: options.copy === true })
+	const keys = rows.map((r) => r.key)
+	const lastEntry = options.entries.at(-1)
+	const cursor = options.streaming === true && (lastEntry === undefined || lastEntry.exitCode === null)
+	return VirtualList(h, {
+		key: `terminal:${options.label}`,
+		props: { keys, itemSize: 18, initialCount: 40, overscan: 10, followEnd: true, scrollTo: { target: { _tag: "End" } } },
+		view: (list) =>
+			list.list(h.scroll.style(s.scroll).contentContainerStyle(s.scrollBody).prop("accessibilityLabel", options.label).prop("accessibilityLiveRegion", "polite")).children(
+				list.items.map((index) => {
+					const row = rows[index]!
+					const item = list.item({ element: h.view.key(row.key), index }).style(row.first && index > 0 ? s.entryStart : {})
+					switch (row._tag) {
+						case "Head": {
+							const e = row.entry
+							return item.children(h.view.style(s.head).children(
+								h.text.style(s.prompt).prop("selectable", true).children(
+									...(e.command === undefined ? [] : [e.cwd !== undefined && h.text.style(s.cwd).children(`${e.cwd} `), h.text.style(s.dollar).children("$ "), e.command]),
+								),
+								options.copy === true && CopyButton(h, { key: `copy-${e.id}`, props: { value: terminalText([e]), label: t(h, "shell.copy") } }),
+							))
+						}
+						case "Earlier":
+							return item.children(h.text.style(s.earlier).children(countLabel(h, row.lines.length, "earlierLine")))
+						case "Line":
+							return item.children(h.text.style(s.line).prop("selectable", true).children(
+								...row.line.map((p, j) => piece(h, theme, p, String(j))),
+								// an empty line keeps its height
+								row.line.length === 0 ? " " : null,
+							))
+						case "Exit":
+							return item.style(s.exitRow).children(StatusBadge(h, { tone: "danger", label: t(h, "shell.exitedWithExitcode", { exitCode: row.code }) }))
+					}
+				}),
+				cursor && h.view.key("cursor").style(s.cursor),
+			),
+	})
 }

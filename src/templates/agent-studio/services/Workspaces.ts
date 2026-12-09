@@ -5,7 +5,7 @@ import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts"
 import { arrange, type Arrangement, type ArrangementChange, emptyArrangement } from "../../../domain/Arrangement.ts"
-import { read, roundTrip, sampleFixture, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
+import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	AI_REVIEWER, type Attachment, type Budget, changedFiles, CHOSEN_STATUSES, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	withLock, WorkspaceNotFound, WorkspaceRefused,
@@ -13,6 +13,7 @@ import {
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
+import { hugeWorkspaces } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
 import { grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
@@ -173,7 +174,7 @@ export interface WorkspacesShape {
 }
 
 /** Which sample the in-memory runner starts from; tests provide `Layer.succeed(WorkspacesFixture, "worst")`. */
-export const WorkspacesFixture: Context.Reference<"sample" | "worst" | "empty" | "no-repos"> = Context.Reference<"sample" | "worst" | "empty" | "no-repos">("agent-studio/WorkspacesFixture", {
+export const WorkspacesFixture: Context.Reference<"sample" | "worst" | "empty" | "no-repos" | "huge"> = Context.Reference<"sample" | "worst" | "empty" | "no-repos" | "huge">("agent-studio/WorkspacesFixture", {
 	defaultValue: () => "sample",
 })
 
@@ -192,7 +193,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 	 */
 	static readonly sample = Layer.effect(Workspaces, Effect.gen(function* () {
 		const t = yield* sampleTime
-		const fixture = sampleFixture() ?? (yield* Effect.service(WorkspacesFixture))
+		const fixture = sampleHuge() ? "huge" : sampleFixture() ?? (yield* Effect.service(WorkspacesFixture))
 		const repos = fixture === "worst" ? worstRepos : fixture === "no-repos" ? [] : sampleRepos
 		// each workspace's files after each turn of its first chat, by checkpoint id
 		const snapshots = new Map<string, Map<string, ReadonlyArray<WorkspaceFile>>>()
@@ -219,7 +220,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			})
 			return { ...w, checkpoints, checkpoint: checkpoints.at(-1)!.id }
 		}
-		const ref = yield* SubscriptionRef.make<ReadonlyArray<Workspace>>((fixture === "worst" ? worstWorkspaces(t) : fixture === "empty" || fixture === "no-repos" ? [] : seedWorkspaces(t)).map(withCheckpoints))
+		const ref = yield* SubscriptionRef.make<ReadonlyArray<Workspace>>((fixture === "worst" ? worstWorkspaces(t) : fixture === "huge" ? hugeWorkspaces(t) : fixture === "empty" || fixture === "no-repos" ? [] : seedWorkspaces(t)).map(withCheckpoints))
 		const scope = yield* Effect.scope
 		const latency = yield* Effect.service(SampleLatency)
 		const connectHref = yield* Effect.service(SampleConnectHref)
