@@ -282,7 +282,7 @@ export const CanvasScreen = Native.component({
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
 			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
 			if (file === undefined || page === undefined) return $.model
-			const tokens = { colors: file.colors, numbers: file.numbers, text: file.text }
+			const tokens = { colors: file.colors, numbers: file.numbers, text: file.text, ...(file.themes === undefined ? {} : { themes: file.themes }) }
 			return $.evolve({ review: reviewPage(page.id, stateOf($.model, page.shapes).shapes, tokens, `${page.id}-${$.model.asks}`), asks: (n) => n + 1 })
 		},
 		DecidedFinding: ($, { id, fix }) => {
@@ -303,7 +303,7 @@ export const CanvasScreen = Native.component({
 			const review = settle($.model.review, id, accept ? "applied" : "dismissed")
 			if (!accept) return $.evolve({ review })
 			const before = stateOf($.model, page.shapes)
-			const adopted = adoptSuggestion({ colors: file.colors, numbers: file.numbers, text: file.text }, before.shapes, suggestion)
+			const adopted = adoptSuggestion({ colors: file.colors, numbers: file.numbers, text: file.text, ...(file.themes === undefined ? {} : { themes: file.themes }) }, before.shapes, suggestion)
 			const canvas = changeCanvas(before, adopted.changes)
 			return $.evolve({ review, canvas }).run(save($.props, canvas.shapes)).run(
 				SaveTokens.make({ file: $.props.file, tokens: adopted.tokens }).pipe(Command.match({ onSuccess: () => CanvasMessage.SavedPage(), onFailure: () => CanvasMessage.SavedPage() })),
@@ -432,7 +432,7 @@ export const CanvasScreen = Native.component({
 		const index = indexScene(layers)
 		const selected = model.selected === null ? undefined : index.byId.get(model.selected)
 		const threads = unresolved(file.threads, page.id)
-		const tokens: FileTokens = { colors: file.colors, numbers: file.numbers, text: file.text }
+		const tokens: FileTokens = { colors: file.colors, numbers: file.numbers, text: file.text, ...(file.themes === undefined ? {} : { themes: file.themes }) }
 		const all = file.pages.flatMap((p) => (p.id === page.id ? layers : p.shapes))
 		const edit = (changes: ReadonlyArray<CanvasChange>) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedChange({ changes }), base: page.shapes })
 		const answer = (event: CanvasViewportEvents): CanvasMessage | undefined => {
