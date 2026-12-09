@@ -17,7 +17,8 @@ const styles = themed((t) => ({
 	when: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	end: { alignItems: "flex-end", gap: t.space.xs },
 	unreadTitle: { fontWeight: t.weight.semibold },
-	unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.accent },
+	// unread is blue, as in the platform's own lists
+	unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.info },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.sm },
 	empty: { ...t.type.body, color: t.color.faint, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm },
 } as const))
