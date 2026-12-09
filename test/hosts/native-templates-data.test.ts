@@ -645,7 +645,7 @@ describe("automation builder on a phone", () => {
 				yield* play.fire(Locator.testId("workflow-row-pipeline-digest"), "press", press)
 				yield* play.expect(role("heading", { name: "Weekly pipeline digest" })).toExist()
 				yield* play.expect(Locator.testId("step-weekly")).toExist()
-				yield* play.fire(role("switch", { name: "On" }), "change", { checked: false })
+				yield* play.fire(role("switch", { name: "Active" }), "change", { checked: false })
 				yield* play.expect(Locator.text("Workflow off")).toExist()
 				yield* play.fire(Locator.testId("run-test"), "press", press)
 				yield* play.expect(role("heading", { name: "Run" })).toExist()
@@ -689,7 +689,7 @@ describe("automation builder on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
 				yield* play.fire(Locator.testId("workflow-row-lead-intake"), "press", press)
-				yield* play.expect(role("switch", { name: "On" })).toBeAbsent()
+				yield* play.expect(role("switch", { name: "Active" })).toBeAbsent()
 				yield* play.fire(Locator.testId("publish"), "press", press)
 				yield* play.expect(Locator.testId("publish-problems")).toExist()
 				yield* play.fire(Locator.testId("step-has-email"), "press", press)
