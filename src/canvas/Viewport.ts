@@ -1220,7 +1220,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 		})()
 
 		const framesInView = top.filter((s) => (s.kind === "frame" || s.kind === "component") && s.hidden !== true && intersects(boundsOf(live, s), view))
-		const roomy = namedFrames(framesInView.map((f) => ({ id: f.id, ...boundsOf(live, f) })), camera.zoom, 20, props.selection)
+		const roomy = namedFrames(framesInView.map((f) => ({ id: f.id, ...boundsOf(live, f) })), camera.zoom, 12, props.selection)
 		const frameLabels = framesInView.filter((f) => roomy.has(f.id))
 		const peers = props.peers ?? []
 		const generating = new Set(props.generating ?? [])

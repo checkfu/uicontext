@@ -395,16 +395,16 @@ const stickyTools: ReadonlySet<CanvasTool> = new Set(["hand", "pen", "highlighte
 export const visiblePaints = (paints: Shape["fills"]) => (paints ?? []).filter((p) => p.visible !== false)
 
 /**
- * The frames whose name has room: the strip above each, `height` screen points tall, is clear of every
- * other frame. Frames packed closer than a name would otherwise wear the next one's name over their
- * bottom edge. The ids in `keep` (the selection) keep theirs.
+ * The frames whose name can be read: no other frame covers the middle of the name's line, `mid` screen
+ * points above the frame. Frames packed closer than a name would otherwise wear the next one's name
+ * over their bottom edge; one that only grazes the top of the line leaves it. The ids in `keep` (the
+ * selection) keep theirs.
  */
-export const namedFrames = (frames: ReadonlyArray<Box & { readonly id: string }>, zoom: number, height: number, keep: ReadonlyArray<string> = []): ReadonlySet<string> => {
-	const tall = height / zoom
+export const namedFrames = (frames: ReadonlyArray<Box & { readonly id: string }>, zoom: number, mid: number, keep: ReadonlyArray<string> = []): ReadonlySet<string> => {
 	const named = new Set<string>()
 	for (const f of frames) {
-		const strip = { x: f.x, y: f.y - tall, w: f.w, h: tall }
-		const covered = frames.some((o) => o !== f && strip.x < o.x + o.w && o.x < strip.x + strip.w && strip.y < o.y + o.h && o.y < strip.y + strip.h)
+		const y = f.y - mid / zoom
+		const covered = frames.some((o) => o !== f && f.x < o.x + o.w && o.x < f.x + f.w && o.y < y && y < o.y + o.h)
 		if (!covered || keep.includes(f.id)) named.add(f.id)
 	}
 	return named
