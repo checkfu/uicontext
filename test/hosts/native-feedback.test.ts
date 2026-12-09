@@ -83,7 +83,7 @@ parity<Accepts<StatusBadgeOptions, Parameters<typeof WebStatusBadge>[1]>>(true)
 parity<Accepts<SeparatorOptions, Omit<WebSeparatorOptions, "style">>>(true)
 // a phone's star says its state in its name; a row opens on press, where a browser's is a link
 parity<Accepts<Omit<FavoriteButtonOptions<never>, "onPress">, Omit<WebFavoriteButtonOptions, "labelled">>>(true)
-parity<Accepts<Omit<SimilarListOptions<never>, "onOpen">, Omit<WebSimilarListOptions<never>, "level">>>(true)
+parity<Accepts<Omit<SimilarListOptions<never>, "onOpen">, Omit<WebSimilarListOptions<never>, "headingLevel">>>(true)
 parity<Accepts<CountBadgeOptions, Omit<WebCountBadgeOptions, "style">>>(true)
 parity<Accepts<SlaBadgeOptions, WebSlaBadgeOptions>>(true)
 // a skeleton's size is StyleX on the web; native takes `width` and `height`
