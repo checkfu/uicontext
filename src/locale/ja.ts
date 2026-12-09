@@ -495,6 +495,7 @@ export const ja: Translation = {
 	"channel.dismiss": "閉じる",
 	"channel.editMessage": "メッセージを編集",
 	"channel.edited": "（編集済み）",
+	"channel.translatedFrom": "{language}から翻訳",
 	"channel.enterToSaveEsc": "Enter で保存 · Esc でキャンセル",
 	"channel.findAReaction": "リアクションを検索",
 	"channel.forward": "転送",

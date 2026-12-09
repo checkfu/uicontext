@@ -66,6 +66,8 @@ export const ChannelMessage = /* @__PURE__ */ Schema.Struct({
 	})),
 	/** previews of the links it holds */
 	links: Schema.optional(Schema.Array(LinkPreview)),
+	/** the text shown is a translation; `from` names the original's language: "Portuguese" */
+	translated: Schema.optional(Schema.Struct({ from: Schema.String })),
 	/** an app's card under the text: a build's result, a standup to answer */
 	card: Schema.optional(AppCard),
 })

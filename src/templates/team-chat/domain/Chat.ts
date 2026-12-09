@@ -184,6 +184,10 @@ export const ConversationDetail = /* @__PURE__ */ Schema.Struct({
 	draft: Schema.String,
 	/** the next number for a message's id */
 	next: Schema.Number,
+	/** the reader reads it in English */
+	translating: Schema.Boolean,
+	/** the language some of its messages are in, when it isn't English: "Portuguese" */
+	foreign: Schema.NullOr(Schema.String),
 })
 export type ConversationDetail = typeof ConversationDetail.Type
 

@@ -12,6 +12,7 @@ export const channelLabels = {
 	"channel.dismiss": "Dismiss",
 	"channel.editMessage": "Edit message",
 	"channel.edited": "(edited)",
+	"channel.translatedFrom": "Translated from {language}",
 	"channel.enterToSaveEsc": "Enter to save · Esc to cancel",
 	"channel.findAReaction": "Find a reaction",
 	"channel.forward": "Forward",

@@ -104,6 +104,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly inviteToCall: (people: ReadonlyArray<string>) => Effect.Effect<void, ChatRefused>
 	/** a button on an app's card: retry a deploy, vote in a poll */
 	readonly act: (action: { readonly message: string; readonly action: string; readonly at: string }) => Effect.Effect<void>
+	/** reads a conversation in English (`on`), or as written */
+	readonly translate: (translate: { readonly conversation: string; readonly on: boolean }) => Effect.Effect<void>
 	/** messages waiting to send, soonest first */
 	readonly scheduled: Effect.Effect<ReadonlyArray<ScheduledMessage>, Unreachable>
 	readonly schedule: (message: ScheduledMessage) => Effect.Effect<void, ChatRefused>
@@ -212,6 +214,10 @@ interface State {
 	readonly admin: WorkspaceAdmin
 	/** link previews still on their way, or taken away by the author, by message */
 	readonly unfurls?: Readonly<Record<string, "waiting" | "removed">>
+	/** conversations the reader reads in English */
+	readonly translating?: ReadonlyArray<string>
+	/** messages the reader turned back to as written, in a translated conversation */
+	readonly originals?: ReadonlyArray<string>
 }
 
 type SeedMessage = (typeof seed.messages)[string][number]
@@ -396,10 +402,19 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 	}
 
 	/** A message as the reader sees it: their reactions, its thread, whether it mentions them, saved, links. */
-	const view = (m: ChannelMessage): ChannelMessage => {
+	const view = (m: ChannelMessage, conversation?: string): ChannelMessage => {
 		const replies = state.threads[m.id] ?? []
 		// a preview shows once it has arrived, for each address still in the text, until the author takes them away
 		const previews = m.deleted === true || state.unfurls?.[m.id] !== undefined ? [] : previewLinks(m.body).flatMap((url) => seed.unfurlOf(url) ?? [])
+		// in a translated conversation a message in another language reads in English, unless the reader asked for the original
+		const foreign = m.deleted === true || m.edited === true ? undefined : seed.translations[m.id]
+		const translating = foreign !== undefined && conversation !== undefined && state.translating?.includes(conversation) === true
+		const original = translating && state.originals?.includes(m.id) === true
+		const actions = [
+			...(m.actions ?? []),
+			...(previews.length > 0 && m.actor.id === me.id ? [{ id: removePreviewAction, label: "Remove link preview" }] : []),
+			...(translating ? [original ? { id: "show-translation", label: "Show translation" } : { id: "show-original", label: "Show original" }] : []),
+		]
 		return {
 			...m,
 			...(m.reactions === undefined ? {} : { reactions: m.reactions.map((r) => ({ ...r, mine: r.names?.includes(me.name) === true })) }),
@@ -413,7 +428,8 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			...(m.actor.id !== me.id && mentions(m.body, me) ? { mentioned: true } : {}),
 			...(state.saved.includes(m.id) ? { saved: true } : {}),
 			...(previews.length === 0 ? {} : { links: previews }),
-			...(previews.length > 0 && m.actor.id === me.id ? { actions: [...(m.actions ?? []), { id: removePreviewAction, label: "Remove link preview" }] } : {}),
+			...(actions.length > (m.actions ?? []).length ? { actions } : {}),
+			...(translating && !original ? { body: foreign.text, translated: { from: foreign.from } } : {}),
 		}
 	}
 
@@ -844,8 +860,10 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			const shown = list.slice(-reach)
 			return {
 				conversation,
-				messages: shown.map(view),
+				messages: shown.map((m) => view(m, id)),
 				more: list.length > reach,
+				translating: state.translating?.includes(id) === true,
+				foreign: list.map((m) => seed.translations[m.id]?.from).find((from) => from !== undefined) ?? null,
 				lastRead: state.lastRead[id] ?? null,
 				readers: readersOf(id, shown),
 				notify: state.notify[id] ?? (isDirect(conversation) ? "all" : "all"),
@@ -859,7 +877,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			const found = (state.messages[conversation] ?? []).find((m) => m.id === parent)
 			if (found === undefined) return yield* new ConversationNotFound({ id: `${conversation}/${parent}` })
 			const replies = state.threads[parent] ?? []
-			return { parent: view(found), replies: replies.map(view), following: followsThread({ starter: found.actor.id, repliers: replies.map((r) => r.actor.id) }, me.id, state.followed[parent]) }
+			return { parent: view(found, conversation), replies: replies.map((r) => view(r, conversation)), following: followsThread({ starter: found.actor.id, repliers: replies.map((r) => r.actor.id) }, me.id, state.followed[parent]) }
 		})),
 		post: (post) => roundTrip(Effect.gen(function* () {
 			if (typeof navigator !== "undefined" && navigator.onLine === false) return yield* new ChatRefused({ reason: "You’re offline. Your message wasn’t sent." })
@@ -1128,9 +1146,19 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			const participants = s.call.participants.filter((p) => p.id !== me.id)
 			return { ...s, call: participants.length === 0 ? null : { ...s.call, participants } }
 		})),
+		translate: ({ conversation, on }) => roundTrip(update((s) => ({
+			...s,
+			translating: on ? [...(s.translating ?? []).filter((x) => x !== conversation), conversation] : (s.translating ?? []).filter((x) => x !== conversation),
+			// turning it off forgets which messages showed as written
+			originals: on ? s.originals : (s.originals ?? []).filter((id) => !(s.messages[conversation] ?? []).some((m) => m.id === id)),
+		}))),
 		act: ({ message, action, at }) => roundTrip(Effect.gen(function* () {
 			const found = findMessage(message)
 			if (found === undefined) return
+			if (action === "show-original" || action === "show-translation") {
+				yield* update((s) => ({ ...s, originals: action === "show-original" ? [...(s.originals ?? []).filter((x) => x !== message), message] : (s.originals ?? []).filter((x) => x !== message) }))
+				return
+			}
 			if (action === removePreviewAction) {
 				// only the author takes a preview away, and it stays away: an edit doesn't bring it back
 				if (found.message.actor.id !== me.id) return

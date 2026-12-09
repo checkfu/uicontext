@@ -495,6 +495,7 @@ export const fr: Translation = {
 	"channel.dismiss": "Ignorer",
 	"channel.editMessage": "Modifier le message",
 	"channel.edited": "(modifié)",
+	"channel.translatedFrom": "Traduit depuis : {language}",
 	"channel.enterToSaveEsc": "Entrée pour enregistrer · Échap pour annuler",
 	"channel.findAReaction": "Rechercher une réaction",
 	"channel.forward": "Transférer",
