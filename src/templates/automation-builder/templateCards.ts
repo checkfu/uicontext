@@ -1,4 +1,5 @@
 import type { WorkflowTemplate } from "./domain/Workflow.ts"
+import { formatTime } from "../../domain/Time.ts"
 
 // Finding a template, for the browser's page and the phone's screen alike.
 
@@ -17,5 +18,5 @@ export const matchesTemplate = (query: string, category: string) => (t: Workflow
 /** Under a template's description: who saved a team template and when, or how widely a starter is used. */
 export const templateMeta = (t: WorkflowTemplate, short: (n: number) => string, locale: string, timeZone?: string) =>
 	t.team !== undefined
-		? `Saved by ${t.team.author} · ${new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", ...(timeZone === undefined ? {} : { timeZone }) }).format(new Date(t.team.at))}`
+		? `Saved by ${t.team.author} · ${formatTime(t.team.at, { locale, ...(timeZone === undefined ? {} : { timeZone }) }, { month: "short", day: "numeric" })}`
 		: `Used by ${short(t.uses)} teams`

@@ -112,7 +112,7 @@ export const KnowledgePageNoDeps = Html.component({
 })
 
 const styles = stylex.create({
-	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", containerType: "inline-size" },
+	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", containerType: "inline-size" },
 	none: { margin: 0, color: color.muted },
 	// on a narrow page it takes its own line, kept even while empty, so the list never moves
 	said: { marginInlineStart: "auto", flexBasis: { default: "auto", "@container (max-width: 560px)": "100%" } },

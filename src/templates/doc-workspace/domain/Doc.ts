@@ -662,7 +662,7 @@ export const aiWritten = (items: ReadonlyArray<Item>, fields: ReadonlyArray<Prop
 export const aiWriting = (items: ReadonlyArray<Item>, key: string): ReadonlyArray<Item> => items.map((i) => markCell(i, key, { status: "generating" }))
 
 /** What a CSV did to a database: rows added and updated, columns left out, rows with no name. */
-export const ImportedRows = Schema.Struct({ added: Schema.Number, updated: Schema.Number, ignored: Schema.Array(Schema.String), untitled: Schema.Number })
+export const ImportedRows = /* @__PURE__ */ Schema.Struct({ added: Schema.Number, updated: Schema.Number, ignored: Schema.Array(Schema.String), untitled: Schema.Number })
 export type ImportedRows = typeof ImportedRows.Type
 
 const rows = (n: number) => formatCount(n, "row")

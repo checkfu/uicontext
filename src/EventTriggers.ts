@@ -13,7 +13,7 @@ import { eventTriggersLabels } from "./locale/en/eventTriggers.ts"
 import { ShownOnce } from "./Secret.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { StatusBadge } from "./StatusBadge.ts"
-import { sx } from "./Sx.ts"
+import { liveRegion, sx } from "./Sx.ts"
 import { color, corner, family, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // What starts work when an outside app has news: the triggers that stand, each with its address or
@@ -112,7 +112,7 @@ export const EventTriggers = /* @__PURE__ */ Html.component(EventTriggersLogic).
 								StatusBadge(h, { label: t(h, `eventTriggers.${tr.stage}`), tone: stageTone[tr.stage] }),
 							),
 							h.p.attrs(sx(styles.meta)).children(line(tr)),
-							tr.stage === "failing" && tr.reason !== undefined && h.p.attrs({ role: "status", ...sx(styles.why) }).children(t(h, "eventTriggers.why", { reason: tr.reason })),
+							h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.why) }).children(tr.stage === "failing" && tr.reason !== undefined ? t(h, "eventTriggers.why", { reason: tr.reason }) : null),
 							tr.address !== undefined && h.div.attrs(sx(styles.address)).children(
 								h.code.attrs({ "aria-label": t(h, "eventTriggers.address"), title: tr.address, ...sx(styles.code) }).children(tr.address),
 								CopyButton(h, { key: `copy-${tr.id}`, props: { value: tr.address, label: t(h, "eventTriggers.copy"), accessibleName: `${t(h, "eventTriggers.copyAddress")}: ${tr.label}`, emphasis: "ghost" } }),

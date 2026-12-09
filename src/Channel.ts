@@ -1592,7 +1592,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 								...rowsOf(ctx, day.messages, gap),
 							),
 						)),
-					newer !== undefined && h.p.key("newer").attrs({ role: "status", ...sx(styles.older) }).children(t(h, "channel.loadingNewerMessages")),
+					h.p.key("newer").attrs({ role: "status", ...sx(liveRegion.quiet, styles.older) }).children(newer !== undefined ? t(h, "channel.loadingNewerMessages") : null),
 					newer === undefined && TypingIndicator(h, (props.typing ?? []).filter((a) => a.id !== props.me)),
 				)
 			const own = [...messages].reverse().find((m) => m.actor.id === props.me)
