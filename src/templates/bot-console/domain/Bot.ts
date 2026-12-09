@@ -16,6 +16,26 @@ import type { ModelOffer } from "../../../domain/ModelOffer.ts"
 // report you can read and follow up on. You message a bot like a person, alone or in a group with
 // other bots, and the primary bot hands work to the others. Memory and skills are what it has learned.
 
+/**
+ * A thread in a team chat channel the bot answered. A message an app posted has no person behind it,
+ * so no card could wait for an answer there: what it did then follows the nobody-to-ask rule.
+ */
+export const ChannelThread = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	channel: Schema.String,
+	at: Schema.String,
+	/** who posted it: a member's name, or the app's */
+	from: Schema.String,
+	/** set when an app posted it, so nobody could answer a card */
+	app: Schema.optional(Schema.Boolean),
+	text: Schema.String,
+	/** what the bot said back in the thread */
+	reply: Schema.String,
+	/** "Ran with nobody to ask", "Stopped: nobody to ask", "Waiting on Tomás Lind" */
+	outcome: Schema.Struct({ state: Schema.Literals(["ran", "stopped", "waiting"]), label: Schema.String, why: Schema.String }),
+})
+export type ChannelThread = typeof ChannelThread.Type
+
 export const Bot = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
@@ -56,6 +76,8 @@ export const Bot = /* @__PURE__ */ Schema.Struct({
 	nextCheckIn: Schema.optional(Schema.String),
 	/** in team chat, the channels where it answers every message; elsewhere it answers when mentioned */
 	answersAll: Schema.optional(Schema.Array(Schema.String)),
+	/** its latest threads in team chat channels, newest first */
+	threads: Schema.optional(Schema.Array(ChannelThread)),
 	/** the coworker who made it and shared it with the team; you talk to it, they change it */
 	owner: Schema.optional(Schema.String),
 	/** why you can't change it, said where its controls would be; absent when you can */

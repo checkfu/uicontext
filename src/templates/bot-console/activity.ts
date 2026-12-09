@@ -65,6 +65,7 @@ export const activitySeed = (now: number): ReadonlyArray<AuditEntry> => {
 		{ id: "act-1", at: at(12), actor: juno, onBehalfOf: bea, action: "Answered", kind: "turn", place: "Juno", result: { status: "succeeded" }, detail: "$0.04" },
 		{ id: "act-2", at: at(25), actor: mae, onBehalfOf: bea, action: "Asked to refund an order", kind: "approval", target: { label: "Order 4471 · $19.50" }, place: "Mae", result: { status: "waiting", label: "Held for you" } },
 		{ id: "act-3", at: at(41), actor: pip, onBehalfOf: ana, action: "Tried to post to Instagram", kind: "turn", place: "Pip", result: { status: "refused", reason: "Posting waits for a person's OK" } },
+		{ id: "act-14", at: at(50), actor: otto, via: "the Roastery sheet's post", action: "Ran an action", kind: "approval", target: { label: "Order 5 bags of Colombia Huila" }, place: "#roastery", result: { status: "succeeded", label: "Ran with nobody to ask" } },
 		{ id: "act-4", at: at(58), actor: bea, action: "Raised the monthly limit", kind: "budget", target: { label: "Juno · $50.00" }, result: { status: "succeeded" } },
 		{ id: "act-5", at: at(75), actor: sol, via: "a routine", onBehalfOf: bea, action: "Ran Morning briefing", kind: "routine", place: "Sol", result: { status: "succeeded" }, detail: "$0.11" },
 		{ id: "act-6", at: at(96), actor: otto, onBehalfOf: tomas, action: "Checked stock levels", kind: "turn", place: "Otto", result: { status: "failed", reason: "The inventory sheet didn't answer" } },

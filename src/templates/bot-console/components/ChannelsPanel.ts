@@ -2,6 +2,7 @@ import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
+import { Badge } from "../../../Badge.ts"
 import { Button, ButtonLabel } from "../../../Button.ts"
 import { ConfirmDialog } from "../../../Dialog.ts"
 import { accepted, Outcome, pending, pendingOf, refused } from "../../../domain/Outcome.ts"
@@ -10,7 +11,7 @@ import { InlineNotice } from "../../../InlineNotice.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { Bot, ChannelChange, workspace } from "../domain/Bot.ts"
-import { channelRowsOf, channelsSummary, inWorkspace } from "../channels.ts"
+import { channelRowsOf, channelsSummary, inWorkspace, threadMeta, threadTone } from "../channels.ts"
 import { BotsLive } from "../services/Bots.ts"
 import { ChangeChannels } from "../writes.ts"
 
@@ -30,6 +31,10 @@ const styles = stylex.create({
 	meta: { color: color.muted, fontSize: font.xs, lineHeight: 1.4 },
 	answers: { paddingInlineStart: space.md },
 	refusal: { margin: 0, color: color.danger, fontSize: font.sm },
+	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.medium },
+	thread: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.xs, paddingBlock: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	said: { margin: 0, fontSize: font.sm, lineHeight: 1.45, overflowWrap: "anywhere" },
+	reply: { margin: 0, fontSize: font.sm, lineHeight: 1.45, color: color.muted, paddingInlineStart: space.md, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, overflowWrap: "anywhere" },
 })
 
 const ChannelsPanelMessage = UiSchema.TaggedEnum({
@@ -104,6 +109,17 @@ export const ChannelsPanelNoDeps = Html.component({
 								onToggle: (on) => ask({ _tag: "AnswerAll", channel: row.name, on }),
 							})),
 						))),
+					(bot.threads ?? []).length > 0 && h.section.key("threads").attrs({ "aria-labelledby": "team-chat-threads", ...sx(styles.root) }).children(
+						h.h3.attrs({ id: "team-chat-threads", ...sx(styles.heading) }).children("Lately in team chat"),
+						h.ul.attrs(sx(styles.list)).children((bot.threads ?? []).map((t) =>
+							h.li.key(t.id).attrs(sx(styles.thread)).children(
+								h.span.attrs(sx(styles.meta)).children(threadMeta(t)),
+								h.p.attrs(sx(styles.said)).children(t.text),
+								h.p.attrs(sx(styles.reply)).children(t.reply),
+								Badge(h, { tone: threadTone(t), dot: true, size: "sm" }).children(t.outcome.label),
+								h.span.attrs(sx(styles.meta)).children(t.outcome.why),
+							))),
+					),
 					!locked && h.div.key("disconnect").attrs(sx(styles.actions)).children(
 						Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy !== null).on("click", ChannelsPanelMessage.ClickedDisconnect())
 							.children(ButtonLabel(h, busy === "Disconnect", `Remove from ${workspace.name}`, "Removing…")),

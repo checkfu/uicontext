@@ -10,7 +10,7 @@ import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
 import { accountLine, addOf, loginsOf } from "../../src/templates/bot-console/secrets.ts"
-import { channelRowsOf, channelsSummary } from "../../src/templates/bot-console/channels.ts"
+import { channelRowsOf, channelsSummary, threadMeta, threadOutcome } from "../../src/templates/bot-console/channels.ts"
 import { resultsOf, snippetOf } from "../../src/templates/bot-console/search.ts"
 import { alertsState, checkInHint, fallbackChoices, modelChoices, modelNote, turnModelMenu, turnModelOf } from "../../src/templates/bot-console/settings.ts"
 import { notesFrom } from "../../src/templates/bot-console/memoryImport.ts"
@@ -378,6 +378,13 @@ describe("bots: sample service", () => {
 		expect(decide({ on: true, required: false }, both, false, true)).toEqual({ _tag: "Run", by: "nobody_to_ask" })
 		expect(decide({ on: false, required: true }, both, false, true)).toMatchObject({ _tag: "Stop", by: "nobody_to_ask" })
 		expect(decide({ on: false, required: false }, both, true, true)).toMatchObject({ _tag: "Stop", by: "nobody_to_ask" })
+		// in team chat: an app's post has nobody behind it; a member who asked answers the card in the thread
+		const order = { title: "Order 5 bags of Colombia Huila", tool: "supplier.order", fields: [{ label: "Total", value: "$2,970.00" }] }
+		const app = { from: "Roastery sheet", app: true, text: "@Otto reorder 5 bags." }
+		const rules = { mine: [], team: [] }
+		expect(threadOutcome({ on: true, required: false, ...rules }, "Otto", app, order)).toMatchObject({ state: "ran", label: "Ran with nobody to ask" })
+		expect(threadOutcome({ on: true, required: true, ...rules }, "Otto", app, order)).toMatchObject({ state: "stopped", label: "Stopped: nobody to ask" })
+		expect(threadOutcome({ on: true, required: false, ...rules }, "Otto", { from: "Tomás Lind", text: "@Otto order 5 bags." }, order)).toMatchObject({ state: "waiting", label: "Waiting on Tomás Lind" })
 		const leak = sampleVerdict(book, { title: "Post the deploy key", fields: [{ label: "Text", value: "whk_0123456789abcdef" }] })
 		expect(decide({ on: false, required: false }, leak)).toMatchObject({ _tag: "Stop", by: "built_in_check" })
 		expect(decide({ on: true, required: false }, sampleVerdict(book, { title: "Look up tomorrow's weather" }))).toEqual({ _tag: "Run", by: "auto_review" })
@@ -396,6 +403,12 @@ describe("bots: sample service", () => {
 			yield* bots.changeChannels("sol", { _tag: "Join", channel: "cafes", on: true })
 			yield* bots.changeChannels("sol", { _tag: "AnswerAll", channel: "orders", on: true })
 			expect((yield* Effect.flip(bots.changeChannels("sol", { _tag: "Join", channel: "leadership", on: true }))).reason).toBe("#leadership is private. Invite Sol from inside it.")
+			// the sample's team chat: Otto answers every message in #roastery, where the inventory sheet posts
+			const otto = (yield* first(bots.bots))!.find((b) => b.id === "otto")!
+			expect(otto.threads?.map((t) => [threadMeta(t).split(" · ").slice(0, 2).join(" · "), t.outcome.label])).toEqual([
+				["#roastery · Roastery sheet, an app", "Ran with nobody to ask"],
+				["#roastery · Tomás Lind", "Waiting on Tomás Lind"],
+			])
 			const joined = yield* sol()
 			expect(joined.where).toEqual(["Direct messages", "#cafes", "#orders"])
 			expect(channelRowsOf(joined).filter((r) => r.joined).map((r) => `${r.name}:${r.answersAll}`)).toEqual(["orders:true", "cafes:false"])

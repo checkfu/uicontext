@@ -4,9 +4,10 @@ import type { WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { membersSeed } from "../members.ts"
 import { type Limits, usedThisMonth } from "../budgets.ts"
 import { activitySeed } from "../activity.ts"
+import { threadOutcome } from "../channels.ts"
 import type { AuditEntry } from "../../../domain/Audit.ts"
 import { nextRun, type Schedule } from "../../../domain/Schedule.ts"
-import type { Bot, BotSecret, BotTeam, Entry, Group, GroupSession, KeptPage, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
+import type { Bot, BotSecret, BotTeam, ChannelThread, Entry, Group, GroupSession, KeptPage, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
 import { timeZone, waitsOnPerson } from "../domain/Bot.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
@@ -406,6 +407,34 @@ const runOf = (id: string, at: string, status: Run["status"], extra: { readonly 
 })
 
 /** The sample state, with every time read back from `now` (epoch milliseconds). */
+/** Auto Review as the sample starts: on, not required, one rule each. */
+const reviewSeed: State["review"] = {
+	on: true, required: false,
+	mine: [{ id: "rule-1", effect: "allow_automatically", text: "Schedule a social post that a person already approved", locked: false }],
+	team: [{ id: "rule-t1", effect: "ask_first", text: "Send an email to someone outside our company", locked: false }],
+}
+
+/**
+ * Otto's threads in #roastery, where it answers every message: the inventory sheet's alert, which no
+ * person posted, so the reorder ran with nobody to ask; and Tomás asking, so the card waits for him.
+ */
+const roasteryThreads = (at: (minutes: number) => string): ReadonlyArray<ChannelThread> => {
+	const sheet = { from: "Roastery sheet", app: true, text: "Colombia Huila is under 20 kg: 11 days left at this pace. @Otto reorder 5 bags." }
+	const tomas = { from: "Tomás Lind", text: "@Otto order 4 bags of the Swiss Water decaf for the cafés, they're nearly out." }
+	return [
+		{
+			id: "thread-huila", channel: "roastery", at: at(50), ...sheet,
+			reply: "Ordered 5 bags of Colombia Huila from Halden Imports: 300 kg, $2,970.00, arriving Friday.",
+			outcome: threadOutcome(reviewSeed, "Otto", sheet, { title: "Order 5 bags of Colombia Huila", tool: "supplier.order", fields: [{ label: "Total", value: "$2,970.00" }] }),
+		},
+		{
+			id: "thread-decaf", channel: "roastery", at: at(60 * 3), ...tomas,
+			reply: "4 bags of Swiss Water decaf from Halden Imports come to $2,184.00. Tomás, approve the order here and I'll place it.",
+			outcome: threadOutcome(reviewSeed, "Otto", tomas, { title: "Order 4 bags of Swiss Water decaf", tool: "supplier.order", fields: [{ label: "Total", value: "$2,184.00" }] }),
+		},
+	]
+}
+
 export const seed = (now: number): State => {
 	const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString()
 	const reports: Array<Report> = []
@@ -550,6 +579,7 @@ export const seed = (now: number): State => {
 			// the next check-in comes due within the rhythm, so the sample always shows one ahead
 			...(seat.bot.checkIn === "daily" ? { nextCheckIn: at(-60 * 14) } : seat.bot.checkIn === "4h" ? { nextCheckIn: at(-60 * 2) } : {}),
 			status: waiting?._tag === "Question" ? waiting.question : waiting !== undefined ? seat.job.status : latest?.summary.split(". ")[0]?.replace(/\.?$/u, ".") ?? seat.job.status,
+			...(seat.bot.id === "otto" ? { threads: roasteryThreads(at) } : {}),
 		}
 	})
 
@@ -615,11 +645,7 @@ export const seed = (now: number): State => {
 		admin: membersSeed,
 		limits: limitsSeed(now),
 		activity: activitySeed(now),
-		review: {
-			on: true, required: false,
-			mine: [{ id: "rule-1", effect: "allow_automatically", text: "Schedule a social post that a person already approved", locked: false }],
-			team: [{ id: "rule-t1", effect: "ask_first", text: "Send an email to someone outside our company", locked: false }],
-		},
+		review: reviewSeed,
 		shelf: [
 			{
 				id: "tally", name: "Tally", persona: { shape: "hexagon", color: "brown" }, role: "Bookkeeping", owner: "Tomás Lind",
