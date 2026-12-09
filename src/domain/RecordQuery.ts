@@ -432,6 +432,72 @@ export const compareValues = (
 
 const titleProperty: Property = { key: TITLE, label: "Title", kind: "text" }
 
+// a value as the number it sorts by, for the kinds that sort by one
+const numberKey = (property: Property): ((value: Value) => number) | undefined => {
+	switch (valueKind(property)) {
+		case "select":
+		case "multiSelect":
+			return (value) => rank(property, value)
+		case "number":
+		case "rating":
+			return (value) => Number(value)
+		case "date":
+			return (value) => new Date(String(value)).getTime()
+		case "checkbox":
+			return (value) => Number(value === true)
+		case "attachment":
+			return (value) => (isList(value) ? value.length : 1)
+		default:
+			return undefined
+	}
+}
+
+/**
+ * A sort by choices, numbers, dates and checkboxes, with no comparisons in script: each record's
+ * place under every sort, and its index last, fold into one number, and the engine sorts those
+ * numbers itself. Sorting 10,000 issues by priority called a comparator 140,000 times, 130-300 ms
+ * on an Android phone. Undefined when a sort reads text, or the places don't fit in one number.
+ */
+const sortByNumbers = (
+	items: ReadonlyArray<Item>,
+	sorts: ReadonlyArray<{ readonly property: Property; readonly key: string; readonly sign: number }>,
+): ReadonlyArray<Item> | undefined => {
+	const n = items.length
+	const keys = sorts.map((s) => numberKey(s.property))
+	if (n < 2 || keys.some((k) => k === undefined)) return undefined
+	// a record's number: its place under each sort, then its index
+	const at = Float64Array.from(items, (_, i) => i)
+	let radix = n
+	for (let si = sorts.length - 1; si >= 0; si--) {
+		const { key, sign } = sorts[si]!
+		const toNumber = keys[si]!
+		// each record's number, then its place among the distinct ones: empty last either way
+		const numbers = new Float64Array(n)
+		const empty = new Uint8Array(n)
+		const places = new Map<number, number>()
+		for (let i = 0; i < n; i++) {
+			const value = readValue(items[i]!, key)
+			if (isEmpty(value)) {
+				empty[i] = 1
+				continue
+			}
+			const x = toNumber(value)
+			if (Number.isNaN(x)) return undefined
+			numbers[i] = x
+			places.set(x, 0)
+		}
+		const distinct = Float64Array.from(places.keys()).sort()
+		const d = distinct.length
+		for (let j = 0; j < d; j++) places.set(distinct[j]!, sign > 0 ? j : d - 1 - j)
+		// this sort's place sits above the later sorts' and the index
+		const base = radix
+		radix *= d + 1
+		if (radix > Number.MAX_SAFE_INTEGER) return undefined
+		for (let i = 0; i < n; i++) at[i] = at[i]! + (empty[i] === 1 ? d : places.get(numbers[i]!)!) * base
+	}
+	return Array.from(at.sort(), (x) => items[x % n]!)
+}
+
 /** The items in `sort` order (stable); without a sort, as the app gave them. */
 export const sortItems = (
 	items: ReadonlyArray<Item>,
@@ -444,6 +510,8 @@ export const sortItems = (
 		return property === undefined ? [] : [{ property, key: s.key, sign: s.direction === "asc" ? 1 : -1 }]
 	})
 	if (sorts.length === 0) return items
+	const fast = sortByNumbers(items, sorts)
+	if (fast !== undefined) return fast
 	const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" })
 	// each record's values are read once, not again for every comparison
 	const order = (x: ReadonlyArray<Value>, y: ReadonlyArray<Value>) => {
