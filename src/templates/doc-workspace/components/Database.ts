@@ -1,7 +1,7 @@
 import { Command, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { filterItems } from "../../../domain/RecordQuery.ts"
 import { type Item, type Property, Value, View } from "../../../domain/Record.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
@@ -28,7 +28,7 @@ import { dependenciesOf } from "../../../domain/Dependency.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { FormConfig } from "../../../domain/Record.ts"
-import { Collection, type DatabaseSchema, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
+import { Collection, type DatabaseSchema, ImportedRows, importNote, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
 import { databaseRoute, DocWorkspaceRoute, formHref } from "../routes.ts"
 import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetProperty, SubmitForm } from "../writes.ts"
 import { Dropzone } from "../../../upload/Dropzone.ts"
@@ -66,10 +66,19 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	GeneratedRow: { title: Schema.String, skipped: Schema.Array(Schema.String) },
 	FailedRow: {},
 	ClosedImport: {},
+	PickedImportMode: { update: Schema.Boolean },
 	PickedCsv: { files: Schema.Array(Schema.instanceOf(File)) },
-	ImportedRows: { added: Schema.Number, ignored: Schema.Array(Schema.String), untitled: Schema.Number },
-	FailedImport: {},
+	ReadCsv: { text: Schema.String },
+	ImportedRows: { result: ImportedRows },
+	FailedImport: { why: Schema.Literals(["unreadable", "gone"]) },
 })
+
+// a browser's file, read before its rows go in
+const ReadCsv = /* @__PURE__ */ Command.make("doc-workspace/ReadCsv", { args: { file: Schema.instanceOf(File) }, mode: "switch" }, ({ file }) =>
+	Effect.tryPromise({ try: () => file.text(), catch: () => "unreadable" as const }).pipe(Effect.match({
+		onSuccess: (text) => DatabaseMessage.ReadCsv({ text }),
+		onFailure: () => DatabaseMessage.FailedImport({ why: "unreadable" }),
+	})))
 
 const DatabaseProps = Schema.Struct({
 	/** the database block's id in the page, or the database's own on its screen */
@@ -136,11 +145,13 @@ export const Database = Html.component({
 		rowNote: Schema.NullOr(Schema.String),
 		/** the CSV import's dialog: closed, open, or reading a file */
 		importing: Schema.Literals(["closed", "open", "busy"]),
+		/** rows named like existing ones update them, rather than being added */
+		importUpdate: Schema.Boolean,
 	}),
 	message: DatabaseMessage,
 	reads: { locale: localeSource },
 }).make({
-	init: () => ({ month: null, view: null, formOutcome: null, building: false, range: null, scale: "day" as const, aiDraft: null, rowRequest: null, rowNote: null, importing: "closed" as const }),
+	init: () => ({ month: null, view: null, formOutcome: null, building: false, range: null, scale: "day" as const, aiDraft: null, rowRequest: null, rowNote: null, importing: "closed" as const, importUpdate: true }),
 	// a read-only database changes nothing but the tab it shows
 	update: {
 		PickedView: ($, { view }) => ($.props.readOnly !== undefined ? $.evolve({ view }) : $.run(EditCollection.make({ collection: $.props.collection, view }))),
@@ -193,7 +204,10 @@ export const Database = Html.component({
 			const template = option.startsWith(TEMPLATE) ? option.slice(TEMPLATE.length) : undefined
 			return template === undefined ? $.model : $.run(AddRecord.make({ collection: $.props.collection, template }))
 		},
-		EditedRowRequest: ($, change) => $.model.rowRequest === null || $.model.rowRequest.busy ? $.model : $.evolve({ rowRequest: { ...$.model.rowRequest, ...change } }),
+		EditedRowRequest: ($, { text, template }) => {
+			const asked = $.model.rowRequest
+			return asked === null || asked.busy ? $.model : $.evolve({ rowRequest: { text: text ?? asked.text, template: template === undefined ? asked.template : template, busy: false } })
+		},
 		ClosedRowRequest: ($) => $.model.rowRequest?.busy === true ? $.model : $.evolve({ rowRequest: null }),
 		SubmittedRowRequest: ($) => {
 			const asked = $.model.rowRequest
@@ -205,23 +219,19 @@ export const Database = Html.component({
 		},
 		GeneratedRow: ($, { title, skipped }) => $.evolve({ rowRequest: null, rowNote: `Added “${title}”.${skipped.length === 0 ? "" : ` Left out: ${skipped.join("; ")}.`}` }),
 		ClosedImport: ($) => ($.model.importing === "busy" ? $.model : $.evolve({ importing: "closed" })),
+		PickedImportMode: ($, { update }) => ($.model.importing === "open" ? $.evolve({ importUpdate: update }) : $.model),
 		PickedCsv: ($, { files }) => {
 			const file = files[0]
 			if (file === undefined || $.model.importing !== "open") return $.model
-			return $.evolve({ importing: "busy" }).run(ImportRows.make({ collection: $.props.collection, file }).pipe(Command.match({
-				onSuccess: (result) => DatabaseMessage.ImportedRows(result),
-				onFailure: () => DatabaseMessage.FailedImport(),
-			})))
+			return $.evolve({ importing: "busy" }).run(ReadCsv.make({ file }))
 		},
-		ImportedRows: ($, { added, ignored, untitled }) => $.evolve({
-			importing: "closed",
-			rowNote: [
-				added === 0 ? "No rows added." : `Added ${added} ${added === 1 ? "row" : "rows"}.`,
-				ignored.length === 0 ? "" : `Left out ${ignored.length === 1 ? "the column" : "the columns"} ${ignored.map((c) => `“${c}”`).join(", ")}: no property has ${ignored.length === 1 ? "that name" : "those names"}.`,
-				untitled === 0 ? "" : `Skipped ${untitled} ${untitled === 1 ? "row" : "rows"} with no name.`,
-			].filter((x) => x !== "").join(" "),
-		}),
-		FailedImport: ($) => $.evolve({ importing: "closed", rowNote: "Couldn’t import that file: the database is gone." }),
+		ReadCsv: ($, { text }) => $.model.importing !== "busy" ? $.model
+			: $.run(ImportRows.make({ collection: $.props.collection, csv: text, update: $.model.importUpdate }).pipe(Command.match({
+				onSuccess: (result) => DatabaseMessage.ImportedRows({ result }),
+				onFailure: () => DatabaseMessage.FailedImport({ why: "gone" }),
+			}))),
+		ImportedRows: ($, { result }) => $.evolve({ importing: "closed", rowNote: importNote(result) }),
+		FailedImport: ($, { why }) => $.evolve({ importing: "closed", rowNote: why === "unreadable" ? "Couldn’t read that file." : "Couldn’t import that file: the database is gone." }),
 		FailedRow: ($) => $.evolve({ rowRequest: (r) => (r === null ? null : { ...r, busy: false }), rowNote: "Couldn’t write that row. Try again." }),
 		PressedAddProperty: ($) => $.props.readOnly !== undefined ? $.model : $.evolve({ aiDraft: aiDraftFor(null, "summary") }),
 		EditedAiDraft: ($, change) => {
@@ -229,8 +239,8 @@ export const Database = Html.component({
 			if (draft === null) return $.model
 			// a new property's name follows the preset until someone types one
 			const preset = change.preset
-			const renamed = preset !== undefined && draft.key === null && draft.name === aiDraftFor(null, draft.preset).name ? { name: aiDraftFor(null, preset).name } : {}
-			return $.evolve({ aiDraft: { ...draft, ...change, ...renamed } })
+			const renamed: { readonly name?: string } = preset !== undefined && draft.key === null && draft.name === aiDraftFor(null, draft.preset).name ? { name: aiDraftFor(null, preset).name } : {}
+			return $.evolve({ aiDraft: { key: draft.key, name: renamed.name ?? change.name ?? draft.name, preset: preset ?? draft.preset, prompt: change.prompt ?? draft.prompt } })
 		},
 		ClosedAiDraft: ($) => $.evolve({ aiDraft: null }),
 		SubmittedAiDraft: ($) => {
@@ -362,6 +372,16 @@ export const Database = Html.component({
 			title: `Import CSV into ${h.props.found.title || "this database"}`,
 			children: model.importing === "closed" ? [] : DialogBody(h, h.div.attrs(sx(styles.aiForm)).children(
 				h.p.attrs(sx(styles.aiNote)).children(`The column named “${schema.title}”, or the first one, names each row. Other columns fill the property with the same name.`),
+				RadioGroup(h, {
+					id: h.id("import-mode"),
+					ariaLabel: `A row named like a ${schema.title.toLowerCase()} here`,
+					value: model.importUpdate ? "update" : "add",
+					options: [
+						{ value: "update", label: "Update rows with the same name", description: "Its filled cells replace theirs; other rows are added." },
+						{ value: "add", label: "Add every row", description: "Same names make new rows." },
+					],
+					onChange: (mode) => DatabaseMessage.PickedImportMode({ update: mode === "update" }),
+				}),
 				Dropzone(h, {
 					key: "csv",
 					props: {
@@ -387,7 +407,7 @@ export const Database = Html.component({
 				onSubmit: DatabaseMessage.SubmittedRowRequest(),
 				children: asked === null ? [] : DialogBody(h, h.div.attrs(sx(styles.aiForm)).children(
 					FormField(h, { id: h.id("row-request"), label: "What should it be?" }, (attrs) =>
-						Textarea(h).attrs({ ...attrs, rows: 3, placeholder: "Fix the slow search on the roster, for Theo, in progress", readonly: asked.busy ? "" : undefined }).value(asked.text)
+						Textarea(h).attrs({ ...attrs, rows: "3", placeholder: "Fix the slow search on the roster, for Theo, in progress", readonly: asked.busy ? "" : undefined }).value(asked.text)
 							.on("input", ({ value }) => DatabaseMessage.EditedRowRequest({ text: value }))),
 					templates.length > 0 && FormField(h, { id: h.id("row-template"), label: "Template" }, (attrs) =>
 						Select(h, { style: styles.fit }).attrs({ ...attrs, disabled: asked.busy ? "" : undefined }).value(asked.template ?? "").on("change", ({ value }) => DatabaseMessage.EditedRowRequest({ template: value === "" ? null : value }))

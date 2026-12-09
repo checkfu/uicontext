@@ -641,6 +641,19 @@ export const aiWritten = (items: ReadonlyArray<Item>, fields: ReadonlyArray<Prop
 /** Every record's cell in `key` while the model writes it. */
 export const aiWriting = (items: ReadonlyArray<Item>, key: string): ReadonlyArray<Item> => items.map((i) => markCell(i, key, { status: "generating" }))
 
+/** What a CSV did to a database: rows added and updated, columns left out, rows with no name. */
+export const ImportedRows = Schema.Struct({ added: Schema.Number, updated: Schema.Number, ignored: Schema.Array(Schema.String), untitled: Schema.Number })
+export type ImportedRows = typeof ImportedRows.Type
+
+const rows = (n: number) => `${n} ${n === 1 ? "row" : "rows"}`
+
+/** What an import did, in a line: "Added 2 rows, updated 1. Left out the column “Mood”: …" */
+export const importNote = ({ added, updated, ignored, untitled }: ImportedRows): string => [
+	added === 0 && updated === 0 ? "Nothing changed." : `${[added > 0 ? `Added ${rows(added)}` : "", updated > 0 ? `${added > 0 ? "updated" : "Updated"} ${added > 0 ? updated : rows(updated)}` : ""].filter((x) => x !== "").join(", ")}.`,
+	ignored.length === 0 ? "" : `Left out ${ignored.length === 1 ? "the column" : "the columns"} ${ignored.map((c) => `“${c}”`).join(", ")}: no property has ${ignored.length === 1 ? "that name" : "those names"}.`,
+	untitled === 0 ? "" : `Skipped ${rows(untitled)} with no name.`,
+].filter((x) => x !== "").join(" ")
+
 /**
  * A record after a person changed `changed` (null: a new record): the AI properties that read it are
  * written again, or, while paused, marked outdated.

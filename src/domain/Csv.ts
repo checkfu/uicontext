@@ -151,6 +151,35 @@ export const csvRecords = (csv: ParsedCsv, title: string, fields: ReadonlyArray<
 	return { records, ignored, untitled }
 }
 
+/** What a CSV's records do to a database: rows to add, and existing rows to change. */
+export interface CsvMerge {
+	readonly adds: CsvRecords["records"]
+	/** an existing record per row whose title matches it, ignoring case, and the cells to set */
+	readonly updates: ReadonlyArray<{ readonly item: string; readonly values: Readonly<Record<string, Value>> }>
+}
+
+/**
+ * Records from `csvRecords` against a database's items: with `update`, a row whose title names an
+ * item (ignoring case; the first such item) changes that item's cells, and every other row is added.
+ * Without it, every row is added.
+ */
+export const mergeCsvRecords = (records: CsvRecords["records"], items: ReadonlyArray<Pick<Item, "id" | "title">>, update: boolean): CsvMerge => {
+	if (!update) return { adds: records, updates: [] }
+	const byTitle = new Map<string, string>()
+	for (const item of items) {
+		const key = item.title.trim().toLowerCase()
+		if (!byTitle.has(key)) byTitle.set(key, item.id)
+	}
+	const adds: Array<CsvRecords["records"][number]> = []
+	const updates: Array<CsvMerge["updates"][number]> = []
+	for (const record of records) {
+		const item = byTitle.get(record.title.trim().toLowerCase())
+		if (item === undefined) adds.push(record)
+		else updates.push({ item, values: record.values })
+	}
+	return { adds, updates }
+}
+
 /**
  * A cell as a spreadsheet reads it back: quoted when it holds a comma, a quote or a line break, and
  * text that starts like a formula ("=", "+", "-", "@") kept as text with a leading quote, so opening
