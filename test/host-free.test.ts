@@ -33,7 +33,8 @@ const reach = (entry: string) => {
 		seen.set(file, path)
 		if (file.endsWith(".stylex.ts")) problems.push(`${path.join(" → ")} is a stylesheet`)
 		const source = readFileSync(file, "utf8")
-		const dom = withoutComments(source).match(DOM)
+		// a domain word ("document" as a kind of file) in a string or as a record's key isn't the global
+		const dom = withoutComments(source).replace(/"(?:[^"\\\n]|\\.)*"/gu, '""').replace(/([{,]\s*)\w+(\s*:)/gu, "$1$2").match(DOM)
 		if (dom !== null) problems.push(`${path.join(" → ")} uses ${dom[0]}`)
 		for (const specifier of importsOf(source)) {
 			if (specifier.startsWith(".")) visit(join(dirname(file), specifier), path)
