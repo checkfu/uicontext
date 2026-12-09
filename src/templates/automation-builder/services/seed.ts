@@ -1,3 +1,5 @@
+import type { ClientCall } from "../domain/Clients.ts"
+import type { ClientGrant } from "../../../domain/ClientGrant.ts"
 import { defaultPolicy } from "../../../domain/RunPolicy.ts"
 import type { ProposedChange } from "../../../domain/Proposal.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
@@ -165,6 +167,27 @@ export const seedKnowledge: ReadonlyArray<{ readonly id: string; readonly name: 
 	{ id: "kf-1", name: "Support playbook 2026.pdf", size: 1_840_000, added: "2026-11-20T15:12:00Z", reads: 9 },
 	{ id: "kf-2", name: "Refund policy.docx", size: 96_000, added: "2026-11-20T15:13:00Z", reads: 4 },
 	{ id: "kf-3", name: "Plan limits by tier.xlsx", size: 41_000, added: "2026-11-27T10:02:00Z", reads: 0 },
+]
+
+/** Grants for outside AI clients, newest first: one standing for edits, one for everything, one ended. */
+export const seedGrants: ReadonlyArray<ClientGrant> = [
+	{ id: "grant-3", client: "Support agent", level: 3, reach: ["Escalate urgent tickets", "Daily support summary"], issuedAt: "2026-11-29T09:00:00Z", expiresAt: "2026-12-06T09:00:00Z", lastUsedAt: "2026-11-30T13:20:00Z", calls: 41 },
+	{ id: "grant-2", client: "Editor on Tariq’s laptop", level: 2, reach: [], issuedAt: "2026-11-24T16:30:00Z", expiresAt: "2026-12-24T16:30:00Z", lastUsedAt: "2026-11-30T11:02:00Z", calls: 212 },
+	{ id: "grant-1", client: "Quarter-end script", level: 1, reach: ["Invoice won deals"], issuedAt: "2026-09-30T08:00:00Z", expiresAt: "2026-10-31T08:00:00Z", lastUsedAt: "2026-10-31T07:58:00Z", calls: 1_904 },
+]
+
+/** Calls from clients that can't be put back, waiting for Tariq's yes. */
+export const seedClientCalls: ReadonlyArray<ClientCall> = [
+	{
+		id: "call-2", grant: "grant-3", client: "Support agent", tool: "set_workflow_on", workflow: "urgent-tickets", title: "Turn off Escalate urgent tickets",
+		fields: [{ label: "Why", value: "It posted the same outage to #support-escalations 14 times in an hour." }, { label: "Workflow", value: "Escalate urgent tickets" }],
+		at: "2026-11-30T13:20:00Z", state: { _tag: "Pending" },
+	},
+	{
+		id: "call-1", grant: "grant-3", client: "Support agent", tool: "publish_workflow", workflow: "support-summary", title: "Publish version 3 of Daily support summary",
+		fields: [{ label: "Changes", value: "Counts tickets tagged spam apart, and leaves them out of the open total." }, { label: "Workflow", value: "Daily support summary" }],
+		at: "2026-11-30T12:58:00Z", state: { _tag: "Pending" },
+	},
 ]
 
 /** What agent steps remember, per workflow: notes they saved with "Remember across runs" on. */

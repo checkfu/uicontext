@@ -11,6 +11,8 @@ import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from ".
 import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
 import { MemoryRefused, type WorkflowMemory } from "../domain/Memory.ts"
 import { type KnowledgeFile, KnowledgeRefused, keepProblem } from "../domain/Knowledge.ts"
+import { type ClientCall, ClientRefused, type ClientsView } from "../domain/Clients.ts"
+import { type ClientGrant, type GrantRequest, grantStands } from "../../../domain/ClientGrant.ts"
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import {
@@ -21,7 +23,7 @@ import {
 	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess,
 } from "../domain/Workflow.ts"
 import {
-	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
+	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedGrants, seedClientCalls, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows,
 } from "./seed.ts"
 
 // Every read and write the workflow builder makes goes through this service: workflows and their
@@ -145,6 +147,14 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly addKnowledge: (file: { readonly name: string; readonly size: number }) => Effect.Effect<void, KnowledgeRefused>
 	/** removes a file; an AI step that picked only it fails until another is picked */
 	readonly removeKnowledge: (id: string) => Effect.Effect<void, KnowledgeRefused>
+	/** grants for outside AI clients, and the calls that wait for the builder's yes */
+	readonly clients: Effect.Effect<ClientsView, Unreachable>
+	/** makes a grant; its token is in this answer and nowhere after */
+	readonly makeGrant: (request: GrantRequest) => Effect.Effect<{ readonly grant: string; readonly token: string }, ClientRefused>
+	/** revokes a grant: its token stops working, and its waiting calls are declined */
+	readonly revokeGrant: (id: string) => Effect.Effect<void, ClientRefused>
+	/** answers a client's waiting call; an approved one runs as the builder */
+	readonly answerCall: (id: string, choice: "approved" | "declined") => Effect.Effect<void, ClientRefused>
 	/** what agent steps remember, one set of notes per workflow with an agent step that remembers */
 	readonly memory: Effect.Effect<ReadonlyArray<WorkflowMemory>, Unreachable>
 	/** deletes one note, or every note of a workflow when `note` is left out */
@@ -194,6 +204,8 @@ export class Workflows extends Context.Service<Workflows, {
 		const people = yield* Ref.make(membersSeed)
 		const notes = yield* Ref.make(seedNotes)
 		const library = yield* Ref.make<ReadonlyArray<KnowledgeFile>>(seedKnowledge)
+		const grants = yield* Ref.make<ReadonlyArray<ClientGrant>>(seedGrants)
+		const calls = yield* Ref.make<ReadonlyArray<ClientCall>>(seedClientCalls)
 		const logged = yield* Ref.make(0)
 		const record = (entry: Omit<AuditEntry, "id" | "at" | "actor" | "result"> & { readonly at?: string; readonly actor?: Actor; readonly result?: AuditEntry["result"] }) => Effect.gen(function* () {
 			const n = yield* Ref.getAndUpdate(logged, (x) => x + 1)
@@ -511,7 +523,7 @@ export class Workflows extends Context.Service<Workflows, {
 			return yield* find(id)
 		})
 
-		return Workflows.of({
+		const service: Workflows["Service"] = Workflows.of({
 			list: read(Effect.gen(function* () {
 				const all = yield* Ref.get(runs)
 				const accounts = yield* Ref.get(connections)
@@ -957,7 +969,42 @@ export class Workflows extends Context.Service<Workflows, {
 				} }))
 				return { fix: { ...fix, status }, run: replayed }
 			})),
+			clients: read(Effect.map(Effect.all([Ref.get(grants), Ref.get(calls)]), ([g, c]) => ({ grants: g, calls: c }))),
+			makeGrant: (request) => roundTrip(Effect.gen(function* () {
+				const now = yield* sampleClock
+				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
+				const id = `grant-new-${n}`
+				const grant: ClientGrant = { id, client: request.client, level: request.level, reach: request.reach, issuedAt: new Date(now).toISOString(), expiresAt: new Date(now + request.lifetime).toISOString(), calls: 0 }
+				yield* Ref.update(grants, (all) => [grant, ...all])
+				yield* record({ action: "Made a grant for an AI client", kind: "clients", target: { label: request.client }, result: { status: "info" } })
+				// the sample's token; a backend makes a random one and keeps only its digest
+				return { grant: id, token: `wf_${id.replaceAll("-", "")}_${n.toString(36).padStart(6, "0")}k9Xq` }
+			})),
+			revokeGrant: (id) => roundTrip(Effect.gen(function* () {
+				const grant = (yield* Ref.get(grants)).find((g) => g.id === id)
+				const now = new Date(yield* sampleClock).toISOString()
+				if (grant === undefined || !grantStands(grant, now)) return yield* Effect.fail(new ClientRefused({ reason: "That grant has already ended." }))
+				yield* Ref.update(grants, (all) => all.map((g) => (g.id === id ? { ...g, expiresAt: now } : g)))
+				yield* Ref.update(calls, (all) => all.map((c) => (c.grant === id && c.state._tag === "Pending" ? { ...c, state: { _tag: "Answered", choice: "decline", actor: builder, at: now } } : c)))
+				yield* record({ action: "Revoked an AI client’s grant", kind: "clients", target: { label: grant.client }, result: { status: "info" } })
+			})),
+			answerCall: (id, choice) => roundTrip(Effect.gen(function* () {
+				const call = (yield* Ref.get(calls)).find((c) => c.id === id)
+				if (call === undefined || call.state._tag !== "Pending") return yield* Effect.fail(new ClientRefused({ reason: "That call was already answered." }))
+				const at = new Date(yield* sampleClock).toISOString()
+				if (choice === "approved" && call.workflow !== undefined) {
+					const done = call.tool === "set_workflow_on"
+						? service.setOn(call.workflow, false)
+						: service.publish(call.workflow, `Approved for ${call.client}`, at)
+					yield* done.pipe(Effect.mapError((e) => new ClientRefused({
+						reason: e._tag === "NotReadyToPublish" ? "Some steps aren’t ready, so it can’t be published yet." : e._tag === "NeverPublished" ? "It was never published, so it can’t be turned off." : "That workflow is gone.",
+					})))
+				}
+				yield* Ref.update(calls, (all) => all.map((c) => (c.id === id ? { ...c, state: { _tag: "Answered", choice: choice === "approved" ? "approve" : "decline", actor: builder, at } } : c)))
+				yield* record({ action: choice === "approved" ? "Approved an AI client’s call" : "Declined an AI client’s call", kind: "clients", via: "MCP", target: { label: call.title }, place: call.client, result: { status: choice === "approved" ? "succeeded" : "refused" } })
+			})),
 		})
+		return service
 	}))
 }
 

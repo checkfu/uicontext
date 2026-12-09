@@ -114,6 +114,7 @@ import { replayInputLabels } from "./en/replayInput.ts"
 import { heldRunsLabels } from "./en/heldRuns.ts"
 import { workspaceMapLabels } from "./en/workspaceMap.ts"
 import { runPolicyLabels } from "./en/runPolicy.ts"
+import { clientGrantsLabels } from "./en/clientGrants.ts"
 import { triggerAddressLabels } from "./en/triggerAddress.ts"
 import { inlineEditLabels } from "./en/inlineEdit.ts"
 import { inspectPanelLabels } from "./en/inspectPanel.ts"
@@ -373,6 +374,7 @@ export const en = {
 	...inlineDatabaseLabels,
 	...recordChartLabels,
 	...runPolicyLabels,
+	...clientGrantsLabels,
 	...heldRunsLabels,
 	...workspaceMapLabels,
 	...replayInputLabels,
