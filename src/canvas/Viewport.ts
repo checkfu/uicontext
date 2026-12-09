@@ -21,7 +21,7 @@ import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, type P
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight, stickyTextHeight } from "./Sketch.ts"
 import { formatSize, type Gap, type Guide, labelSize, type Measure, measureBetween, measureLabelAt } from "./Snap.ts"
 import {
-	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, showsTextBar, visiblePaints, wireOnScreen,
+	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, namedFrames, previewOf, showsTextBar, visiblePaints, wireOnScreen,
 } from "./Viewport.core.ts"
 import { TextBar } from "./TextBar.ts"
 import { paintImage } from "./Paint.ts"
@@ -1219,7 +1219,9 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 			return { label, box: { x: selScreen.x + selScreen.w / 2 - size.w / 2, y: selScreen.y + selScreen.h + 8, w: size.w, h: size.h } }
 		})()
 
-		const frameLabels = top.filter((s) => (s.kind === "frame" || s.kind === "component") && s.hidden !== true && intersects(boundsOf(live, s), view))
+		const framesInView = top.filter((s) => (s.kind === "frame" || s.kind === "component") && s.hidden !== true && intersects(boundsOf(live, s), view))
+		const roomy = namedFrames(framesInView.map((f) => ({ id: f.id, ...boundsOf(live, f) })), camera.zoom, 20, props.selection)
+		const frameLabels = framesInView.filter((f) => roomy.has(f.id))
 		const peers = props.peers ?? []
 		const generating = new Set(props.generating ?? [])
 		// what an agent proposed, waiting for Keep or Discard
