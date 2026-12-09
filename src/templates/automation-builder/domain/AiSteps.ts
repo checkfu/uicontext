@@ -147,3 +147,23 @@ export const runCases = (step: AiStep): ReadonlyArray<CaseResult> => {
 		return { case: c.number, model, passed: problems.length === 0, problems }
 	}))
 }
+
+/** The AI steps with test cases, in order. */
+export const stepsWithCases = (steps: ReadonlyArray<AiStep & { readonly id: string }>) =>
+	steps.filter((s) => isQualityStep(s) && parseCases(s.fields["cases"], mainOf(s)).length > 0)
+
+/** How each model did on every AI step's cases, and the first few that fail: "Test cases: Standard 3 of 3 pass; Fast 1 of 3 pass. …" */
+export const casesSummary = (results: ReadonlyArray<{ readonly step: string; readonly results: ReadonlyArray<CaseResult> }>) => {
+	const all = results.flatMap((r) => r.results)
+	if (all.length === 0) return "No AI step has test cases yet."
+	const models = [...new Set(all.map((r) => r.model))]
+	const per = models.map((m) => {
+		const mine = all.filter((r) => r.model === m)
+		return `${modelLabel(m)} ${mine.filter((r) => r.passed).length} of ${mine.length} pass`
+	}).join("; ")
+	const failing = results.flatMap((r) => {
+		const cases = r.results.filter((c) => !c.passed).map((c) => `case ${c.case} on ${modelLabel(c.model)}`)
+		return cases.length === 0 ? [] : [`${r.step} fails ${cases.length === 1 ? cases[0] : `${cases.slice(0, -1).join(", ")} and ${cases.at(-1)}`}.`]
+	}).slice(0, 3)
+	return `Test cases: ${per}. ${failing.length === 0 ? "Nothing holds a publish." : failing.join(" ")}`
+}
