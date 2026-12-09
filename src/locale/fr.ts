@@ -4107,6 +4107,4 @@ export const fr: Translation = {
 	"aiDraft.empty": "Il n’y a rien à placer. Écrivez quelque chose ou supprimez le brouillon.",
 	"aiDraft.close": "Fermer",
 	"aiDraft.failed": "L’IA n’a pas pu rédiger ceci.",
-	"channel.loadingPreview": "Chargement d’un aperçu de {site}",
-	"messageCards.loadingPreview": "Chargement d’un aperçu de {site}",
 }

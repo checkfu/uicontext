@@ -4400,6 +4400,4 @@ export const ar: Translation = {
 	"aiDraft.empty": "لا يوجد ما يوضع. اكتب شيئًا أو تجاهل المسودة.",
 	"aiDraft.close": "إغلاق",
 	"aiDraft.failed": "تعذّر على الذكاء الاصطناعي كتابة هذا.",
-	"channel.loadingPreview": "جارٍ تحميل معاينة {site}",
-	"messageCards.loadingPreview": "جارٍ تحميل معاينة {site}",
 }

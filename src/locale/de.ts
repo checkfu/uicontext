@@ -4107,6 +4107,4 @@ export const de: Translation = {
 	"aiDraft.empty": "Da ist nichts zum Ablegen. Schreib etwas oder verwirf den Entwurf.",
 	"aiDraft.close": "Schließen",
 	"aiDraft.failed": "Die KI konnte das nicht schreiben.",
-	"channel.loadingPreview": "Vorschau von {site} wird geladen",
-	"messageCards.loadingPreview": "Vorschau von {site} wird geladen",
 }
