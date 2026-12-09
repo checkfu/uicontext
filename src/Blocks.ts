@@ -824,6 +824,14 @@ export const frameSrc = (src: string): string | undefined => {
 	}
 }
 
+/** The app stored image block `id`'s picture at `src`: it replaces the preview, and "Uploading…" comes off. */
+export const storedImage = (blocks: ReadonlyArray<Block>, id: string, src: string): ReadonlyArray<Block> =>
+	blocks.map((b) => {
+		if (b.id !== id || b.image === undefined) return b
+		const { uploading: _, ...image } = b.image
+		return { ...b, image: { ...image, src } }
+	})
+
 /** A picture's block, at an empty line or after `at`; the caret goes to its caption. */
 export const insertImage = (blocks: ReadonlyArray<Block>, at: string, image: BlockImage | undefined, makeId: MakeId = newBlockId): Edit => {
 	const index = indexOf(blocks, at)
@@ -1043,6 +1051,14 @@ export const replaceRange = (
 		const last = placed.at(-1)!
 		return {
 			blocks: replaceAt(cleared.blocks, index, 1, ...placed),
+			caret: { block: last.id, offset: isTextBlock(last) ? contentLength(last.content) : 0 },
+		}
+	}
+	// pasted at the start of a line with text, the blocks go above it whole: the line keeps its type and text
+	if (contentLength(head) === 0 && isCollapsed(range)) {
+		const last = fresh.at(-1)!
+		return {
+			blocks: replaceAt(cleared.blocks, index, 0, ...fresh),
 			caret: { block: last.id, offset: isTextBlock(last) ? contentLength(last.content) : 0 },
 		}
 	}
@@ -1746,6 +1762,65 @@ export const fromHtml = (root: HtmlNodeLike, makeId: MakeId = newBlockId): Reado
 				flush()
 				out.push({ id: makeId(), type: "code", content: normalize([{ text: (node.textContent ?? "").replace(/\n$/u, "") }]) })
 				return
+			case "TABLE": {
+				// a table (a spreadsheet's copy, a page's table) stays a table; one cell is just its text
+				flush()
+				const rows: Array<ReadonlyArray<ReadonlyArray<Inline>>> = []
+				let header = false
+				const cellText = (cell: HtmlNodeLike) => {
+					for (const child of children(cell)) {
+						const childTag = child.nodeName.toUpperCase()
+						if (child.nodeType !== 1 || !BLOCK_TAGS.has(childTag)) walkInline(child, marks, undefined, false)
+						else if (childTag === "TABLE") line.push({ text: (child.textContent ?? "").replaceAll(/\s+/gu, " ") })
+						else {
+							if (line.length > 0) line.push({ text: "\n" })
+							cellText(child)
+						}
+					}
+				}
+				const readRows = (group: HtmlNodeLike, head: boolean) => {
+					for (const child of children(group)) {
+						const childTag = child.nodeName.toUpperCase()
+						if (childTag === "THEAD" || childTag === "TBODY" || childTag === "TFOOT") readRows(child, childTag === "THEAD")
+						else if (childTag === "TR") {
+							const cells = children(child).filter((c) => /^T[DH]$/u.test(c.nodeName.toUpperCase()))
+							if (cells.length === 0) continue
+							if (rows.length === 0) header = head || cells.every((c) => c.nodeName.toUpperCase() === "TH")
+							rows.push(
+								cells.map((c) => {
+									line = []
+									cellText(c)
+									const content = normalize(line)
+									line = []
+									const last = content.length - 1
+									return normalize(
+										content.map((inline, i) => {
+											const start = i === 0 ? inline.text.replace(/^\s+/u, "") : inline.text
+											return { ...inline, text: i === last ? start.replace(/\s+$/u, "") : start }
+										}),
+									)
+								}),
+							)
+						}
+					}
+				}
+				readRows(node, false)
+				if (rows.length === 0) return
+				if (rows.length === 1 && rows[0]!.length === 1) {
+					line = [...rows[0]![0]!]
+					flush()
+					return
+				}
+				const width = Math.max(...rows.map((r) => r.length))
+				out.push({
+					id: makeId(),
+					type: "table",
+					content: [],
+					table: { rows: rows.map((r) => [...r, ...Array.from({ length: width - r.length }, (): ReadonlyArray<Inline> => [])]), ...(header ? { header } : {}) },
+					...nest,
+				})
+				return
+			}
 			case "TR":
 				flush()
 				out.push({
@@ -1777,8 +1852,51 @@ export const fromHtml = (root: HtmlNodeLike, makeId: MakeId = newBlockId): Reado
 	return out
 }
 
-/** Plain text (one line per paragraph) into blocks; reads it as Markdown when it looks like it. */
-export const fromText = (text: string, makeId: MakeId = newBlockId): ReadonlyArray<Block> =>
+/**
+ * Tab-separated rows, as a spreadsheet copies its cells: each line a row, a quoted cell may hold tabs,
+ * line breaks and doubled quotes. Null unless every row has the same two or more cells.
+ */
+export const fromTsv = (text: string): ReadonlyArray<ReadonlyArray<string>> | null => {
+	if (!text.includes("\t")) return null
+	const rows: Array<Array<string>> = []
+	let row: Array<string> = []
+	let cell = ""
+	let quoted = false
+	const source = text.replaceAll("\r\n", "\n").replace(/\n$/u, "")
+	for (let i = 0; i < source.length; i += 1) {
+		const c = source[i]!
+		if (quoted) {
+			if (c === '"' && source[i + 1] === '"') {
+				cell += '"'
+				i += 1
+			} else if (c === '"') quoted = false
+			else cell += c
+		} else if (c === '"' && cell === "") quoted = true
+		else if (c === "\t") {
+			row.push(cell)
+			cell = ""
+		} else if (c === "\n") {
+			row.push(cell)
+			rows.push(row)
+			row = []
+			cell = ""
+		} else cell += c
+	}
+	row.push(cell)
+	rows.push(row)
+	const width = rows[0]!.length
+	return rows.length >= 2 && width >= 2 && rows.every((r) => r.length === width) ? rows : null
+}
+
+/** Plain text (one line per paragraph) into blocks; reads it as Markdown when it looks like it, and tab-separated rows as a table. */
+export const fromText = (text: string, makeId: MakeId = newBlockId): ReadonlyArray<Block> => {
+	const tsv = fromTsv(text)
+	return tsv !== null
+		? [{ id: makeId(), type: "table", content: [], table: { rows: tsv.map((r) => r.map((c) => (c === "" ? [] : [{ text: c }]))) } }]
+		: fromPlainOrMarkdown(text, makeId)
+}
+
+const fromPlainOrMarkdown = (text: string, makeId: MakeId): ReadonlyArray<Block> =>
 	/(?:^|\n)\s*(?:#{1,3}\s|[-*+]\s|\d+[.)]\s|>|```)|\*\*|\[[^\]]+\]\(/u.test(text)
 		? fromMarkdown(text, makeId)
 		: text

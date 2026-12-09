@@ -6,6 +6,7 @@ import {
 	deleteAtEnd,
 	fromHtml,
 	fromMarkdown,
+	fromText,
 	type HtmlNodeLike,
 	imageSrc,
 	insertImage,
@@ -13,6 +14,7 @@ import {
 	pressEnter,
 	replaceRange,
 	setType,
+	storedImage,
 	toMarkdown,
 	updateBlock,
 } from "../src/Blocks.ts"
@@ -106,7 +108,40 @@ describe("pasting", () => {
 	})
 })
 
+describe("pasting tables", () => {
+	const cells = (block: Block | undefined) => block?.table?.rows.map((r) => r.map((c) => c.map((i) => i.text).join("")))
+	it("reads a spreadsheet's tab-separated rows as a table, quoted cells and all", () => {
+		const blocks = fromText('Name\tOwner\tDue\nLaunch\t"Maya\nand Sam"\t\nDocs\tLee\tFri\n', ids())
+		expect(blocks.map((b) => b.type)).toEqual(["table"])
+		expect(cells(blocks[0])).toEqual([["Name", "Owner", "Due"], ["Launch", "Maya\nand Sam", ""], ["Docs", "Lee", "Fri"]])
+		// one line, or rows of different widths, stay text
+		expect(fromText("a\tb", ids()).map((b) => b.type)).toEqual(["paragraph"])
+		expect(fromText("a\tb\nc", ids()).map((b) => b.type)).toEqual(["paragraph", "paragraph"])
+	})
+
+	it("keeps an HTML table a table, its header row and marks with it; one cell is its text", () => {
+		const row = (tag: string, ...texts: ReadonlyArray<HtmlNodeLike>) => el("TR", texts.map((x) => el(tag, [x])))
+		const html = el("BODY", [
+			el("P", [t("Before")]),
+			el("TABLE", [el("THEAD", [row("TH", t("Name"), t("Owner"))]), el("TBODY", [row("TD", el("B", [t("Launch")]), t(" Maya ")), el("TR", [el("TD", [el("P", [t("Docs")]), el("P", [t("v2")])])])])]),
+			el("P", [t("After")]),
+		])
+		const blocks = fromHtml(html, ids())
+		expect(blocks.map((b) => b.type)).toEqual(["paragraph", "table", "paragraph"])
+		expect(blocks[1]!.table?.header).toBe(true)
+		expect(cells(blocks[1])).toEqual([["Name", "Owner"], ["Launch", "Maya"], ["Docs\nv2", ""]])
+		expect(blocks[1]!.table?.rows[1]![0]).toEqual([{ text: "Launch", marks: ["bold"] }])
+		expect(texts(fromHtml(el("BODY", [el("TABLE", [el("TBODY", [row("TD", t("42"))])])]), ids()))).toEqual(["paragraph:42"])
+	})
+})
+
 describe("image blocks", () => {
+	it("takes the stored address in place of the preview, and comes off uploading", () => {
+		const pasted: Block = { id: "img", type: "image", content: [{ text: "Chart" }], image: { src: "blob:preview", alt: "Chart", uploading: true } }
+		const out = storedImage([p("a", "x"), pasted], "img", "data:image/png;base64,AAAA")
+		expect(out[1]!.image).toEqual({ src: "data:image/png;base64,AAAA", alt: "Chart" })
+	})
+
 	it("round-trip through Markdown with their caption", () => {
 		const md = toMarkdown([picture])
 		expect(md).toBe("![Signups by week](https://cdn.example.com/chart.png)")

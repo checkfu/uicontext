@@ -190,12 +190,11 @@ describe("K-EDITOR's block model", () => {
 		// a whole paragraph replaced by a heading and a paragraph: nothing empty is left before them
 		const whole = replaceRange([p("a", "Old text"), p("c", "After.")], span("a", 0, "a", 8), [h2("x", "Title"), p("y", "Body")], ids())
 		expect(texts(whole.blocks)).toEqual(["heading2:Title", "paragraph:Body", "paragraph:After."])
-		// a heading and a paragraph pasted at the start of a line: the line's text follows them
-		const start = replaceRange([p("a", "xyz")], at("a", 0), [h2("x", "Title"), p("y", "two")], ids())
-		expect(texts(start.blocks)).toEqual(["heading2:Title", "paragraph:twoxyz"])
-		// the line the caret was on keeps its id, so whatever points at it still does
-		expect(start.blocks.map((b) => b.id)).toContain("a")
-		expect(start.caret).toEqual({ block: "a", offset: 3 })
+		// a heading and a paragraph pasted at the start of a line go above it: the line keeps its type, text and id
+		const start = replaceRange([h2("a", "Policies")], at("a", 0), [h2("x", "Title"), p("y", "two")], ids())
+		expect(texts(start.blocks)).toEqual(["heading2:Title", "paragraph:two", "heading2:Policies"])
+		expect(start.blocks[2]!.id).toBe("a")
+		expect(start.caret).toEqual({ block: start.blocks[1]!.id, offset: 3 })
 		// a selection across blocks replaced by one sentence joins them
 		const joined = replaceRange(two, span("a", 6, "b", 6), [p("x", "and the")], ids())
 		expect(texts(joined.blocks)).toEqual(["paragraph:First and the line.", "paragraph:After."])

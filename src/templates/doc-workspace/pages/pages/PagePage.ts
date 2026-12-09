@@ -7,7 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
-import { Block, blockPrint, Embed, insertBlocks, insertDatabase, mergeBlocks, othersIn, plainText, Range } from "../../../../Blocks.ts"
+import { Block, blockPrint, Embed, insertBlocks, insertDatabase, mergeBlocks, othersIn, plainText, Range, storedImage } from "../../../../Blocks.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { Breadcrumbs } from "../../../../Breadcrumbs.ts"
 import { Comments } from "../../../../Comments.ts"
@@ -101,6 +101,10 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	MovedBlocks: { to: Schema.String, blocks: Schema.Array(Block) },
 	/** a button block in the body was pressed: the rows it adds */
 	PressedButton: { steps: Schema.Array(ButtonStep) },
+	/** a picture pasted or dropped in the body: `preview` is the browser's copy of it */
+	AddedPicture: { block: Schema.String, preview: Schema.String },
+	/** the picture is stored: `src` replaces its preview */
+	StoredPicture: { block: Schema.String, src: Schema.String },
 	/** typing paused, or focus left the body: save what changed */
 	RequestedSave: {},
 	PickedEditorCommand: { command: Schema.String, block: Schema.String },
@@ -311,6 +315,21 @@ export class FavoriteThisPage extends Command.Service<FavoriteThisPage>()("doc-w
 /** Copies a page's link. Nothing to report. */
 const CopyLink = Command.make("doc-workspace/CopyLink", { args: { text: Schema.String } }, ({ text }) =>
 	Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(Effect.ignore, Effect.as(Component.noop)))
+
+/** Keeps a pasted picture with the page: read into a data address, which outlives the browser's preview. */
+const StorePicture = Command.make("doc-workspace/StorePicture", { args: { block: Schema.String, preview: Schema.String } }, ({ block, preview }) =>
+	Effect.tryPromise(async () => {
+		const blob = await (await fetch(preview)).blob()
+		return await new Promise<string>((resolve, reject) => {
+			const reader = new FileReader()
+			reader.onload = () => resolve(String(reader.result))
+			reader.onerror = () => reject(reader.error)
+			reader.readAsDataURL(blob)
+		})
+	}).pipe(
+		Effect.map((src) => PagePageMessage.StoredPicture({ block, src })),
+		Effect.orElseSucceed(() => PagePageMessage.StoredPicture({ block, src: preview })),
+	))
 
 const editorId = (page: string) => `page-body-${page}`
 const push = (id: string, block?: string | null) => Router.push(DocWorkspaceRoute, pageRoute(id, block)).pipe(Command.asNoop)
@@ -546,6 +565,14 @@ export const PagePageNoDeps = Html.component({
 			// the editor wrote on the merged page, so what others saved is in `blocks` now
 			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
 			return $.evolve({ body: blocks, base: saved === null ? $.model.base : othersOf($.model, saved), unsaved: true, edits: (n) => n + 1 })
+		},
+		AddedPicture: ($, { block, preview }) => $.run(StorePicture.make({ block, preview })),
+		StoredPicture: ($, { block, src }) => {
+			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
+			if (saved === null) return $.model
+			const shown = writing($.model, saved)
+			// the stored picture replaces the preview; "Uploading…" comes off
+			return $.evolve({ body: storedImage(shown, block, src), base: othersOf($.model, saved), unsaved: true, edits: (e) => e + 1 })
 		},
 		PressedButton: ($, { steps }) => $.run(...steps.flatMap((step) => (step.kind === "add" ? [AddRecord.make({ collection: step.collection, set: step.set })] : []))),
 		MovedBlocks: ($, { to, blocks }) => {
@@ -845,6 +872,7 @@ export const PagePageNoDeps = Html.component({
 									RequestedOpenComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
 									RequestedMoveBlocks: ({ to, blocks }) => PagePageMessage.MovedBlocks({ to, blocks }),
 									RequestedPressButton: ({ steps }) => PagePageMessage.PressedButton({ steps }),
+									RequestedUpload: ({ block, preview }) => PagePageMessage.AddedPicture({ block, preview }),
 									Blurred: () => PagePageMessage.RequestedSave(),
 								}),
 								slots: {
