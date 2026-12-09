@@ -115,6 +115,24 @@ describe("canvas on native", () => {
 			}),
 		))
 
+	it("drags an auto-layout frame's padding by its pill, snapping to the gap", () =>
+		run(
+			Effect.gen(function* () {
+				const row: Shape = { ...rect("row", 0, 0, 300, 100), kind: "frame", layout: { direction: "row", gap: 24, padding: [8, 8, 8, 8], alignX: "start", alignY: "start" } }
+				const { play, at, camera } = yield* start({ ...props, shapes: [row, rect("k", 8, 8, 50, 50, { parent: "row" })], selection: ["row"] })
+				// the top padding's pill sits in its middle, at y = 4
+				const pill = at(150, 4)
+				const dy = Math.round(15 * camera.zoom)
+				yield* play.fire(canvas, "panStart", touch(pill.x, pill.y))
+				yield* play.fire(canvas, "pan", touch(pill.x, pill.y, 0, dy))
+				yield* play.expect(Locator.text("Padding 24", { exact: true })).toExist()
+				yield* play.fire(canvas, "panEnd", touch(pill.x, pill.y, 0, dy))
+				const change = play.root.emitted.find((e) => e._tag === "RequestedChange")
+				const patch = change?._tag === "RequestedChange" && change.changes[0]?._tag === "Patch" ? change.changes[0].patches[0]?.patch : undefined
+				expect(patch?.layout?.padding).toEqual([24, 8, 8, 8])
+			}),
+		))
+
 	it("matches a neighbour's width on a resize, and labels both size lines", () =>
 		run(
 			Effect.gen(function* () {

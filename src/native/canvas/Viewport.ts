@@ -13,6 +13,7 @@ import { outlinesData, outlinesOf, pathData } from "../../canvas/Path.ts"
 import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "../../canvas/LayoutGrid.ts"
 import { dropGuide, guideOnScreen } from "../../canvas/Rulers.ts"
 import { formatSize, type Measure, measureBetween } from "../../canvas/Snap.ts"
+import { type SpacingHandle, spacingBar, spacingLabel, spacingTargets, spacingValue, spacingZones } from "../../canvas/Spacing.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "../../canvas/Sketch.ts"
@@ -104,6 +105,7 @@ const FocusDraft = Command.make("CanvasViewport.focusDraft", { args: {} }, () =>
 // a finger is wider than a pointer: handles and thin lines reach further
 const FINGER_SLOP = 12
 const HANDLE_REACH = 22
+const PILL_REACH = 14
 const PIN = 28
 // a whiteboard is paper: its colors were picked on white, so it stays light in dark mode too
 const PAPER = "#FAFAF9"
@@ -126,6 +128,8 @@ const styles = themed((t) => ({
 	zoomPressed: { backgroundColor: t.color.hover },
 	zoomText: { ...t.type.meta, minWidth: 44, textAlign: "center", color: t.color.fg, fontVariant: ["tabular-nums"] },
 	gapLabel: { position: "absolute", width: 56, marginStart: -28, marginTop: -9, alignItems: "center" },
+	spacingLabel: { position: "absolute", width: 160, marginStart: -80, marginTop: -9, alignItems: "center" },
+	spacingText: { ...t.type.meta, fontVariant: ["tabular-nums"], paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, overflow: "hidden", color: "#ffffff", backgroundColor: t.color.info },
 	gapText: { ...t.type.meta, fontVariant: ["tabular-nums"], paddingHorizontal: t.space.xxs, borderRadius: t.corner.tag, overflow: "hidden", color: "#ffffff", backgroundColor: t.color.danger },
 	cursorName: { ...t.type.meta, marginStart: 12, marginTop: -2, paddingHorizontal: t.space.xs, borderRadius: t.corner.tag, color: "#ffffff", overflow: "hidden" },
 	review: {
@@ -344,6 +348,22 @@ const handlesOf = (props: CanvasViewportProps, model: CanvasViewportModel, index
 	return [at.nw, at.ne, at.se, at.sw]
 }
 
+/** The selected auto-layout frame's gaps and paddings, on screen, each with the pill that drags it. */
+const spacingOf = (props: CanvasViewportProps, model: CanvasViewportModel, index: SceneIndex, live: SceneIndex) => {
+	const g = model.gesture
+	if ((props.mode ?? "design") !== "design" || !canEdit(props) || props.tool !== "select" || props.selection.length !== 1 || (g._tag !== "Idle" && g._tag !== "Spacing")) return null
+	const frame = live.byId.get(props.selection[0]!)
+	if (frame?.layout === undefined || isLocked(index, index.byId.get(frame.id) ?? frame)) return null
+	return {
+		frame,
+		zones: spacingZones(live, frame).map((z) => {
+			const a = toScreen(model.camera, z.box)
+			const band = { x: a.x, y: a.y, w: z.box.w * model.camera.zoom, h: z.box.h * model.camera.zoom }
+			return { handle: z.handle, band, bar: spacingBar(frame, z.handle), at: { x: band.x + band.w / 2, y: band.y + band.h / 2 } }
+		}),
+	}
+}
+
 /** What the zoom bar covers, as a canvas's `insets`: what fits in view, handles included, stays clear of it. */
 export const zoomBarInsets = (t: Theme) => ({ bottom: t.density.control + t.space.md * 2 })
 
@@ -397,6 +417,16 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 			if (s !== undefined) paths.push(Path(h, { key: `peer-${peer.id}-${id}`, d: outlineOf(cornersOnScreen(camera, { x: s.x, y: s.y, w: s.w, h: s.h }, s.rotation ?? 0)), stroke: peer.color, strokeWidth: 1.5 }))
 		}
 	}
+	const spacing = spacingOf(props, model, index, live)
+	if (spacing !== null) spacing.zones.forEach((z, i) => {
+		// the sides a drag sets, and the one whose value it snapped to, show stronger
+		const active = g._tag === "Spacing" && spacingTargets(g.handle, g.sides).includes(z.handle)
+		const matched = g._tag === "Spacing" && !active && g.hit !== null && spacingValue(spacing.frame, z.handle) === g.hit
+		const b = z.band
+		if (b.w > 0 && b.h > 0) paths.push(Path(h, { key: `spacing-band-${i}`, d: `M${b.x},${b.y}h${b.w}v${b.h}h${-b.w}Z`, fill: accent, fillOpacity: active || matched ? 0.2 : 0.08 }))
+		const [w, ht] = z.bar === "v" ? [6, 18] : [18, 6]
+		paths.push(Path(h, { key: `spacing-pill-${i}`, d: `M${z.at.x - w / 2 + 3},${z.at.y - ht / 2}h${w - 6}a3,3 0 0 1 3,3v${ht - 6}a3,3 0 0 1 -3,3h${6 - w}a3,3 0 0 1 -3,-3v${6 - ht}a3,3 0 0 1 3,-3Z`, fill: active || matched ? accent : theme.color.panel, stroke: accent, strokeWidth: 1.5 }))
+	})
 	handlesOf(props, model, index, live).forEach((p, i) => {
 		paths.push(Path(h, { key: `handle-${i}`, d: `M${p.x - 5},${p.y - 5}h10v10h-10Z`, fill: theme.color.panel, stroke: accent, strokeWidth: 1.5 }))
 	})
@@ -495,6 +525,15 @@ const pressAt = (props: CanvasViewportProps, m: CanvasViewportModel, p: Point): 
 	const handle = props.tool === "select" && canEdit(props) && box !== null && !editingPath
 		? handleAt(camera, box, single !== undefined && !isConnector(single) ? (single.rotation ?? 0) : 0, p, { resizable: true, rotatable: ids.length === 1, reach: HANDLE_REACH })
 		: null
+	// the selected auto-layout frame's gap or padding pill nearest the finger: an edge gives way to a
+	// pill right under the finger (a thin padding's pill sits by the edge), a corner never does
+	const edge = handle === "n" || handle === "e" || handle === "s" || handle === "w"
+	const spacing = handle === null || edge ? spacingOf(props, m, index, index) : null
+	const pill = spacing?.zones
+		.map((z) => ({ handle: z.handle, d: Math.hypot(z.at.x - p.x, z.at.y - p.y) }))
+		.filter((z) => z.d <= (edge ? PILL_REACH : HANDLE_REACH))
+		.sort((a, b) => a.d - b.d)[0]
+	if (spacing !== null && pill !== undefined) return { ...p, button: 0, clicks: 1, target: spacing.frame.id, handle: pill.handle satisfies SpacingHandle, label: false }
 	// a frame's name, over its top left corner, picks the frame
 	const named = props.tool === "select" && handle === null
 		? [...(index.children.get(null) ?? [])].reverse().find((f) => {
@@ -738,6 +777,11 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			const mid = toScreen(camera, gap.axis === "x" ? { x: (gap.from + gap.to) / 2, y: gap.at } : { x: gap.at, y: (gap.from + gap.to) / 2 })
 			return h.view.key(`gap-label-${i}`).style({ ...s.gapLabel, left: mid.x, top: mid.y }).children(h.text.style(s.gapText).children(formatSize(gap.size)))
 		})
+		// a gap or padding being dragged: what it's set to, in its middle
+		const spacingZone = gesture._tag === "Spacing" ? spacingOf(props, model, index, live)?.zones.find((z) => z.handle === gesture.handle) : undefined
+		const spacingValueLabel = gesture._tag === "Spacing" && spacingZone !== undefined
+			? h.view.key("spacing-value").style({ ...s.spacingLabel, left: spacingZone.at.x, top: spacingZone.at.y }).children(h.text.style(s.spacingText).prop("numberOfLines", 1).children(t(h, spacingLabel(gesture.handle, gesture.sides), { value: formatSize(gesture.value) })))
+			: null
 		const cursors = (props.peers ?? []).flatMap((peer) => {
 			if (peer.cursor === undefined || peer.cursor === null) return []
 			const p = toScreen(camera, peer.cursor)
@@ -819,7 +863,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			.children(
 				h.view.key("world").style(cameraTransform(camera)).prop("pointerEvents", "none").prop("testID", "canvas-world").children(...shapes),
 				...pins,
-				h.view.key("overlay").style(s.fill).prop("pointerEvents", "none").children(overlay(h, theme, props, model, index, live), ...names, ...gapLabels, ...cursors),
+				h.view.key("overlay").style(s.fill).prop("pointerEvents", "none").children(overlay(h, theme, props, model, index, live), ...names, ...gapLabels, spacingValueLabel, ...cursors),
 				...reviews,
 			)
 
