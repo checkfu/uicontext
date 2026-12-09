@@ -47,6 +47,8 @@ describe("canvas on native", () => {
 	it("selects what a tap lands on, and nothing on empty canvas", () =>
 		run(
 			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				device.setMeasure(() => ({ x: 0, y: 0, width: 400, height: 600 }))
 				const { play, at } = yield* start(props)
 				const p = at(50, 50)
 				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
@@ -299,6 +301,19 @@ describe("canvas on native", () => {
 				const p = at(50, 50)
 				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
 				yield* play.fire(canvas, "panEnd", touch(p.x, p.y))
+				expect(play.root.emitted.filter((e) => e._tag === "RequestedSelect").at(-1)).toMatchObject({ ids: ["a"] })
+			}),
+		))
+
+	it("ends a tap that lifts before the canvas' place is read once it is", () =>
+		run(
+			Effect.gen(function* () {
+				// no place to read: the tap waits a moment, then ends where the canvas was last found
+				const { play, at } = yield* start(props)
+				const p = at(50, 50)
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "panEnd", touch(p.x, p.y))
+				yield* Effect.sleep("200 millis")
 				expect(play.root.emitted.filter((e) => e._tag === "RequestedSelect").at(-1)).toMatchObject({ ids: ["a"] })
 			}),
 		))

@@ -487,6 +487,7 @@ type Fingers = {
 	readonly origin: Point
 	readonly held: unknown
 	readonly pending: Point | null
+	readonly lifted: Point | null
 	readonly touches: ReadonlyArray<Finger>
 	readonly two: boolean
 	readonly pinch: { readonly distance: number; readonly zoom: number; readonly mid: Point } | null
@@ -528,6 +529,21 @@ const pinched = <M extends CanvasViewportModel & Fingers>(props: CanvasViewportP
 	return { model: { ...m, ...r.model, touches, pinch: { ...pinch, mid } }, events: r.events }
 }
 
+/** The last finger lifted at `p`, screen points: a press still waiting counts, and the touch ends there. */
+const lift = <M extends CanvasViewportModel & Fingers>(props: CanvasViewportProps, m: M, p: Point): Step<M> => {
+	const rest = { held: null, pending: null, lifted: null, fingers: 0, travel: { x: 0, y: 0 }, touches: [], two: false, pinch: null }
+	if (m.two) return { model: { ...m, ...rest }, events: [] }
+	const pressed = commit(props, m)
+	const at = localOf(m, p)
+	const target = targetAt(props, m, at)
+	// a press still waiting never moved past the slop: it still ends where the finger lifts
+	const moved = m.pending !== null && (p.x !== m.pending.x || p.y !== m.pending.y)
+		? reduce(props, pressed.model, CanvasViewportMessage.MovedPointer({ ...at, target, pressed: true, shift: false, alt: false, mod: false }))
+		: { model: pressed.model, events: [] }
+	const released = reduce(props, { ...pressed.model, ...moved.model }, CanvasViewportMessage.ReleasedPointer({ ...at, target, shift: false, alt: false, mod: false }))
+	return { model: { ...pressed.model, ...moved.model, ...released.model, ...rest }, events: [...pressed.events, ...moved.events, ...released.events] }
+}
+
 /**
  * The infinite canvas, finished for native: the same props, rules and events as the browser's
  * `CanvasViewport`. Put it in a view with a size; it fills it.
@@ -554,9 +570,13 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		two: Schema.Boolean,
 		/** the pinch so far: the fingers' distance and the zoom when it began, and their middle at the last move */
 		pinch: Schema.NullOr(Schema.Struct({ distance: Schema.Number, zoom: Schema.Number, mid: Point2 })),
+		/** the canvas' place was read since this touch began */
+		placed: Schema.Boolean,
+		/** where the last finger lifted while the press waited for the canvas' place */
+		lifted: Schema.NullOr(Point2),
 	}),
 }).make({
-	init: () => ({ origin: { x: 0, y: 0 }, held: null, presses: 0, pending: null, fingers: 0, travel: { x: 0, y: 0 }, touches: [], two: false, pinch: null }),
+	init: () => ({ origin: { x: 0, y: 0 }, held: null, presses: 0, pending: null, fingers: 0, travel: { x: 0, y: 0 }, touches: [], two: false, pinch: null, placed: false, lifted: null }),
 	subscriptions: ($) => {
 		const held = $.model.held
 		return [
@@ -567,14 +587,15 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 	update: {
 		TouchedCanvas: ($, { x, y, fingers }) => {
 			const n = $.model.presses + 1
-			const m = { ...$.model, presses: n, pending: { x, y }, held: { x, y, n }, fingers, travel: { x: 0, y: 0 }, two: false, pinch: null }
+			const m = { ...$.model, presses: n, pending: { x, y }, held: { x, y, n }, fingers, travel: { x: 0, y: 0 }, two: false, pinch: null, placed: false, lifted: null }
 			// the canvas may have moved since it was last measured, as when a screen slides in: the press
 			// waits, so it reads the place found now
 			return $.set(fingers >= 2 || m.touches.length >= 2 ? twoFingers($.props, m).model : m).run(MeasureOrigin.make())
 		},
 		SettledPress: ($, { n }) => {
 			if ($.model.pending === null || $.model.presses !== n) return $.model
-			const r = commit($.props, $.model)
+			// the place never came: the tap ends where it was last read
+			const r = $.model.lifted === null ? commit($.props, $.model) : lift($.props, $.model, $.model.lifted)
 			return $.set(r.model).emit(...r.events)
 		},
 		MovedFingers: ($, { x, y, dx, dy, fingers }) => {
@@ -604,20 +625,13 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		},
 		LiftedFingers: ($, { x, y }) => {
 			const m = $.model
-			const rest = { held: null, pending: null, fingers: 0, travel: { x: 0, y: 0 }, touches: [], two: false, pinch: null }
-			if (m.two) return $.set({ ...m, ...rest })
-			const pressed = commit($.props, m)
-			const at = localOf(m, { x, y })
-			const target = targetAt($.props, m, at)
-			// a press still waiting never moved past the slop: it still ends where the finger lifts
-			const moved = m.pending !== null && (at.x !== m.pending.x || at.y !== m.pending.y)
-				? reduce($.props, pressed.model, CanvasViewportMessage.MovedPointer({ ...at, target, pressed: true, shift: false, alt: false, mod: false }))
-				: { model: pressed.model, events: [] }
-			const released = reduce($.props, { ...pressed.model, ...moved.model }, CanvasViewportMessage.ReleasedPointer({ ...at, target, shift: false, alt: false, mod: false }))
-			return $.set({ ...pressed.model, ...moved.model, ...released.model, ...rest }).emit(...pressed.events, ...moved.events, ...released.events)
+			// a quick tap can lift before the canvas' place is read: it ends once it is
+			if (!m.two && m.pending !== null && !m.placed) return $.evolve({ lifted: { x, y } })
+			const r = lift($.props, m, { x, y })
+			return $.set(r.model).emit(...r.events)
 		},
 		LostFingers: ($) => {
-			const m = { ...$.model, held: null, pending: null, fingers: 0, travel: { x: 0, y: 0 }, touches: [], two: false, pinch: null }
+			const m = { ...$.model, held: null, pending: null, fingers: 0, travel: { x: 0, y: 0 }, touches: [], two: false, pinch: null, lifted: null }
 			return $.set({ ...m, ...reduce($.props, m, CanvasViewportMessage.CancelledPointer()).model })
 		},
 		MovedTouchPointer: ($, { id, x, y, down }) => {
@@ -656,7 +670,12 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 		// the size alone doesn't tell when a screen stops sliding in, or moves later: measure again
 		SettledLayout: ($) => $.run(MeasureOrigin.make()),
 		PickedTextFormat: ($) => ($.model.editing === null ? $.model : $.run(FocusDraft.make())),
-		MeasuredOrigin: ($, { x, y }) => (x === $.model.origin.x && y === $.model.origin.y ? $.model : $.evolve({ origin: { x, y } })),
+		MeasuredOrigin: ($, { x, y }) => {
+			const m = { ...$.model, origin: { x, y }, placed: true }
+			if (m.lifted === null) return x === $.model.origin.x && y === $.model.origin.y && $.model.placed ? $.model : $.set(m)
+			const r = lift($.props, m, m.lifted)
+			return $.set(r.model).emit(...r.events)
+		},
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
