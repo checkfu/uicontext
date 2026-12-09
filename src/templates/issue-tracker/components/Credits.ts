@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex"
 import { AsyncResult } from "effect/reactivity"
 import { Html } from "effect/ui/html"
 import { Button } from "../../../Button.ts"
+import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { FormField, Input, Select } from "../../../FormControls.ts"
 import { SettingsBody, SettingsSection } from "../../../Settings.ts"
 import { Switch } from "../../../Switch.ts"
@@ -10,7 +11,7 @@ import { color, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { UsageLimit } from "../../../Usage.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { CreditsLogic, CreditsMessage, limitProps, noticeAt, reloadShown, scopeOptions } from "../credits.ts"
-import { AiFeature, aiFeatureName, balanceOf, CreditPool, dollars, MIN_TOP_UP, periodName, poolBalance, poolLabel, runCost, SpendPeriod, totalsBy } from "../domain/Credits.ts"
+import { AiFeature, aiFeatureName, balanceOf, CreditPool, dollars, MIN_TOP_UP, periodName, poolBalance, poolLabel, runCost, SpendPeriod, spentOf, totalsBy, UsageRange, usageRangeName, usesIn } from "../domain/Credits.ts"
 import { personName } from "../domain/Workspace.ts"
 
 // AI credits in the browser's Settings. What it does is in ../credits.ts, shared with the phone.
@@ -36,6 +37,8 @@ const styles = stylex.create({
 	limit: { paddingBlockEnd: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderColor: color.line },
 	columns: { display: "grid", gridTemplateColumns: { default: "1fr 1fr", "@media (max-width: 639px)": "1fr" }, gap: space.lg },
 	empty: { margin: 0, padding: space.lg, fontSize: font.sm, color: color.muted },
+	spent: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
+	spentTotal: { margin: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
 
 const day = (iso: string) => formatTime(iso, {}, { month: "short", day: "numeric", year: "numeric" })
@@ -47,13 +50,14 @@ export const CreditsPanel = Html.component(CreditsLogic).make({
 		if (loaded === null) return SettingsBody(h, { title: "Credits", headingLevel: 1, children: [h.p.attrs({ role: "status", ...sx(styles.empty) }).children(AsyncResult.isFailure(h.queries.credits) ? "Couldn’t load the credits." : "Loading…")] })
 		const credits = loaded
 		const reload = reloadShown(model, credits.reload)
+		const uses = usesIn(credits.uses, model.usage, now)
 		// what the last change said, beside its form
 		const said = (...at: ReadonlyArray<string>) => {
 			const notice = noticeAt(model, ...at)
 			return h.p.attrs({ role: notice?.tone === "danger" ? "alert" : "status", ...sx(liveRegion.quiet, styles.notice, notice?.tone === "danger" && styles.danger, styles.line) }).children(notice?.text ?? null)
 		}
 		const total = (rows: ReadonlyArray<{ readonly key: string; readonly amount: number }>, label: (key: string) => string, name: string) =>
-			rows.length === 0 ? h.p.attrs(sx(styles.empty)).children("Nothing spent yet.") : h.ul.attrs({ "aria-label": name, ...sx(styles.list) }).children(...rows.map((r) =>
+			rows.length === 0 ? h.p.attrs(sx(styles.empty)).children(model.usage === "all" ? "Nothing spent yet." : `Nothing spent in the last ${usageRangeName[model.usage]}.`) : h.ul.attrs({ "aria-label": name, ...sx(styles.list) }).children(...rows.map((r) =>
 				h.li.key(r.key).attrs(sx(styles.row)).children(h.span.children(label(r.key)), h.span.attrs(sx(styles.figure)).children(dollars(r.amount)))))
 		return SettingsBody(h, {
 			title: "Credits",
@@ -130,9 +134,13 @@ export const CreditsPanel = Html.component(CreditsLogic).make({
 							Switch(h, { checked: !credits.off.includes(f), ariaLabel: aiFeatureName[f], onToggle: (on) => CreditsMessage.ToggledFeature({ feature: f, on }) }),
 						))),
 				}),
+				h.div.attrs(sx(styles.spent)).children(
+					SegmentedControl(h, { label: "Spent in", value: model.usage, size: "sm", options: UsageRange.literals.map((r) => ({ value: r, label: usageRangeName[r] })), onChange: (value) => CreditsMessage.PickedUsageRange({ value }) }),
+					h.p.attrs({ role: "status", ...sx(styles.spentTotal) }).children(`${dollars(spentOf(uses))} spent`),
+				),
 				h.div.attrs(sx(styles.columns)).children(
-					SettingsSection(h, { title: "Spent by feature", card: "flush", children: total(totalsBy(credits.uses, (u) => u.feature), (k) => aiFeatureName[AiFeature.literals.find((f) => f === k) ?? "writer"], "Spent by feature") }),
-					SettingsSection(h, { title: "Spent by person", card: "flush", children: total(totalsBy(credits.uses, (u) => u.person), personName, "Spent by person") }),
+					SettingsSection(h, { title: "Spent by feature", card: "flush", children: total(totalsBy(uses, (u) => u.feature), (k) => aiFeatureName[AiFeature.literals.find((f) => f === k) ?? "writer"], "Spent by feature") }),
+					SettingsSection(h, { title: "Spent by person", card: "flush", children: total(totalsBy(uses, (u) => u.person), personName, "Spent by person") }),
 				),
 			],
 		})

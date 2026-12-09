@@ -146,6 +146,22 @@ export const changeProblem = (change: CreditChange): string | null => {
 	}
 }
 
+/** Whether a feature is on: a switched-off one hides where it starts. */
+export const featureOn = (credits: Pick<Credits, "off">, feature: AiFeature) => !credits.off.includes(feature)
+
+/** How far back the spending shows. */
+export const UsageRange = /* @__PURE__ */ Schema.Literals(["day", "week", "month", "all"])
+export type UsageRange = typeof UsageRange.Type
+export const usageRangeName: Readonly<Record<UsageRange, string>> = { day: "24 hours", week: "7 days", month: "30 days", all: "All" }
+const rangeDays: Readonly<Record<Exclude<UsageRange, "all">, number>> = { day: 1, week: 7, month: 30 }
+/** The uses inside the range, up to `now`. */
+export const usesIn = (uses: ReadonlyArray<CreditUse>, range: UsageRange, now: string): ReadonlyArray<CreditUse> => {
+	if (range === "all") return uses
+	const from = new Date(Date.parse(now) - rangeDays[range] * 86_400_000).toISOString()
+	return uses.filter((u) => u.at > from && u.at <= now)
+}
+export const spentOf = (uses: ReadonlyArray<CreditUse>) => cents(uses.reduce((n, u) => n + u.amount, 0))
+
 /** Spent so far by each key, largest first. */
 export const totalsBy = (uses: ReadonlyArray<CreditUse>, key: (use: CreditUse) => string): ReadonlyArray<{ readonly key: string; readonly amount: number }> => {
 	const totals = new Map<string, number>()

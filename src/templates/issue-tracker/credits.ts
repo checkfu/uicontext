@@ -3,7 +3,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../locale/key.ts"
 import { themeSource } from "../../theme/key.ts"
-import { AiFeature, type CreditChange, CURRENCY, dollars, type SpendLimit, SpendPeriod, type SpendScope, periodLabel, scopeLabel } from "./domain/Credits.ts"
+import { AiFeature, type CreditChange, CURRENCY, dollars, type SpendLimit, SpendPeriod, type SpendScope, periodLabel, scopeLabel, UsageRange } from "./domain/Credits.ts"
 import { personName, people } from "./domain/Workspace.ts"
 import { ChangeCredits, GetCredits } from "./queries/Credits.ts"
 
@@ -23,6 +23,7 @@ export const CreditsMessage = UiSchema.TaggedEnum({
 	/** a limit's editor asked for a new cap, or to remove it */
 	ChangedLimit: { id: Schema.String, cap: Schema.NullOr(Schema.Number) },
 	ToggledFeature: { feature: Schema.String, on: Schema.Boolean },
+	PickedUsageRange: { value: Schema.String },
 	Settled: { change: Schema.String, text: Schema.String },
 	Refused: { change: Schema.String, reason: Schema.String },
 })
@@ -41,6 +42,8 @@ const CreditsDefinition = Component.define({
 		limit: Schema.Struct({ scope: Schema.String, cap: Schema.String, period: SpendPeriod }),
 		busy: Schema.Boolean,
 		notice: Schema.NullOr(Notice),
+		/** how far back the spending shows */
+		usage: UsageRange,
 	}),
 	message: CreditsMessage,
 	reads: { locale: localeSource, theme: themeSource },
@@ -69,7 +72,7 @@ const send = (change: CreditChange, done: string) => ChangeCredits.make({ change
 
 /** The panel with no view; the browser and the phone finish it with their own. */
 export const CreditsLogic = CreditsDefinition.logic({
-	init: () => ({ topUp: "", reload: null, limit: { scope: "workspace", cap: "", period: "monthly" as const }, busy: false, notice: null }),
+	init: () => ({ topUp: "", reload: null, limit: { scope: "workspace", cap: "", period: "monthly" as const }, busy: false, notice: null, usage: "month" as const }),
 	update: ($, message) => {
 		const credits = AsyncResult.isSuccess($.queries.credits) ? $.queries.credits.value : null
 		const reload = $.model.reload ?? (credits === null ? { on: false, below: "", add: "" } : { on: credits.reload.on, below: String(credits.reload.below), add: String(credits.reload.add) })
@@ -100,6 +103,10 @@ export const CreditsLogic = CreditsDefinition.logic({
 				return message.cap === null
 					? go({ _tag: "ClearLimit", id: limit.id }, `Removed the ${scopeLabel(limit.scope, personName)} limit.`)
 					: go({ _tag: "SetLimit", scope: limit.scope, cap: message.cap, period: limit.period }, `The ${scopeLabel(limit.scope, personName)} limit is now ${dollars(message.cap)}.`)
+			}
+			case "PickedUsageRange": {
+				const usage = UsageRange.literals.find((r) => r === message.value)
+				return usage === undefined ? $.model : $.evolve({ usage })
 			}
 			case "ToggledFeature": {
 				const feature = AiFeature.literals.find((f) => f === message.feature)
