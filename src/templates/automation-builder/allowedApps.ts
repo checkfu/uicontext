@@ -1,5 +1,6 @@
 import type { SettingItem } from "../../SettingList.core.ts"
 import type { Outcome } from "../../domain/Outcome.ts"
+import { type SharingPolicy, sharingHint, sharingPolicies } from "../../domain/ConnectionSharing.ts"
 import { apps } from "./domain/Apps.ts"
 import type { WorkflowSummary } from "./domain/Workflow.ts"
 
@@ -22,3 +23,20 @@ export const allowedAppItems = (workflows: ReadonlyArray<WorkflowSummary>, block
 			...(outcome === undefined ? {} : { outcome }),
 		}
 	})
+
+/** The id of the "who may share a connection" row, and its request id. */
+export const SHARING = "sharing"
+
+/** Who may share a connection, as a choice row: owners and admins pick, anyone else sees it. */
+export const sharingItem = (policy: SharingPolicy, outcomes: ReadonlyArray<Outcome>, admin: boolean): SettingItem => {
+	const outcome = outcomes.find((o) => o.request === SHARING)
+	return {
+		id: SHARING,
+		label: "Who may share a connection",
+		description: sharingHint,
+		options: sharingPolicies,
+		value: policy,
+		...(admin ? {} : { readOnly: "Only owners and admins choose this." }),
+		...(outcome === undefined ? {} : { outcome }),
+	}
+}

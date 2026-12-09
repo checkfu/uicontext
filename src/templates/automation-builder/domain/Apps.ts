@@ -591,5 +591,9 @@ export const Connection = /* @__PURE__ */ Schema.Struct({
 	reason: Schema.optional(Schema.String),
 	/** how many workflows have a step that signs in with it */
 	usedIn: Schema.optional(Schema.Number),
+	/** the member who signed in; it's theirs until they share it */
+	owner: Schema.String,
+	/** shared with the workspace: anyone's workflows may use it */
+	shared: Schema.Boolean,
 })
 export type Connection = typeof Connection.Type

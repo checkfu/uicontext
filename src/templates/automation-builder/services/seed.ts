@@ -29,16 +29,18 @@ export const seedFolders: ReadonlyArray<Folder> = [
 export const seedSettings: RunSettings = { autoreplay: true, notify: "each", chatAlerts: false }
 
 export const seedConnections: ReadonlyArray<Connection> = [
-	{ id: "crm-sales", app: "crm", label: "sales@northwind.example", status: "connected" },
-	{ id: "chat-northwind", app: "chat", label: "Northwind workspace", status: "connected" },
-	{ id: "mail-tariq", app: "mail", label: "tariq@northwind.example", status: "expired", reason: "the sign-in expired on Nov 24." },
-	{ id: "mail-team", app: "mail", label: "team@northwind.example", status: "connected" },
-	{ id: "billing-main", app: "billing", label: "Northwind billing", status: "connected" },
-	{ id: "api-orders", app: "api", label: "Orders API (api.northwind.example)", status: "connected" },
-	{ id: "sheets-ops", app: "sheets", label: "ops@northwind.example", status: "connected" },
-	{ id: "tasks-ops", app: "tasks", label: "Northwind projects", status: "connected" },
-	{ id: "helpdesk-support", app: "helpdesk", label: "support@northwind.example", status: "connected" },
-	{ id: "calendar-tariq", app: "calendar", label: "tariq@northwind.example", status: "connected" },
+	{ id: "crm-sales", app: "crm", label: "sales@northwind.example", status: "connected", owner: "jonah", shared: true },
+	{ id: "chat-northwind", app: "chat", label: "Northwind workspace", status: "connected", owner: "priya", shared: true },
+	{ id: "mail-tariq", app: "mail", label: "tariq@northwind.example", status: "expired", reason: "the sign-in expired on Nov 24.", owner: "tariq", shared: false },
+	{ id: "mail-team", app: "mail", label: "team@northwind.example", status: "connected", owner: "tariq", shared: true },
+	{ id: "billing-main", app: "billing", label: "Northwind billing", status: "connected", owner: "priya", shared: true },
+	{ id: "api-orders", app: "api", label: "Orders API (api.northwind.example)", status: "connected", owner: "tariq", shared: true },
+	{ id: "sheets-ops", app: "sheets", label: "ops@northwind.example", status: "connected", owner: "dev", shared: true },
+	{ id: "tasks-ops", app: "tasks", label: "Northwind projects", status: "connected", owner: "tariq", shared: false },
+	{ id: "helpdesk-support", app: "helpdesk", label: "support@northwind.example", status: "connected", owner: "jonah", shared: true },
+	{ id: "calendar-tariq", app: "calendar", label: "tariq@northwind.example", status: "connected", owner: "tariq", shared: false },
+	// Dev's own: nobody else sees it until he shares it
+	{ id: "calendar-dev", app: "calendar", label: "dev@northwind.example", status: "connected", owner: "dev", shared: false },
 ]
 
 const leadIntake: ReadonlyArray<Step> = [

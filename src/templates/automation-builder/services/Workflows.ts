@@ -16,6 +16,7 @@ import { type ClientCall, ClientRefused, type ClientsView } from "../domain/Clie
 import { type ClientGrant, type GrantRequest, grantStands } from "../../../domain/ClientGrant.ts"
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
 import { applyAdminChange, isAdmin } from "../../../domain/WorkspaceAdmin.ts"
+import { shareRefusal, type SharingPolicy, sharingPolicies, visibleTo } from "../../../domain/ConnectionSharing.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
 	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, labeledValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
@@ -106,6 +107,8 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly connections: Effect.Effect<ReadonlyArray<Connection>, Unreachable>
 	/** signs in to an app: a new account, or `account` again when its sign-in expired */
 	readonly connect: (app: string, account: string | null) => Effect.Effect<Connection>
+	/** shares one of your connections with the workspace, or takes it back; the workspace's policy says who may share */
+	readonly shareConnection: (account: string, shared: boolean) => Effect.Effect<Connection, NotAllowed>
 	/** runs the whole workflow as a test, at `at`; the new run */
 	readonly test: (id: string, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
 	readonly runs: (id: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound | Unreachable>
@@ -140,6 +143,8 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly pauseAll: (reason: string, at: string) => Effect.Effect<Workspace>
 	/** turns an app off for every workflow, or back on; only owners and admins may */
 	readonly setAppBlocked: (app: string, blocked: boolean) => Effect.Effect<Workspace, NotAllowed>
+	/** who may share a connection with the workspace; only owners and admins choose */
+	readonly setSharing: (sharing: SharingPolicy) => Effect.Effect<Workspace, NotAllowed>
 	/** resume them: each workflow goes back to its own on or off */
 	readonly resumeAll: (at: string) => Effect.Effect<Workspace>
 	/** every published workflow's trigger, where it listens and when it last fired */
@@ -208,7 +213,7 @@ export class Workflows extends Context.Service<Workflows, {
 			Object.fromEntries(Object.values(seedProposals).flat().flatMap(({ field, change }) => change.change._tag === "Diff" ? [[change.id, { step: change.target.id, field, before: change.change.before, after: change.change.after }]] : [])))
 		const next = yield* Ref.make(1)
 		const templates = yield* Ref.make(seedTemplates)
-		const workspace = yield* Ref.make<Workspace>({ paused: null })
+		const workspace = yield* Ref.make<Workspace>({ paused: null, sharing: "builders" })
 		// what people did in the workspace, newest first; publishing is read from the versions
 		const log = yield* Ref.make<ReadonlyArray<AuditEntry>>([])
 		const people = yield* Ref.make(membersSeed)
@@ -742,21 +747,38 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			connections: read(Effect.gen(function* () {
 				const all = yield* Ref.get(workflows)
-				return (yield* Ref.get(connections)).map((c) => ({ ...c, usedIn: all.filter((w) => flatten(w.steps).some((s) => s.account === c.id)).length }))
+				// yours and the ones shared with the workspace; someone else's own stay theirs
+				return (yield* Ref.get(connections)).filter((c) => visibleTo(c, builder.id)).map((c) => ({ ...c, usedIn: all.filter((w) => flatten(w.steps).some((s) => s.account === c.id)).length }))
 			})),
 			connect: (app, account) => roundTrip(Effect.gen(function* () {
 				const existing = (yield* Ref.get(connections)).find((c) => c.id === account)
 				if (existing !== undefined) {
-					const fresh: Connection = { id: existing.id, app: existing.app, label: existing.label, status: "connected" }
+					const fresh: Connection = { id: existing.id, app: existing.app, label: existing.label, status: "connected", owner: existing.owner, shared: existing.shared }
 					yield* Ref.update(connections, (all) => all.map((c) => (c.id === existing.id ? fresh : c)))
 					yield* record({ action: `Reconnected ${appOf(existing.app)?.name ?? existing.app}`, kind: "connection", place: existing.label })
 					return fresh
 				}
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
-				const made: Connection = { id: `${app}-${n}`, app, label: `${appOf(app)?.name ?? app} · tariq@northwind.example`, status: "connected" }
+				const made: Connection = { id: `${app}-${n}`, app, label: `${appOf(app)?.name ?? app} · tariq@northwind.example`, status: "connected", owner: builder.id, shared: false }
 				yield* Ref.update(connections, (all) => [...all, made])
 				yield* record({ action: `Connected ${appOf(app)?.name ?? app}`, kind: "connection", place: made.label })
 				return made
+			})),
+			shareConnection: (account, shared) => roundTrip(Effect.gen(function* () {
+				const found = (yield* Ref.get(connections)).find((c) => c.id === account && visibleTo(c, builder.id))
+				if (found === undefined) return yield* Effect.fail(new NotAllowed({ reason: "That connection is gone." }))
+				const admin = yield* Ref.get(people)
+				const refusal = shareRefusal({
+					connection: found, shared, me: builder.id, policy: (yield* Ref.get(workspace)).sharing,
+					role: admin.members.find((m) => m.id === builder.id)?.role ?? "viewer",
+					ownerName: admin.members.find((m) => m.id === found.owner)?.name ?? "its owner",
+				})
+				if (refusal !== undefined) return yield* Effect.fail(new NotAllowed({ reason: refusal }))
+				const changed: Connection = { ...found, shared }
+				if (found.shared === shared) return changed
+				yield* Ref.update(connections, (all) => all.map((c) => (c.id === account ? changed : c)))
+				yield* record({ action: shared ? "Shared a connection with the workspace" : "Stopped sharing a connection", kind: "connection", place: found.label })
+				return changed
 			})),
 			test: (id, at) => roundTrip(Effect.flatMap(find(id), (workflow) => execute(workflow, at, "Test", { test: true }))),
 			runs: (id) => read(Effect.gen(function* () {
@@ -867,6 +889,13 @@ export class Workflows extends Context.Service<Workflows, {
 					return { ...w, blocked: blocked ? [...rest, app] : rest }
 				})
 				yield* record({ action: blocked ? "Turned off an app" : "Allowed an app", kind: "workspace", target: { label: name }, result: { status: "info" } })
+				return yield* Ref.get(workspace)
+			})),
+			setSharing: (sharing) => roundTrip(Effect.gen(function* () {
+				if (!isAdmin(yield* Ref.get(people), builder.id)) return yield* Effect.fail(new NotAllowed({ reason: "Only owners and admins choose who may share connections." }))
+				const before = (yield* Ref.get(workspace)).sharing
+				yield* Ref.update(workspace, (w) => ({ ...w, sharing }))
+				if (before !== sharing) yield* record({ action: "Changed who may share connections", kind: "workspace", target: { label: sharingPolicies.find((p) => p.value === sharing)?.label ?? sharing }, result: { status: "info" } })
 				return yield* Ref.get(workspace)
 			})),
 			resumeAll: (at) => roundTrip(Effect.gen(function* () {
@@ -1024,7 +1053,7 @@ export class Workflows extends Context.Service<Workflows, {
 					yield* Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).map((r) => (r.id === runId ? { ...r, replayCount: (r.replayCount ?? 0) + 1 } : r)) }))
 				} else if (answer === "accept" && fix.remedy._tag === "Reconnect") {
 					const account = findIn(workflow.steps, fix.remedy.step)?.account ?? null
-					yield* Ref.update(connections, (all) => all.map((c) => (c.id === account ? { id: c.id, app: c.app, label: c.label, status: "connected" } : c)))
+					yield* Ref.update(connections, (all) => all.map((c) => (c.id === account ? { id: c.id, app: c.app, label: c.label, status: "connected", owner: c.owner, shared: c.shared } : c)))
 				}
 				const status: RunFix["status"] = answer === "accept" && fix.remedy._tag !== "Elsewhere" ? "accepted" : "dismissed"
 				const changeStatus: ProposedChange["status"] = status === "accepted" ? "accepted" : "dismissed"

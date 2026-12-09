@@ -12,9 +12,11 @@ import { sx, liveRegion } from "../../../../Sx.ts"
 import { font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import type { Connection } from "../../domain/Apps.ts"
-import { accountCard, accountName, appCards, connectedNotice, plural } from "../../connectionCards.ts"
-import { ConnectApp, DisconnectAccount } from "../../writes.ts"
+import { accountCard, accountName, appCards, byOwner, connectedNotice, plural, sharedNotice, sharingNote, viewerOf } from "../../connectionCards.ts"
+import { ConnectApp, DisconnectAccount, ShareConnection } from "../../writes.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
+import { GetMembers } from "../../queries/Members.ts"
+import { GetWorkspace } from "../../queries/Workspace.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
@@ -22,15 +24,17 @@ import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
 
-// `/connections`: the accounts workflows sign in with, each with where it stands and how many
-// workflows use it, and every app that signs in, to connect another account. An expired account is
-// reconnected here; disconnecting asks first and says what stops.
+// `/connections`: the accounts workflows sign in with, yours and the ones others shared, each with
+// where it stands and how many workflows use it, and every app that signs in. Your own reconnect,
+// disconnect (asking first, saying what stops) and share with the workspace here.
 
 export const ConnectionsPageMessage = UiSchema.TaggedEnum({
 	RequestedConnect: { app: Schema.String, account: Schema.NullOr(Schema.String) },
 	RequestedDisconnect: { account: Schema.String },
 	SucceededConnect: { app: Schema.String, label: Schema.String },
 	SucceededDisconnect: { label: Schema.String },
+	RequestedShare: { account: Schema.String },
+	SettledShare: { label: Schema.String, shared: Schema.Boolean, refusal: Schema.NullOr(Schema.String) },
 	ClickedRetry: {},
 })
 type ConnectionsPageMessage = typeof ConnectionsPageMessage.Type
@@ -39,10 +43,11 @@ const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1040, marginInline: "auto", display: "grid", gap: space.xxl, padding: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	intro: { display: "grid", gap: space.xs },
 	section: { display: "grid", gap: space.md },
+	heading: { display: "grid", gap: space.xxs },
 	h2: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 })
 
-const ConnectionsPageModel = Schema.Struct({ busy: Schema.NullOr(Schema.String), notice: Schema.NullOr(Schema.String) })
+const ConnectionsPageModel = Schema.Struct({ busy: Schema.NullOr(Schema.String), notice: Schema.NullOr(Schema.String), refusal: Schema.NullOr(Schema.String) })
 type ConnectionsPageModel = typeof ConnectionsPageModel.Type
 
 const ConnectionsPageAgent = Agent.contract({
@@ -56,6 +61,7 @@ const ConnectionsPageAgent = Agent.contract({
 	},
 	actions: {
 		RequestedConnect: { description: "Connect an app by id, or sign in again to an account by id" },
+		RequestedShare: { description: "Share one of your connections with the workspace by id, or stop sharing it" },
 	},
 })
 
@@ -65,17 +71,21 @@ export const ConnectionsPageNoDeps = Html.component({
 	model: ConnectionsPageModel,
 	message: ConnectionsPageMessage,
 	reads: { locale: localeSource },
-	queries: { connections: { query: ListConnections, args: () => ({}) } },
-	restore: () => ({ busy: null, notice: null }),
+	queries: {
+		connections: { query: ListConnections, args: () => ({}) },
+		members: { query: GetMembers, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
+	},
+	restore: () => ({ busy: null, notice: null, refusal: null }),
 }).make({
-	init: () => ({ busy: null, notice: null }),
+	init: () => ({ busy: null, notice: null, refusal: null }),
 	subscriptions: ($) => [ConnectionsPageAgent($)],
 	update: ($, message: ConnectionsPageMessage) => {
 		const connections = AsyncResult.getOrElse($.queries.connections, () => [] as ReadonlyArray<Connection>)
 		switch (message._tag) {
 			case "RequestedConnect":
 				return $.model.busy !== null ? $.model
-					: $.evolve({ busy: message.account ?? message.app, notice: null }).run(ConnectApp.make({ app: message.app, account: message.account }).pipe(
+					: $.evolve({ busy: message.account ?? message.app, notice: null, refusal: null }).run(ConnectApp.make({ app: message.app, account: message.account }).pipe(
 						Command.map((made) => ConnectionsPageMessage.SucceededConnect({ app: message.app, label: made.label })),
 						Command.afterRefetch("3 seconds"),
 					))
@@ -90,26 +100,43 @@ export const ConnectionsPageNoDeps = Html.component({
 				return $.evolve({ busy: null, notice: connectedNotice(message.app, message.label) })
 			case "SucceededDisconnect":
 				return $.evolve({ notice: `Disconnected ${message.label}.` })
+			case "RequestedShare": {
+				const found = connections.find((c) => c.id === message.account)
+				if (found === undefined) return $.model
+				const label = accountName(found)
+				return $.evolve({ notice: null, refusal: null }).run(ShareConnection.make({ account: found.id, shared: !found.shared }).pipe(Command.match({
+					onSuccess: (c) => ConnectionsPageMessage.SettledShare({ label, shared: c.shared, refusal: null }),
+					onFailure: ({ reason }) => ConnectionsPageMessage.SettledShare({ label, shared: found.shared, refusal: reason }),
+				})))
+			}
+			case "SettledShare":
+				return message.refusal !== null ? $.evolve({ refusal: message.refusal }) : $.evolve({ notice: sharedNotice(message.label, message.shared) })
 			case "ClickedRetry": return $.run(ReloadWorkflows.make())
 		}
 	},
 	view: (h, model) => {
 		const result = h.queries.connections
 		const connections = AsyncResult.getOrElse(result, () => [] as ReadonlyArray<Connection>)
+		const viewer = viewerOf(AsyncResult.getOrElse(h.queries.members, () => null), AsyncResult.getOrElse(h.queries.workspace, () => null))
+		const note = sharingNote(connections, viewer)
 		const available = appCards(connections, model.busy)
-		const expired = connections.filter((c) => c.status === "expired")
+		const expired = connections.filter((c) => c.status === "expired" && c.owner === viewer.me)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Connections" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.intro)).children(
 					h.h1.attrs(sx(frame.title)).children("Connections"),
-					h.p.attrs(sx(frame.hint)).children("The accounts your workflows sign in with. Sign-ins are encrypted, and you can remove one at any time."),
+					h.p.attrs(sx(frame.hint)).children("The accounts your workflows sign in with. Yours stay yours until you share them with the workspace. Sign-ins are encrypted."),
 				),
 				h.div.key("notice").attrs({ ...sx(liveRegion.quiet), role: "status" }).children(model.notice !== null ? Callout(h, { tone: "success" }, model.notice) : null),
+				model.refusal !== null && h.div.key("refusal").attrs({ role: "alert" }).children(Callout(h, { tone: "danger" }, model.refusal)),
 				expired.length > 0 && h.div.key("expired").children(Callout(h, { tone: "warning" },
 					`${plural(expired.length, "account needs", "accounts need")} signing in again. Steps that use ${expired.length === 1 ? "it" : "them"} fail until you reconnect.`)),
 				h.section.attrs({ "aria-labelledby": "connected-title", ...sx(styles.section) }).children(
-					h.h2.attrs({ id: "connected-title", ...sx(styles.h2) }).children("Connected accounts"),
+					h.div.attrs(sx(styles.heading)).children(
+						h.h2.attrs({ id: "connected-title", ...sx(styles.h2) }).children("Connected accounts"),
+						note !== undefined && h.p.attrs(sx(frame.hint)).children(note),
+					),
 					QueryView(h, result, {
 						label: "Loading connections",
 						fill: true,
@@ -118,12 +145,13 @@ export const ConnectionsPageNoDeps = Html.component({
 						retry: ConnectionsPageMessage.ClickedRetry(),
 						ready: () => ConnectorCatalog(h, { key: "connected", props: {
 							label: "Connected accounts", agentId: "connections:connected", layout: "row", searchable: connections.length > 6,
-							connectors: connections.map((c) => accountCard(c, model.busy)),
+							connectors: byOwner(connections, viewer.me).map((c) => accountCard(c, model.busy, viewer)),
 							emptyTitle: "No accounts yet", emptyHint: "Connect an app below to use it in a step.",
 						}, onEmit: only({
 							RequestedConnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ app: connections.find((c) => c.id === id)?.app ?? id, account: id }),
 							RequestedReconnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ app: connections.find((c) => c.id === id)?.app ?? id, account: id }),
 							RequestedDisconnect: ({ id }) => ConnectionsPageMessage.RequestedDisconnect({ account: id }),
+							RequestedSecondary: ({ id }) => ConnectionsPageMessage.RequestedShare({ account: id }),
 						}) }),
 					}),
 				),
@@ -142,5 +170,5 @@ export const ConnectionsPageNoDeps = Html.component({
 })
 
 export const ConnectionsPage = ConnectionsPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListConnections.layer, ConnectApp.layer, DisconnectAccount.layer).pipe(Layer.provide(WorkflowsLive)),
+	Layer.mergeAll(ListConnections.layer, GetMembers.layer, GetWorkspace.layer, ConnectApp.layer, DisconnectAccount.layer, ShareConnection.layer).pipe(Layer.provide(WorkflowsLive)),
 ))

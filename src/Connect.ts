@@ -126,8 +126,10 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		color: color.fg,
 		fontSize: font.base,
+		// a narrow row puts its buttons under the words, not in a column beside them
+		containerType: "inline-size",
 	},
-	head: { display: "flex", alignItems: "flex-start", gap: space.lg, minWidth: 0 },
+	head: { display: "flex", alignItems: "flex-start", gap: space.lg, minWidth: 0, flexWrap: { default: "nowrap", "@container (max-width: 519px)": "wrap" } },
 	icon: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -144,7 +146,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 	},
 	iconImage: { width: 20, height: 20, objectFit: "contain" },
-	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
+	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: 0, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
 	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	description: { margin: 0, color: color.muted, lineHeight: 1.5 },
@@ -153,6 +155,10 @@ const styles = stylex.create({
 	detailWarn: { color: color.warning },
 	detailDanger: { color: color.danger },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, flexShrink: 0 },
+	rowActions: {
+		flexBasis: { default: "auto", "@container (max-width: 519px)": "100%" },
+		paddingInlineStart: { default: 0, "@container (max-width: 519px)": `calc(32px + ${space.lg})` },
+	},
 	indent: { paddingInlineStart: `calc(32px + ${space.lg})` },
 	link: { textDecoration: "none" },
 	locked: { color: color.faint, fontSize: font.sm },
@@ -341,7 +347,7 @@ export const ConnectorCard = /* @__PURE__ */ Html.component(ConnectorCardLogic).
 										})
 										.children(props.detail),
 							),
-						row && h.div.attrs(sx(styles.actions)).children(step, secondary),
+						row && h.div.attrs(sx(styles.actions, styles.rowActions)).children(step, secondary),
 					),
 				props.permissions !== undefined &&
 					props.permissions.length > 0 &&
