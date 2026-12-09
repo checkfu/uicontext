@@ -3,8 +3,8 @@ import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import { formatBytes } from "../../../../domain/Upload.ts"
 import { middleTruncate } from "../../../../domain/Format.ts"
 import * as Native from "@effect/ui-native/Native"
-import { Command, Router, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Command, Router, Subscription, UiSchema } from "effect/ui"
+import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
@@ -36,6 +36,7 @@ import { screenImage } from "../../domain/screen.ts"
 // hand it back.
 
 const BotScreenMessage = UiSchema.TaggedEnum({
+	SawUnread: {},
 	PressedRetry: {},
 	Sent: { text: Schema.String, mentions: Schema.Array(Schema.String) },
 	SucceededSend: {},
@@ -100,7 +101,13 @@ export const BotScreen = Native.component({
 	},
 }).make({
 	init: ($) => $.set({ answering: [], refused: {}, error: null, watching: false, control: null }).run(MarkBotRead.make({ bot: $.props.bot })),
+	// a reply that lands while the conversation is open is read as it arrives
+	subscriptions: ($) => {
+		const unread = AsyncResult.isSuccess($.queries.bots) && $.queries.bots.value.some((b) => b.id === $.props.bot && b.unread)
+		return [unread && Subscription.make("bot-console-native-seen", $.props.bot, () => Stream.make(BotScreenMessage.SawUnread()))]
+	},
 	update: {
+		SawUnread: ($) => $.run(MarkBotRead.make({ bot: $.props.bot })),
 		PressedRetry: ($) => $.run(ReloadBots.make()),
 		Sent: ($, { text, mentions }) =>
 			$.evolve({ error: null }).run(

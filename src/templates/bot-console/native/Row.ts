@@ -15,6 +15,9 @@ const styles = themed((t) => ({
 	title: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg },
 	line: { ...t.type.body, color: t.color.muted },
 	when: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
+	end: { alignItems: "flex-end", gap: t.space.xs },
+	unreadTitle: { fontWeight: t.weight.semibold },
+	unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.accent },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.sm },
 	empty: { ...t.type.body, color: t.color.faint, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm },
 } as const))
@@ -29,6 +32,8 @@ export interface RowOptions<M> {
 	readonly testID?: string | undefined
 	/** false when the row is about something the bot made (a page, a report): its face shows no state, so no dot says it needs you */
 	readonly showState?: boolean | undefined
+	/** something came in the person hasn't read: a dot at the end, and the title weighs more */
+	readonly unread?: boolean | undefined
 }
 
 export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
@@ -41,16 +46,19 @@ export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 		.key(o.key)
 		.style(s.row)
 		.prop("role", "button")
-		.prop("accessibilityLabel", [o.title, o.line, dot, o.when].filter((x) => x !== undefined && x !== "").join(". "))
+		.prop("accessibilityLabel", [o.title, o.unread === true ? "Unread" : undefined, o.line, dot, o.when].filter((x) => x !== undefined && x !== "").join(". "))
 		.prop("testID", o.testID)
 		.children(
 			// the face says what the bot is doing: it bobs while it works, a dot when it needs you
 			o.bot !== undefined && PersonaAvatar(h, { persona: o.bot.persona, size: "lg", state }),
 			h.view.style(s.text).children(
-				h.text.style(s.title).prop("numberOfLines", 1).children(o.title),
+				h.text.style(o.unread === true ? { ...s.title, ...s.unreadTitle } : s.title).prop("numberOfLines", 1).children(o.title),
 				o.line !== "" && h.text.style(s.line).prop("numberOfLines", 2).children(o.line),
 			),
-			o.when !== undefined && h.text.style(s.when).children(o.when),
+			(o.when !== undefined || o.unread === true) && h.view.style(s.end).children(
+				o.when !== undefined && h.text.style(s.when).children(o.when),
+				o.unread === true && h.view.style(s.unreadDot).prop("importantForAccessibility", "no"),
+			),
 			// from the text's edge: the face hangs in the margin
 			RowSeparator(h, { inset: o.bot === undefined ? t.space.xl : t.space.xl + 44 + t.space.md }),
 		)
