@@ -1,9 +1,11 @@
+import * as Animation from "@effect/ui-native/kit/Animation"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { type ToolbarGroup, toolIconPaths } from "../../canvas/tools.ts"
 import type { CanvasMode, CanvasTool } from "../../canvas/Viewport.core.ts"
 import { labels } from "../../locale/labels.ts"
 import { toolbarLabels } from "../../locale/en/toolbar.ts"
+import { EDGE_FADE, EdgeFade } from "../EdgeFade.ts"
 import { PathIcon } from "../Icon.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { themed, themeOf, pressFeedback } from "../Theme.ts"
@@ -36,8 +38,10 @@ const modeNames: Record<CanvasMode, string> = { design: "Design", prototype: "Pr
 const styles = themed((t) => ({
 	bar: { flexDirection: "row", alignItems: "center", backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	scroll: { flex: 1 },
+	rowBox: { flex: 1 },
 	pinned: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingHorizontal: t.space.xs, borderStartWidth: t.stroke.hairline, borderColor: t.color.line },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingHorizontal: t.space.sm, paddingVertical: t.space.xs },
+	// the end pads past the fade, so the last control clears it once scrolled there
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingStart: t.space.sm, paddingEnd: EDGE_FADE, paddingVertical: t.space.xs },
 	tool: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	on: { backgroundColor: t.color.accent },
 	pressed: { backgroundColor: t.color.hover },
@@ -48,11 +52,15 @@ export const Toolbar = <M>(h: Native.H<M>, options: ToolbarOptions<M>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const tools = options.groups.flatMap((group) => group.tools)
+	const name = h.id("toolbar-row")
 	const row = h.scroll
 		.horizontal(true)
 		.style(s.scroll)
 		.contentContainerStyle(s.row)
 		.prop("showsHorizontalScrollIndicator", false)
+		// a tool cut at either edge fades, so the row reads as more to scroll: Android's own fade, iOS's drawn
+		.prop("fadingEdgeLength", EDGE_FADE)
+		.prop("scrollEventThrottle", 16)
 		.prop("accessibilityLabel", t(h, "toolbar.tools"))
 		.prop("role", "toolbar")
 		.children(
@@ -79,5 +87,11 @@ export const Toolbar = <M>(h: Native.H<M>, options: ToolbarOptions<M>) => {
 			options.end !== undefined && h.view.style(s.sep),
 			options.end,
 		)
-	return h.view.style(s.bar).children(row, options.pinned !== undefined && h.view.style(s.pinned).children(options.pinned))
+	return h.view.style(s.bar).children(
+		h.view.style(s.rowBox).children(
+			Animation.source(row, name),
+			EdgeFade(h, { os: theme.os, color: theme.color.panel, side: "start", scroll: name }),
+			EdgeFade(h, { os: theme.os, color: theme.color.panel }),
+		),
+		options.pinned !== undefined && h.view.style(s.pinned).children(options.pinned))
 }
