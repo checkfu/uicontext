@@ -676,7 +676,7 @@ export class Workflows extends Context.Service<Workflows, {
 		if (fixture === "empty") {
 			yield* Ref.set(workflows, [])
 			yield* Ref.set(runs, {})
-			yield* Ref.set(held, [])
+			yield* Ref.set(held, {})
 		}
 
 		const thisMonth = (history: ReadonlyArray<RunSummary>) => history.filter((r) => r.test !== true)
