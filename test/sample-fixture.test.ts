@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { hydrationState, launchFromLink, launchWithFixture, SampleLatency, sampleFixture } from "../src/templates/shared/sample.ts"
 import { emptySeed, worstSeed } from "../src/templates/bot-console/services/worst.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
+import { Design } from "../src/templates/design-tool/services/Design.ts"
 
 // The development server renders the plain sample: a page asked for a fixture loads its own data
 // instead of hydrating that. `?fixture=` also picks the edge cases, an empty start, and slow services.
@@ -63,5 +64,18 @@ describe("sample fixtures", () => {
 		const worst = await list("?fixture=worst")
 		expect(worst.map((w) => w.title)).toContain("طلبات الجملة إلى جدول البيانات")
 		expect(await list("?fixture=empty")).toEqual([])
+	})
+	it("design files: the edge cases (also ?fixture=edge) have long, emoji and right-to-left names; the empty start has no files", async () => {
+		const library = (search: string) => {
+			vi.stubGlobal("location", { search })
+			return Effect.runPromise(Effect.flatMap(Design, (d) => d.library()).pipe(Effect.provide(Design.sample), Effect.provideService(SampleLatency, 0)))
+		}
+		for (const search of ["?fixture=worst", "?fixture=edge"]) {
+			const worst = await library(search)
+			expect(worst.files.map((f) => f.name)).toContain("تطبيق العادات — الشاشة الرئيسية والإعدادات")
+			expect(worst.files.find((f) => f.id === "w-long")?.pages).toBe(24)
+			expect(worst.folders.some((f) => f.name.length > 100)).toBe(true)
+		}
+		expect(await library("?fixture=empty")).toEqual({ files: [], folders: [] })
 	})
 })

@@ -181,7 +181,7 @@ const gradientOf = (paints: Shape["fills"]): Native.ViewStyle => {
 	const image = (p: (typeof shown)[number]): Native.Gradient => {
 		const o = p.opacity ?? 1
 		const stops = p.gradient === undefined ? [{ color: p.color, at: 0 }, { color: p.color, at: 1 }] : sortedStops(p.gradient)
-		const colorStops = stops.map((x) => ({ color: processed(x.color, o), position: `${Math.round(x.at * 1000) / 10}%` }))
+		const colorStops: ReadonlyArray<Native.ColorStop> = stops.map((x) => ({ color: processed(x.color, o), position: `${Math.round(x.at * 1000) / 10}%` as const }))
 		// a radial one fills the ellipse inside the box; native draws no conic gradient, so an angular one runs straight from its angle
 		return p.gradient?.kind === "radial"
 			? { type: "radial-gradient", shape: "ellipse", size: "closest-side", position: { top: "50%", left: "50%" }, colorStops }
