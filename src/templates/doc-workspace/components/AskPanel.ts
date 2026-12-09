@@ -7,7 +7,7 @@ import * as Agent from "../../../agent/Agent.ts"
 import { buttonStyle } from "../../../Button.ts"
 import { type Citation, CitedProse } from "../../../Cite.ts"
 import { Menu } from "../../../Menu.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { AskScope, type AskTurn, everywhere, teamspaceOf } from "../domain/Brain.ts"
@@ -103,6 +103,7 @@ const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.xs, minHeight: 48, paddingInline: space.lg, flexShrink: 0,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	headHidden: { minHeight: 0, paddingInline: 0, borderBottomWidth: 0 },
 	headTitle: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: weight.semibold, display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	spark: { color: color.agent, display: "inline-flex" },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
@@ -308,7 +309,8 @@ export const AskPanelNoDeps = Html.component({
 			] },
 		]
 		return h.div.attrs(sx(styles.root)).children(
-			h.header.attrs(sx(styles.head)).children(
+			// as a page, the bar above already says Ask AI: the header shows only once there's a chat to start over
+			h.header.attrs(sx(styles.head, ...(layout === "page" && chat.length === 0 ? [visuallyHidden, styles.headHidden] : []))).children(
 				h.h2.attrs(sx(styles.headTitle)).children(Spark(h), layout === "page" ? "Ask" : "Ask AI"),
 				chat.length > 0 && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", AskPanelMessage.ClickedNewChat()).children("New chat"),
 				layout === "panel" && h.a.attrs({ href: askHref(), "aria-label": "Open as a full page", title: "Open as a full page", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
