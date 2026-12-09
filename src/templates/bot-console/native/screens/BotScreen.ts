@@ -13,6 +13,7 @@ import { Ask } from "../../../../native/Ask.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { EDGE_FADE, EdgeFade } from "../../../../native/EdgeFade.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { PersonaAvatar } from "../../../../native/Persona.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -68,7 +69,9 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	// one row that scrolls sideways, so the conversation keeps the height on a phone
 	toolsBar: { flexGrow: 0, flexShrink: 0, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	tools: { flexDirection: "row", gap: t.space.xs, paddingHorizontal: t.space.lg, paddingVertical: t.space.xs },
+	toolsRow: { flexGrow: 1 },
+	// its end clears the fade over the edge
+	tools: { flexDirection: "row", gap: t.space.xs, paddingStart: t.space.lg, paddingEnd: EDGE_FADE, paddingVertical: t.space.xs },
 	list: { flex: 1 },
 	content: { padding: t.space.xl, gap: t.space.lg },
 	mine: { alignSelf: "flex-end", maxWidth: "85%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
@@ -239,7 +242,8 @@ export const BotScreen = Native.component({
 		return KeyboardAvoidingView(h, {
 			props: { behavior: "padding" },
 			view: (avoiding) => avoiding.root(h.view.style(s.screen).prop("testID", `bot-${h.props.bot}`)).children(
-				h.scroll.horizontal(true).style(s.toolsBar).contentContainerStyle(s.tools).prop("showsHorizontalScrollIndicator", false).prop("role", "toolbar").prop("accessibilityLabel", `About ${name}`).children(
+				// a cut item at the edge fades out, so the row reads as more to scroll
+				h.view.style(s.toolsBar).children(h.scroll.horizontal(true).style(s.toolsRow).contentContainerStyle(s.tools).prop("showsHorizontalScrollIndicator", false).prop("fadingEdgeLength", EDGE_FADE).prop("role", "toolbar").prop("accessibilityLabel", `About ${name}`).children(
 					Button(h, { label: "Memory", size: "sm", emphasis: "ghost", icon: Icon(h, "brain", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Memory({ params: { bot: h.props.bot } }) }) }),
 					Button(h, { label: "Skills", size: "sm", emphasis: "ghost", icon: Icon(h, "spark", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Skills({ params: { bot: h.props.bot } }) }) }),
 					Button(h, { label: "Team", size: "sm", emphasis: "ghost", icon: Icon(h, "people", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Team({ params: { bot: h.props.bot } }) }) }),
@@ -247,7 +251,7 @@ export const BotScreen = Native.component({
 					Button(h, { label: "Settings", size: "sm", emphasis: "ghost", icon: Icon(h, "settings", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Settings({ params: { bot: h.props.bot } }) }) }),
 					Button(h, { label: "Channels", size: "sm", emphasis: "ghost", icon: Icon(h, "chat", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Channels({ params: { bot: h.props.bot } }) }) }),
 					!showScreen && Button(h, { label: "Screen", size: "sm", emphasis: "ghost", icon: Icon(h, "monitor", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedScreen({ open: true }) }),
-				),
+				), EdgeFade(h, { os: t.os, color: t.color.panel })),
 				!showScreen && screen.control === "offered" && h.view.style(s.asks).prop("role", "alert").children(
 					h.text.style(s.asksText).children(screen.note ?? `${name} needs you on its computer.`),
 					Button(h, { label: "Take over", size: "sm", tone: "primary", onPress: BotScreenMessage.RequestedControl({ who: "person" }) }),

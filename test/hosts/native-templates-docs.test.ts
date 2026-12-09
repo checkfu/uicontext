@@ -249,6 +249,21 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("fades the end of a bot's Memory, Skills and Settings row, so the cut one reads as more", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/bots/otto")
+				yield* play.expect(role("toolbar", { name: "About Otto" })).toExist()
+				// the toolbar's box holds the row and, on iOS, a fade over its end that takes no touches
+				const box = Locator.make("toolbar box", (root) => Locator.elements(root).filter((n) => (n.children ?? []).some((c) => c.props?.role === "toolbar")))
+				yield* play.expect(box).toExist()
+				const fade = Locator.make("fade", (root) => Locator.elements(root).filter((n) => n.props?.pointerEvents === "none" && JSON.stringify(n.props ?? {}).includes("linear-gradient")))
+				yield* play.expect(fade.pipe(Locator.inside(box))).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("says a bot needs you on its row, but not on a page it keeps", () =>
 		run(
 			Effect.gen(function* () {
