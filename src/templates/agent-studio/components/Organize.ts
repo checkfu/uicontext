@@ -2,6 +2,7 @@ import type { Arrangement, ArrangementChange } from "../../../domain/Arrangement
 import type { MenuEntry } from "../../../Menu.core.ts"
 import { Schema } from "effect"
 import { CHOSEN_STATUSES, chosenWord, chosenWords } from "../domain/Workspace.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // One workspace's place in this person's own sidebar, from its header's menu: pin it or take it off,
 // move it among the pinned, file it in a section, choose its status or go back to the automatic one.
@@ -80,7 +81,6 @@ export const BulkResult = /* @__PURE__ */ Schema.Struct({
 })
 export type BulkResult = typeof BulkResult.Type
 
-const plural = (n: number) => `${n} ${n === 1 ? "workspace" : "workspaces"}`
 
 /** What a bulk action did, past tense, before the count: "Archived 2 workspaces." */
 export const bulkVerb = (action: BulkAction, sections: ReadonlyArray<{ readonly id: string; readonly name: string }>): string => {
@@ -99,7 +99,7 @@ export const bulkVerb = (action: BulkAction, sections: ReadonlyArray<{ readonly 
 
 /** The sentence after a bulk action: how many went through, and each refused one by title with its reason. */
 export const bulkNotice = (verb: string, result: BulkResult, titleOf: (id: string) => string): string => {
-	const head = result.done.length === 0 ? "Nothing changed." : `${verb} ${plural(result.done.length)}.`
+	const head = result.done.length === 0 ? "Nothing changed." : `${verb} ${formatCount(result.done.length, "workspace")}.`
 	const refused = result.refused.map((r) => `“${titleOf(r.id)}”: ${r.reason}`)
 	return refused.length === 0 ? head : `${head} Couldn’t change ${refused.join(" ")}`
 }

@@ -4,6 +4,7 @@ import { InlineAiStatus } from "../../../InlineAi.core.ts"
 import { keepWriting, wordCount, wordsShown, writingAction } from "../../../domain/Writing.ts"
 import type { AiFill } from "../../../domain/AiProperty.ts"
 import type { Property } from "../../../domain/Record.ts"
+import { formatTime } from "../../../domain/Time.ts"
 import { placeholdersOf, type RowTemplate, writable } from "../../../domain/RowTemplate.ts"
 
 /** The `/` command and the selection toolbar's action that open Ask AI. */
@@ -182,7 +183,7 @@ export const draftAiCell = (fill: AiFill, title: string, inputs: string): string
 	const lines = inputs.split("\n").filter((l) => l !== "" && !l.startsWith("Title: "))
 	// "Due: 2026-12-09" reads "due Dec 9"
 	const day = (text: string) => text.replace(/\b(\d{4})-(\d{2})-(\d{2})(T[\d:.]+Z?)?\b/gu, (_all, y: string, m: string, d: string) =>
-		new Date(Date.UTC(Number(y), Number(m) - 1, Number(d))).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }))
+		formatTime(Date.UTC(Number(y), Number(m) - 1, Number(d)), { locale: "en-US", timeZone: "UTC" }, { month: "short", day: "numeric" }))
 	const facts = lines.map((l) => {
 		const at = l.indexOf(": ")
 		return day(at < 0 ? l : `${l.slice(0, at).toLowerCase()} ${l.slice(at + 2)}`)

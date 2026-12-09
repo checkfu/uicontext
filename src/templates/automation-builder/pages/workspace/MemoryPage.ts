@@ -64,7 +64,7 @@ export const MemoryPageNoDeps = Html.component({
 					title: "Memory",
 					lead: "Agent steps with “Remember across runs” on keep short notes here, one set per workflow. They read them at the start of each run. Delete any note that’s wrong or no longer true.",
 					children: all.length === 0
-						? h.p.attrs({ role: "status", ...sx(styles.none) }).children("No agent step remembers anything yet. Turn on “Remember across runs” on an agent step.")
+						? h.p.attrs(sx(styles.none)).children("No agent step remembers anything yet. Turn on “Remember across runs” on an agent step.")
 						: all.map((memory) =>
 							SettingsSection(h, {
 								title: memory.title,
@@ -96,8 +96,8 @@ export const MemoryPageNoDeps = Html.component({
 })
 
 const styles = stylex.create({
-	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", containerType: "inline-size" },
-	open: { color: color.muted, fontSize: font.sm, textUnderlineOffset: 3, whiteSpace: "nowrap", ":hover": { color: color.fg } },
+	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", containerType: "inline-size" },
+	open: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, textUnderlineOffset: 3, whiteSpace: "nowrap" },
 	none: { margin: 0, color: color.muted },
 })
 
