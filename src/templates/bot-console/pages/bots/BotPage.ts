@@ -19,7 +19,7 @@ import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
-import { Conversation, entryDomId } from "../../components/Conversation.ts"
+import { Conversation, CONVERSATION_PAGE, drawnFrom, entryDomId } from "../../components/Conversation.ts"
 import { MemoryPanel } from "../../components/MemoryPanel.ts"
 import { ProfilePanel } from "../../components/Profile.ts"
 import { ReportBody } from "../../components/Report.ts"
@@ -56,6 +56,8 @@ export const BotPageMessage = UiSchema.TaggedEnum({
 	SucceededSendMessage: { request: Schema.String },
 	FailedSendMessage: { request: Schema.String, reason: Schema.String },
 	SawUnread: {},
+	/** the reader scrolled to the top of what's drawn: draw a page of older messages */
+	ReachedStartConversation: {},
 	SawReport: { report: Schema.String },
 	ChangedWidth: { wide: Schema.Boolean },
 	ClickedSide: {},
@@ -249,6 +251,8 @@ const BotPageModel = Schema.Struct({
 	routine: Schema.NullOr(Outcome),
 	change: Schema.NullOr(Outcome),
 	seq: Schema.Number,
+	/** pages of older messages drawn above the newest, for the bot they were drawn for */
+	older: Schema.optional(Schema.Struct({ bot: Schema.String, pages: Schema.Number })),
 })
 type BotPageModel = typeof BotPageModel.Type
 
@@ -284,6 +288,8 @@ const send = ($: Step, text: string, mentions: ReadonlyArray<string>, request?: 
 	}
 }
 const botRoute = (bot: string) => BotsRoute.Bot({ params: { bot } })
+
+const olderPages = (model: BotPageModel, bot: string) => (model.older?.bot === bot ? model.older.pages : 0)
 
 /** Opens an unread conversation at what's new: its first unread report, or else what came in since the person last wrote. */
 const firstUnread = (unread: boolean, entries: ReadonlyArray<Entry>, reports: ReadonlyArray<Report>) => {
@@ -343,6 +349,11 @@ export const BotPageNoDeps = Html.component({
 		FailedSendMessage: ($, { request, reason }) => $.evolve({ send: refused(request, reason) }),
 		RequestedStopComposer: ($) => $.run(StopBot.make({ bot: $.props.bot.id })),
 		SawUnread: ($) => $.run(MarkRead.make({ bot: $.props.bot.id })),
+		ReachedStartConversation: ($) => {
+			const pages = olderPages($.model, $.props.bot.id)
+			const count = AsyncResult.isSuccess($.queries.session) ? $.queries.session.value.entries.length : 0
+			return (pages + 1) * CONVERSATION_PAGE >= count ? $.model : $.evolve({ older: { bot: $.props.bot.id, pages: pages + 1 } })
+		},
 		SawReport: ($, { report }) => $.run(MarkReportRead.make({ report })),
 		ChangedWidth: ($, { wide }) => $.evolve({ wide, sheetOpen: false }),
 		ClickedSide: ($) => ($.model.wide ? $.evolve({ panelOpen: (open) => !open }) : $.evolve({ sheetOpen: true })),
@@ -429,6 +440,7 @@ export const BotPageNoDeps = Html.component({
 		const about = model.about === null ? undefined : reports.find((r) => r.id === model.about)
 		const caption = bot.paused ? "Paused" : bot.activity !== undefined ? `${bot.activity}…` : running ? "Thinking…" : bot.role
 
+		const unread = session === undefined ? {} : firstUnread(bot.unread, session.entries, reports)
 		const thread = AsyncResult.isFailure(sessionResult)
 			? EmptyState(h, { headingLevel: 2, title: "This bot isn't available", hint: "It may have been deleted." })
 			: session === undefined
@@ -441,10 +453,11 @@ export const BotPageNoDeps = Html.component({
 			)
 			: ConversationViewport(h, {
 				key: bot.id,
-				props: { label: `Conversation with ${bot.name}`, latest: [...session.entries].reverse().find((e) => e._tag === "Person")?.id ?? "", ...firstUnread(bot.unread, session.entries, reports) },
+				props: { label: `Conversation with ${bot.name}`, latest: session.entries.findLast((e) => e._tag === "Person")?.id ?? "", ...unread },
+				onEmit: only({ ReachedStart: () => BotPageMessage.ReachedStartConversation() }),
 				slots: {
 					content: Conversation(h, {
-						label: `Conversation with ${bot.name}`, entries: session.entries, bots, reports, now, group: false,
+						label: `Conversation with ${bot.name}`, entries: session.entries, from: session.entries[drawnFrom(session.entries, olderPages(model, bot.id), unread.unread)]?.id, bots, reports, now, group: false,
 						answer: (entry, choice) => BotPageMessage.PickedCard({ entry, choice }),
 						followUp: (r) => BotPageMessage.ClickedFollowUp({ report: r }),
 						outcomes: model.answers, confirmFromComposer: true,

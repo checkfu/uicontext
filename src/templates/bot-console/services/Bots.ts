@@ -11,7 +11,8 @@ import { type ChangePolicy, lockedReason } from "../../../domain/ChangePolicy.ts
 import { jobs, researchReport, runNow, seed, type State, usageSample } from "./seed.ts"
 import { sessionLimit, type UsagePeriod, usagePeriods, type UsageReport, type UsageRow } from "../usage.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
-import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, Unreachable } from "../../shared/sample.ts"
+import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleHuge, Unreachable } from "../../shared/sample.ts"
+import { hugeSeed, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { parseSearchQuery } from "../../../Search.core.ts"
@@ -226,7 +227,9 @@ export class Bots extends Context.Service<Bots, {
 	 */
 	static readonly sample = Layer.effect(Bots, Effect.gen(function* () {
 		const start = yield* sampleClock
-		const state = yield* SubscriptionRef.make<State>(seed(start))
+		const huge = sampleHuge()
+		const state = yield* SubscriptionRef.make<State>(huge ? hugeSeed(start) : seed(start))
+		if (huge) yield* Effect.forkScoped(streamHuge(state))
 		const runs = new Map<string, Fiber.Fiber<void, unknown>>()
 		const busyGroups = new Set<string>()
 		/** bots whose screen a person has taken since it asked */
