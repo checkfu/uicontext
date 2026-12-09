@@ -17,6 +17,8 @@ import { type ClientGrant, type GrantRequest, grantStands } from "../../../domai
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
 import { applyAdminChange, isAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { answer, isQualityStep, runCases } from "../domain/AiSteps.ts"
+import { planAgentTools, toolSettingsOf } from "../../../domain/AgentTools.ts"
+import { connectedTools, pickTools } from "../agentTools.ts"
 import { shareRefusal, type SharingPolicy, sharingPolicies, visibleTo } from "../../../domain/ConnectionSharing.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
@@ -34,6 +36,24 @@ import {
 // assistant beside the editor. Queries and Commands capture it; no page names it. To use your
 // backend (your execution engine, its run log and your account vault), implement `Workflows` and
 // point `WorkflowsLive` at your Layer.
+
+/** An agent step's test: the tools it's given (or picks), which of them ask first, and its answer. */
+const agentTest = (step: Step, input: Readonly<Record<string, string>>, accounts: ReadonlyArray<Connection>, at: string): StepTest => {
+	const settings = toolSettingsOf(step.fields)
+	const available = connectedTools(accounts)
+	const picked = settings.pick ? pickTools(input["task"] ?? "", available) : undefined
+	const plan = planAgentTools(settings, available, picked?.ids)
+	const label = (id: string) => `${available.find((t) => t.id === id)?.label ?? id}${plan.asks.includes(id) ? " (asks first)" : ""}`
+	const sample = outputOf({ ...step, test: null })
+	return {
+		status: "succeeded", at, input, stale: false,
+		output: {
+			...sample,
+			tools: plan.allowed.length === 0 ? "None" : plan.allowed.map(label).join(", "),
+			why: picked?.why ?? (settings.detect ? "Every tool of your connected apps that works now." : "The tools chosen on the step."),
+		},
+	}
+}
 
 /** An AI step's test: its model's answer, asked again after bad replies as the step allows, then its test cases on each model. */
 const aiTest = (step: Step, input: Readonly<Record<string, string>>, at: string): StepTest => {
@@ -711,6 +731,7 @@ export class Workflows extends Context.Service<Workflows, {
 					: stuckAt(id, step) !== undefined
 						? { status: "failed", at, input, output: {}, error: `${stuckAt(id, step)?.reason ?? ""} ${stuckAt(id, step)?.why ?? ""}`.trim(), stale: false }
 						: isQualityStep(step) ? aiTest(step, input, at)
+						: step.app === "ai" && step.event === "agent" ? agentTest(step, input, accounts.filter((c) => visibleTo(c, builder.id)), at)
 						: { status: "succeeded", at, input, output: outputOf({ ...step, test: null }), stale: false }
 				if (step !== undefined) {
 					yield* saveSteps(id, editStep(workflow.steps, stepId, (s) => ({

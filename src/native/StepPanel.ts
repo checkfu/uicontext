@@ -8,7 +8,7 @@ import { labels } from "../locale/labels.ts"
 import { stepPanelLabels } from "../locale/en/stepPanel.ts"
 import { localeSource } from "../locale/key.ts"
 import {
-	configureProblems, joinSegments, type MapperChoice, type MapperField, ruleEdits, ruleWords, segmentsOf, setupDone, type Stage, stagesOf, StepPanelEvents, StepPanelProps,
+	choicesOf, configureProblems, joinSegments, type MapperChoice, type MapperField, ruleEdits, ruleWords, segmentsOf, setupDone, type Stage, stagesOf, StepPanelEvents, StepPanelProps,
 	renamedTo, tokenInfo, tokenOf,
 } from "../StepPanel.core.ts"
 import { Button } from "./Button.ts"
@@ -20,6 +20,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { Sheet } from "./Sheet.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Switch } from "./Switch.ts"
+import { CheckboxGroup } from "./CheckboxGroup.ts"
 import { TextField } from "./TextField.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
 
@@ -368,8 +369,8 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 			const { broken } = configureProblems(props)
 			const missingData = broken.some((b) => b.id === f.id)
 			return h.view.key(f.id).style(s.section).children(
-				// a switch says its own label and hint
-				f.kind !== "boolean" && h.text.style(s.label).children(`${f.label}${f.required === true ? t(h, "stepPanel.required") : ""}`),
+				// a switch says its own label and hint, and a group of checkboxes its legend
+				f.kind !== "boolean" && f.kind !== "choices" && h.text.style(s.label).children(`${f.label}${f.required === true ? t(h, "stepPanel.required") : ""}`),
 				f.kind === "text" || f.kind === "long"
 					? [
 						textEditor(f),
@@ -390,13 +391,21 @@ export const StepPanel = /* @__PURE__ */ Native.component({
 								Button(h, { label: t(h, "stepPanel.loadAgain"), size: "sm", emphasis: "ghost", onPress: StepPanelMessage.PressedRefresh({ field: f.id }) }),
 							),
 						]
+						: f.kind === "choices"
+							? CheckboxGroup(h, {
+								key: `choices-${f.id}`, legend: `${f.label}${f.required === true ? t(h, "stepPanel.required") : ""}`,
+								...(f.hint === undefined ? {} : { description: f.hint }),
+								options: (f.options ?? []).map((o) => ({ value: o.value, label: o.label, ...(o.description === undefined ? {} : { description: o.description }), ...(o.disabled === undefined ? {} : { disabled: true }) })),
+								value: choicesOf(f.value), disabled: !editable, testID: `step-choices-${f.id}`,
+								onChange: (values) => StepPanelMessage.PickedChoice({ field: f.id, value: values.join(",") }),
+							})
 						: f.kind === "boolean"
 							? Switch(h, { label: f.label, ...(f.hint === undefined ? {} : { description: f.hint }), checked: f.value === "true", disabled: !editable, onToggle: (on) => StepPanelMessage.ToggledField({ field: f.id, on }), testID: `step-switch-${f.id}` })
 							: [
 								h.text.style(s.hint).children(ruleWords(props, f) === undefined ? t(h, "stepPanel.everyRuleMustHold") : t(h, "stepPanel.passesWhenWords", { words: ruleWords(props, f)! })),
 								rulesEditor(f),
 							],
-				f.hint !== undefined && f.kind !== "boolean" && h.text.style(s.hint).children(f.hint),
+				f.hint !== undefined && f.kind !== "boolean" && f.kind !== "choices" && h.text.style(s.hint).children(f.hint),
 				missingData && h.text.style({ ...s.hint, color: theme.color.danger }).children(t(h, "stepPanel.thisDataIsNo")),
 				f.error !== undefined && h.text.style({ ...s.hint, color: theme.color.danger }).children(f.error),
 			)
