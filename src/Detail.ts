@@ -194,17 +194,22 @@ const DetailAgent = Agent.contract({
 // --- styles ----------------------------------------------------------------------------------------------
 
 
+// too narrow for the body and the properties side by side
+const stacked = "@container (max-width: 820px)"
+
 const styles = stylex.create({
-	root: {
-		containerType: "inline-size",
+	root: { containerType: "inline-size", color: color.fg, fontSize: font.base },
+	// the body beside the properties; on a phone one column: the title, the properties, then the body
+	layout: {
 		display: "flex",
-		flexWrap: "wrap",
-		alignItems: "flex-start",
-		gap: space.xxl,
-		color: color.fg,
-		fontSize: font.base,
+		flexDirection: { default: "row", [stacked]: "column" },
+		flexWrap: { default: "wrap", [stacked]: "nowrap" },
+		alignItems: { default: "flex-start", [stacked]: "stretch" },
+		gap: { default: space.xxl, [stacked]: space.lg },
 	},
-	main: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, flexBasis: 480, minWidth: 0 },
+	main: { display: { default: "flex", [stacked]: "contents" }, flexDirection: "column", gap: space.lg, flexGrow: 1, flexBasis: 480, minWidth: 0 },
+	// what the page is shows before its properties
+	lead: { order: { default: 0, [stacked]: -2 } },
 	trail: { display: "flex", alignItems: "center", gap: space.sm, color: color.faint, fontSize: font.sm },
 	trailSep: { color: color.faint },
 	headerRow: { display: "flex", alignItems: "flex-start", gap: space.md },
@@ -303,10 +308,9 @@ const styles = stylex.create({
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 600px) and (max-width: 820px)": "repeat(2, minmax(0, 1fr))" },
 		columnGap: space.lg,
 		rowGap: space.xxs,
-		// wrapped under the body it spans the row rather than leaving half of it blank
-		flexGrow: { default: 0, "@container (max-width: 820px)": 1 },
+		flexGrow: 0,
 		flexShrink: 0,
-		flexBasis: 320,
+		flexBasis: { default: 320, [stacked]: "auto" },
 		maxWidth: "100%",
 		boxSizing: "border-box",
 		padding: space.sm,
@@ -316,8 +320,8 @@ const styles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.panel,
 		boxShadow: elevation.card,
-		// once the panel wraps under the body (a phone), it moves to the top, where fields are set first
-		order: { default: 0, "@container (max-width: 820px)": -1 },
+		// stacked (a phone), it comes after the title and before the body, where fields are set first
+		order: { default: 0, [stacked]: -1 },
 	},
 	asideTitle: {
 		gridColumnStart: "1",
@@ -678,15 +682,17 @@ export const Detail = /* @__PURE__ */ Html.component({
 			return h.div
 				.attrs({ "aria-busy": "true", ...sx(styles.root) })
 				.children(
-					h.div
-						.attrs(sx(styles.main))
-						.children(
-							h.div.attrs(sx(styles.skeletonTitle)),
-							...[0, 1, 2].map((i) => h.div.key(String(i)).attrs(sx(styles.skeletonLine))),
-						),
-					h.div
-						.attrs(sx(styles.aside))
-						.children(...[0, 1, 2, 3].map((i) => h.div.key(String(i)).attrs(sx(styles.row, styles.skeletonLine)))),
+					h.div.attrs(sx(styles.layout)).children(
+						h.div
+							.attrs(sx(styles.main))
+							.children(
+								h.div.attrs(sx(styles.skeletonTitle, styles.lead)),
+								...[0, 1, 2].map((i) => h.div.key(String(i)).attrs(sx(styles.skeletonLine))),
+							),
+						h.div
+							.attrs(sx(styles.aside))
+							.children(...[0, 1, 2, 3].map((i) => h.div.key(String(i)).attrs(sx(styles.row, styles.skeletonLine)))),
+					),
 				)
 		}
 
@@ -788,10 +794,11 @@ export const Detail = /* @__PURE__ */ Html.component({
 						? model.undone ?? ""
 						: `${propertyOf(props, refused.at(-1)!.key)?.label ?? ""}: ${refused.at(-1)!.message}`,
 				),
+			h.div.attrs(sx(styles.layout)).children(
 			h.div.attrs(sx(styles.main)).children(
 				props.trail !== undefined &&
 					props.trail.length > 0 &&
-					h.nav.attrs({ "aria-label": t(h, "detail.trail"), ...sx(styles.trail) }).children(
+					h.nav.attrs({ "aria-label": t(h, "detail.trail"), ...sx(styles.trail, styles.lead) }).children(
 						...props.trail.flatMap((part, i) => [
 							i > 0 &&
 								h.span
@@ -801,7 +808,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 							h.span.key(`p${i}`).children(part),
 						]),
 					),
-				h.div.attrs(sx(styles.headerRow)).children(
+				h.div.attrs(sx(styles.headerRow, styles.lead)).children(
 					title,
 					item.busy !== undefined && BusyMark(h, item.busy),
 					stepper,
@@ -826,14 +833,14 @@ export const Detail = /* @__PURE__ */ Html.component({
 						),
 				),
 				titleShown._tag === "Refused" &&
-					h.div.attrs(sx(styles.refusal)).children(
+					h.div.attrs(sx(styles.refusal, styles.lead)).children(
 						h.span.children(titleShown.message),
 						h.button
 							.attrs({ type: "button", "aria-label": t(h, "detail.dismiss"), ...sx(styles.dismiss) })
 							.on("click", DetailMessage.ClickedDismissRefusal({ request: titleShown.request }))
 							.children("×"),
 					),
-				h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.banner, props.banner != null && bannerTone[props.banner.tone]) }).children(
+				h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.banner, styles.lead, props.banner != null && bannerTone[props.banner.tone]) }).children(
 						(props.banner !== null &&
 					props.banner !== undefined) ? [h.span.attrs(sx(styles.bannerText)).children(props.banner.text),
 						props.banner.action !== undefined &&
@@ -1048,6 +1055,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 					)
 				},
 			}),
+			),
 		)
 	},
 })
