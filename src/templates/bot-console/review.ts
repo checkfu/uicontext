@@ -56,9 +56,9 @@ export interface Verdict {
 
 /** What happens to the action: it runs, waits on a card, or is stopped. */
 export type Decision =
-	| { readonly _tag: "Run"; readonly by: "auto_review" | "allow_rule" | "review_off"; readonly rule?: ReviewRule }
+	| { readonly _tag: "Run"; readonly by: "auto_review" | "allow_rule" | "review_off" | "nobody_to_ask"; readonly rule?: ReviewRule }
 	| { readonly _tag: "Card"; readonly cause: "must_ask" | "ask_first_rule" | "reviewer_unavailable" | "auto_review"; readonly rule?: ReviewRule; readonly warnings: ReadonlyArray<string>; readonly offerRule: boolean }
-	| { readonly _tag: "Stop"; readonly by: "built_in_check" | "auto_review"; readonly warnings: ReadonlyArray<string> }
+	| { readonly _tag: "Stop"; readonly by: "built_in_check" | "auto_review" | "nobody_to_ask"; readonly warnings: ReadonlyArray<string> }
 
 /** Why a card asks instead of running, in the card's words. */
 export const cardWhy = (cause: Extract<Decision, { _tag: "Card" }>["cause"]): string =>
@@ -72,14 +72,18 @@ export const cardWhy = (cause: Extract<Decision, { _tag: "Card" }>["cause"]): st
  * person's switch, or the team's requirement): a deny stops it; an Ask first rule, or anything short of
  * allow, raises a card. An action that must always ask raises one either way. Otherwise it runs, and
  * says what let it. An Allow rule never overrides an Ask first rule, so that card offers none.
+ *
+ * With `nobody` (a run an app's event started, where no person can answer a card), what would ask
+ * runs instead, unless the action must always ask or the team requires review: then it stops.
  */
-export const decide = (review: Pick<AutoReview, "on" | "required">, v: Verdict, mustAsk = false): Decision => {
+export const decide = (review: Pick<AutoReview, "on" | "required">, v: Verdict, mustAsk = false, nobody = false): Decision => {
 	const on = review.on || review.required
 	if (v.builtIn && v.verdict === "deny") return { _tag: "Stop", by: "built_in_check", warnings: v.warnings }
 	if (on && v.verdict === "deny") return { _tag: "Stop", by: "auto_review", warnings: v.warnings }
 	if (!(mustAsk || (on && v.askFirst !== undefined) || (on && v.verdict !== "allow"))) {
 		return !on ? { _tag: "Run", by: "review_off" } : v.allow !== undefined ? { _tag: "Run", by: "allow_rule", rule: v.allow } : { _tag: "Run", by: "auto_review" }
 	}
+	if (nobody) return mustAsk || review.required ? { _tag: "Stop", by: "nobody_to_ask", warnings: v.warnings } : { _tag: "Run", by: "nobody_to_ask" }
 	const cause = mustAsk ? "must_ask" : on && v.askFirst !== undefined ? "ask_first_rule" : v.verdict === "unavailable" ? "reviewer_unavailable" : "auto_review"
 	return { _tag: "Card", cause, ...(cause === "ask_first_rule" ? { rule: v.askFirst! } : {}), warnings: v.warnings, offerRule: !mustAsk && v.askFirst === undefined }
 }

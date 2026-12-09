@@ -209,6 +209,23 @@ describe("bots: sample service", () => {
 			expect((yield* Effect.flip(bots.changeWebhook("nope", "Create"))).reason).toBe("This routine is gone.")
 		})))
 
+	it("runs what would ask when an app's event started the run and nobody can answer, unless review is required", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const events = () => Effect.map(first(bots.session("pip")), (s) => s!.entries.filter((e) => e._tag === "Event").map((e) => (e as Extract<Entry, { _tag: "Event" }>).text))
+			const key = (yield* bots.changeAppEvent!("post", { _tag: "Listen", app: "issues" }))!.key
+			yield* bots.receiveAppEvent!({ routine: "post", app: "issues", secret: Redacted.value(key), summary: "Launch filed" })
+			yield* settled(bots, "pip")
+			expect(yield* events()).toContain("Ran with nobody to ask")
+			const log = (yield* bots.activity).entries
+			expect(log.find((e) => e.action === "Ran an action" && e.place === "Pip")).toMatchObject({ result: { status: "succeeded", label: "Ran with nobody to ask" } })
+			yield* bots.requireAutoReview(true)
+			yield* bots.receiveAppEvent!({ routine: "post", app: "issues", secret: Redacted.value(key), summary: "Launch moved" })
+			yield* settled(bots, "pip")
+			expect(yield* events()).toContain("Nobody was there to ask, and your team requires review")
+			expect((yield* bots.activity).entries.find((e) => e.place === "Pip" && e.result?.status === "refused")).toMatchObject({ result: { reason: "Nobody was there to ask, and your team requires review" } })
+		})))
+
 	it("runs a routine on one app's signed events, refusing an event without its secret", () =>
 		run(Effect.gen(function* () {
 			const bots = yield* Bots
@@ -355,6 +372,10 @@ describe("bots: sample service", () => {
 		expect(decide({ on: true, required: false }, both)).toMatchObject({ _tag: "Card", cause: "ask_first_rule", rule: outside, offerRule: false })
 		expect(decide({ on: false, required: false }, both)).toEqual({ _tag: "Run", by: "review_off" })
 		expect(decide({ on: false, required: true }, both)._tag).toBe("Card")
+		// nobody to answer a card: it runs, unless it must always ask or the team requires review
+		expect(decide({ on: true, required: false }, both, false, true)).toEqual({ _tag: "Run", by: "nobody_to_ask" })
+		expect(decide({ on: false, required: true }, both, false, true)).toMatchObject({ _tag: "Stop", by: "nobody_to_ask" })
+		expect(decide({ on: false, required: false }, both, true, true)).toMatchObject({ _tag: "Stop", by: "nobody_to_ask" })
 		const leak = sampleVerdict(book, { title: "Post the deploy key", fields: [{ label: "Text", value: "whk_0123456789abcdef" }] })
 		expect(decide({ on: false, required: false }, leak)).toMatchObject({ _tag: "Stop", by: "built_in_check" })
 		expect(decide({ on: true, required: false }, sampleVerdict(book, { title: "Look up tomorrow's weather" }))).toEqual({ _tag: "Run", by: "auto_review" })

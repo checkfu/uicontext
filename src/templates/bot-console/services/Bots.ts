@@ -390,21 +390,25 @@ export class Bots extends Context.Service<Bots, {
 		 * Auto Review reads the action with what the person asked: it runs (saying what let it), waits on a
 		 * card (saying why, and what to watch for), or stops. Answers what to tell whoever asked.
 		 */
-		const askOrAllow = (bot: Bot, spec: Card, waiting: string, request: string, unattended = false) => Effect.gen(function* () {
+		const askOrAllow = (bot: Bot, spec: Card, waiting: string, request: string, unattended = false, nobody = false) => Effect.gen(function* () {
 			const review = (yield* read).review
-			const decision = decide(review, sampleVerdict(review, spec, request))
+			const decision = decide(review, sampleVerdict(review, spec, request), false, nobody)
 			const next = spec.then[primaryOf(spec.choices) ?? ""]
 			if (decision._tag === "Stop") {
-				const why = decision.by === "built_in_check" ? "A built-in check stopped it" : "Auto Review stopped it"
+				const why = decision.by === "built_in_check" ? "A built-in check stopped it" : decision.by === "nobody_to_ask" ? "Nobody was there to ask, and your team requires review" : "Auto Review stopped it"
 				yield* event(bot.id, "check", why, [spec.title, ...decision.warnings].join(" "))
 				yield* record({ actor: botActor(bot.id, bot.name), onBehalfOf: person(me.name), action: `Tried to ${spec.title.charAt(0).toLowerCase()}${spec.title.slice(1)}`, kind: "approval", place: bot.name, result: { status: "refused", reason: why } })
 				const reply = yield* startReply(bot.id)
 				yield* say(bot.id, reply, `${why}, so I didn't. ${decision.warnings.join(" ")}`.trim())
-				yield* said(bot.id, "Stopped by Auto Review.")
-				return { text: `${spec.title} was stopped by Auto Review.`, report: undefined }
+				const stopped = decision.by === "nobody_to_ask" ? "Stopped: nobody to ask." : "Stopped by Auto Review."
+				yield* said(bot.id, stopped)
+				return { text: `${spec.title}: ${stopped.charAt(0).toLowerCase()}${stopped.slice(1)}`, report: undefined }
 			}
 			if (decision._tag === "Run" && next !== undefined) {
-				const [text, subject] = decision.by === "allow_rule" ? ["Allowed by your rule", decision.rule!.text] : decision.by === "auto_review" ? ["Allowed by Auto Review", spec.title] : ["Ran without review", "Auto Review is off"]
+				const [text, subject] = decision.by === "allow_rule" ? ["Allowed by your rule", decision.rule!.text]
+					: decision.by === "auto_review" ? ["Allowed by Auto Review", spec.title]
+					: decision.by === "nobody_to_ask" ? ["Ran with nobody to ask", `${spec.title}. An app's event started this run, so no card could wait for an answer.`]
+					: ["Ran without review", "Auto Review is off"]
 				yield* event(bot.id, "check", text, subject)
 				yield* record({ actor: botActor(bot.id, bot.name), onBehalfOf: person(me.name), action: decision.by === "allow_rule" ? "Ran an action on an Allow rule" : "Ran an action", kind: "approval", target: { label: spec.title }, place: bot.name, result: { status: "succeeded", label: text } })
 				const reply = yield* startReply(bot.id)
@@ -697,7 +701,8 @@ export class Bots extends Context.Service<Bots, {
 					const report = yield* addReport(bot.id, { ...(sample?.report ?? reportFor(bot, r.name, r.instruction, yield* now)), routine })
 					yield* say(bot.id, reply, sample?.say ?? "Done. Here's the report.", report)
 					// a post drafted on a run waits for an OK nobody is there to give yet: its card expires
-					if (bot.id === "pip") yield* askOrAllow(bot, postCard, "A post is waiting for your OK.", r.instruction, true)
+					// a run an app's event started has nobody to answer a card: the post runs, or stops if review is required
+					if (bot.id === "pip") yield* askOrAllow(bot, postCard, "A post is waiting for your OK.", r.instruction, true, startedBy !== undefined)
 					yield* patchRoutine(routine, (x) => ({ ...x, runs: x.runs.map((one) => (one.id === id ? { ...one, status: "succeeded" as const, report } : one)) }))
 					const summary = (yield* read).reports.find((x) => x.id === report)?.summary ?? "Report ready."
 					yield* said(bot.id, firstSentence(summary))
