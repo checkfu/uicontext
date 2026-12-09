@@ -3,7 +3,7 @@ import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, Subscription
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import { botModels, type EventApp, eventAppName, modelOf, modelProblem } from "../domain/Bot.ts"
-import { botActor, memberChangeWords, memberTarget, person } from "../activity.ts"
+import { activityFor, type ActivityLog, botActor, memberChangeWords, memberTarget, person } from "../activity.ts"
 import type { AuditEntry } from "../../../domain/Audit.ts"
 import { formatCost } from "../../../domain/Format.ts"
 import { modelNameOf } from "../../../domain/ModelOffer.ts"
@@ -261,7 +261,8 @@ export class Bots extends Context.Service<Bots, {
 	/** sets a monthly limit, or removes it with null; no bot is the team's. Owners and admins only */
 	readonly setLimit: (bot: string | null, limit: number | null) => Effect.Effect<void, BotRefused>
 	/** what happened in the workspace, newest first: turns, approvals, routines and changes, never what was said */
-	readonly activity: Effect.Effect<ReadonlyArray<AuditEntry>, Unreachable>
+	/** the log as the person may see it: everything for owners and admins, only their own for members */
+	readonly activity: Effect.Effect<ActivityLog, Unreachable>
 	/** who's in the workspace and who's invited */
 	readonly members: Effect.Effect<WorkspaceAdmin, Unreachable>
 	/** a change to who's here, asked by the person using the app; a refusal says why */
@@ -302,6 +303,12 @@ export class Bots extends Context.Service<Bots, {
 		})
 		/** adds an entry to the top of the activity log */
 		const record = (entry: Omit<AuditEntry, "id" | "at">) => Effect.flatMap(now, (at) => update((s) => ({ ...s, activity: [{ ...entry, id: nextId("act-"), at }, ...s.activity] })))
+		/** The person's change to one of a bot's things, in the log: "Turned off a skill", on "Sol · Weekly recap". */
+		const recordChange = (kind: "memory" | "skill" | "routine", bot: string, action: string, label?: string) => Effect.flatMap(read, (s) => {
+			const name = s.bots.find((b) => b.id === bot)?.name ?? bot
+			return record({ actor: person(me.name), action, kind, place: name, target: { label: label === undefined ? name : `${name} · ${label}` }, result: { status: "succeeded" } })
+		})
+		const routineLabel = (routine: string) => Effect.map(read, (s) => s.routines.find((r) => r.id === routine))
 		/** refuses when the person may not change the bot: see `lockOf` */
 		const guard = (bot: string) => Effect.flatMap(read, (s) => {
 			const reason = lockOf(s, bot)
@@ -820,7 +827,7 @@ export class Bots extends Context.Service<Bots, {
 				const name = bot === null ? "Team" : s.bots.find((b) => b.id === bot)?.name ?? bot
 				yield* record({ actor: person(me.name), action: limit === null ? "Removed a monthly limit" : "Set a monthly limit", kind: "budget", target: { label: limit === null ? name : `${name} · ${formatCost(limit)}` }, result: { status: "succeeded" } })
 			})),
-			activity: sampleRead(Effect.map(read, (s) => s.activity)),
+			activity: sampleRead(Effect.map(read, (s) => activityFor(s.activity, managesPeople(s.admin), me.name))),
 			members: sampleRead(Effect.map(read, (s) => s.admin)),
 			changeMembers: (change) => roundTrip(Effect.gen(function* () {
 				const result = changeMembers((yield* read).admin, change, nextId("member-"))
@@ -936,6 +943,7 @@ export class Bots extends Context.Service<Bots, {
 				yield* guard(bot)
 				const id = nextId("routine-")
 				yield* update((s) => ({ ...s, routines: [...s.routines, { id, bot, name: "New routine", instruction: "", schedules: [{ repeat: "daily", time: "09:00" }], active: false, runs: [] }] }))
+				yield* recordChange("routine", bot, "Made a routine", "New routine")
 				return id
 			})),
 			saveRoutine: (routine, fields) => roundTrip(Effect.gen(function* () {
@@ -948,17 +956,20 @@ export class Bots extends Context.Service<Bots, {
 					schedules.push(parsed)
 				}
 				yield* patchRoutine(routine, (r) => ({ ...r, name: fields.name.trim(), instruction: fields.instruction, schedules }))
+				yield* recordChange("routine", yield* routineBot(routine), "Changed a routine", fields.name.trim())
 			})),
 			setRoutineActive: (routine, active) => roundTrip(Effect.gen(function* () {
 				yield* guard(yield* routineBot(routine))
 				const r = yield* findRoutine(routine)
 				if (active && r !== undefined && r.instruction.trim() === "") return yield* new BotRefused({ reason: "Write an instruction before you turn it on." })
 				yield* patchRoutine(routine, (x) => ({ ...x, active }))
+				if (r !== undefined) yield* recordChange("routine", r.bot, active ? "Turned on a routine" : "Turned off a routine", r.name)
 			})),
 			changeWebhook: (routine, change) => roundTrip(Effect.gen(function* () {
 				yield* guard(yield* routineBot(routine))
 				const r = yield* findRoutine(routine)
 				if (r === undefined) return yield* new BotRefused({ reason: "This routine is gone." })
+				yield* recordChange("routine", r.bot, change === "Create" ? "Added a webhook" : change === "Rotate" ? "Made a new webhook key" : "Removed a webhook", r.name)
 				if (change === "Remove") {
 					yield* patchRoutine(routine, (x) => ({ ...x, webhook: undefined }))
 					return null
@@ -976,6 +987,9 @@ export class Bots extends Context.Service<Bots, {
 				yield* guard(yield* routineBot(routine))
 				const r = yield* findRoutine(routine)
 				if (r === undefined) return yield* new BotRefused({ reason: "This routine is gone." })
+				if (change._tag !== "Rotate" || r.appEvent !== undefined) {
+					yield* recordChange("routine", r.bot, change._tag === "Listen" ? `Ran it on ${eventAppName(change.app)} events` : change._tag === "Rotate" ? "Made a new signing secret" : "Stopped app events", r.name)
+				}
 				if (change._tag === "Stop") {
 					appSecrets.delete(routine)
 					yield* patchRoutine(routine, (x) => ({ ...x, appEvent: undefined }))
@@ -1001,6 +1015,8 @@ export class Bots extends Context.Service<Bots, {
 			})),
 			deleteRoutine: (routine) => roundTrip(Effect.gen(function* () {
 				yield* guard(yield* routineBot(routine))
+				const gone = yield* routineLabel(routine)
+				if (gone !== undefined) yield* recordChange("routine", gone.bot, "Deleted a routine", gone.name)
 				yield* update((s) => ({ ...s, routines: s.routines.filter((r) => r.id !== routine) }))
 			})),
 			memory: (bot) => sampleRead(Effect.map(read, (s) => s.memory[bot] ?? [])),
@@ -1043,8 +1059,10 @@ export class Bots extends Context.Service<Bots, {
 						id: nextId("mem-"), text: n.text, state: "proposed", savedAt, source: { label: `Imported from ${change.from}` },
 						...(n.group === undefined ? {} : { group: n.group }),
 					}))
-					return yield* update((s) => ({ ...s, memory: { ...s.memory, [bot]: [...added, ...(s.memory[bot] ?? [])] } }))
+					yield* update((s) => ({ ...s, memory: { ...s.memory, [bot]: [...added, ...(s.memory[bot] ?? [])] } }))
+					return yield* recordChange("memory", bot, `Imported ${fresh.length === 1 ? "a memory" : `${fresh.length} memories`}`, change.from)
 				}
+				const entry = change._tag === "Reset" ? undefined : ((yield* read).memory[bot] ?? []).find((e) => e.id === change.entry)
 				yield* update((s) => {
 					const all = s.memory[bot] ?? []
 					const next = change._tag === "Reset" ? []
@@ -1052,10 +1070,14 @@ export class Bots extends Context.Service<Bots, {
 						: all.map((e) => (e.id !== change.entry ? e : change._tag === "Approve" ? { ...e, state: "remembered" as const } : { ...e, text: change.text.trim() }))
 					return { ...s, memory: { ...s.memory, [bot]: next } }
 				})
+				// the note's words stay out of the log, as a chat's do
+				yield* recordChange("memory", bot, change._tag === "Reset" ? "Reset its memory" : change._tag === "Forget" ? "Removed a memory note" : change._tag === "Approve" ? "Kept a memory note" : "Corrected a memory note", entry === undefined ? undefined : entry.group ?? "a note")
 			})),
 			skills: (bot) => sampleRead(Effect.map(read, (s) => s.skills[bot] ?? [])),
 			changeSkill: (bot, change) => roundTrip(Effect.gen(function* () {
 				yield* guard(bot)
+				const skill = ((yield* read).skills[bot] ?? []).find((k) => k.id === change.skill)
+				if (skill !== undefined) yield* recordChange("skill", bot, change._tag === "Delete" ? "Deleted a skill" : change._tag === "Accept" ? "Kept a skill it wrote" : change.on ? "Turned on a skill" : "Turned off a skill", skill.name)
 				yield* update((s) => {
 					const all = s.skills[bot] ?? []
 					const next = change._tag === "Delete" ? all.filter((k) => k.id !== change.skill)

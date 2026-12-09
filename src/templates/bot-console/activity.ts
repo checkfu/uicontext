@@ -1,5 +1,6 @@
 import type { Actor } from "../../domain/Actor.ts"
-import type { AuditEntry, AuditFilter } from "../../domain/Audit.ts"
+import { Schema } from "effect"
+import { AuditEntry, type AuditFilter } from "../../domain/Audit.ts"
 import type { AdminChange, WorkspaceAdmin } from "../../domain/WorkspaceAdmin.ts"
 import { me } from "./domain/Bot.ts"
 
@@ -7,15 +8,29 @@ import { me } from "./domain/Bot.ts"
 // change, with who did it, for whom, and how it ended. It never holds what was said in a chat: a
 // turn reads "Answered Bea", not the answer.
 
-export const ActivityKind = ["turn", "approval", "routine", "memory", "bot", "setting", "budget", "member"] as const
+export const ActivityKind = ["turn", "approval", "routine", "memory", "skill", "bot", "setting", "budget", "member"] as const
 export type ActivityKind = typeof ActivityKind[number]
 
 const kindWords: Record<ActivityKind, string> = {
-	turn: "Turns", approval: "Approvals", routine: "Routines", memory: "Memory", bot: "Bot changes", setting: "Settings", budget: "Budgets", member: "Members",
+	turn: "Turns", approval: "Approvals", routine: "Routines", memory: "Memory", skill: "Skills", bot: "Bot changes", setting: "Settings", budget: "Budgets", member: "Members",
 }
 
 export const person = (name: string): Actor => ({ id: name, name, kind: "person" })
 export const botActor = (id: string, name: string): Actor => ({ id, name, kind: "agent" })
+
+/** The log as one person may read it: `everyone`'s for owners and admins; a member's `mine` holds only what they did or what was done for them. */
+export const ActivityLog = /* @__PURE__ */ Schema.Struct({ entries: Schema.Array(AuditEntry), scope: Schema.Literals(["everyone", "mine"]) })
+export type ActivityLog = typeof ActivityLog.Type
+
+/** What the person sees of the log: all of it when they manage people, else only entries by them or for them. A real server filters before it sends. */
+export const activityFor = (entries: ReadonlyArray<AuditEntry>, admin: boolean, person: string): ActivityLog =>
+	admin ? { entries, scope: "everyone" } : { entries: entries.filter((e) => e.actor.id === person || e.actor.name === person || e.onBehalfOf?.id === person || e.onBehalfOf?.name === person), scope: "mine" }
+
+/** The line over the log, which says when it holds only the person's own entries. */
+export const activityLead = (scope: ActivityLog["scope"]) =>
+	scope === "mine"
+		? "What you did, and what bots did for you. Owners and admins see everyone's."
+		: "Every turn, approval, routine run and change, with who did it and how it ended. What was said in a chat stays out."
 
 /** The filters above the log: what kind, who, and how it ended. */
 export const activityFilters = (entries: ReadonlyArray<AuditEntry>): ReadonlyArray<AuditFilter> => [

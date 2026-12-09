@@ -17,7 +17,7 @@ import { JoinPage } from "../../src/templates/bot-console/pages/members/JoinPage
 import { BudgetsPanel } from "../../src/templates/bot-console/components/BudgetsPanel.ts"
 import { limitProblem, resetsOn, resetsWords, stopped, withLimit } from "../../src/templates/bot-console/budgets.ts"
 import { ActivityPage } from "../../src/templates/bot-console/pages/activity/ActivityPage.ts"
-import { activityFilters } from "../../src/templates/bot-console/activity.ts"
+import { activityFilters, activityFor, activityLead, activitySeed } from "../../src/templates/bot-console/activity.ts"
 import { covers, reviewOf, SAVE_RULE } from "../../src/templates/bot-console/review.ts"
 import { filterAudit } from "../../src/Audit.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
@@ -315,7 +315,7 @@ describe("bots: sample service", () => {
 			const after = (yield* settled(bots, "mae"))!.entries
 			expect(after.filter((e) => e._tag === "Action" && e.state._tag === "Pending")).toHaveLength(0)
 			expect(after.find((e) => e._tag === "Event" && e.text === "Allowed by your rule")).toBeDefined()
-			const log = yield* bots.activity
+			const log = (yield* bots.activity).entries
 			expect(log.find((e) => e.action === "Ran an action on an Allow rule")).toMatchObject({ kind: "approval", target: { label: "Reply to Sam Ortiz" } })
 			expect(log.find((e) => e.action === "Added an Allow rule")).toMatchObject({ kind: "setting" })
 			// off, every action asks again
@@ -675,13 +675,13 @@ describe("bots: activity", () => {
 	it("records turns, refusals, approvals and changes, never what was said", () =>
 		run(Effect.gen(function* () {
 			const bots = yield* Bots
-			const first = yield* bots.activity
+			const first = (yield* bots.activity).entries
 			expect(first.map((e) => e.result.status)).toContain("waiting")
 			yield* bots.send("pip", "Draft the newsletter about the holiday blend", [])
 			yield* bots.setLimit("juno", 0.01)
 			yield* Effect.flip(bots.send("juno", "Plan the week", []))
 			yield* bots.changeMembers({ _tag: "Suspend", person: "jo", suspended: true })
-			const log = yield* bots.activity
+			const log = (yield* bots.activity).entries
 			expect(log.slice(0, 4).map((e) => [e.action, e.result.status])).toEqual([
 				["Suspended a member", "succeeded"],
 				["Didn't start a turn", "refused"],
@@ -696,6 +696,39 @@ describe("bots: activity", () => {
 			expect(filters.map((f) => f.id)).toEqual(["kind", "actor", "status"])
 			expect(filterAudit(log, filters, { status: "refused" }).every((e) => e.result.status === "refused")).toBe(true)
 		})))
+
+	it("records memory, skill and routine changes by the person, with the bot and the thing, not the note's words", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const note = (yield* bots.memory("juno"))[0]!
+			yield* bots.changeMemory("juno", { _tag: "Forget", entry: note.id })
+			const skill = (yield* bots.skills("juno"))[0]!
+			yield* bots.changeSkill("juno", { _tag: "Enable", skill: skill.id, on: false })
+			yield* bots.setRoutineActive("briefing", false)
+			yield* bots.changeWebhook("briefing", "Create")
+			const made = yield* bots.createRoutine("sol")
+			yield* bots.deleteRoutine(made)
+			const { entries, scope } = yield* bots.activity
+			expect(scope).toBe("everyone")
+			expect(entries.slice(0, 6).map((e) => [e.kind, e.action, e.target?.label])).toEqual([
+				["routine", "Deleted a routine", "Sol · New routine"],
+				["routine", "Made a routine", "Sol · New routine"],
+				["routine", "Added a webhook", "Sol · Morning briefing"],
+				["routine", "Turned off a routine", "Sol · Morning briefing"],
+				["skill", "Turned off a skill", `Juno · ${skill.name}`],
+				["memory", "Removed a memory note", note.group === undefined ? "Juno · a note" : `Juno · ${note.group}`],
+			])
+			expect(JSON.stringify(entries)).not.toContain(note.text)
+		})))
+
+	it("shows a member only their own entries; owners and admins see everyone's", () => {
+		const entries = activitySeed(Date.parse("2026-12-09T12:00:00Z"))
+		expect(activityFor(entries, true, "Ana Ruiz")).toEqual({ entries, scope: "everyone" })
+		const mine = activityFor(entries, false, "Ana Ruiz")
+		expect(mine.scope).toBe("mine")
+		expect(mine.entries.map((e) => e.id)).toEqual(["act-3", "act-9", "act-10"])
+		expect(activityLead("mine")).toMatch(/Owners and admins see everyone's/u)
+	})
 
 	it("draws the activity log in the browser", () =>
 		Effect.runPromise(Effect.gen(function* () {
