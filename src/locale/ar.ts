@@ -4500,7 +4500,7 @@ export const ar: Translation = {
 	"aiInputs.attach": "إرفاق",
 	"aiInputs.hint": "صور أو ملفات PDF أو ملاحظة صوتية. الصق لقطة شاشة أو أفلت الملفات هنا.",
 	"aiInputs.record": "ملاحظة صوتية",
-	"aiInputs.recording": "جارٍ التسجيل…",
+	"aiInputs.recording": "جارٍ التسجيل",
 	"aiInputs.saving": "جارٍ حفظ الملاحظة…",
 	"aiInputs.stop": "إيقاف",
 	"aiInputs.list": "مرفقات للذكاء الاصطناعي",

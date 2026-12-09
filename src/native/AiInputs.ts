@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import { AiInputsLogic, AiInputsMessage, roomFor } from "../AiInputs.core.ts"
-import { aiInputMaxBytes, AI_INPUTS_MAX } from "../domain/AiInput.ts"
+import { aiInputMaxBytes, AI_INPUTS_MAX, clockOf } from "../domain/AiInput.ts"
 import { formatBytes } from "../domain/Upload.ts"
 import { only } from "../Emit.ts"
 import { labels } from "../locale/labels.ts"
@@ -28,6 +28,7 @@ const styles = themed((t) => ({
 	recording: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.danger },
 	recordingText: { ...t.type.meta, color: t.color.fg },
+	clock: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	problem: { ...t.type.meta, color: t.color.danger },
 } as const))
 
@@ -76,6 +77,7 @@ export const AiInputs = /* @__PURE__ */ Native.component(AiInputsLogic).make({
 				audio && model.recording !== "idle" && h.view.style(s.recording).prop("accessibilityLiveRegion", "polite").children(
 					h.view.style(s.dot).prop("importantForAccessibility", "no"),
 					h.text.style(s.recordingText).children(t(h, model.recording === "stopping" ? "aiInputs.saving" : "aiInputs.recording")),
+					model.recording === "recording" && h.text.style(s.clock).prop("role", "timer").children(clockOf(model.heard)),
 				),
 				audio && model.recording !== "idle" && Button(h, {
 					label: t(h, "aiInputs.stop"),

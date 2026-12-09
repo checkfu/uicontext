@@ -4207,7 +4207,7 @@ export const ja: Translation = {
 	"aiInputs.attach": "添付",
 	"aiInputs.hint": "画像、PDF、または音声メモ。スクリーンショットを貼り付けるか、ここにファイルをドロップしてください。",
 	"aiInputs.record": "音声メモ",
-	"aiInputs.recording": "録音中…",
+	"aiInputs.recording": "録音中",
 	"aiInputs.saving": "メモを保存中…",
 	"aiInputs.stop": "停止",
 	"aiInputs.list": "AI に渡す添付",

@@ -3,7 +3,7 @@ export const aiInputsLabels = {
 	"aiInputs.pdf": "PDF",
 	"aiInputs.hint": "Pictures, PDFs or a voice note. Paste a screenshot or drop files here.",
 	"aiInputs.record": "Voice note",
-	"aiInputs.recording": "Recording…",
+	"aiInputs.recording": "Recording",
 	"aiInputs.saving": "Saving the note…",
 	"aiInputs.stop": "Stop",
 	"aiInputs.list": "Attached for the AI",
