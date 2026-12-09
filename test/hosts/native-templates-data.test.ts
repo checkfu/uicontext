@@ -656,6 +656,17 @@ describe("automation builder on a phone", () => {
 			{ routes: WorkflowRoute },
 		))
 
+	it("names an open workflow once, in the bar", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.fire(Locator.testId("workflow-row-pipeline-digest"), "press", press)
+				yield* play.expect(role("heading", { name: "Weekly pipeline digest" })).toExist()
+				expect(play.root.all(role("heading", { name: "Weekly pipeline digest" }))).toHaveLength(1)
+			}),
+			{ routes: WorkflowRoute },
+		))
+
 	it("finds a template, makes a draft from it, and opens the draft", () =>
 		run(
 			Effect.gen(function* () {
