@@ -839,7 +839,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) =>
 			h.view.style({ flexDirection: "row", alignItems: "center", gap: 12 }).children(
 				h.text.style({ flex: 1, color: themeOf(h).color.muted }).prop("numberOfLines", 1).prop("selectable", true).children("acme.app/invite/7Fq2"),
-				PreviewCopyButton(h, { props: { value: "https://acme.app/invite/7Fq2", label: "Copy link", accessibleName: "Copy invite link" } }),
+				PreviewCopyButton(h, { props: { value: "https://acme.app/invite/7Fq2", label: "Copy", accessibleName: "Copy invite link" } }),
 			),
 		press("Copy invite link"),
 	),

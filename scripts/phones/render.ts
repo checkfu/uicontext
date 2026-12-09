@@ -60,8 +60,9 @@ const draw = (node: Locator.Node, inText: boolean, layers: Array<string>): strin
 			return ""
 		case "image":
 			return `<div style="${css(p, true)};background:${pictureTint}"></div>`
+		// a view said to be disabled says so here too, as the live phone does: it's faded on purpose
 		default:
-			return `<div style="${css(p, true)}">${kids()}</div>`
+			return `<div${(p["accessibilityState"] as Props | undefined)?.["disabled"] === true ? ` aria-disabled="true"` : ""} style="${css(p, true)}">${kids()}</div>`
 	}
 }
 

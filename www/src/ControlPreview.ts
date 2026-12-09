@@ -276,7 +276,7 @@ export const ControlPreview = Html.component({
 			case "copy-button":
 				return row([
 					h.code.children("acme.app/join/7KQ2"),
-					CopyButton(h, { props: { value: "https://acme.app/join/7KQ2", label: "Copy link", accessibleName: "Copy invite link" } }),
+					CopyButton(h, { props: { value: "https://acme.app/join/7KQ2", label: "Copy", accessibleName: "Copy invite link" } }),
 				])
 			case "alert":
 				return h.div
