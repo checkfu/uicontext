@@ -39,13 +39,17 @@ export const hostClipboard = (host: ClipboardShape): Layer.Layer<never> =>
 export const clipboardLayer = (write: (text: string) => Promise<unknown> | unknown): Layer.Layer<never> =>
 	Layer.succeed(Clipboard, writeWith(write)) as Layer.Layer<never>
 
+/** Writes text to the clipboard below; fails when the platform refuses. */
+export const writeClipboard = (text: string): Effect.Effect<void, ClipboardUnavailable> =>
+	Effect.gen(function* () {
+		const clipboard = yield* Clipboard
+		return yield* clipboard.write(text)
+	})
+
 /** Writes text to the clipboard, succeeding with whether it took. Map it to a message with `Command.map`. */
 export const CopyText = /* @__PURE__ */ Command.make(
 	"uicontext/CopyText",
 	{ args: { text: Schema.String }, mode: "switch" },
 	({ text }) =>
-		Effect.gen(function* () {
-			const clipboard = yield* Clipboard
-			return yield* clipboard.write(text)
-		}).pipe(Effect.match({ onSuccess: () => true, onFailure: () => false })),
+		writeClipboard(text).pipe(Effect.match({ onSuccess: () => true, onFailure: () => false })),
 )

@@ -17534,6 +17534,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
           "path": "src/CollectionFocus.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CollectionFocus.ts"
@@ -24148,6 +24158,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -26036,6 +26056,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -26485,6 +26515,16 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
         },
         {
           "path": "src/Conversation.core.ts",
@@ -37798,6 +37838,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -38354,6 +38404,16 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
         },
         {
           "path": "src/Direction.ts",

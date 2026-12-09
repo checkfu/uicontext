@@ -1,4 +1,6 @@
 import { Command, Component, UiSchema } from "effect/ui"
+import { browserClipboardLayer } from "./BrowserClipboard.ts"
+import { writeClipboard } from "./Clipboard.ts"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Redacted, Schema } from "effect"
@@ -57,7 +59,7 @@ const MembersBrowserMessage = /* @__PURE__ */ UiSchema.TaggedEnum(MembersBrowser
 export const MembersMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ...MembersMessageFields, ...MembersBrowserFields })
 
 const CopyLink = /* @__PURE__ */ Command.make("Members.copy", { args: { text: Schema.Redacted(Schema.String) } }, ({ text }) =>
-	Effect.tryPromise({ try: () => navigator.clipboard.writeText(Redacted.value(text)), catch: () => "unavailable" as const }).pipe(
+	writeClipboard(Redacted.value(text)).pipe(
 		Effect.as(MembersMessage.CompletedCopy({ ok: true })),
 		Effect.orElseSucceed(() => MembersMessage.CompletedCopy({ ok: false })),
 	),
@@ -545,4 +547,4 @@ export const Members = /* @__PURE__ */ Html.component(MembersLogic, { message: M
 			list,
 		)
 	},
-})
+}).pipe(Component.provide(browserClipboardLayer))

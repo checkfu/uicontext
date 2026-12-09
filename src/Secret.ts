@@ -1,4 +1,6 @@
-import { Command, UiSchema } from "effect/ui"
+import { Command, Component, UiSchema } from "effect/ui"
+import { browserClipboardLayer } from "./BrowserClipboard.ts"
+import { writeClipboard } from "./Clipboard.ts"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Redacted, Schema } from "effect"
@@ -1142,10 +1144,7 @@ export const ShownOnceEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 
 /** Writes the token to the clipboard. The value travels redacted, so logs show "<redacted>". */
 export const CopySecret = /* @__PURE__ */ Command.make("Secret.copy", { args: { text: Schema.Redacted(Schema.String) } }, ({ text }) =>
-	Effect.tryPromise({
-		try: () => navigator.clipboard.writeText(Redacted.value(text)),
-		catch: () => "clipboard-unavailable" as const,
-	}).pipe(
+	writeClipboard(Redacted.value(text)).pipe(
 		Effect.as(ShownOnceMessage.CompletedCopy({ ok: true })),
 		Effect.orElseSucceed(() => ShownOnceMessage.CompletedCopy({ ok: false })),
 	),
@@ -1229,4 +1228,4 @@ export const ShownOnce = /* @__PURE__ */ Html.component({
 				),
 		)
 	},
-})
+}).pipe(Component.provide(browserClipboardLayer))

@@ -1,4 +1,6 @@
 import { Command, Component, UiSchema, type View } from "effect/ui"
+import { browserClipboardLayer } from "./BrowserClipboard.ts"
+import { writeClipboard } from "./Clipboard.ts"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
@@ -831,7 +833,7 @@ const CopyMessage = /* @__PURE__ */ Command.make(
 	"Conversation.CopyMessage",
 	{ args: { text: Schema.String, message: Schema.String, attempt: Schema.Number }, mode: "switch" },
 	({ text, message, attempt }) =>
-		Effect.tryPromise({ try: () => navigator.clipboard.writeText(text), catch: () => "ClipboardUnavailable" as const }).pipe(
+		writeClipboard(text).pipe(
 			Effect.match({
 				onSuccess: () => ConversationViewMessage.CompletedCopy({ attempt, message, copied: true }),
 				onFailure: () => ConversationViewMessage.CompletedCopy({ attempt, message, copied: false }),
@@ -1150,7 +1152,7 @@ export const ConversationView = /* @__PURE__ */ Html.component({
 		),
 		h.span.attrs({ role: "status", ...sx(visuallyHidden) }).children(model.copied == null ? "" : t(h, "conversation.copied")),
 	),
-})
+}).pipe(Component.provide(browserClipboardLayer))
 
 const ThreadActions = ThreadActionsDefinition.make({
 	...threadBehavior(false),
@@ -1163,7 +1165,7 @@ const ThreadActions = ThreadActionsDefinition.make({
 		),
 		copied: model.copied ?? null,
 	}),
-})
+}).pipe(Component.provide(browserClipboardLayer))
 
 /**
  * A thread with caller-rendered bodies. Look up each body by `message.id` and key any child

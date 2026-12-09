@@ -1,4 +1,6 @@
-import { Command, type Renderer, UiSchema } from "effect/ui"
+import { Command, Component, type Renderer, UiSchema } from "effect/ui"
+import { browserClipboardLayer } from "./BrowserClipboard.ts"
+import { writeClipboard } from "./Clipboard.ts"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
@@ -96,10 +98,7 @@ export const CopyLink = /* @__PURE__ */ Command.make(
 	"Share.copyLink",
 	{ args: { text: Schema.Redacted(Schema.String), which: Schema.Literals(["link", "invite"]) } },
 	({ text, which }) =>
-		Effect.tryPromise({
-			try: () => navigator.clipboard.writeText(Redacted.value(text)),
-			catch: () => "clipboard-unavailable" as const,
-		}).pipe(
+		writeClipboard(Redacted.value(text)).pipe(
 			Effect.as(ShareMessage.CompletedCopy({ ok: true, which })),
 			Effect.orElseSucceed(() => ShareMessage.CompletedCopy({ ok: false, which })),
 		),
@@ -875,4 +874,4 @@ export const Share = /* @__PURE__ */ Html.component(ShareLogic, { message: Share
 				(props.link !== undefined || model.copied !== null) && h.div.attrs(sx(styles.footer)).children(...footer),
 			)
 	},
-})
+}).pipe(Component.provide(browserClipboardLayer))
