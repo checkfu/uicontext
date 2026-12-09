@@ -20,6 +20,7 @@
         "@babel/eslint-parser": "^8.1.2",
         "@babel/parser": "7.29.15",
         "@babel/types": "7.29.15",
+        "@effect/vitest": "4.2.1",
         "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
         "@modelcontextprotocol/client": "2.4.0",
         "@modelcontextprotocol/server": "2.4.0",
@@ -121,6 +122,8 @@
     "@effect/ui-native": ["@effect/ui-native@4.2.1", "", { "peerDependencies": { "effect": "^4.2.1", "flow-remove-types": "^2.343.0", "react-native": ">=0.83.0", "react-native-macos": ">=0.83.0", "sucrase": "^3.35.1", "vite": "^8.0.0" }, "optionalPeers": ["flow-remove-types", "react-native-macos", "sucrase", "vite"] }, "sha512-OHSdYXEf2GU9WR8HJCCMU3twyC3GmD5eONSV/K62ik4GCfPKamoho0xheXtBMdpPKTvcf2RNDSLFAij9G9nwkw=="],
 
     "@effect/ui-opentui": ["@effect/ui-opentui@4.2.1", "", { "peerDependencies": { "@opentui/core": "^0.9.9", "effect": "^4.2.1" } }, "sha512-prCXi9uo31nhtmv1+5KQ3iCVs2e0sVfYLH0zrZjuVGdwj6UaEropGGoU3SAr7SsoFMuiIvuAg3kC7iLWBsLxeA=="],
+
+    "@effect/vitest": ["@effect/vitest@4.2.1", "", { "peerDependencies": { "effect": "^4.2.1", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-7F/u/v1xbegPssiyTjGUzpFe2U0V/+jJ4I0KgPPjdc4HNHb35fDPJBWd57Ok8GdT2EDF9n8DIa6EHMcFCCFQfg=="],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.2", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A=="],
 
