@@ -76559,6 +76559,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Team.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Themes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Themes.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
@@ -76597,6 +76602,11 @@
           "path": "src/templates/issue-tracker/pages/customers/CustomersPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/customers/CustomersPage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/customers/ThemesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/customers/ThemesPage.ts"
         },
         {
           "path": "src/templates/issue-tracker/pages/cycles/CyclePage.ts",
@@ -76744,6 +76754,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Settings.ts"
         },
         {
+          "path": "src/templates/issue-tracker/queries/Themes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Themes.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/queries/TrackerEvents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/TrackerEvents.ts"
@@ -76762,6 +76777,11 @@
           "path": "src/templates/issue-tracker/services/Issues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Issues.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/services/Themes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Themes.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/seed.ts",
@@ -86457,6 +86477,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Team.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Themes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Themes.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
@@ -86567,6 +86592,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/TeamRules.ts"
         },
         {
+          "path": "src/templates/issue-tracker/native/screens/Themes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Themes.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/native/screens/Triage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Triage.ts"
@@ -86662,6 +86692,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Settings.ts"
         },
         {
+          "path": "src/templates/issue-tracker/queries/Themes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Themes.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/queries/TrackerEvents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/TrackerEvents.ts"
@@ -86680,6 +86715,11 @@
           "path": "src/templates/issue-tracker/services/Issues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Issues.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/services/Themes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Themes.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/seed.ts",
