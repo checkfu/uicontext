@@ -3,6 +3,7 @@ import { TestDevice } from "@effect/ui-native/testing"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, expect, it, vi } from "vitest"
+import { sortItems } from "../../src/domain/RecordQuery.ts"
 import { viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
 import { IssueTrackerNative } from "../../src/templates/issue-tracker/native/App.ts"
 import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
@@ -16,10 +17,17 @@ vi.mock("../../src/templates/issue-tracker/components/scope.ts", async (original
 	return { ...actual, viewOrder: vi.fn(actual.viewOrder) }
 })
 
+// every sort, spied on to count the ones over thousands of issues
+vi.mock("../../src/domain/RecordQuery.ts", async (original) => {
+	const actual = await original<typeof import("../../src/domain/RecordQuery.ts")>()
+	return { ...actual, sortItems: vi.fn(actual.sortItems) }
+})
+
 // The issue tracker on a phone with the huge sample: 10,000 issues. Picking rows doesn't filter,
 // sort and group them all again.
 
-const huge = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes: IssueTrackerRoute }), Layer.succeed(SampleLatency, 0), Layer.succeed(IssuesFixture, "huge"))
+const hugeAt = (url?: string) => Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes: IssueTrackerRoute, url }), Layer.succeed(SampleLatency, 0), Layer.succeed(IssuesFixture, "huge"))
+const huge = hugeAt()
 
 describe("issue tracker on a phone at scale", () => {
 	it("orders the 10,000 issues once, not again for each row picked", () =>
@@ -38,6 +46,21 @@ describe("issue tracker on a phone at scale", () => {
 			(effect) => effect as Effect.Effect<void, unknown, Scope.Scope | Layer.Success<typeof huge>>,
 			Effect.scoped,
 			Effect.provide(huge),
+			Effect.runPromise,
+		))
+
+	it("sorts a board's issues once", () =>
+		Effect.gen(function* () {
+			vi.mocked(sortItems).mockClear()
+			const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+			yield* play.expect(Locator.testId("column-started")).toExist()
+			// the list sorted the view's issues, then the board sorted them again: 300 ms each on an Android phone
+			const big = vi.mocked(sortItems).mock.calls.filter(([items]) => items.length > 1_000)
+			expect(big).toHaveLength(1)
+		}).pipe(
+			(effect) => effect as Effect.Effect<void, unknown, Scope.Scope | Layer.Success<typeof huge>>,
+			Effect.scoped,
+			Effect.provide(hugeAt("/views/board")),
 			Effect.runPromise,
 		))
 

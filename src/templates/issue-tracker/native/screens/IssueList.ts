@@ -13,6 +13,7 @@ import { Button } from "../../../../native/Button.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Board } from "../../../../native/Board.ts"
+import { type BoardProps, layoutOf } from "../../../../Board.core.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
@@ -92,6 +93,16 @@ const styles = themed((t) => ({
 	optionDot: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 3 },
 } as const))
 
+/** The scope's issues, kept until the issues or the scope change: a board takes them as they are. */
+const scoped = (() => {
+	let last: { readonly key: ReadonlyArray<unknown>; readonly issues: ReadonlyArray<Item> } | undefined
+	return (all: ReadonlyArray<Item>, scope: IssueScope, workspace: Workspace) => {
+		const key = [all, JSON.stringify(scope), workspace.states]
+		if (last === undefined || !last.key.every((k, i) => k === key[i])) last = { key, issues: scopeIssues(all, scope, workspace.states) }
+		return last.issues
+	}
+})()
+
 /**
  * A view's issues in its order, and its groups: 10,000 issues take a filter, a sort and a grouping,
  * so the last result is kept until the issues, the view or the scope change, not built again for
@@ -102,7 +113,7 @@ const ordered = (() => {
 	return (all: ReadonlyArray<Item>, scope: IssueScope, workspace: Workspace, view: View, fields: ReturnType<typeof issueFieldsFor>) => {
 		const key = [all, JSON.stringify(scope), workspace.states, view, fields]
 		if (last !== undefined && last.key.every((k, i) => k === key[i])) return last
-		const issues = viewOrder(scopeIssues(all, scope, workspace.states), view, fields)
+		const issues = viewOrder(scoped(all, scope, workspace), view, fields)
 		const by = fields.find((f) => f.key === (view.groupBy ?? "status"))
 		const groups: ReadonlyArray<Group> = by === undefined ? [{ value: "all", label: "Issues", items: issues }] : groupItems(issues, by, {})
 		last = { key, issues, groups }
@@ -187,10 +198,17 @@ export const IssueList = Native.component({
 			selection: { picking: picked.size > 0, selected: picked.has(issue.id), onLongPress: IssueListMessage.LongPressedIssue({ id: issue.id }) },
 		})
 		const page = h.props.page
+		// a board filters and sorts its cards itself, so it gets the scope's issues unsorted: sorting
+		// them here too cost 300 ms a view on an Android phone
+		const board: BoardProps | undefined = saved === undefined || loading || saved.view.layout !== "board" ? undefined : {
+			label: "Issues", records: scoped(all, scope, workspace), fields: boardFields(fields, saved.view, workspace.states), view: saved.view, card: issueCard, outcomes: model.outcomes, columnWidth: "narrow",
+		}
+		// what the AI reads: the view's first 200, in the order on screen (the board's own, which it keeps for its first draw)
+		const shown = () => (board === undefined ? ordered(all, scope, workspace, saved!.view, fields).issues.map((i) => i.id) : layoutOf({ pending: [], placed: [] }, board).order).slice(0, 200)
 		// a team's issues, or the saved view in front of you: the AI reads the issues the view holds
 		const ai = saved === undefined || loading ? null : scope._tag === "Team"
 			? AiMenu(h, { key: `ai:team:${scope.team}`, props: { entity: "team", ref: scope.team, label: teamIn(workspace, scope.team)?.name ?? "Team", heading: false } })
-			: AiMenu(h, { key: `ai:view:${saved.id}`, props: { entity: "view", ref: saved.id, label: saved.label, heading: false, issues: ordered(all, scope, workspace, saved.view, fields).issues.slice(0, 200).map((i) => i.id) } })
+			: AiMenu(h, { key: `ai:view:${saved.id}`, props: { entity: "view", ref: saved.id, label: saved.label, heading: false, issues: shown() } })
 		// the title, the views and the AI menu, over the list and scrolling with it
 		const header = h.view.key("header").children(
 			LargeTitle(h, page),
@@ -209,17 +227,17 @@ export const IssueList = Native.component({
 		const list = () => {
 			if (AsyncResult.isFailure(h.queries.issues)) return h.view.style(s.screen).children(header, QueryView(h, h.queries.issues, { label: "Loading issues", fill: true, retry: IssueListMessage.PressedRetry(), ready: () => null }))
 			if (loading || saved === undefined) return h.view.children(header, h.view.style(s.loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
-			const { issues, groups } = ordered(all, scope, workspace, saved.view, fields)
-			if (saved.view.layout === "board") {
+			if (board !== undefined) {
 				return h.view.style(s.screen).children(header, Board(h, {
 					key: `board:${saved.id}:${JSON.stringify(scope)}`,
-					props: { label: "Issues", records: issues, fields: boardFields(fields, saved.view, workspace.states), view: saved.view, card: issueCard, outcomes: model.outcomes, columnWidth: "narrow" },
+					props: board,
 					onEmit: only({
 						RequestedEdit: (e) => IssueListMessage.RequestedEdit(e),
 						RequestedOpen: ({ item }) => IssueListMessage.PressedIssue({ id: item }),
 					}),
 				}))
 			}
+			const { issues, groups } = ordered(all, scope, workspace, saved.view, fields)
 			if (issues.length === 0) return h.view.style(s.screen).children(header, EmptyState(h, { title: "No issues here", hint: "Issues that match this view show here." }))
 			// the headings and rows in one list, each heading pinned while its rows pass under it
 			const entries = groups.flatMap((g) => [{ key: `g-${g.value}`, group: g } as const, ...g.items.map((issue) => ({ key: issue.id, issue }) as const)])
