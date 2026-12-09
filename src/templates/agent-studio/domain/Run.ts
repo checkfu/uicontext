@@ -33,6 +33,10 @@ export type Run = typeof Run.Type
 
 export const liveRun = (r: Run | undefined): boolean => r?.stage === "running"
 
+/** Where a run's server answers, once it listens: "http://localhost:5173/"; null for anything else. */
+export const servedUrl = (r: Run | undefined): string | null =>
+	r !== undefined && liveRun(r) && r.port !== undefined ? `http://localhost:${r.port}/` : null
+
 /** "Serving on port 5173", "Running", "Finished", "Failed with exit code 1", "Stopped" */
 export const stageWords = (r: Run): string =>
 	r.stage === "running" ? (r.port !== undefined ? `Serving on port ${r.port}` : "Running")

@@ -253,7 +253,13 @@ export const SetupStep = /* @__PURE__ */ Schema.Struct({ command: Schema.String,
 export type SetupStep = typeof SetupStep.Type
 
 /** A page the workspace's dev server shows, for the browser pane. */
-export const Preview = /* @__PURE__ */ Schema.Struct({ url: Schema.String, title: Schema.String, image: Schema.String })
+export const Preview = /* @__PURE__ */ Schema.Struct({
+	url: Schema.String,
+	title: Schema.String,
+	image: Schema.String,
+	/** the port of the terminal run serving it; stopping that run closes the preview */
+	port: Schema.optional(Schema.Number),
+})
 export type Preview = typeof Preview.Type
 
 /**

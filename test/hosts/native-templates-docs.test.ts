@@ -915,6 +915,22 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("shows the page a served port serves, in a sheet, until the run stops", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/w/dark-mode?pane=terminal")
+				yield* play.fire(role("radio", { name: "2" }), "press", press)
+				yield* play.fire(Locator.testId("run"), "press", press)
+				yield* play.expect(Locator.text("dev: Serving on port 5173")).toExist()
+				yield* play.fire(Locator.testId("run-preview"), "press", press)
+				yield* play.expect(Locator.text("http://localhost:5173/")).toExist()
+				yield* play.fire(Locator.testId("run-stop"), "press", press)
+				yield* play.expect(Locator.testId("run-preview")).toBeAbsent()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("marks a changed file viewed, which folds it until the mark comes off", () =>
 		run(
 			Effect.gen(function* () {

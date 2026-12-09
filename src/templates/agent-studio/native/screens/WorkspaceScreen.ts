@@ -13,7 +13,8 @@ import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Menu } from "../../../../native/Menu.ts"
-import { actionToRun, liveRun, RUN_TABS, runEntry, stageWords } from "../../domain/Run.ts"
+import { actionToRun, liveRun, RUN_TABS, runEntry, servedUrl, stageWords } from "../../domain/Run.ts"
+import { Image } from "@effect/ui-native/kit/Image"
 import { GetRepoActions } from "../../queries/GetRepoActions.ts"
 import type { MenuEntry } from "../../../../Menu.core.ts"
 import { Icon } from "../../../../native/Icon.ts"
@@ -74,6 +75,8 @@ type PhonePane = typeof PhonePane.Type
 const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PickedPane: { pane: PhonePane },
 	PickedRunTab: { tab: Schema.Number },
+	/** shows what a server serves, in a sheet: a phone has no browser pane */
+	ToggledPreview: { open: Schema.Boolean },
 	PickedRunAction: { name: Schema.String },
 	Acted: { action: PhoneAction },
 	ToggledShare: {},
@@ -173,6 +176,7 @@ const styles = themed((t) => ({
 	relay: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, marginBottom: t.space.xs },
 	relayCi: { color: t.color.danger },
 	asRead: { ...t.type.code, color: t.color.fg },
+	previewImage: { width: "100%", aspectRatio: 16 / 10, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	queuedRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	queued: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.muted, fontStyle: "italic" },
@@ -212,6 +216,7 @@ export const WorkspaceScreen = Native.component({
 		sending: Schema.optional(Schema.NullOr(Schema.String)),
 		/** the terminal's tab: 0 is the agent's commands, 1 to 4 the person's */
 		runTab: Schema.optional(Schema.Number),
+		previewOpen: Schema.optional(Schema.Boolean),
 		/** the action picked for Run */
 		runPick: Schema.optional(Schema.NullOr(Schema.String)),
 		/** the reader scrolled back from the chat's end */
@@ -319,6 +324,7 @@ export const WorkspaceScreen = Native.component({
 		FailedCatchUp: ($, { chat, reason }) => ($.model.catchUp?.chat === chat ? $.evolve({ catchUp: { ...$.model.catchUp, state: "failed" as const, reason } }) : $.model),
 		ClosedCatchUp: ($) => $.evolve({ catchUp: null }),
 		PickedRunTab: ($, { tab }) => $.evolve({ runTab: tab }),
+		ToggledPreview: ($, { open }) => $.evolve({ previewOpen: open }),
 		PickedRunAction: ($, { name }) => $.evolve({ runPick: name }),
 		ToggledOrganize: ($) => $.evolve({ organizing: $.model.organizing !== true }),
 		PickedOrganize: ($, pick) => {
@@ -746,6 +752,7 @@ export const WorkspaceScreen = Native.component({
 					onEmit: only({ RequestedPickRadio: ({ value }) => WorkspaceScreenMessage.PickedRunAction({ name: value }) }),
 				}),
 				h.view.style(s.grow).children(tabRun === undefined ? null : h.text.style({ ...s.hint, ...(tabRun.stage === "failed" ? s.hintBad : {}) }).prop("numberOfLines", 1).children(`${tabRun.action}: ${stageWords(tabRun)}`)),
+				servedUrl(tabRun) !== null && w.preview !== null && Button(h, { label: "Preview", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledPreview({ open: true }), testID: "run-preview" }),
 				runLive
 					? Button(h, { label: "Stop", size: "sm", emphasis: "outline", tone: "danger", busy: model.busy === "StopRun", onPress: act({ _tag: "StopRun", tab: runTab }), testID: "run-stop" })
 					: Button(h, { label: `Run ${runAction.name}`, size: "sm", tone: "accent", busy: model.busy === "RunAction", onPress: act({ _tag: "RunAction", tab: runTab, action: runAction.name }), testID: "run" }),
@@ -767,6 +774,17 @@ export const WorkspaceScreen = Native.component({
 		const card = model.catchUp != null && model.catchUp.chat === conv.id ? model.catchUp : null
 		const newer = card?.summary == null ? 0 : newSince(conv.turns, card.summary.through)
 		// "Catch me up" reads in a sheet over the chat: what the agent wrote, how much it covers, and Update once more has finished
+		// what a server serves, as the agent last saw it: the page, its address, and the run behind it
+		const previewSheet = Sheet(h, {
+			key: "preview",
+			open: model.previewOpen === true && w.preview !== null,
+			title: w.preview?.title ?? "Preview",
+			onOpenChange: (open) => WorkspaceScreenMessage.ToggledPreview({ open }),
+			children: w.preview === null ? [] : [
+				h.text.style(s.hint).prop("selectable", true).prop("testID", "preview-url").children(w.preview.url),
+				Image(h, { source: { uri: w.preview.image }, resizeMode: "contain" }).style(s.previewImage).prop("accessibilityLabel", `${w.preview.title} on ${w.preview.url}`).prop("accessible", true).prop("role", "img"),
+			],
+		})
 		const catchUpSheet = Sheet(h, {
 			key: "catch-up",
 			open: card !== null,
@@ -886,6 +904,7 @@ export const WorkspaceScreen = Native.component({
 				),
 				...(pane === "chat" ? chat : [pane === "changes" ? changes : pane === "checks" ? checks : terminal]),
 				catchUpSheet,
+				previewSheet,
 			),
 		})
 	},

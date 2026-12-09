@@ -5,7 +5,7 @@ import { Terminal } from "../../../Shell.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
 import type { TerminalEntry } from "../../../domain/Terminal.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
-import { actionToRun, liveRun, type RepoAction, type Run, RUN_TABS, runEntry, stageWords } from "../domain/Run.ts"
+import { actionToRun, liveRun, type RepoAction, type Run, RUN_TABS, runEntry, servedUrl, stageWords } from "../domain/Run.ts"
 import { PillSelect } from "./Pickers.ts"
 
 // The Terminal pane: what the agent ran, and four tabs a person runs the repository's actions in. Pick
@@ -47,6 +47,8 @@ export const RunPane = <M>(h: Html.H<M>, o: {
 	readonly onAction: (name: string) => M
 	readonly onRun: (tab: number, action: string) => M
 	readonly onStop: (tab: number) => M
+	/** opens the browser pane on what a server serves */
+	readonly onPreview?: M
 }) => {
 	const run = o.runs.find((r) => r.tab === o.tab)
 	const action = actionToRun(o.actions, o.fallback, o.picked)
@@ -79,6 +81,9 @@ export const RunPane = <M>(h: Html.H<M>, o: {
 						.on("click", o.onRun(o.tab, action.name)).children("Run"),
 			],
 			h.span.key("spacer").attrs(sx(styles.spacer)),
+			o.tab !== 0 && o.onPreview !== undefined && servedUrl(run) !== null && h.button.key("preview")
+				.attrs({ type: "button", title: `Open ${servedUrl(run)} in the browser pane`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+				.on("click", o.onPreview).children("Open preview"),
 			h.p.key("stage").attrs({ role: "status", ...sx(liveRegion.quiet, styles.stage, run?.stage === "failed" && styles.stageBad) }).children(o.tab !== 0 && run !== undefined ? `${run.action}: ${stageWords(run)}` : null),
 		),
 		o.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(o.error),

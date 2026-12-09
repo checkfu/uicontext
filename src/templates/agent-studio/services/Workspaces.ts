@@ -13,7 +13,7 @@ import {
 } from "../domain/Workspace.ts"
 import type { ChangePolicy } from "../../../domain/ChangePolicy.ts"
 import { runScript } from "./runs.ts"
-import { aiReviewOf, answerFor, squashMessageFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
+import { aiReviewOf, answerFor, squashMessageFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, sampleArrangement, sampleSettings, segmentedText, servedPreview, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
 import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -731,6 +731,11 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 					yield* setRun(id, tab, (r) => (script.exit === null
 						? { ...r, ...(found.port === undefined ? {} : { port: found.port }) }
 						: { ...r, stage: script.exit === 0 ? "succeeded" : "failed", exitCode: script.exit }))
+					// a server that listens opens in the browser pane
+					if (script.exit === null && found.port !== undefined) {
+						const port = found.port
+						yield* SubscriptionRef.update(ref, (all) => all.map((x) => (x.id === id ? { ...x, preview: servedPreview(x.repo, port) } : x)))
+					}
 				}), scope)
 				working.set(runKey(id, tab), fiber)
 				return yield* find(id)
@@ -742,7 +747,10 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const fiber = working.get(runKey(id, tab))
 				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
 				working.delete(runKey(id, tab))
+				const port = (w.runs ?? []).find((r) => r.tab === tab)?.port
 				yield* setRun(id, tab, ({ port: _, ...r }) => ({ ...r, stage: "stopped", exitCode: 130, output: [...r.output, { text: "^C" }] }))
+				// the page it served is gone with it
+				if (port !== undefined) yield* SubscriptionRef.update(ref, (all) => all.map((x) => (x.id === id && x.preview?.port === port ? { ...x, preview: null } : x)))
 				return yield* find(id)
 			})),
 			draftPullRequests: true,
