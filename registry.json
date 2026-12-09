@@ -74342,6 +74342,8 @@
         "checkfu/uicontext/breadcrumbs",
         "checkfu/uicontext/button",
         "checkfu/uicontext/calendar",
+        "checkfu/uicontext/canvas",
+        "checkfu/uicontext/canvas-model",
         "checkfu/uicontext/citations",
         "checkfu/uicontext/comments",
         "checkfu/uicontext/connections",
@@ -74384,6 +74386,7 @@
         "checkfu/uicontext/tabs",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/toast",
+        "checkfu/uicontext/toolbar",
         "checkfu/uicontext/view-toolbar"
       ],
       "files": [
@@ -74526,6 +74529,56 @@
           "path": "src/blocks/saas/form.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/LayoutGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayoutGrid.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
+        },
+        {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -74803,6 +74856,16 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/VerifiedBadge.ts"
         },
         {
+          "path": "src/templates/doc-workspace/components/Whiteboard.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/Whiteboard.core.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/components/Whiteboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/Whiteboard.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/components/WikiIndex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/WikiIndex.ts"
@@ -75011,6 +75074,11 @@
           "path": "src/templates/doc-workspace/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/seed.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/services/seedBoard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/seedBoard.ts"
         },
         {
           "path": "src/templates/doc-workspace/services/seedPages.ts",
@@ -83957,6 +84025,101 @@
           "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.core.ts"
         },
         {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
+        },
+        {
+          "path": "src/canvas/FlowDrop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/FlowDrop.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/History.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/History.ts"
+        },
+        {
+          "path": "src/canvas/Hit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/LayoutGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayoutGrid.ts"
+        },
+        {
+          "path": "src/canvas/Paint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
+          "path": "src/canvas/Rulers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Rulers.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
+          "path": "src/canvas/Svg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Svg.ts"
+        },
+        {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
+        },
+        {
+          "path": "src/canvas/tools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/tools.ts"
+        },
+        {
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
@@ -84427,9 +84590,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
         },
         {
+          "path": "src/locale/en/toolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toolbar.ts"
+        },
+        {
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/en/viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewport.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -84782,6 +84955,21 @@
           "target": "~/src/ui/uicontext/components/native/ViewToolbar.ts"
         },
         {
+          "path": "src/native/canvas/TextBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/TextBar.ts"
+        },
+        {
+          "path": "src/native/canvas/Toolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/Toolbar.ts"
+        },
+        {
+          "path": "src/native/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/Viewport.ts"
+        },
+        {
           "path": "src/native/polyfills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/polyfills.ts"
@@ -84790,6 +84978,11 @@
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/components/Whiteboard.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/components/Whiteboard.core.ts"
         },
         {
           "path": "src/templates/doc-workspace/domain/Brain.ts",
@@ -84830,6 +85023,11 @@
           "path": "src/templates/doc-workspace/native/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/App.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/native/Whiteboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/Whiteboard.ts"
         },
         {
           "path": "src/templates/doc-workspace/native/blocks.ts",
@@ -85015,6 +85213,11 @@
           "path": "src/templates/doc-workspace/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/seed.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/services/seedBoard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/seedBoard.ts"
         },
         {
           "path": "src/templates/doc-workspace/services/seedPages.ts",

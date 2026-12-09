@@ -1139,6 +1139,21 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("shows a whiteboard page as its canvas, and turns an empty page into one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				const said = (name: string) => Locator.make(name, (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === name))
+				yield* (yield* Router.Router).navigate("/pages/p-journey")
+				yield* play.expect(said("Sharing journey, whiteboard, 15 shapes")).toExist()
+				yield* play.expect(Locator.testId("page-edit").pipe(Locator.inside(Locator.testId("page-p-journey")))).toBeAbsent()
+				yield* play.fire(Locator.testId("new-page"), "press", press)
+				yield* play.fire(Locator.testId("page-whiteboard"), "press", press)
+				yield* play.expect(said("Untitled, whiteboard, 0 shapes")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("shares a page from a sheet, and asks before opening it to everyone", () =>
 		run(
 			Effect.gen(function* () {

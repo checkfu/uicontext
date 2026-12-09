@@ -15,6 +15,7 @@ import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { ancestorsOf, sectionOf } from "../../../../domain/PageTree.ts"
 import { AccessRequest } from "../../../../native/AccessRequest.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Whiteboard } from "../Whiteboard.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { only } from "../../../../Emit.ts"
 import { Editor } from "../../../../native/Editor.ts"
@@ -60,6 +61,7 @@ const PageMessage = UiSchema.TaggedEnum({
 	PressedOpenDatabase: { collection: Schema.String },
 	/** a row's empty page: one of its database's row templates */
 	PressedRowTemplate: { template: Schema.String },
+	PressedWhiteboard: {},
 	PressedNewRecord: { collection: Schema.String },
 	/** a button block was pressed: the rows it adds */
 	PressedButton: { steps: Schema.Array(ButtonStep) },
@@ -178,6 +180,8 @@ const styles = themed((t) => ({
 	trailLink: { alignSelf: "flex-start", maxWidth: "100%", minHeight: 28, justifyContent: "center", borderRadius: t.corner.control },
 	trailDatabase: { color: t.color.accent },
 	head: { gap: t.space.sm },
+	boardHead: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingLeft: t.space.lg, paddingRight: t.space.sm, paddingVertical: t.space.xs, borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.line },
+	boardTitle: { ...t.type.section, flex: 1, color: t.color.fg },
 	icon: { fontSize: 40, lineHeight: 48 },
 	title: { ...t.type.section, fontSize: t.font.xl + 6, lineHeight: t.font.xl + 14, color: t.color.fg },
 	untitled: { color: t.color.faint },
@@ -216,6 +220,7 @@ export const PageScreen = Native.component({
 		PickedDatabaseView: ($, { collection, view }) => $.run(EditCollection.make({ collection, view })),
 		RenamedDatabase: ($, { collection, title }) => $.run(EditCollection.make({ collection, title })),
 		PressedRowTemplate: ($, { template }) => $.run(ApplyRowTemplate.make({ row: $.props.id, template })),
+		PressedWhiteboard: ($) => $.run(EditPage.make({ id: $.props.id, patch: { board: [] } })),
 		PressedOpenDatabase: ($, { collection }) => $.run(Router.push(DocWorkspaceRoute, databaseRoute(collection)).pipe(Command.asNoop)),
 		PressedNewRecord: ($, { collection }) => $.run(AddRecord.make({ collection })),
 		PressedButton: ($, { steps }) => $.run(...steps.flatMap((step) => (step.kind === "add" ? [AddRecord.make({ collection: step.collection, set: step.set })] : []))),
@@ -458,8 +463,19 @@ export const PageScreen = Native.component({
 			}),
 		)
 
+		// a whiteboard: the page's head in a line, then the canvas, which takes the drags the scroll would
+		const board = page.board === undefined ? null : h.view.style(s.screen).children(
+			h.view.style(s.boardHead).children(
+				h.text.style({ ...s.boardTitle, ...(page.title === "" ? s.untitled : {}) }).prop("role", "heading").prop("numberOfLines", 1).children(`${page.icon === undefined ? "" : `${page.icon} `}${page.title || "Untitled"}`),
+				Button(h, { label: open.length > 0 ? `Comments, ${open.length} open` : "Comments", size: "sm", iconOnly: true, emphasis: "ghost", icon: Icon(h, "chat", 16), onPress: PageMessage.PressedComments(), testID: "page-comments" }),
+				Button(h, { label: "Share", size: "sm", iconOnly: true, emphasis: "ghost", icon: Icon(h, "people", 16), onPress: PageMessage.PressedShare(), testID: "page-share" }),
+				Button(h, { label: "More", size: "sm", iconOnly: true, emphasis: "ghost", icon: Icon(h, "more", 16), onPress: PageMessage.PressedMore() }),
+			),
+			Whiteboard(h, { key: `board:${id}`, props: { page: id, title: page.title, shapes: page.board } }),
+		)
+
 		return h.view.style(s.screen).prop("testID", `page-${id}`).children(
-			model.editing ? editor : h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+			model.editing ? editor : board !== null ? board : h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 				h.view.style(s.head).children(
 					trail.length > 0 && (page.row === undefined
 						? h.text.style(s.trail).prop("numberOfLines", 1).children(trail.join(" / "))
@@ -505,7 +521,10 @@ export const PageScreen = Native.component({
 						h.view.style(s.tools).children(...rowTemplates.map((t) => Button(h, { label: t.label, size: "sm", onPress: PageMessage.PressedRowTemplate({ template: t.id }), testID: `row-template-${t.id}` }).key(t.id))),
 					)
 					: page.blocks.length === 0
-					? EmptyState(h, { title: "This page is empty", hint: "Tap Edit to write something.", density: "compact" })
+					? h.view.style(s.section).children(
+						EmptyState(h, { title: "This page is empty", hint: page.row === undefined ? "Tap Edit to write something, or make it a whiteboard." : "Tap Edit to write something.", density: "compact" }),
+						page.row === undefined && h.view.style({ ...s.tools, justifyContent: "center" }).children(Button(h, { label: "Whiteboard", size: "sm", onPress: PageMessage.PressedWhiteboard(), testID: "page-whiteboard" })),
+					)
 					: Blocks(h, {
 						blocks: page.blocks,
 						face: page.style,

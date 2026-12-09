@@ -9,6 +9,7 @@ import { pageHref } from "../routes.ts"
 import type { DocSettings } from "../domain/Settings.ts"
 import { defaultAppearance, defaultPersonal } from "../../../domain/Appearance.ts"
 import { type SeedPage, seedPages } from "./seedPages.ts"
+import { journeyBoard } from "./seedBoard.ts"
 
 // The sample workspace the in-memory service starts from: Oakline, an 80-person company, with five
 // teamspaces, a wiki and a handbook, two databases, a spec with comments, and a trash. The pages
@@ -46,6 +47,12 @@ const specSeed: SeedPage = {
 	questions: ["What problem do shared calendars solve?", "What's out of scope for shared calendars?"],
 }
 
+/** A whiteboard in Product: the canvas is its page. */
+const journeySeed: SeedPage = {
+	id: "p-journey", title: "Sharing journey", icon: "🧩", parent: "p-product", author: "iris", created: "2026-11-18T10:00:00.000Z",
+	edited: "2026-11-27T15:10:00.000Z", body: "", board: journeyBoard,
+}
+
 /** A page Freya can't open: the 2027 strategy links to it, so following the link asks for access. */
 const boardSeed: SeedPage = {
 	id: "p-board", title: "Board pack, December", icon: "🗂️", parent: "p-company", author: "ana", created: "2026-11-20T09:00:00.000Z", edited: "2026-11-28T17:00:00.000Z",
@@ -56,7 +63,7 @@ const boardSeed: SeedPage = {
 - Approve the option pool top-up.`,
 }
 
-const all: ReadonlyArray<SeedPage> = [...seedPages.slice(0, seedPages.findIndex((s) => s.id === "p-product") + 1), specSeed, ...seedPages.slice(seedPages.findIndex((s) => s.id === "p-product") + 1)]
+const all: ReadonlyArray<SeedPage> = [...seedPages.slice(0, seedPages.findIndex((s) => s.id === "p-product") + 1), specSeed, journeySeed, ...seedPages.slice(seedPages.findIndex((s) => s.id === "p-product") + 1)]
 const byId = new Map([...all, boardSeed].map((s) => [s.id, s]))
 
 const MENTION = /@\[(page|person|date|reminder):([\w.:-]+)\]/gu
@@ -124,6 +131,7 @@ const pageOf = (time: SampleTime) => (seed: SeedPage): Page => ({
 	...(seed.parent === undefined ? { section: seed.section ?? "workspace" } : { parent: seed.parent }),
 	...(seed.cover === undefined ? {} : { cover: seed.cover }),
 	...(seed.kind === undefined ? {} : { kind: seed.kind }),
+	...(seed.board === undefined ? {} : { board: seed.board }),
 	...(seed.owner === undefined ? {} : { owner: seed.owner }),
 	...(seed.verified === undefined ? {} : { verification: { by: seed.verified.by, at: time.instant(seed.verified.at), until: seed.verified.until === null ? null : time.instant(seed.verified.until) } }),
 	author: seed.author,

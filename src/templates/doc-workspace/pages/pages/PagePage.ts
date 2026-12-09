@@ -61,6 +61,7 @@ import {
 } from "../../domain/Doc.ts"
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
+import { Whiteboard } from "../../components/Whiteboard.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { GetMyRequest } from "../../queries/GetMyRequest.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
@@ -137,6 +138,7 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	PickedTemplate: { template: Schema.String },
 	/** a row's page: one of its database's row templates */
 	PickedRowTemplate: { template: Schema.String },
+	PickedWhiteboard: {},
 	ClickedFavorite: {},
 	PickedPageMenu: { value: Schema.String },
 	TrashedPage: { next: Schema.NullOr(Schema.String) },
@@ -596,6 +598,7 @@ const PageAgent = Agent.contract({
 		RequestedRestoreVersion: { description: "Restore the page to a saved version by its id", consequential: true, reversible: true },
 		PickedTemplate: { description: "Fill an empty page from a template: meeting, spec, postmortem, how-to or decision" },
 		PickedRowTemplate: { description: "Fill a row's empty page from one of its database's row templates, by id" },
+		PickedWhiteboard: { description: "Turn an empty page into a whiteboard: a canvas of sticky notes, shapes and arrows" },
 	},
 })
 
@@ -773,6 +776,7 @@ export const PagePageNoDeps = Html.component({
 			return $.evolve({ body: templateBlocks(found, $.props.id), base: null, sent: [], ...(title === null ? {} : { title }), unsaved: true, edits: (n) => n + 1, restored: (n) => n + 1 })
 				.run(EditPage.make({ id: $.props.id, patch: { blocks: templateBlocks(found, $.props.id), ...(title === null ? {} : { title }), ...(detail.page.icon === undefined ? { icon: found.icon } : {}) } }))
 		},
+		PickedWhiteboard: ($) => $.run(EditPage.make({ id: $.props.id, patch: { board: [] } })),
 		PickedRowTemplate: ($, { template }) =>
 			// the editor starts over with the template's body, which the write shows at once
 			$.evolve({ body: null, base: null, sent: [], unsaved: false, restored: (n) => n + 1 })
@@ -859,7 +863,9 @@ export const PagePageNoDeps = Html.component({
 		const threads = loaded?.threads ?? []
 		const open = threads.filter((t) => t.resolved !== true)
 		const wiki = loaded?.page.kind === "wiki"
-		const pageStyle = loaded?.page.style ?? plainStyle
+		const board = loaded?.page.board
+		// a whiteboard takes the page's full width
+		const pageStyle = board === undefined ? (loaded?.page.style ?? plainStyle) : { ...(loaded?.page.style ?? plainStyle), wide: true }
 		const onWeb = loaded !== null && (loaded.web.published !== null || loaded.web.via !== null)
 		const panelButton = (panel: "comments" | "history" | "analytics", label: string, icon: "comment" | "clock" | "chart", extra: string | false = false, hideNarrow = false) =>
 			h.button.attrs({
@@ -1028,7 +1034,7 @@ export const PagePageNoDeps = Html.component({
 									RequestedSettle: ({ how }) => PagePageMessage.SettledSuggestion({ suggestion: suggestion.id, how }),
 								},
 							})),
-							Editor(h, {
+							board !== undefined ? Whiteboard(h, { key: `board:${page.id}`, props: { page: page.id, title: page.title, shapes: board } }) : Editor(h, {
 								key: `${page.id}:${model.restored}`,
 								props: {
 									id: editorId(page.id),
@@ -1120,14 +1126,21 @@ export const PagePageNoDeps = Html.component({
 								},
 							}),
 							// a row's page starts from its database's row templates, any other page from the page templates
-							empty && page.row === undefined && h.div.attrs(sx(styles.templates)).children(
+							empty && board === undefined && page.row === undefined && h.div.attrs(sx(styles.templates)).children(
 								h.p.attrs(sx(styles.templatesHint)).children("Start from a template"),
-								h.ul.attrs({ "aria-label": "Templates", ...sx(styles.templateList) }).children(pageTemplates.map((t) => h.li.key(t.id).children(
-									h.button.attrs({ type: "button", title: t.description, ...sx(styles.template) }).on("click", PagePageMessage.PickedTemplate({ template: t.id }))
-										.children(h.span.attrs({ "aria-hidden": "true" }).children(t.icon), t.label),
-								))),
+								h.ul.attrs({ "aria-label": "Templates", ...sx(styles.templateList) }).children(
+									...pageTemplates.map((t) => h.li.key(t.id).children(
+										h.button.attrs({ type: "button", title: t.description, ...sx(styles.template) }).on("click", PagePageMessage.PickedTemplate({ template: t.id }))
+											.children(h.span.attrs({ "aria-hidden": "true" }).children(t.icon), t.label),
+									)),
+									// or no text at all: the page becomes a canvas
+									h.li.key("whiteboard").children(
+										h.button.attrs({ type: "button", title: "Sticky notes, shapes, arrows and drawing, in place of text.", ...sx(styles.template) }).on("click", PagePageMessage.PickedWhiteboard())
+											.children(h.span.attrs({ "aria-hidden": "true" }).children("🧩"), "Whiteboard"),
+									),
+								),
 							),
-							empty && rowTemplates.length > 0 && h.div.attrs(sx(styles.templates)).children(
+							empty && board === undefined && rowTemplates.length > 0 && h.div.attrs(sx(styles.templates)).children(
 								h.p.attrs(sx(styles.templatesHint)).children("Start from a template"),
 								h.ul.attrs({ "aria-label": "Row templates", ...sx(styles.templateList) }).children(rowTemplates.map((t) => h.li.key(t.id).children(
 									h.button.attrs({ type: "button", ...sx(styles.template) }).on("click", PagePageMessage.PickedRowTemplate({ template: t.id })).children(t.label),
