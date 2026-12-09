@@ -27,8 +27,17 @@ export type SendPreview =
 		readonly summary: string
 	}
 
-/** What pasted text holds, against the trigger it'll be sent to. */
+let last: { readonly text: string; readonly trigger: Step | undefined; readonly preview: SendPreview } | undefined
+
+/** What pasted text holds, against the trigger it'll be sent to. Read again only when either changes. */
 export const sendPreview = (text: string, trigger: Step | undefined): SendPreview => {
+	if (last !== undefined && last.text === text && last.trigger === trigger) return last.preview
+	const preview = previewOf(text, trigger)
+	last = { text, trigger, preview }
+	return preview
+}
+
+const previewOf = (text: string, trigger: Step | undefined): SendPreview => {
 	if (text.trim() === "") return { _tag: "Empty" }
 	const parsed = parsePastedRecords(text, SEND_MAX)
 	if (!parsed.ok) return { _tag: "Invalid", reason: parsed.reason }
