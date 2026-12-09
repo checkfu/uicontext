@@ -66,6 +66,17 @@ describe("SVG as layers", () => {
 		expect(pasted?._tag === "Layers" && pasted.outside).toBe(true)
 		expect(svgToShapes("<svg></svg>")).toBe(null)
 	})
+
+	it("finds the SVG another app puts in its HTML or as an SVG file, named after the file when untitled", () => {
+		const html = `<meta charset="utf-8"><div class="figure"><svg width="10" height="10"><rect width="10" height="10" fill="red"/></svg></div>`
+		const fromHtml = readPaste({ html, text: "" })
+		expect(fromHtml?._tag === "Layers" && fromHtml.shapes.map((s) => s.kind)).toEqual(["frame", "rect"])
+		const fromFile = readPaste({ html: "", text: "", svg: `<svg width="4" height="4"><circle cx="2" cy="2" r="2"/></svg>`, name: "dot" })
+		expect(fromFile?._tag === "Layers" && fromFile.shapes[0]!.name).toBe("dot")
+		// the layers a canvas copied win over the picture it put beside them
+		const ours = readPaste({ html: `<div data-canvas-layers="{&quot;type&quot;:&quot;canvas/layers&quot;,&quot;shapes&quot;:[{&quot;id&quot;:&quot;a&quot;,&quot;kind&quot;:&quot;rect&quot;,&quot;name&quot;:&quot;A&quot;,&quot;x&quot;:0,&quot;y&quot;:0,&quot;w&quot;:1,&quot;h&quot;:1}]}">${html}</div>`, text: "" })
+		expect(ours?._tag === "Layers" && ours.outside).toBe(undefined)
+	})
 })
 
 describe("an SVG pasted with no view to center on", () => {

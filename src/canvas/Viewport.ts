@@ -118,10 +118,20 @@ const GlideCursor = /* @__PURE__ */ Mount.make(
 )
 
 /** The image files dropped or pasted: on the clipboard a copied image comes as an item, not a file. */
-const imagesIn = (data: DataTransfer | null): ReadonlyArray<File> => {
+const filesIn = (data: DataTransfer | null): ReadonlyArray<File> => {
 	if (data === null) return []
-	const files = data.files.length > 0 ? [...data.files] : [...data.items].filter((i) => i.kind === "file").map((i) => i.getAsFile()).filter((f): f is File => f !== null)
-	return files.filter((f) => f.type.startsWith("image/"))
+	return data.files.length > 0 ? [...data.files] : [...data.items].filter((i) => i.kind === "file").map((i) => i.getAsFile()).filter((f): f is File => f !== null)
+}
+const isSvgFile = (f: File) => f.type === "image/svg+xml" || /\.svg$/iu.test(f.name)
+/** Pictures to place as images; an SVG comes in as layers instead. */
+const imagesIn = (data: DataTransfer | null) => filesIn(data).filter((f) => f.type.startsWith("image/") && !isSvgFile(f))
+const svgsIn = (data: DataTransfer | null) => filesIn(data).filter(isSvgFile)
+/** An SVG file's drawing as layers from outside, named after the file. */
+const readSvg = (file: File, done: (shapes: ReadonlyArray<Shape>) => void) => {
+	void file.text().then((text) => {
+		const pasted = readPaste({ html: "", text: "", svg: text, name: file.name.replace(/\.svg$/iu, "") })
+		if (pasted?._tag === "Layers") done(pasted.shapes)
+	})
 }
 
 /** Reads an image file into an address the canvas can draw, with its natural size; one without a size is drawn 300 square. */
@@ -306,11 +316,15 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 				const paste = (e: ClipboardEvent) => {
 					if (pasting === 0) return
 					const images = imagesIn(e.clipboardData)
-					const pasted = images.length > 0 || e.clipboardData === null ? null : readPaste({ html: e.clipboardData.getData("text/html"), text: e.clipboardData.getData("text/plain") })
-					if (images.length === 0 && pasted === null) return
+					const svgs = svgsIn(e.clipboardData)
+					// text that holds layers or an SVG wins over a picture of them
+					const read = e.clipboardData === null ? null : readPaste({ html: e.clipboardData.getData("text/html"), text: e.clipboardData.getData("text/plain"), svg: e.clipboardData.getData("image/svg+xml") })
+					const pasted = read?._tag === "Layers" || (images.length === 0 && svgs.length === 0) ? read : null
+					if (images.length === 0 && svgs.length === 0 && pasted === null) return
 					clearTimeout(pasting)
 					pasting = 0
 					e.preventDefault()
+					if (pasted === null && svgs.length > 0) svgs.forEach((file) => readSvg(file, (shapes) => offer(CanvasViewportMessage.PastedLayers({ shapes, outside: true }))))
 					if (pasted !== null) offer(pasted._tag === "Layers" ? CanvasViewportMessage.PastedLayers({ shapes: pasted.shapes, ...(pasted.outside === true && { outside: true }) }) : CanvasViewportMessage.PastedText({ text: pasted.text }))
 					else images.forEach((file, i) => readImage(file, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, x: 0, y: 0, at: false, index: i }))))
 				}
@@ -321,9 +335,11 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 				}
 				const drop = (e: DragEvent) => {
 					const images = imagesIn(e.dataTransfer)
-					if (images.length === 0) return
+					const svgs = svgsIn(e.dataTransfer)
+					if (images.length === 0 && svgs.length === 0) return
 					e.preventDefault()
 					const at = local(e)
+					svgs.forEach((file) => readSvg(file, (shapes) => offer(CanvasViewportMessage.PastedLayers({ shapes, outside: true, ...at }))))
 					images.forEach((file, i) => readImage(file, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, ...at, at: true, index: i }))))
 				}
 				// Shift, Alt or Mod pressed or let go mid-drag changes the gesture now, not at the next move

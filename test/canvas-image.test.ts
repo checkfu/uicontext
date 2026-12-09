@@ -38,5 +38,9 @@ describe("images dropped or pasted on the canvas", () => {
 		// an SVG from another app lands in the middle of the view
 		const svg = reduce(props, model, CanvasViewportMessage.PastedLayers({ shapes: [{ ...board, x: 0, y: 0, w: 100, h: 40 }], outside: true })).events
 		expect(svg).toMatchObject([{ _tag: "RequestedPaste", shapes: [{ x: 400 - 50, y: 300 - 20 }] }])
+		// a dropped SVG file lands where it was dropped
+		const dropped = reduce(props, model, CanvasViewportMessage.PastedLayers({ shapes: [{ ...board, x: 0, y: 0, w: 100, h: 40 }], outside: true, x: 100, y: 100 })).events
+		expect(dropped).toMatchObject([{ _tag: "RequestedPaste", shapes: [{ w: 100 }] }])
+		expect((dropped[0] as { shapes: ReadonlyArray<{ x: number }> }).shapes[0]!.x).not.toBe(350)
 	})
 })
