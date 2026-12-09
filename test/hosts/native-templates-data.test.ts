@@ -149,7 +149,7 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
-	it("resets an instance's override, binds a field to a token and keeps dark mode from page to page", () =>
+	it("resets an instance's override, binds a field to a token and keeps the theme from page to page", () =>
 		run(
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/files/habit-app/pages/flows?node=home-dark-card-0")
@@ -177,6 +177,9 @@ describe("design tool on a phone", () => {
 				yield* (yield* Router.Router).navigate("/files/habit-app/pages/components", { replace: true })
 				yield* play.fire(Locator.inside(Locator.testId("canvas-components"), role("button", { name: "Tokens" })), "press", press)
 				yield* play.expect(Locator.inside(Locator.testId("canvas-components"), Locator.text("#8C9EFF"))).toExist()
+				// a theme past light and dark shows its own values
+				yield* play.fire(Locator.inside(Locator.testId("canvas-components"), role("radio", { name: "Spring" })), "press", press)
+				yield* play.expect(Locator.inside(Locator.testId("canvas-components"), Locator.text("#2F9E5B"))).toExist()
 			}),
 			{ routes: DesignRoute },
 		))

@@ -13,14 +13,15 @@ const fill = (id: string, color: string, token?: string): ReadonlyArray<Paint> =
 const font = (size: number, weight = 400, align: "left" | "center" | "right" = "left", lineHeight = 1.35) =>
 	({ family: "Inter", size, weight, lineHeight, letterSpacing: size >= 28 ? -0.4 : 0, align })
 
+// a third theme, Spring, past light and dark
 export const colorTokens: ReadonlyArray<ColorToken> = [
-	{ name: "color/bg", light: "#FFFFFF", dark: "#0F1115" },
-	{ name: "color/surface", light: "#F4F5F7", dark: "#1A1D23" },
-	{ name: "color/ink", light: "#16181D", dark: "#F3F4F6" },
-	{ name: "color/muted", light: "#5E6470", dark: "#9BA1AC" },
-	{ name: "color/accent", light: "#3D5AFE", dark: "#8C9EFF" },
-	{ name: "color/on-accent", light: "#FFFFFF", dark: "#0F1115" },
-	{ name: "color/streak", light: "#FF8A3D", dark: "#FFA766" },
+	{ name: "color/bg", light: "#FFFFFF", dark: "#0F1115", themes: { spring: "#FFF8EE" } },
+	{ name: "color/surface", light: "#F4F5F7", dark: "#1A1D23", themes: { spring: "#FCEBD9" } },
+	{ name: "color/ink", light: "#16181D", dark: "#F3F4F6", themes: { spring: "#3A2414" } },
+	{ name: "color/muted", light: "#5E6470", dark: "#9BA1AC", themes: { spring: "#8A6A52" } },
+	{ name: "color/accent", light: "#3D5AFE", dark: "#8C9EFF", themes: { spring: "#2F9E5B" } },
+	{ name: "color/on-accent", light: "#FFFFFF", dark: "#0F1115", themes: { spring: "#FFFFFF" } },
+	{ name: "color/streak", light: "#FF8A3D", dark: "#FFA766", themes: { spring: "#E5484D" } },
 ]
 export const numberTokens: ReadonlyArray<NumberToken> = [
 	{ name: "radius/sm", value: 6 }, { name: "radius/md", value: 8 }, { name: "radius/lg", value: 16 },
@@ -254,6 +255,7 @@ export const seedFile: DesignFile = {
 	project: "Mobile",
 	pages,
 	colors: colorTokens,
+	themes: [{ id: "spring", name: "Spring" }],
 	numbers: numberTokens,
 	text: textTokens,
 	wires: [
@@ -335,10 +337,24 @@ const icons: ReadonlyArray<Shape> = inFrame(
 	]),
 )
 
+const highContrast: Readonly<Record<string, string>> = {
+	"color/bg": "#FFFFFF", "color/surface": "#FFFFFF", "color/ink": "#000000", "color/muted": "#1F1F1F", "color/accent": "#0026E6", "color/on-accent": "#FFFFFF", "color/streak": "#B34700",
+}
+
 /** Every file in the sample team, the habit app first. */
 export const seedFiles: ReadonlyArray<DesignFile> = [
 	seedFile,
-	teamFile("design-system", "Design system", "Foundations", [{ id: "components", name: "Style guide", shapes: componentsPage }], 60 * 3, collaborators[0]!, "edit"),
+	// the team's library: a high-contrast theme and tokens the other files can copy in
+	{
+		...teamFile("design-system", "Design system", "Foundations", [{ id: "components", name: "Style guide", shapes: componentsPage }], 60 * 3, collaborators[0]!, "edit"),
+		colors: [
+			...colorTokens.map(({ themes: _, ...t }) => ({ ...t, themes: { contrast: highContrast[t.name] ?? t.light } })),
+			{ name: "color/focus", light: "#0090FF", dark: "#52A9FF", themes: { contrast: "#0026E6" } },
+			{ name: "color/danger", light: "#E5484D", dark: "#FF6369", themes: { contrast: "#B30000" } },
+		],
+		numbers: [...numberTokens, { name: "space/8", value: 32 }, { name: "radius/full", value: 999 }],
+		themes: [{ id: "contrast", name: "High contrast" }],
+	},
 	teamFile("onboarding", "Onboarding explorations", "Mobile", [{ id: "explorations", name: "Explorations", shapes: [...welcome, ...empty] }], 60 * 50, me, "owner"),
 	teamFile("landing", "Marketing site — spring launch landing page, hero and pricing explorations", "Website", [{ id: "landing", name: "Landing", shapes: site }], 60 * 24 * 9, collaborators[2]!, "view"),
 	teamFile("untitled", "Untitled", "Drafts", [{ id: "page-1", name: "Page 1", shapes: [] }], 60 * 24 * 5, me, "owner"),

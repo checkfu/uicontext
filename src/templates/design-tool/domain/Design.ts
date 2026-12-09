@@ -17,10 +17,16 @@ import { formatNumber } from "../../../domain/Format.ts"
 export const DesignPage = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, shapes: Schema.Array(Shape), guides: Schema.optional(Schema.Array(RulerGuide)) })
 export type DesignPage = typeof DesignPage.Type
 
-export const TokenMode = /* @__PURE__ */ Schema.Literals(["light", "dark"])
+/** A theme's id: "light" and "dark" come with every file; a theme you add has its own. */
+export const TokenMode = /* @__PURE__ */ Schema.String
 export type TokenMode = typeof TokenMode.Type
 
-export const ColorToken = /* @__PURE__ */ Schema.Struct({ name: Schema.String, light: Schema.String, dark: Schema.String })
+/** A theme past light and dark: "Brand", "High contrast". */
+export const TokenTheme = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String })
+export type TokenTheme = typeof TokenTheme.Type
+
+/** A color with its value in light and in dark, and in each theme added after them, by the theme's id. */
+export const ColorToken = /* @__PURE__ */ Schema.Struct({ name: Schema.String, light: Schema.String, dark: Schema.String, themes: Schema.optional(Schema.Record(Schema.String, Schema.String)) })
 export type ColorToken = typeof ColorToken.Type
 export const NumberToken = /* @__PURE__ */ Schema.Struct({ name: Schema.String, value: Schema.Number })
 export type NumberToken = typeof NumberToken.Type
@@ -164,6 +170,8 @@ export const DesignFile = /* @__PURE__ */ Schema.Struct({
 	sharing: FileSharing,
 	/** the team: who can be added to the file */
 	team: Schema.Array(Actor),
+	/** the token themes past light and dark */
+	themes: Schema.optional(Schema.Array(TokenTheme)),
 })
 export type DesignFile = typeof DesignFile.Type
 
@@ -205,15 +213,64 @@ export const copyName = (name: string, taken: ReadonlyArray<string>) => {
 	return `${base} ${n}`
 }
 
-/** A color token's value in a mode. */
+/** A color's value in a theme; a theme it has no value for shows its light one. */
+export const colorIn = (token: ColorToken, theme: TokenMode): string =>
+	theme === "light" ? token.light : theme === "dark" ? token.dark : (token.themes?.[theme] ?? token.light)
+
+/** A color token's value in a theme. */
 export const tokenValue = (colors: ReadonlyArray<ColorToken>, name: string, mode: TokenMode) => {
 	const token = colors.find((t) => t.name === name)
-	return token === undefined ? undefined : token[mode]
+	return token === undefined ? undefined : colorIn(token, mode)
 }
 
-/** The file's design tokens: colors with a value per mode, numbers, and text styles. */
-export const FileTokens = /* @__PURE__ */ Schema.Struct({ colors: Schema.Array(ColorToken), numbers: Schema.Array(NumberToken), text: Schema.Array(TextToken) })
+/** The file's design tokens: colors with a value per theme, numbers, and text styles; `themes` are those past light and dark. */
+export const FileTokens = /* @__PURE__ */ Schema.Struct({ colors: Schema.Array(ColorToken), numbers: Schema.Array(NumberToken), text: Schema.Array(TextToken), themes: Schema.optional(Schema.Array(TokenTheme)) })
 export type FileTokens = typeof FileTokens.Type
+
+/** Every theme of the file, light and dark first. */
+export const themesOf = (tokens: Pick<FileTokens, "themes">): ReadonlyArray<TokenTheme> =>
+	[{ id: "light", name: "Light" }, { id: "dark", name: "Dark" }, ...(tokens.themes ?? [])]
+
+/** The theme on show, or light when it's gone. */
+export const shownTheme = (tokens: Pick<FileTokens, "themes">, theme: TokenMode): TokenMode =>
+	themesOf(tokens).some((t) => t.id === theme) ? theme : "light"
+
+const slug = (name: string) => name.trim().toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-").replaceAll(/^-|-$/gu, "") || "theme"
+
+/**
+ * Another file's tokens copied into this one, as a design system kept in one file shares them:
+ * themes match by name (a theme this file lacks is added), and a token whose name this file has is
+ * left alone. Returns what was added.
+ */
+export const copyTokens = (into: FileTokens, from: FileTokens): { readonly tokens: FileTokens; readonly added: number } => {
+	const mine = themesOf(into)
+	const theirs = themesOf(from)
+	const themes = [...(into.themes ?? [])]
+	// each of their theme ids as this file's id for the same name
+	const idOf = new Map<string, string>()
+	for (const t of theirs) {
+		const match = mine.find((m) => m.name.toLowerCase() === t.name.toLowerCase()) ?? themes.find((m) => m.name.toLowerCase() === t.name.toLowerCase())
+		if (match !== undefined) idOf.set(t.id, match.id)
+		else {
+			const id = freeName([...mine, ...themes].map((m) => ({ name: m.id })), slug(t.name))
+			themes.push({ id, name: t.name })
+			idOf.set(t.id, id)
+		}
+	}
+	// a copied color's value in each of this file's themes: theirs for the same name, else its light one
+	const valueIn = (c: ColorToken, id: string) => { const t = theirs.find((x) => idOf.get(x.id) === id); return t === undefined ? c.light : colorIn(c, t.id) }
+	const colors = from.colors.filter((c) => !into.colors.some((x) => x.name === c.name)).map((c): ColorToken => ({
+		name: c.name, light: valueIn(c, "light"), dark: valueIn(c, "dark"),
+		...(themes.length === 0 ? {} : { themes: Object.fromEntries(themes.map((t) => [t.id, valueIn(c, t.id)])) }),
+	}))
+	const numbers = from.numbers.filter((n) => !into.numbers.some((x) => x.name === n.name))
+	const text = from.text.filter((n) => !into.text.some((x) => x.name === n.name))
+	return {
+		tokens: { colors: [...into.colors, ...colors], numbers: [...into.numbers, ...numbers], text: [...into.text, ...text], ...(themes.length === 0 ? {} : { themes }) },
+		added: colors.length + numbers.length + text.length,
+	}
+}
+
 export const TokenKind = /* @__PURE__ */ Schema.Literals(["color", "number", "text"])
 export type TokenKind = typeof TokenKind.Type
 
@@ -339,6 +396,10 @@ export const TokenChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("EditedColor", { name: Schema.String, mode: TokenMode, value: Schema.String }),
 	Schema.TaggedStruct("EditedNumber", { name: Schema.String, value: Schema.Number }),
 	Schema.TaggedStruct("EditedText", { name: Schema.String, field: Schema.Literals(["size", "weight", "lineHeight"]), value: Schema.Number }),
+	/** a theme that starts with every color's value in `from` */
+	Schema.TaggedStruct("AddedTheme", { name: Schema.String, from: TokenMode }),
+	Schema.TaggedStruct("RenamedTheme", { id: Schema.String, name: Schema.String }),
+	Schema.TaggedStruct("RemovedTheme", { id: Schema.String }),
 ])
 export type TokenChange = typeof TokenChange.Type
 
@@ -380,7 +441,31 @@ export const changeTokens = (tokens: FileTokens, pages: ReadonlyArray<DesignPage
 			return { tokens: { ...tokens, [listOf[change.kind]]: list.filter((t) => t.name !== change.name) }, pages: retoken(pages, tokens, change.kind, change.name, null) }
 		}
 		case "EditedColor":
-			return { tokens: { ...tokens, colors: tokens.colors.map((t) => (t.name === change.name ? { ...t, [change.mode]: change.value } : t)) }, pages }
+			return { tokens: { ...tokens, colors: tokens.colors.map((t) => (t.name !== change.name ? t : change.mode === "light" || change.mode === "dark" ? { ...t, [change.mode]: change.value } : { ...t, themes: { ...t.themes, [change.mode]: change.value } })) }, pages }
+		case "AddedTheme": {
+			const name = change.name.trim()
+			const all = themesOf(tokens)
+			if (name === "" || all.some((t) => t.name.toLowerCase() === name.toLowerCase())) return same
+			const id = freeName(all.map((t) => ({ name: t.id })), slug(name))
+			return {
+				tokens: { ...tokens, themes: [...(tokens.themes ?? []), { id, name }], colors: tokens.colors.map((t) => ({ ...t, themes: { ...t.themes, [id]: colorIn(t, change.from) } })) },
+				pages,
+			}
+		}
+		case "RenamedTheme": {
+			const name = change.name.trim()
+			if (name === "" || themesOf(tokens).some((t) => t.id !== change.id && t.name.toLowerCase() === name.toLowerCase()) || !(tokens.themes ?? []).some((t) => t.id === change.id)) return same
+			return { tokens: { ...tokens, themes: (tokens.themes ?? []).map((t) => (t.id === change.id ? { ...t, name } : t)) }, pages }
+		}
+		case "RemovedTheme": {
+			if (!(tokens.themes ?? []).some((t) => t.id === change.id)) return same
+			const drop = (t: ColorToken): ColorToken => {
+				const { [change.id]: _, ...rest } = t.themes ?? {}
+				const { themes: __, ...base } = t
+				return Object.keys(rest).length === 0 ? base : { ...base, themes: rest }
+			}
+			return { tokens: { ...tokens, themes: (tokens.themes ?? []).filter((t) => t.id !== change.id), colors: tokens.colors.map(drop) }, pages }
+		}
 		case "EditedNumber":
 			return { tokens: { ...tokens, numbers: tokens.numbers.map((t) => (t.name === change.name ? { ...t, value: Math.max(0, change.value) } : t)) }, pages }
 		case "EditedText":
@@ -410,9 +495,12 @@ const retoken = (pages: ReadonlyArray<DesignPage>, tokens: FileTokens, kind: Tok
 		}),
 	}))
 
-/** The tokens as a design tokens JSON document: each by name, with its type and value; a color's dark value under `modes`. */
+/** The tokens as a design tokens JSON document: each by name, with its type and value; a color's value in dark and each other theme under `modes`, by the theme's name. */
 export const tokensJson = (tokens: FileTokens): string => JSON.stringify(Object.fromEntries([
-	...tokens.colors.map((t) => [t.name, { $type: "color", $value: t.light, ...(t.dark !== t.light && { modes: { dark: t.dark } }) }] as const),
+	...tokens.colors.map((t) => {
+		const modes = Object.fromEntries(themesOf(tokens).slice(1).flatMap((theme) => (colorIn(t, theme.id) === t.light ? [] : [[theme.id === "dark" ? "dark" : theme.name, colorIn(t, theme.id)]])))
+		return [t.name, { $type: "color", $value: t.light, ...(Object.keys(modes).length > 0 && { modes }) }] as const
+	}),
 	...tokens.numbers.map((t) => [t.name, { $type: "number", $value: t.value }] as const),
 	...tokens.text.map((t) => [t.name, { $type: "typography", $value: { fontSize: t.size, fontWeight: t.weight, lineHeight: t.lineHeight } }] as const),
 ]), null, 2)
@@ -426,7 +514,7 @@ const hex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{3,
 export const parseTokens = (text: string): FileTokens | null => {
 	let doc: unknown
 	try { doc = JSON.parse(text) } catch { return null }
-	const out: { colors: Array<ColorToken>; numbers: Array<NumberToken>; text: Array<TextToken> } = { colors: [], numbers: [], text: [] }
+	const out: { colors: Array<ColorToken>; numbers: Array<NumberToken>; text: Array<TextToken>; themes: Array<TokenTheme> } = { colors: [], numbers: [], text: [], themes: [] }
 	const walk = (node: unknown, path: ReadonlyArray<string>, type: unknown) => {
 		if (typeof node !== "object" || node === null || Array.isArray(node)) return
 		const o = node as Record<string, unknown>
@@ -436,8 +524,15 @@ export const parseTokens = (text: string): FileTokens | null => {
 			const v = o["$value"]
 			if (name === "") return
 			if (kind === "color" && hex(v)) {
-				const dark = (o["modes"] as Record<string, unknown> | undefined)?.["dark"]
-				out.colors.push({ name, light: v, dark: hex(dark) ? dark : v })
+				const modes = (o["modes"] as Record<string, unknown> | undefined) ?? {}
+				const dark = modes["dark"]
+				// a mode past dark is a theme of its own, by its name
+				const extra = Object.entries(modes).filter((e): e is [string, string] => e[0] !== "dark" && hex(e[1])).map(([mode, value]) => {
+					const id = out.themes.find((t) => t.name === mode)?.id ?? `${slug(mode)}`
+					if (!out.themes.some((t) => t.id === id)) out.themes.push({ id, name: mode })
+					return [id, value] as const
+				})
+				out.colors.push({ name, light: v, dark: hex(dark) ? dark : v, ...(extra.length === 0 ? {} : { themes: Object.fromEntries(extra) }) })
 			} else if ((kind === "number" || kind === "dimension") && (typeof v === "number" || (typeof v === "string" && Number.isFinite(parseFloat(v))))) {
 				out.numbers.push({ name, value: typeof v === "number" ? v : parseFloat(v) })
 			} else if (kind === "typography" && typeof v === "object" && v !== null) {
@@ -450,13 +545,15 @@ export const parseTokens = (text: string): FileTokens | null => {
 		for (const [k, child] of Object.entries(o)) if (!k.startsWith("$")) walk(child, [...path, k], kind)
 	}
 	walk(doc, [], undefined)
-	return out.colors.length + out.numbers.length + out.text.length === 0 ? null : out
+	const { themes, ...tokens } = out
+	return out.colors.length + out.numbers.length + out.text.length === 0 ? null : themes.length === 0 ? tokens : { ...tokens, themes }
 }
 
 /** The file's tokens with imported ones: a name already there takes the imported value, a new one is added. */
 export const mergeTokens = (into: FileTokens, from: FileTokens): FileTokens => {
 	const merge = <T extends { readonly name: string }>(a: ReadonlyArray<T>, b: ReadonlyArray<T>) => [...a.map((t) => b.find((x) => x.name === t.name) ?? t), ...b.filter((x) => !a.some((t) => t.name === x.name))]
-	return { colors: merge(into.colors, from.colors), numbers: merge(into.numbers, from.numbers), text: merge(into.text, from.text) }
+	const themes = [...(into.themes ?? []), ...(from.themes ?? []).filter((t) => !(into.themes ?? []).some((x) => x.id === t.id))]
+	return { colors: merge(into.colors, from.colors), numbers: merge(into.numbers, from.numbers), text: merge(into.text, from.text), ...(themes.length === 0 ? {} : { themes }) }
 }
 
 /** What a layer is, as the properties panel heads it: "Auto layout", "Component set", "Text". */

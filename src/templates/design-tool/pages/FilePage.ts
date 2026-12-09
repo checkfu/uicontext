@@ -41,9 +41,11 @@ import { DesignInspector, type NumberField, type PaintListName } from "../compon
 import { detach, followMains, instanceShapes, OverrideField, overridesOf, reinstance, resetOverride, toComponent, variantsOf, variantWith } from "../components/instances.ts"
 import {
 	Animation, animationNames, changeSharing, DesignFile, DesignPage, DevStatus, fileGeneral, fileLink, fileRoles, FileSharing, type Interaction, interaction, interactionLabel, PinnedThread, topFrameOf,
-	BindField, bindChanges, changeTokens, FileTokens, mergeTokens, parseTokens, resolveTokens, shareCandidates, ShareChange, TokenChange, TokenKind, TokenMode, tokensJson, Trigger, triggerNames,
+	BindField, bindChanges, changeTokens, colorIn, copyTokens, FileTokens, mergeTokens, shownTheme, themesOf, parseTokens, resolveTokens, shareCandidates, ShareChange, TokenChange, TokenKind, TokenMode, tokensJson, Trigger, triggerNames,
 } from "../domain/Design.ts"
+import { AsyncResult } from "effect/reactivity"
 import { IconButton } from "../../../canvas/Inspector.ts"
+import { GetLibrary } from "../queries/GetLibrary.ts"
 import { DesignRoute, filesHref, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
@@ -297,6 +299,9 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	PressedImport: {},
 	PressedCopyTokens: {},
 	CopiedTokens: { ok: Schema.Boolean },
+	/** copy tokens from another of the team's files */
+	PickedTokenSource: { file: Schema.String },
+	LoadedTokens: { name: Schema.String, tokens: Schema.NullOr(FileTokens) },
 	/** the system clipboard took the copied layers, or something copied elsewhere replaced them */
 	CaughtUpClipboard: {},
 	PickedBinding: { field: BindField, token: Schema.NullOr(Schema.String) },
@@ -337,6 +342,18 @@ export class SaveTokens extends Command.Service<SaveTokens>()("design-tool/SaveT
 }) {
 	static readonly layer = this.toLayer(Design.useSync((design) => ({ id, tokens }) =>
 		design.saveTokens(id, tokens).pipe(Effect.match({ onSuccess: () => FilePageMessage.SavedTokens(), onFailure: () => FilePageMessage.SavedTokens() }))))
+}
+
+/** Another file's tokens and themes, to copy into this one. */
+export class LoadTokens extends Command.Service<LoadTokens>()("design-tool/LoadTokens", {
+	args: { id: Schema.String },
+	success: FilePageMessage,
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ id }) =>
+		design.file(id).pipe(Effect.match({
+			onSuccess: (f) => FilePageMessage.LoadedTokens({ name: f.name, tokens: { colors: f.colors, numbers: f.numbers, text: f.text, ...(f.themes === undefined ? {} : { themes: f.themes }) } }),
+			onFailure: () => FilePageMessage.LoadedTokens({ name: "", tokens: null }),
+		}))))
 }
 
 /** Puts copied layers on the system clipboard, as HTML with their picture and as JSON. A refusal leaves the canvas's own copy. */
@@ -516,11 +533,29 @@ const allShapes = (m: FilePageModel) => m.pages.flatMap((p) => (p.id === m.page 
 const withPages = (m: FilePageModel): ReadonlyArray<DesignPage> => m.pages.map((p) => (p.id === m.page ? { ...p, shapes: m.canvas.shapes } : p))
 
 /**
- * The file's design tokens, to edit: colors (a value per mode), numbers and text styles. Each name
+ * Which theme the canvas shows: a segmented control for a few, a menu past three. With `canEdit`,
+ * "+" adds a theme that starts from the one on show.
+ */
+const themeSwitch = (h: Html.H<FilePageMessage>, key: string, tokens: FileTokens, theme: TokenMode, canEdit: boolean) => {
+	const themes = themesOf(tokens)
+	const pick = (id: string) => FilePageMessage.PickedTokenMode({ mode: id })
+	const add = canEdit && IconButton(h, { label: "New theme from this one", icon: "plus", onPress: FilePageMessage.RequestedTokens({ change: { _tag: "AddedTheme", name: `Theme ${themes.length + 1}`, from: theme } }) })
+	return h.div.key(key).attrs(sx(styles.themeRow)).children(
+		themes.length <= 3
+			? SegmentedControl(h, { key: `${key}-control`, label: "Theme", size: "sm", fullWidth: true, value: theme, options: themes.map((t) => ({ value: t.id, label: t.name })), onChange: pick })
+			: h.select.attrs({ "aria-label": "Theme", ...sx(styles.select, styles.themeSelect) }).value(theme).on("change", ({ value }) => pick(value)).children(themes.map((t) => h.option.key(t.id).attrs({ value: t.id }).children(t.name))),
+		add,
+	)
+}
+
+/**
+ * The file's design tokens, to edit: colors (a value per theme), numbers and text styles. Each name
  * renames in place, carrying the layers that use it; the minus removes a token, leaving those
  * layers its last value. Tokens come in from a pasted design tokens JSON document and go out the same way.
  */
-const tokenEditor = (h: Html.H<FilePageMessage>, tokens: FileTokens, mode: TokenMode, canEdit: boolean, importing: string | null, note: string | null) => {
+const tokenEditor = (h: Html.H<FilePageMessage>, tokens: FileTokens, mode: TokenMode, canEdit: boolean, importing: string | null, note: string | null, others: ReadonlyArray<{ readonly id: string; readonly name: string }>) => {
+	const theme = themesOf(tokens).find((t) => t.id === mode) ?? themesOf(tokens)[0]!
+	const added = theme.id !== "light" && theme.id !== "dark"
 	const ask = (change: TokenChange) => FilePageMessage.RequestedTokens({ change })
 	const nameField = (kind: TokenKind, name: string) =>
 		h.input.attrs({ type: "text", "aria-label": `Name of ${name}`, spellcheck: "false", ...sx(styles.tokenName) }).disabled(!canEdit).value(name)
@@ -535,9 +570,14 @@ const tokenEditor = (h: Html.H<FilePageMessage>, tokens: FileTokens, mode: Token
 	)
 	return h.div.attrs(sx(styles.tokens)).children(
 		heading("Color", "color"),
-		SegmentedControl(h, { key: "token-mode", label: "Token mode", size: "sm", fullWidth: true, value: mode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onChange: (v) => FilePageMessage.PickedTokenMode({ mode: v === "dark" ? "dark" : "light" }) }),
+		themeSwitch(h, "token-theme", tokens, theme.id, canEdit),
+		added && canEdit && h.div.key("theme-name").attrs(sx(styles.token)).children(
+			h.input.attrs({ type: "text", "aria-label": "Theme name", spellcheck: "false", ...sx(styles.tokenName) }).value(theme.name)
+				.on("change", ({ value }) => ask({ _tag: "RenamedTheme", id: theme.id, name: value })),
+			IconButton(h, { label: `Remove ${theme.name} theme`, icon: "minus", onPress: ask({ _tag: "RemovedTheme", id: theme.id }) }),
+		),
 		tokens.colors.map((t) => h.div.key(t.name).attrs(sx(styles.token)).children(
-			h.input.attrs({ type: "color", "aria-label": `${t.name}, ${mode}`, ...sx(styles.swatchInput) }).disabled(!canEdit).value(t[mode].slice(0, 7).toLowerCase())
+			h.input.attrs({ type: "color", "aria-label": `${t.name}, ${theme.name}`, ...sx(styles.swatchInput) }).disabled(!canEdit).value(colorIn(t, theme.id).slice(0, 7).toLowerCase())
 				.on("change", ({ value }) => ask({ _tag: "EditedColor", name: t.name, mode, value: value.toUpperCase() })),
 			nameField("color", t.name),
 			remove("color", t.name),
@@ -561,6 +601,9 @@ const tokenEditor = (h: Html.H<FilePageMessage>, tokens: FileTokens, mode: Token
 			canEdit && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ToggledImport({ open: importing === null })).children(importing === null ? "Import JSON" : "Cancel"),
 			Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.PressedCopyTokens()).children("Copy JSON"),
 		),
+		canEdit && others.length > 0 && h.select.attrs({ "aria-label": "Copy tokens from another file", ...sx(styles.select, styles.tokenSource) }).value("")
+			.on("change", ({ value }) => (value === "" ? undefined : FilePageMessage.PickedTokenSource({ file: value })))
+			.children(h.option.attrs({ value: "" }).children("Copy tokens from…"), others.map((f) => h.option.key(f.id).attrs({ value: f.id }).children(f.name))),
 		importing !== null && h.div.attrs(sx(styles.importBox)).children(
 			h.textarea.attrs({ "aria-label": "Tokens JSON", rows: "5", placeholder: '{ "color": { "accent": { "$type": "color", "$value": "#3366FF" } } }', spellcheck: "false", ...sx(styles.importText) })
 				.value(importing).on("input", ({ value }) => FilePageMessage.EditedImport({ text: value })),
@@ -769,6 +812,9 @@ const styles = stylex.create({
 	textSample: { fontSize: font.sm, fontWeight: weight.semibold, color: color.muted, textAlign: "center" },
 	textFields: { display: "flex", gap: space.xs, paddingInlineStart: `calc(${space.md} + 44px + ${space.xs})` },
 	tokenActions: { display: "flex", gap: space.xs, paddingInline: space.sm, marginBlockStart: space.sm },
+	tokenSource: { marginInline: space.sm, width: "auto" },
+	themeRow: { display: "flex", alignItems: "center", gap: space.xs },
+	themeSelect: { flexGrow: 1, minWidth: 0 },
 	importBox: { display: "grid", gap: space.xs, paddingInline: space.md },
 	importText: { minHeight: 96, padding: space.xs, borderWidth: stroke.control, borderStyle: "solid", borderColor: { default: color.line, ":focus-visible": color.focusRing }, borderRadius: corner.control, backgroundColor: color.panel, color: color.fg, fontFamily: family.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" }, resize: "vertical", outline: { default: "none", ":focus-visible": "2px solid transparent" } },
 	tokenNote: { margin: 0, paddingInline: space.md, fontSize: font.xs, color: color.muted },
@@ -909,7 +955,7 @@ const FilePageAgent = Agent.contract({
 	},
 	actions: {
 		PickedMode: { description: "Switch the editor's mode: design, prototype or inspect" },
-		PickedTokenMode: { description: "Show the file's tokens in light or dark mode" },
+		PickedTokenMode: { description: "Show the file's tokens in a theme, by its id: light, dark, or one the file added" },
 		ClickedPresent: { description: "Play the prototype from the selected frame, or the first linked one" },
 		PickedRightTab: { description: "Show the right panel's design, comments or history tab" },
 		SubmittedPrompt: { description: "Ask the design agent for a screen; it draws three themed variants beside the page's frames" },
@@ -926,6 +972,7 @@ export const FilePageNoDeps = Html.component({
 	model: FilePageModel,
 	message: FilePageMessage,
 	reads: { locale: localeSource },
+	queries: { library: { query: GetLibrary, args: () => ({}) } },
 	restore: (model) => ({
 		...model, openPaint: null, paintStop: 0, presenting: null, trail: [], naming: null, renamingPage: null, draftPin: null, save: "saved" as const, tick: 0, moved: 0, nonce: makeRequestNonce(), canvasMenu: contextMenuClosed,
 		runs: model.runs.map((r) => (r.status === "working" ? { ...r, status: "stopped" as const, building: null, cursor: null, ended: r.started } : r)),
@@ -943,7 +990,7 @@ export const FilePageNoDeps = Html.component({
 			openRuns: [], naming: null, renamingPage: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
 			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
 			exportScale: 2 as const, exportFormat: "png" as const, exported: null, canvasMenu: contextMenuClosed, sharing: file.sharing, sharingOpen: false,
-			tokens: { colors: file.colors, numbers: file.numbers, text: file.text }, importing: null, tokenNote: null,
+			tokens: { colors: file.colors, numbers: file.numbers, text: file.text, ...(file.themes === undefined ? {} : { themes: file.themes }) }, importing: null, tokenNote: null,
 		}
 	},
 	subscriptions: ($) => [
@@ -1103,7 +1150,7 @@ export const FilePageNoDeps = Html.component({
 			case "PickedMode":
 				return $.set({ ...m, mode: message.mode, right: "design", openPaint: null })
 			case "PickedTokenMode":
-				return $.set({ ...m, tokenMode: message.mode })
+				return $.set({ ...m, tokenMode: shownTheme(m.tokens, message.mode) })
 			case "PickedExportScale":
 				return $.set({ ...m, exportScale: message.scale })
 			case "PickedExportFormat":
@@ -1540,7 +1587,9 @@ export const FilePageNoDeps = Html.component({
 				if (viewOnly) return $.set(m)
 				const { tokens, pages } = changeTokens(m.tokens, withPages(m), message.change)
 				if (tokens === m.tokens) return $.set(m)
-				const next = { ...m, tokens, tokenNote: null }
+				// a new theme shows at once; a removed one gives way to light
+				const tokenMode = message.change._tag === "AddedTheme" ? (tokens.themes?.at(-1)?.id ?? m.tokenMode) : shownTheme(tokens, m.tokenMode)
+				const next = { ...m, tokens, tokenMode, tokenNote: null }
 				const run = SaveTokens.make({ id: p.initialFile.id, tokens })
 				// a rename or removal moves the layers that use the token: the pages save with it
 				if (pages === withPages(m)) return $.set(next).run(run)
@@ -1565,6 +1614,14 @@ export const FilePageNoDeps = Html.component({
 			}
 			case "PressedCopyTokens":
 				return $.set(m).run(CopyTokens.make({ json: tokensJson(m.tokens) }))
+			case "PickedTokenSource":
+				return $.set({ ...m, tokenNote: "Copying…" }).run(LoadTokens.make({ id: message.file }))
+			case "LoadedTokens": {
+				if (message.tokens === null) return $.set({ ...m, tokenNote: "Couldn’t open that file." })
+				const { tokens, added } = copyTokens(m.tokens, message.tokens)
+				const note = added === 0 ? `${message.name} has no tokens this file lacks.` : `Copied ${added} ${added === 1 ? "token" : "tokens"} from ${message.name}.`
+				return added === 0 && tokens.themes === m.tokens.themes ? $.set({ ...m, tokenNote: note }) : $.set({ ...m, tokens, tokenNote: note }).run(SaveTokens.make({ id: p.initialFile.id, tokens }))
+			}
 			case "PickedBinding":
 				return apply([bindChanges(m.canvas.shapes, m.canvas.selection, message.field, message.token, m.tokens)])
 			case "MeasuredWidth": {
@@ -1596,7 +1653,7 @@ export const FilePageNoDeps = Html.component({
 		})
 		const tool = m.canvas.tool as CanvasTool
 		const canEdit = !phone && viewing === null
-		const tokenSwatches = m.tokens.colors.map((t) => ({ name: t.name, color: t[m.tokenMode] }))
+		const tokenSwatches = m.tokens.colors.map((t) => ({ name: t.name, color: colorIn(t, m.tokenMode) }))
 		const docColors = [...new Set(all.flatMap((s) => (s.fills ?? []).filter((f) => f.token === undefined).map((f) => f.color.toUpperCase())))].slice(0, 16).map((c) => ({ name: c, color: c }))
 		const page = m.pages.find((x) => x.id === m.page)
 		const savedText = m.save === "saving" ? "Saving…" : m.save === "failed" ? "Couldn't save. Retrying with your next edit." : "Saved"
@@ -1656,7 +1713,7 @@ export const FilePageNoDeps = Html.component({
 								canEdit && main !== undefined && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Insert ${s.name}` }).on("click", FilePageMessage.ClickedInsertInstance({ id: main.id })).children("Insert"),
 							)
 						}),
-					tokenEditor(h, m.tokens, m.tokenMode, canEdit, m.importing, m.tokenNote),
+					tokenEditor(h, m.tokens, m.tokenMode, canEdit, m.importing, m.tokenNote, (AsyncResult.isSuccess(h.queries.library) ? h.queries.library.value.files : []).filter((f) => f.id !== p.initialFile.id && !f.trashed)),
 				),
 		)
 
@@ -1737,8 +1794,8 @@ export const FilePageNoDeps = Html.component({
 						h.p.attrs(sx(styles.hint)).children("Select a layer to edit it. Press F to draw a frame, R for a rectangle, T for text."),
 					),
 					h.div.key("mode").attrs(sx(styles.group)).children(
-						h.h3.attrs(sx(styles.groupTitle)).children("Token mode"),
-						SegmentedControl(h, { key: "token-mode-right", label: "Token mode", size: "sm", fullWidth: true, value: m.tokenMode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onChange: (mode) => FilePageMessage.PickedTokenMode({ mode: mode === "dark" ? "dark" : "light" }) }),
+						h.h3.attrs(sx(styles.groupTitle)).children("Theme"),
+						themeSwitch(h, "token-theme-right", m.tokens, m.tokenMode, canEdit),
 					),
 					exportSection,
 				]
@@ -2270,6 +2327,6 @@ const inspectorEvents = {
 
 /** The editor with its Commands' services: saving, and the design agent. */
 export const FilePage = FilePageNoDeps.pipe(Component.provide(Layer.mergeAll(
-	Layer.mergeAll(SavePages.layer, SaveVersion.layer, SaveSharing.layer, SaveTokens.layer).pipe(Layer.provideMerge(DesignLive)),
+	Layer.mergeAll(SavePages.layer, SaveVersion.layer, SaveSharing.layer, SaveTokens.layer, LoadTokens.layer, GetLibrary.layer).pipe(Layer.provideMerge(DesignLive)),
 	GenerateDesign.layer.pipe(Layer.provideMerge(DesignAgentLive)),
 )))

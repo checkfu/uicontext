@@ -5,7 +5,7 @@ import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Button } from "../../../../native/Button.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { themed, themeOf } from "../../../../native/Theme.ts"
-import { type BindField, bindableFields, bindNames, boundTo, type FileTokens, numberTokensFor, type TokenMode } from "../../domain/Design.ts"
+import { type BindField, bindableFields, bindNames, boundTo, colorIn, type FileTokens, numberTokensFor, shownTheme, themesOf, type TokenMode } from "../../domain/Design.ts"
 import { type OverrideField, overrideNames, overridesOf, sourceOf } from "../../components/instances.ts"
 
 // The file's tokens and instances on a phone or a tablet: the token list with its light and dark
@@ -29,24 +29,27 @@ const styles = themed((t) => ({
 	actions: { flexDirection: "row", gap: t.space.sm },
 } as const))
 
-/** The file's tokens to read: colors in both modes, numbers and text styles, and which mode the canvas shows. */
+/** The file's tokens to read: colors in light, dark and the theme on show, numbers and text styles, and which theme the canvas shows. */
 export const TokenList = <M>(h: Native.H<M>, options: { readonly tokens: FileTokens; readonly mode: TokenMode; readonly onMode: (mode: TokenMode) => M }) => {
 	const t = themeOf(h)
 	const s = styles(t)
-	const { tokens, mode } = options
+	const { tokens } = options
+	const mode = shownTheme(tokens, options.mode)
+	const themes = themesOf(tokens)
+	const shown = themes.find((x) => x.id === mode)!
 	const section = (key: string, title: string, rows: ReadonlyArray<Native.NoTextInput<M, never>>) =>
 		rows.length === 0 ? null : h.view.key(key).style(s.section).children(h.text.style(s.heading).prop("role", "heading").children(title), ...rows)
 	return h.view.children(
-		h.view.style(s.section).children(SegmentedControl(h, {
-			key: "mode", label: "Token mode", fullWidth: true, value: mode,
-			options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }],
-			onChange: (v) => options.onMode(v === "dark" ? "dark" : "light"),
-		})),
-		section("colors", "Colors", tokens.colors.map((c) => h.view.key(c.name).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${c.name}, light ${c.light}, dark ${c.dark}`).children(
+		h.view.style(s.section).children(themes.length <= 3
+			? SegmentedControl(h, { key: "mode", label: "Theme", fullWidth: true, value: mode, options: themes.map((x) => ({ value: x.id, label: x.name })), onChange: (v) => options.onMode(v) })
+			: h.scroll.horizontal(true).prop("showsHorizontalScrollIndicator", false).prop("role", "radiogroup").prop("accessibilityLabel", "Theme").contentContainerStyle(s.actions).children(
+				...themes.map((x) => chip(h, s, { key: `theme-${x.id}`, label: x.name, on: x.id === mode, onPress: options.onMode(x.id) })),
+			)),
+		section("colors", "Colors", tokens.colors.map((c) => h.view.key(c.name).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${c.name}, ${shown.name} ${colorIn(c, mode)}`).children(
 			h.view.style({ ...s.swatch, backgroundColor: c.light }),
-			h.view.style({ ...s.swatch, backgroundColor: c.dark }),
+			h.view.style({ ...s.swatch, backgroundColor: mode === "light" ? c.dark : colorIn(c, mode) }),
 			h.text.style(s.name).prop("numberOfLines", 1).children(c.name),
-			h.text.style(s.value).children(c[mode].toUpperCase()),
+			h.text.style(s.value).children(colorIn(c, mode).toUpperCase()),
 		))),
 		section("numbers", "Numbers", tokens.numbers.map((n) => h.view.key(n.name).style(s.row).children(
 			h.text.style(s.name).prop("numberOfLines", 1).children(n.name),
@@ -99,7 +102,7 @@ export const TokenBindings = <M>(h: Native.H<M>, options: {
 	return h.view.children(
 		h.text.style(s.heading).prop("role", "heading").children("Tokens"),
 		tokens.colors.length > 0 && group("fill", shapes.every((x) => x.kind === "text") ? "Text color" : "Fill",
-			tokens.colors.map((c) => chip(h, s, { key: c.name, label: c.name, on: fillToken === c.name, color: c[options.mode], onPress: options.onFill(c.name) }))),
+			tokens.colors.map((c) => chip(h, s, { key: c.name, label: c.name, on: fillToken === c.name, color: colorIn(c, options.mode), onPress: options.onFill(c.name) }))),
 		...fields.map((field) => {
 			const { token, mixed } = boundTo(shapes, field)
 			const choices = field === "text" ? tokens.text.map((x) => [x.name, `${x.name} · ${x.size}`] as const) : numberTokensFor(field, tokens.numbers).map((x) => [x.name, `${x.name} · ${x.value}`] as const)
