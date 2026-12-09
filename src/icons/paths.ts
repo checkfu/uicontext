@@ -2,6 +2,9 @@
 // the browser draws them as SVG (AppFrame's FrameIcon) and a phone through native SVG views
 // (src/native/Icon.ts), so both show the same marks.
 
+/** Two sheets: copy. Its own export, so a piece that draws only this mark doesn't load the whole set. */
+export const copyMark = "M9 9h11v11H9zM5 15H4V4h11v1"
+
 export const iconPaths = {
 	issues: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
 	board: "M4 5h5v14H4zm5 0h11v14H9m6-14v14",
@@ -46,7 +49,7 @@ export const iconPaths = {
 	close: "M6 6l12 12M18 6 6 18",
 	globe: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z",
 	files: "M14 3H6v18h12V7l-4-4Zm0 0v4h4",
-	copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+	copy: copyMark,
 	mail: "M3 5h18v14H3zm0 0 9 7 9-7",
 	phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z",
 	video: "M15 10l5-3v10l-5-3M4 7h11v10H4z",
