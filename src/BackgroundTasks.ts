@@ -105,6 +105,8 @@ const styles = stylex.create({
 	foldSummary: { listStyle: "none", "::-webkit-details-marker": { display: "none" } },
 	foldBody: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: space.xs, paddingInline: space.sm, paddingBlockEnd: space.sm },
 	foldOpen: { alignSelf: "flex-start" },
+	// points right while folded, down once opened
+	foldChevron: { transform: { default: "rotate(90deg)", ":is([open] > summary *)": "rotate(180deg)" } },
 	// in a transcript the word says this isn't the agent's own call, even on a phone
 	kindShown: { display: "inline" },
 	enter: {
@@ -144,10 +146,15 @@ export const SubagentFold = <M>(h: Html.H<M>, o: { readonly id: string; readonly
 			h.span.attrs(sx(styles.kind, styles.kindShown)).children(kindWord(h, task)),
 			h.span.attrs({ title: task.title, ...sx(styles.name) }).children(task.title),
 			h.span.attrs(sx(styles.time)).children(stateLine(h, task, o.now)),
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron, styles.foldChevron) }).children(
+				h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
+					.children(h.path.attr("d", "m6 15 6-6 6 6")),
+			),
 		),
 		h.div.attrs(sx(styles.foldBody)).children(
 			calls.length > 0 && ToolCallGroup(h, { key: `calls:${task.id}`, props: { id: `${o.id}:${task.id}`, calls } }),
-			calls.length === 0 && task.output !== "" && h.p.attrs(sx(styles.meta)).children(task.output),
+			// what it found, under how it looked
+			task.output !== "" && h.p.attrs(sx(styles.meta)).children(task.output),
 			o.onOpen !== undefined && h.button.attrs({ type: "button", "aria-label": t(h, "backgroundTasks.openTask", { title: task.title }), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.foldOpen })) })
 				.on("click", o.onOpen(task.id))
 				.children(t(h, "backgroundTasks.open")),

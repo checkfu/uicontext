@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing"
 import { Locator, Play } from "effect/ui/testing"
-import { Effect } from "effect"
-import { BackgroundTasks, BackgroundTasksEvents, type BackgroundTasksProps } from "../src/BackgroundTasks.ts"
+import { Effect, Schema } from "effect"
+import { Html } from "effect/ui/html"
+import { BackgroundTasks, BackgroundTasksEvents, type BackgroundTasksProps, SubagentFold as WebSubagentFold } from "../src/BackgroundTasks.ts"
 import { BackgroundTasks as NativeBackgroundTasks, SubagentFold } from "../src/native/BackgroundTasks.ts"
 import { barCount, shownTask, stateLine } from "../src/BackgroundTasks.core.ts"
 import { endTasks, runningFirst, taskElapsed } from "../src/domain/BackgroundTask.ts"
@@ -100,4 +101,14 @@ describe("background tasks on native", () => {
 			yield* play.fire(role("button", { name: "Subagent, Find every hard-coded color, Finished · 42s" }), "press", { x: 0, y: 0 })
 			yield* play.expect(Locator.text("Two files set colors by hand.")).toExist()
 		})))
+
+	it("on the web, a subagent's fold holds its calls and then what it found", () => {
+		const Fold = Html.component({ name: "Fold", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never }).make({
+			init: () => ({}),
+			update: {},
+			view: (h) => h.div.children(WebSubagentFold(h, { id: "w1:t1", task: props.tasks[0]!, now: props.now })),
+		})
+		const s = HtmlScene.start(Fold, {})
+		s.expect(Locator.text("Two files set colors by hand.")).toExist()
+	})
 })

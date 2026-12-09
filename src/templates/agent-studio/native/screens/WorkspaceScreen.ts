@@ -7,6 +7,8 @@ import { checksSummary } from "../../../../domain/Checks.ts"
 import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Menu } from "../../../../native/Menu.ts"
+import type { MenuEntry } from "../../../../Menu.core.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Checkpoints } from "../../../../native/Checkpoints.ts"
 import { BackgroundTasks, SubagentFold } from "../../../../native/BackgroundTasks.ts"
@@ -398,6 +400,12 @@ export const WorkspaceScreen = Native.component({
 			w.terminal.length > 0 && h.text.style(s.hint).children("The latest output. Type commands on a computer."),
 		)
 
+		const actions: Array<MenuEntry> = [
+			...(can?.arrange === true ? [{ _tag: "Item" as const, value: "organize", label: model.organizing === true ? "Done organizing" : "Organize", description: "Pin it, file it, give it a status" }] : []),
+			...(canShare ? [{ _tag: "Item" as const, value: "share", label: w.share != null ? "Shared link" : "Share", description: "A read-only link, and who can change it" }] : []),
+			...(mayChange ? [{ _tag: "Item" as const, value: "archive", label: w.archived ? "Restore" : "Archive" }] : []),
+		]
+
 		// the composer rises above the keyboard, so what's typed stays in sight
 		return KeyboardAvoidingView(h, {
 			props: { behavior: "padding" },
@@ -408,9 +416,12 @@ export const WorkspaceScreen = Native.component({
 						// to the top of a column, so here a view centers it on the row
 						status !== "idle" && h.view.children(StatusBadge(h, { tone: statusTone(status), label: statusWords[status] })),
 						h.text.style(s.branch).prop("numberOfLines", 1).children([w.owner, w.branch, harnesses.length > 1 ? harnessOf(w)?.name : undefined].filter((x) => x !== undefined && x !== "").join(" · ")),
-						can?.arrange === true && Button(h, { label: "Organize", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledOrganize(), testID: "organize" }),
-						canShare && Button(h, { label: w.share != null ? "Shared" : "Share", size: "sm", emphasis: "ghost", onPress: WorkspaceScreenMessage.ToggledShare(), testID: "share" }),
-						mayChange && Button(h, { label: w.archived ? "Restore" : "Archive", size: "sm", emphasis: "ghost", onPress: act({ _tag: "Archive", archived: !w.archived }) }),
+						// the branch keeps the row; what's done to the workspace waits behind one button
+						actions.length > 0 && Menu(h, {
+							key: `actions:${w.id}`,
+							props: { label: "Workspace actions", title: w.title, iconOnly: true, icon: "more", emphasis: "ghost", size: "sm", entries: actions },
+							onEmit: only({ RequestedPick: ({ value }) => value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : undefined }),
+						}),
 					),
 					// this person's own list: pin it, file it in a section, give it a status
 					can?.arrange === true && model.organizing === true && h.view.key("organize").style(s.organize).children(
