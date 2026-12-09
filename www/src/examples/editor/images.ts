@@ -2,7 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Block, makeBlock } from "../../../../src/Blocks.ts"
+import { Block, makeBlock, storedImage } from "../../../../src/Blocks.ts"
 import { Editor } from "../../../../src/Editor.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { only } from "../../../../src/Emit.ts"
@@ -47,7 +47,7 @@ export const ReleaseNotes = Html.component({
 		RequestedUpload: ($, { block, preview }) => $.run(Upload.make({ block, preview })),
 		// the stored picture replaces the preview; `uploading` comes off
 		SucceededUpload: ($, { block, src }) =>
-			$.evolve({ blocks: (blocks) => blocks.map((b) => (b.id === block && b.image !== undefined ? { ...b, image: { src } } : b)) }),
+			$.evolve({ blocks: (blocks) => storedImage(blocks, block, src) }),
 	},
 	view: (h, { blocks }) =>
 		h.div.attrs(sx(styles.frame)).children(
