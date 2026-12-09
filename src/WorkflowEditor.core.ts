@@ -21,6 +21,8 @@ export const WorkflowEditorProps = /* @__PURE__ */ Schema.Struct({
 	channels: Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String })),
 	/** the connected apps an app step can call */
 	apps: Schema.Array(WorkflowApp),
+	/** what the person asked the AI for, kept when a drafted editor replaces this one */
+	description: Schema.optional(Schema.String),
 	/** a save is on its way */
 	busy: Schema.optional(Schema.Boolean),
 	/** the AI is drafting from the description */
@@ -86,7 +88,7 @@ const steps = (d: Draft, index: number, f: (step: Draft["steps"][number]) => Dra
 
 /** The editor with no view: `Html.component(WorkflowEditorLogic)` or `Native.component(WorkflowEditorLogic)` draws it. */
 export const WorkflowEditorLogic = /* @__PURE__ */ WorkflowEditorDefinition.logic({
-	init: ({ props }) => ({ draft: props.draft, description: "", tried: false }),
+	init: ({ props }) => ({ draft: props.draft, description: props.description ?? "", tried: false }),
 	update: {
 		ChangedName: ($, { value }) => $.evolve({ draft: (d) => ({ ...d, name: value.slice(0, 80) }) }),
 		PickedTrigger: ($, { value }) => Schema.is(WorkflowTrigger)(value) ? $.evolve({ draft: (d) => ({ ...d, trigger: value }) }) : $.model,

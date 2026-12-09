@@ -13,13 +13,13 @@ import { pushSentence, PushWhat, pushWhatLabel } from "../domain/Notifications.t
 import { devicePushes } from "../queries/Push.ts"
 import { PushLogic, PushMessage, showsPrompt } from "../push.ts"
 
-// Push to this device on a phone: the prompt and each push as a card over the top of the app, and
-// the settings for this phone. What it does is in ../push.ts, shared with the browser.
+// Push to this device on a phone: the prompt in the conversation list, each push as a card over the
+// top of the app, and the settings for this phone. What it does is in ../push.ts, shared with the browser.
 
 const styles = themed((t) => ({
 	stack: { position: "absolute", top: 0, start: 0, end: 0, zIndex: 40 },
 	inner: { padding: t.space.sm, gap: t.space.sm },
-	card: { gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.color.raised, ...t.shadow.raised },
+	inline: { gap: t.space.sm, padding: t.space.md, marginHorizontal: t.space.lg, marginVertical: t.space.sm, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	push: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.color.raised, ...t.shadow.raised },
 	pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
 	text: { flex: 1, gap: 2 },
@@ -38,19 +38,23 @@ const DevicePushNoDeps = Native.component(PushLogic).make({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const device = AsyncResult.isSuccess(h.queries.device) ? h.queries.device.value : null
+		// the prompt sits in the conversation list, where it covers nothing
+		if (h.props.place === "prompt") {
+			if (!showsPrompt(device)) return h.view
+			return h.view.style(s.inline).prop("testID", "push-prompt").children(
+				h.text.style(s.title).prop("role", "heading").children("Get notified on this phone"),
+				h.text.style(s.body).children("Hear about direct messages, mentions and keywords when the app isn’t open."),
+				h.view.style(s.actions).children(
+					Button(h, { label: "Not now", size: "sm", emphasis: "ghost", onPress: PushMessage.PressedNotNow() }),
+					Button(h, { label: "Turn on", size: "sm", tone: "primary", busy: model.busy, onPress: PushMessage.PressedTurnOn(), testID: "push-turn-on" }),
+				),
+			)
+		}
 		if (h.props.place === "banner") {
 			const push = model.shown
 			// nothing to show: an empty layer that lets presses through
-			if (push === null && !showsPrompt(device)) return h.view.prop("pointerEvents", "none")
+			if (push === null) return h.view.prop("pointerEvents", "none")
 			return SafeArea(h).style(s.stack).prop("pointerEvents", "box-none").children(h.view.style(s.inner).prop("pointerEvents", "box-none").children(
-				showsPrompt(device) && h.view.key("prompt").style(s.card).prop("testID", "push-prompt").children(
-					h.text.style(s.title).prop("role", "heading").children("Get notified on this phone"),
-					h.text.style(s.body).children("Hear about direct messages, mentions and keywords when the app isn’t open."),
-					h.view.style(s.actions).children(
-						Button(h, { label: "Not now", size: "sm", emphasis: "ghost", onPress: PushMessage.PressedNotNow() }),
-						Button(h, { label: "Turn on", size: "sm", tone: "primary", busy: model.busy, onPress: PushMessage.PressedTurnOn(), testID: "push-turn-on" }),
-					),
-				),
 				push !== null && h.view.key(push.id).style(s.push).prop("testID", "push").children(
 					Pressable(h, { onPress: PushMessage.PressedPush(), props: { ...pressFeedback(s.pressed) } })
 						.style(s.text).prop("role", "button").prop("accessibilityLabel", `${push.title}: ${push.body}. Open`).prop("testID", "push-open").children(

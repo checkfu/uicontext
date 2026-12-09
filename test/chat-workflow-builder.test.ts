@@ -1,4 +1,6 @@
-import { Effect, Layer } from "effect"
+import * as Native from "@effect/ui-native/Native"
+import { Effect, Layer, Schema } from "effect"
+import { Locator, Play } from "effect/ui/testing"
 import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { blankDraft, draftOf, draftProblem, editField, variablesBefore } from "../src/domain/ChatWorkflow.ts"
@@ -6,6 +8,9 @@ import { WorkflowEditorEvents, WorkflowEditorLogic, WorkflowEditorMessage } from
 import { designWorkflow, workflowApps } from "../src/templates/team-chat/domain/WorkflowDesign.ts"
 import { Chat, ChatFixture } from "../src/templates/team-chat/services/Chat.ts"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
+import { WorkflowEditor as NativeWorkflowEditor } from "../src/native/WorkflowEditor.ts"
+import { themeSource } from "../src/native/Theme.ts"
+import { run as runNative } from "./hosts/native.ts"
 
 // Building a chat workflow: the editor checks the draft before it saves, steps move and change
 // kind-by-kind, a form's questions name their variables, and the sample saves, publishes and drafts
@@ -78,5 +83,18 @@ describe("chat workflow builder", () => {
 			yield* chat.runWorkflow({ conversation: "general", workflow: id, id: "run-hi", at: "2026-12-09T10:00:00.000Z" })
 			expect((yield* chat.conversation("general", 60)).messages.at(-1)!.body).toContain("Hi, ")
 			expect((yield* chat.designWorkflow("Welcome people who join #design-crit")).trigger).toBe("joined")
+		})))
+
+	it("on a phone, draws each step with its variables and the step kinds to add", () =>
+		runNative(Effect.gen(function* () {
+			const draft = designWorkflow("When someone reacts with 🐛, file an issue", [])
+			const Phone = Native.component({ name: "Phone", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never, reads: { theme: themeSource } })
+				.make({ init: () => ({}), update: ($) => $.model, view: (h) => h.view.children(NativeWorkflowEditor(h, { props: { ...props, draft } })) })
+			const play = yield* Play.make(Phone, {})
+			yield* play.expect(Locator.testId("workflow-editor")).toExist()
+			yield* play.expect(Locator.testId("wf-step-1")).toExist()
+			expect(play.root.text()).toContain("1. Use a connected app")
+			expect(play.root.text()).toContain("{{issue}}")
+			yield* play.expect(Locator.testId("wf-add-Form")).toExist()
 		})))
 })

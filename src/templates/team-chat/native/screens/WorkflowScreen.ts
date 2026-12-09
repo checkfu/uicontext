@@ -40,7 +40,8 @@ export const WorkflowScreen = Native.component({
 		busy: Schema.Boolean,
 		designing: Schema.Boolean,
 		problem: Schema.NullOr(Schema.String),
-		design: Schema.NullOr(Schema.Struct({ version: Schema.Number, draft: WorkflowDraft })),
+		asked: Schema.String,
+		design: Schema.NullOr(Schema.Struct({ version: Schema.Number, draft: WorkflowDraft, description: Schema.String })),
 	}),
 	message: WorkflowScreenMessage,
 	reads: { theme: themeSource },
@@ -49,18 +50,18 @@ export const WorkflowScreen = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ busy: false, designing: false, problem: null, design: null }),
+	init: () => ({ busy: false, designing: false, problem: null, design: null, asked: "" }),
 	update: {
 		RequestedSave: ($, { draft, publish }) => $.model.busy ? $.model : $.evolve({ busy: true, problem: null }).run(SaveWorkflow.make({ draft, publish }).pipe(Command.match({
 			onSuccess: () => WorkflowScreenMessage.Saved(),
 			onFailure: ({ reason }) => WorkflowScreenMessage.Refused({ reason }),
 		}))),
 		Saved: ($) => $.evolve({ busy: false }).run(back),
-		RequestedDesign: ($, { description }) => $.evolve({ designing: true, problem: null }).run(DesignWorkflow.make({ description }).pipe(Command.match({
+		RequestedDesign: ($, { description }) => $.evolve({ designing: true, problem: null, asked: description }).run(DesignWorkflow.make({ description }).pipe(Command.match({
 			onSuccess: (draft) => WorkflowScreenMessage.Designed({ draft }),
 			onFailure: ({ reason }) => WorkflowScreenMessage.Refused({ reason }),
 		}))),
-		Designed: ($, { draft }) => $.evolve({ designing: false, design: { version: ($.model.design?.version ?? 0) + 1, draft } }),
+		Designed: ($, { draft }) => $.evolve({ designing: false, design: { version: ($.model.design?.version ?? 0) + 1, draft, description: $.model.asked } }),
 		Refused: ($, { reason }) => $.evolve({ busy: false, designing: false, problem: reason }),
 		RequestedCancel: ($) => $.run(back),
 		PressedRetry: ($) => $.run(ReloadChat.make()),
@@ -72,7 +73,7 @@ export const WorkflowScreen = Native.component({
 		const channels = conversations.filter((c) => (c.kind === "public" || c.kind === "private") && c.archived !== true).map((c) => ({ id: c.id, label: conversationTitle(c) }))
 		const editor = (draft: WorkflowDraft) => h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(WorkflowEditor(h, {
 			key: `workflow:${id}:${model.design?.version ?? 0}`,
-			props: { draft: model.design?.draft ?? draft, channels, apps: workflowApps, busy: model.busy, designing: model.designing, problem: model.problem },
+			props: { draft: model.design?.draft ?? draft, description: model.design?.description ?? "", channels, apps: workflowApps, busy: model.busy, designing: model.designing, problem: model.problem },
 			onEmit: {
 				RequestedSave: ({ draft: d, publish }) => WorkflowScreenMessage.RequestedSave({ draft: d, publish }),
 				RequestedDesign: ({ description }) => WorkflowScreenMessage.RequestedDesign({ description }),

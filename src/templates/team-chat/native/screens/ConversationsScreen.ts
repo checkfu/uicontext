@@ -15,6 +15,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { channelsHref, newMessageHref, savedHref, scheduledHref, workflowsHref, searchHref, TeamChatRoute, threadsHref, unreadsHref } from "../../routes.ts"
 import { Icon, type IconName } from "../../../../native/Icon.ts"
+import { DevicePush } from "../DevicePush.ts"
 import { Loaded } from "../Loaded.ts"
 
 // Home and DMs on a phone: the workspace's conversations by section, each a row that opens it.
@@ -167,7 +168,7 @@ export const ConversationsScreen = Native.component({
 				retry: ConversationsScreenMessage.PressedRetry(),
 				ready: (workspace) => {
 					const top = h.props.only === "all"
-						? [h.view.key("jump").style(s.jump).children(
+						? [DevicePush(h, { key: "push-prompt", props: { place: "prompt", system: "sample", open: null } }), h.view.key("jump").style(s.jump).children(
 								jump("Search", searchHref(), "search"),
 								jump("Unreads", unreadsHref(), "inbox", workspace.unreads),
 								jump("Threads", threadsHref(), "thread", workspace.threads),
@@ -194,7 +195,7 @@ export const ConversationsScreen = Native.component({
 							initialCount: 40,
 						},
 						view: (vl) =>
-							vl.list(h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page))).children(
+							vl.list(h.scroll.style(s.list).contentContainerStyle(s.content).prop("testID", `conversations-${h.props.only}`).pipe(pageScroll(h, h.props.page))).children(
 								LargeTitle(h, h.props.page),
 								...top,
 								entries.length === 0 && EmptyState(h, { title: dms ? "No direct messages yet" : "No conversations yet", headingLevel: 2 }),

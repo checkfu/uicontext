@@ -43,24 +43,26 @@ export const WorkflowPageNoDeps = Html.component({
 		busy: Schema.Boolean,
 		designing: Schema.Boolean,
 		problem: Schema.NullOr(Schema.String),
+		/** the sentence the AI is drafting from */
+		asked: Schema.String,
 		/** what the AI drafted, keyed so the editor starts over from it */
-		design: Schema.NullOr(Schema.Struct({ version: Schema.Number, draft: WorkflowDraft })),
+		design: Schema.NullOr(Schema.Struct({ version: Schema.Number, draft: WorkflowDraft, description: Schema.String })),
 	}),
 	message: WorkflowPageMessage,
 	queries: { flows: { query: GetWorkflows, args: () => ({}) } },
 }).make({
-	init: () => ({ busy: false, designing: false, problem: null, design: null }),
+	init: () => ({ busy: false, designing: false, problem: null, design: null, asked: "" }),
 	update: {
 		RequestedSave: ($, { draft, publish }) => $.model.busy ? $.model : $.evolve({ busy: true, problem: null }).run(SaveWorkflow.make({ draft, publish }).pipe(Command.match({
 			onSuccess: () => WorkflowPageMessage.Saved(),
 			onFailure: ({ reason }) => WorkflowPageMessage.Refused({ reason }),
 		}))),
 		Saved: ($) => $.evolve({ busy: false }).run(Router.push(TeamChatRoute, TeamChatRoute.Workflows()).pipe(Command.asNoop)),
-		RequestedDesign: ($, { description }) => $.evolve({ designing: true, problem: null }).run(DesignWorkflow.make({ description }).pipe(Command.match({
+		RequestedDesign: ($, { description }) => $.evolve({ designing: true, problem: null, asked: description }).run(DesignWorkflow.make({ description }).pipe(Command.match({
 			onSuccess: (draft) => WorkflowPageMessage.Designed({ draft }),
 			onFailure: ({ reason }) => WorkflowPageMessage.Refused({ reason }),
 		}))),
-		Designed: ($, { draft }) => $.evolve({ designing: false, design: { version: ($.model.design?.version ?? 0) + 1, draft } }),
+		Designed: ($, { draft }) => $.evolve({ designing: false, design: { version: ($.model.design?.version ?? 0) + 1, draft, description: $.model.asked } }),
 		Refused: ($, { reason }) => $.evolve({ busy: false, designing: false, problem: reason }),
 		RequestedCancel: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Workflows()).pipe(Command.asNoop)),
 		ClickedRetry: ($) => $.run(ReloadChat.make()),
@@ -71,7 +73,7 @@ export const WorkflowPageNoDeps = Html.component({
 		const found = AsyncResult.getOrElse(h.queries.flows, () => []).find((w) => w.id === id)
 		const editor = (draft: WorkflowDraft) => WorkflowEditor(h, {
 			key: `workflow:${id}:${model.design?.version ?? 0}`,
-			props: { draft: model.design?.draft ?? draft, channels, apps: workflowApps, busy: model.busy, designing: model.designing, problem: model.problem },
+			props: { draft: model.design?.draft ?? draft, description: model.design?.description ?? "", channels, apps: workflowApps, busy: model.busy, designing: model.designing, problem: model.problem },
 			onEmit: {
 				RequestedSave: ({ draft: d, publish }) => WorkflowPageMessage.RequestedSave({ draft: d, publish }),
 				RequestedDesign: ({ description }) => WorkflowPageMessage.RequestedDesign({ description }),

@@ -37,11 +37,18 @@ export const designWorkflow = (description: string, channels: ReadonlyArray<{ re
 		_tag: "Message", to: trigger === "schedule" && conversation !== "" ? conversation : "trigger",
 		text: files ? `Filed ${subject} as {{issue}}.` : sums ? "{{summary}}" : trigger === "joined" ? "Welcome, {{trigger.person}}! 👋" : asks ? "{{trigger.person}} sent: {{details}}" : "",
 	})
-	const name = text.replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/u).filter((w) => w !== "").slice(0, 5).join(" ")
+	const words = text.replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/u).filter((w) => w !== "").slice(0, 5).join(" ")
+	const sentence = words === "" ? "New workflow" : `${words.charAt(0).toUpperCase()}${words.slice(1)}`
+	const mark = emoji === "" ? "✅" : emoji
+	const where = named === undefined ? "" : ` in #${named}`
+	// named for what it does, as people name their own
+	const name = trigger === "reaction" ? `${files ? "File an issue" : sums ? "Sum up" : "Answer"} from a ${mark}`
+		: trigger === "joined" ? `Welcome${named === undefined ? " new people" : ` to #${named}`}`
+		: trigger === "schedule" ? `${every === 10_080 ? "Weekly" : every === 60 ? "Hourly" : "Daily"} ${sums ? "digest" : "post"}${where}`
+		: sentence
 	return {
-		...blankDraft(), trigger, conversation, every, steps,
-		name: name === "" ? "New workflow" : `${name.charAt(0).toUpperCase()}${name.slice(1)}`,
-		shortcut: trigger === "shortcut" ? (name === "" ? "Start" : `${name.charAt(0).toUpperCase()}${name.slice(1)}`).slice(0, 60) : "",
-		emoji: trigger === "reaction" ? (emoji === "" ? "✅" : emoji) : "",
+		...blankDraft(), trigger, conversation, every, steps, name: name.slice(0, 80),
+		shortcut: trigger === "shortcut" ? sentence.slice(0, 60) : "",
+		emoji: trigger === "reaction" ? mark : "",
 	}
 }

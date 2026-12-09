@@ -66,7 +66,7 @@ export const WorkflowEditor = /* @__PURE__ */ Html.component(WorkflowEditorLogic
 			const id = (x: string) => `wf-${i}-field-${n}-${x}`
 			const set = (key: string) => ({ value }: { readonly value: string }) => WorkflowEditorMessage.ChangedField({ index: i, field: n, key, value })
 			return h.div.key(`field-${n}`).attrs(sx(styles.field)).children(
-				FormField(h, { id: id("label"), label: t(h, "workflowEditor.question", { n: n + 1 }), hint: t(h, "workflowEditor.savedAs", { name: `{{${f.name}}}` }) }, (attrs) =>
+				FormField(h, { id: id("label"), label: t(h, "workflowEditor.question", { n: n + 1 }), description: t(h, "workflowEditor.savedAs", { name: `{{${f.name}}}` }) }, (attrs) =>
 					Input(h).attrs({ ...attrs, maxlength: "120" }).value(f.label).on("input", set("label"))),
 				FormField(h, { id: id("kind"), label: t(h, "workflowEditor.answerKind") }, (attrs) =>
 					Select(h).attrs(attrs).on("change", set("kind")).children(
@@ -169,7 +169,7 @@ export const WorkflowEditor = /* @__PURE__ */ Html.component(WorkflowEditorLogic
 				FormField(h, { id: "wf-trigger", label: t(h, "workflowEditor.starts") }, (attrs) =>
 					Select(h).attrs(attrs).on("change", ({ value }) => WorkflowEditorMessage.PickedTrigger({ value })).children(
 						...WorkflowTrigger.literals.map((x) => option(h, x, triggerLabel[x], d.trigger)))),
-				d.trigger === "shortcut" && FormField(h, { id: "wf-shortcut", label: t(h, "workflowEditor.shortcut"), hint: t(h, "workflowEditor.shortcutHint") }, (attrs) =>
+				d.trigger === "shortcut" && FormField(h, { id: "wf-shortcut", label: t(h, "workflowEditor.shortcut") }, (attrs) =>
 					Input(h).attrs({ ...attrs, maxlength: "60", placeholder: t(h, "workflowEditor.shortcutExample") }).value(d.shortcut).on("input", ({ value }) => WorkflowEditorMessage.ChangedShortcut({ value }))),
 				d.trigger === "reaction" && FormField(h, { id: "wf-emoji", label: t(h, "workflowEditor.emoji") }, (attrs) =>
 					Input(h).attrs({ ...attrs, maxlength: "32", placeholder: "🐛" }).value(d.emoji).on("input", ({ value }) => WorkflowEditorMessage.ChangedEmoji({ value }))),
