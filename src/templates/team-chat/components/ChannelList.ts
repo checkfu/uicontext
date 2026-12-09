@@ -16,11 +16,14 @@ import {
 	priorities, priorityLabel, statuses, statusLabel,
 } from "../domain/ChannelTools.ts"
 import { localeSource } from "../../../Locale.ts"
+import { ListFill } from "./ListFill.ts"
 
 // A channel's List tab: a small tracker the channel keeps beside its talk. A table (Task, Status,
 // Priority, Owner, Due) or a board with a column per status. Every field edits in place with a native
 // control; the task's title edits inline (Enter saves, Escape puts it back). "Add item" opens a row
-// that stays open for the next one. Every change is a request: the app keeps the items.
+// that stays open for the next one. "Fill with AI" proposes a column's values from what people said;
+// each applied proposal saves through its own write, and `RequestedReload` asks the app to show the
+// saved list. Every other change is a request: the app keeps the items.
 
 export const ChannelListProps = Schema.Struct({
 	list: ChannelListDoc,
@@ -58,6 +61,7 @@ export const ChannelListMessage = UiSchema.TaggedEnum({
 	PickedOwner: { id: Schema.String, value: Schema.String },
 	PickedDue: { id: Schema.String, value: Schema.String },
 	ClickedRemove: { id: Schema.String },
+	ChangedByAi: {},
 })
 export type ChannelListMessage = typeof ChannelListMessage.Type
 
@@ -66,6 +70,8 @@ export const ChannelListEvents = UiSchema.TaggedEnum({
 	RequestedAdd: { title: Schema.String, status: ListStatus },
 	RequestedChange: { item: ListItemSchema },
 	RequestedRemove: { id: Schema.String },
+	/** AI fill changed items: drop what's held here and show the saved list */
+	RequestedReload: {},
 })
 export type ChannelListEvents = typeof ChannelListEvents.Type
 
@@ -374,6 +380,7 @@ export const ChannelList = Html.component({
 			return next === undefined ? $.model : $.emit(ChannelListEvents.RequestedChange({ item: next }))
 		},
 		ClickedRemove: ($, { id }) => (itemOf($, id) === undefined ? $.model : $.evolve({ editing: null }).emit(ChannelListEvents.RequestedRemove({ id }))),
+		ChangedByAi: ($) => $.emit(ChannelListEvents.RequestedReload()),
 	},
 	view: (h, model) => {
 		const { list, people, now, view } = h.props
@@ -494,6 +501,11 @@ export const ChannelList = Html.component({
 						value: view,
 						options: [{ value: "table", label: "Table" }, { value: "board", label: "Board" }],
 						onChange: (v) => ChannelListMessage.ClickedView({ view: v === "board" ? "board" : "table" }),
+					}),
+					ListFill(h, {
+						key: `fill:${list.conversation}`,
+						props: { conversation: list.conversation, items: list.items, people },
+						onEmit: { ChangedList: () => ChannelListMessage.ChangedByAi() },
 					}),
 					Button(h, { size: "sm", tone: "primary" }).on("click", ChannelListMessage.ClickedAddItem({ status: "todo" })).children("Add item"),
 				),

@@ -165,6 +165,8 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	RequestedShareCanvas: {},
 	/** the AI's draft was saved on the canvas */
 	ChangedCanvasByAi: {},
+	/** AI fill changed the list */
+	ChangedListByAi: {},
 	RequestedViewList: { view: ListView },
 	RequestedAddList: { title: Schema.String, status: ListStatus },
 	RequestedChangeList: { item: ListItem },
@@ -926,6 +928,7 @@ export const ConversationPageNoDeps = Html.component({
 		RequestedChangeCanvas: ($, { blocks }) => $.evolve({ canvas: blocks }).run(SaveCanvas.make({ conversation: $.props.id, blocks, at: $.props.now })),
 		RequestedShareCanvas: ($) => $.run(CopyLink.make({ path: conversationHref($.props.id) })),
 		ChangedCanvasByAi: ($) => $.evolve({ canvas: null }),
+		ChangedListByAi: ($) => $.evolve({ list: null }),
 		CompletedCopyLink: ($, { ok }) => $.evolve({ note: ok ? "Link copied." : null, error: ok ? null : "Couldn’t copy the link. Copy it from the address bar instead." }),
 		RequestedViewList: ($, { view }) => $.evolve({ listView: view }),
 		RequestedAddList: ($, { title, status }) => {
@@ -1094,6 +1097,7 @@ export const ConversationPageNoDeps = Html.component({
 					RequestedAdd: ({ title, status }) => ConversationPageMessage.RequestedAddList({ title, status }),
 					RequestedChange: ({ item }) => ConversationPageMessage.RequestedChangeList({ item }),
 					RequestedRemove: ({ id }) => ConversationPageMessage.RequestedRemoveList({ id }),
+					RequestedReload: () => ConversationPageMessage.ChangedListByAi(),
 				},
 			})
 		return h.div.attrs(sx(styles.page)).children(
