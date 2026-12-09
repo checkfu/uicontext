@@ -10,6 +10,8 @@ describe("call ring", () => {
 		expect(ringLine({ direction: "incoming", video: false, status: "missed" })).toBe("Missed call")
 		expect(ringLine({ direction: "outgoing", video: false, status: "busy" })).toBe("In another call")
 		expect(ringLine({ direction: "outgoing", video: false, status: "failed", reason: "Your microphone is blocked." })).toBe("Your microphone is blocked.")
+		expect(ringLine({ direction: "outgoing", video: false, status: "failed" })).toBe("Couldn’t connect")
+		expect(ringLine({ direction: "incoming", video: true, status: "ringing" }, (key) => `[${key}]`)).toBe("[callRing.incomingVideoCall]")
 	})
 
 	it("offers the buttons that fit: cancel a ring, answer one, or call again after", () => {
@@ -18,5 +20,7 @@ describe("call ring", () => {
 		expect(ringActions({ direction: "incoming", video: true, status: "ringing" })).toEqual(["decline", "accept", "accept-video"])
 		expect(ringActions({ direction: "outgoing", video: false, status: "declined" })).toEqual(["dismiss", "message", "call-again"])
 		expect(ringActions({ direction: "incoming", video: false, status: "missed" })).toEqual(["dismiss", "call-again"])
+		// a video call that couldn't start can go ahead as a voice call
+		expect(ringActions({ direction: "outgoing", video: true, status: "failed" })).toEqual(["dismiss", "call-again", "call-audio"])
 	})
 })

@@ -426,6 +426,11 @@ describe("team chat: the sample workspace", () => {
 			expect(yield* ring()).toBeNull()
 			expect(yield* Effect.flip(chat.callPerson({ conversation: "general", video: false, at }))).toMatchObject({ reason: "Calls are between two people." })
 
+			// the camera is off until the reader turns it on: the first video call fails and says so
+			yield* chat.callPerson({ conversation: "dm-ben", video: true, at })
+			expect(yield* ring()).toMatchObject({ status: "failed", reason: expect.stringContaining("Camera access is off") })
+			yield* chat.endRing
+
 			// Ben is away: it rings out, and he calls back once it's put away
 			yield* chat.callPerson({ conversation: "dm-ben", video: true, at })
 			expect(yield* ring()).toMatchObject({ status: "ringing", video: true })
@@ -439,6 +444,10 @@ describe("team chat: the sample workspace", () => {
 			expect(call).toMatchObject({ conversation: "dm-ben", participants: [{ id: "maya", video: true }, { id: "ben", video: true }] })
 			expect(yield* ring()).toBeNull()
 			expect(yield* Effect.flip(chat.callPerson({ conversation: "dm-theo", video: false, at }))).toMatchObject({ reason: "Leave the call you're in first." })
+			// sharing the screen is off at first too, then works once turned on
+			expect(yield* Effect.flip(chat.useDevice("screen"))).toMatchObject({ reason: expect.stringContaining("Screen sharing is off") })
+			yield* chat.useDevice("screen")
+			yield* chat.useDevice("camera")
 			yield* chat.leaveCall
 			expect((yield* chat.workspace).call).toBeNull()
 
