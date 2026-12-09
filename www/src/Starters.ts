@@ -191,32 +191,39 @@ export const StarterDetail = Html.component({
 // A full preview can start a template from its stress case or an empty workspace:
 // `/blocks/crm/preview/worst`. Each is its own prerendered page, so hydration keeps it.
 // A link inside an embedded template leads to a screen in this preview: `/blocks/crm/preview/deals/42`
-// serves the preview's own page, which hydrates as it is and then opens that screen.
+// serves the preview's own page, which hydrates as it is and then opens that screen. Until then the
+// page's first screen stays hidden (index.html), so the link never flashes the wrong screen.
 
 // the server sees only the path; the query (a page's `?block=`) is read once the page is live
-const Hydrated = Mount.make("StandaloneStarter.Hydrated", {}, () => Effect.sync(() => location.search))
-const StandaloneMessage = UiSchema.TaggedEnum({ Hydrated: { search: Schema.String } })
+const Hydrated = Mount.make("StandaloneStarter.Hydrated", {}, () => Effect.sync(() => ({ search: location.search, path: shownPath(location.pathname) })))
+const StandaloneMessage = UiSchema.TaggedEnum({ Hydrated: { search: Schema.String, path: Schema.String } })
+
+/** A path as index.html's head script compares it: without a trailing slash. */
+const shownPath = (path: string) => path.replace(/\/$/u, "")
 
 export const StandaloneStarter = Html.component({
 	name: "StandaloneStarter",
 	props: Schema.Struct({ slug: StarterSlug, fixture: Schema.optional(Fixture), at: Schema.optional(Schema.String) }),
-	model: Schema.Struct({ hydrated: Schema.Boolean, search: Schema.String }),
+	model: Schema.Struct({ hydrated: Schema.Boolean, search: Schema.String, path: Schema.String }),
 	message: StandaloneMessage,
 }).make({
-	init: () => ({ hydrated: false, search: "" }),
-	update: { Hydrated: ($, { search }) => $.evolve({ hydrated: true, search }) },
-	view: (h, { hydrated, search }) => {
+	init: () => ({ hydrated: false, search: "", path: "" }),
+	update: { Hydrated: ($, { search, path }) => $.evolve({ hydrated: true, search, path }) },
+	view: (h, { hydrated, search, path }) => {
 		const { slug, fixture, at } = h.props
 		const route = hydrated && at !== undefined ? templateRouteAt(slug, `${at}${search}`) : undefined
 		const key = route !== undefined ? `${slug}@${at}` : fixture === undefined ? slug : `${slug}:${fixture}`
+		// the page this markup shows: a screen's link serves the preview's own page, drawn at its first
+		// screen, and index.html's head script keeps that hidden until the linked screen replaces it
+		const shown = hydrated ? path : `${blockHref(slug)}/preview${fixture === undefined ? "" : `/${fixture}`}`
 		return h.div.attrs({ "data-standalone": "", ...sx(catalog.shell, standalone.root, standalone.app) }).children(
 			PreviewBack(h, blockHref(slug), appName(slug)),
 			// keyed here, not only on the template: a new key on the template alone left the preview's
 			// first instance, and its Router, in place, so a linked screen never opened
 			h.div
 				.key(key)
-				.attrs({ ...prerenderedPreviewAttrs, ...viewportAttrs(templateTheme(slug), t.standalone), "data-theme": templateTheme(slug) })
-				.onMount(Hydrated().pipe(Mount.map((search) => StandaloneMessage.Hydrated({ search }))))
+				.attrs({ ...prerenderedPreviewAttrs, ...viewportAttrs(templateTheme(slug), t.standalone), "data-theme": templateTheme(slug), "data-preview-at": shown })
+				.onMount(Hydrated().pipe(Mount.map(StandaloneMessage.Hydrated)))
 				.children(Demo(h, slug, key, fixture, route)),
 		)
 	},

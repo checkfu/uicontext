@@ -49,6 +49,20 @@ try {
 		} finally {
 			release.resolve()
 		}
+
+		// A link to a screen inside a full preview serves the preview's own page (the host's rewrite,
+		// done here by hand). Its first screen must stay hidden until the linked screen replaces it.
+		const linked = await browser.newPage()
+		const root = `http://${host}:${address.port}/blocks/issue-tracker/preview`
+		await linked.route(`${root}/issues/MOB-11`, async (route) => route.fulfill({ response: await linked.request.fetch(root) }))
+		await linked.goto(`${root}/issues/MOB-11`, { waitUntil: "domcontentloaded" })
+		const firstScreen = await linked.evaluate(() => {
+			const child = document.querySelector("[data-preview-at] > *")
+			return child === null ? "none" : getComputedStyle(child).visibility
+		})
+		assert.equal(firstScreen, "hidden", "A linked screen's page must not show the preview's first screen.")
+		await linked.getByText("Remember scroll position in lists").first().waitFor({ state: "visible", timeout: 30_000 })
+		console.log("Verified that a link to a screen inside a preview opens that screen directly.")
 	} finally {
 		await browser.close()
 	}
