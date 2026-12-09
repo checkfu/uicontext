@@ -164,6 +164,8 @@ export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	/** pages the block menu's "Move to" offers; a pick sends `RequestedMoveBlocks` */
 	moveTargets: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String, icon: Schema.optional(Schema.String) }))),
 	/** the databases a button block can add rows to, with their fields; without them a button only puts blocks in */
+	/** how tall each database block's view will be, by block, so the page doesn't move as views arrive */
+	databaseHeights: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
 	buttonTargets: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String, fields: Schema.Array(Property) }))),
 	/**
 	 * the block menu offers Sync, which makes the chosen blocks a synced block (`Block.synced`), and

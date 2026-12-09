@@ -613,6 +613,7 @@ export const blockStyles = stylex.create({
 	pickInput: { position: "absolute", inset: 0, opacity: 0, cursor: "pointer", inlineSize: "100%" },
 	// a database block: the app's view sits over this space (live), or a card names it (read-only)
 	database: { minHeight: 120, paddingBlock: space.md, cursor: "default", whiteSpace: "normal" },
+	databaseHeight: (height: number) => ({ minHeight: height, boxSizing: "border-box" }),
 	databaseCard: {
 		display: "flex",
 		alignItems: "center",
@@ -963,7 +964,9 @@ export const languageName = (language: string) => codeLanguages.find(([value]) =
  */
 export const BlocksView = <M>(
 	h: Html.H<M>,
-	options: { readonly blocks: ReadonlyArray<Block>; readonly density?: "comfortable" | "compact"; /** @deprecated Use `density`. */ readonly compact?: boolean; readonly label?: string; readonly style?: Style },
+	options: { readonly blocks: ReadonlyArray<Block>; readonly density?: "comfortable" | "compact"; /** @deprecated Use `density`. */ readonly compact?: boolean; readonly label?: string; readonly style?: Style
+		/** each database block's height, by block: the size its view will have */
+		readonly databaseHeights?: Readonly<Record<string, number>> },
 ) => {
 	const numbers = numbering(options.blocks)
 	const view = (block: Block, index: number) => {
@@ -1067,7 +1070,8 @@ export const BlocksView = <M>(
 			}
 			case "database": {
 				const e = block.embed
-				return h.div.attrs(attrs).children(
+				const height = options.databaseHeights?.[block.id]
+				return h.div.attrs(height === undefined ? attrs : { ...attrs, ...sx(...blockStyle(block, index === 0, false), blockStyles.databaseHeight(height)) }).children(
 					h.div
 						.attrs(sx(blockStyles.databaseCard))
 						.children(
