@@ -431,7 +431,9 @@ export const Editor = Native.component({
 				return change(edit.blocks, edit.caret, { sheet: null, recent })
 			}
 			const edit = sheet.mode === "slash" ? applyBlockType(blocks, trigger, type, ids.make) : insertBlockAfter(blocks, sheet.block, type, ids.make)
-			return change(edit.blocks, edit.caret, { sheet: null, recent })
+			// a new button opens its steps, so it does something from the start
+			const button = type === "button" ? edit.blocks.find((b) => b.type === "button" && !blocks.some((x) => x.id === b.id && x.type === "button")) : undefined
+			return change(edit.blocks, edit.caret, { sheet: button === undefined || props.readOnly === true ? null : { mode: "button", block: button.id, query: "" }, recent })
 		}
 
 		return EditorMessage.match(message, {
