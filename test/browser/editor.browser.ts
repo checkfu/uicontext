@@ -319,6 +319,19 @@ describe("K-EDITOR in the browser", () => {
 		expect(held()).toBe("paragraph:Start one | paragraph:two | paragraph:three")
 	})
 
+	it("pastes a web address as a link, and what's typed after it isn't linked", async () => {
+		const { editor, held } = await setup()
+		editor.focus()
+		caretAtEnd(editor)
+		paste(editor, { "text/plain": " https://example.com/plan" })
+		await until(() => held() === "paragraph:Start https://example.com/plan", "the address reaches the app")
+		await until(() => editor.querySelector("a[href]") !== null, "the address is a link")
+		expect(editor.querySelector("a[href]")!.getAttribute("href")).toBe("https://example.com/plan")
+		await userEvent.keyboard(" next")
+		await until(() => held() === "paragraph:Start https://example.com/plan next", "typing goes on")
+		expect(editor.querySelector("a[href]")!.textContent).toBe("https://example.com/plan")
+	})
+
 	it("keeps the caret in view when Enter carries it past the bottom of the window", async () => {
 		const { editor } = await setup()
 		editor.focus()
