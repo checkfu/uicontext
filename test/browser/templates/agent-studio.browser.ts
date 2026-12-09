@@ -99,6 +99,16 @@ describe("agent studio template", () => {
 		await until(() => back.value === "And the nav\n\nand the footer", "what waited is back in the field, with what was typed")
 	})
 
+	it("stands the draft pull request switch off from Create", async () => {
+		const root = start()
+		const createButton = () => [...root.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Create"))
+		await until(() => createButton() !== undefined && root.querySelector('[role="switch"]') !== null, "Create and the switch show")
+		const create = createButton()!
+		const draft = root.querySelector<HTMLElement>('[role="switch"]')!
+		const label = draft.closest("label") ?? draft.parentElement!
+		expect(create.getBoundingClientRect().left - label.getBoundingClientRect().right).toBeGreaterThanOrEqual(12)
+	})
+
 	it("sends a line comment to the agent, which answers it", async () => {
 		const root = start(workspaceRoute("webhook-retries", "changes"))
 		const add = await find<HTMLButtonElement>(root, '[aria-label="src/webhooks/send.ts"] button[aria-label="Comment on line 5"]')

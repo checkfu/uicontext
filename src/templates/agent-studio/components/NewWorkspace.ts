@@ -148,6 +148,8 @@ const styles = stylex.create({
 	},
 	bottom: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, paddingInline: space.sm, paddingBlockEnd: space.sm },
 	spacer: { flexGrow: 1 },
+	// a setting, not an action: it stands off from Cancel and Create
+	draft: { display: "inline-flex", marginInlineEnd: space.lg },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.sm, fontSize: font.sm, color: color.danger },
 	create: { gap: space.sm },
 	branchButton: { fontFamily: family.mono, fontSize: font.xs },
@@ -300,7 +302,9 @@ export const NewWorkspaceNoDeps = Html.component({
 				PillSelect(h, { label: "Model", value: pickedModel(model.model, list), options: modelOptions(list), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: busy }),
 				PillSelect(h, { label: "Effort", value: model.effort, options: effortOptions, picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: busy }),
 				h.span.attrs(sx(styles.spacer)),
-				caps?.draftPullRequests === true && Switch(h, { key: "draft", checked: model.draft, label: "Draft pull request", size: "sm", disabled: busy, onToggle: (draft) => NewWorkspaceMessage.ToggledDraft({ draft }) }),
+				caps?.draftPullRequests === true && h.span.attrs(sx(styles.draft)).children(
+					Switch(h, { key: "draft", checked: model.draft, label: "Draft pull request", size: "sm", disabled: busy, onToggle: (draft) => NewWorkspaceMessage.ToggledDraft({ draft }) }),
+				),
 				h.props.cancellable === true && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", NewWorkspaceMessage.ClickedCancel()).children("Cancel"),
 				h.button.attrs({ type: "submit", "aria-keyshortcuts": "Enter", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary", style: styles.create })) })
 					.children(model.creating ? "Creating…" : model.queued ? "Loading repositories…" : "Create", !busy && h.span.attrs({ "aria-hidden": "true", ...sx(styles.hint) }).children(Kbd(h, "enter", { size: "sm" }))),
