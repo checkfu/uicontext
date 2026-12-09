@@ -101,6 +101,24 @@ export const DevicePush = /* @__PURE__ */ Schema.Struct({
 })
 export type DevicePush = typeof DevicePush.Type
 
+/** Another device the reader signed in on, and whether it gets pushes. */
+export const OtherDevice = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** what the reader calls it: "Work laptop", "Phone" */
+	name: Schema.String,
+	kind: Schema.Literals(["browser", "phone", "tablet", "desktop"]),
+	on: Schema.Boolean,
+	/** when it was last used */
+	lastActive: Schema.String,
+})
+export type OtherDevice = typeof OtherDevice.Type
+
+/** The reader's other devices, with the time to say "last used" against. */
+export const OtherDevices = /* @__PURE__ */ Schema.Struct({ now: Schema.String, devices: Schema.Array(OtherDevice) })
+export type OtherDevices = typeof OtherDevices.Type
+
+export const deviceKindLabel: Record<OtherDevice["kind"], string> = { browser: "Browser", phone: "Phone app", tablet: "Tablet app", desktop: "Desktop app" }
+
 export const Push = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** where it opens; null for the test push */

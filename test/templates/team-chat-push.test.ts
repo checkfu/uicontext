@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { type DevicePush, pushFor, pushSentence, shouldAskPush } from "../../src/templates/team-chat/domain/Notifications.ts"
 import { ShowNotice } from "../../src/Notifications.ts"
-import { PushEvents, PushLogic, PushMessage, SampleAnswer, WaitPush } from "../../src/templates/team-chat/push.ts"
-import { AnswerPush, SetPush } from "../../src/templates/team-chat/queries/Push.ts"
+import { OtherDevicesLogic, OtherDevicesMessage, PushEvents, PushLogic, PushMessage, SampleAnswer, WaitPush } from "../../src/templates/team-chat/push.ts"
+import { AnswerPush, ForgetDevice, SetOtherPush, SetPush } from "../../src/templates/team-chat/queries/Push.ts"
 import { Chat } from "../../src/templates/team-chat/services/Chat.ts"
 import { Pushes } from "../../src/templates/team-chat/services/Push.ts"
 
@@ -83,5 +83,33 @@ describe("team chat: push to this device", () => {
 		s.send(PushMessage.ToggledOn({ on: false }))
 		s.resolve(SetPush, { ...on, on: false })
 		expect(s.current.model.notice?.text).toBe("Off for this device.")
+	})
+
+	it("lists the reader's other devices, turns one off, and removes one", () =>
+		Effect.gen(function* () {
+			const pushes = yield* Pushes
+			const { devices } = yield* pushes.others
+			expect(devices.map((d) => d.name)).toEqual(["Phone", "Home desktop", "Tablet"])
+			expect(yield* pushes.setOther({ id: "dev-phone", on: false })).toMatchObject({ name: "Phone", on: false })
+			yield* pushes.forget("dev-tablet")
+			expect((yield* pushes.others).devices.map((d) => [d.name, d.on])).toEqual([["Phone", false], ["Home desktop", false]])
+			expect((yield* Effect.flip(pushes.forget("dev-tablet"))).reason).toBe("That device is gone.")
+		}).pipe(
+			Effect.provide(Pushes.sample("This browser", "granted").pipe(Layer.provideMerge(Chat.sample))),
+			Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())),
+			Effect.runPromise,
+		))
+
+	it("says what changed for another device", () => {
+		const s = Story.start(OtherDevicesLogic, {})
+		const phone = { id: "dev-phone", name: "Phone", kind: "phone" as const, on: true, lastActive: base.now }
+		s.loaded("others", { now: base.now, devices: [phone] })
+		s.send(OtherDevicesMessage.ToggledDevice({ id: "dev-phone", on: false }))
+		expect(s.current.model.busy).toBe("dev-phone")
+		s.resolve(SetOtherPush, { ...phone, on: false })
+		expect(s.current.model.notice?.text).toBe("Off for Phone.")
+		s.send(OtherDevicesMessage.PressedForget({ id: "dev-phone" }))
+		s.resolve(ForgetDevice, undefined)
+		expect(s.current.model.notice?.text).toBe("Removed Phone. It gets nothing until it signs in again.")
 	})
 })

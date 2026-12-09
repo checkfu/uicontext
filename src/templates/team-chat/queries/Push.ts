@@ -1,7 +1,7 @@
 import { Command, Query } from "effect/ui"
 import { Effect, Schema, Stream } from "effect"
 import { ChatRefused } from "../domain/Chat.ts"
-import { DevicePush, PushPermission, PushWhat } from "../domain/Notifications.ts"
+import { DevicePush, OtherDevice, OtherDevices, PushPermission, PushWhat } from "../domain/Notifications.ts"
 import { Pushes } from "../services/Push.ts"
 
 export const PushTag = Query.Tag("team-chat/push")
@@ -46,3 +46,31 @@ export class TestPush extends Command.Service<TestPush>()("team-chat/TestPush", 
 
 /** What arrives on this device, as it arrives. */
 export const devicePushes = Stream.unwrap(Effect.map(Effect.service(Pushes), (p) => p.pushes))
+
+/** The reader's other devices and whether each gets pushes. */
+export class GetOtherDevices extends Query.Service<GetOtherDevices>()("team-chat/GetOtherDevices", {
+	success: OtherDevices,
+	staleTime: "1 minute",
+	tags: [PushTag],
+}) {
+	static readonly layer = this.toLayer(Pushes.useSync((p) => () => p.others))
+}
+
+/** Pushes on or off for another device. */
+export class SetOtherPush extends Command.Service<SetOtherPush>()("team-chat/SetOtherPush", {
+	args: { id: Schema.String, on: Schema.Boolean },
+	success: OtherDevice,
+	error: ChatRefused,
+	invalidates: () => [PushTag],
+}) {
+	static readonly layer = this.toLayer(Pushes.useSync((p) => (change) => p.setOther(change)))
+}
+
+/** Stops pushing to a device until it signs in again. */
+export class ForgetDevice extends Command.Service<ForgetDevice>()("team-chat/ForgetDevice", {
+	args: { id: Schema.String },
+	error: ChatRefused,
+	invalidates: () => [PushTag],
+}) {
+	static readonly layer = this.toLayer(Pushes.useSync((p) => ({ id }) => p.forget(id)))
+}

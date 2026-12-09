@@ -83430,6 +83430,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/NotificationSettings.ts"
         },
         {
+          "path": "src/templates/team-chat/components/OtherDevices.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/OtherDevices.ts"
+        },
+        {
           "path": "src/templates/team-chat/components/RecapPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/RecapPanel.ts"
@@ -98607,6 +98612,11 @@
           "path": "src/templates/team-chat/native/MessageRow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/MessageRow.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/OtherDevices.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/OtherDevices.ts"
         },
         {
           "path": "src/templates/team-chat/native/RecapSheet.ts",

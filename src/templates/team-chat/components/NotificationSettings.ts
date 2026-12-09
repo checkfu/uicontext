@@ -15,6 +15,7 @@ import { ReloadChat } from "../queries/ReloadChat.ts"
 import { SetNotificationPrefs } from "../queries/SetNotificationPrefs.ts"
 import { ChatLive } from "../services/Chat.ts"
 import { DevicePushSettings } from "./DevicePushSettings.ts"
+import { OtherDevices } from "./OtherDevices.ts"
 
 // What notifies the reader: pushes to this browser, keywords that count like a mention, quiet hours each night, and the
 // unread count in the tab's title. Each change saves at once and shows before the service agrees.
@@ -58,6 +59,10 @@ export const NotificationSettingsNoDeps = Html.component({
 				h.section.attrs({ "aria-labelledby": "notify-device", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "notify-device", ...sx(styles.heading) }).children("This browser"),
 					DevicePushSettings(h, { key: "device-push", props: { place: "settings", system: "browser", open: null } }),
+				),
+				h.section.attrs({ "aria-labelledby": "notify-devices", ...sx(styles.section) }).children(
+					h.h2.attrs({ id: "notify-devices", ...sx(styles.heading) }).children("Your other devices"),
+					OtherDevices(h, { key: "other-devices", props: {} }),
 				),
 				h.section.attrs({ "aria-labelledby": "notify-keywords", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "notify-keywords", ...sx(styles.heading) }).children("Keywords"),

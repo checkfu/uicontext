@@ -5,7 +5,7 @@ import { localeSource } from "../../locale/key.ts"
 import { themeSource } from "../../theme/key.ts"
 import { RequestNotifications, ShowNotice } from "../../Notifications.ts"
 import { Push, PushPermission, PushWhat, shouldAskPush } from "./domain/Notifications.ts"
-import { AnswerPush, GetDevicePush, SetPush, SnoozePush, TestPush } from "./queries/Push.ts"
+import { AnswerPush, ForgetDevice, GetDevicePush, GetOtherDevices, SetOtherPush, SetPush, SnoozePush, TestPush } from "./queries/Push.ts"
 import { PushesLive } from "./services/Push.ts"
 
 // Push to this device, for the browser and the phone. Two places use it:
@@ -13,6 +13,7 @@ import { PushesLive } from "./services/Push.ts"
 //   unless it's about the conversation the reader is looking at. A press opens where it came from.
 //   In a browser tab that's in the background, the push shows as a system notification instead.
 // - `settings`: on or off for this device, what it covers, whether it shows the message, and a test.
+// `OtherDevicesLogic` lists the reader's other devices under it, each with its own switch.
 // The system's permission prompt is the browser's own on the web (`system: "browser"`); a phone
 // preview has no system to ask, so the sample answers yes (`system: "sample"`).
 
@@ -113,10 +114,54 @@ export const PushLogic = PushDefinition.logic({
 	},
 })
 
+export const OtherDevicesMessage = UiSchema.TaggedEnum({
+	ToggledDevice: { id: Schema.String, on: Schema.Boolean },
+	PressedForget: { id: Schema.String },
+	Settled: { text: Schema.String },
+	Refused: { reason: Schema.String },
+})
+
+const OtherDevicesDefinition = Component.define({
+	name: "OtherDevices",
+	props: Schema.Struct({}),
+	model: Schema.Struct({
+		/** the device a change is on its way for */
+		busy: Schema.NullOr(Schema.String),
+		notice: Schema.NullOr(Schema.Struct({ tone: Schema.Literals(["success", "danger"]), text: Schema.String })),
+	}),
+	message: OtherDevicesMessage,
+	reads: { locale: localeSource, theme: themeSource },
+	queries: { others: { query: GetOtherDevices, args: () => ({}) } },
+})
+
+/**
+ * The reader's other devices, under this one's push settings: each one's name, kind and when it was
+ * last used, a switch for its pushes, and Remove to stop pushing to it until it signs in again.
+ */
+export const OtherDevicesLogic = OtherDevicesDefinition.logic({
+	init: () => ({ busy: null, notice: null }),
+	update: {
+		ToggledDevice: ($, { id, on }) => $.model.busy !== null ? $.model : $.evolve({ busy: id, notice: null }).run(SetOtherPush.make({ id, on }).pipe(Command.match({
+			onSuccess: (device) => OtherDevicesMessage.Settled({ text: `${device.on ? "On" : "Off"} for ${device.name}.` }),
+			onFailure: ({ reason }) => OtherDevicesMessage.Refused({ reason }),
+		}))),
+		PressedForget: ($, { id }) => {
+			if ($.model.busy !== null) return $.model
+			const name = AsyncResult.isSuccess($.queries.others) ? $.queries.others.value.devices.find((d) => d.id === id)?.name ?? "That device" : "That device"
+			return $.evolve({ busy: id, notice: null }).run(ForgetDevice.make({ id }).pipe(Command.match({
+				onSuccess: () => OtherDevicesMessage.Settled({ text: `Removed ${name}. It gets nothing until it signs in again.` }),
+				onFailure: ({ reason }) => OtherDevicesMessage.Refused({ reason }),
+			})))
+		},
+		Settled: ($, { text }) => $.evolve({ busy: null, notice: { tone: "success", text } }),
+		Refused: ($, { reason }) => $.evolve({ busy: null, notice: { tone: "danger", text: reason } }),
+	},
+})
+
 /** The prompt to turn pushes on shows on its own once, until the reader answers or puts it off. */
 export const showsPrompt = (device: Parameters<typeof shouldAskPush>[0] | null) => device !== null && shouldAskPush(device)
 
-const pushLayers = (device: string) => Layer.mergeAll(GetDevicePush.layer, AnswerPush.layer, SnoozePush.layer, SetPush.layer, TestPush.layer).pipe(Layer.provideMerge(PushesLive(device)))
+const pushLayers = (device: string) => Layer.mergeAll(GetDevicePush.layer, AnswerPush.layer, SnoozePush.layer, SetPush.layer, TestPush.layer, GetOtherDevices.layer, SetOtherPush.layer, ForgetDevice.layer).pipe(Layer.provideMerge(PushesLive(device)))
 
 /** One device each, shared by its banner and its settings. */
 export const browserPushLayers = pushLayers("This browser")
