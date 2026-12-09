@@ -9,6 +9,7 @@ import { mount, until } from "./harness.ts"
 
 const Host = Html.component({ name: "ConversationIconHost", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
+	update: ($) => $.model,
 	// a row lays the icon out as a flex item, as the sidebar and the DMs list do
 	view: (h) => h.div.attrs({ style: "display: flex; padding: 16px" }).children(
 		ConversationIcon(h, { id: "g", name: "Mira Patel, Dana Ruiz", kind: "group", people: [{ id: "mira", name: "Mira Patel" }, { id: "dana", name: "Dana Ruiz" }] }, true),
