@@ -45,6 +45,7 @@ import {
 	Animation, animationNames, changeSharing, DesignFile, DesignPage, DevStatus, fileGeneral, fileLink, fileRoles, FileSharing, type Interaction, interaction, interactionLabel, PinnedThread, topFrameOf,
 	BindField, bindChanges, changeTokens, colorIn, copyTokens, FileTokens, mergeTokens, shownTheme, themesOf, parseTokens, resolveTokens, shareCandidates, ShareChange, TokenChange, TokenKind, TokenMode, tokensJson, Trigger, triggerNames,
 } from "../domain/Design.ts"
+import { mapToTokens, matchLabel, tokenMap } from "../domain/TokenMap.ts"
 import { AsyncResult } from "effect/reactivity"
 import { IconButton } from "../../../canvas/Inspector.ts"
 import { GetLibrary } from "../queries/GetLibrary.ts"
@@ -135,6 +136,8 @@ const FilePageModel = Schema.Struct({
 	/** a note to steer the run going, or to resume a stopped one with */
 	steer: Schema.optional(Schema.String),
 	runs: Schema.Array(AgentRun),
+	/** the last paste from outside (a web page's HTML, an SVG): its top layers, and how many values were mapped to tokens */
+	imported: Schema.optional(Schema.NullOr(Schema.Struct({ source: Schema.String, page: Schema.String, layers: Schema.Array(Schema.String), mapped: Schema.optional(Schema.Number) }))),
 	/** the last critique, of one page, and what's been done with its findings */
 	review: Schema.NullOr(Review),
 	/** frames visited while presenting, for Back */
@@ -224,6 +227,9 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ClickedStopAgent: {},
 	ClickedKeepAgent: {},
 	ClickedDiscardAgent: {},
+	/** the import note's Map to tokens: bind the pasted layers' values to the file's tokens */
+	ClickedMapTokens: {},
+	DismissedImport: {},
 	/** Keep or Revert on a batch in the Agent tab */
 	KeptBatch: { run: Schema.String },
 	RevertedBatch: { run: Schema.String },
@@ -1197,7 +1203,9 @@ export const FilePageNoDeps = Html.component({
 						const clipboard = clipboardWith(m.clipboard, e.shapes)
 						if (viewOnly || clipboard.shapes.length === 0) return $.set(m)
 						const pasted = pasteCanvas(m.canvas, clipboard, `${m.nonce.slice(0, 6)}-v`)
-						return save({ ...m, canvas: pasted.canvas, clipboard: pasted.clipboard, edit: m.edit + 1 })
+						// from outside: a note offers to map what came in to the file's tokens
+						const imported = e.source === undefined ? m.imported ?? null : { source: e.source, page: m.page, layers: pasted.canvas.selection }
+						return save({ ...m, canvas: pasted.canvas, clipboard: pasted.clipboard, imported, edit: m.edit + 1 })
 					}
 					case "MovedPointer":
 					case "LeftPointer":
@@ -1469,6 +1477,16 @@ export const FilePageNoDeps = Html.component({
 				const ids = finding?.layers.filter((id) => index.byId.has(id)) ?? []
 				return ids.length === 0 ? $.set(m) : $.set({ ...m, canvas: { ...m.canvas, selection: ids }, reveal: `${ids[0]}:${m.edit}:${m.tick}` })
 			}
+			case "ClickedMapTokens": {
+				const imp = m.imported
+				if (imp === undefined || imp === null || viewOnly) return $.set(m)
+				const map = tokenMap(m.canvas.shapes, imp.layers, m.tokens, m.tokenMode)
+				const changes = mapToTokens(m.canvas.shapes, map.matches, m.tokens, m.tokenMode)
+				const mapped = { ...m, imported: { ...imp, mapped: map.matches.length } }
+				return changes.length === 0 ? $.set(mapped) : save({ ...mapped, canvas: changeCanvas(m.canvas, changes, {}), edit: m.edit + 1 })
+			}
+			case "DismissedImport":
+				return $.set({ ...m, imported: null })
 			case "ClickedKeepAgent":
 			case "KeptBatch": {
 				const r = message._tag === "KeptBatch" ? m.runs.find((x) => x.id === message.run) : run
@@ -2414,10 +2432,53 @@ const runStatus = (run: AgentRun, tick: number, locale: string) => {
 	return run.status === "stopped" ? `Stopped after ${workedFor(run, tick, locale)} · ${frames}` : `Worked for ${workedFor(run, tick, locale)} · ${frames}`
 }
 
+/** After a paste from outside: what came in, what its values map to in the file's tokens, and a press to bind them. */
+const ImportNote = (h: Html.H<FilePageMessage>, m: FilePageModel) => {
+	const imp = m.imported
+	if (imp === undefined || imp === null || imp.page !== m.page) return null
+	const map = tokenMap(m.canvas.shapes, imp.layers, m.tokens, m.tokenMode)
+	const locale = localeOf(h, undefined) ?? "en-US"
+	const count = (n: number, one: string) => `${formatNumber(n, locale)} ${n === 1 ? one : `${one}s`}`
+	const summary = imp.mapped !== undefined
+		? `Mapped ${count(imp.mapped, "value")} to tokens.`
+		: map.matches.length === 0
+			? "No values match tokens."
+			: `${count(map.matches.length, "value")} match tokens${map.loose > 0 ? `, ${formatNumber(map.loose, locale)} don't` : ""}.`
+	return h.div.key("import").attrs({ role: "group", "aria-label": `Imported from ${imp.source}`, "data-import": imp.source, ...sx(importStyles.note) }).children(
+		h.div.attrs(sx(importStyles.head)).children(
+			h.span.attrs(sx(importStyles.title)).children(`Imported from ${imp.source}`),
+			h.span.attrs({ role: "status", ...sx(importStyles.summary) }).children(summary),
+			imp.mapped === undefined && map.matches.length > 0 && Button(h, { size: "sm" }).attrs({ "data-map-tokens": "" }).on("click", FilePageMessage.ClickedMapTokens()).children("Map to tokens"),
+			Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "Dismiss the import note" }).on("click", FilePageMessage.DismissedImport()).children(imp.mapped === undefined ? "Dismiss" : "Done"),
+		),
+		imp.mapped === undefined && map.matches.length > 0 && h.ul.attrs({ "aria-label": "Values to map", ...sx(importStyles.list) }).children(
+			map.matches.slice(0, 6).map((x) => h.li.key(`${x.field}:${x.value}`).attrs(sx(importStyles.item)).children(
+				x.field === "color" && h.span.attrs({ "aria-hidden": "true", ...sx(importStyles.swatch, importStyles.tint(x.value)) }),
+				h.span.attrs(sx(importStyles.label)).children(matchLabel(x)),
+			)),
+			map.matches.length > 6 && h.li.key("more").attrs(sx(importStyles.item, importStyles.more)).children(`and ${formatNumber(map.matches.length - 6, locale)} more`),
+		),
+	)
+}
+
+const importStyles = stylex.create({
+	note: { display: "grid", gap: space.xs, paddingBlock: space.sm, paddingInline: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.xs },
+	head: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
+	title: { flexShrink: 0, fontWeight: weight.semibold, color: color.fg },
+	summary: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.muted, fontVariantNumeric: "tabular-nums" },
+	list: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyleType: "none" },
+	item: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: 2, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.hover, color: color.muted, maxWidth: "100%", minWidth: 0 },
+	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	swatch: { width: 10, height: 10, flexShrink: 0, borderRadius: corner.pill, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	more: { backgroundColor: "transparent" },
+	tint: (value: string) => ({ backgroundColor: value }),
+})
+
 /** The bar at the bottom of the canvas: ask the agent for a design, watch it work, keep or discard it. */
 const PromptBar = (h: Html.H<FilePageMessage>, m: FilePageModel, run: AgentRun | undefined) => {
 	const working = run?.status === "working"
 	return h.div.key("prompt").attrs({ "data-canvas-ui": "", role: "group", "aria-label": "Design agent", ...sx(agentStyles.bar) }).children(
+		ImportNote(h, m),
 		run !== undefined && h.div.key("status").attrs(sx(agentStyles.status)).children(
 			h.span.attrs(sx(agentStyles.chip)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(working ? agentStyles.spinner : agentStyles.dot) }),

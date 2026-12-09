@@ -311,7 +311,7 @@ export const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	LetGoOfDrop: {},
 	/** Mod+V found layers on the system clipboard (`readPaste` in Clipboard.ts) */
 	/** layers from `outside` a canvas land in the middle of the view, or where they were dropped (`x`, `y` on screen) */
-	PastedLayers: { shapes: Schema.Array(Shape), outside: Schema.optional(Schema.Boolean), x: Schema.optional(Schema.Number), y: Schema.optional(Schema.Number) },
+	PastedLayers: { shapes: Schema.Array(Shape), outside: Schema.optional(Schema.Boolean), source: Schema.optional(Schema.Literals(["SVG", "HTML"])), x: Schema.optional(Schema.Number), y: Schema.optional(Schema.Number) },
 	/** Mod+V found text and no layers: it becomes a text layer in the middle of the view */
 	PastedText: { text: Schema.String },
 	/** a right-click, or a long press, over `target`: what it's over joins the selection the menu acts on */
@@ -344,7 +344,8 @@ export const CanvasViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** Mod+X: copy these shapes, then delete them */
 	RequestedCut: { ids: Schema.Array(Schema.String) },
 	/** Mod+V: paste what was copied (`pasteCanvas` in Editor.ts); `shapes` when they came from the system clipboard */
-	RequestedPaste: { shapes: Schema.optional(Schema.Array(Shape)) },
+	/** `source` names where layers from outside came from, for an import note */
+	RequestedPaste: { shapes: Schema.optional(Schema.Array(Shape)), source: Schema.optional(Schema.Literals(["SVG", "HTML"])) },
 	/** start a comment thread at a world point, on the shape there if any */
 	RequestedComment: { x: Schema.Number, y: Schema.Number, shape: Schema.NullOr(Schema.String) },
 	RequestedOpenPin: { id: Schema.String },
@@ -1206,7 +1207,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			// layers from outside a canvas (an SVG) land in the middle of what's in view
 			const at = message.x !== undefined && message.y !== undefined ? world(message.x, message.y) : { x: view.x + view.w / 2, y: view.y + view.h / 2 }
 			const shapes = message.outside === true ? centeredOn(message.shapes, at) : message.shapes
-			return { model: m, events: [CanvasViewportEvents.RequestedPaste({ shapes })] }
+			return { model: m, events: [CanvasViewportEvents.RequestedPaste({ shapes, ...(message.source !== undefined && { source: message.source }) })] }
 		}
 		case "PastedText": {
 			if (!edit) return none

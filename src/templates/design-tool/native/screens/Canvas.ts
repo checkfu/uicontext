@@ -43,6 +43,7 @@ import { changesBetween, marksOn, outermost, tally } from "../../domain/Compare.
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { formatSize, measureBetween } from "../../../../canvas/Snap.ts"
+import { mapToTokens, tokenMap } from "../../domain/TokenMap.ts"
 import { batchShapes, finishedBy, keepOnly, markOf, planOf, planProgress, variationsOf } from "../../domain/Batch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { SaveFollowers, SavePage, SaveThread, SaveTokens, SaveVersion, SaveWires } from "../commands.ts"
@@ -117,6 +118,9 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	/** Keep or Discard on one frame, on the canvas */
 	Reviewed: { id: Schema.String, keep: Schema.Boolean, base: Schema.Array(Shape) },
 	PressedKeepAll: {},
+	/** the import note's Map to tokens */
+	PressedMapTokens: {},
+	DismissedImport: {},
 	/** compare the shown version with now, show a side, or stop comparing (null) */
 	PickedCompare: { side: Schema.NullOr(Schema.Literals(["before", "after"])) },
 	PickedMeasure: { id: Schema.String },
@@ -183,6 +187,8 @@ const CanvasModel = Schema.Struct({
 	runs: Schema.optional(Schema.Array(Schema.String)),
 	/** a note to steer the agent, or to resume it with */
 	steer: Schema.optional(Schema.String),
+	/** the last paste from outside: its top layers, and how many values were mapped to tokens */
+	imported: Schema.optional(Schema.NullOr(Schema.Struct({ source: Schema.String, layers: Schema.Array(Schema.String), mapped: Schema.optional(Schema.Number) }))),
 })
 type CanvasModel = typeof CanvasModel.Type
 
@@ -200,6 +206,7 @@ const styles = themed((t) => ({
 	agentBar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	agentTitle: { ...t.type.meta, color: t.color.agent, fontWeight: t.weight.semibold },
 	agentNote: { ...t.type.meta, color: t.color.muted },
+	importTitle: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold },
 	agentSummary: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", borderRadius: t.corner.control },
 	pressedSummary: { opacity: 0.6 },
 	ask: { gap: t.space.md, paddingBottom: t.space.lg },
@@ -262,10 +269,10 @@ const followEdit = (before: CanvasState, after: CanvasState, file: DesignFile | 
  * What Paste puts down from the phone's clipboard: layers copied from a canvas, or an SVG from another
  * app, beside what the page holds; anything else leaves the paste to what was copied here.
  */
-const pasteFrom = (text: string | null, base: ReadonlyArray<Shape>): { readonly shapes?: ReadonlyArray<Shape> } => {
+const pasteFrom = (text: string | null, base: ReadonlyArray<Shape>): { readonly shapes?: ReadonlyArray<Shape>; readonly source?: "SVG" | "HTML" } => {
 	const pasted = text === null ? null : readPaste({ html: "", text })
 	if (pasted?._tag !== "Layers") return {}
-	return { shapes: pasted.outside === true ? besidePage(pasted.shapes, base) : pasted.shapes }
+	return { shapes: pasted.outside === true ? besidePage(pasted.shapes, base) : pasted.shapes, ...(pasted.source !== undefined && { source: pasted.source }) }
 }
 
 export const CanvasScreen = Native.component({
@@ -298,6 +305,8 @@ export const CanvasScreen = Native.component({
 				// a pick in the menu arrives as what its shortcut asks for, and closes it
 				menu: contextMenuClosed,
 				clipboard: pasted?.clipboard ?? clipboard,
+				// from outside: a note offers to map what came in to the file's tokens
+				...(pasted !== null && event._tag === "RequestedPaste" && event.source !== undefined && { imported: { source: event.source, layers: after.selection } }),
 				// a paste lands in view
 				...(pasted !== null && after.selection.length > 0 && { reveal: `${after.selection[0]}:${$.model.asks}` }),
 			})
@@ -354,6 +363,21 @@ export const CanvasScreen = Native.component({
 			const code = exportCode(stateOf($.model, page.shapes).shapes, id, target, tokens)
 			return code === null ? $.model : $.run(Share.make({ message: code.text, subject: code.file }).pipe(Command.asNoop))
 		},
+		PressedMapTokens: ($) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
+			const imp = $.model.imported
+			if (file === undefined || page === undefined || imp === undefined || imp === null) return $.model
+			const tokens = { colors: file.colors, numbers: file.numbers, text: file.text, ...(file.themes === undefined ? {} : { themes: file.themes }) }
+			const before = stateOf($.model, page.shapes)
+			const map = tokenMap(before.shapes, imp.layers, tokens, $.reads.tokenMode.mode)
+			const changes = mapToTokens(before.shapes, map.matches, tokens, $.reads.tokenMode.mode)
+			const mapped = $.evolve({ imported: { ...imp, mapped: map.matches.length } })
+			if (changes.length === 0) return mapped
+			const canvas = changeCanvas(before, changes, {})
+			return mapped.evolve({ canvas }).run(save($.props, canvas.shapes))
+		},
+		DismissedImport: ($) => $.evolve({ imported: null }),
 		PressedCritique: ($) => {
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
 			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
@@ -799,8 +823,25 @@ export const CanvasScreen = Native.component({
 			view: () => h.view,
 		})
 
+		const imp = model.imported
+		const importMap = imp === undefined || imp === null ? null : tokenMap(layers, imp.layers, tokens, h.reads.tokenMode.mode)
+		const importBar = imp === undefined || imp === null || importMap === null ? null
+			: h.view.style(s.agentBar).prop("testID", "import-note").children(
+				h.view.style(s.selectionText).children(
+					h.text.style(s.importTitle).prop("numberOfLines", 1).children(`Imported from ${imp.source}`),
+					h.text.style(s.agentNote).prop("numberOfLines", 2).prop("role", "status").children(
+						imp.mapped !== undefined ? `Mapped ${imp.mapped === 1 ? "1 value" : `${imp.mapped} values`} to tokens.`
+						: importMap.matches.length === 0 ? "No values match tokens."
+						: `${importMap.matches.length === 1 ? "1 value matches" : `${importMap.matches.length} values match`} tokens${importMap.loose > 0 ? `, ${importMap.loose} don’t` : ""}.`,
+					),
+				),
+				imp.mapped === undefined && importMap.matches.length > 0 && Button(h, { label: "Map to tokens", size: "sm", onPress: CanvasMessage.PressedMapTokens() }),
+				Button(h, { label: imp.mapped === undefined ? "Dismiss" : "Done", size: "sm", emphasis: "ghost", onPress: CanvasMessage.DismissedImport() }),
+			)
+
 		return h.view.style(s.screen).prop("testID", `canvas-${page.id}`).children(
 			canvas,
+			importBar,
 			agentBar,
 			selection,
 			toolbar,

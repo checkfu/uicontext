@@ -337,7 +337,7 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 					pasting = 0
 					e.preventDefault()
 					if (pasted === null && svgs.length > 0) svgs.forEach((file) => readSvg(file, (shapes) => offer(CanvasViewportMessage.PastedLayers({ shapes, outside: true }))))
-					if (pasted !== null) offer(pasted._tag === "Layers" ? CanvasViewportMessage.PastedLayers({ shapes: pasted.shapes, ...(pasted.outside === true && { outside: true }) }) : CanvasViewportMessage.PastedText({ text: pasted.text }))
+					if (pasted !== null) offer(pasted._tag === "Layers" ? CanvasViewportMessage.PastedLayers({ shapes: pasted.shapes, ...(pasted.outside === true && { outside: true }), ...(pasted.source !== undefined && { source: pasted.source }) }) : CanvasViewportMessage.PastedText({ text: pasted.text }))
 					else images.forEach((file, i) => readImage(file, node.dataset.uploads !== undefined, (image) => offer(CanvasViewportMessage.DroppedImage({ ...image, x: 0, y: 0, at: false, index: i }))))
 				}
 				const dragover = (e: DragEvent) => {
