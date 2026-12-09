@@ -10,13 +10,11 @@ import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { Block, blockPrint, Embed, insertBlocks, insertDatabase, mergeBlocks, othersIn, plainText, Range, storedImage, followQuote } from "../../../../Blocks.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { Breadcrumbs } from "../../../../Breadcrumbs.ts"
-import { Comments } from "../../../../Comments.ts"
 import { Editor, type MentionOption } from "../../../../Editor.ts"
 import { unsentBlocks } from "../../../../EditorMount.ts"
 import { pageColumn, PageTitle } from "../../../../PageTitle.ts"
 import { trailOf, type TreePage } from "../../../../PageTree.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { Share } from "../../../../Share.ts"
 import { AccessRequest } from "../../../../AccessRequest.ts"
 import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { PublicLink } from "../../../../PublicLink.ts"
@@ -31,7 +29,6 @@ import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { blockHeight, Database, DatabaseLoading } from "../../components/DatabaseLazy.ts"
 import { LinkedFrom } from "../../components/LinkedFrom.ts"
-import { PageAnalyticsPanel, PageHistory } from "../../components/PagePanels.ts"
 import { VerifiedBadge } from "../../components/VerifiedBadge.ts"
 import { WikiIndex } from "../../components/WikiIndex.ts"
 import { pathOf, teamspaceOf } from "../../domain/Brain.ts"
@@ -196,6 +193,15 @@ const FocusCommentBox = Mount.makeStream("DocPage/FocusCommentBox", { args: { as
 			Stream.drain,
 		)
 	}))
+
+// The side panels and the share dialog load after the page draws, not with it: Share once it's
+// placed (closed), the panels once the page mounts, so each opens without a wait.
+const Comments = Component.lazy("Comments", () => import("../../../../Comments.ts").then((module) => module.Comments))
+const Share = Component.lazy("Share", () => import("../../../../Share.ts").then((module) => module.Share))
+const PageHistory = Component.lazy("PageHistory", () => import("../../components/PagePanels.ts").then((module) => module.PageHistory))
+const PageAnalyticsPanel = Component.lazy("PageAnalyticsPanel", () => import("../../components/PagePanels.ts").then((module) => module.PageAnalyticsPanel))
+const LoadPanels = Mount.make("DocPage/LoadPanels", {}, () =>
+	Effect.promise(() => Promise.all([Comments.preload(), PageHistory.preload(), PageAnalyticsPanel.preload()])).pipe(Effect.as(Component.noop)))
 
 /**
  * Puts the caret where writing starts on a page with nothing in it yet: the title of an untitled
@@ -791,7 +797,7 @@ export const PagePageNoDeps = Html.component({
 			: model.draft !== null ? "New comment" : model.active !== null ? "Discussion" : "Comments"
 		return h.div.attrs(sx(frame.page)).children(
 			bar,
-			h.div.attrs(sx(styles.split)).children(h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).onMount(SavePageOnLeave({ id: page.id, title: page.title, patch: model.unsaved ? unsavedPatch(model) : null })).children(
+			h.div.attrs(sx(styles.split)).onMount(LoadPanels({})).children(h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).onMount(SavePageOnLeave({ id: page.id, title: page.title, patch: model.unsaved ? unsavedPatch(model) : null })).children(
 				h.article.key(page.id).attrs(sx(styles.doc)).onMount(StartWriting({ start: loaded.page.blocks.length > 0 ? "none" : loaded.page.title === "" ? "title" : "body" })).children(
 					PageTitle(h, {
 						key: page.id,
