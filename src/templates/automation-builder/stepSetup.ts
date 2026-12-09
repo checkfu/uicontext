@@ -91,7 +91,7 @@ export const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: Readonl
 			: step.app === "subflow" && f.id === "workflow" ? (state.workflows ?? []).filter((w) => w.callable === true && w.id !== workflowId).map((w) => ({ value: w.id, label: w.title }))
 			: fromAccount ? (account === undefined ? [] : (accountChoices[`${step.app}.${f.id}`] ?? [])) : (f.options ?? [])
 		return {
-			id: f.id, label: f.label, kind: f.kind, value: step.fields[f.id] ?? (f.kind === "boolean" ? "false" : f.kind === "conditions" ? emptyConditions : ""),
+			id: f.id, label: f.label, kind: f.kind, value: step.fields[f.id] ?? f.initial ?? (f.kind === "boolean" ? "false" : f.kind === "conditions" ? emptyConditions : ""),
 			...(f.required === true ? { required: true } : {}),
 			...(f.type === undefined ? {} : { type: f.type }),
 			...(f.placeholder === undefined ? {} : { placeholder: f.placeholder }),
