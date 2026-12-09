@@ -68,7 +68,10 @@ export const makeNativeApp = async (dir: string) => {
 		// the guide's next line: follow the system's light or dark appearance
 		const config = await readFile(join(app, "app.json"), "utf8")
 		assert(config.includes(`"userInterfaceStyle": "light"`), "Expo's template no longer sets userInterfaceStyle: update the guide.")
-		await writeFile(join(app, "app.json"), config.replace(`"userInterfaceStyle": "light"`, `"userInterfaceStyle": "automatic"`))
+		// and the guide's last step: the native setup's plugin turns pointer events on, for pinch
+		const expo = JSON.parse(config.replace(`"userInterfaceStyle": "light"`, `"userInterfaceStyle": "automatic"`)) as { expo: { plugins?: Array<unknown> } }
+		expo.expo.plugins = [...(expo.expo.plugins ?? []), "./plugins/pointer-events.cjs"]
+		await writeFile(join(app, "app.json"), `${JSON.stringify(expo, null, 2)}\n`)
 		run(app, shadcn, ["add", "--yes", join(registry, "native-setup.json")])
 		run(app, "npm", ["pkg", "set", "main=index.js"])
 		await rm(join(app, "App.tsx"))
