@@ -51,7 +51,8 @@ const styles = stylex.create({
 	tabs: { gap: 0 },
 	panel: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
 	stack: { display: "grid", gap: space.md },
-	select: { inlineSize: "auto", maxInlineSize: "100%" },
+	// as wide as the model's name, not the card: a grid item stretches unless told otherwise
+	select: { justifySelf: "start", inlineSize: "auto", maxInlineSize: "100%", fieldSizing: "content" },
 	area: { minBlockSize: 96 },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	refused: { margin: 0, fontSize: font.sm, color: color.danger },

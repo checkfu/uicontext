@@ -18,6 +18,8 @@ export interface TextFieldOptions<M> {
 	readonly key?: string
 	/** The label's text, which names the input. */
 	readonly label: string
+	/** Reads the label out but doesn't show it: the field sits under a heading that already says it. */
+	readonly hideLabel?: boolean
 	/** The value; the caller keeps it and stores what `onChange` reports. */
 	readonly value: string
 	/** what typing reports */
@@ -119,7 +121,7 @@ export const TextField = <M>(h: Native.H<M>, options: TextFieldOptions<M>) => {
 		.on("input", ({ value }) => options.onChange(value))
 	if (options.onSubmit !== undefined) input = input.on("submit", options.onSubmit)
 	const field = h.view.style({ ...s.field, ...(options.disabled === true ? s.disabled : {}) }).children(
-		h.view.style(s.labelRow).children(
+		options.hideLabel !== true && h.view.style(s.labelRow).children(
 			h.text.style(s.label).prop("importantForAccessibility", "no").children(
 				options.label,
 				options.required === true && h.text.style(s.mark).children(" *"),

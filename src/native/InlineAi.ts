@@ -90,6 +90,7 @@ const blockView = (h: H, props: InlineAiProps, model: InlineAiModel) => {
 				h.view.style(s.field).children(
 					TextField(h, {
 						label: props.status === "proposed" ? t(h, "inlineAi.tellAiWhatTo") : t(h, "inlineAi.askAi"),
+						hideLabel: true,
 						value: model.draft,
 						placeholder: props.placeholder ?? (props.status === "proposed" ? t(h, "inlineAi.tellAiWhatTo2") : t(h, "inlineAi.askAiToEdit")),
 						returnKey: "send",
