@@ -7,9 +7,9 @@ import { AppFrame, type FrameLink, type FrameSection } from "../../../native/App
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
+import { headedPage, type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
-import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { sampleBytesFile, sampleFilePicker, sampleFiles } from "../../../FilePicker.core.ts"
 import { zipFiles } from "../../../domain/Zip.ts"
@@ -42,7 +42,7 @@ import { NotificationsScreen } from "./screens/NotificationsScreen.ts"
 import { AgentsScreen } from "./screens/AgentsScreen.ts"
 import { SettingsScreen } from "./screens/SettingsScreen.ts"
 import { ChangeAgent, ChangeApp, ChangeSettings, CreateToken, GetAskApps, GetSettings, PreviewLink, RevokeToken, SetAi } from "../queries/Settings.ts"
-import { PageScreen } from "./screens/PageScreen.ts"
+import { PageScreen, titlePast } from "./screens/PageScreen.ts"
 import { PublicScreen } from "./screens/PublicScreen.ts"
 import { Search } from "./screens/Search.ts"
 import { TeamspaceScreen } from "./screens/TeamspaceScreen.ts"
@@ -150,8 +150,8 @@ const scrollsTitle = (route: DocWorkspaceRoute) => {
 /** Each route's screen. */
 const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now: string; readonly home: string; readonly created: string | null; readonly ask: { readonly question: string | null; readonly n: number } }, page?: Page) =>
 	DocWorkspaceRoute.match(route, {
-		Home: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
-		Page: ({ params, search }) => PageScreen(s, { key: `page:${params.id}`, props: { id: params.id, now: o.now, block: search.block ?? null, editing: params.id === o.created } }),
+		Home: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null, ...withPage(page) } }),
+		Page: ({ params, search }) => PageScreen(s, { key: `page:${params.id}`, props: { id: params.id, now: o.now, block: search.block ?? null, editing: params.id === o.created, ...withPage(page) } }),
 		Database: ({ params }) => DatabaseScreen(s, { key: `database:${params.id}`, props: { id: params.id, now: o.now } }),
 		Ask: () => AskScreen(s, { key: `ask:${o.ask.n}`, props: { question: o.ask.question, now: o.now } }),
 		AskChat: ({ params }) => AskScreen(s, { key: `ask:${o.ask.n}:${params.chat}`, props: { question: null, chat: params.chat, now: o.now } }),
@@ -216,8 +216,15 @@ const DocShell = Native.component({
 		const home = homeOf(pages)
 		const spaces = workspace?.teamspaces ?? []
 		// the lists draw their large titles and scroll them away
+		// a page heads itself with its path, icon and title; the bar's title waits until that title is under it
+		const headed = (entry: RouterStack.Entry<DocWorkspaceRoute>): Page | undefined => {
+			const id = entry.route._tag === "Home" ? home : entry.route._tag === "Page" ? entry.route.params.id : undefined
+			const shown = id === undefined ? undefined : pages.find((p) => p.id === id)
+			if (shown === undefined) return undefined
+			return headedPage(entry, titleOf(entry.route, pages, home, spaces), titlePast(themeOf(h), { trail: ancestorsOf(pages, shown.id).length > 0, icon: shown.icon !== undefined }))
+		}
 		const pageFor = (entry: RouterStack.Entry<DocWorkspaceRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home, spaces), entry.route._tag === "Notifications" || entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
+			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, pages, home, spaces), entry.route._tag === "Notifications" || entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined)
 		// a page reads best at full width; one opened from the inbox sits beside it
 		const panes = stackPanes(h, {
 			entries: model.stack,
@@ -228,6 +235,7 @@ const DocShell = Native.component({
 		})
 		const top = topOf(panes.list)
 		const first = panes.list.length === 1 ? panes.list[0] : undefined
+		const topEntry = panes.list.at(-1)
 		const waiting = AsyncResult.getOrElse(h.queries.inbox, () => [])
 		const byId = new Map(pages.map((p) => [p.id, p]))
 		// a page without an icon of its own shows the page glyph, so its name lines up with the rest
@@ -276,7 +284,8 @@ const DocShell = Native.component({
 					title: titleOf(top, pages, home, spaces),
 					// a page heads itself; the lists' titles show large
 					largeTitle: top._tag !== "Home" && top._tag !== "Page",
-					page: first === undefined ? undefined : pageFor(first),
+					// a list's large title on a first screen; a page's own title on any
+					page: first !== undefined ? pageFor(first) : topEntry === undefined ? undefined : headed(topEntry),
 					account: { name: me.name, meta: "Head of Product" },
 					navigate: (href) => DocMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => DocMessage.ChangedDrawer({ open }) },

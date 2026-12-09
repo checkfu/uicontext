@@ -108,7 +108,8 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly largeTitle?: boolean | undefined
 	/**
 	 * the top screen's page (LargeTitle.ts), when it draws its large title at the top of its list:
-	 * the title then scrolls away with the list and the bar's small one fades in
+	 * the title then scrolls away with the list and the bar's small one fades in. A page with `past`
+	 * heads itself (a document): the bar's title fades in past its own, on a pushed screen too
 	 */
 	readonly page?: Page | undefined
 	/** buttons at the end of the bar */
@@ -350,7 +351,8 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 	const inline =
 		title === undefined || (large && page === undefined)
 			? null
-			: large && page !== undefined
+			// a screen that heads itself (`page.past`) fades it in past its own title, first or pushed
+			: page !== undefined && (large || page.past !== undefined)
 				? fadeInPast(inlineTitle(title, page).prop("importantForAccessibility", "no-hide-descendants"), page)
 				: inlineTitle(title)
 	const views = options.tabs !== undefined

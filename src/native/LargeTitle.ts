@@ -11,6 +11,10 @@ import { themed, themeOf } from "./Theme.ts"
 //   const page = pageOf(entry, "Workflows")                    // in the app's `screen`
 //   h.scroll.pipe(pageScroll(h, page)).children(LargeTitle(h, page), ...rows)   // in the screen
 //   AppFrame(h, { ..., title: "Workflows", page })               // the app's frame
+//
+// A screen that heads itself, such as a document with its icon and title, draws no large title: its
+// page names where its own title has scrolled under the bar (`headedPage`), and the bar's title
+// fades in there, on a first screen or a pushed one.
 
 /** A first screen's title, and the name its scroll goes by for the bar to follow. */
 export interface Page {
@@ -18,11 +22,16 @@ export interface Page {
 	readonly scroll: string
 	/** `grouped` for a screen of inset groups (GroupedList.ts): the bar and title take its gray ground */
 	readonly ground?: "grouped" | undefined
+	/** for a screen that heads itself: how far it scrolls before its own title is under the bar */
+	readonly past?: number | undefined
 }
 
 /** The page of a stack entry: unique while the entry is in the stack. */
 export const pageOf = (entry: { readonly id: number }, title: string, ground?: "grouped"): Page =>
 	ground === undefined ? { title, scroll: `page:${entry.id}` } : { title, scroll: `page:${entry.id}`, ground }
+
+/** A page for a screen that draws its own title, `past` points down what it scrolls. */
+export const headedPage = (entry: { readonly id: number }, title: string, past: number): Page => ({ title, scroll: `page:${entry.id}`, past })
 
 /** How far the list scrolls before the bar's title shows: the large title's height. */
 export const LARGE_TITLE = 49
@@ -65,10 +74,10 @@ export const pageScroll =
  * shown once it has passed. For AppFrame.
  */
 export const fadeInPast = <B extends Native.ViewElement<any, any, any, any, any>>(self: B, page: Page): B =>
-	self.pipe(Animation.style({ opacity: Animation.interpolate(Animation.scroll(page.scroll, "y"), [LARGE_TITLE - 16, LARGE_TITLE], [0, 1], "clamp") }))
+	self.pipe(Animation.style({ opacity: Animation.interpolate(Animation.scroll(page.scroll, "y"), [(page.past ?? LARGE_TITLE) - 16, page.past ?? LARGE_TITLE], [0, 1], "clamp") }))
 
 /** A page as a screen's prop: `props: Schema.Struct({ ..., page: Schema.optional(PageProp) })`. */
-export const PageProp = Schema.Struct({ title: Schema.String, scroll: Schema.String, ground: Schema.optional(Schema.Literal("grouped")) })
+export const PageProp = Schema.Struct({ title: Schema.String, scroll: Schema.String, ground: Schema.optional(Schema.Literal("grouped")), past: Schema.optional(Schema.Number) })
 
 /** The page among a screen's props, or nothing: `props: { id, ...withPage(page) }`. */
 export const withPage = (page: Page | undefined): { readonly page?: Page } => (page === undefined ? {} : { page })

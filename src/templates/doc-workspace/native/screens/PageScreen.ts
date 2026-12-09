@@ -28,7 +28,8 @@ import { PublicLink } from "../../../../native/PublicLink.ts"
 import { Share } from "../../../../native/Share.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { type Theme, themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
+import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
@@ -142,7 +143,16 @@ const PageProps = Schema.Struct({
 	block: Schema.NullOr(Schema.String),
 	/** opens in the editor: a page New page just made */
 	editing: Schema.optional(Schema.Boolean),
+	/** names the scroll the bar's title follows: it fades in once the page's own title is under the bar */
+	page: Schema.optional(PageProp),
 })
+
+/**
+ * How far a page scrolls before the first line of its title is under the bar, from what heads it:
+ * the path above it and its icon. The bar's title shows from there.
+ */
+export const titlePast = (t: Theme, head: { readonly trail: boolean; readonly icon: boolean }) =>
+	t.space.xl + (head.trail ? 28 + t.space.sm : 0) + (head.icon ? 48 + t.space.sm : 0) + t.font.xl + 14
 
 /** the title being renamed */
 const Draft = Schema.Struct({ target: Schema.Literal("title"), text: Schema.String })
@@ -520,7 +530,7 @@ export const PageScreen = Native.component({
 		)
 
 		return h.view.style(s.screen).prop("testID", `page-${id}`).children(
-			model.editing ? editor : board !== null ? board : h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+			model.editing ? editor : board !== null ? board : h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
 					trail.length > 0 && (page.row === undefined
 						? h.text.style(s.trail).prop("numberOfLines", 1).children(trail.join(" / "))
