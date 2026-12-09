@@ -41,7 +41,8 @@ export const PushEvents = UiSchema.TaggedEnum({
 const PushDefinition = Component.define({
 	name: "DevicePush",
 	props: Schema.Struct({
-		place: Schema.Literals(["banner", "settings"]),
+		/** `prompt` draws only the prompt, in place; `banner` the pushes as they arrive */
+		place: Schema.Literals(["banner", "prompt", "settings"]),
 		system: Schema.Literals(["browser", "sample"]),
 		/** the conversation the reader is looking at: its pushes don't banner */
 		open: Schema.NullOr(Schema.String),

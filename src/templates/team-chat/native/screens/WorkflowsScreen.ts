@@ -1,5 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
-import { Command, UiSchema } from "effect/ui"
+import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { type ChatWorkflow, isRunLive, stageLabel, stageTone, stepLine, triggerLine, type WorkflowRun } from "../../../../domain/ChatWorkflow.ts"
@@ -13,17 +13,21 @@ import { whenLabel, whenPhrase } from "../../domain/Schedule.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { CancelWorkflowRun, GetWorkflowRuns, GetWorkflows, SetWorkflowStage } from "../../queries/Workflows.ts"
+import { TeamChatRoute } from "../../routes.ts"
 import { Loaded } from "../Loaded.ts"
 import { conversationTitle } from "./ConversationScreen.ts"
 
 // Workflows on a phone: one card each, with what starts it, its steps, Publish or Pause, and its last
-// runs; a run that's waiting can be canceled. The same list as the browser's /workflows.
+// runs; a run that's waiting can be canceled. New workflow and Edit open the builder. The same list as
+// the browser's /workflows.
 
 export const WorkflowsScreenMessage = UiSchema.TaggedEnum({
 	PressedStage: { id: Schema.String, stage: Schema.Literals(["published", "paused"]) },
 	PressedCancelRun: { run: Schema.String },
 	Settled: { problem: Schema.NullOr(Schema.String) },
 	PressedRetry: {},
+	/** build a workflow: null for a new one */
+	PressedEdit: { id: Schema.NullOr(Schema.String) },
 })
 
 const styles = themed((t) => ({
@@ -38,6 +42,8 @@ const styles = themed((t) => ({
 	run: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	runText: { ...t.type.meta, flex: 1, color: t.color.muted },
 	error: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.lg, paddingTop: t.space.md },
+	buttons: { flexDirection: "row", gap: t.space.sm },
+	half: { flex: 1 },
 } as const))
 
 export const WorkflowsScreen = Native.component({
@@ -64,6 +70,7 @@ export const WorkflowsScreen = Native.component({
 		}))),
 		Settled: ($, { problem }) => $.evolve({ error: problem }),
 		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedEdit: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Workflow({ params: { id: id ?? "new" } })).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -91,9 +98,12 @@ export const WorkflowsScreen = Native.component({
 				...w.steps.map((step, i) => h.text.key(String(i)).style(s.step).children(`${i + 1}. ${stepLine(step, where)}`)),
 				h.text.style(s.meta).children(w.runs === 0 ? `${w.ownerName} · Hasn't run yet` : `${w.ownerName} · ${w.runs} ${w.runs === 1 ? "run" : "runs"}`),
 				recent.length > 0 && h.view.style(s.runs).children(...recent.map(runRow)),
-				w.stage === "published"
-					? Button(h, { label: "Pause", emphasis: "outline", onPress: WorkflowsScreenMessage.PressedStage({ id: w.id, stage: "paused" }), testID: `pause-${w.id}` })
-					: Button(h, { label: "Publish", emphasis: "outline", onPress: WorkflowsScreenMessage.PressedStage({ id: w.id, stage: "published" }), testID: `publish-${w.id}` }),
+				h.view.style(s.buttons).children(
+					h.view.style(s.half).children(Button(h, { label: "Edit", emphasis: "ghost", onPress: WorkflowsScreenMessage.PressedEdit({ id: w.id }), testID: `edit-${w.id}` })),
+					h.view.style(s.half).children(w.stage === "published"
+						? Button(h, { label: "Pause", emphasis: "outline", onPress: WorkflowsScreenMessage.PressedStage({ id: w.id, stage: "paused" }), testID: `pause-${w.id}` })
+						: Button(h, { label: "Publish", emphasis: "outline", onPress: WorkflowsScreenMessage.PressedStage({ id: w.id, stage: "published" }), testID: `publish-${w.id}` })),
+				),
 			)
 		}
 		return h.view.style(s.screen).prop("testID", "workflows").children(
@@ -103,8 +113,14 @@ export const WorkflowsScreen = Native.component({
 				failed: "Couldn't load workflows.",
 				retry: WorkflowsScreenMessage.PressedRetry(),
 				ready: (flows) => flows.length === 0
-					? EmptyState(h, { title: "No workflows yet", hint: "A workflow posts, asks and acts for you." })
-					: h.scroll.contentContainerStyle(s.list).children(...flows.map(card)),
+					? h.view.style(s.screen).children(
+						EmptyState(h, { title: "No workflows yet", hint: "A workflow posts, asks and acts for you." }),
+						h.view.style(s.list).children(Button(h, { label: "New workflow", tone: "primary", onPress: WorkflowsScreenMessage.PressedEdit({ id: null }), testID: "new-workflow" })),
+					)
+					: h.scroll.contentContainerStyle(s.list).children(
+						Button(h, { label: "New workflow", tone: "primary", onPress: WorkflowsScreenMessage.PressedEdit({ id: null }), testID: "new-workflow" }),
+						...flows.map(card),
+					),
 			}),
 		)
 	},

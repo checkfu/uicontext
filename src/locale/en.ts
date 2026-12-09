@@ -34,6 +34,7 @@ import { calendarLabels } from "./en/calendar.ts"
 import { callLabels } from "./en/call.ts"
 import { callRingLabels } from "./en/callRing.ts"
 import { workflowFormLabels } from "./en/workflowForm.ts"
+import { workflowEditorLabels } from "./en/workflowEditor.ts"
 import { aiDraftLabels } from "./en/aiDraft.ts"
 import { calloutLabels } from "./en/callout.ts"
 import { carouselLabels } from "./en/carousel.ts"
@@ -303,6 +304,7 @@ export const en = {
 	...callLabels,
 	...callRingLabels,
 	...workflowFormLabels,
+	...workflowEditorLabels,
 	...aiDraftLabels,
 	...calloutLabels,
 	...carouselLabels,
