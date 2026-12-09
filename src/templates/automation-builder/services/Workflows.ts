@@ -9,6 +9,8 @@ import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
+import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
+import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
 	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, labeledValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
@@ -133,6 +135,10 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly triggers: Effect.Effect<ReadonlyArray<TriggerEntry>, Unreachable>
 	/** who changed what in the workspace, newest first. Never a trigger's data */
 	readonly audit: Effect.Effect<ReadonlyArray<AuditEntry>, Unreachable>
+	/** who's in the workspace, who's invited, and the email domain anyone may join from */
+	readonly members: Effect.Effect<WorkspaceAdmin, Unreachable>
+	/** a change to who's here; a refusal says why. Each change goes in the audit log. */
+	readonly changeMembers: (change: AdminChange) => Effect.Effect<void, MembersRefused>
 	/** how the workspace connects: forms, workflows, sheets and apps, read from every workflow's steps */
 	readonly map: Effect.Effect<WorkspaceMapData, Unreachable>
 	readonly assistant: (id: string) => Effect.Effect<AssistantState, Unreachable>
@@ -173,6 +179,7 @@ export class Workflows extends Context.Service<Workflows, {
 		const workspace = yield* Ref.make<Workspace>({ paused: null })
 		// what people did in the workspace, newest first; publishing is read from the versions
 		const log = yield* Ref.make<ReadonlyArray<AuditEntry>>([])
+		const people = yield* Ref.make(membersSeed)
 		const logged = yield* Ref.make(0)
 		const record = (entry: Omit<AuditEntry, "id" | "at" | "actor" | "result"> & { readonly at?: string; readonly actor?: Actor; readonly result?: AuditEntry["result"] }) => Effect.gen(function* () {
 			const n = yield* Ref.getAndUpdate(logged, (x) => x + 1)
@@ -789,6 +796,16 @@ export class Workflows extends Context.Service<Workflows, {
 				})
 			})),
 			map: read(Effect.map(Ref.get(workflows), workspaceMap)),
+			members: read(Ref.get(people)),
+			changeMembers: (change) => roundTrip(Effect.gen(function* () {
+				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
+				const before = yield* Ref.get(people)
+				const result = applyAdminChange(before, change, { me: builder.id, fresh: `invite-${n}` })
+				if (result._tag === "Refused") return yield* Effect.fail(new MembersRefused({ reason: result.reason }))
+				yield* Ref.set(people, result.admin)
+				const said = memberChangeWords(before, change)
+				if (said !== undefined) yield* record({ action: said.action, kind: "member", ...(said.target === undefined ? {} : { target: { label: said.target } }), result: { status: "info" } })
+			})),
 			audit: read(Effect.gen(function* () {
 				const titles = new Map((yield* Ref.get(workflows)).map((w) => [w.id, w.title]))
 				const published = Object.entries(yield* Ref.get(versions)).flatMap(([id, list]) => list.map((v): AuditEntry => ({

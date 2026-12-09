@@ -15,6 +15,7 @@ import { builder } from "./domain/Workflow.ts"
 import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
 import { AuditPage } from "./pages/workspace/AuditPage.ts"
 import { MapPage } from "./pages/workspace/MapPage.ts"
+import { MembersPage } from "./pages/workspace/MembersPage.ts"
 import { TriggersPage } from "./pages/workspace/TriggersPage.ts"
 import { SendPage } from "./pages/workspace/SendPage.ts"
 import { GetWorkspace } from "./queries/Workspace.ts"
@@ -122,7 +123,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				: route._tag === "Runs" || route._tag === "Run" ? "runs"
 					: route._tag === "History" ? (route.search.status === "failed" ? "failed" : "history")
 						: route._tag === "Approvals" ? "approvals" : route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections"
-							: route._tag === "Triggers" ? "triggers" : route._tag === "Send" ? "send" : route._tag === "Audit" ? "audit" : route._tag === "Map" ? "map" : undefined
+							: route._tag === "Triggers" ? "triggers" : route._tag === "Send" ? "send" : route._tag === "Audit" ? "audit" : route._tag === "Map" ? "map" : route._tag === "Members" ? "members" : undefined
 		const paused = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.paused : null
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			app: { name: "Relay", mark: "R", href: homeHref() },
@@ -152,6 +153,7 @@ export const AutomationBuilderNoDeps = Html.component({
 					{ id: "map", label: "Map", href: WorkflowRoute.print(WorkflowRoute.Map()), icon: "branch" as const },
 					{ id: "send", label: "Send records", href: sendHref(), icon: "send" as const },
 					{ id: "audit", label: "Audit log", href: WorkflowRoute.print(WorkflowRoute.Audit()), icon: "activity" as const },
+					{ id: "members", label: "Members", href: WorkflowRoute.print(WorkflowRoute.Members()), icon: "people" as const },
 				] },
 			],
 			status: StatusBar(h, {
@@ -182,6 +184,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				Send: (route) => SendPage(h, { key: "send", props: { now, ...(route.search.workflow === undefined ? {} : { workflow: route.search.workflow }) } }),
 				Audit: () => AuditPage(h, { key: "audit", props: {} }),
 				Map: () => MapPage(h, { key: "map", props: {} }),
+				Members: () => MembersPage(h, { key: "members", props: {} }),
 				NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match a workflow or a run.",
 					actions: [h.a.attrs({ href: homeHref() }).children("All workflows")],

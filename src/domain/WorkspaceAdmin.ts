@@ -19,6 +19,8 @@ export const WorkspaceAdmin = /* @__PURE__ */ Schema.Struct({
 	appearance: WorkspaceAppearance,
 	/** the signed-in person's own picks; an app keeps these on the device */
 	personal: PersonalAppearance,
+	/** anyone with an email at this domain may join as a member, without an invitation; left out, only invitations let people in */
+	joinDomain: Schema.optional(Schema.String),
 })
 export type WorkspaceAdmin = typeof WorkspaceAdmin.Type
 
@@ -29,6 +31,8 @@ export const AdminChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Suspend", { person: Schema.String, suspended: Schema.Boolean }),
 	Schema.TaggedStruct("Resend", { id: Schema.String }),
 	Schema.TaggedStruct("Revoke", { id: Schema.String }),
+	/** the domain anyone may join from: "northwind.example"; "" lets only invitations in */
+	Schema.TaggedStruct("JoinDomain", { domain: Schema.String }),
 	Schema.TaggedStruct("Appearance", { appearance: WorkspaceAppearance }),
 	Schema.TaggedStruct("PersonalAppearance", { personal: PersonalAppearance }),
 	Schema.TaggedStruct("CreateTeam", { name: Schema.String }),
@@ -42,7 +46,27 @@ export type AdminChange = typeof AdminChange.Type
 export const isAdmin = (admin: Pick<WorkspaceAdmin, "members">, person: string) =>
 	mayChange("managers", standingOfRole(admin.members.find((m) => m.id === person)?.role ?? "member"))
 
-const peopleChanges: ReadonlySet<AdminChange["_tag"]> = new Set(["Invite", "Role", "Remove", "Suspend", "Resend", "Revoke"])
+/** Whether `me` may change `person`'s role, suspend or remove them: managers may, but only an owner touches an owner. */
+export const mayManagePerson = (admin: Pick<WorkspaceAdmin, "members">, me: string, person: string) => {
+	if (me === person || !isAdmin(admin, me)) return false
+	const role = (id: string) => admin.members.find((m) => m.id === id)?.role
+	return role(person) !== "owner" || role(me) === "owner"
+}
+
+const peopleChanges: ReadonlySet<AdminChange["_tag"]> = new Set(["Invite", "Role", "Remove", "Suspend", "Resend", "Revoke", "JoinDomain"])
+
+/** A join domain as people type it, "@Northwind.example", made plain: "northwind.example". */
+export const cleanDomain = (domain: string) => domain.trim().toLowerCase().replace(/^@/u, "")
+
+/** Why a join domain can't be used, or undefined: it needs a name and a dot, and a public mail domain would let anyone in. */
+export const joinDomainProblem = (domain: string): string | undefined => {
+	const clean = cleanDomain(domain)
+	if (clean === "") return undefined
+	if (!/^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/u.test(clean)) return `${clean} isn't a domain. Write it as example.com.`
+	if (publicMail.has(clean)) return `Anyone can get an @${clean} address. Use your company's domain.`
+	return undefined
+}
+const publicMail: ReadonlySet<string> = new Set(["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com", "me.com", "proton.me", "protonmail.com", "aol.com", "gmx.com", "mail.com"])
 const teamChanges: ReadonlySet<AdminChange["_tag"]> = new Set(["CreateTeam", "RenameTeam", "ArchiveTeam", "TeamMember"])
 
 const without = <A extends object, K extends keyof A>(value: A, key: K): Omit<A, K> => {
@@ -68,6 +92,10 @@ export const applyAdminChange = (
 	const editTeam = (id: string, f: (t: Team) => Team) =>
 		admin.teams.some((t) => t.id === id) ? set({ teams: admin.teams.map((t) => (t.id === id ? f(t) : t)) }) : refuse("This team no longer exists.")
 	const sent = context.sent ?? "Sent just now by you"
+	const owner = admin.members.find((m) => m.id === context.me)?.role === "owner"
+	const ownersOnly = "Only an owner can change an owner, or make someone owner."
+	if ((change._tag === "Role" || change._tag === "Remove" || change._tag === "Suspend") && !owner && admin.members.find((m) => m.id === change.person)?.role === "owner") return refuse(ownersOnly)
+	if ((change._tag === "Role" || change._tag === "Invite") && change.role === "owner" && !owner) return refuse(ownersOnly)
 	switch (change._tag) {
 		case "Invite": {
 			const email = change.email.trim().toLowerCase()
@@ -93,6 +121,12 @@ export const applyAdminChange = (
 			return set({ invitations: admin.invitations.map((i) => (i.id === change.id ? { ...without(i, "expired"), sent } : i)) })
 		case "Revoke":
 			return set({ invitations: admin.invitations.filter((i) => i.id !== change.id) })
+		case "JoinDomain": {
+			const problem = joinDomainProblem(change.domain)
+			if (problem !== undefined) return refuse(problem)
+			const domain = cleanDomain(change.domain)
+			return { _tag: "Changed", admin: domain === "" ? without(admin, "joinDomain") : { ...admin, joinDomain: domain } } as const
+		}
 		case "Appearance":
 			return set({ appearance: change.appearance })
 		case "PersonalAppearance":

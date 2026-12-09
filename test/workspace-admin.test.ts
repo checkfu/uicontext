@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { defaultAppearance, defaultPersonal } from "../src/domain/Appearance.ts"
-import { applyAdminChange, type WorkspaceAdmin } from "../src/domain/WorkspaceAdmin.ts"
+import { applyAdminChange, mayManagePerson, type WorkspaceAdmin } from "../src/domain/WorkspaceAdmin.ts"
 
 // A workspace's admin settings: what each change does, and why one is refused.
 
@@ -28,8 +28,21 @@ describe("applyAdminChange", () => {
 		expect(suspended.members.find((m) => m.id === "sam")?.suspended).toBe(true)
 		const restored = changed(applyAdminChange(suspended, { _tag: "Suspend", person: "sam", suspended: false }, as("maya")))
 		expect(restored.members.find((m) => m.id === "sam")).not.toHaveProperty("suspended")
-		expect(applyAdminChange(admin, { _tag: "Suspend", person: "dana", suspended: true }, as("maya"))).toEqual({ _tag: "Refused", reason: "The workspace needs an owner who can sign in." })
+		expect(applyAdminChange(admin, { _tag: "Suspend", person: "dana", suspended: true }, as("maya"))).toEqual({ _tag: "Refused", reason: "Only an owner can change an owner, or make someone owner." })
+		const twoOwners = { ...admin, members: admin.members.map((m) => (m.id === "maya" ? { ...m, role: "owner" } : m)) }
+		const oneLeft = changed(applyAdminChange(twoOwners, { _tag: "Suspend", person: "dana", suspended: true }, as("maya")))
+		expect(changed(applyAdminChange(oneLeft, { _tag: "Role", person: "dana", role: "admin" }, as("maya"))).members.find((m) => m.id === "dana")?.role).toBe("admin")
+		expect(applyAdminChange(oneLeft, { _tag: "Role", person: "dana", role: "owner" }, as("sam"))._tag).toBe("Refused")
 		expect(applyAdminChange(admin, { _tag: "Suspend", person: "maya", suspended: true }, as("maya"))._tag).toBe("Refused")
+	})
+
+	it("leaves owners to owners: an admin can't change, suspend or remove one, or make someone owner", () => {
+		expect(applyAdminChange(admin, { _tag: "Remove", person: "dana" }, as("maya"))._tag).toBe("Refused")
+		expect(applyAdminChange(admin, { _tag: "Role", person: "sam", role: "owner" }, as("maya"))._tag).toBe("Refused")
+		expect(changed(applyAdminChange(admin, { _tag: "Role", person: "sam", role: "admin" }, as("maya"))).members.find((m) => m.id === "sam")?.role).toBe("admin")
+		expect(mayManagePerson(admin, "maya", "dana")).toBe(false)
+		expect(mayManagePerson(admin, "dana", "maya")).toBe(true)
+		expect(mayManagePerson(admin, "sam", "maya")).toBe(false)
 	})
 
 	it("leaves people, teams and the workspace's look to owners and admins; anyone picks their own look", () => {

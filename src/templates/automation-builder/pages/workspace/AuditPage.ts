@@ -35,6 +35,7 @@ const kinds = [
 	{ value: "workspace", label: "Workspace" },
 	{ value: "connection", label: "Connections" },
 	{ value: "run", label: "Runs" },
+	{ value: "member", label: "Members" },
 ]
 
 /** A filter per person who appears in the log, and one per kind of change. */

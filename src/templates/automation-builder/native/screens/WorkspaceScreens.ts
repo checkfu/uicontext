@@ -1,9 +1,14 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Redacted, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { AuditLog } from "../../../../native/AuditLog.ts"
+import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { cleanDomain, joinDomainProblem, mayManagePerson } from "../../../../domain/WorkspaceAdmin.ts"
+import { only } from "../../../../Emit.ts"
+import { Members } from "../../../../native/Members.ts"
+import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -18,15 +23,19 @@ import { GetMap, GetWorkspace, ListAudit, ListTriggers } from "../../queries/Wor
 import { mapKinds, mapTarget } from "../../workspaceMap.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { WorkflowRoute } from "../../routes.ts"
+import { AdminChange, inviteRoles, isAdmin, roles } from "../../domain/Members.ts"
+import { builder } from "../../domain/Workflow.ts"
+import { ChangeMembers, GetMembers } from "../../queries/Members.ts"
 import { PauseAll, ResumeAll } from "../../writes.ts"
 import { Row, styles as shared } from "../parts.ts"
 
-// The workspace on a phone: the browser's Triggers, Map and Audit log pages
+// The workspace on a phone: the browser's Triggers, Map, Members and Audit log pages
 // (../../pages/workspace/*.ts) as lists. Triggers carries the switch that pauses every workflow.
 
 const styles = themed((t) => ({
 	card: { gap: t.space.md, padding: t.space.lg, marginHorizontal: t.space.lg, marginTop: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	paused: { borderColor: t.color.danger },
+	domain: { gap: t.space.md },
 } as const))
 
 const TriggerListMessage = UiSchema.TaggedEnum({
@@ -159,5 +168,113 @@ export const MapList = Native.component({
 				onEmit: { RequestedOpen: ({ id }) => MapListMessage.PressedItem({ id }) },
 			}),
 		)
+	},
+})
+
+const MembersListMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
+	Requested: { request: Schema.String, change: AdminChange },
+	Settled: { request: Schema.String },
+	Refused: { request: Schema.String, reason: Schema.String },
+	TypedDomain: { domain: Schema.String },
+	PressedSaveDomain: {},
+})
+
+const changedMembers = (request: string, change: AdminChange) =>
+	ChangeMembers.make({ change }).pipe(Command.match({
+		onSuccess: () => MembersListMessage.Settled({ request }),
+		onFailure: ({ reason }) => MembersListMessage.Refused({ request, reason }),
+	}))
+
+/** Who's in the workspace, as the kit's members list, and the email domain anyone may join from. */
+export const MembersList = Native.component({
+	name: "MembersList",
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
+	model: Schema.Struct({ outcome: Schema.NullOr(Outcome), domain: Schema.NullOr(Schema.String) }),
+	message: MembersListMessage,
+	reads: { theme: themeSource },
+	queries: { members: { query: GetMembers, args: () => ({}) } },
+}).make({
+	init: () => ({ outcome: null, domain: null }),
+	update: {
+		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changedMembers(request, change)),
+		Settled: ($, { request }) => $.evolve({ outcome: accepted(request), ...(request === "domain" ? { domain: null } : {}) }),
+		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
+		TypedDomain: ($, { domain }) => $.evolve({ domain, outcome: $.model.outcome?.request === "domain" ? null : $.model.outcome }),
+		PressedSaveDomain: ($) => {
+			const saved = AsyncResult.getOrElse($.queries.members, () => null)?.joinDomain ?? ""
+			const domain = cleanDomain($.model.domain ?? saved)
+			const problem = joinDomainProblem(domain)
+			if (problem !== undefined) return $.evolve({ outcome: refused("domain", problem) })
+			if (domain === saved) return $.evolve({ domain: null })
+			return $.evolve({ outcome: pending("domain") }).run(changedMembers("domain", { _tag: "JoinDomain", domain }))
+		},
+	},
+	view: (h, model) => {
+		const theme = themeOf(h)
+		const s = { ...shared(theme), ...styles(theme) }
+		const result = h.queries.members
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading members", fill: true, retry: MembersListMessage.PressedRetry(), ready: () => null }))
+		const w = result.value
+		const outcome = model.outcome
+		const admin = isAdmin(w, builder.id)
+		// owners and admins manage people; only an owner manages an owner
+		const others = w.members.filter((m) => mayManagePerson(w, builder.id, m.id)).map((m) => m.id)
+		const ask = (request: string, change: AdminChange) => MembersListMessage.Requested({ request, change })
+		const saved = w.joinDomain ?? ""
+		const typed = model.domain ?? saved
+		const busy = outcome?._tag === "Pending" && outcome.request === "domain"
+		const domainError = outcome?._tag === "Refused" && outcome.request === "domain" ? outcome.reason : undefined
+		const turningOff = cleanDomain(typed) === "" && saved !== ""
+		return h.view.style(s.screen).prop("testID", "members").children(SettingsBody(h, {
+			title: "Members",
+			page: h.props.page,
+			children: [
+				SettingsSection(h, {
+					title: "People",
+					description: `${w.members.length} in the workspace. Builders make workflows; viewers see them and their runs.`,
+					card: false,
+					children: Members(h, {
+						key: "members",
+						props: {
+							people: w.members, roles, me: builder.id, editable: others, removable: others, suspendable: others, invitations: w.invitations,
+							...(admin ? { invite: { roles: inviteRoles, note: "An invitation link works once, for 7 days." } } : { readOnly: "Only owners and admins can change who’s here." }),
+							invitation: outcome?._tag === "Accepted" && outcome.request === "invite" ? Redacted.make("https://relay.example/join/7Qm2-x9Lp") : null,
+							removeNote: "They lose access at once. Their workflows keep running and move to you.",
+							...(outcome === null ? {} : { outcome }),
+						},
+						onEmit: only({
+							RequestedInvite: ({ email, role }) => ask("invite", { _tag: "Invite", email, role }),
+							RequestedRole: ({ person, role }) => ask(person, { _tag: "Role", person, role }),
+							RequestedRemove: ({ person }) => ask(person, { _tag: "Remove", person }),
+							RequestedSuspend: ({ person }) => ask(person, { _tag: "Suspend", person, suspended: true }),
+							RequestedRestore: ({ person }) => ask(person, { _tag: "Suspend", person, suspended: false }),
+							RequestedResend: ({ invitation }) => ask(invitation, { _tag: "Resend", id: invitation }),
+							RequestedRevoke: ({ invitation }) => ask(invitation, { _tag: "Revoke", id: invitation }),
+						}),
+					}),
+				}),
+				SettingsSection(h, {
+					title: "Allowed email domain",
+					description: saved === "" ? "Off: people join only by invitation." : `Anyone with an @${saved} email can join as a viewer.`,
+					card: "padded",
+					children: admin
+						? h.view.style(s.domain).children(
+							TextField(h, {
+								key: "join-domain", label: "Domain", value: typed, placeholder: "example.com", autoCapitalize: "none", testID: "join-domain",
+								...(domainError === undefined ? { description: "Leave it empty to let only invitations in." } : { error: domainError }),
+								onChange: (domain) => MembersListMessage.TypedDomain({ domain }),
+								onSubmit: MembersListMessage.PressedSaveDomain(),
+							}),
+							Button(h, {
+								label: busy ? "Saving…" : turningOff ? "Turn off" : "Save", tone: turningOff ? "neutral" : "primary", busy,
+								disabled: cleanDomain(typed) === saved, onPress: MembersListMessage.PressedSaveDomain(), testID: "join-domain-save",
+							}),
+						)
+						: h.text.style(s.note).children("Owners and admins set this."),
+				}),
+			],
+		}))
 	},
 })

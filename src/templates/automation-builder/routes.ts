@@ -40,6 +40,8 @@ export const WorkflowRoute = Route.union({
 	Triggers: Route.make("/triggers"),
 	/** run a workflow once for each record you already have; `workflow` picks it */
 	Send: Route.make("/send", { search: { workflow: Schema.optional(Schema.String) } }),
+	/** who's in the workspace, their roles, invitations and the email domain anyone may join from */
+	Members: Route.make("/members"),
 	/** how forms, workflows, sheets and apps connect */
 	Map: Route.make("/map"),
 	/** who changed what in the workspace */
