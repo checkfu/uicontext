@@ -127,9 +127,8 @@ const glyphPainter = (zlib: (data: Uint8Array) => Uint8Array): GlyphPainter | un
 
 export const pdfExport = (options: { readonly svg: string }): Effect.Effect<{ readonly blob: Blob; readonly missing: number }, string> =>
 	Effect.gen(function* () {
-		const { svgImages, svgToPdf } = yield* Effect.tryPromise({ try: () => import("./VectorPdf.ts"), catch: () => "unavailable" })
+		const { svgImages, svgToPdf, zlibSync } = yield* Effect.tryPromise({ try: () => import("./VectorPdf.ts"), catch: () => "unavailable" })
 		const pictures = yield* Effect.forEach(svgImages(options.svg), (src) => readPicture(src).pipe(Effect.map((img) => [src, img] as const)), { concurrency: 4 })
-		const { zlibSync } = yield* Effect.tryPromise({ try: () => import("fflate"), catch: () => "unavailable" })
 		const out = svgToPdf(options.svg, new Map(pictures.flatMap(([src, img]) => (img === null ? [] : [[src, img] as const]))), glyphPainter(zlibSync))
 		if (out === null) return yield* Effect.fail("unreadable")
 		return { blob: new Blob([out.bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" }), missing: out.missing }

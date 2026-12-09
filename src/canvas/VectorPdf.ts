@@ -1,5 +1,7 @@
 import { pdfDocument } from "./Pdf.ts"
 import { colorOf, parsePathData, parseTree, type SvgNode, transformOf } from "./Svg.ts"
+// the export compresses glyph pictures with this; reached through this chunk, only zlibSync ships, not all of fflate
+export { zlibSync } from "fflate"
 
 // An export's SVG (`sceneToSvg` in Export.ts) as a one-page PDF that keeps it vector: boxes, paths and
 // lines stay shapes, gradients stay gradients, clipping and opacity hold, and text is text a reader can
@@ -320,7 +322,7 @@ const runsOf = (text: string): ReadonlyArray<string> => {
 		// a joiner or a variation selector goes with the character before it
 		const cp = ch.codePointAt(0)!
 		const joins = cp === 0x200d || cp === 0xfe0e || cp === 0xfe0f || (cp >= 0x1f3fb && cp <= 0x1f3ff)
-		const sets = joins ? setting : winAnsiBytes(ch).missing === 0
+		const sets: boolean | null = joins ? setting : winAnsiBytes(ch).missing === 0
 		if (setting !== null && sets !== setting) { out.push(run); run = "" }
 		run += ch
 		setting = sets
