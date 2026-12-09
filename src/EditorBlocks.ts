@@ -22,6 +22,7 @@ import {
 	frameSrc,
 	plainText,
 	safeHref,
+	tableRows,
 } from "./Blocks.ts"
 import { parseTex, type Tex } from "./Tex.ts"
 import { editor } from "./editor.stylex.ts"
@@ -248,6 +249,50 @@ export const blockStyles = stylex.create({
 	},
 	column: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, width: { default: null, "@media (max-width: 639px)": "100%" } },
 	tocBlock: { cursor: "default", paddingBlock: "2px" },
+	// a table: room below it for the + that adds a row, read-only too, so nothing moves when the editor goes live
+	tableBlock: { cursor: "default", paddingBlockStart: "4px", paddingBlockEnd: "28px", whiteSpace: "normal" },
+	tableFrame: { position: "relative", width: "fit-content", maxWidth: "100%" },
+	tableScroll: { overflowX: "auto", maxWidth: "100%" },
+	table: { borderCollapse: "collapse", fontSize: "0.95em", lineHeight: 1.5 },
+	cell: {
+		minWidth: 120,
+		maxWidth: 320,
+		paddingBlock: "6px",
+		paddingInline: space.md,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: color.line,
+		verticalAlign: "top",
+		textAlign: "start",
+		fontWeight: weight.regular,
+		// the cell being written in
+		boxShadow: { default: null, ":focus-within": `inset 0 0 0 1.5px ${color.focusRing}` },
+	},
+	headCell: { backgroundColor: color.raised, fontWeight: weight.semibold },
+	cellText: { minHeight: "1.5em", whiteSpace: "pre-wrap", overflowWrap: "anywhere", outline: "none", cursor: "text" },
+	// the + below and beside a table: quiet until the table is under the pointer
+	tableAdd: {
+		position: "absolute",
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "center",
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.tag,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.base,
+		lineHeight: 1,
+		cursor: "pointer",
+		userSelect: "none",
+		opacity: { default: 1, "@media (hover: hover) and (pointer: fine)": { default: 0, [stylex.when.ancestor(":hover")]: 1, ":focus-visible": 1 } },
+		transitionProperty: "opacity, background-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.easeOut,
+	},
+	tableAddRow: { insetInline: 0, top: "calc(100% + 2px)", height: 24 },
+	tableAddColumn: { insetBlock: 0, insetInlineStart: "calc(100% + 2px)", width: 24 },
 	// a button block: a quiet button with its label, and a smaller one beside it that edits its steps
 	buttonBlock: { display: "flex", alignItems: "center", gap: space.xs, cursor: "default", paddingBlock: "2px" },
 	buttonFace: {
@@ -623,6 +668,9 @@ export const blockStyle = (block: Block, first: boolean, hidden: boolean): Reado
 		block.type === "database" && blockStyles.database,
 		block.type === "toc" && blockStyles.tocBlock,
 		block.type === "button" && blockStyles.buttonBlock,
+		block.type === "table" && blockStyles.tableBlock,
+		// its + show while the table is under the pointer
+		block.type === "table" && stylex.defaultMarker(),
 		colorStyle(block),
 		block.synced !== undefined && blockStyles.synced,
 		first && blockStyles.first,
@@ -906,6 +954,23 @@ export const BlocksView = <M>(
 			case "button":
 				// read-only, it shows what it is without doing anything
 				return h.div.attrs(attrs).children(h.span.attrs(sx(blockStyles.buttonFace)).children(plainText(block.content) || t(h, "editorBlocks.button")))
+			case "table": {
+				const head = block.table?.header === true
+				const rows = tableRows(block)
+				const cell = (content: ReadonlyArray<Inline>, isHead: boolean, column: number) =>
+					(isHead ? h.th.attrs({ scope: "col", ...sx(blockStyles.cell, blockStyles.headCell) }) : h.td.attrs(sx(blockStyles.cell)))
+						.key(String(column))
+						.children(h.div.attrs(sx(blockStyles.cellText)).children(...content.map((inline) => inlineView(h, inline))))
+				return h.div.attrs(attrs).children(
+					h.div.attrs(sx(blockStyles.tableFrame)).children(
+						h.div.attrs(sx(blockStyles.tableScroll)).children(
+							h.table.attrs(sx(blockStyles.table)).children(
+								h.tbody.children(...rows.map((cells, row) => h.tr.key(String(row)).children(...cells.map((content, column) => cell(content, head && row === 0, column))))),
+							),
+						),
+					),
+				)
+			}
 			case "toc": {
 				const headings = headingsOf(options.blocks)
 				return h.div.attrs(attrs).children(

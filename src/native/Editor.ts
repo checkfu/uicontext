@@ -38,6 +38,11 @@ import {
 	contentLength,
 	textIn,
 	toMarkdown,
+	addTableColumn,
+	addTableRow,
+	setCell,
+	tableRows,
+	type Inline,
 } from "../Blocks.ts"
 import { applyFormat, type ComposerFormat } from "../Composer.core.ts"
 import {
@@ -168,6 +173,11 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedBlockAction: { action: BlockAction },
 	/** a button block was pressed: its steps run */
 	PressedButton: { block: Schema.String },
+	/** a table's cell was written in */
+	EditedCell: { block: Schema.String, row: Schema.Number, column: Schema.Number, text: Schema.String },
+	/** + under a table: a row, or a column */
+	PressedAddRow: { block: Schema.String },
+	PressedAddColumn: { block: Schema.String },
 	/** a kind the actions' search found ("Turn into Heading 1"): the block becomes it */
 	PickedTurnType: { type: Schema.String },
 	/** Tab or Escape from a hardware keyboard, in a field */
@@ -208,7 +218,7 @@ const SettleRelease = Command.make("Editor.settleRelease", { args: { block: Sche
 	Effect.sleep("80 millis").pipe(Effect.as(EditorMessage.SettledRelease({ block }))))
 
 /** The kinds a text block can turn into, as the web's Turn into lists them. */
-const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.columns === undefined)
+const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.type !== "table" && i.columns === undefined)
 
 const FORMATS: ReadonlyArray<readonly [typeof Format.Type, string, "editor.bold" | "editor.italic" | "editor.strikethrough" | "editor.code"]> = [
 	["bold", "B", "editor.bold"],
@@ -288,6 +298,14 @@ const styles = themed((t) => ({
 	carrying: { zIndex: 10 },
 	buttonFace: { alignSelf: "flex-start", justifyContent: "center", minHeight: t.density.control, paddingHorizontal: t.space.md, marginVertical: t.space.xs, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	buttonText: { ...t.type.control, color: t.color.fg },
+	table: { borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.control, overflow: "hidden" },
+	tableRow: { flexDirection: "row", borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	cellBox: { width: 132, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
+	cell: { ...t.type.body, lineHeight: undefined, minHeight: t.density.control, paddingHorizontal: t.space.sm, paddingVertical: t.space.xs, color: t.color.fg, textAlignVertical: "top" },
+	headCell: { fontWeight: "600", backgroundColor: t.color.raised },
+	tableAdds: { flexDirection: "row", gap: t.space.xs, marginTop: t.space.xxs },
+	tableAdd: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, minHeight: t.density.control, paddingHorizontal: t.space.sm, borderRadius: t.corner.control },
+	tableAddText: { ...t.type.meta, color: t.color.muted },
 	columns: { flexDirection: "row", alignItems: "flex-start", gap: t.space.xl },
 	column: { flex: 1, minWidth: 0 },
 	// over the rows, so showing it moves nothing
@@ -335,9 +353,11 @@ export const Editor = Native.component({
 				: model.draft?.block === id && model.draft.text === text ? model.draft.selection.end
 				: text.length
 			const draft = block === undefined || !isTextBlock(block) ? null : { block: block.id, text, selection: { start: at, end: at } }
-			const step = $.evolve({ local: { from: revision(props.blocks), blocks: next }, draft, trigger: null, minted: ids.minted, target: draft?.block ?? null, ...extra })
+			// a table takes focus in its first cell
+			const table = block?.type === "table" ? block.id : null
+			const step = $.evolve({ local: { from: revision(props.blocks), blocks: next }, draft, trigger: null, minted: ids.minted, target: draft?.block ?? table, ...extra })
 				.emit(EditorEvents.RequestedChange({ id: props.id, blocks: next }))
-			return draft === null ? step : step.run(FocusTarget.make({}))
+			return draft === null && table === null ? step : step.run(FocusTarget.make({}))
 		}
 
 		const pick = (item: MenuItem) => {
@@ -515,6 +535,17 @@ export const Editor = Native.component({
 					}
 				}
 			},
+			EditedCell: ({ block, row, column, text }) => {
+				const table = find(block)
+				if (props.readOnly === true || table?.type !== "table") return $.model
+				// a cell is written as plain text here; one left as it was keeps its marks
+				const current = tableRows(table)[row]?.[column] ?? []
+				if (plainText(current) === text) return $.model
+				const next = setCell(blocks, block, row, column, text === "" ? [] : [{ text }])
+				return $.evolve({ local: { from: revision(props.blocks), blocks: next }, target: null }).emit(EditorEvents.RequestedChange({ id: props.id, blocks: next }))
+			},
+			PressedAddRow: ({ block }) => (props.readOnly === true ? $.model : change(addTableRow(blocks, block), null)),
+			PressedAddColumn: ({ block }) => (props.readOnly === true ? $.model : change(addTableColumn(blocks, block), null)),
 			PressedButton: ({ block }) => {
 				if (props.readOnly === true) return $.model
 				// its blocks go in here; the rows it adds are the app's to make
@@ -827,6 +858,45 @@ export const Editor = Native.component({
 									.children(face),
 							)
 						: h.view.style(s.row).children(h.view.style(s.buttonFace).children(face))
+				}
+				case "table": {
+					// a grid of fields, sideways when it's wider than the screen; + under it adds a row or a column
+					const rows = tableRows(block)
+					const head = block.table?.header === true
+					const cell = (content: ReadonlyArray<Inline>, row: number, column: number) => {
+						const style = { ...s.cell, ...(head && row === 0 ? s.headCell : {}) }
+						const label = `${t(h, "editor.block.table")}, ${row + 1}, ${column + 1}`
+						if (!editable) return h.view.key(String(column)).style(s.cellBox).children(h.text.style(style).prop("accessibilityLabel", label).children(plainText(content)))
+						const input = h.input
+							.style(style)
+							.value(plainText(content))
+							.prop("multiline", true)
+							.prop("scrollEnabled", false)
+							.prop("autoFocus", model.target === block.id && row === 0 && column === 0)
+							.prop("selectionColor", theme.color.accent)
+							.prop("accessibilityLabel", label)
+							.prop("testID", `cell-${block.id}-${row}-${column}`)
+							.on("input", ({ value }) => EditorMessage.EditedCell({ block: block.id, row, column, text: value }))
+						return h.view.key(String(column)).style(s.cellBox).children(model.target === block.id && row === 0 && column === 0 ? input.ref(Target) : input)
+					}
+					const add = (label: string, message: EditorMessage, id: string) =>
+						Pressable(h, { onPress: message, props: { hitSlop: 6, ...pressFeedback(s.pressed) } })
+							.style(s.tableAdd)
+							.prop("role", "button")
+							.prop("accessibilityLabel", label)
+							.prop("testID", `${id}-${block.id}`)
+							.children(Icon(h, "plus", { size: 14, color: theme.color.muted }), h.text.style(s.tableAddText).children(label))
+					return h.view.style({ ...pad, paddingVertical: theme.space.xs }).children(
+						h.scroll.horizontal(true).keyboardShouldPersistTaps("always").children(
+							h.view.style(s.table).children(
+								...rows.map((cells, row) => h.view.key(String(row)).style({ ...s.tableRow, ...(row === rows.length - 1 ? { borderBottomWidth: 0 } : {}) }).children(...cells.map((content, column) => cell(content, row, column)))),
+							),
+						),
+						editable && h.view.style(s.tableAdds).children(
+							add(t(h, "editor.addRow"), EditorMessage.PressedAddRow({ block: block.id }), "add-row"),
+							add(t(h, "editor.addColumn"), EditorMessage.PressedAddColumn({ block: block.id }), "add-column"),
+						),
+					)
 				}
 				default: {
 					const item = localBlockItems(h).find((i) => i.type === block.type && i.columns === undefined)

@@ -11,6 +11,7 @@ import {
 	indentOf,
 	inColumnOf,
 	type Inline,
+	emptyTable,
 	insertImage,
 	isPerson,
 	isTextBlock,
@@ -267,6 +268,7 @@ export const blockItems: ReadonlyArray<BlockItem> = [
 	{ type: "quote", label: "Quote", description: "Capture a quote.", hint: "\"", glyph: "❝", keywords: ["blockquote", "citation"] },
 	{ type: "callout", label: "Callout", description: "Make writing stand out.", hint: "!", glyph: "💡", keywords: ["note", "info", "tip", "warning"] },
 	{ type: "code", label: "Code", description: "Capture a code snippet.", hint: "```", key: "8", glyph: "</>", keywords: ["snippet", "pre"] },
+	{ type: "table", label: "Table", description: "Rows and columns of text.", glyph: "▦", keywords: ["table", "grid", "rows", "columns", "cells"] },
 	{ type: "divider", label: "Divider", description: "Visually divide blocks.", hint: "---", glyph: "—", keywords: ["hr", "line", "separator", "rule"] },
 	{ type: "image", label: "Image", description: "Upload or paste a picture.", glyph: "▣", keywords: ["picture", "photo", "screenshot", "img", "upload"] },
 	{ type: "paragraph", columns: 2, label: "2 columns", description: "Two columns side by side.", glyph: "▥", keywords: ["columns", "layout", "side by side", "split"] },
@@ -288,6 +290,7 @@ export const blockWords: Readonly<Record<string, readonly [LabelKey, LabelKey]>>
 	"t:quote": ["editor.block.quote", "editor.block.quoteDescription"],
 	"t:callout": ["editor.block.callout", "editor.block.calloutDescription"],
 	"t:code": ["editor.block.code", "editor.block.codeDescription"],
+	"t:table": ["editor.block.table", "editor.block.tableDescription"],
 	"t:divider": ["editor.block.divider", "editor.block.dividerDescription"],
 	"t:image": ["editor.block.image", "editor.block.imageDescription"],
 	"t:columns-2": ["editor.block.columns2", "editor.block.columns2Description"],
@@ -355,8 +358,11 @@ export const fuzzyScore = (query: string, label: string, keywords: ReadonlyArray
 	const q = query.trim().toLowerCase()
 	if (q === "") return 1
 	const l = label.toLowerCase()
+	if (l === q) return 101
+	// a word the item is known by beats a longer name that only starts with it: "table" is a
+	// database before it is a table of contents
+	if (keywords.some((k) => k.toLowerCase() === q)) return 100
 	if (l.startsWith(q)) return 100 - l.length / 100
-	if (keywords.some((k) => k.toLowerCase() === q)) return 90
 	if (l.split(/\s+/u).some((word) => word.startsWith(q))) return 80
 	if (keywords.some((k) => k.toLowerCase().startsWith(q))) return 70
 	if (l.includes(q)) return 60
@@ -484,15 +490,18 @@ export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, t
 	if (block === undefined) return cleared
 	const empty = isTextBlock(block) && contentLength(block.content) === 0
 	if (type === "image") return insertImage(cleared.blocks, block.id, undefined, makeId)
-	if (type === "divider" || type === "toc" || type === "button") {
+	if (type === "divider" || type === "toc" || type === "button" || type === "table") {
 		const next = paragraph(makeId())
 		const divider: Block = type === "button"
 			? { id: empty ? block.id : makeId(), type, content: [], button: { steps: [] } }
-			: { id: empty ? block.id : makeId(), type, content: [] }
+			: type === "table"
+				? { id: empty ? block.id : makeId(), type, content: [], table: emptyTable() }
+				: { id: empty ? block.id : makeId(), type, content: [] }
 		const out = empty
 			? [...cleared.blocks.slice(0, index), divider, next, ...cleared.blocks.slice(index + 1)]
 			: [...cleared.blocks.slice(0, index + 1), divider, next, ...cleared.blocks.slice(index + 1)]
-		return { blocks: out, caret: { block: next.id, offset: 0 } }
+		// a new table is written in from its first cell
+		return { blocks: out, caret: { block: type === "table" ? divider.id : next.id, offset: 0 } }
 	}
 	if (empty || cleared.caret.offset === 0) {
 		return { blocks: setType(cleared.blocks, block.id, type), caret: cleared.caret }

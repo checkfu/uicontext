@@ -1,0 +1,108 @@
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { Schema } from "effect"
+import { afterEach, describe, expect, it } from "vitest"
+import { commands, userEvent } from "vitest/browser"
+import { Block, plainText, tableRows, toMarkdown } from "../../src/Blocks.ts"
+import { Editor } from "../../src/Editor.ts"
+import { only } from "../../src/Emit.ts"
+import { caretAtEnd, find, mount, until } from "./harness.ts"
+
+// A table block from end to end: `/table` puts one in with the caret in its first cell; Tab and
+// Enter go across and down, and past the end make a row; + adds a row and a column; the block menu
+// turns the header row off; ArrowDown leaves for the line below.
+
+const HostMessage = UiSchema.TaggedEnum({ Edited: { blocks: Schema.Array(Block) } })
+const Host = Html.component({ name: "TableHost", model: Schema.Struct({ blocks: Schema.Array(Block) }), message: HostMessage }).make({
+	init: () => ({ blocks: [{ id: "a", type: "paragraph", content: [{ text: "Owners" }] }] }),
+	update: { Edited: ($, { blocks }) => $.evolve({ blocks }) },
+	view: (h, model) =>
+		h.div.attrs({ style: "padding: 32px 96px; max-width: 760px" }).children(
+			Editor(h, {
+				key: "doc",
+				props: { id: "doc", label: "Page", blocks: model.blocks, commands: [{ id: "database", label: "Database", description: "A table of records.", group: "Databases", glyph: "▦", keywords: ["table"] }] },
+				onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }),
+			}),
+			h.output.attrs({ id: "blocks" }).children(
+				model.blocks
+					.map((b) => (b.type === "table" ? `table${b.table?.header === true ? "+head" : ""}:${tableRows(b).map((r) => r.map((c) => plainText(c)).join(",")).join("/")}` : `${b.type}:${plainText(b.content)}`))
+					.join(" | "),
+			),
+			h.output.attrs({ id: "markdown" }).children(toMarkdown(model.blocks)),
+		),
+})
+
+let dispose = async () => {}
+afterEach(() => dispose())
+
+describe("table block", () => {
+	it("is put in from /, written in cell by cell, grows, and is left by the arrows", async () => {
+		const mounted = mount(Host, {}, { width: 1000, height: 700 })
+		dispose = mounted.dispose
+		const held = () => mounted.root.querySelector("#blocks")!.textContent ?? ""
+		const editor = await find(mounted.root, '[contenteditable="true"]')
+		editor.focus()
+		caretAtEnd((await find(mounted.root, '[data-block="a"] [data-text]')) as Node)
+		await userEvent.keyboard("{Enter}/table")
+		// Table first, then the database, then the table of contents
+		await find(document, '[role="option"]')
+		const names = () => [...document.querySelectorAll('[role="option"]')].map((o) => o.getAttribute("aria-label") ?? o.textContent ?? "")
+		await until(() => names().length === 3, `three items for "table": ${names().join(" ; ")}`)
+		const options = names()
+		// each option reads glyph, name, description
+		expect(options.map((o) => /^\W*(Table of contents|Table|Database)/u.exec(o)?.[1])).toEqual(["Table", "Database", "Table of contents"])
+		await userEvent.keyboard("{Enter}")
+		await until(() => held().startsWith("paragraph:Owners | table+head:,,/,,/,, | paragraph:"), "a 3 by 3 table with a header row is in")
+		await until(() => document.activeElement?.matches('[data-cell][data-row="0"][data-column="0"]') === true, "the caret is in the first cell")
+
+		await userEvent.keyboard("Name{Tab}Due{Tab}Note{Tab}Ana{Enter}Sam")
+		await until(() => held().includes("table+head:Name,Due,Note/Ana,,/Sam,,"), "Tab goes across, Enter goes down")
+		// past the last cell, Tab makes a row
+		await userEvent.keyboard("{Tab}{Tab}{Tab}Lee")
+		await until(() => held().includes("table+head:Name,Due,Note/Ana,,/Sam,,/Lee,,"), "a fourth row")
+		// Shift+Tab goes back; ArrowRight at a cell's end goes on to the next
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}x{ArrowRight}y")
+		await until(() => held().includes("/Sam,,x/yLee,,"), "Shift+Tab and ArrowRight across cells")
+
+		// + beside the table adds a column, and the caret goes to it
+		// the table is drawn again when its shape changes: look it up each time
+		const block = () => mounted.root.querySelector<HTMLElement>('[data-type="table"]')!
+		await commands.pointTo('[data-type="table"] [data-action="add-column"]', 6, 0, 0, true)
+		await until(() => held().includes("table+head:Name,Due,Note,/"), "a fourth column")
+		await until(() => document.activeElement?.matches('[data-cell][data-column="3"]') === true, "the caret is in the new column")
+		await userEvent.keyboard("Done")
+		await until(() => held().includes("/yLee,,,Done"), "written in the new column, in the row the caret was in")
+		await commands.pointTo('[data-type="table"] [data-action="add-row"]', 6, 0, 0, true)
+		await until(() => held().split("/").length === 5, "a fifth row")
+		expect(block().querySelectorAll("th").length).toBe(4)
+
+		// Markdown carries it
+		expect(mounted.root.querySelector("#markdown")!.textContent).toContain("| Name | Due | Note |")
+
+		// undo takes back the row
+		await userEvent.keyboard("{Meta>}z{/Meta}")
+		await until(() => held().split("/").length === 4, "undo takes the row back")
+
+		// ArrowDown from the last row goes to the line below the table
+		await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}below")
+		await until(() => held().endsWith("| paragraph:below"), "the line below the table")
+		// and ArrowUp from there goes back into its last row
+		await userEvent.keyboard("{Home}{ArrowUp}!")
+		await until(() => held().includes("/Lee!,,,") || /\/[^/]*!/u.test(held()), "back in the last row")
+		// the block menu turns the header row off
+		await commands.pointTo('[data-type="table"] [data-cell][data-row="1"]', 4)
+		await commands.pointTo("[data-block-handle] button", 4, 0, 0, true)
+		const item = async (label: string) => {
+			const look = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent?.includes(label))
+			await until(() => look() !== undefined, label)
+			return look()!
+		}
+		await userEvent.click(await item("Remove the header row"))
+		await until(() => held().includes("table:Name"), "the header row is off")
+		expect(block().querySelectorAll("th").length).toBe(0)
+		await commands.pointTo("[data-block-handle] button", 4, 0, 0, true)
+		await userEvent.click(await item("Add a header row"))
+		await until(() => held().includes("table+head:Name"), "and on again")
+
+	})
+})

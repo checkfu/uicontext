@@ -34,6 +34,8 @@ export const BlockType = /* @__PURE__ */ Schema.Literals([
 	"toc",
 	/** a button: its text is the label; pressing it runs `button`'s steps */
 	"button",
+	/** a table: rows and columns of text (`table`), the first row a header when it says so */
+	"table",
 ])
 export type BlockType = typeof BlockType.Type
 
@@ -100,6 +102,14 @@ export const BlockImage = /* @__PURE__ */ Schema.Struct({
 })
 export type BlockImage = typeof BlockImage.Type
 
+/** A table block's cells, row by row; every row has as many cells as the first. */
+export const BlockTable = /* @__PURE__ */ Schema.Struct({
+	rows: Schema.Array(Schema.Array(Schema.Array(Inline))),
+	/** the first row names the columns */
+	header: Schema.optional(Schema.Boolean),
+})
+export type BlockTable = typeof BlockTable.Type
+
 export const Block = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	type: BlockType,
@@ -132,6 +142,8 @@ export const Block = /* @__PURE__ */ Schema.Struct({
 	synced: Schema.optional(Schema.String),
 	/** a button block's steps */
 	button: Schema.optional(BlockButton),
+	/** a table block's cells */
+	table: Schema.optional(BlockTable),
 })
 export type Block = typeof Block.Type
 
@@ -320,7 +332,7 @@ export const mentionText = (mention: MentionRef) =>
 			: `${mention.icon === undefined ? "" : `${mention.icon} `}${mention.label}`
 
 export const isTextBlock = (block: Block) =>
-	block.type !== "divider" && block.type !== "embed" && block.type !== "database" && block.type !== "toc" && block.type !== "button"
+	block.type !== "divider" && block.type !== "embed" && block.type !== "database" && block.type !== "toc" && block.type !== "button" && block.type !== "table"
 /**
  * The card just before `id` in its column (a database, an embed, a table of contents, a button):
  * Backspace at the start of a line chooses it rather than taking it away at once. Undefined for
@@ -688,6 +700,69 @@ export const idsIn = (blocks: ReadonlyArray<Block>, range: Range) => {
 }
 
 /** Turns a block into another type, keeping its text. */
+// ---------------------------------------------------------------------------
+// Tables
+// ---------------------------------------------------------------------------
+
+/** An empty table, `rows` by `columns`, with a header row. */
+export const emptyTable = (rows = 3, columns = 3): BlockTable => ({
+	rows: Array.from({ length: rows }, () => Array.from({ length: columns }, () => [])),
+	header: true,
+})
+
+/** The table's cells, every row as wide as the widest. */
+export const tableRows = (block: Block): ReadonlyArray<ReadonlyArray<ReadonlyArray<Inline>>> => {
+	const rows = block.table?.rows ?? []
+	const width = Math.max(1, ...rows.map((r) => r.length))
+	return (rows.length === 0 ? [[]] : rows).map((r) => (r.length === width ? r : [...r, ...Array.from({ length: width - r.length }, () => [])]))
+}
+
+const withTable = (blocks: ReadonlyArray<Block>, id: string, change: (table: BlockTable) => BlockTable) => {
+	const index = indexOf(blocks, id)
+	const block = blocks[index]
+	if (block === undefined || block.type !== "table") return blocks
+	const table = { ...block.table, rows: tableRows(block) }
+	return replaceAt(blocks, index, 1, { ...block, table: change(table) })
+}
+
+/** Writes one cell of table `id`. */
+export const setCell = (blocks: ReadonlyArray<Block>, id: string, row: number, column: number, content: ReadonlyArray<Inline>) =>
+	withTable(blocks, id, (table) =>
+		row >= table.rows.length || column >= (table.rows[0]?.length ?? 0)
+			? table
+			: { ...table, rows: table.rows.map((r, i) => (i === row ? r.map((c, j) => (j === column ? content : c)) : r)) },
+	)
+
+/** Adds an empty row to table `id` at `at` (at the end without one). */
+export const addTableRow = (blocks: ReadonlyArray<Block>, id: string, at?: number) =>
+	withTable(blocks, id, (table) => {
+		const index = at ?? table.rows.length
+		const empty = Array.from({ length: table.rows[0]?.length ?? 1 }, (): ReadonlyArray<Inline> => [])
+		return { ...table, rows: [...table.rows.slice(0, index), empty, ...table.rows.slice(index)] }
+	})
+
+/** Adds an empty column to table `id` at `at` (at the end without one). */
+export const addTableColumn = (blocks: ReadonlyArray<Block>, id: string, at?: number) =>
+	withTable(blocks, id, (table) => ({
+		...table,
+		rows: table.rows.map((r) => {
+			const index = at ?? r.length
+			return [...r.slice(0, index), [], ...r.slice(index)]
+		}),
+	}))
+
+/** Takes row `row` out of table `id`; its last row stays. */
+export const removeTableRow = (blocks: ReadonlyArray<Block>, id: string, row: number) =>
+	withTable(blocks, id, (table) => (table.rows.length <= 1 ? table : { ...table, rows: table.rows.filter((_, i) => i !== row) }))
+
+/** Takes column `column` out of table `id`; its last column stays. */
+export const removeTableColumn = (blocks: ReadonlyArray<Block>, id: string, column: number) =>
+	withTable(blocks, id, (table) => ((table.rows[0]?.length ?? 0) <= 1 ? table : { ...table, rows: table.rows.map((r) => r.filter((_, j) => j !== column)) }))
+
+/** Whether table `id`'s first row names its columns. */
+export const setTableHeader = (blocks: ReadonlyArray<Block>, id: string, header: boolean) =>
+	withTable(blocks, id, ({ header: _, ...table }) => (header ? { ...table, header } : table))
+
 export const setType = (
 	blocks: ReadonlyArray<Block>,
 	id: string,
@@ -697,7 +772,7 @@ export const setType = (
 	const index = indexOf(blocks, id)
 	const block = blocks[index]
 	// a picture stays a picture and a button a button: turning either into text would lose it
-	if (block === undefined || block.type === "image" || type === "image" || block.type === "button" || type === "button") return blocks
+	if (block === undefined || block.type === "image" || type === "image" || block.type === "button" || type === "button" || block.type === "table" || type === "table") return blocks
 	const content =
 		type === "divider" || type === "embed" || type === "database" || type === "toc"
 			? []
@@ -1246,6 +1321,14 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 			case "button":
 				lines.push(`${pad}${text}`)
 				break
+			case "table": {
+				const rows = tableRows(block).map((r) => `| ${r.map((c) => inlineMarkdown(c).replaceAll("\\\n", "<br>") || " ").join(" | ")} |`)
+				const rule = `|${tableRows(block)[0]!.map(() => " --- ").join("|")}|`
+				// Markdown tables always have a header: without one, an empty row names the columns
+				const head = block.table?.header === true ? rows.slice(0, 1) : [`|${tableRows(block)[0]!.map(() => "   ").join("|")}|`]
+				lines.push([...head, rule, ...(block.table?.header === true ? rows.slice(1) : rows)].join("\n"))
+				break
+			}
 			case "image":
 				lines.push(block.image === undefined ? "" : `${pad}![${escapeMarkdown(plainText(block.content) || (block.image.alt ?? ""))}](${block.image.src})`)
 				break
@@ -1309,6 +1392,11 @@ export const toHtml = (blocks: ReadonlyArray<Block>): string => {
 			closeTo(() => false)
 			if (block.type === "code") out.push(`<pre><code>${escapeHtml(plainText(block.content))}</code></pre>`)
 			else if (block.type === "divider") out.push("<hr>")
+			else if (block.type === "table") {
+				const head = block.table?.header === true
+				const cells = tableRows(block).map((r, i) => `<tr>${r.map((c) => (head && i === 0 ? `<th>${inlineHtml(c)}</th>` : `<td>${inlineHtml(c)}</td>`)).join("")}</tr>`)
+				out.push(`<table>${head ? `<thead>${cells[0]}</thead><tbody>${cells.slice(1).join("")}</tbody>` : `<tbody>${cells.join("")}</tbody>`}</table>`)
+			}
 			else if (block.type === "image") {
 				const src = block.image === undefined ? undefined : imageSrc(block.image.src)
 				if (src !== undefined) out.push(`<img src="${escapeHtml(src)}" alt="${escapeHtml(plainText(block.content) || (block.image?.alt ?? ""))}">`)
@@ -1437,6 +1525,30 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 		const task = /^[-*+]\s+\[([ xX])\]\s+(.*)$/u.exec(trimmed)
 		const bullet = /^[-*+]\s+(.*)$/u.exec(trimmed)
 		const numbered = /^(\d+)[.)]\s+(.*)$/u.exec(trimmed)
+		const tableCells = (row: string) =>
+			row
+				.trim()
+				.replace(/^\|/u, "")
+				.replace(/(?<!\\)\|$/u, "")
+				.split(/(?<!\\)\|/u)
+				.map((cell) => parseInline(cell.trim().replaceAll("\\|", "|").replaceAll(/<br\s*\/?>/giu, "\n")))
+		if (trimmed.startsWith("|") && /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/u.test(lines[i + 1]?.trim() ?? "")) {
+			// a table: its header row, the rule under it, then its rows
+			flush()
+			const head = tableCells(trimmed)
+			i += 2
+			const body: Array<ReadonlyArray<ReadonlyArray<Inline>>> = []
+			while (i < lines.length && lines[i]!.trim().startsWith("|")) {
+				body.push(tableCells(lines[i]!))
+				i += 1
+			}
+			const width = head.length
+			const fit = (r: ReadonlyArray<ReadonlyArray<Inline>>) => [...r.slice(0, width), ...Array.from({ length: Math.max(0, width - r.length) }, () => [])]
+			// an empty header row is how Markdown writes a table without one
+			const named = head.some((c) => c.length > 0)
+			out.push({ id: makeId(), type: "table", content: [], table: { rows: (named ? [head, ...body] : body.length === 0 ? [head] : body).map(fit), ...(named ? { header: true } : {}) } })
+			continue
+		}
 		if (/^\[toc\]$/iu.test(trimmed)) {
 			flush()
 			out.push({ id: makeId(), type: "toc", content: [] })
