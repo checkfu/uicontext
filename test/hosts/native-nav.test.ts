@@ -450,7 +450,7 @@ describe("native sidebar", () => {
 const GroundScreen = Native.component({ name: "GroundScreen", props: Schema.Struct({}), model: Schema.Null, message: Message, reads: { theme: themeSource } }).make({
 	init: () => null,
 	update: { ChangedTab: ($) => $.model, PressedBack: ($) => $.model, PressedPlace: ($) => $.model },
-	view: (h) => AppFrame(h, { app: { name: "Design", mark: "D", href: "/" }, sections: [], title: "Notifications", back: { onPress: Message.PressedBack(), label: "Settings" }, ground: "grouped", main: h.text.children("groups") }),
+	view: (h) => AppFrame(h, { app: { name: "Design", mark: "D", href: "/" }, sections: [], current: undefined, title: "Notifications", back: { onPress: Message.PressedBack(), label: "Settings" }, ground: "grouped", main: h.text.children("groups") }),
 })
 
 describe("native app frame on a gray ground", () => {

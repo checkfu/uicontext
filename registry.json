@@ -85429,6 +85429,11 @@
           "target": "~/src/ui/uicontext/components/templates/whiteboard/services/seed.ts"
         },
         {
+          "path": "src/templates/whiteboard/services/worst.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/services/worst.ts"
+        },
+        {
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
@@ -89045,6 +89050,11 @@
           "path": "src/native/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/GroupedList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/GroupedList.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -101992,6 +102002,11 @@
           "path": "src/templates/whiteboard/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/whiteboard/services/seed.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/services/worst.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/services/worst.ts"
         },
         {
           "path": "src/theme/key.ts",
