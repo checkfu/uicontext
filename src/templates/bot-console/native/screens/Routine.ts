@@ -3,7 +3,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { formatStamp, relativeTime } from "../../../../domain/Time.ts"
+import { formatStamp, formatTime, relativeTime } from "../../../../domain/Time.ts"
 import type { RunStatus } from "../../../../domain/Run.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -48,7 +48,7 @@ const statusOf: Record<RunStatus, readonly [string, Tone]> = {
 /** When a run happened: the time today, else the day and the time ("Friday, 9:00 AM"). */
 const runWhen = (at: string, now: string) => {
 	const day = formatStamp(at, now, { timeZone, locale: "en-US" })
-	return day.includes(":") ? day : `${day}, ${new Intl.DateTimeFormat("en-US", { timeStyle: "short", timeZone }).format(new Date(at))}`
+	return day.includes(":") ? day : `${day}, ${formatTime(at, { locale: "en-US", timeZone }, { timeStyle: "short" })}`
 }
 
 const savedOf = (r: Routine): Draft => ({ name: r.name, instruction: r.instruction, schedules: r.schedules.map((s) => scheduleSentence(s)) })
@@ -102,7 +102,7 @@ export const RoutineScreen = Native.component({
 		Done: ($, { change }) => {
 			const done = $.evolve({ busy: null, ...(change === "Save" ? { draft: null } : {}) })
 			return change === "Run" ? done.send(ToastProvider, showToast({ id: `ran:${$.props.routine}`, title: "Running now", variant: "success" }))
-				: change === "Delete" ? done.run(Router.pop(BotsRoute).pipe(Command.asNoop))
+				: change === "Delete" ? done.run(Router.Back.make().pipe(Command.asNoop))
 				: done
 		},
 		Refused: ($, { reason }) => $.evolve({ busy: null, refusal: reason }),
@@ -119,7 +119,7 @@ export const RoutineScreen = Native.component({
 		const draft = model.draft ?? saved
 		const dirty = !same(draft, saved)
 		const edit = (next: Partial<Draft>) => Message.Edited({ draft: { ...draft, ...next } })
-		const ask = (change: RoutineChange) => Message.Requested({ change })
+		const ask = (change: typeof RoutineChange.Type) => Message.Requested({ change })
 		const next = bot?.paused === true ? undefined : nextRunOf(routine, h.props.now)
 		const format = { timeZone, locale: "en-US" }
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(

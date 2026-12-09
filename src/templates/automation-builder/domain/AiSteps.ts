@@ -149,7 +149,7 @@ export const runCases = (step: AiStep): ReadonlyArray<CaseResult> => {
 }
 
 /** The AI steps with test cases, in order. */
-export const stepsWithCases = (steps: ReadonlyArray<AiStep & { readonly id: string }>) =>
+export const stepsWithCases = <S extends AiStep & { readonly id: string }>(steps: ReadonlyArray<S>): ReadonlyArray<S> =>
 	steps.filter((s) => isQualityStep(s) && parseCases(s.fields["cases"], mainOf(s)).length > 0)
 
 /** How each model did on every AI step's cases, and the first few that fail: "Test cases: Standard 3 of 3 pass; Fast 1 of 3 pass. …" */

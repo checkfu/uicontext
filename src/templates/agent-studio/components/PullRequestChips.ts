@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema, Stream } from "effect"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { PullRequestLink, pullRequestLinksIn } from "../domain/Workspace.ts"
 import { chipLabel, checksWords, PULL_REQUEST_POLL, PullRequestStatuses, stateWords } from "../queries/PullRequestStatuses.ts"
 import { WorkspacesLive } from "../services/Workspaces.ts"
@@ -27,7 +27,7 @@ const styles = stylex.create({
 		paddingInline: space.md, paddingBlock: space.xs, borderRadius: corner.control,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, ":hover": { default: color.line, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.panel, color: color.fg, fontSize: font.sm, textDecoration: "none", overflowWrap: "anywhere",
-		transitionProperty: "border-color", transitionDuration: "120ms",
+		transitionProperty: "border-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	state: { fontWeight: weight.semibold },
