@@ -36,16 +36,16 @@ export const WorkspaceMap = /* @__PURE__ */ Native.component(WorkspaceMapLogic).
 	view: (h) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		const { label, columns, links, kinds } = h.props
+		const props = h.props
 		const toneColor: Readonly<Record<MapTone, string>> = { neutral: theme.color.lineStrong, info: theme.color.info, agent: theme.color.agent, success: theme.color.success, warning: theme.color.warning }
-		const kindOf = new Map(kinds.map((k) => [k.id, k]))
-		const shown = columns.filter((c) => c.items.length > 0)
+		const kindOf = new Map(props.kinds.map((k) => [k.id, k]))
+		const shown = props.columns.filter((c) => c.items.length > 0)
 		if (shown.length === 0) return EmptyState(h, { title: t(h, "workspaceMap.empty") })
-		return h.view.style(s.root).prop("accessibilityLabel", label).prop("testID", "workspace-map").children(
+		return h.view.style(s.root).prop("accessibilityLabel", props.label).prop("testID", "workspace-map").children(
 			...shown.map((c, n) => h.view.key(`${n}:${c.label}`).children(
 				h.text.style(s.heading).prop("role", "heading").children(c.label),
 				h.view.style(s.group).children(...c.items.map((item, i) => {
-					const said = connectionsOf(columns, links, item.id)
+					const said = connectionsOf(props.columns, props.links, item.id)
 					const detail = item.detail ?? kindOf.get(item.kind)?.label ?? ""
 					return Pressable(h, { onPress: WorkspaceMapMessage.PressedItem({ id: item.id }), props: { ...pressFeedback(s.pressed) } })
 						.key(item.id)

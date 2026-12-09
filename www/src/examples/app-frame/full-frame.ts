@@ -6,11 +6,10 @@ import { AppFrame } from "../../../../src/AppFrame.ts"
 import { HelpButton, StatusBar, StatusItem } from "../../../../src/AppShell.ts"
 import { Avatar } from "../../../../src/Avatar.ts"
 import { Menu } from "../../../../src/Menu.ts"
-import { Spoken } from "../../../../src/Spoken.ts"
 import { closeTab, moveTab, StripTab, TabStrip } from "../../../../src/TabStrip.ts"
 import { WorkspaceRail } from "../../../../src/WorkspaceRail.ts"
 import { only } from "../../../../src/Emit.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, visuallyHidden } from "../../../../src/Sx.ts"
 import { color, corner, font, motion, space, weight } from "../../../../src/tokens.stylex.ts"
 
 const hover = "@media (hover: hover) and (pointer: fine)"
@@ -138,7 +137,7 @@ export const FullFrame = Html.component({
 					{ id: "settings", label: "Settings", href: "#settings", icon: "settings" },
 				],
 				footer: h.a.attrs({ href: "#account", title: "Ada Okafor", ...sx(styles.account) })
-					.children(...Spoken(h, "Your account, Ada Okafor", Avatar(h, { id: "ada", name: "Ada Okafor", size: "md", decorative: true, presence: "active" }))),
+					.children(h.span.attrs(sx(visuallyHidden)).children("Your account, Ada Okafor"), Avatar(h, { id: "ada", name: "Ada Okafor", size: "md", decorative: true, presence: "active" })),
 			}),
 			sidebarHeader: h.div.attrs(sx(styles.picker)).children(Menu(h, {
 				key: "list",
