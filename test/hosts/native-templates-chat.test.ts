@@ -252,6 +252,20 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("opens a DM's details from its presence row and sets what it pushes", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("button", { name: /^DMs/u }), "press", tap)
+				yield* play.fire(role("link", { name: /^Ben Okafor/u }), "press", tap)
+				yield* play.fire(Locator.testId("dm-presence"), "press", tap)
+				yield* play.expect(Locator.testId("dm-details")).toExist()
+				const pushMentions = role("radio", { name: "Mentions only" }).pipe(Locator.inside(Locator.testId("push-level")))
+				yield* play.fire(pushMentions, "press", tap)
+				expect(styleOf(play.root.get(pushMentions)).accessibilityState).toEqual({ checked: true })
+			}),
+		))
+
 	it("opens a channel's canvas, starts its list, adds an item and marks it done", () =>
 		run(
 			Effect.gen(function* () {
@@ -439,7 +453,7 @@ describe("team chat on a phone", () => {
 				yield* play.fire(role("button", { name: /^DMs/u }), "press", tap)
 				yield* play.fire(role("link", { name: /Ben Okafor/u }), "press", tap)
 				const dm = Locator.testId("conversation-dm-ben")
-				const presence = () => Locator.textOf(Locator.testId("dm-presence").all(play.root.container)[0]!)
+				const presence = () => Locator.textOf(Locator.testId("dm-presence-line").all(play.root.container)[0]!)
 				expect(presence()).toMatch(/Away · .+ their time$/u)
 				yield* play.fire(field.pipe(Locator.inside(dm)), "input", { value: "Quick call?" })
 				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(dm)), "press", tap)
