@@ -4,8 +4,8 @@ import { formatMoney } from "../../../domain/Format.ts"
 import { seed, type State } from "./seed.ts"
 
 // The size case, beside the sample in seed.ts: 100 bots; Juno with 5,000 messages, 500 things it
-// remembers, files sent both ways, 40 actions and 20 questions still waiting; and Juno's computer
-// on, its screen moving while it answers. Generated the same way every time, so measurements compare.
+// remembers, files sent both ways, 40 actions and 20 questions still waiting; the launch group with
+// 4,700 more, its four bots answering in turn; and Juno's computer on, its screen moving while it answers. Generated the same way every time, so measurements compare.
 
 const topics = ["wholesale orders", "the holiday blend", "Guji stock", "café prices", "refunds", "label proofs", "the Monday briefing", "shipping delays"]
 const groups = ["Decisions", "How Bea works", "Accounts", "Suppliers", "Rules", "Prices", "Shipping", "Wholesale"]
@@ -54,10 +54,15 @@ export const hugeSeed = (now: number): State => {
 		...template, id: `h-bot-${i}`, name: `${names[i % names.length]} ${kinds[Math.floor(i / names.length) % kinds.length]}`, role: `${kinds[i % kinds.length]} helper`,
 		primary: false, pinned: false, unread: i % 7 === 0, status: `Watching ${topics[i % topics.length]}.`, at: at(30 + i * 11),
 	}))
+	// the launch group's history: the people's messages and the replies, each bot answering in turn
+	const members = ["juno", "otto", "pip", "wren"]
+	const said = entries.flatMap((e, i): ReadonlyArray<Entry> =>
+		e._tag === "Reply" ? [{ ...e, id: `g-${e.id}`, from: members[i % members.length]! }] : e._tag === "Person" ? [{ ...e, id: `g-${e.id}` }] : [])
+	const launch = base.groupSessions["holiday-blend"]!
 	const juno = base.sessions["juno"]!
 	const sessions: Record<string, Session> = { ...base.sessions, juno: { ...juno, entries: [...entries, ...juno.entries] } }
 	for (const bot of more) sessions[bot.id] = { bot: bot.id, running: false, entries: [], screen: juno.screen }
-	return { ...base, bots: [...base.bots, ...more], sessions, memory: { ...base.memory, juno: [...memory, ...(base.memory["juno"] ?? [])] } }
+	return { ...base, bots: [...base.bots, ...more], sessions, groupSessions: { ...base.groupSessions, "holiday-blend": { ...launch, entries: [...said, ...launch.entries] } }, memory: { ...base.memory, juno: [...memory, ...(base.memory["juno"] ?? [])] } }
 }
 
 const words = "I checked the wholesale orders against last week and the Guji stock against the reorder point. Two cafés asked for more, and one is late paying. ".split(" ")
