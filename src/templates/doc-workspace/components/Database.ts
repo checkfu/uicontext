@@ -360,8 +360,8 @@ export const Database = Html.component({
 		const templates = h.props.found.templates ?? []
 		const createOptions = [
 			...templates.map((t) => ({ id: `${TEMPLATE}${t.id}`, label: t.label })),
-			{ id: GENERATE, label: "Generate with AI…", description: "Describe the row; the AI fills it in." },
-			{ id: IMPORT, label: "Import CSV…", description: "Add a file’s rows; columns fill the properties they’re named after." },
+			{ id: GENERATE, label: "Generate with AI…", description: "Describe the row; the AI fills it in.", group: "more" },
+			{ id: IMPORT, label: "Import CSV…", description: "Add a file’s rows; columns fill the properties they’re named after.", group: "more" },
 		]
 		// a CSV whose rows join this database
 		const importDialog = () => Dialog(h, {

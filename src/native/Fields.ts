@@ -1,6 +1,6 @@
 import type * as Native from "@effect/ui-native/Native"
-import { isComputedKind, type Property, type PropertyOption, type Value } from "../domain/Record.ts"
-import { fileExtension, fileName, formatValue, isEmpty, listOf, optionOf, ratingMax, valueKind } from "../domain/RecordQuery.ts"
+import { isComputedKind, type Item, type Property, type PropertyOption, type Value } from "../domain/Record.ts"
+import { fileExtension, fileName, formatValue, isEmpty, listOf, optionOf, ratingMax, readValue, TITLE, valueKind } from "../domain/RecordQuery.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { propertyLabels } from "../locale/en/property.ts"
 import { GlyphView } from "./Glyph.ts"
@@ -32,6 +32,10 @@ const styles = themed((t) => ({
 	star: { fontSize: 16, color: t.color.lineStrong },
 	starOn: { color: t.color.caution },
 	ring: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.color.lineStrong },
+	fields: { gap: t.space.xs, marginVertical: t.space.xs },
+	field: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 28 },
+	fieldName: { ...t.type.meta, color: t.color.muted, width: "36%", flexShrink: 0 },
+	fieldValue: { flex: 1, minWidth: 0, flexDirection: "row" },
 } as const))
 
 export interface FieldValueOptions {
@@ -148,4 +152,30 @@ export const FieldValue = <M>(h: Native.H<M>, options: FieldValueOptions) => {
 		default:
 			return text(formatValue(property, value, locale), isComputedKind(property.kind) ? s.computed : {})
 	}
+}
+
+export interface FieldRowsOptions {
+	/** the fields to show, in order; the title is left out, as the screen's heading shows it */
+	readonly fields: ReadonlyArray<Property>
+	readonly item: Item
+	readonly locale?: string | undefined
+}
+
+/**
+ * A record's fields as rows, each name beside its value, read-only: the properties under a page
+ * that is a database row. Each row reads as one "Status: Doing" for a screen reader.
+ *
+ *   FieldRows(h, { fields, item })
+ */
+export const FieldRows = <M>(h: Native.H<M>, options: FieldRowsOptions) => {
+	const s = styles(themeOf(h))
+	const locale = options.locale ?? localeRead(h)?.locale
+	return h.view.style(s.fields).children(...options.fields.filter((f) => f.key !== TITLE).map((field) => {
+		const value = readValue(options.item, field.key)
+		const said = isEmpty(value) && field.kind !== "checkbox" ? (field.empty ?? `No ${field.label.toLowerCase()}`) : formatValue(field, value, locale)
+		return h.view.key(field.key).style(s.field).prop("accessible", true).prop("accessibilityLabel", `${field.label}: ${said}`).children(
+			h.text.style(s.fieldName).prop("numberOfLines", 1).children(field.label),
+			h.view.style(s.fieldValue).children(FieldValue(h, { property: field, value, locale, labelEmpty: true })),
+		)
+	}))
 }

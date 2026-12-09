@@ -1,14 +1,15 @@
 import { Effect, Layer } from "effect"
+import { trailOf } from "../../src/domain/PageTree.ts"
 import { describe, expect, it } from "vitest"
 import { noFilters } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
-import { browsable, fieldsOf, importNote, me, nameOf, outsidePages, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
+import { browsable, fieldsOf, importNote, me, nameOf, outsidePages, pageTrail, shareCandidates, standingOf } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { appConnector, applyAppChange, visibleApps } from "../../src/templates/doc-workspace/domain/Settings.ts"
 import { databaseCsv } from "../../src/templates/doc-workspace/domain/Export.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
-import { DocWorkspaceRoute, formHref, notificationsHref, settingsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
+import { databaseHref, DocWorkspaceRoute, formHref, notificationsHref, settingsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
@@ -345,6 +346,22 @@ describe("company brain: sample Docs service", () => {
 			expect((yield* docs.database("tasks")).collection.items.find((i) => i.id === "task-3")?.title).toBe("Front desk roles")
 			// rows stay out of the page tree
 			expect((yield* docs.workspace).pages.some((p) => p.id === "task-3" || p.id === bug.id)).toBe(false)
+		})))
+
+	it("starts a row's empty page from a row template, keeps the row's values, and leads back to its database", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			yield* docs.applyRowTemplate("task-3", "bug")
+			const { page, collections } = yield* docs.page("task-3")
+			expect(page.blocks.map((b) => b.type)).toEqual(["heading2", "paragraph", "heading2", "numbered", "heading2", "todo", "todo"])
+			// the row keeps its title and status; the template only fills what's empty
+			expect([page.title, page.record?.values["status"]]).toEqual(["Front desk permissions", "doing"])
+			const tree = (yield* docs.workspace).pages
+			const trail = pageTrail(tree, page, { title: collections["tasks"]!.title, href: databaseHref("tasks") })
+			expect(trail.map((c) => c.label)).toEqual([...trailOf(tree, "p-spec").map((c) => c.label), "Launch tasks", "Front desk permissions"])
+			expect(trail.at(-2)?.href).toBe(databaseHref("tasks"))
+			// a page in the tree keeps its own trail
+			expect(pageTrail(tree, { id: "p-spec", title: "" }, null)).toEqual(trailOf(tree, "p-spec"))
 		})))
 
 	it("nests launch tasks under their parent, refuses loops, and moves what a task blocks when its end moves", () =>

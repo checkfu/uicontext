@@ -7,7 +7,7 @@ import { formatTime } from "../../../domain/Time.ts"
 import { Block, Range } from "../../../Blocks.ts"
 import { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import type { DatabaseLayout, DatabaseView } from "../../../domain/Database.ts"
-import { ancestorsOf, PageSection, TreePage } from "../../../domain/PageTree.ts"
+import { ancestorsOf, type Crumb, PageSection, trailOf, TreePage } from "../../../domain/PageTree.ts"
 import { closesLoop, daysBetween, dependenciesOf, shiftDependents } from "../../../domain/Dependency.ts"
 import { nestRefusal } from "../../../domain/RecordTree.ts"
 import { Automation } from "../../../domain/Automation.ts"
@@ -594,6 +594,17 @@ export const databaseSchemas: Readonly<Record<string, DatabaseSchema>> = {
 	},
 }
 /** The schema a collection uses; tasks when it names none. */
+/**
+ * A page's trail for Breadcrumbs. A row's page isn't in the tree: its trail runs through the page
+ * holding its database, then the database, which links to its own page.
+ */
+export const pageTrail = (tree: ReadonlyArray<TreePage>, page: Pick<Page, "id" | "title" | "icon" | "parent" | "row">, database: { readonly title: string; readonly href: string } | null): ReadonlyArray<Crumb> => {
+	if (page.row === undefined) return tree.some((p) => p.id === page.id) ? trailOf(tree, page.id) : []
+	const self: Crumb = { id: page.id, label: page.title || "Untitled", ...(page.icon === undefined ? {} : { icon: page.icon }) }
+	const host = page.parent === undefined ? [] : trailOf(tree, page.parent)
+	return [...host, ...(database === null ? [] : [{ id: `database:${page.row}`, label: database.title || "Untitled", href: database.href }]), self]
+}
+
 /** A table of its own fields: a view of all its rows, a board by its first choice field. */
 const tableSchema = (table: NonNullable<Collection["table"]>): DatabaseSchema => {
 	const choice = table.fields.find((f) => f.kind === "select")

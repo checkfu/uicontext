@@ -72,6 +72,9 @@ describe("InlineDatabase", () => {
 		const words = { startFrom: "New rows start from", blank: "Blank" }
 		expect(createEntries({ startFrom: { value: "bug", options: startFrom.options } }, words).at(-1)).toMatchObject({ _tag: "Radio", label: "New rows start from", value: "bug", options: [{ value: "", label: "Blank" }, { value: "bug" }] })
 		expect(createEntries({ startFrom: { value: null, options: [] } }, words)).toEqual([])
+		// a line parts the templates from the other ways to add
+		const options = [{ id: "t:bug", label: "Bug fix" }, { id: "t:idea", label: "Idea" }, { id: "generate", label: "Generate", group: "more" }, { id: "import", label: "Import", group: "more" }]
+		expect(createEntries({ createOptions: options }, words).map((e) => e._tag === "Item" ? e.value : e._tag)).toEqual(["t:bug", "t:idea", "Separator", "generate", "import"])
 	})
 
 	it("shows another view, by a click or the arrow keys, and never the one shown", () => {

@@ -19,6 +19,7 @@ import { Comments } from "../../../../native/Comments.ts"
 import { only } from "../../../../Emit.ts"
 import { Editor } from "../../../../native/Editor.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { FieldRows } from "../../../../native/Fields.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { PublicLink } from "../../../../native/PublicLink.ts"
 import { Share } from "../../../../native/Share.ts"
@@ -29,7 +30,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
 import { teamspaceOf } from "../../domain/Brain.ts"
-import { fieldsOf, generalAccess, me, MOVED_BLOCKS, moveTargetsFor, nameOf, pageLink, people, plainStyle, publicLink, requestRoles, roles, shareCandidates, verificationLabel, verificationState } from "../../domain/Doc.ts"
+import { fieldsOf, pageTrail, generalAccess, me, MOVED_BLOCKS, moveTargetsFor, nameOf, pageLink, people, plainStyle, publicLink, requestRoles, roles, shareCandidates, verificationLabel, verificationState } from "../../domain/Doc.ts"
 import { GetMyRequest } from "../../queries/GetMyRequest.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
 import { ownLevel, watchChoices, WatchLevel } from "../../domain/Notify.ts"
@@ -40,7 +41,7 @@ import { databaseRoute, DocWorkspaceRoute, pageHref, pageRoute } from "../../rou
 import { Blocks } from "../blocks.ts"
 
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
-import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../../writes.ts"
+import { AddRecord, ApplyRowTemplate, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../../writes.ts"
 import { Share as ShareSheet } from "@effect/ui-native/kit/Share"
 import { Switch } from "../../../../native/Switch.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
@@ -57,6 +58,8 @@ const PageMessage = UiSchema.TaggedEnum({
 	PickedDatabaseView: { collection: Schema.String, view: Schema.String },
 	RenamedDatabase: { collection: Schema.String, title: Schema.String },
 	PressedOpenDatabase: { collection: Schema.String },
+	/** a row's empty page: one of its database's row templates */
+	PressedRowTemplate: { template: Schema.String },
 	PressedNewRecord: { collection: Schema.String },
 	/** a button block was pressed: the rows it adds */
 	PressedButton: { steps: Schema.Array(ButtonStep) },
@@ -172,6 +175,8 @@ const styles = themed((t) => ({
 	// a page keeps a readable measure on a tablet
 	content: { padding: t.space.xl, paddingBottom: t.space.xxl * 2, gap: t.space.xl, width: "100%", maxWidth: t.density.prose + t.space.xl * 2, alignSelf: "center" },
 	trail: { ...t.type.meta, color: t.color.muted },
+	trailLink: { alignSelf: "flex-start", maxWidth: "100%", minHeight: 28, justifyContent: "center", borderRadius: t.corner.control },
+	trailDatabase: { color: t.color.accent },
 	head: { gap: t.space.sm },
 	icon: { fontSize: 40, lineHeight: 48 },
 	title: { ...t.type.section, fontSize: t.font.xl + 6, lineHeight: t.font.xl + 14, color: t.color.fg },
@@ -210,6 +215,7 @@ export const PageScreen = Native.component({
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
 		PickedDatabaseView: ($, { collection, view }) => $.run(EditCollection.make({ collection, view })),
 		RenamedDatabase: ($, { collection, title }) => $.run(EditCollection.make({ collection, title })),
+		PressedRowTemplate: ($, { template }) => $.run(ApplyRowTemplate.make({ row: $.props.id, template })),
 		PressedOpenDatabase: ($, { collection }) => $.run(Router.push(DocWorkspaceRoute, databaseRoute(collection)).pipe(Command.asNoop)),
 		PressedNewRecord: ($, { collection }) => $.run(AddRecord.make({ collection })),
 		PressedButton: ($, { steps }) => $.run(...steps.flatMap((step) => (step.kind === "add" ? [AddRecord.make({ collection: step.collection, set: step.set })] : []))),
@@ -384,7 +390,11 @@ export const PageScreen = Native.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const tree = workspace?.pages ?? []
 		const byId = new Map(tree.map((p) => [p.id, p]))
-		const trail = ancestorsOf(tree, id).toReversed().map((p) => byId.get(p)?.title || "Untitled")
+		// a row's page runs through the page holding its database, then the database, which a tap opens
+		const trail = page.row === undefined
+			? ancestorsOf(tree, id).toReversed().map((p) => byId.get(p)?.title || "Untitled")
+			: pageTrail(tree, page, { title: collections[page.row]?.title ?? "", href: "" }).slice(0, -1).map((c) => c.label)
+		const rowTemplates = page.row === undefined ? [] : collections[page.row]?.templates ?? []
 		const subpages = tree.filter((p) => p.parent === id)
 		const favorite = workspace?.favorites.includes(id) ?? false
 		const open = threads.filter((t) => t.resolved !== true)
@@ -451,7 +461,14 @@ export const PageScreen = Native.component({
 		return h.view.style(s.screen).prop("testID", `page-${id}`).children(
 			model.editing ? editor : h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 				h.view.style(s.head).children(
-					trail.length > 0 && h.text.style(s.trail).prop("numberOfLines", 1).children(trail.join(" / ")),
+					trail.length > 0 && (page.row === undefined
+						? h.text.style(s.trail).prop("numberOfLines", 1).children(trail.join(" / "))
+						: Pressable(h, { onPress: PageMessage.PressedOpenDatabase({ collection: page.row }), props: { ...pressFeedback(s.linkPressed) } })
+							.style(s.trailLink)
+							.prop("role", "link")
+							.prop("accessibilityLabel", `Open ${trail.at(-1)}`)
+							.prop("testID", "page-database")
+							.children(h.text.style({ ...s.trail, ...s.trailDatabase }).prop("numberOfLines", 1).children(trail.join(" / ")))),
 					page.icon !== undefined && h.text.style(s.icon).prop("importantForAccessibility", "no").children(page.icon),
 					titleText,
 					h.view.style(s.trust).children(
@@ -464,6 +481,7 @@ export const PageScreen = Native.component({
 						// each part kept whole, so a narrow screen breaks the line between them
 						].filter((x) => x !== null).map((x) => x.replaceAll(" ", "\u00a0")).join(" · ")),
 					),
+					page.record !== undefined && page.row !== undefined && FieldRows(h, { fields: fieldsOf(collections[page.row] ?? { title: "", items: [] }), item: { ...page.record, title: page.title } }),
 					h.view.style(s.tools).children(
 						Button(h, { label: favorite ? "Starred" : "Star", size: "sm", emphasis: favorite ? "soft" : "outline", icon: Icon(h, "star", { size: 14, color: favorite ? theme.color.warning : theme.color.muted }), onPress: PageMessage.PressedFavorite({ favorite: !favorite }) }),
 						Button(h, { label: open.length > 0 ? `Comments ${open.length}` : "Comments", size: "sm", icon: Icon(h, "chat", 14), onPress: PageMessage.PressedComments(), testID: "page-comments" }),
@@ -481,7 +499,12 @@ export const PageScreen = Native.component({
 						RequestedSettle: ({ how }) => PageMessage.SettledSuggestion({ suggestion: suggestion.id, how }),
 					},
 				})),
-				page.blocks.length === 0
+				page.blocks.length === 0 && rowTemplates.length > 0
+					? h.view.style(s.section).children(
+						h.text.style(s.heading).prop("role", "heading").children("Start from a template"),
+						h.view.style(s.tools).children(...rowTemplates.map((t) => Button(h, { label: t.label, size: "sm", onPress: PageMessage.PressedRowTemplate({ template: t.id }), testID: `row-template-${t.id}` }).key(t.id))),
+					)
+					: page.blocks.length === 0
 					? EmptyState(h, { title: "This page is empty", hint: "Tap Edit to write something.", density: "compact" })
 					: Blocks(h, {
 						blocks: page.blocks,

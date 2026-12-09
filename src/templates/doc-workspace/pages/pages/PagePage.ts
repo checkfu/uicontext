@@ -57,6 +57,7 @@ import {
 	fieldsOf,
 	shareCandidates,
 	plainStyle,
+	pageTrail,
 } from "../../domain/Doc.ts"
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
@@ -68,7 +69,7 @@ import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DuplicatePage, ExportPage } from "../../components/PagesSidebar.ts"
-import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHref } from "../../routes.ts"
+import { databaseHref, DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { addUpload, cancelUpload, changeUpload, editorUploads, PageUpload, retryUpload, SendFile, SendStep, STOPPED } from "../../services/Files.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -76,7 +77,7 @@ import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { TitleDrafts, TitleDraftsMessage } from "../../components/TitleDrafts.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, MoveBlocks, SetProperty, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
+import { AddRecord, ApplyRowTemplate, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, MoveBlocks, SetProperty, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -134,6 +135,8 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	OpenedMention: { page: Schema.String },
 	BreadcrumbOpened: { page: Schema.String },
 	PickedTemplate: { template: Schema.String },
+	/** a row's page: one of its database's row templates */
+	PickedRowTemplate: { template: Schema.String },
 	ClickedFavorite: {},
 	PickedPageMenu: { value: Schema.String },
 	TrashedPage: { next: Schema.NullOr(Schema.String) },
@@ -592,6 +595,7 @@ const PageAgent = Agent.contract({
 		RequestedVerify: { description: "Verify the page until an ISO time, or with no end (null)" },
 		RequestedRestoreVersion: { description: "Restore the page to a saved version by its id", consequential: true, reversible: true },
 		PickedTemplate: { description: "Fill an empty page from a template: meeting, spec, postmortem, how-to or decision" },
+		PickedRowTemplate: { description: "Fill a row's empty page from one of its database's row templates, by id" },
 	},
 })
 
@@ -769,6 +773,10 @@ export const PagePageNoDeps = Html.component({
 			return $.evolve({ body: templateBlocks(found, $.props.id), base: null, sent: [], ...(title === null ? {} : { title }), unsaved: true, edits: (n) => n + 1, restored: (n) => n + 1 })
 				.run(EditPage.make({ id: $.props.id, patch: { blocks: templateBlocks(found, $.props.id), ...(title === null ? {} : { title }), ...(detail.page.icon === undefined ? { icon: found.icon } : {}) } }))
 		},
+		PickedRowTemplate: ($, { template }) =>
+			// the editor starts over with the template's body, which the write shows at once
+			$.evolve({ body: null, base: null, sent: [], unsaved: false, restored: (n) => n + 1 })
+				.run(ApplyRowTemplate.make({ row: $.props.id, template })),
 		ClickedFavorite: ($) => {
 			const favorites = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.favorites : []
 			return $.run(FavoriteThisPage.make({ page: $.props.id, favorite: !favorites.includes($.props.id) }))
@@ -858,12 +866,18 @@ export const PagePageNoDeps = Html.component({
 				type: "button", "aria-pressed": `${model.panel === panel}`, "aria-label": label, title: label,
 				...sx(styles.iconButton, model.panel === panel && styles.iconButtonOn, hideNarrow && styles.hideNarrow),
 			}).on("click", PagePageMessage.ToggledPanel({ panel })).children(icon === "comment" ? Glyph(h, commentIcon) : FrameIcon(h, icon, 16), extra)
+		// the title as it's typed, not as last saved
+		const titled = model.title === null ? tree : tree.map((p) => (p.id === id ? { ...p, title: model.title! } : p))
+		const rowOf = loaded?.page.row
+		const trail = loaded === null || rowOf === undefined
+			? (tree.some((p) => p.id === id) ? trailOf(titled, id) : [])
+			: pageTrail(titled, { ...loaded.page, title: model.title ?? loaded.page.title }, { title: loaded.collections[rowOf]?.title ?? "", href: databaseHref(rowOf) })
 		const bar = h.header.attrs(sx(styles.bar)).children(
 			h.div.attrs(sx(styles.barLeft)).children(
 				SidebarButton(h, { sidebarId: SIDEBAR, label: "Show navigation" }),
-				tree.some((p) => p.id === id) && Breadcrumbs(h, {
-					// the title as it's typed, not as last saved
-					props: { trail: trailOf(model.title === null ? tree : tree.map((p) => (p.id === id ? { ...p, title: model.title! } : p)), id), max: 3 },
+				trail.length > 0 && Breadcrumbs(h, {
+					// a row's trail keeps its database in sight
+					props: { trail, max: rowOf === undefined ? 3 : 4 },
 					onEmit: { RequestedOpen: ({ id }) => PagePageMessage.BreadcrumbOpened({ page: id }) },
 				}),
 			),
@@ -959,6 +973,7 @@ export const PagePageNoDeps = Html.component({
 		const headings = page.blocks.filter((b) => (b.type === "heading1" || b.type === "heading2" || b.type === "heading3") && plainText(b.content).trim() !== "")
 		const teamspace = workspace?.teamspaces.find((t) => t.page === page.id)
 		const inTeamspace = workspace === null ? undefined : teamspaceOf({ tree: workspace.pages, teamspaces: workspace.teamspaces }, page.id)
+		const rowTemplates = page.row === undefined ? [] : collections[page.row]?.templates ?? []
 		const empty = page.blocks.length === 0 || (page.blocks.length === 1 && plainText(page.blocks[0]!.content).trim() === "" && page.blocks[0]!.type === "paragraph")
 		const panelTitle = model.panel === "history" ? "Page history" : model.panel === "analytics" ? "Page analytics"
 			: model.draft !== null ? "New comment" : model.active !== null ? "Discussion" : "Comments"
@@ -1104,11 +1119,18 @@ export const PagePageNoDeps = Html.component({
 									}),
 								},
 							}),
-							empty && h.div.attrs(sx(styles.templates)).children(
+							// a row's page starts from its database's row templates, any other page from the page templates
+							empty && page.row === undefined && h.div.attrs(sx(styles.templates)).children(
 								h.p.attrs(sx(styles.templatesHint)).children("Start from a template"),
 								h.ul.attrs({ "aria-label": "Templates", ...sx(styles.templateList) }).children(pageTemplates.map((t) => h.li.key(t.id).children(
 									h.button.attrs({ type: "button", title: t.description, ...sx(styles.template) }).on("click", PagePageMessage.PickedTemplate({ template: t.id }))
 										.children(h.span.attrs({ "aria-hidden": "true" }).children(t.icon), t.label),
+								))),
+							),
+							empty && rowTemplates.length > 0 && h.div.attrs(sx(styles.templates)).children(
+								h.p.attrs(sx(styles.templatesHint)).children("Start from a template"),
+								h.ul.attrs({ "aria-label": "Row templates", ...sx(styles.templateList) }).children(rowTemplates.map((t) => h.li.key(t.id).children(
+									h.button.attrs({ type: "button", ...sx(styles.template) }).on("click", PagePageMessage.PickedRowTemplate({ template: t.id })).children(t.label),
 								))),
 							),
 							wiki && workspace !== null && WikiIndex(h, {
@@ -1230,7 +1252,7 @@ export const PagePageNoDeps = Html.component({
 /** The page with its queries and Commands, over the root's `Docs`. */
 export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetPage.layer, GetWorkspace.layer, EditPage.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SetRowDefault.layer, SubmitForm.layer, GetDatabase.layer,
+		GetPage.layer, GetWorkspace.layer, EditPage.layer, ApplyRowTemplate.layer, MoveBlocks.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SetRowDefault.layer, SubmitForm.layer, GetDatabase.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer,
 		SendFile.layer, VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, ExportPage.layer, TrashPage.layer,
 		PublishPage.layer, RequestAccess.layer, GetMyRequest.layer, GetNotify.layer, SetNotify.layer,

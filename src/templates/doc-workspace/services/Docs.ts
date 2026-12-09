@@ -10,6 +10,7 @@ import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
 import { read, roundTrip, sampleFixture, sampleHuge, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import { draftRowReply, draftWriting } from "../domain/Writer.ts"
+import { rowTemplateBlocks } from "../domain/Templates.ts"
 import { parseGeneratedRow, rowFromTemplate } from "../../../domain/RowTemplate.ts"
 import { applyBlockChange, type ChangeConflict, conflictOf } from "../../../domain/BlockChanges.ts"
 import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
@@ -162,6 +163,8 @@ export class Docs extends Context.Service<Docs, {
 	 */
 	readonly importRows: (collection: string, csv: string, update: boolean) => Effect.Effect<ImportedRows, PageNotFound>
 	readonly editRecord: (collection: string, item: string, key: string, value: Value) => Effect.Effect<void>
+	/** starts a row's empty page from one of its database's row templates: its body, and the values the row hasn't got yet */
+	readonly applyRowTemplate: (row: string, template: string) => Effect.Effect<void, PageNotFound>
 	/**
 	 * adds a property, or changes one: an AI property's fill, paused or not; one without `ai` is typed
 	 * again. `fill`: the model then writes every record's cell.
@@ -624,8 +627,7 @@ export class Docs extends Context.Service<Docs, {
 				const made: Item = { id: yield* id("record"), title: started.title, values: { ...schema.blank, owner: me.id, ...started.values, ...setValues(fields, set, { today, me: me.id }) } }
 				const item = aiRefreshed(runAutomations(s0.collections[collection]?.automations ?? [], fields, null, made, { today, me: me.id }).item, fields, null)
 				// the template's page body starts the row's page
-				let n = 0
-				const body: ReadonlyArray<Block> = started.body === "" ? [] : fromMarkdown(started.body, () => `${item.id}-b${++n}`)
+				const body = from === undefined ? [] : rowTemplateBlocks(from, item.id)
 				yield* Ref.update(state, (s) => {
 					const found = s.collections[collection]
 					if (found === undefined) return s
@@ -649,6 +651,26 @@ export class Docs extends Context.Service<Docs, {
 				const items = edited.map((i) => (i.id !== item ? i : aiRefreshed(run === null ? i : run.item, fields, key)))
 				return { ...s, collections: { ...s.collections, [collection]: { ...found, items } } }
 			}))),
+			applyRowTemplate: (row, template) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const page = yield* find(s, row)
+				const found = page.row === undefined ? undefined : s.collections[page.row]
+				const from = found?.templates?.find((t) => t.id === template)
+				const item = found?.items.find((i) => i.id === row)
+				if (found === undefined || from === undefined || item === undefined || page.row === undefined) return
+				const started = rowFromTemplate(from, "")
+				yield* edit(row, (p) => ({ ...p, blocks: rowTemplateBlocks(from, row), ...(item.title === "" && started.title !== "" ? { title: started.title } : {}) }))
+				// what the row already holds stays; the template fills the rest
+				const fill = Object.entries(started.values).filter(([key]) => isEmptyValue(item.values[key]))
+				if (fill.length === 0) return
+				const fields = fieldsOf(found)
+				yield* Ref.update(state, (s1) => {
+					const at = s1.collections[page.row!]
+					if (at === undefined) return s1
+					const items = at.items.map((i) => (i.id !== row ? i : fill.reduce((x, [key]) => aiRefreshed(x, fields, key), { ...i, values: { ...i.values, ...Object.fromEntries(fill) } })))
+					return { ...s1, collections: { ...s1.collections, [page.row!]: { ...at, items } } }
+				})
+			})),
 			setProperty: (to, property, fill) => Effect.gen(function* () {
 				yield* roundTrip(Ref.update(state, (s) => {
 					const collection = home(s, to)

@@ -19,6 +19,7 @@ import { GetMyRequest } from "./queries/GetMyRequest.ts"
 import { GetNotify } from "./queries/GetNotify.ts"
 import { NotifyChange, NotifyTag } from "./domain/Notify.ts"
 import { GetPage } from "./queries/GetPage.ts"
+import { rowTemplateBlocks } from "./domain/Templates.ts"
 import { ListTrash } from "./queries/ListTrash.ts"
 
 // The writes both hosts make, over the `Docs` service. One that answers does so with the service's
@@ -336,6 +337,20 @@ export class SubmitForm extends Command.Service<SubmitForm>()("doc-workspace/Sub
 	invalidates: () => [PagesTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, view, values }) => docs.submitForm(collection, view, values)))
+}
+
+/** Starts a row's empty page from a row template of its database: the body, and the values it hasn't got. */
+export class ApplyRowTemplate extends Command.Service<ApplyRowTemplate>()("doc-workspace/ApplyRowTemplate", {
+	args: { row: Schema.String, template: Schema.String },
+	mode: "queue",
+	invalidates: () => [PagesTag],
+	// the body shows at once, with the ids the service gives it
+	optimistic: ({ row, template }) => [GetPage.patch({ id: row }, (detail) => {
+		const found = detail.page.row === undefined ? undefined : detail.collections[detail.page.row]?.templates?.find((t) => t.id === template)
+		return found === undefined ? detail : { ...detail, page: { ...detail.page, blocks: rowTemplateBlocks(found, row) } }
+	})],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ row, template }) => Effect.ignore(docs.applyRowTemplate(row, template))))
 }
 
 export class EditRecord extends Command.Service<EditRecord>()("doc-workspace/EditRecord", {
