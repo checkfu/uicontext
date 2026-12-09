@@ -739,6 +739,27 @@ export const ConversationScreen = Native.component({
 		})
 		const d = model.details
 		const levels = [{ value: "all", label: "Every new message" }, { value: "mentions", label: "Mentions only" }, { value: "nothing", label: "Nothing" }]
+		// what a conversation notifies about, and what it pushes to the reader's devices
+		const levelPickers = (notify: NotifyLevel, push: NotifyLevel | null) => [
+			RadioGroup(h, { label: "Notify me about", value: model.notify ?? notify, options: levels, onChange: (value) => ConversationScreenMessage.PickedNotify({ value }), testID: "notify-level" }),
+			RadioGroup(h, {
+				label: "Push notifications", value: (model.push === null ? push : model.push.level) ?? "same",
+				options: [{ value: "same", label: "Same as above" }, ...levels],
+				onChange: (value) => ConversationScreenMessage.PickedPush({ value }),
+				testID: "push-level",
+			}),
+		]
+		// a DM's details: its files and what it tells the reader about
+		const dmSheet = (c: Conversation, files: number, notify: NotifyLevel, push: NotifyLevel | null) => Sheet(h, {
+			key: "dm-details",
+			open: model.details !== null,
+			title: conversationTitle(c),
+			onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedDetails()),
+			children: [h.view.style(s.sheet).prop("testID", "dm-details").children(
+				Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "dm-files" }),
+				...levelPickers(notify, push),
+			)],
+		})
 		const detailsSheet = (c: Conversation, files: number, notify: NotifyLevel, push: NotifyLevel | null) => {
 			const everyone = c.id === "general"
 			const members = c.members.flatMap((id) => people.filter((p) => p.id === id))
@@ -783,13 +804,7 @@ export const ConversationScreen = Native.component({
 					),
 					edit,
 					Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "channel-files" }),
-					e === null && RadioGroup(h, { label: "Notify me about", value: model.notify ?? notify, options: levels, onChange: (value) => ConversationScreenMessage.PickedNotify({ value }), testID: "notify-level" }),
-					e === null && RadioGroup(h, {
-						label: "Push notifications", value: (model.push === null ? push : model.push.level) ?? "same",
-						options: [{ value: "same", label: "Same as above" }, ...levels],
-						onChange: (value) => ConversationScreenMessage.PickedPush({ value }),
-						testID: "push-level",
-					}),
+					...(e === null ? levelPickers(notify, push) : []),
 					h.text.style(s.detailsHeading).prop("role", "heading").children(`${c.memberCount} members`),
 					h.view.children(
 						...members.map((p) => h.view.key(p.id).style(s.memberRow).children(
@@ -908,12 +923,18 @@ export const ConversationScreen = Native.component({
 						const ws = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : undefined
 						const other = detail.conversation.kind === "dm" ? ws?.people.find((p) => p.id !== me?.id && detail.conversation.members.includes(p.id)) : undefined
 						if (ws === undefined || other === undefined || other.kind !== "person") return body
+						const line = presenceLine(other, ws.call, ws.conversations, h.props.now, localeRead(h)?.locale)
 						return h.view.style(s.screen).children(
-							h.view.style(s.detailsRow).prop("testID", "dm-presence").children(
-								Avatar(h, { id: other.id, name: other.name, size: "xs", presence: other.presence, inCall: ws.call?.participants.some((p) => p.id === other.id) === true, decorative: true }),
-								h.text.style(s.detailsTopic).prop("numberOfLines", 1).children(presenceLine(other, ws.call, ws.conversations, h.props.now, localeRead(h)?.locale)),
-							),
+							// the row opens the DM's details: its files, what it notifies and pushes
+							Pressable(h, { onPress: ConversationScreenMessage.PressedDetails(), props: { ...pressFeedback(s.pressed) } })
+								.prop("role", "button").prop("testID", "dm-presence").prop("aria-label", `${other.name}, ${line}. Details`)
+								.style(s.detailsRow).children(
+									Avatar(h, { id: other.id, name: other.name, size: "xs", presence: other.presence, inCall: ws.call?.participants.some((p) => p.id === other.id) === true, decorative: true }),
+									h.text.style(s.detailsTopic).prop("numberOfLines", 1).prop("testID", "dm-presence-line").children(line),
+									h.text.style(s.detailsCount).prop("importantForAccessibility", "no").children("Details ›"),
+								),
 							body,
+							dmSheet(detail.conversation, sharedFiles(detail.messages).length, detail.notify, detail.push ?? null),
 						)
 					}
 					return Loaded(h, h.queries.thread, {
