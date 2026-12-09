@@ -30,7 +30,7 @@ const AiMenuNoDeps = Html.component(AiMenuLogic).make({
 		const { entity } = h.props
 		const busy = model.draft?.status === "writing" || model.settling
 		const id = `ai-${entity}-${h.props.ref.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
-		const titled = h.props.heading !== false
+		const titled = h.props.heading !== false && h.props.resume === undefined
 		return h.section.attrs({ ...(titled ? { "aria-labelledby": id } : { "aria-label": "AI" }), ...sx(styles.section, !titled && styles.bare) }).children(
 			h.props.resume === undefined && h.div.attrs(sx(styles.head)).children(
 				titled && h.h2.attrs({ id, ...sx(styles.heading) }).children("AI"),

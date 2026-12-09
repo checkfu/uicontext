@@ -76619,6 +76619,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/documents/DocumentsPage.ts"
         },
         {
+          "path": "src/templates/issue-tracker/pages/drafts/DraftsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/drafts/DraftsPage.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/pages/inbox/InboxPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/inbox/InboxPage.ts"
@@ -86495,6 +86500,11 @@
           "path": "src/templates/issue-tracker/native/screens/Documents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Documents.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/Drafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Drafts.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Inbox.ts",

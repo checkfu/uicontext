@@ -6,6 +6,8 @@ import { localeSource } from "../../locale/key.ts"
 import { themeSource } from "../../theme/key.ts"
 import { actionsOf, ASSIST_TEXT_MAX, AssistDestination, AssistDraft, AssistEntity, destinationLabels, destinationsOf, entryOf, languages, parsePick, pickValue, titleOfDraft, writingLabels } from "./domain/Assist.ts"
 import { healthLabel } from "./domain/Workspace.ts"
+import { IssueTrackerRoute } from "./routes.ts"
+import { since } from "../shared/clock.ts"
 import { AskAssist, DiscardDraft, ReadDraft, SettleDraft, StopDraft } from "./queries/Assist.ts"
 
 // The AI menu on a page, for the browser and the phone: the actions the page offers, then the draft
@@ -25,10 +27,18 @@ export const AiMenuMessage = UiSchema.TaggedEnum({
 	Discarded: {},
 	Cleared: {},
 	Closed: {},
+	/** the draft was thrown away */
+	Thrown: {},
 	/** a phone's sheet put away while the draft stays, or brought back */
 	ToggledSheet: { open: Schema.Boolean },
 })
 export type AiMenuMessage = typeof AiMenuMessage.Type
+
+/** What the menu tells its page: the draft box was closed, its draft settled, discarded or let go. */
+export const AiMenuEvents = UiSchema.TaggedEnum({
+	/** `done`: the draft was settled or thrown away, not only put away */
+	Closed: { draft: Schema.NullOr(Schema.String), done: Schema.Boolean },
+})
 
 const AiMenuDefinition = Component.define({
 	name: "TrackerAiMenu",
@@ -55,6 +65,7 @@ const AiMenuDefinition = Component.define({
 		hidden: Schema.Boolean,
 	}),
 	message: AiMenuMessage,
+	events: AiMenuEvents,
 	reads: { locale: localeSource, theme: themeSource },
 })
 
@@ -63,6 +74,8 @@ const read = (id: string) => ReadDraft.make({ id }).pipe(Command.match({
 	onFailure: (e) => AiMenuMessage.Refused({ reason: e._tag === "IssueRefused" ? e.reason : "Couldn’t reach the AI. Try again." }),
 }))
 const refused = Command.match({ onSuccess: () => AiMenuMessage.Cleared(), onFailure: ({ reason }: { readonly reason: string }) => AiMenuMessage.Refused({ reason }) })
+
+const finished = (status: AssistDraft["status"] | undefined) => status === "applied" || status === "discarded" || status === "failed"
 
 /** The menu with no view; the browser and the phone finish it with their own. */
 export const AiMenuLogic = AiMenuDefinition.logic({
@@ -110,21 +123,42 @@ export const AiMenuLogic = AiMenuDefinition.logic({
 			case "Discarded": {
 				const draft = $.model.draft
 				return draft === null || $.model.settling ? $.model : $.evolve({ settling: true, problem: null }).run(DiscardDraft.make({ id: draft.id }).pipe(Command.match({
-					onSuccess: () => AiMenuMessage.Closed(),
+					onSuccess: () => AiMenuMessage.Thrown(),
 					onFailure: ({ reason }) => AiMenuMessage.Refused({ reason }),
 				})))
 			}
 			case "Cleared": return $.model
-			case "Closed": return $.evolve({ draft: null, settling: false, stopping: false, problem: null, hidden: false })
+			case "Closed": case "Thrown": return $.evolve({ draft: null, settling: false, stopping: false, problem: null, hidden: false })
+				.emit(AiMenuEvents.Closed({ draft: $.model.draft?.id ?? null, done: message._tag === "Thrown" || finished($.model.draft?.status) }))
 			// a draft that's done with closes with its sheet; one still to settle waits behind a row
 			case "ToggledSheet": {
 				const status = $.model.draft?.status
-				if (!message.open && (status === "applied" || status === "discarded" || status === "failed")) return $.evolve({ draft: null, problem: null, hidden: false })
+				// a draft reopened from My AI drafts goes back to its list when put away
+				if (!message.open && ($.props.resume !== undefined || finished(status))) return $.evolve({ draft: null, problem: null, hidden: false }).emit(AiMenuEvents.Closed({ draft: $.model.draft?.id ?? null, done: finished(status) }))
 				return $.evolve({ hidden: !message.open })
 			}
 		}
 	},
 })
+
+/** The page a draft is about. */
+export const draftRoute = (draft: Pick<AssistDraft, "entity" | "ref">): IssueTrackerRoute => {
+	const params = { id: draft.ref }
+	switch (draft.entity) {
+		case "issue": return IssueTrackerRoute.Issue({ params })
+		case "project": return IssueTrackerRoute.Project({ params })
+		case "initiative": return IssueTrackerRoute.Initiative({ params })
+		case "document": return IssueTrackerRoute.Document({ params })
+		case "customer": return IssueTrackerRoute.Customer({ params })
+		case "cycle": return IssueTrackerRoute.Cycle({ params })
+		case "team": return IssueTrackerRoute.Team({ params: { team: draft.ref } })
+		case "view": return IssueTrackerRoute.View({ params: { view: draft.ref } })
+		case "inbox": return IssueTrackerRoute.Inbox()
+	}
+}
+
+/** When a draft was asked for, on its row in My AI drafts. */
+export const draftStanding = (draft: Pick<AssistDraft, "at">, now: string) => `asked ${since(draft.at, now)}`
 
 /** The menu's entries on a page: each action with what it does, Translate with its languages. */
 export const menuEntries = (entity: AssistEntity): ReadonlyArray<MenuEntry> =>

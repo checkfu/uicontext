@@ -1,4 +1,4 @@
-import { Command, Query } from "effect/ui"
+import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { AssistAsk, AssistDraft, AssistSettle, AssistTag } from "../domain/Assist.ts"
 import { DocumentsTag } from "../domain/Documents.ts"
@@ -7,13 +7,12 @@ import { WorkspaceTag } from "../domain/Workspace.ts"
 import { Assist } from "../services/Assist.ts"
 import { Unreachable } from "../../shared/sample.ts"
 
-/** The reader's drafts nobody settled yet, newest first: My AI drafts. */
-export class ListDrafts extends Query.Service<ListDrafts>()("issue-tracker/ListDrafts", {
+/** The reader's drafts nobody settled yet, newest first: My AI drafts. Read once on arrival, so a draft
+ * settled on the page stays in view until it's closed. */
+export class LoadDrafts extends Command.Service<LoadDrafts>()("issue-tracker/LoadDrafts", {
 	args: {},
 	success: Schema.Array(AssistDraft),
 	error: Unreachable,
-	staleTime: "5 seconds",
-	tags: [AssistTag],
 }) {
 	static readonly layer = this.toLayer(Assist.useSync((assist) => () => assist.drafts))
 }

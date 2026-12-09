@@ -5,6 +5,8 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { actionsOf, destinationsOf, parsePick } from "../../src/templates/issue-tracker/domain/Assist.ts"
 import { Assist } from "../../src/templates/issue-tracker/services/Assist.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
+import { draftRoute } from "../../src/templates/issue-tracker/ai-menu.ts"
+import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 
 // The AI menu: the AI writes a draft the page reads as it fills in; nothing changes until the person
 // confirms, and then their own write puts it where they picked, by the same rules a click goes through.
@@ -67,6 +69,13 @@ describe("issue tracker: AI menu", () => {
 			expect(yield* assist.settle({ id: asked.id, destination: "content", text: "Hola", health: null })).toBe(`Replaced the content of ${doc.title}.`)
 			expect((yield* issues.document(doc.id)).blocks.length).toBe(1)
 		})))
+
+	it("links each draft in My AI drafts back to its page", () => {
+		expect(IssueTrackerRoute.print(draftRoute({ entity: "issue", ref: "WEB-43" }))).toBe("/issues/WEB-43")
+		expect(IssueTrackerRoute.print(draftRoute({ entity: "team", ref: "web" }))).toBe("/teams/web")
+		expect(IssueTrackerRoute.print(draftRoute({ entity: "inbox", ref: "kwame" }))).toBe("/inbox")
+		expect(IssueTrackerRoute.print(IssueTrackerRoute.Drafts())).toBe("/ai-drafts")
+	})
 
 	it("keeps what was written when stopped, and throws a draft away without a change", () =>
 		run(Effect.gen(function* () {
