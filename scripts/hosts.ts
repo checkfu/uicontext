@@ -211,7 +211,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/Call.core.ts",
 		views: { native: ["src/native/Call.ts"] },
 		props: "CallProps",
-		skips: { native: { agentId: "agents reach the browser's call; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
+		skips: {
+			native: {
+				agentId: "agents reach the browser's call; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
+				me: "only a live call reads it, to find the reader's own tile",
+				live: "the kit has no camera or screen capture on a phone, so faces stay faces",
+			},
+		},
 	},
 	"call-ring": { title: "Call Ring", core: "src/CallRing.core.ts", views: { native: ["src/native/CallRing.ts"] }, props: "CallRingProps" },
 	"workflow-form": { title: "Workflow Form", core: "src/WorkflowForm.core.ts", views: { native: ["src/native/WorkflowForm.ts"] }, props: "WorkflowFormProps" },

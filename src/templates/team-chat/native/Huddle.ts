@@ -133,6 +133,8 @@ const HuddleNoDeps = Native.component({
 					RequestedInvite: () => HuddleMessage.RequestedInvite(),
 					RequestedChat: () => HuddleMessage.RequestedChat(),
 					RequestedDismissProblem: () => HuddleMessage.DismissedProblem(),
+					// a phone plays no live camera or screen, so none stops
+					MediaStopped: () => undefined,
 				},
 			}),
 			Sheet(h, {
