@@ -4107,6 +4107,4 @@ export const ja: Translation = {
 	"aiDraft.empty": "送る内容がありません。何か書くか、下書きを破棄してください。",
 	"aiDraft.close": "閉じる",
 	"aiDraft.failed": "AI はこれを作成できませんでした。",
-	"channel.loadingPreview": "{site} のプレビューを読み込み中",
-	"messageCards.loadingPreview": "{site} のプレビューを読み込み中",
 }

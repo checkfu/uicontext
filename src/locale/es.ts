@@ -4107,6 +4107,4 @@ export const es: Translation = {
 	"aiDraft.empty": "No hay nada que colocar. Escribe algo o descarta el borrador.",
 	"aiDraft.close": "Cerrar",
 	"aiDraft.failed": "La IA no pudo escribir esto.",
-	"channel.loadingPreview": "Cargando una vista previa de {site}",
-	"messageCards.loadingPreview": "Cargando una vista previa de {site}",
 }
