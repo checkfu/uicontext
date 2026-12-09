@@ -220,6 +220,37 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("opens a group from the bots, asks one bot by name, and starts a new group", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/bots")
+				yield* play.fire(Locator.testId("group-row-holiday-blend"), "press", press)
+				yield* play.expect(Locator.testId("group-holiday-blend")).toExist()
+				yield* play.expect(Locator.text("and you", { exact: false })).toExist()
+				yield* play.fire(Locator.testId("composer-field"), "input", { value: "@Otto how many bags are left?" })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				yield* play.expect(Locator.text("@Otto how many bags are left?")).toExist()
+				// a link to a new group opens its sheet; two bots make one, named for them
+				yield* (yield* Router.Router).navigate("/new/group")
+				yield* play.fire(role("checkbox", { name: /^Sol/u }), "press", press)
+				yield* play.fire(Locator.testId("start-group"), "press", press)
+				yield* play.expect(Locator.text("Juno, Sol and you")).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
+	it("opens New bot from its link, not the browser", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/new")
+				yield* play.expect(role("heading", { name: "New bot" })).toExist()
+				yield* play.expect(Locator.text("Open in the browser", { exact: false })).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("keeps what a bot proposes to remember, and forgets an entry after asking", () =>
 		run(
 			Effect.gen(function* () {

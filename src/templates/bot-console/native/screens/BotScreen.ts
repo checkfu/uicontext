@@ -1,13 +1,10 @@
 import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
-import { formatBytes } from "../../../../domain/Upload.ts"
-import { middleTruncate } from "../../../../domain/Format.ts"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, Subscription, UiSchema } from "effect/ui"
 import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
-import { relativeTime } from "../../../../domain/Time.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Ask } from "../../../../native/Ask.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -15,18 +12,16 @@ import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { EDGE_FADE, EdgeFade } from "../../../../native/EdgeFade.ts"
 import { Icon } from "../../../../native/Icon.ts"
-import { PersonaAvatar } from "../../../../native/Persona.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { appMentions, askedBefore, type Bot, type Entry, mentionedIn, planSteps, questionProps, skillCommands, timeZone, turnState } from "../../domain/Bot.ts"
-import { TurnFooter } from "../../../../native/TurnFooter.ts"
-import { ProgressList } from "../../../../native/WorkRail.ts"
+import { appMentions, type Bot, type Entry, mentionedIn, questionProps, skillCommands, timeZone } from "../../domain/Bot.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
 import { BotsRoute } from "../../routes.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { AnswerAction, ChangeControl, MarkBotRead, MessageBot, StopReply } from "../commands.ts"
+import { ConversationEntry } from "./Entries.ts"
 import { ComputerView } from "../../../../native/Computer.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { screenImage } from "../../domain/screen.ts"
@@ -76,15 +71,6 @@ const styles = themed((t) => ({
 	tools: { flexDirection: "row", gap: t.space.xs, paddingStart: t.space.lg, paddingEnd: EDGE_FADE, paddingVertical: t.space.xs },
 	list: { flex: 1 },
 	content: { padding: t.space.xl, gap: t.space.lg },
-	mine: { alignSelf: "flex-end", maxWidth: "85%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
-	reply: { gap: t.space.xs },
-	speaker: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
-	from: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
-	body: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
-	file: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
-	doing: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
-	failed: { ...t.type.body, color: t.color.danger },
-	event: { ...t.type.meta, color: t.color.faint, textAlign: "center" },
 	error: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.xl },
 	computer: { flex: 1 },
 	back: { alignSelf: "flex-start" },
@@ -159,51 +145,15 @@ export const BotScreen = Native.component({
 		const bots = AsyncResult.getOrElse(h.queries.bots, (): ReadonlyArray<Bot> => [])
 		const bot = bots.find((b) => b.id === h.props.bot)
 		const nameOf = (id: string) => bots.find((b) => b.id === id)?.name ?? "Bot"
-		const faceOf = (id: string, state: "working" | "idle") => {
-			const found = bots.find((b) => b.id === id)
-			return found === undefined ? null : PersonaAvatar(h, { persona: found.persona, size: "xs", state })
-		}
-		const format = { timeZone, locale: "en-US" }
-		const when = (at: string) => relativeTime(at, h.props.now, format)
 
 		const entry = (e: Entry) => {
 			switch (e._tag) {
-				case "Person":
-					return h.view.key(e.id).style(s.mine).prop("accessibilityLabel", `You: ${[e.text, ...(e.files ?? []).map((f) => f.name)].filter((x) => x !== "").join(", ")}`).children(
-						e.text !== "" && h.text.style(s.body).prop("selectable", true).children(e.text),
-						// cut from the middle, so a long name keeps its version, its extension and its size
-						(e.files ?? []).map((f) => h.text.key(f.id).style(s.file).prop("numberOfLines", 1).children(`${middleTruncate(f.name, 28)} · ${formatBytes(f.size)}`)),
-					)
-				case "Reply":
-					return h.view.key(e.id).style(s.reply).children(
-						h.view.style(s.speaker).children(
-							faceOf(e.from, e.status === "working" ? "working" : "idle"),
-							h.text.style(s.from).children(`${nameOf(e.from)} · ${when(e.at)}`),
-						),
-						e.text === "" && e.status === "working"
-							? h.text.style(s.doing).prop("accessibilityLiveRegion", "polite").children(`${e.doing ?? "Working"}…`)
-							: e.text !== "" && h.text.style(s.body).prop("selectable", true).children(e.text),
-						// a job of several steps shows its plan while it works
-						e.status === "working" && (e.plan ?? []).length > 1 && ProgressList(h, planSteps(e), "Plan"),
-						e.failed !== undefined && h.text.style(s.failed).prop("role", "alert").children(e.failed),
-						e.failed !== undefined && askedBefore(entries, e.id) !== undefined && h.view.style({ alignSelf: "flex-start" }).children(Button(h, {
-							label: "Try again", size: "sm", emphasis: "outline", testID: `retry-${e.id}`,
-							onPress: BotScreenMessage.Sent({ text: askedBefore(entries, e.id) ?? "", mentions: [] }),
-						})),
-						e.status !== "working" && e.model !== undefined && TurnFooter(h, {
-							key: e.id,
-							elapsed: e.startedAt === undefined ? 0 : Math.max(0, Date.parse(e.at) - Date.parse(e.startedAt)),
-							state: turnState(e),
-							model: e.fellBack === true ? `${e.model} (fallback)` : e.model,
-							...(e.cost === undefined ? {} : { cost: e.cost }),
-						}),
-						e.report !== undefined && h.view.style({ alignSelf: "flex-start" }).children(Button(h, {
-							label: "Open report", size: "sm", emphasis: "outline", icon: Icon(h, "doc", 14),
-							onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Report({ params: { bot: h.props.bot, report: e.report } }) }),
-						})),
-					)
-				case "Event":
-					return h.view.key(e.id).children(h.text.style(s.event).children(`${e.text}${e.subject === undefined ? "" : ` ${e.subject}`}`))
+				case "Person": case "Reply": case "Event":
+					return ConversationEntry(h, e, {
+						bots, entries, now: h.props.now,
+						retry: (text) => BotScreenMessage.Sent({ text, mentions: [] }),
+						openReport: (_, report) => BotScreenMessage.PressedOpen({ route: BotsRoute.Report({ params: { bot: h.props.bot, report } }) }),
+					})
 				case "Question": {
 					const refused = model.refused[e.id]
 					return h.view.key(e.id).children(Ask(h, {

@@ -22,15 +22,17 @@ import { ListAccounts } from "../queries/ListAccounts.ts"
 import { ListTeamBots } from "../queries/ListTeamBots.ts"
 import { ListSecrets } from "../queries/ListSecrets.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "../queries/WatchBots.ts"
-import { WatchSession } from "../queries/WatchSession.ts"
+import { WatchGroupSession, WatchSession } from "../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, pagesHref, searchHref, scheduleHref, todayHref, usageHref } from "../routes.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { BotsLive } from "../services/Bots.ts"
-import { AnswerAction, ChangeControl, MarkBotRead, MessageBot, StopReply } from "./commands.ts"
+import { AnswerAction, ChangeControl, MakeGroup, MarkBotRead, MarkGroupSeen, MessageBot, MessageGroup, StopReply } from "./commands.ts"
 import { BotScreen } from "./screens/BotScreen.ts"
 import { Directory } from "./screens/Directory.ts"
 import { Learned } from "./screens/Learned.ts"
 import { NewBot } from "./screens/NewBot.ts"
+import { NewGroup } from "./screens/NewGroup.ts"
+import { GroupScreen } from "./screens/Group.ts"
 import { PagesScreen } from "./screens/Pages.ts"
 import { TeamScreen } from "./screens/Team.ts"
 import { SecretsScreen } from "./screens/Secrets.ts"
@@ -58,13 +60,15 @@ const BotsMessage = UiSchema.TaggedEnum({
 	Opened: { href: Schema.String },
 	PressedNewBot: {},
 	ClosedNewBot: {},
+	ClosedNewGroup: {},
+	CreatedGroup: { group: Schema.String },
 	CreatedBot: {},
 	/** the toast's Open, on a new bot */
 	PressedOpenBot: { bot: Schema.String },
 })
 
 /** The routes that open in the detail pane on a split screen. */
-const isRecord = (route: BotsRoute) => route._tag === "Bot" || route._tag === "Routine" || route._tag === "Report" || route._tag === "Memory" || route._tag === "Skills" || route._tag === "Team" || route._tag === "Secrets" || route._tag === "Channels" || route._tag === "Settings" || route._tag === "Page"
+const isRecord = (route: BotsRoute) => route._tag === "Bot" || route._tag === "Routine" || route._tag === "Report" || route._tag === "Memory" || route._tag === "Skills" || route._tag === "Team" || route._tag === "Secrets" || route._tag === "Channels" || route._tag === "Settings" || route._tag === "Page" || route._tag === "Group"
 
 const BotsModel = Schema.Struct({
 	stack: RouterStack.Stack(BotsRoute),
@@ -94,7 +98,7 @@ const currentLink = (route: BotsRoute): string | undefined => {
 /** The places whose screens draw their large title at the top of what they scroll. */
 const scrollsTitle = (route: BotsRoute) => {
 	switch (route._tag) {
-		case "Today": case "Directory": case "Group": case "Schedule": case "Pages": case "Usage": case "NotFound": return true
+		case "Today": case "Directory": case "New": case "NewGroup": case "Schedule": case "Pages": case "Usage": case "NotFound": return true
 		default: return false
 	}
 }
@@ -115,15 +119,15 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) 
 		Secrets: ({ params }) => SecretsScreen(s, { key: `secrets:${params.bot}`, props: { bot: params.bot } }),
 		Settings: ({ params }) => SettingsScreen(s, { key: `settings:${params.bot}`, props: { bot: params.bot } }),
 		Channels: ({ params }) => ChannelsScreen(s, { key: `channels:${params.bot}`, props: { bot: params.bot } }),
-		// a group shows the bots; making a bot or a group and the connections stay in the browser for now
-		Group: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
+		Group: ({ params }) => GroupScreen(s, { key: `group:${params.group}`, props: { group: params.group, now } }),
 		Pages: () => PagesScreen(s, { key: "pages", props: { page: null, now, ...(page === undefined ? {} : { titlePage: page }) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "", now } }),
 		Page: ({ params }) => PagesScreen(s, { key: `page:${params.page}`, props: { page: params.page, now } }),
-		NewGroup: () => WebOnly(s, { title: "New group", href: webUrl("bot-console", BotsRoute.print(route)) }),
+		// New bot and New group are sheets over the bots
+		NewGroup: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
 		Connections: () => WebOnly(s, { title: "Connections", href: webUrl("bot-console", BotsRoute.print(route)) }),
 		Usage: () => UsageScreen(s, { key: "usage", props: withPage(page) }),
-		New: () => WebOnly(s, { title: "New bot", href: webUrl("bot-console", BotsRoute.print(route)) }),
+		New: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
 		NotFound: () => Today(s, { key: "today", props: { now, ...withPage(page) } }),
 	})
 
@@ -139,6 +143,7 @@ const BotsShell = Native.component({
 	queries: {
 		bots: { query: WatchBots, args: () => ({}) },
 		waiting: { query: WatchWaiting, args: () => ({}) },
+		groups: { query: WatchGroups, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
@@ -151,8 +156,11 @@ const BotsShell = Native.component({
 		// a place from the tab bar or the drawer takes the screen's place, so it has no way back
 		Opened: ($, { href }) => Option.match(BotsRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(switchTab(BotsRoute, route).pipe(Command.asNoop)) }),
 		PressedNewBot: ($) => $.evolve({ creating: $.model.opened, opened: (n) => n + 1, drawer: false }),
-		ClosedNewBot: ($) => $.evolve({ creating: null }),
-		CreatedBot: ($) => $.evolve({ creating: null }),
+		// a sheet a link opened goes back where the person was
+		ClosedNewBot: ($) => (topOf($.model.stack)._tag === "New" ? $.evolve({ creating: null }).run(Router.Back.make().pipe(Command.asNoop)) : $.evolve({ creating: null })),
+		CreatedBot: ($) => (topOf($.model.stack)._tag === "New" ? $.evolve({ creating: null }).run(Router.Back.make().pipe(Command.asNoop)) : $.evolve({ creating: null })),
+		ClosedNewGroup: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
+		CreatedGroup: ($, { group }) => $.run(Router.replace(BotsRoute, BotsRoute.Group({ params: { group } })).pipe(Command.asNoop)),
 		PressedOpenBot: ($, { bot }) => $.run(push(BotsRoute.Bot({ params: { bot } }))),
 	},
 	subscriptions: ({ model }) => [
@@ -163,10 +171,12 @@ const BotsShell = Native.component({
 		const now = model.now
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
 		const waiting = AsyncResult.getOrElse(h.queries.waiting, () => []).length
+		const groups = AsyncResult.getOrElse(h.queries.groups, () => [])
 		const nameOf = (id: string) => bots.find((b) => b.id === id)?.name ?? "Bot"
 		const titleOf = (route: BotsRoute) => {
 			switch (route._tag) {
-				case "Directory": case "Group": return "Bots"
+				case "Directory": return "Bots"
+				case "Group": return groups.find((g) => g.id === route.params.group)?.name ?? "Group"
 				case "Connections": return "Connections"
 				case "Usage": return "Usage"
 				case "New": return "New bot"
@@ -226,8 +236,13 @@ const BotsShell = Native.component({
 					main: panes.main,
 					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
 				}),
-				model.creating !== null && NewBot(h, {
-					key: `new:${model.creating}`,
+				topOf(model.stack)._tag === "NewGroup" && NewGroup(h, {
+					key: `new-group:${model.stack.at(-1)?.id ?? 0}`,
+					props: {},
+					onEmit: { Created: ({ group }) => BotsMessage.CreatedGroup({ group }), Closed: () => BotsMessage.ClosedNewGroup() },
+				}),
+				(model.creating !== null || topOf(model.stack)._tag === "New") && NewBot(h, {
+					key: `new:${model.creating ?? `route-${model.stack.at(-1)?.id ?? 0}`}`,
 					props: {},
 					onEmit: { Created: () => BotsMessage.CreatedBot(), Closed: () => BotsMessage.ClosedNewBot() },
 				}),
@@ -250,7 +265,7 @@ const BotsNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, ListMemory.layer, ListSkills.layer,
+	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, WatchGroupSession.layer, MessageGroup.layer, MarkGroupSeen.layer, MakeGroup.layer, ListMemory.layer, ListSkills.layer,
 	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
 	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer,
 )

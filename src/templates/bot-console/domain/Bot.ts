@@ -644,3 +644,10 @@ export const planSteps = (entry: Extract<Entry, { _tag: "Reply" }>) => {
 	const now = entry.doing === undefined ? -1 : plan.indexOf(entry.doing)
 	return plan.map((label, i) => ({ id: `${i}`, label, status: i < now ? "done" as const : i === now ? "in-progress" as const : "not-started" as const }))
 }
+
+/** A new group's name: the one typed, or its bots' names when left empty ("Juno, Sol"). */
+export const groupNameOf = (typed: string, members: ReadonlyArray<string>, bots: ReadonlyArray<{ readonly id: string; readonly name: string }>) =>
+	typed.trim() !== "" ? typed.trim() : bots.filter((b) => members.includes(b.id)).map((b) => b.name).join(", ")
+
+/** Who a new group starts with until the person picks: the primary bot, so a question nobody owns gets an answer. */
+export const startingMembers = (bots: ReadonlyArray<{ readonly id: string; readonly primary: boolean }>) => bots.filter((b) => b.primary).map((b) => b.id)
