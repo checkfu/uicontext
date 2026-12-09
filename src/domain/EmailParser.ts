@@ -1,0 +1,107 @@
+// Pulling fields out of emails, with no host. A person shows the parser a value in a sample email;
+// the parser keeps the text just before it and where it ends (its mark), so the next email of the
+// same kind gives up its own value there: "Invoice number: NW-4471" today, "NW-4502" tomorrow.
+// Written as lines, `Invoice number = NW-4471`, so it fits any text field on web and Native.
+
+/** Where a field reads from. */
+export type EmailPart = "subject" | "body"
+
+/** A field to pull out: its name for later steps, and where its value sits. */
+export interface EmailPull {
+	/** safe to map: `invoice_number` */
+	readonly name: string
+	readonly label: string
+	readonly part: EmailPart
+	/** the text right before the value ("" = it starts the text) */
+	readonly before: string
+	/** the text right after it ("" = it runs to the end of its line) */
+	readonly after: string
+}
+
+/** An email as the parser reads it. */
+export type ParsedEmail = Readonly<Record<string, string>>
+
+/** Fields every email has, so a pulled one can't take their names. */
+export const EMAIL_FIELDS = ["from", "subject", "body"] as const
+export const MAX_PULLS = 20
+const MAX_MARK = 60
+
+/** A label as a name later steps can map: lower case, letters, digits and underscores. */
+export const pullName = (label: string) =>
+	label.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "_").replace(/^_+|_+$/gu, "")
+
+const flat = (text: string) => text.replaceAll("\r\n", "\n")
+const find = (text: string, needle: string, from: number) => {
+	const at = text.indexOf(needle, from)
+	return at >= 0 ? at : text.toLowerCase().indexOf(needle.toLowerCase(), from)
+}
+
+/** The value a mark finds in a text, or "" when the text around it isn't there. */
+export const extract = (text: string, mark: Pick<EmailPull, "before" | "after">): string => {
+	const t = flat(text)
+	let start = 0
+	if (mark.before !== "") {
+		const at = find(t, mark.before, 0)
+		if (at < 0) return ""
+		start = at + mark.before.length
+	}
+	const end = mark.after === "" ? (t.indexOf("\n", start) < 0 ? t.length : t.indexOf("\n", start)) : find(t, mark.after, start)
+	return end < 0 ? "" : t.slice(start, end).trim()
+}
+
+/**
+ * The shortest mark that finds `value` again in `text`, at its first place: the label on its line
+ * ("Invoice number: "), else the line above. Null when the value isn't in the text, or nothing
+ * around it tells it apart.
+ */
+export const markOf = (text: string, value: string): Pick<EmailPull, "before" | "after"> | null => {
+	const t = flat(text)
+	const wanted = value.trim()
+	if (wanted === "") return null
+	const s = find(t, wanted, 0)
+	if (s < 0) return null
+	const e = s + wanted.length
+	const lineStart = t.lastIndexOf("\n", s - 1) + 1
+	const own = t.slice(lineStart, s)
+	const above = t.lastIndexOf("\n", lineStart - 2) + 1
+	const befores = [...(own.trim() === "" ? [] : [own.trimStart().slice(-24), own.trimStart()]), t.slice(above, s), t.slice(0, s)]
+	const lineEnd = t.indexOf("\n", e) < 0 ? t.length : t.indexOf("\n", e)
+	const rest = t.slice(e, lineEnd)
+	const afters = rest.trim() === "" ? [""] : [rest.slice(0, 12), rest]
+	for (const before of befores) {
+		for (const after of afters) {
+			if (before.length <= MAX_MARK && after.length <= MAX_MARK && extract(t, { before, after }) === t.slice(s, e)) return { before, after }
+		}
+	}
+	return null
+}
+
+/** A spec's lines read against the sample: the fields to pull out, or the first problem. */
+export const pullsFrom = (spec: string, sample: ParsedEmail): { readonly pulls: ReadonlyArray<EmailPull>; readonly problem?: string } => {
+	const pulls: Array<EmailPull> = []
+	const lines = spec.split("\n").map((l) => l.trim()).filter((l) => l !== "")
+	if (lines.length > MAX_PULLS) return { pulls, problem: `Pull out at most ${MAX_PULLS} fields.` }
+	for (const line of lines) {
+		const at = line.indexOf("=")
+		const label = at < 0 ? "" : line.slice(0, at).trim()
+		const value = at < 0 ? "" : line.slice(at + 1).trim()
+		if (label === "" || value === "") return { pulls, problem: `Write "${line}" as a name, then = and the value as it reads in the sample.` }
+		const name = pullName(label)
+		if (name === "") return { pulls, problem: `Name "${label}" with letters or digits.` }
+		if ((EMAIL_FIELDS as ReadonlyArray<string>).includes(name)) return { pulls, problem: `Every email has "${name}" already. Pick another name.` }
+		if (pulls.some((p) => p.name === name)) return { pulls, problem: `Two fields are named "${name}".` }
+		const part: EmailPart = markOf(sample["subject"] ?? "", value) !== null ? "subject" : "body"
+		const mark = markOf(sample[part] ?? "", value)
+		if (mark === null) return { pulls, problem: `"${value}" isn't in the sample email, or it repeats with nothing to tell the copies apart.` }
+		pulls.push({ name, label, part, ...mark })
+	}
+	return { pulls }
+}
+
+/** The values the fields find in an email, by name. */
+export const parseWith = (pulls: ReadonlyArray<EmailPull>, email: ParsedEmail): Readonly<Record<string, string>> =>
+	Object.fromEntries(pulls.map((p) => [p.name, extract(email[p.part] ?? "", p)]))
+
+/** Whether an email is one the step takes: its sender contains `fromContains` ("" = any). */
+export const fromMatches = (fromContains: string, email: ParsedEmail) =>
+	fromContains.trim() === "" || (email["from"] ?? "").toLowerCase().includes(fromContains.trim().toLowerCase())

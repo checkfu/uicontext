@@ -196,6 +196,10 @@ const formOutputs: ReadonlyArray<OutputSpec> = [
 /** "Nov 30": the day of a sample time. */
 const day = (iso: string) => formatTime(new Date(iso), { locale: "en-US" }, { month: "short", day: "numeric", timeZone })
 
+// a supplier's overdue notice: the same lines each time, different values
+const harborBody = (invoice: string, amount: string, due: string) =>
+	`Hi,\n\nThe invoice below is 14 days overdue.\n\nInvoice number: ${invoice}\nAmount due: ${amount}\nDue date: ${due}\n\nThanks,\nHarbor billing`
+
 export const apps: ReadonlyArray<AppSpec> = [
 	{
 		id: "filter", name: "Filter", category: "Built-in tools", builtIn: "filter", auth: false, emoji: "⏚",
@@ -383,9 +387,16 @@ export const apps: ReadonlyArray<AppSpec> = [
 		description: "Start when an email arrives at the workflow’s address.",
 		events: [{
 			id: "receive", label: "New email", kind: "trigger", description: "Starts when an email arrives at the workflow’s address.",
-			fields: [],
-			outputs: [{ path: "from", label: "From", type: "email", sample: "billing@harbor.example" }, { path: "subject", label: "Subject", type: "text", sample: "Invoice NW-4471 overdue" }, { path: "body", label: "Body", type: "text", sample: "Hi, the invoice below is 14 days overdue." }],
-			samples: [{ id: "mail-1", label: "From billing@harbor.example", detail: "Invoice NW-4471 overdue", values: { from: "billing@harbor.example", subject: "Invoice NW-4471 overdue", body: "Hi, the invoice below is 14 days overdue." } }],
+			fields: [
+				{ id: "fromContains", label: "Only from", kind: "text", plain: true, placeholder: "harbor.example", hint: "Skip emails whose sender doesn’t contain this. Empty takes every email." },
+				{ id: "pull", label: "Pull out", kind: "long", plain: true, placeholder: "Invoice number = NW-4471\nAmount due = $1,290.00",
+					hint: "One field per line: a name, =, then the value as it reads in the first sample. Each email gives its own value from the same place." },
+			],
+			outputs: [{ path: "from", label: "From", type: "email", sample: "billing@harbor.example" }, { path: "subject", label: "Subject", type: "text", sample: "Invoice NW-4471 overdue" }, { path: "body", label: "Body", type: "text", sample: harborBody("NW-4471", "$1,290.00", "Nov 18, 2026") }],
+			samples: [
+				{ id: "mail-1", label: "From billing@harbor.example", detail: "Invoice NW-4471 overdue", values: { from: "billing@harbor.example", subject: "Invoice NW-4471 overdue", body: harborBody("NW-4471", "$1,290.00", "Nov 18, 2026") } },
+				{ id: "mail-2", label: "From billing@harbor.example", detail: "Invoice NW-4502 overdue", values: { from: "billing@harbor.example", subject: "Invoice NW-4502 overdue", body: harborBody("NW-4502", "$86.40", "Dec 1, 2026") } },
+			],
 		}],
 	},
 	{
