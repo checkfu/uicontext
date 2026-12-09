@@ -9,6 +9,8 @@ import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { localeRead } from "../../../../locale/labels.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
+import { AvatarGroup } from "../../../../native/AvatarGroup.ts"
+import { formatCount, formatList } from "../../../../domain/Format.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Composer } from "../../../../native/Composer.ts"
@@ -749,22 +751,34 @@ export const ConversationScreen = Native.component({
 				testID: "push-level",
 			}),
 		]
-		// a DM's details: its files and what it tells the reader about
+		// the people in a conversation, the reader first, each with their presence and title
+		const memberRows = (members: ReadonlyArray<Person>, inCall: ReadonlySet<string>) => members.map((p) => h.view.key(p.id).style(s.memberRow).children(
+			Avatar(h, { id: p.id, name: p.name, size: "sm", presence: p.presence, inCall: inCall.has(p.id), decorative: true }),
+			h.view.style(s.memberWho).children(
+				h.text.style(s.member).prop("numberOfLines", 1).children(p.id === me?.id ? `${p.name} (you)` : p.name),
+				p.title !== undefined && h.text.style(s.detailsCount).prop("numberOfLines", 1).children(p.title),
+			),
+		))
+		const membersOf = (c: Conversation) => c.members.flatMap((id) => people.filter((p) => p.id === id))
+			.sort((a, b) => (a.id === me?.id ? -1 : b.id === me?.id ? 1 : a.name.localeCompare(b.name)))
+		const inCallOf = (c: Conversation) => new Set(AsyncResult.isSuccess(h.queries.workspace) && h.queries.workspace.value.call?.conversation === c.id ? h.queries.workspace.value.call.participants.map((p) => p.id) : [])
+		// a DM's details: its files and what it tells the reader about; a group's also lists who's in it
 		const dmSheet = (c: Conversation, files: number, notify: NotifyLevel, push: NotifyLevel | null) => Sheet(h, {
 			key: "dm-details",
 			open: model.details !== null,
 			title: conversationTitle(c),
 			onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedDetails()),
 			children: [h.view.style(s.sheet).prop("testID", "dm-details").children(
+				c.kind === "group" && h.text.style(s.detailsHeading).prop("role", "heading").children(formatCount(c.members.length, "person", "people")),
+				c.kind === "group" && h.view.prop("testID", "group-members").children(...memberRows(membersOf(c), inCallOf(c))),
 				Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "dm-files" }),
 				...levelPickers(notify, push),
 			)],
 		})
 		const detailsSheet = (c: Conversation, files: number, notify: NotifyLevel, push: NotifyLevel | null) => {
 			const everyone = c.id === "general"
-			const members = c.members.flatMap((id) => people.filter((p) => p.id === id))
-				.sort((a, b) => (a.id === me?.id ? -1 : b.id === me?.id ? 1 : a.name.localeCompare(b.name)))
-			const inCall = new Set(AsyncResult.isSuccess(h.queries.workspace) && h.queries.workspace.value.call?.conversation === c.id ? h.queries.workspace.value.call.participants.map((p) => p.id) : [])
+			const members = membersOf(c)
+			const inCall = inCallOf(c)
 			const others = people.filter((p) => p.kind === "person" && !c.members.includes(p.id))
 			const unlisted = Math.max(0, c.memberCount - members.length)
 			const e = d?.editing ?? null
@@ -805,15 +819,9 @@ export const ConversationScreen = Native.component({
 					edit,
 					Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "channel-files" }),
 					...(e === null ? levelPickers(notify, push) : []),
-					h.text.style(s.detailsHeading).prop("role", "heading").children(`${c.memberCount} members`),
+					h.text.style(s.detailsHeading).prop("role", "heading").children(formatCount(c.memberCount, "member")),
 					h.view.children(
-						...members.map((p) => h.view.key(p.id).style(s.memberRow).children(
-							Avatar(h, { id: p.id, name: p.name, size: "sm", presence: p.presence, inCall: inCall.has(p.id), decorative: true }),
-							h.view.style(s.memberWho).children(
-								h.text.style(s.member).prop("numberOfLines", 1).children(p.id === me?.id ? `${p.name} (you)` : p.name),
-								p.title !== undefined && h.text.style(s.detailsCount).prop("numberOfLines", 1).children(p.title),
-							),
-						)),
+						...memberRows(members, inCall),
 						unlisted > 0 && h.text.key("more").style(s.detailsCount).children(`and ${unlisted} more`),
 					),
 					!everyone && others.length > 0 && CheckboxGroup(h, {
@@ -921,6 +929,23 @@ export const ConversationScreen = Native.component({
 							)
 						}
 						const ws = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : undefined
+						const files = sharedFiles(detail.messages).length
+						if (detail.conversation.kind === "group" && ws !== undefined) {
+							const others = membersOf(detail.conversation).filter((p) => p.id !== me?.id)
+							const names = formatList(others.map((p) => p.name.split(" ")[0] ?? p.name), localeRead(h)?.locale)
+							return h.view.style(s.screen).children(
+								// the row opens the group's details: who's in it, its files, what it notifies and pushes
+								Pressable(h, { onPress: ConversationScreenMessage.PressedDetails(), props: { ...pressFeedback(s.pressed) } })
+									.prop("role", "button").prop("testID", "group-row").prop("aria-label", `${names}. Details`)
+									.style(s.detailsRow).children(
+										AvatarGroup(h, { key: "faces", props: { label: "In this conversation", people: others.map((p) => ({ id: p.id, name: p.name })), max: 3, size: "xs", static: true } }),
+										h.text.style(s.detailsTopic).prop("numberOfLines", 1).children(formatCount(detail.conversation.members.length, "person", "people")),
+										h.text.style(s.detailsCount).prop("importantForAccessibility", "no").children("Details ›"),
+									),
+								body,
+								dmSheet(detail.conversation, files, detail.notify, detail.push ?? null),
+							)
+						}
 						const other = detail.conversation.kind === "dm" ? ws?.people.find((p) => p.id !== me?.id && detail.conversation.members.includes(p.id)) : undefined
 						if (ws === undefined || other === undefined || other.kind !== "person") return body
 						const line = presenceLine(other, ws.call, ws.conversations, h.props.now, localeRead(h)?.locale)

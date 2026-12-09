@@ -266,6 +266,24 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("opens a group DM's details: who's in it, and what it pushes", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("button", { name: /^DMs/u }), "press", tap)
+				yield* play.fire(role("link", { name: /^Mira Patel, Dana Ruiz/u }), "press", tap)
+				yield* play.fire(Locator.testId("group-row"), "press", tap)
+				yield* play.expect(Locator.testId("dm-details")).toExist()
+				const members = Locator.textOf(Locator.testId("group-members").all(play.root.container)[0]!)
+				expect(members).toMatch(/\(you\)/u)
+				expect(members).toContain("Mira Patel")
+				expect(members).toContain("Dana Ruiz")
+				const pushNothing = role("radio", { name: "Nothing" }).pipe(Locator.inside(Locator.testId("push-level")))
+				yield* play.fire(pushNothing, "press", tap)
+				expect(styleOf(play.root.get(pushNothing)).accessibilityState).toEqual({ checked: true })
+			}),
+		))
+
 	it("opens a channel's canvas, starts its list, adds an item and marks it done", () =>
 		run(
 			Effect.gen(function* () {
