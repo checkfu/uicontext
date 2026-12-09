@@ -80,8 +80,12 @@ export const ATTACH_ACCEPT = "image/png,image/jpeg,image/gif,image/webp,applicat
 export const attachKey = (a: AskAttachment) => (a.kind === "page" ? `page:${a.id}` : `file:${a.name}`)
 export const attachName = (a: AskAttachment) => (a.kind === "page" ? a.title : a.name)
 
-/** What narrows the pages a question may draw on, besides its scope: how recent, whose, which teamspace; and what it carries. */
+/** What a question may draw on besides the pages in its scope: the web and connected apps; how recent, whose, which teamspace; and what it carries. */
 export const AskSources = /* @__PURE__ */ Schema.Struct({
+	/** it may read the web */
+	web: Schema.Boolean,
+	/** the connected apps it may search, by id; null for every one Ask may use */
+	apps: Schema.NullOr(Schema.Array(Schema.String)),
 	/** edited in the last this many days; null for any time */
 	sinceDays: Schema.NullOr(Schema.Number),
 	/** created by this person */
@@ -92,7 +96,29 @@ export const AskSources = /* @__PURE__ */ Schema.Struct({
 	attach: Schema.Array(AskAttachment),
 })
 export type AskSources = typeof AskSources.Type
-export const openSources: AskSources = { sinceDays: null, author: null, teamspace: null, attach: [] }
+export const openSources: AskSources = { web: true, apps: null, sinceDays: null, author: null, teamspace: null, attach: [] }
+
+/** A connected app a question may search, as the sources menu lists it. */
+export interface AskApp {
+	readonly id: string
+	readonly name: string
+}
+
+/**
+ * Something outside the workspace an answer may read: a web page, or an item in a connected app,
+ * as a search of the web or of the app returns it.
+ */
+export interface OutsideDoc {
+	readonly url: string
+	readonly title: string
+	/** "web", or the connected app's id */
+	readonly from: string
+	/** where it lives, as a source says it: "travel.example", "Shared drive" */
+	readonly site: string
+	readonly icon: string
+	/** its words, as Markdown */
+	readonly text: string
+}
 
 const pagesIn = (sources: AskSources) => sources.attach.filter((a) => a.kind === "page")
 
@@ -145,6 +171,8 @@ const WINDOWS: ReadonlyArray<{ readonly value: string; readonly label: string; r
 
 /** Who and where the sources menu offers. */
 export interface SourceChoices {
+	/** the connected apps Ask may search */
+	readonly apps?: ReadonlyArray<AskApp>
 	readonly people: ReadonlyArray<{ readonly id: string; readonly name: string }>
 	readonly teamspaces: ReadonlyArray<Pick<Teamspace, "id" | "name" | "icon">>
 	/** the scope is everything: a teamspace can narrow it */
@@ -155,7 +183,11 @@ export interface SourceChoices {
 export const sourceEntries = (sources: AskSources, choices: SourceChoices): ReadonlyArray<MenuEntry> => {
 	const author = choices.people.find((p) => p.id === sources.author)?.name ?? "Anyone"
 	const teamspace = choices.teamspaces.find((t) => t.id === sources.teamspace)?.name ?? "All"
+	const apps = choices.apps ?? []
 	return [
+		{ _tag: "Checkbox", value: "web", label: "The web", checked: sources.web },
+		...apps.map((a): MenuEntry => ({ _tag: "Checkbox", value: `app:${a.id}`, label: a.name, checked: sources.apps === null || sources.apps.includes(a.id) })),
+		{ _tag: "Separator" },
 		{ _tag: "Radio", group: "since", label: "Edited", value: WINDOWS.find((w) => w.days === sources.sinceDays)?.value ?? "any", options: WINDOWS.map((w) => ({ value: w.value, label: w.label })) },
 		{ _tag: "Separator" },
 		{ _tag: "Submenu", value: "author", label: `Created by · ${author}`, entries: [
@@ -179,6 +211,18 @@ export const pickedSource = (sources: AskSources, group: string, value: string):
 		: group === "teamspace" ? { ...sources, teamspace: value === "any" ? null : value }
 		: sources
 
+/** The sources with the web or a connected app (`app:<id>`) switched on or off; `apps` are every one Ask may use. */
+export const toggledSource = (sources: AskSources, value: string, checked: boolean, apps: ReadonlyArray<AskApp>): AskSources => {
+	if (value === "web") return { ...sources, web: checked }
+	if (!value.startsWith("app:")) return sources
+	const id = value.slice(4)
+	const on = new Set(sources.apps ?? apps.map((a) => a.id))
+	if (checked) on.add(id)
+	else on.delete(id)
+	// every app on again reads as "every app", so an app connected later is searched too
+	return { ...sources, apps: apps.every((a) => on.has(a.id)) ? null : apps.map((a) => a.id).filter((a) => on.has(a)) }
+}
+
 /** How far a question reaches, in words: ["Engineering", "last 30 days", "by Ana Ruiz"]; empty when nothing narrows it. */
 export const reachOf = (sources: AskSources, teamspaces: ReadonlyArray<Pick<Teamspace, "id" | "name">>): ReadonlyArray<string> => [
 	sources.teamspace === null ? null : (teamspaces.find((t) => t.id === sources.teamspace)?.name ?? null),
@@ -188,7 +232,7 @@ export const reachOf = (sources: AskSources, teamspaces: ReadonlyArray<Pick<Team
 
 /** The sources menu's button: "Sources", or "Sources · 2" when two things narrow it. */
 export const sourcesLabel = (sources: AskSources) => {
-	const n = [sources.sinceDays, sources.author, sources.teamspace].filter((x) => x !== null).length
+	const n = [sources.sinceDays, sources.author, sources.teamspace].filter((x) => x !== null).length + (sources.web ? 0 : 1) + (sources.apps === null ? 0 : 1)
 	return n === 0 ? "Sources" : `Sources · ${n}`
 }
 
@@ -212,6 +256,10 @@ export const AskSource = /* @__PURE__ */ Schema.Struct({
 	quote: Schema.String,
 	/** an attached file, not a page: `page` is its name, and there's nothing to open */
 	file: Schema.optional(Schema.Boolean),
+	/** a web page or an app's item: opened at this address, not as a page; `path` names the site or app */
+	url: Schema.optional(Schema.String),
+	/** where an outside source came from: "web", or the app's id */
+	from: Schema.optional(Schema.String),
 })
 export type AskSource = typeof AskSource.Type
 
@@ -299,6 +347,15 @@ export interface Corpus {
 	readonly teamspaces: ReadonlyArray<Teamspace>
 	/** questions people ask of a page, offered as follow-ups */
 	readonly questions?: Readonly<Record<string, ReadonlyArray<string>>>
+	/** the web and the connected apps' items a question may read, when its sources let it */
+	readonly outside?: ReadonlyArray<OutsideDoc>
+}
+
+const OUTSIDE = "out:"
+/** An outside source as a page to read: its address is its id. */
+const outsideAsPage = (doc: OutsideDoc): Page => {
+	let n = 0
+	return { id: `${OUTSIDE}${doc.url}`, title: doc.title, icon: doc.icon, blocks: fromMarkdown(doc.text.trim(), () => `${n++}`) }
 }
 
 // --- words ---------------------------------------------------------------------------------------
@@ -506,6 +563,11 @@ const citer = (corpus: Corpus) => {
 		const found = sources.find((s) => s.page === page.id && s.block === (block?.id ?? null))
 		if (found !== undefined) return found.n
 		const n = sources.length + 1
+		const outside = page.id.startsWith(OUTSIDE) ? corpus.outside?.find((d) => `${OUTSIDE}${d.url}` === page.id) : undefined
+		if (outside !== undefined) {
+			sources.push({ n, page: outside.url, block: null, title: outside.title, icon: outside.icon, path: outside.site, quote, url: outside.url, from: outside.from })
+			return n
+		}
 		const file = page.id.startsWith("file:")
 		sources.push({ n, page: file ? page.title : page.id, block: file ? null : block?.id ?? null, title: page.title || "Untitled", ...(page.icon === undefined ? {} : { icon: page.icon }), path: file ? "Attached file" : pathOf(corpus.tree, page.id), quote, ...(file ? { file } : {}) })
 		return n
@@ -539,8 +601,12 @@ export const answerQuestion = (corpus: Corpus, input: { readonly id: string; rea
 		return page === null ? [] : [page]
 	})
 	const found = inScope(corpus, scope, narrow, input.at)
-	const pages = [...carried, ...found.filter((p) => !carried.includes(p))]
 	const reach = reachOf(narrow, corpus.teamspaces)
+	// the web and the apps answer a question asked of everything, not one narrowed to some pages
+	const outside = scope.kind !== "all" || reach.length > 0 ? [] : (corpus.outside ?? [])
+		.filter((d) => (d.from === "web" ? narrow.web : narrow.apps === null || narrow.apps.includes(d.from)))
+		.map(outsideAsPage)
+	const pages = [...carried, ...found.filter((p) => !carried.includes(p)), ...outside]
 	const base = {
 		id: input.id, question, scope, at: input.at, searched: pages.length,
 		...(reach.length === 0 ? {} : { reach: reach.join(" · ") }),
@@ -621,7 +687,9 @@ export const answerQuestion = (corpus: Corpus, input: { readonly id: string; rea
 		}
 		// a long sentence matches more by chance: weigh it down, as search engines do
 		const length = 0.75 + 0.25 * (s.terms.size / Math.max(1, average))
-		return { s, covered: covered.size, score: (score * (1 + covered.size / Math.max(1, terms.length))) / length }
+		// the workspace's own words come first; the web and the apps break no ties
+		const own = s.page.id.startsWith(OUTSIDE) ? 0.8 : 1
+		return { s, covered: covered.size, score: (own * score * (1 + covered.size / Math.max(1, terms.length))) / length }
 	}).filter((x) => x.covered > 0).sort((a, b) => b.score - a.score)
 	const best = scored[0]
 	if (best === undefined || best.score < 1.2 || terms.length === 0) {

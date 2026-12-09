@@ -1089,6 +1089,31 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("answers from the web on the phone, opens the web page, and leaves the web out once it's off", () =>
+		run(
+			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/ask")
+				const field = Locator.make("the question", (root) => Locator.elements(root).filter((n) => n.props?.["testID"] === "ask-field"))
+				const ask = (question: string) => Effect.gen(function* () {
+					yield* play.fire(field, "input", { value: question })
+					yield* play.fire(role("button", { name: "Ask" }), "press", press)
+				})
+				yield* ask("What is the mileage rate for 2026?")
+				const source = role("link", { name: /^Source 1: Mileage rates for 2026, travel\.example/u })
+				yield* play.expect(source).toExist()
+				yield* play.fire(source, "press", press)
+				expect(device.log()).toContainEqual({ _tag: "OpenURL", url: "https://travel.example/mileage-rates-2026" })
+				// the sources menu lists the web and the apps Ask may search
+				yield* play.fire(role("button", { name: "Sources" }), "press", press)
+				yield* play.expect(role("checkbox", { name: "Shared drive" })).toExist()
+				yield* play.fire(role("checkbox", { name: "The web" }), "press", press)
+				yield* play.expect(role("button", { name: "Sources · 1" })).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("attaches files from the phone to an Ask question, and cites them", () =>
 		run(
 			Effect.gen(function* () {

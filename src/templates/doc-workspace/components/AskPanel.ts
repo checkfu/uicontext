@@ -13,10 +13,11 @@ import { color, corner, density, elevation, family, font, motion, space, stroke,
 import { parseInline, plainText } from "../../../Blocks.ts"
 import { toBase64 } from "../../../FilePicker.core.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEntries, openSources, pickedSource, attachEntries, attached, attachedFiles, attachKey, attachName, ATTACH_ACCEPT, detached, MAX_FILE_BYTES, reachOf, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, teamspaceOf } from "../domain/Brain.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEntries, openSources, pickedSource, attachEntries, attached, attachedFiles, attachKey, attachName, ATTACH_ACCEPT, detached, MAX_FILE_BYTES, reachOf, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, teamspaceOf, toggledSource } from "../domain/Brain.ts"
 import { company, me, people } from "../domain/Doc.ts"
 import { GetChat, GetChats } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
+import { GetAskApps } from "../queries/Settings.ts"
 import { askChatHref, askHref, DocWorkspaceRoute, pageHref } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 import { formatCount, formatNumber } from "../../../domain/Format.ts"
@@ -40,6 +41,8 @@ export const AskPanelMessage = UiSchema.TaggedEnum({
 	PickedSuggestion: { question: Schema.String, scope: Schema.optional(AskScope) },
 	PickedScope: { value: Schema.String },
 	PickedSource: { group: Schema.String, value: Schema.String },
+	/** the web or a connected app switched on or off in the sources menu */
+	ToggledSource: { value: Schema.String, checked: Schema.Boolean },
 	PickedAttach: { value: Schema.String },
 	RemovedAttachment: { id: Schema.String },
 	PickedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
@@ -238,6 +241,7 @@ export const AskPanelNoDeps = Html.component({
 		chat: { query: GetChat, args: () => ({}) },
 		chats: { query: GetChats, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		apps: { query: GetAskApps, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, pending: null, copied: null, attachError: null }),
 }).make({
@@ -271,6 +275,7 @@ export const AskPanelNoDeps = Html.component({
 		},
 		PickedScope: ($, { value }) => $.evolve({ scope: scopeOfValue(value) }).run(HtmlCommand.focus(Composer, silent)),
 		PickedSource: ($, { group, value }) => $.evolve({ sources: pickedSource($.model.sources, group, value) }),
+		ToggledSource: ($, { value, checked }) => $.evolve({ sources: toggledSource($.model.sources, value, checked, AsyncResult.getOrElse($.queries.apps, () => [])) }),
 		PickedAttach: ($, { value }) => {
 			const page = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.pages.find((p) => `attach:${p.id}` === value) : undefined
 			return page === undefined ? $.model : $.evolve({ sources: attached($.model.sources, page) }).run(HtmlCommand.focus(Composer, silent))
@@ -330,11 +335,14 @@ export const AskPanelNoDeps = Html.component({
 
 		const turnView = (turn: AskTurn, last: boolean) => {
 			const citations: ReadonlyArray<Citation> = turn.sources.map((s) => ({
-				id: `${turn.id}:${s.n}`, label: String(s.n), title: s.title, kind: s.file === true ? "file" : "page", ...(s.file === true ? {} : { href: pageHref(s.page, s.block) }),
+				id: `${turn.id}:${s.n}`, label: String(s.n), title: s.title, kind: s.file === true ? "file" : s.from === "web" ? "web" : s.url !== undefined ? "app" : "page",
+				...(s.file === true ? {} : { href: s.url ?? pageHref(s.page, s.block) }),
 				...(s.path === "" ? {} : { source: s.path }), ...(s.quote === "" ? {} : { snippet: plainText(parseInline(s.quote)) }),
 			}))
-			const pages = new Set(turn.sources.filter((s) => s.file !== true).map((s) => s.page)).size
+			const pages = new Set(turn.sources.filter((s) => s.file !== true && s.url === undefined).map((s) => s.page)).size
 			const files = new Set(turn.sources.filter((s) => s.file === true).map((s) => s.page)).size
+			const web = turn.sources.filter((s) => s.from === "web").length
+			const fromApps = turn.sources.filter((s) => s.url !== undefined && s.from !== "web").length
 			return h.article.key(turn.id).attrs({ "aria-label": turn.question, ...sx(styles.turn) }).children(
 				h.p.attrs(sx(styles.question)).children(turn.question),
 				turn.found
@@ -342,18 +350,22 @@ export const AskPanelNoDeps = Html.component({
 					: h.p.attrs(sx(styles.notFound)).children(turn.answer),
 				turn.sources.length > 0 && h.section.attrs({ "aria-label": "Sources", ...sx(styles.turn) }).children(
 					h.h3.attrs(sx(styles.sourcesHead)).children(
-						[`Searched ${formatNumber(turn.searched, "en")} ${turn.searched === 1 ? "page" : "pages"}`, `cited ${[pages > 0 ? formatCount(pages, "page") : "", files > 0 ? formatCount(files, "file") : ""].filter(Boolean).join(" and ")}`, ...(turn.reach === undefined ? [] : [turn.reach]), ...(turn.attached === undefined ? [] : [`with ${turn.attached.join(", ")}`])].join(" · ")),
+						[`Searched ${formatNumber(turn.searched, "en")} ${turn.searched === 1 ? "page" : "pages"}`, `cited ${[pages > 0 ? formatCount(pages, "page") : "", files > 0 ? formatCount(files, "file") : "", web > 0 ? formatCount(web, "web page") : "", fromApps > 0 ? `${formatCount(fromApps, "item")} from apps` : ""].filter(Boolean).join(", ")}`, ...(turn.reach === undefined ? [] : [turn.reach]), ...(turn.attached === undefined ? [] : [`with ${turn.attached.join(", ")}`])].join(" · ")),
 					h.ol.attrs(sx(styles.sources)).children(turn.sources.map((s) => {
 						const card = [
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.sourceIcon) }).children(s.icon ?? "📄"),
 							h.span.attrs(sx(styles.sourceTitle)).children(s.title),
 							h.span.attrs({ "aria-label": `source ${s.n}`, ...sx(styles.sourceN) }).children(String(s.n)),
-							h.span.attrs(sx(styles.sourceMeta)).children(s.quote === "" ? s.path : quoteRuns(h, s.quote)),
+							// an outside source says where it lives: the site, or the app
+							h.span.attrs(sx(styles.sourceMeta)).children(s.quote === "" ? s.path : s.url !== undefined ? [`${s.path} · `, ...quoteRuns(h, s.quote)] : quoteRuns(h, s.quote)),
 						]
 						// an attached file has no page to open
+						// a web page or an app's item opens where it lives, in a new tab
 						return h.li.key(String(s.n)).children(s.file === true
 							? h.div.attrs(sx(styles.source, styles.sourceStill)).children(...card)
-							: h.a.attrs({ href: pageHref(s.page, s.block), ...sx(styles.source) }).children(...card))
+							: s.url !== undefined
+								? h.a.attrs({ href: s.url, target: "_blank", rel: "noopener noreferrer", ...sx(styles.source) }).children(...card)
+								: h.a.attrs({ href: pageHref(s.page, s.block), ...sx(styles.source) }).children(...card))
 					})),
 				),
 				h.div.attrs(sx(styles.actions)).children(
@@ -372,6 +384,7 @@ export const AskPanelNoDeps = Html.component({
 			)
 		}
 		const choices = {
+			apps: AsyncResult.getOrElse(h.queries.apps, () => []),
 			people: people.filter((p) => p.kind === "person"),
 			teamspaces: workspace?.teamspaces.filter((t) => t.members.some((m) => m.person === me.id)) ?? [],
 			everywhere: model.scope.kind === "all",
@@ -418,7 +431,7 @@ export const AskPanelNoDeps = Html.component({
 					items.length === 0
 						? h.div.attrs(sx(styles.empty)).children(
 							h.p.attrs(sx(styles.hello)).children("What do you want to know?"),
-							h.p.attrs(sx(styles.helloHint)).children(`Answers come from ${company}’s pages, with links to where each part came from.`),
+							h.p.attrs(sx(styles.helloHint)).children(`Answers come from ${company}’s pages, the web and your connected apps, with links to where each part came from.`),
 							h.ul.attrs(sx(styles.suggestions)).children(suggestions.map((s) => h.li.key(s.label).children(
 								h.button.attrs({ type: "button", ...sx(styles.suggestion) })
 									.on("click", AskPanelMessage.PickedSuggestion({ question: s.question, ...(s.scope === undefined ? {} : { scope: s.scope }) }))
@@ -448,7 +461,10 @@ export const AskPanelNoDeps = Html.component({
 						Menu(h, {
 							key: "sources",
 							props: { label: sourcesLabel(narrow), entries: sourceEntries(model.sources, choices), emphasis: reach.length === 0 ? "ghost" : "outline", size: "sm" },
-							onEmit: only({ RequestedPickRadio: ({ group, value }) => AskPanelMessage.PickedSource({ group, value }) }),
+							onEmit: only({
+								RequestedPickRadio: ({ group, value }) => AskPanelMessage.PickedSource({ group, value }),
+								RequestedToggle: ({ value, checked }) => AskPanelMessage.ToggledSource({ value, checked }),
+							}),
 						}),
 						Menu(h, {
 							key: "attach",
@@ -495,5 +511,5 @@ export const AskPanelNoDeps = Html.component({
 
 /** Ask with its queries and Commands, over the root's `Docs`. */
 export const AskPanel = AskPanelNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetChat.layer, GetChats.layer, GetWorkspace.layer, AskQuestion.layer, ClearChat.layer, OpenChat.layer, DeleteChat.layer, LabelChat.layer).pipe(Layer.provide(DocsLive)),
+	Layer.mergeAll(GetChat.layer, GetChats.layer, GetWorkspace.layer, GetAskApps.layer, AskQuestion.layer, ClearChat.layer, OpenChat.layer, DeleteChat.layer, LabelChat.layer).pipe(Layer.provide(DocsLive)),
 ))
