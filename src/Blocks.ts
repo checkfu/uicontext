@@ -549,6 +549,10 @@ export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: M
 				: makeBlock(block.id, "paragraph", [], { indent: block.indent, column: block.column })
 		return { blocks: replaceAt(cleared.blocks, index, 1, stepped), caret: { block: block.id, offset: 0 } }
 	}
+	if (length === 0 && indentOf(block) > 0 && isCollapsed(range)) {
+		// an empty line inside a toggle or under a list item steps out a level, as an empty list item does
+		return { blocks: replaceAt(cleared.blocks, index, 1, { ...block, indent: indentOf(block) - 1 }), caret: { block: block.id, offset: 0 } }
+	}
 	const type = continued(block.type)
 	const fresh = (content: ReadonlyArray<Inline>): Block =>
 		makeBlock(makeId(), type, content, { indent: block.indent, checked: type === "todo" ? false : undefined, column: block.column })
