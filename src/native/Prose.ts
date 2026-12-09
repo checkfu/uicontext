@@ -2,7 +2,7 @@ import { Open } from "@effect/ui-native/kit/Linking"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { type Block, fromMarkdown, type Inline, indentOf, numbering, tableRows } from "../Blocks.ts"
+import { type Block, fromMarkdown, type Inline, indentOf, numbering, parseInline, plainText, tableRows } from "../Blocks.ts"
 import { Icon } from "./Icon.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
 import { TextLink } from "./TextLink.ts"
@@ -176,3 +176,27 @@ export const Prose = Native.component({
 		)
 	},
 })
+
+/**
+ * A short passage's inline Markdown, such as a quoted source: code, bold and italics drawn, the
+ * marks gone, in one text that clamps to `lines`. Links read as their words. The style is the line's.
+ *
+ *   ProseLine(h, source.quote, { style: s.quote, lines: 2 })
+ */
+export const ProseLine = <M>(h: Native.H<M>, text: string, options: { readonly style?: object; readonly lines?: number } = {}) => {
+	const s = styles(themeOf(h))
+	const runs = parseInline(text.replaceAll("\n", " "))
+	return h.text
+		.style(options.style ?? s.body)
+		.prop("numberOfLines", options.lines ?? 0)
+		.prop("accessibilityLabel", plainText(runs))
+		.children(...runs.map((run, i) => {
+			const marks = run.marks ?? []
+			if (marks.length === 0) return run.text
+			return h.text.key(`r${i}`).style(Object.assign({}, ...marks.map((mark) => s[mark]))).children(marks.includes("code") ? `\u202F${run.text}\u202F` : run.text)
+		}))
+}
+
+/** A passage's inline Markdown as the words it says: for an accessible name. */
+export const proseWords = (text: string) => plainText(parseInline(text))
+

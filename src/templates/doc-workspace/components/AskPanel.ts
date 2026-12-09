@@ -8,7 +8,8 @@ import { buttonStyle } from "../../../Button.ts"
 import { type Citation, CitedProse } from "../../../Cite.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx, visuallyHidden } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, family, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { parseInline, plainText } from "../../../Blocks.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { AskScope, type AskTurn, askStarters, everywhere, teamspaceOf } from "../domain/Brain.ts"
 import { company } from "../domain/Doc.ts"
@@ -145,6 +146,9 @@ const styles = stylex.create({
 	sourceN: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	sourceMeta: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.xs, lineHeight: 1.45,
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	quoteCode: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: "0.92em", paddingInline: space.xxs, borderRadius: corner.tag, backgroundColor: color.selected, overflowWrap: "anywhere" },
+	quoteBold: { fontWeight: weight.semibold },
+	quoteItalic: { fontStyle: "italic" },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs },
 	followUps: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	followUp: {
@@ -170,6 +174,15 @@ const styles = stylex.create({
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 })
+
+/** A quoted passage's inline Markdown: code, bold and italics drawn, the marks gone. */
+const quoteRuns = <M>(h: Html.H<M>, quote: string) =>
+	parseInline(quote).map((run) => {
+		const marks = run.marks ?? []
+		return marks.includes("code") ? h.code.attrs(sx(styles.quoteCode)).children(run.text)
+			: marks.length === 0 ? run.text
+			: h.span.attrs(sx(marks.includes("bold") && styles.quoteBold, marks.includes("italic") && styles.quoteItalic)).children(run.text)
+	})
 
 const Spark = <M>(h: Html.H<M>) => h.span.attrs(sx(styles.spark)).children(FrameIcon(h, "spark", 16))
 
@@ -252,7 +265,7 @@ export const AskPanelNoDeps = Html.component({
 		const turnView = (turn: AskTurn, last: boolean) => {
 			const citations: ReadonlyArray<Citation> = turn.sources.map((s) => ({
 				id: `${turn.id}:${s.n}`, label: String(s.n), title: s.title, kind: "page", href: pageHref(s.page, s.block),
-				...(s.path === "" ? {} : { source: s.path }), ...(s.quote === "" ? {} : { snippet: s.quote }),
+				...(s.path === "" ? {} : { source: s.path }), ...(s.quote === "" ? {} : { snippet: plainText(parseInline(s.quote)) }),
 			}))
 			const pages = new Set(turn.sources.map((s) => s.page)).size
 			return h.article.key(turn.id).attrs({ "aria-label": turn.question, ...sx(styles.turn) }).children(
@@ -268,7 +281,7 @@ export const AskPanelNoDeps = Html.component({
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.sourceIcon) }).children(s.icon ?? "📄"),
 							h.span.attrs(sx(styles.sourceTitle)).children(s.title),
 							h.span.attrs({ "aria-label": `source ${s.n}`, ...sx(styles.sourceN) }).children(String(s.n)),
-							h.span.attrs(sx(styles.sourceMeta)).children(s.quote === "" ? s.path : s.quote.replaceAll("`", "")),
+							h.span.attrs(sx(styles.sourceMeta)).children(s.quote === "" ? s.path : quoteRuns(h, s.quote)),
 						),
 					))),
 				),
