@@ -1,5 +1,6 @@
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import { sceneToSvg } from "./Export.ts"
+import { gradientCss } from "./Paint.ts"
 import { indexScene, isHidden, type Paint, type SceneIndex, type Shape } from "./Scene.ts"
 
 // A frame or a page as code a developer starts from: a standalone HTML page with its CSS, a React
@@ -22,7 +23,7 @@ const px = (n: number) => `${Math.round(n * 100) / 100}px`
 const hex = (p: Paint) => toHex6(parseHex(p.color) ?? { r: 0, g: 0, b: 0, a: 1 })
 const colorValue = (p: Paint) => (p.opacity ?? 1) < 1 || (parseHex(p.color)?.a ?? 1) < 1 ? toCss(p.color, p.opacity ?? 1) : hex(p)
 const tokenVar = (token: string) => `var(--${token.replaceAll("/", "-")})`
-const paintValue = (p: Paint) => (p.image !== undefined ? `url("${p.image.replaceAll("\"", "%22")}") center / cover no-repeat` : p.token !== undefined ? tokenVar(p.token) : p.gradient !== undefined ? `linear-gradient(${p.gradient.angle}deg, ${p.gradient.stops.map((s) => `${s.color} ${Math.round(s.at * 100)}%`).join(", ")})` : colorValue(p))
+const paintValue = (p: Paint) => (p.image !== undefined ? `url("${p.image.replaceAll("\"", "%22")}") center / cover no-repeat` : p.token !== undefined ? tokenVar(p.token) : p.gradient !== undefined ? gradientCss(p.gradient, (c) => c) : colorValue(p))
 
 /** The layer's own styles as CSS declarations, tokens as custom properties. Where it sits is the caller's. */
 export const cssOf = (shape: Shape): ReadonlyArray<readonly [string, string]> => {

@@ -5,9 +5,10 @@ import type { Gradient, Paint } from "./Scene.ts"
 // write one as CSS or as the line an SVG gradient runs along. Pure and host-free: the browser's
 // canvas, the phone's and the SVG export draw a paint from the same numbers.
 
-export type PaintKind = "solid" | "linear"
+export type PaintKind = "solid" | "linear" | "radial" | "angular"
+export type GradientKind = Exclude<PaintKind, "solid">
 
-export const paintKind = (paint: Paint): PaintKind => (paint.gradient === undefined ? "solid" : "linear")
+export const paintKind = (paint: Paint): PaintKind => (paint.gradient === undefined ? "solid" : paint.gradient.kind ?? "linear")
 
 /** The color with no alpha: a gradient's default end fades the color out. */
 const clear = (hex: string) => {
@@ -15,9 +16,15 @@ const clear = (hex: string) => {
 	return c === null ? "#FFFFFF00" : toHex({ ...c, a: 0 })
 }
 
-/** The paint as a gradient: top to bottom, from its color to clear. A gradient stays as it is. */
-export const toLinear = (paint: Paint): Paint =>
-	paint.gradient !== undefined ? paint : { ...withoutToken(paint), gradient: { angle: 180, stops: [{ color: paint.color, at: 0 }, { color: clear(paint.color), at: 1 }] } }
+/** The paint as a gradient of `kind`: a color runs from itself to clear; a gradient keeps its stops and angle. */
+export const toGradient = (paint: Paint, kind: GradientKind = "linear"): Paint => {
+	const gradient = paint.gradient ?? { angle: 180, stops: [{ color: paint.color, at: 0 }, { color: clear(paint.color), at: 1 }] }
+	const { kind: _kind, ...rest } = gradient
+	return { ...withoutToken(paint), gradient: kind === "linear" ? rest : { ...rest, kind } }
+}
+
+/** The paint as a linear gradient: top to bottom, from its color to clear. A gradient stays as it is. */
+export const toLinear = (paint: Paint): Paint => (paint.gradient !== undefined ? paint : toGradient(paint))
 
 /** The paint as one color: a gradient keeps its first stop. */
 export const toSolid = (paint: Paint): Paint => {
@@ -86,7 +93,53 @@ export const paintImage = (paint: Paint, css: (hex: string, opacity?: number) =>
 		const c = css(paint.color, opacity)
 		return `linear-gradient(${c}, ${c})`
 	}
-	return `linear-gradient(${paint.gradient.angle}deg, ${sortedStops(paint.gradient).map((s) => `${css(s.color, opacity)} ${Math.round(s.at * 1000) / 10}%`).join(", ")})`
+	return gradientCss(paint.gradient, (hex) => css(hex, opacity))
+}
+
+/** A gradient as CSS: linear at its angle, radial to the ellipse inside the box, angular from its angle. */
+export const gradientCss = (gradient: Gradient, css: (hex: string) => string = toCss) => {
+	const stops = sortedStops(gradient).map((s) => `${css(s.color)} ${Math.round(s.at * 1000) / 10}%`).join(", ")
+	const kind = gradient.kind ?? "linear"
+	return kind === "radial" ? `radial-gradient(closest-side, ${stops})` : kind === "angular" ? `conic-gradient(from ${gradient.angle}deg, ${stops})` : `linear-gradient(${gradient.angle}deg, ${stops})`
+}
+
+/** Between two colors, `t` of the way from `a` to `b`. */
+const mix = (a: string, b: string, t: number) => {
+	const x = parseHex(a), y = parseHex(b)
+	if (x === null || y === null) return t < 0.5 ? a : b
+	const at = (p: number, q: number) => p + (q - p) * t
+	return toHex({ r: Math.round(at(x.r, y.r)), g: Math.round(at(x.g, y.g)), b: Math.round(at(x.b, y.b)), a: at(x.a, y.a) })
+}
+
+/** The gradient's color at `t` from 0 to 1 along it, as hex with alpha. */
+export const colorAt = (gradient: Gradient, t: number): string => {
+	const stops = sortedStops(gradient)
+	if (stops.length === 0) return "#00000000"
+	if (t <= stops[0]!.at) return stops[0]!.color
+	for (let i = 1; i < stops.length; i++) {
+		const a = stops[i - 1]!, b = stops[i]!
+		if (t <= b.at) return mix(a.color, b.color, b.at === a.at ? 1 : (t - a.at) / (b.at - a.at))
+	}
+	return stops.at(-1)!.color
+}
+
+/**
+ * An angular gradient as wedges about the centre of a box `w` by `h`, each a flat color: for what draws no
+ * conic gradient (SVG, PDF). An opaque wedge laps a little onto the next so no seam shows between them.
+ */
+export const angularWedges = (gradient: Gradient, w: number, h: number, count = 90): ReadonlyArray<{ readonly d: string; readonly color: string }> => {
+	const cx = w / 2, cy = h / 2, r = Math.hypot(w, h) / 2 + 1
+	const r3 = (v: number) => Math.round(v * 1000) / 1000 + 0
+	// CSS angles: 0 up, turning clockwise; the screen's y points down
+	const at = (deg: number) => { const a = (deg * Math.PI) / 180; return `${r3(cx + r * Math.sin(a))} ${r3(cy - r * Math.cos(a))}` }
+	const step = 360 / count
+	return Array.from({ length: count }, (_, i) => {
+		const from = gradient.angle + i * step
+		const color = colorAt(gradient, (i + 0.5) / count)
+		// an opaque wedge laps onto the next one; a see-through one can't, or the lap would show darker
+		const lap = i === count - 1 || (parseHex(color)?.a ?? 1) < 1 ? 0 : step / 2
+		return { d: `M${r3(cx)} ${r3(cy)}L${at(from)}L${at(from + step + lap)}Z`, color }
+	})
 }
 
 /**

@@ -1,7 +1,8 @@
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { sceneToSvg } from "../src/canvas/Export.ts"
-import { addStop, gradientLine, paintImage, removeStop, toLinear, toSolid, withAngle, withStopAt, withStopColor } from "../src/canvas/Paint.ts"
+import { addStop, angularWedges, colorAt, gradientLine, paintImage, paintKind, removeStop, toGradient, toLinear, toSolid, withAngle, withStopAt, withStopColor } from "../src/canvas/Paint.ts"
+import { svgToPdf } from "../src/canvas/VectorPdf.ts"
 import { Paint, type Shape } from "../src/canvas/Scene.ts"
 
 const solid: Paint = { id: "p", color: "#3D7EFF", token: "color/accent" }
@@ -42,5 +43,33 @@ describe("paint", () => {
 		const svg = sceneToSvg([rect], { sketch: false, look: "design", background: null })?.svg
 		expect(svg).toContain("<linearGradient")
 		expect(svg).toMatch(/fill="url\(#paint-\d+\)"/u)
+	})
+	it("has radial and angular gradients, kept through a change of kind, as CSS, SVG and PDF draw them", () => {
+		const radial = toGradient(solid, "radial")
+		expect(paintKind(radial)).toBe("radial")
+		const angular = toGradient(radial, "angular")
+		expect(angular.gradient).toEqual({ kind: "angular", angle: 180, stops: radial.gradient!.stops })
+		expect(toGradient(angular, "linear").gradient).toEqual(toLinear(solid).gradient)
+		expect(Schema.decodeUnknownSync(Paint)(angular)).toEqual(angular)
+		expect(paintImage(radial, css)).toBe("radial-gradient(closest-side, #3D7EFF@1 0%, #3D7EFF00@1 100%)")
+		expect(paintImage({ ...angular, gradient: { ...angular.gradient!, angle: 90 } }, css)).toBe("conic-gradient(from 90deg, #3D7EFF@1 0%, #3D7EFF00@1 100%)")
+		// halfway along, halfway between the stops
+		expect(colorAt({ angle: 0, stops: [{ color: "#000000", at: 0 }, { color: "#FFFFFF", at: 1 }] }, 0.5)).toBe("#808080")
+		// wedges go round from the angle, the first starting straight up from the middle
+		const wedges = angularWedges({ angle: 0, stops: [{ color: "#000000", at: 0 }, { color: "#FFFFFF", at: 1 }] }, 100, 100, 4)
+		expect(wedges).toHaveLength(4)
+		expect(wedges[0]!.d.startsWith("M50 50L50 -")).toBe(true)
+		expect(wedges.map((w) => w.color)).toEqual(["#202020", "#606060", "#9F9F9F", "#DFDFDF"])
+
+		const box = (fills: ReadonlyArray<Paint>): Shape => ({ id: "r", kind: "rect", name: "Card", parent: null, x: 0, y: 0, w: 100, h: 50, fills })
+		const r = sceneToSvg([box([radial])], { sketch: false, look: "design", background: null })!.svg
+		expect(r).toContain('<radialGradient id="paint-0" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(50 0 0 25 50 25)">')
+		const a = sceneToSvg([box([angular])], { sketch: false, look: "design", background: null })!.svg
+		expect(a).toMatch(/<pattern id="paint-0" patternUnits="userSpaceOnUse" x="0" y="0" width="100" height="50">(<path d="[^"]+" fill="[^"]+"\/>){90}<\/pattern>/u)
+		// the PDF: a shading between circles stretched to the ellipse; the wedges as shapes cut to the box
+		const text = (b: Uint8Array) => Array.from(b, (c) => String.fromCharCode(c)).join("")
+		expect(text(svgToPdf(r)!.bytes)).toMatch(/\/ShadingType 3 .*\/Coords \[11 11 0 11 11 1\]/u)
+		expect(text(svgToPdf(r)!.bytes)).toMatch(/W n\n50 0 0 25 50 25 cm\n1 0 0 1 -11 -11 cm\n/u)
+		expect(text(svgToPdf(a)!.bytes).match(/\nf\n/gu)?.length).toBeGreaterThanOrEqual(90)
 	})
 })

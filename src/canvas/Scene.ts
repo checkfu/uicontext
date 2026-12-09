@@ -34,8 +34,12 @@ export type VectorPath = typeof VectorPath.Type
 export const FillRule = /* @__PURE__ */ Schema.Literals(["nonzero", "evenodd"])
 export type FillRule = typeof FillRule.Type
 
-/** A linear gradient: its angle as CSS reads it (0 up, 90 right), and its stops from 0 to 1. */
+/**
+ * A gradient and its stops from 0 to 1. Linear (the default) runs at its angle as CSS reads it (0 up, 90 right);
+ * radial spreads from the box's centre to the ellipse inside it; angular turns about the centre, starting at its angle.
+ */
 export const Gradient = /* @__PURE__ */ Schema.Struct({
+	kind: Schema.optional(Schema.Literals(["linear", "radial", "angular"])),
 	angle: Schema.Number,
 	stops: Schema.Array(Schema.Struct({ color: Schema.String, at: Schema.Number })),
 })

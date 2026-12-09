@@ -1,6 +1,6 @@
 import { defaultInk, defaultSticky, inkOn, toCss } from "./Color.ts"
 import { type Box, union } from "./Geometry.ts"
-import { gradientLine, sortedStops } from "./Paint.ts"
+import { angularWedges, gradientLine, sortedStops } from "./Paint.ts"
 import { outlinesData, outlinesOf } from "./Path.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type Paint, type SceneIndex, type Shape } from "./Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchFonts, sketchRoute, stickyHeight } from "./Sketch.ts"
@@ -70,8 +70,20 @@ interface Context { clips: number; defs: Array<string> }
 const svgPaint = (p: Paint, w: number, h: number, ctx: Context) => {
 	if (p.gradient === undefined) return toCss(p.color, p.opacity ?? 1)
 	const id = `paint-${ctx.clips++}`
-	const line = gradientLine(p.gradient.angle, w, h)
+	const kind = p.gradient.kind ?? "linear"
+	// SVG draws no conic gradient: an angular one is wedges of flat color, filling the shape as a pattern
+	if (kind === "angular") {
+		const wedges = angularWedges(p.gradient, w, h).map((x) => `<path d="${x.d}" fill="${toCss(x.color, p.opacity ?? 1)}"/>`).join("")
+		ctx.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" x="0" y="0" width="${n(Math.max(w, 1e-3))}" height="${n(Math.max(h, 1e-3))}">${wedges}</pattern>`)
+		return `url(#${id})`
+	}
 	const stops = sortedStops(p.gradient).map((s) => `<stop offset="${n(s.at)}" stop-color="${toCss(s.color, p.opacity ?? 1)}"/>`).join("")
+	if (kind === "radial") {
+		// the unit circle, stretched to the ellipse inside the box
+		ctx.defs.push(`<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(${n(w / 2)} 0 0 ${n(h / 2)} ${n(w / 2)} ${n(h / 2)})">${stops}</radialGradient>`)
+		return `url(#${id})`
+	}
+	const line = gradientLine(p.gradient.angle, w, h)
 	ctx.defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${n(line.x1)}" y1="${n(line.y1)}" x2="${n(line.x2)}" y2="${n(line.y2)}">${stops}</linearGradient>`)
 	return `url(#${id})`
 }
