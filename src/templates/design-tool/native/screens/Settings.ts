@@ -11,6 +11,8 @@ import { AuditLog } from "../../../../native/AuditLog.ts"
 import { Button } from "../../../../native/Button.ts"
 import { ClientGrants } from "../../../../native/ClientGrants.ts"
 import { ConnectorCatalog } from "../../../../native/Connect.ts"
+import { EventTriggers } from "../../../../native/EventTriggers.ts"
+import { TriggerRequest } from "../../../../domain/EventTrigger.ts"
 import { GrantRequest } from "../../../../domain/ClientGrant.ts"
 import { GroupedList, GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Members } from "../../../../native/Members.ts"
@@ -22,8 +24,8 @@ import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
-import { type AdminChange, atLimit, CLIENT_URL, reachHint, standingGrants, type DesignSettings, heldOf, inviteRoles, isAdmin, isSettingsTab, roles, runTokens, runWords, SettingsChange, type SettingsTab, settingsTabs } from "../../domain/Settings.ts"
-import { ChangeSettings, GetSettings, MakeGrant, ReloadSettings } from "../../queries/Settings.ts"
+import { type AdminChange, atLimit, CLIENT_URL, hookApps, pollSources, reachHint, standingGrants, type DesignSettings, heldOf, inviteRoles, isAdmin, isSettingsTab, roles, runTokens, runWords, SettingsChange, type SettingsTab, settingsTabs } from "../../domain/Settings.ts"
+import { AddTrigger, ChangeSettings, GetSettings, MakeGrant, ReloadSettings } from "../../queries/Settings.ts"
 import { DesignRoute } from "../../routes.ts"
 
 // The team's settings on a phone: a grouped list of the six parts, each opening on top of it, as
@@ -40,6 +42,9 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	RequestedGrant: { request: GrantRequest },
 	Made: { client: Schema.String, token: Schema.String },
 	DismissedToken: {},
+	RequestedTrigger: { request: TriggerRequest },
+	AddedTrigger: { label: Schema.String, secret: Schema.NullOr(Schema.String) },
+	DismissedSecret: {},
 })
 
 const styles = themed((t) => ({
@@ -61,7 +66,7 @@ const changed = (request: string, change: SettingsChange, at: string) =>
 		onFailure: ({ reason }) => SettingsMessage.Refused({ request, reason }),
 	}))
 
-const icons = { members: "people", appearance: "sun", apps: "plug", clients: "bot", activity: "activity", spend: "chart" } as const
+const icons = { members: "people", appearance: "sun", apps: "plug", clients: "bot", triggers: "flow", activity: "activity", spend: "chart" } as const
 
 /** What each part's row says at its end: "6 people", "3 connected". */
 const valueOf = (w: DesignSettings, tab: SettingsTab, now: string): string => {
@@ -70,6 +75,7 @@ const valueOf = (w: DesignSettings, tab: SettingsTab, now: string): string => {
 		case "appearance": return w.personal.scheme === "workspace" ? "Team’s" : w.personal.scheme === "system" ? "System" : w.personal.scheme === "dark" ? "Dark" : "Light"
 		case "apps": return `${w.apps.filter((a) => isConnected(a.status)).length} connected`
 		case "clients": return `${standingGrants(w, now).length} allowed`
+		case "triggers": return `${w.triggers.filter((x) => x.stage === "listening").length} listening`
 		case "activity": return ""
 		case "spend": return w.spend.limit === null ? "No limit" : `${Math.round((w.spend.used / w.spend.limit) * 100)}%`
 	}
@@ -83,12 +89,14 @@ export const SettingsScreen = Native.component({
 		outcome: Schema.NullOr(Outcome), limit: Schema.NullOr(Schema.Number),
 		// the token of the grant just made, until Done: never kept anywhere else
 		made: Schema.NullOr(Schema.Struct({ client: Schema.String, token: Schema.Redacted(Schema.String) })),
+		// a new hook's secret, until Done
+		secret: Schema.NullOr(Schema.Struct({ label: Schema.String, secret: Schema.Redacted(Schema.String) })),
 	}),
 	message: SettingsMessage,
 	reads: { theme: themeSource },
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
 }).make({
-	init: () => ({ outcome: null, limit: null, made: null }),
+	init: () => ({ outcome: null, limit: null, made: null, secret: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadSettings.make()),
 		PressedTab: ($, { tab }) => $.run(Router.push(DesignRoute, DesignRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
@@ -102,6 +110,12 @@ export const SettingsScreen = Native.component({
 		}))),
 		Made: ($, { client, token }) => $.evolve({ outcome: null, made: { client, token: Redacted.make(token) } }),
 		DismissedToken: ($) => $.evolve({ made: null }),
+		RequestedTrigger: ($, { request }) => $.evolve({ outcome: pending("add") }).run(AddTrigger.make({ request, at: $.props.now }).pipe(Command.match({
+			onSuccess: ({ secret }) => SettingsMessage.AddedTrigger({ label: request.label, secret }),
+			onFailure: ({ reason }) => SettingsMessage.Refused({ request: "add", reason }),
+		}))),
+		AddedTrigger: ($, { label, secret }) => $.evolve({ outcome: null, secret: secret === null ? null : { label, secret: Redacted.make(secret) } }),
+		DismissedSecret: ($) => $.evolve({ secret: null }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -183,6 +197,19 @@ export const SettingsScreen = Native.component({
 							RequestedConnect: ({ id }) => connection(id, true),
 							RequestedReconnect: ({ id }) => connection(id, true),
 							RequestedDisconnect: ({ id }) => connection(id, false),
+						}),
+					})
+				case "triggers":
+					return EventTriggers(h, {
+						key: "triggers",
+						props: {
+							triggers: w.triggers, events: w.triggerEvents, apps: hookApps, sources: pollSources(w), now: h.props.now, made: model.secret,
+							outcome: outcome !== null && (outcome.request === "add" || w.triggers.some((x) => x.id === outcome.request)) ? outcome : null,
+						},
+						onEmit: only({
+							RequestedTrigger: ({ request }) => SettingsMessage.RequestedTrigger({ request }),
+							RequestedAction: ({ id, action }) => ask(id, { _tag: "Trigger", id, action }),
+							RequestedDismiss: () => SettingsMessage.DismissedSecret(),
 						}),
 					})
 				case "activity":

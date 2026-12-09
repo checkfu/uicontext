@@ -6,6 +6,8 @@ import { Appearance } from "../../../Appearance.ts"
 import { AuditLog, filterAudit } from "../../../Audit.ts"
 import { ClientGrants } from "../../../ClientGrants.ts"
 import { ConnectorCatalog } from "../../../Connect.ts"
+import { EventTriggers } from "../../../EventTriggers.ts"
+import { TriggerRequest } from "../../../domain/EventTrigger.ts"
 import { GrantRequest } from "../../../domain/ClientGrant.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { only } from "../../../Emit.ts"
@@ -20,8 +22,8 @@ import { UsageLimit } from "../../../Usage.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
-import { activityFilters, AdminChange, atLimit, CLIENT_URL, reachHint, heldOf, inviteRoles, isAdmin, isSettingsTab, roles, runTokens, runWords, SettingsChange, type SettingsTab, settingsTabs } from "../domain/Settings.ts"
-import { ChangeSettings, GetSettings, MakeGrant, ReloadSettings } from "../queries/Settings.ts"
+import { activityFilters, AdminChange, atLimit, CLIENT_URL, hookApps, pollSources, reachHint, heldOf, inviteRoles, isAdmin, isSettingsTab, roles, runTokens, runWords, SettingsChange, type SettingsTab, settingsTabs } from "../domain/Settings.ts"
+import { AddTrigger, ChangeSettings, GetSettings, MakeGrant, ReloadSettings } from "../queries/Settings.ts"
 import { DesignRoute, filesHref } from "../routes.ts"
 
 // `/settings/:tab`: the team's people, its look, the outside apps its agents use, the AI clients
@@ -36,6 +38,9 @@ const SettingsPageMessage = UiSchema.TaggedEnum({
 	RequestedGrant: { request: GrantRequest },
 	Made: { client: Schema.String, token: Schema.String },
 	DismissedToken: {},
+	RequestedTrigger: { request: TriggerRequest },
+	AddedTrigger: { label: Schema.String, secret: Schema.NullOr(Schema.String) },
+	DismissedSecret: {},
 	FilteredActivity: { selected: Schema.Record(Schema.String, Schema.String) },
 	SearchedActivity: { query: Schema.String },
 	ClickedRetry: {},
@@ -70,12 +75,14 @@ export const SettingsPage = Html.component({
 		outcome: Schema.NullOr(Outcome), selected: Schema.Record(Schema.String, Schema.String), query: Schema.String,
 		// the token of the grant just made, until Done: never kept anywhere else
 		made: Schema.NullOr(Schema.Struct({ client: Schema.String, token: Schema.Redacted(Schema.String) })),
+		// a new hook's secret, until Done
+		secret: Schema.NullOr(Schema.Struct({ label: Schema.String, secret: Schema.Redacted(Schema.String) })),
 	}),
 	message: SettingsPageMessage,
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
-	restore: () => ({ outcome: null, selected: {}, query: "", made: null }),
+	restore: () => ({ outcome: null, selected: {}, query: "", made: null, secret: null }),
 }).make({
-	init: () => ({ outcome: null, selected: {}, query: "", made: null }),
+	init: () => ({ outcome: null, selected: {}, query: "", made: null, secret: null }),
 	update: {
 		SelectedTab: ($, { tab }) => $.evolve({ outcome: null }).run(Router.push(DesignRoute, tab === "members" ? DesignRoute.Settings() : DesignRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change, $.props.now)),
@@ -87,6 +94,12 @@ export const SettingsPage = Html.component({
 		}))),
 		Made: ($, { client, token }) => $.evolve({ outcome: null, made: { client, token: Redacted.make(token) } }),
 		DismissedToken: ($) => $.evolve({ made: null }),
+		RequestedTrigger: ($, { request }) => $.evolve({ outcome: pending("add") }).run(AddTrigger.make({ request, at: $.props.now }).pipe(Command.match({
+			onSuccess: ({ secret }) => SettingsPageMessage.AddedTrigger({ label: request.label, secret }),
+			onFailure: ({ reason }) => SettingsPageMessage.Refused({ request: "add", reason }),
+		}))),
+		AddedTrigger: ($, { label, secret }) => $.evolve({ outcome: null, secret: secret === null ? null : { label, secret: Redacted.make(secret) } }),
+		DismissedSecret: ($) => $.evolve({ secret: null }),
 		FilteredActivity: ($, { selected }) => $.evolve({ selected }),
 		SearchedActivity: ($, { query }) => $.evolve({ query }),
 		ClickedRetry: ($) => $.run(ReloadSettings.make()),
@@ -161,6 +174,19 @@ export const SettingsPage = Html.component({
 								RequestedGrant: ({ request }) => SettingsPageMessage.RequestedGrant({ request }),
 								RequestedRevoke: ({ id }) => ask(id, { _tag: "RevokeGrant", id }),
 								RequestedDismiss: () => SettingsPageMessage.DismissedToken(),
+							}),
+						}))
+					case "triggers":
+						return (EventTriggers(h, {
+							key: "triggers",
+							props: {
+								triggers: w.triggers, events: w.triggerEvents, apps: hookApps, sources: pollSources(w), now: h.props.now, made: model.secret,
+								outcome: model.outcome !== null && (model.outcome.request === "add" || w.triggers.some((x) => x.id === model.outcome!.request)) ? model.outcome : null,
+							},
+							onEmit: only({
+								RequestedTrigger: ({ request }) => SettingsPageMessage.RequestedTrigger({ request }),
+								RequestedAction: ({ id, action }) => ask(id, { _tag: "Trigger", id, action }),
+								RequestedDismiss: () => SettingsPageMessage.DismissedSecret(),
 							}),
 						}))
 					case "activity": {

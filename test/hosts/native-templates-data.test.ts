@@ -104,7 +104,7 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
-	it("opens the team's settings from the drawer, connects an app, lets an AI client in and saves the month's limit", () =>
+	it("opens the team's settings from the drawer, connects an app, lets an AI client in, adds a trigger and saves the month's limit", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
@@ -131,6 +131,19 @@ describe("design tool on a phone", () => {
 				yield* play.fire(Locator.testId("client-token-done"), "press", press)
 				yield* play.fire(role("button", { name: /Settings/u }), "press", press)
 				yield* play.expect(role("link", { name: /AI clients, 2 allowed/u })).toExist()
+				// triggers: pause one, then add a hook, whose secret shows once
+				yield* play.fire(Locator.testId("settings-triggers"), "press", press)
+				yield* play.fire(Locator.testId("pause-trigger-ready"), "press", press)
+				yield* play.expect(Locator.testId("resume-trigger-ready")).toExist()
+				yield* play.fire(Locator.testId("events-trigger-ready"), "press", press)
+				yield* play.expect(Locator.text("“Streak freeze” labeled ready for design")).toExist()
+				yield* play.fire(Locator.testId("trigger-label"), "input", { value: "Merged changes" })
+				yield* play.fire(Locator.testId("trigger-add"), "press", press)
+				yield* play.expect(Locator.text("Secret for Merged changes")).toExist()
+				yield* play.expect(Locator.text("Merged changes")).toExist()
+				yield* play.fire(Locator.testId("trigger-secret-done"), "press", press)
+				yield* play.expect(Locator.testId("trigger-secret")).toBeAbsent()
+				yield* play.fire(role("button", { name: /Settings/u }), "press", press)
 				yield* play.fire(Locator.testId("settings-spend"), "press", press)
 				yield* play.expect(Locator.text("Recent runs")).toExist()
 				yield* play.fire(role("button", { name: /^Increase/u }), "press", press)

@@ -37,6 +37,17 @@ export const seedSettings: DesignSettings = {
 		{ id: "chat", name: "Team chat", category: "Communication", description: "Post a version to a channel when you name it.", status: "available", can: ["connect", "disconnect"] },
 		{ id: "repo", name: "Code repository", category: "Developer tools", description: "Compare a frame to the built screen.", status: "available", can: ["connect", "disconnect"] },
 	],
+	triggers: [
+		{ id: "trigger-ready", label: "Issues ready for design", source: "hook", app: "Issue tracker", events: "issue.labeled, issue.opened", stage: "listening", address: "https://design.example.com/hooks/trigger-ready" },
+		{ id: "trigger-briefs", label: "New briefs", source: "poll", app: "Team docs", events: "*", stage: "failing", tool: "recent_pages", every: 15, checkedAt: minutesAgo(50), reason: "Team docs asked to sign in again" },
+		{ id: "trigger-feedback", label: "Feedback in chat", source: "hook", app: "Team chat", events: "message", stage: "paused", address: "https://design.example.com/hooks/trigger-feedback" },
+	],
+	triggerEvents: [
+		{ id: "e1", trigger: "trigger-ready", kind: "issue.labeled", stage: "taken", at: minutesAgo(12), preview: "“Streak freeze” labeled ready for design" },
+		{ id: "e2", trigger: "trigger-ready", kind: "issue.opened", stage: "ignored", at: minutesAgo(48), preview: "“Crash on launch” has no design label" },
+		{ id: "e3", trigger: "trigger-ready", kind: "issue.labeled", stage: "taken", at: minutesAgo(60 * 5), preview: "“Paywall copy” labeled ready for design" },
+		{ id: "e4", trigger: "trigger-briefs", kind: "page.created", stage: "failed", at: minutesAgo(50), preview: "Couldn’t read the page: sign in again" },
+	],
 	grants: [
 		{ id: "grant-coder", client: "Coding agent on Alex's laptop", level: 1, reach: [], issuedAt: minutesAgo(60 * 24 * 9), expiresAt: daysFromNow(21), lastUsedAt: minutesAgo(6), calls: 48 },
 		{ id: "grant-script", client: "Token export script", level: 2, reach: ["Design system"], issuedAt: minutesAgo(60 * 24 * 40), expiresAt: minutesAgo(60 * 24 * 10), lastUsedAt: minutesAgo(60 * 24 * 11), calls: 9 },

@@ -8,6 +8,7 @@ import { seedFile, seedFiles, seedFolders, seedPlaces } from "./seed.ts"
 import { applySettingsChange, type DesignSettings, SettingsRefused, type SettingsChange } from "../domain/Settings.ts"
 import { seedSettings } from "./seedSettings.ts"
 import type { GrantRequest } from "../../../domain/ClientGrant.ts"
+import type { TriggerRequest } from "../../../domain/EventTrigger.ts"
 
 // Every read and write the design tool makes goes through this service: the team's files and
 // folders for the home, with what's changed there (new, renamed, copied, moved, trashed, deleted); loading a file, saving its
@@ -28,6 +29,8 @@ export class Design extends Context.Service<Design, {
 	readonly changeSettings: (change: SettingsChange, at: string) => Effect.Effect<void, SettingsRefused>
 	/** lets an AI client act for the reader; its token is in this answer and nowhere after */
 	readonly makeGrant: (request: GrantRequest, at: string) => Effect.Effect<{ readonly grant: string; readonly token: string }, SettingsRefused>
+	/** adds a hook or a poll; a hook's secret is in this answer and nowhere after */
+	readonly addTrigger: (request: TriggerRequest, at: string) => Effect.Effect<{ readonly trigger: string; readonly secret: string | null }, SettingsRefused>
 }>()("design-tool/Design") {
 	/** The sample team's files in memory, with a short delay on every call; `?fixture=huge` in development adds a 1,000-layer file. */
 	static readonly sample = Layer.effect(Design, Effect.gen(function* () {
@@ -142,6 +145,16 @@ export class Design extends Context.Service<Design, {
 				yield* Ref.set(settings, next.settings)
 				// the sample's token; a backend makes a random one and keeps only its digest
 				return { grant: id, token: `dz_${n.toString(36).padStart(6, "0")}_q7Lm2Vx9` }
+			})),
+			addTrigger: (request, at) => roundTrip(Effect.gen(function* () {
+				const n = yield* Ref.getAndUpdate(made, (x) => x + 1)
+				const id = `trigger-made-${n}`
+				const current = yield* Ref.get(settings)
+				const next = applySettingsChange(current, { _tag: "AddTrigger", id, request }, { me: current.me, fresh: id, at })
+				if (next._tag === "Refused") return yield* Effect.fail(new SettingsRefused({ reason: next.reason }))
+				yield* Ref.set(settings, next.settings)
+				// the sample's secret; a backend makes a random one and keeps only its digest
+				return { trigger: id, secret: request._tag === "Hook" ? `whsec_${n.toString(36).padStart(6, "0")}Rt4Kp` : null }
 			})),
 		}
 	}))
