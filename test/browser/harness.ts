@@ -17,6 +17,8 @@ declare module "vitest/browser" {
 		press: (down: boolean) => Promise<void>
 		/** slows the page's CPU by `rate`, 1 being full speed (vitest.browser.config.ts) */
 		throttleCpu: (rate: number) => Promise<void>
+		/** a touch screen: `(pointer: coarse)` matches while it's on (vitest.browser.config.ts) */
+		touchScreen: (on: boolean) => Promise<void>
 	}
 }
 

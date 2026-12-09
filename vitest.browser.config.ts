@@ -74,12 +74,19 @@ const press: BrowserCommand<[down: boolean]> = async (context, down) => {
 }
 
 /** Slows the test page's CPU by `rate` (1 is full speed), as a busy runner would. */
-const throttled = new WeakMap<object, Promise<{ send: (method: "Emulation.setCPUThrottlingRate", params: { rate: number }) => Promise<unknown> }>>()
+const throttled = new WeakMap<object, Promise<{ send: (method: "Emulation.setCPUThrottlingRate" | "Emulation.setTouchEmulationEnabled", params: object) => Promise<unknown> }>>()
 const throttleCpu: BrowserCommand<[rate: number]> = async (context, rate) => {
 	// one session per page: the rate lasts while it's attached, so a later call can set it back
 	const session = throttled.get(context.page) ?? context.page.context().newCDPSession(context.page)
 	throttled.set(context.page, session)
 	await (await session).send("Emulation.setCPUThrottlingRate", { rate })
+}
+
+/** A touch screen: `(pointer: coarse)` matches while it's on (the test's page and its frames). */
+const touchScreen: BrowserCommand<[on: boolean]> = async (context, on) => {
+	const session = throttled.get(context.page) ?? context.page.context().newCDPSession(context.page)
+	throttled.set(context.page, session)
+	await (await session).send("Emulation.setTouchEmulationEnabled", { enabled: on, maxTouchPoints: on ? 5 : 1 })
 }
 
 export default defineConfig({
@@ -97,7 +104,7 @@ export default defineConfig({
 			provider: playwright({ launchOptions: chrome ? { executablePath: chrome } : {} }),
 			instances: [{ browser: "chromium" }],
 			viewport: { width: 1200, height: 800 },
-			commands: { dragBy, pointTo, press, throttleCpu },
+			commands: { dragBy, pointTo, press, throttleCpu, touchScreen },
 		},
 	},
 })
