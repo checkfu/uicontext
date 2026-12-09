@@ -33,6 +33,7 @@ import {
 	isCollapsed,
 	isMath,
 	isTextBlock,
+	lineAtEnd,
 	type Mark,
 	marksAt,
 	markTags,
@@ -2058,6 +2059,36 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		return true
 	}
 
+	/** Puts the caret on an empty line after everything, adding one when the page ends in something else. */
+	const writeAtEnd = () => {
+		const edit = lineAtEnd(doc)
+		root.focus({ preventScroll: true })
+		if (edit.blocks === doc) {
+			write({ anchor: edit.caret, focus: edit.caret })
+			follow()
+			reveal()
+		} else apply(edit, "structure")
+	}
+
+	/**
+	 * ArrowDown on the last line of the last block, when that block is code, a list item, a heading or
+	 * anything but a plain line: down onto a new line after it, so a page never ends where the caret can't leave.
+	 */
+	const downPastEnd = (event: KeyboardEvent) => {
+		if (event.key !== "ArrowDown" || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey || blockSel.length > 0) return false
+		const sel = read()
+		const last = doc.at(-1)
+		if (sel === null || !isCollapsed(sel) || last === undefined || sel.focus.block !== last.id) return false
+		if (last.type === "paragraph" && (last.indent ?? 0) === 0 && last.column === undefined) return false
+		const caret = caretRect(sel)
+		const box = (containerOf(last.id) ?? nodes.get(last.id)?.el)?.getBoundingClientRect()
+		// the caret is on the block's last line when it sits within one line of the text's bottom
+		if (caret === null || box === undefined || box.bottom - caret.bottom > caret.height * 0.75) return false
+		event.preventDefault()
+		writeAtEnd()
+		return true
+	}
+
 	// an edit with no key of its own (a paste from the menu, a drop) takes its own time
 	on(root, "keyup", () => {
 		pressedAt = null
@@ -2068,6 +2099,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		// a button inside the page (a button block's) takes its own Enter and Space
 		if (event.target instanceof HTMLButtonElement && event.target !== root && (event.key === "Enter" || event.key === " ")) return
 		if (upIntoTitle(event)) return
+		if (downPastEnd(event)) return
 		const mod = isMac() ? event.metaKey : event.ctrlKey
 		const key = event.key
 		if (blockSel.length > 0 && blockKey(event, mod)) return
@@ -2917,6 +2949,20 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// the text doesn't get chosen as well while the rectangle is drawn
 	on<Event>(document, "selectstart", (event) => {
 		if (marquee !== null || (drag !== null && drag.active)) event.preventDefault()
+	})
+	on<MouseEvent>(document, "mousedown", (event) => {
+		// a press on the page below the last block writes after it, on a new line when it needs one
+		const under = event.target as Node | null
+		if (event.button === 0 && under !== null && root.isContentEditable && (under === root || (isElement(under) && under.contains(root)))) {
+			const page = root.getBoundingClientRect()
+			// below every column's foot, too
+			const foot = Math.max(...visibleBlocks().map(({ el: node }) => node.getBoundingClientRect().bottom))
+			if (event.clientY > foot && event.clientX >= page.left && event.clientX <= page.right) {
+				event.preventDefault()
+				writeAtEnd()
+				return
+			}
+		}
 	})
 	on<MouseEvent>(document, "mousedown", (event) => {
 		// a press outside the editor and its parts lets go of the chosen blocks

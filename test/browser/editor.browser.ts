@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { userEvent } from "vitest/browser"
+import { commands, userEvent } from "vitest/browser"
 import { Block, paragraph, plainText } from "../../src/Blocks.ts"
 import { Editor, EditorChangeToken } from "../../src/Editor.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
@@ -329,6 +329,23 @@ describe("K-EDITOR in the browser", () => {
 		const caret = editor.querySelectorAll("[data-text]")[lines]!.getBoundingClientRect()
 		expect(caret.bottom).toBeLessThanOrEqual(innerHeight)
 		expect(caret.top).toBeGreaterThanOrEqual(0)
+	})
+
+	it("leaves a page that ends in code by ArrowDown, or by a press below it", async () => {
+		const { editor, held } = await setup()
+		editor.focus()
+		caretAtEnd(editor)
+		await userEvent.keyboard("{Enter}```npm i")
+		await until(() => held() === "paragraph:Start | code:npm i", "the last block is code")
+		await userEvent.keyboard("{ArrowDown}after")
+		await until(() => held() === "paragraph:Start | code:npm i | paragraph:after", "ArrowDown leaves the code for a new line")
+		// the new line goes again, and a press on the page below the code writes after it
+		await userEvent.keyboard("{Backspace}".repeat(6))
+		await until(() => held() === "paragraph:Start | code:npm i", "the page ends in code again")
+		// just under the text, on the host's own box (the app's output beside it is inline)
+		await commands.pointTo('[role="textbox"][contenteditable="true"]', 1, 0, editor.getBoundingClientRect().height / 2 + 8, true)
+		await userEvent.keyboard("end")
+		await until(() => held() === "paragraph:Start | code:npm i | paragraph:end", "a press below the code writes on a new line after it")
 	})
 
 	it("undoes and redoes what was typed, as the app sees it", async () => {
