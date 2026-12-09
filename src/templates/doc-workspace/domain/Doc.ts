@@ -605,7 +605,7 @@ export const databaseSchemas: Readonly<Record<string, DatabaseSchema>> = {
 export const pageTrail = (tree: ReadonlyArray<TreePage>, page: Pick<Page, "id" | "title" | "icon" | "parent" | "row">, database: { readonly title: string; readonly href: string } | null): ReadonlyArray<Crumb> => {
 	if (page.row === undefined) return tree.some((p) => p.id === page.id) ? trailOf(tree, page.id) : []
 	const self: Crumb = { id: page.id, label: page.title || "Untitled", ...(page.icon === undefined ? {} : { icon: page.icon }) }
-	const host = page.parent === undefined ? [] : trailOf(tree, page.parent)
+	const host = page.parent === undefined || page.parent === null ? [] : trailOf(tree, page.parent)
 	return [...host, ...(database === null ? [] : [{ id: `database:${page.row}`, label: database.title || "Untitled", href: database.href }]), self]
 }
 

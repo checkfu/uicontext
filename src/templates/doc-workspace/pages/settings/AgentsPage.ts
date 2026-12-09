@@ -45,6 +45,7 @@ const AgentsMessage = UiSchema.TaggedEnum({
 type AgentsMessage = typeof AgentsMessage.Type
 
 const styles = stylex.create({
+	contents: { display: "contents" },
 	// as wide as the settings form under it
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", maxWidth: 720 },
 	grow: { flexGrow: 1 },
@@ -114,7 +115,8 @@ export const AgentsPageNoDeps = Html.component({
 	view: (h, model) => {
 		const outcome = model.outcome
 		const refusal = (request: string) => outcome?._tag === "Refused" && outcome.request === request ? h.p.attrs({ role: "alert", ...sx(styles.refused) }).children(outcome.reason) : null
-		return QueryView(h, h.queries.settings, {
+		// a wrapper the layout ignores: a query's view may be nothing
+		return h.div.attrs(sx(styles.contents)).children(QueryView(h, h.queries.settings, {
 			label: "Loading agents",
 			loading: () => SkeletonList(h, { label: "Loading agents", shape: "rows", count: 3 }),
 			copy: { Unreachable: "Couldn’t load agents." },
@@ -232,7 +234,7 @@ export const AgentsPageNoDeps = Html.component({
 					}),
 				] })
 			},
-		})
+		}))
 	},
 })
 

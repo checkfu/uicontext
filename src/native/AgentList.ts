@@ -139,7 +139,7 @@ export const PinnedAgents = <M>(h: Native.H<M>, options: { readonly label?: stri
 	const s = styles(theme)
 	return h.scroll
 		.horizontal(true)
-		.showsHorizontalScrollIndicator(false)
+		.prop("showsHorizontalScrollIndicator", false)
 		.contentContainerStyle(s.pinned)
 		.prop("accessibilityLabel", options.label ?? "Pinned agents")
 		.prop("role", "list")
