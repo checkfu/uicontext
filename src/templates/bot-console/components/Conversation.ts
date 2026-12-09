@@ -258,7 +258,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 					h.button.attrs({ type: "button", "aria-disabled": options.outcomes[entry.id]?._tag === "Pending" ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 						.on("click", options.answer(entry.id, SAVE_RULE)).children("Always allow next time"),
 				),
-				entry.rule === "saved" && h.p.key("rule").attrs({ role: "status", ...sx(styles.rule, styles.ruleNote) }).children("Saved to your Auto Review rules."),
+				h.p.key("rule").attrs({ role: "status", ...sx(liveRegion.quiet, styles.rule, styles.ruleNote) }).children(entry.rule === "saved" ? "Saved to your Auto Review rules." : null),
 				)
 			}
 		}

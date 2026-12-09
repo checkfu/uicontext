@@ -12,5 +12,6 @@ export const WaitingForm = (h: Html.H<typeof Message.Type>, form: WorkflowFormRe
 		onEmit: {
 			RequestedSubmit: ({ answers }) => Message.Answered({ run: form.run, answers }),
 			RequestedSkip: () => Message.Skipped({ run: form.run }),
+			RequestedLater: () => undefined,
 		},
 	})
