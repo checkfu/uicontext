@@ -314,4 +314,13 @@ describe("team chat template", () => {
 		expect(closed.length).toBeGreaterThan(0)
 		expect(closed.filter((p) => getComputedStyle(p).display !== "none").map((p) => p.getAttribute("aria-label"))).toEqual([])
 	})
+
+	it("keeps Browse channels off a phone's edges", async () => {
+		const root = start({ route: TeamChatRoute.Channels({ search: {} }), width: 390 })
+		const search = await found(() => root.querySelector<HTMLInputElement>('input[placeholder="Search channels"]') ?? undefined, "the channel search shows")
+		const edge = root.getBoundingClientRect()
+		const box = search.getBoundingClientRect()
+		expect(box.left - edge.left).toBeGreaterThanOrEqual(16)
+		expect(edge.right - box.right).toBeGreaterThanOrEqual(16)
+	})
 })
