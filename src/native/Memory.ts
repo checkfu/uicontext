@@ -120,7 +120,7 @@ export const MemoryViewer = Native.component(MemoryViewerLogic).make({
 								g.name !== undefined && h.text.style(s.groupHead).prop("role", "heading").children(g.name),
 								...g.entries.map(entryView),
 							)),
-							LoadMore(h, { hasMore: page.more > 0, onMore: MemoryViewerMessage.ClickedMore(), label: t(h, "memory.showMore", { count: page.more }) }),
+							LoadMore(h, { hasMore: page.more > 0, onMore: MemoryViewerMessage.ClickedMore(), label: t(h, "memory.showMore", { count: page.next }) }),
 						)
 
 		return h.view.style(s.root).prop("testID", `memory-${props.id}`).children(

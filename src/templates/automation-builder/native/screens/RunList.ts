@@ -17,7 +17,7 @@ import { localeRead } from "../../../../locale/labels.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
-import { QueryView } from "../../../../native/QueryView.ts"
+import { LoadMore, QueryView } from "../../../../native/QueryView.ts"
 import { type HistoryEntry, needsLook } from "../../domain/Workflow.ts"
 import { ListHistory } from "../../queries/ListHistory.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
@@ -37,7 +37,14 @@ const RunListMessage = UiSchema.TaggedEnum({
 	TypedSearch: { q: Schema.String },
 	PressedShare: {},
 	PressedRun: { workflow: Schema.String, run: Schema.String },
+	PressedMore: { list: Schema.String },
 })
+
+/** Runs drawn at first, and how many more each Show more draws. */
+export const RUN_PAGE = 60
+
+/** Which runs are listed: the workflow, filter and search. A new list starts from its first page. */
+const listOf = (p: { readonly workflow: string | null; readonly failed: boolean; readonly q: string }) => `${p.workflow ?? "*"}|${p.failed}|${p.q.trim()}`
 
 export const RunList = Native.component({
 	name: "RunList",
@@ -53,7 +60,8 @@ export const RunList = Native.component({
 		/** the history as a first screen (LargeTitle.ts) */
 		page: Schema.optional(PageProp),
 	}),
-	model: Schema.Struct({}),
+	/** pages drawn past the first, for the list they were drawn for */
+	model: Schema.Struct({ more: Schema.NullOr(Schema.Struct({ list: Schema.String, pages: Schema.Number })) }),
 	message: RunListMessage,
 	reads: { theme: themeSource, layout: layoutSource },
 	queries: {
@@ -62,7 +70,7 @@ export const RunList = Native.component({
 		workflows: { query: ListWorkflows, args: () => ({}) },
 	},
 }).make({
-	init: () => ({}),
+	init: () => ({ more: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		// the filter swaps in place, so Back leaves the history rather than walking its filters
@@ -75,8 +83,9 @@ export const RunList = Native.component({
 			? $.run(Share.make({ title: "Runs by day", message: daysCsv(usageDays($.queries.history.value, $.props.now)) }).pipe(Command.asNoop))
 			: $.model,
 		PressedRun: ($, { workflow, run }) => $.run(Router.push(WorkflowRoute, runRoute(workflow, run)).pipe(Command.asNoop)),
+		PressedMore: ($, { list }) => $.evolve({ more: { list, pages: ($.model.more?.list === list ? $.model.more.pages : 0) + 1 } }),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const { workflow, failed, usage, q, now, page } = h.props
 		const loading = workflow === null ? AsyncResult.isInitial(h.queries.history) : AsyncResult.isInitial(h.queries.runs)
@@ -119,11 +128,14 @@ export const RunList = Native.component({
 				Button(h, { label: "Share runs by day as CSV", onPress: RunListMessage.PressedShare(), disabled: loading }),
 			))
 		}
+		// thousands of runs draw a page at a time
+		const list = listOf(h.props)
+		const drawn = ((model.more?.list === list ? model.more.pages : 0) + 1) * RUN_PAGE
 		const body = loading
 			? h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 52 }))))
 			: shown.length === 0
 				? EmptyState(h, words.length > 0 ? { title: "No runs match", hint: "Try other words." } : failed ? { title: "Nothing failed", hint: "Failed runs wait here until someone replays them." } : { title: "No runs yet", hint: "Runs show here as the trigger fires." })
-				: h.view.children(...shown.slice(0, 60).map(({ workflow: id, run }) => {
+				: h.view.children(...shown.slice(0, drawn).map(({ workflow: id, run }) => {
 					const title = workflow === null ? (titles.get(id) ?? run.title) : runMeta(run, now)
 					const meta = workflow === null ? runMeta(run, now) : run.reason
 					return h.view.key(run.id).children(Row(h, {
@@ -134,7 +146,7 @@ export const RunList = Native.component({
 						label: [title, run.statusLabel ?? runWords[run.status], meta].filter((x) => x !== undefined).join(". "),
 						testID: `run-row-${run.id}`,
 					}))
-				}))
+				}), LoadMore(h, { hasMore: shown.length > drawn, onMore: RunListMessage.PressedMore({ list }), label: `Show ${Math.min(RUN_PAGE, shown.length - drawn)} more` }))
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(LargeTitle(h, page), filter, body)
 	},
 })

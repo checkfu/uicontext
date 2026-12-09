@@ -63,7 +63,7 @@ describe("memory on native", () => {
 				const play = yield* Play.make(MemoryViewer, { ...props, entries })
 				yield* play.expect(Locator.text("Note 100.")).toExist()
 				yield* play.expect(Locator.text("Note 101.")).toBeAbsent()
-				yield* play.fire(role("button", { name: "Show 150 more" }), "press", press)
+				yield* play.fire(role("button", { name: "Show 100 more" }), "press", press)
 				yield* play.expect(Locator.text("Note 200.")).toExist()
 				yield* play.expect(role("button", { name: "Show 50 more" })).toExist()
 			}),
