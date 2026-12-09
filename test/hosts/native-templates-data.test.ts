@@ -325,6 +325,9 @@ describe("design tool on a phone", () => {
 				yield* play.fire(Locator.testId("agent-prompt"), "input", { value: "a paywall" })
 				yield* play.fire(role("button", { name: "Design it" }), "press", press)
 				yield* play.expect(Locator.text("3 frames to review")).toExist()
+				// the plan in the agent's sheet: every frame drawn
+				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				yield* play.expect(Locator.text("Plan · 3 of 3 frames")).toExist()
 				yield* play.fire(role("button", { name: "Discard Paywall / Light" }), "press", press)
 				yield* play.expect(Locator.text("2 frames to review")).toExist()
 				yield* play.expect(role("button", { name: "Keep Paywall / Light" })).toBeAbsent()

@@ -49,6 +49,7 @@ import { GetLibrary } from "../queries/GetLibrary.ts"
 import { DesignRoute, filesHref, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
+import { batchShapes, finishedBy, markOf, planOf, planProgress } from "../domain/Batch.ts"
 import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../domain/Critique.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
@@ -98,6 +99,12 @@ const AgentRun = Schema.Struct({
 	settled: Schema.Boolean,
 	/** frames already kept or discarded one by one, on the canvas */
 	reviewed: Schema.optional(Schema.Array(Schema.String)),
+	/** where its first frame goes, for a resume to draw in the same place */
+	at: Schema.optional(Schema.Struct({ x: Schema.Number, y: Schema.Number })),
+	/** frames it finished drawing */
+	drawn: Schema.optional(Schema.Array(Schema.String)),
+	/** how the batch was settled */
+	outcome: Schema.optional(Schema.Literals(["kept", "reverted"])),
 })
 type AgentRun = typeof AgentRun.Type
 
@@ -121,6 +128,8 @@ const FilePageModel = Schema.Struct({
 	/** the system clipboard doesn't hold the last copy yet: its write is pending or was refused */
 	clipboardBehind: Schema.optional(Schema.Boolean),
 	prompt: Schema.String,
+	/** a note to steer the run going, or to resume a stopped one with */
+	steer: Schema.optional(Schema.String),
 	runs: Schema.Array(AgentRun),
 	/** the last critique, of one page, and what's been done with its findings */
 	review: Schema.NullOr(Review),
@@ -204,6 +213,13 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ClickedStopAgent: {},
 	ClickedKeepAgent: {},
 	ClickedDiscardAgent: {},
+	/** Keep or Revert on a batch in the Agent tab */
+	KeptBatch: { run: Schema.String },
+	RevertedBatch: { run: Schema.String },
+	UpdatedSteer: { note: Schema.String },
+	/** Resume a stopped run, or steer the one going: it stops and picks up again with the note */
+	ResumedAgent: { run: Schema.String },
+	ClickedPlanStep: { id: Schema.String },
 	ReceivedAgentStep: { run: Schema.String, step: AgentStep },
 	CompletedGenerateDesign: { run: Schema.String },
 	ClickedCritique: {},
@@ -411,6 +427,8 @@ export class GenerateDesign extends Command.Service<GenerateDesign>()("design-to
 	args: { run: Schema.String, request: AgentRequest },
 	success: FilePageMessage,
 	stream: true,
+	// a steer cuts the run going and starts the new one once it has stopped
+	mode: "switch",
 }) {
 	static readonly layer = this.toLayer(DesignAgent.useSync((agent) => ({ run, request }) =>
 		agent.generate(request).pipe(
@@ -961,6 +979,9 @@ const FilePageAgent = Agent.contract({
 		SubmittedPrompt: { description: "Ask the design agent for a screen; it draws three themed variants beside the page's frames" },
 		ClickedStopAgent: { description: "Stop the design agent; what it drew stays" },
 		ClickedDiscardAgent: { description: "Remove the frames the agent's last run drew" },
+		KeptBatch: { description: "Keep what one agent run drew" },
+		RevertedBatch: { description: "Revert one agent run: remove the frames it drew" },
+		ResumedAgent: { description: "Resume a stopped agent run, or steer the one going, with the note in `steer`" },
 		ClickedCritique: { description: "Critique this page: findings with fixes, and colors to make tokens of" },
 		PickedDevStatus: { description: "Mark a top-level frame ready for dev or completed, or back in design (status null)" },
 	},
@@ -1244,18 +1265,40 @@ export const FilePageNoDeps = Html.component({
 				const bounds = selectionBounds(index, (index.children.get(null) ?? []).map((x) => x.id))
 				const id = `run-${m.nonce.slice(0, 6)}-${m.runs.length}`
 				const all = allShapes(m)
+				const at = { x: bounds === null ? 0 : Math.round(bounds.x + bounds.w + 160), y: bounds === null ? 0 : Math.round(bounds.y) }
 				const next: AgentRun = {
 					id, prompt, page: m.page, status: "working", title: "", frames: [], building: null, layers: 0, log: [], cursor: null,
-					started: m.tick, ended: null, settled: false,
+					started: m.tick, ended: null, settled: false, at, drawn: [],
 				}
 				return $.set({ ...m, prompt: "", runs: [...m.runs.slice(-9), next] }).run(GenerateDesign.make({
 					run: id,
+					request: { prompt, prefix: id, colors: m.tokens.colors, ...at, components: all.filter((x) => x.kind === "component" || all.some((c) => c.kind === "component" && x.parent === c.id)) },
+				}))
+			}
+			case "UpdatedSteer":
+				return $.set({ ...m, steer: message.note })
+			case "ResumedAgent": {
+				const r = m.runs.find((x) => x.id === message.run)
+				if (r === undefined || r.settled || r.page !== m.page || viewOnly || (r.status === "working" ? r.id !== run?.id : m.runs.some((x) => x.status === "working"))) return $.set(m)
+				const note = (m.steer ?? "").trim()
+				if (r.status === "working" && note === "") return $.set(m)
+				const all = allShapes(m)
+				const resumed: AgentRun = {
+					...r, status: "working", cursor: null, ended: null,
+					log: [...r.log, r.status === "working" ? `Steered: ${note}` : note === "" ? "Resumed" : `Resumed: ${note}`],
+				}
+				return $.set({ ...m, steer: "", runs: updateRun(r.id, () => resumed) }).run(GenerateDesign.make({
+					run: r.id,
 					request: {
-						prompt, prefix: id, colors: m.tokens.colors,
-						x: bounds === null ? 0 : Math.round(bounds.x + bounds.w + 160), y: bounds === null ? 0 : Math.round(bounds.y),
+						prompt: r.prompt, prefix: r.id, colors: m.tokens.colors, x: r.at?.x ?? 0, y: r.at?.y ?? 0,
 						components: all.filter((x) => x.kind === "component" || all.some((c) => c.kind === "component" && x.parent === c.id)),
+						done: batchShapes(m.canvas.shapes, r.id), ...(note === "" ? {} : { note }),
 					},
 				}))
+			}
+			case "ClickedPlanStep": {
+				const index = indexScene(m.canvas.shapes)
+				return index.byId.has(message.id) ? $.set({ ...m, canvas: { ...m.canvas, selection: [message.id] }, reveal: `${message.id}:${m.edit}:${m.tick}` }) : $.set(m)
 			}
 			case "ReceivedAgentStep": {
 				const r = m.runs.find((x) => x.id === message.run)
@@ -1265,17 +1308,18 @@ export const FilePageNoDeps = Html.component({
 					case "Thought":
 						return $.set({ ...m, runs: updateRun(r.id, (x) => ({ ...x, log: [...x.log, step.text] })) })
 					case "Planned":
-						return $.set({ ...m, runs: updateRun(r.id, (x) => ({ ...x, title: step.title, frames: step.frames, log: [...x.log, `Drawing ${step.frames.map((f) => f.name).join(", ")}`] })) })
+						return $.set({ ...m, runs: updateRun(r.id, (x) => ({ ...x, title: step.title, frames: step.frames, log: x.frames.length > 0 ? x.log : [...x.log, `Drawing ${step.frames.map((f) => f.name).join(", ")}`] })) })
 					case "Finished":
 						return $.set({ ...m, runs: updateRun(r.id, (x) => ({ ...x, log: [...x.log, step.summary] })) })
 					case "Drew": {
 						if (r.page !== m.page) return $.set(m)
+						const finished = finishedBy(r.building, step.frame, step.shapes.some((x) => x.id === step.frame))
 						// the agent's whole run is one undo step
 						const canvas = changeCanvas(m.canvas, [create(step.shapes)], { group: `agent:${r.id}` })
 						const last = step.shapes[step.shapes.length - 1]!
 						const top = step.shapes.some((x) => x.id === step.frame)
 						const cursor = { x: Math.round(last.x + Math.min(last.w, 240) * 0.7), y: Math.round(last.y + Math.min(last.h, 120) * 0.8) }
-						const runs = updateRun(r.id, (x) => ({ ...x, building: top ? x.building : step.frame, layers: x.layers + (top ? 0 : step.shapes.length), cursor }))
+						const runs = updateRun(r.id, (x) => ({ ...x, building: top ? x.building : step.frame, layers: x.layers + (top ? 0 : step.shapes.length), cursor, drawn: finished === null ? x.drawn : [...(x.drawn ?? []), finished] }))
 						// once the frames are in place, bring the whole row into view
 						const reveal = top && step.frame === r.frames[r.frames.length - 1]?.id ? `all:${r.id}` : m.reveal
 						return save({ ...m, canvas, runs, reveal, edit: m.edit + 1 })
@@ -1284,11 +1328,12 @@ export const FilePageNoDeps = Html.component({
 				return $.set(m)
 			}
 			case "CompletedGenerateDesign":
-				return $.set({ ...m, runs: updateRun(message.run, (x) => (x.status === "working" ? { ...x, status: "done", building: null, cursor: null, ended: m.tick } : x)) })
+				// the run reached its end: every frame it planned is drawn
+				return $.set({ ...m, runs: updateRun(message.run, (x) => (x.status === "working" ? { ...x, status: "done", building: null, cursor: null, ended: m.tick, drawn: x.frames.map((f) => f.id) } : x)) })
 			case "ClickedStopAgent":
 				return run === undefined || run.status !== "working"
 					? $.set(m)
-					: $.set({ ...m, runs: updateRun(run.id, (x) => ({ ...x, status: "stopped", building: null, cursor: null, ended: m.tick, log: [...x.log, "Stopped"] })) }).run(Command.interrupt(GenerateDesign))
+					: $.set({ ...m, runs: updateRun(run.id, (x) => ({ ...x, status: "stopped", cursor: null, ended: m.tick, log: [...x.log, "Stopped"] })) }).run(Command.interrupt(GenerateDesign))
 			case "ClickedCritique":
 				return $.set({ ...m, left: "agent", review: reviewPage(m.page, m.canvas.shapes, m.tokens, `${m.nonce.slice(0, 6)}-${m.edit}`) })
 			case "DecidedFinding": {
@@ -1314,13 +1359,18 @@ export const FilePageNoDeps = Html.component({
 				return ids.length === 0 ? $.set(m) : $.set({ ...m, canvas: { ...m.canvas, selection: ids }, reveal: `${ids[0]}:${m.edit}:${m.tick}` })
 			}
 			case "ClickedKeepAgent":
-				return run === undefined ? $.set(m) : $.set({ ...m, runs: updateRun(run.id, (x) => ({ ...x, settled: true })) })
-			case "ClickedDiscardAgent": {
-				if (run === undefined) return $.set(m)
+			case "KeptBatch": {
+				const r = message._tag === "KeptBatch" ? m.runs.find((x) => x.id === message.run) : run
+				return r === undefined || r.status === "working" ? $.set(m) : $.set({ ...m, runs: updateRun(r.id, (x) => ({ ...x, settled: true, outcome: "kept" })) })
+			}
+			case "ClickedDiscardAgent":
+			case "RevertedBatch": {
+				const r = message._tag === "RevertedBatch" ? m.runs.find((x) => x.id === message.run) : run
+				if (r === undefined || r.status === "working" || r.settled || r.page !== m.page) return $.set(m)
 				const index = indexScene(m.canvas.shapes)
 				// frames already kept one by one stay
-				const ids = run.frames.map((f) => f.id).filter((id) => index.byId.has(id) && !(run.reviewed ?? []).includes(id))
-				const runs = updateRun(run.id, (x) => ({ ...x, settled: true, log: [...x.log, "Discarded"] }))
+				const ids = r.frames.map((f) => f.id).filter((id) => index.byId.has(id) && !(r.reviewed ?? []).includes(id))
+				const runs = updateRun(r.id, (x) => ({ ...x, settled: true, outcome: "reverted", log: [...x.log, "Reverted"] }))
 				return ids.length === 0 || viewOnly
 					? $.set({ ...m, runs })
 					: save({ ...m, runs, canvas: changeCanvas(m.canvas, [remove(ids)], { selection: m.canvas.selection.filter((id) => !ids.includes(id)) }), edit: m.edit + 1 })
@@ -2132,7 +2182,50 @@ const agentStyles = stylex.create({
 	},
 	run: { display: "grid", gap: space.xs, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	ask: { justifySelf: "end", maxWidth: "90%", margin: 0, paddingBlock: space.xs, paddingInline: space.sm, borderRadius: corner.card, backgroundColor: color.raised, overflowWrap: "anywhere", lineHeight: 1.45 },
-	steps: { display: "grid", gap: space.xxs, margin: 0, paddingInlineStart: space.md, color: color.muted, lineHeight: 1.45 },
+	steps: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", color: color.muted, lineHeight: 1.45 },
+	latest: { color: color.fg, fontWeight: weight.medium },
+	plan: { display: "grid", gap: space.xxs, padding: space.sm, borderRadius: corner.control, backgroundColor: color.raised },
+	planHead: { display: "flex", justifyContent: "space-between", margin: 0, fontWeight: weight.semibold },
+	planList: { display: "grid", margin: 0, padding: 0, listStyle: "none" },
+	planStep: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.xs,
+		width: "100%",
+		minHeight: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 44 },
+		padding: 0,
+		paddingInline: space.xxs,
+		borderWidth: 0,
+		borderRadius: corner.tag,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover:not(:disabled)": color.hover } },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		textAlign: "start",
+		cursor: { default: "pointer", ":disabled": "default" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	planDoing: { color: color.fg, fontWeight: weight.semibold },
+	planDone: { color: color.fg },
+	planMark: { width: 14, flexShrink: 0, textAlign: "center", color: canvasColor.agent },
+	steer: { display: "flex", alignItems: "center", gap: space.xs },
+	steerField: {
+		flexGrow: 1,
+		minWidth: 0,
+		height: { default: density.control, "@media (pointer: coarse)": 44 },
+		paddingInline: space.sm,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: { default: color.line, ":focus": color.focusRing },
+		borderRadius: corner.control,
+		backgroundColor: color.panel,
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
+		outline: { default: "none", ":focus-visible": "2px solid transparent" },
+		"::placeholder": { color: color.faint },
+	},
+	batchActions: { display: "flex", justifyContent: "flex-end", gap: space.xs },
 	worked: { margin: 0, color: color.faint, fontVariantNumeric: "tabular-nums" },
 })
 
@@ -2160,7 +2253,8 @@ const PromptBar = (h: Html.H<FilePageMessage>, m: FilePageModel, run: AgentRun |
 			working
 				? Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedStopAgent()).children("Stop")
 				: [
-					run.frames.length > 0 && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedDiscardAgent()).children("Discard"),
+					run.status === "stopped" && run.page === m.page && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ResumedAgent({ run: run.id })).children("Resume"),
+					run.frames.length > 0 && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedDiscardAgent()).children("Revert"),
 					Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedKeepAgent()).children(run.frames.length > 0 ? "Keep" : "Close"),
 				],
 		),
@@ -2182,17 +2276,64 @@ const PromptBar = (h: Html.H<FilePageMessage>, m: FilePageModel, run: AgentRun |
 const AgentPanel = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boolean) => {
 	const working = m.runs.some((r) => r.status === "working")
 	return h.div.key("agent").attrs(sx(agentStyles.panel)).children(
-		h.p.attrs(sx(agentStyles.intro)).children("Ask for a screen and the agent draws it on this page in three themes, using the file's colors and components. Its work is one undo step."),
+		h.p.attrs(sx(agentStyles.intro)).children("Ask for a screen and the agent draws it on this page in three themes, with the file's colors and components. Stop, steer or resume it as it goes, then keep or revert the run."),
 		h.div.attrs({ role: "group", "aria-label": "Suggestions", ...sx(agentStyles.suggestions) }).children(
 			suggestions.map((text) => h.button.key(text).attrs({ type: "button", ...sx(agentStyles.suggestion) }).disabled(!canEdit || working).on("click", FilePageMessage.SubmittedPrompt({ prompt: text })).children(text)),
 		),
 		h.div.attrs(sx(agentStyles.suggestions)).children(Button(h, { size: "sm" }).disabled(working).on("click", FilePageMessage.ClickedCritique()).children(m.review?.page === m.page ? "Critique again" : "Critique this page")),
 		m.review !== null && m.review.page === m.page && ReviewList(h, m.review, canEdit),
-		m.runs.map((run) => h.section.key(run.id).attrs({ "aria-label": run.prompt, ...sx(agentStyles.run) }).children(
-			h.p.attrs(sx(agentStyles.ask)).children(run.prompt),
-			run.log.length > 0 && h.ul.attrs(sx(agentStyles.steps)).children(run.log.map((line, i) => h.li.key(`${i}`).children(line))),
-			h.p.attrs(sx(agentStyles.worked)).children(runStatus(run, m.tick, localeOf(h, undefined) ?? "en-US")),
-		)),
+		m.runs.map((run) => BatchCard(h, m, run, canEdit)),
+	)
+}
+
+/** Steps listed at most; older ones are summed up. */
+const SHOWN_STEPS = 6
+
+/**
+ * One run as a batch: the ask, the plan (a frame a step, marked as it goes), the latest steps, and
+ * its controls. Going: a note steers it. Stopped: Resume picks up past what's drawn. Done: Keep or
+ * Revert the whole batch.
+ */
+const BatchCard = (h: Html.H<FilePageMessage>, m: FilePageModel, run: AgentRun, canEdit: boolean) => {
+	const working = run.status === "working"
+	const plan = planOf(run.frames, run.drawn ?? [], run.building, working)
+	const shown = run.log.slice(-SHOWN_STEPS)
+	const here = run.page === m.page
+	const latest = m.runs[m.runs.length - 1]?.id === run.id
+	const steering = canEdit && here && latest && !run.settled && (working || run.status === "stopped")
+	return h.section.key(run.id).attrs({ "aria-label": run.prompt, "data-batch": run.status, ...sx(agentStyles.run) }).children(
+		h.p.attrs(sx(agentStyles.ask)).children(run.prompt),
+		plan.length > 0 && h.div.attrs(sx(agentStyles.plan)).children(
+			h.p.attrs(sx(agentStyles.planHead)).children(h.span.children("Plan"), h.span.attrs(sx(agentStyles.worked)).children(planProgress(plan))),
+			h.ol.attrs({ "aria-label": "Plan", ...sx(agentStyles.planList) }).children(plan.map((step) => h.li.key(step.id).attrs({ "data-status": step.status }).children(
+				h.button.attrs({ type: "button", title: "Show this frame", "aria-label": `${step.name}, ${step.status === "doing" ? "drawing" : step.status === "done" ? "done" : "to do"}`, ...sx(agentStyles.planStep, step.status === "doing" && agentStyles.planDoing, step.status === "done" && agentStyles.planDone) })
+					.disabled(!here)
+					.on("click", FilePageMessage.ClickedPlanStep({ id: step.id }))
+					.children(h.span.attrs({ "aria-hidden": "true", ...sx(agentStyles.planMark) }).children(markOf(step.status)), h.span.children(step.name)),
+			))),
+		),
+		h.ol.attrs({ "aria-label": "Steps", "aria-live": working ? "polite" : "off", ...sx(agentStyles.steps) }).children(
+			run.log.length > shown.length && h.li.key("earlier").attrs(sx(agentStyles.worked)).children(`and ${run.log.length - shown.length} earlier`),
+			shown.map((line, i) => h.li.key(`${run.log.length - shown.length + i}`).attrs(sx(working && i === shown.length - 1 && agentStyles.latest)).children(line)),
+		),
+		h.p.attrs(sx(agentStyles.worked)).children(run.outcome === "kept" ? `Kept · ${runStatus(run, m.tick, localeOf(h, undefined) ?? "en-US")}` : run.outcome === "reverted" ? "Reverted" : runStatus(run, m.tick, localeOf(h, undefined) ?? "en-US")),
+		steering && h.div.key("steer").attrs(sx(agentStyles.steer)).children(
+			h.input.attrs({
+				type: "text", "aria-label": working ? "Steer the agent" : "Note for the agent", placeholder: working ? "Steer: “warmer colors”, “skip dark”…" : "Add a note, or resume as it was",
+				autocomplete: "off", enterkeyhint: "send", ...sx(agentStyles.steerField),
+			}).value(m.steer ?? "")
+				.on("input", ({ value }) => FilePageMessage.UpdatedSteer({ note: value }))
+				.on("keydown", ({ key }) => (key === "Enter" ? FilePageMessage.ResumedAgent({ run: run.id }) : undefined), { preventDefault: true }),
+			Button(h, { size: "sm", emphasis: working ? "ghost" : "solid" }).disabled(working && (m.steer ?? "").trim() === "").on("click", FilePageMessage.ResumedAgent({ run: run.id })).children(working ? "Steer" : "Resume"),
+		),
+		canEdit && here && !run.settled && h.div.key("actions").attrs(sx(agentStyles.batchActions)).children(
+			working
+				? Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedStopAgent()).children("Stop")
+				: [
+					run.frames.length > 0 && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.RevertedBatch({ run: run.id })).children("Revert"),
+					Button(h, { size: "sm" }).on("click", FilePageMessage.KeptBatch({ run: run.id })).children("Keep"),
+				],
+		),
 	)
 }
 
