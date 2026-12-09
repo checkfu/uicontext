@@ -558,11 +558,11 @@ export const ConversationScreen = Native.component({
 				.prop("role", "link").prop("testID", "open-scheduled").children(h.text.style(s.link).children("View")),
 		)
 		// a conversation partly in another language offers to read it in English
-		const shown = AsyncResult.isSuccess(h.queries.detail) ? h.queries.detail.value : undefined
-		const translation = thread === null && shown !== undefined && (shown.foreign !== null || shown.translating) && h.view.style(s.detailsRow).prop("testID", "translate-strip").children(
-			h.text.style(s.note).children(shown.translating ? "Translated to English." : `Some messages are in ${shown.foreign}.`),
-			Pressable(h, { onPress: ConversationScreenMessage.PressedTranslate({ on: !shown.translating }), props: { ...pressFeedback(s.pressed) } })
-				.prop("role", "button").prop("testID", "translate").children(h.text.style(s.link).children(shown.translating ? "Show original" : "Translate")),
+		const opened = AsyncResult.isSuccess(h.queries.detail) ? h.queries.detail.value : undefined
+		const translation = thread === null && opened !== undefined && (opened.foreign !== null || opened.translating) && h.view.style(s.detailsRow).prop("testID", "translate-strip").children(
+			h.text.style(s.note).children(opened.translating ? "Translated to English." : `Some messages are in ${opened.foreign}.`),
+			Pressable(h, { onPress: ConversationScreenMessage.PressedTranslate({ on: !opened.translating }), props: { ...pressFeedback(s.pressed) } })
+				.prop("role", "button").prop("testID", "translate").children(h.text.style(s.link).children(opened.translating ? "Show original" : "Translate")),
 		)
 		const composer = (label: string) => {
 			const field = Composer(h, {
