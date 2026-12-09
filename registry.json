@@ -33345,6 +33345,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/aiDraft.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
@@ -83817,6 +83822,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/new/NewBotPage.ts"
         },
         {
+          "path": "src/templates/bot-console/pages/policy/PolicyPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/policy/PolicyPage.ts"
+        },
+        {
           "path": "src/templates/bot-console/pages/review/AutoReviewPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/review/AutoReviewPage.ts"
@@ -83840,6 +83850,11 @@
           "path": "src/templates/bot-console/pages/usage/UsagePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/usage/UsagePage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/policy.ts"
         },
         {
           "path": "src/templates/bot-console/queries/Activity.ts",
@@ -83910,6 +83925,11 @@
           "path": "src/templates/bot-console/queries/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Members.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/Policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Policy.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ReloadBots.ts",
@@ -98440,6 +98460,7 @@
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
         "@react-native-clipboard/clipboard",
+        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -98500,6 +98521,11 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -98510,9 +98536,29 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/FieldMessage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldMessage.ts"
+        },
+        {
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
           "path": "src/Members.core.ts",
@@ -98565,14 +98611,29 @@
           "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
+          "path": "src/SettingList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingList.ts"
+        },
+        {
           "path": "src/Skills.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Skills.core.ts"
         },
         {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
           "path": "src/canvas/Color.ts",
@@ -98858,6 +98919,11 @@
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
           "path": "src/locale/en/members.ts",
@@ -99355,6 +99421,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Pages.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Policy.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/ReportScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/ReportScreen.ts"
@@ -99398,6 +99469,11 @@
           "path": "src/templates/bot-console/native/screens/Usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Usage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/policy.ts"
         },
         {
           "path": "src/templates/bot-console/queries/Activity.ts",
@@ -99468,6 +99544,11 @@
           "path": "src/templates/bot-console/queries/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Members.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/Policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Policy.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ReloadBots.ts",
@@ -99583,6 +99664,21 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         },
         {
           "path": "src/variants.ts",

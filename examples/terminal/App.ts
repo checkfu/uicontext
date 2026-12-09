@@ -282,7 +282,7 @@ export const App = OpenTui.component({
 										RequestedEditLast: () => undefined,
 										RequestedDraft: () => undefined,
 										RequestedSchedule: () => undefined,
-										RequestedPickShortcut: () => undefined, RequestedConfirm: () => undefined,
+										RequestedPickShortcut: () => undefined, RequestedRemoveQuote: () => undefined, RequestedConfirm: () => undefined,
 									},
 								}),
 							),

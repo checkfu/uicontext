@@ -40,7 +40,7 @@ const App = Html.component({
 				RequestedStop: () => undefined,
 				RequestedEditLast: () => undefined,
 				RequestedSchedule: () => undefined,
-				RequestedPickShortcut: () => undefined,
+				RequestedPickShortcut: () => undefined, RequestedRemoveQuote: () => undefined,
 				RequestedDraft: () => undefined,
 				RequestedConfirm: () => undefined,
 			},

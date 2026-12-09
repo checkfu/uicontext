@@ -75,8 +75,7 @@ export const policyItems = (view: PolicyView): ReadonlyArray<SettingItem> => [
 	},
 	{
 		id: "logins", label: "Shared logins", on: view.policy.sharedLogins,
-		description: "A bot's owner or manager can share one account for an app with the bot's team.",
-		whenOff: "Each person signs in to the app on their own.",
+		description: view.policy.sharedLogins ? "A bot's owner or manager can share one account for an app with the bot's team." : "Each person signs in to the app on their own.",
 	},
 ]
 
