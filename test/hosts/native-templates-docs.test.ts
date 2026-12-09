@@ -11,6 +11,8 @@ import { DocWorkspaceNative } from "../../src/templates/doc-workspace/native/App
 import { DocWorkspaceRoute } from "../../src/templates/doc-workspace/routes.ts"
 import { TestClock } from "effect/testing"
 import { SampleLatency, SampleOutage } from "../../src/templates/shared/sample.ts"
+import { Docs } from "../../src/templates/doc-workspace/services/Docs.ts"
+import { inboxBadge } from "../../src/templates/doc-workspace/domain/Doc.ts"
 import { WorkNative } from "../../src/templates/work/native/App.ts"
 import { WorkRoute } from "../../src/templates/work/routes.ts"
 import { TeamAssistantNative } from "../../src/templates/team-assistant/native/App.ts"
@@ -1180,6 +1182,19 @@ describe("doc workspace on a phone", () => {
 				expect(sources.length).toBeGreaterThan(0)
 				for (const one of sources) expect(one.props?.["accessibilityLabel"]).not.toContain("`")
 				expect(play.root.all(Locator.text("`").pipe(Locator.inside(source)))).toHaveLength(0)
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
+	it("shows the inbox's number as the web does: everything waiting", () =>
+		run(
+			Effect.gen(function* () {
+				const waiting = yield* Effect.gen(function* () { return yield* (yield* Docs).inbox }).pipe(Effect.provide(Docs.sample))
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				const tab = Locator.make("the inbox tab", (root) => Locator.elements(root).filter((n) => /^Inbox, \d+/u.test(String(n.props?.["accessibilityLabel"] ?? ""))))
+				yield* play.expect(tab).toExist()
+				const said = String(play.root.all(tab)[0]?.props?.["accessibilityLabel"])
+				expect(Number(/\d+/u.exec(said)?.[0])).toBe(inboxBadge(waiting).count)
 			}),
 			{ routes: DocWorkspaceRoute },
 		))

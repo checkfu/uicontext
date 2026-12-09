@@ -20,14 +20,13 @@ import { pageTreeLabels } from "../../locale/en/pageTree.ts"
 import { PagesSidebar } from "./components/PagesSidebar.ts"
 import { TitleDrafts } from "./components/TitleDrafts.ts"
 import { SearchModal } from "./components/SearchModal.ts"
-import { company, homePage, me, MOVED_BLOCKS, outsidePages } from "./domain/Doc.ts"
+import { company, homePage, inboxBadge, me, MOVED_BLOCKS, outsidePages } from "./domain/Doc.ts"
 import { PagePage } from "./pages/pages/PagePage.ts"
 import { Toaster } from "../../Toast.ts"
 import { GetInbox } from "./queries/GetInbox.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, homeHref, importHref, inboxHref, pageHref, settingsHref, SIDEBAR, teamspacesHref, todayHref, trashHref } from "./routes.ts"
 import { DocsFixture, DocsLive } from "./services/Docs.ts"
-import { formatCount } from "../../domain/Format.ts"
 import { labels, localeSource } from "../../Locale.ts"
 import { CreatePage } from "./writes.ts"
 
@@ -235,8 +234,8 @@ export const DocWorkspaceNoDeps = Html.component({
 			)
 		}
 		const waiting = AsyncResult.isSuccess(h.queries.inbox) ? h.queries.inbox.value : []
-		const inbox = waiting.length
-		const mentions = waiting.filter((item) => item.kind === "mention").length
+		const badge = inboxBadge(waiting)
+		const inbox = badge.count
 		const tree = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : null
 		const home = tree === null ? homePage : homeOf(tree.pages)
 		// the pages of teamspaces the person is in, and their own
@@ -360,10 +359,8 @@ export const DocWorkspaceNoDeps = Html.component({
 									.on("click", DocWorkspaceMessage.ClickedAsk()).children(FrameIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
 								link("home", homeHref(), route._tag === "Home").children(FrameIcon(h, "doc", 16), label("Home")),
 								link("inbox", inboxHref(), route._tag === "Inbox").children(FrameIcon(h, "inbox", 16), label("Inbox"),
-									// red asks for you by name: only a mention gets it; the rest is a quiet number
-									mentions > 0
-										? h.span.attrs({ "aria-label": `${inbox} waiting, ${formatCount(mentions, "mention")}`, ...sx(styles.count, styles.mention) }).children(String(mentions))
-										: inbox > 0 && h.span.attrs({ "aria-label": `${inbox} waiting`, ...sx(styles.count) }).children(String(inbox))),
+									// the same number as the phone's; it turns red when something names you
+									inbox > 0 && h.span.attrs({ "aria-label": badge.label, ...sx(styles.count, badge.mentions > 0 && styles.mention) }).children(String(inbox))),
 							),
 							PagesSidebar(h, { key: "tree", props: { current } }),
 						],

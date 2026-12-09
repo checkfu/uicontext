@@ -17,7 +17,7 @@ import { SendFile } from "../services/Files.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
-import { company, homePage, me, outsidePages } from "../domain/Doc.ts"
+import { company, homePage, inboxBadge, me, outsidePages } from "../domain/Doc.ts"
 import { GetChat, GetChats } from "../queries/GetChat.ts"
 import { GetDatabase } from "../queries/GetDatabase.ts"
 import { GetInbox } from "../queries/GetInbox.ts"
@@ -231,7 +231,7 @@ const DocShell = Native.component({
 		const places: ReadonlyArray<FrameLink> = [
 			{ id: "home", label: "Home", href: homeHref(), icon: "doc" },
 			{ id: "ask", label: "Ask AI", href: askHref(), icon: "spark" },
-			{ id: "inbox", label: "Inbox", href: inboxHref(), icon: "inbox", count: waiting.length > 0 ? waiting.length : undefined },
+			{ id: "inbox", label: "Inbox", href: inboxHref(), icon: "inbox", count: inboxBadge(waiting).count || undefined },
 		]
 		// a teamspace's pages join the menu once the person joins it
 		const outside = workspace === null ? new Set<string>() : outsidePages(pages, workspace.teamspaces, me.id)
