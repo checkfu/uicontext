@@ -423,7 +423,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		comments: [],
 		terminal: [term("t1", "~/fieldwork/web", "bun test src/invoices", "✓ sorts by due date\n✓ pages 25 invoices at a time\n✓ keeps the page after sorting\n\n3 passed · 0 failed")],
 		preview: previewOf("Invoices"),
-		pullRequest: { number: 512, title: "Paginate the invoices table", body: "## Summary\n\nThe invoices table shows 25 rows a page, with Previous and Next.\n", state: "open", checks: checks(true, true), autoFix: false, autoMerge: false },
+		pullRequest: { number: 512, title: "Paginate the invoices table", body: "## Summary\n\nThe invoices table shows 25 rows a page, with Previous and Next.\n", state: "open", commitMessage: { state: "written", text: "Paginate the invoices table (#512)\n\nShow 25 invoices a page with Previous and Next, and keep the page when the table is sorted." }, checks: checks(true, true), autoFix: false, autoMerge: false },
 	},
 	{
 		id: "webhook-retries", repo: "fieldwork/api", title: "Retry webhook deliveries", branch: "rohan/webhook-retries", base: "main",
@@ -448,7 +448,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		files: [file("src/webhooks/send.ts", sendBefore, sendAfter), file("src/config.ts", configBefore, configWithRetry), file("src/webhooks/send.test.ts", null, sendTest)],
 		comments: [],
 		terminal: [term("t1", "~/fieldwork/api", "bun test src/webhooks", "✓ retries a 503, then delivers\n✓ gives up on a 404 at once\n\n2 passed · 0 failed")],
-		pullRequest: { number: 509, title: "Retry webhook deliveries with backoff", body: "## Summary\n\nA 5xx or a network error no longer drops a delivery: it tries again after 1s, 2s and 4s, up to `config.webhookAttempts`.\n\n## Changes\n\n- `src/webhooks/send.ts`\n- `src/config.ts`\n- `src/webhooks/send.test.ts` (new)\n", state: "open", checks: checks(false, false), autoFix: true, autoMerge: false },
+		pullRequest: { number: 509, title: "Retry webhook deliveries with backoff", body: "## Summary\n\nA 5xx or a network error no longer drops a delivery: it tries again after 1s, 2s and 4s, up to `config.webhookAttempts`.\n\n## Changes\n\n- `src/webhooks/send.ts`\n- `src/config.ts`\n- `src/webhooks/send.test.ts` (new)\n", state: "open", commitMessage: { state: "edited", text: "Retry webhook deliveries with backoff (#509)\n\nA 5xx or a network error tries again after 1s, 2s and 4s, up to config.webhookAttempts." }, checks: checks(false, false), autoFix: true, autoMerge: false },
 	},
 	{
 		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "sam/date-picker-zone", owner: "Sam Ortiz", base: "main",
@@ -606,4 +606,14 @@ export const pullRequestBody = (w: Pick<Workspace, "title" | "files" | "turns">)
 	const changed = w.files.filter((f) => f.before !== f.after)
 	const ask = w.turns[0]?.prompt.split("\n")[0] ?? w.title
 	return `## Summary\n\n${ask}\n\n## Changes\n\n${changed.map((f) => `- \`${f.path}\`${f.before === null ? " (new)" : ""}`).join("\n")}\n`
+}
+
+/** The squash commit message the agent writes from the change: a summary line, then what changed and why. */
+export const squashMessageFor = (w: Pick<Workspace, "title" | "files" | "pullRequest">) => {
+	const changed = w.files.filter((f) => f.before !== f.after)
+	const summary = w.pullRequest?.title ?? w.title
+	const added = changed.filter((f) => f.before === null).length
+	const lines = changed.slice(0, 6).map((f) => `- ${f.before === null ? "Add" : "Change"} ${f.path}`)
+	const more = changed.length > 6 ? [`- And ${changed.length - 6} more files`] : []
+	return `${summary} (#${w.pullRequest?.number ?? 0})\n\n${[...lines, ...more].join("\n")}${added > 0 ? `\n\n${added === 1 ? "One new file" : `${added} new files`}.` : ""}`
 }

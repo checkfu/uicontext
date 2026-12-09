@@ -26,6 +26,8 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { CONVERSATION_PAGE, drawnBlocks, drawnFrom, entryDomId } from "../../src/templates/bot-console/components/Conversation.ts"
 import { hugeSeed } from "../../src/templates/bot-console/services/huge.ts"
 
+const reasonOf = (error: { readonly _tag: string }) => ("reason" in error ? String(error.reason) : error._tag)
+
 // Bots' sample service: what a backend must do for the template to work, checked against the
 // in-memory implementation, plus the words its screens read and show.
 
@@ -565,14 +567,14 @@ describe("bots: budgets", () => {
 			// a limit under what Pip already spent stops its next turn, in words
 			yield* bots.setLimit("pip", 0.01)
 			expect(stopped((yield* bots.budgets).bots.find((b) => b.bot === "pip")!)).toBe(true)
-			const refusal = (yield* Effect.flip(bots.send("pip", "Draft the newsletter", []))).reason
+			const refusal = reasonOf(yield* Effect.flip(bots.send("pip", "Draft the newsletter", [])))
 			expect(refusal).toMatch(/^Pip has used its \$0\.01 monthly budget \(\$[\d.,]+ so far\)\. It runs again when the month turns/u)
 			yield* bots.setLimit("pip", null)
 			expect((yield* bots.budgets).bots.find((b) => b.bot === "pip")!.limit).toBeNull()
 			yield* bots.send("pip", "Draft the newsletter", [])
 			// the team's limit stops every bot
 			yield* bots.setLimit(null, 0.01)
-			expect((yield* Effect.flip(bots.send("juno", "Hello", []))).reason).toMatch(/^The team has used its \$0\.01 monthly budget/u)
+			expect(reasonOf(yield* Effect.flip(bots.send("juno", "Hello", [])))).toMatch(/^The team has used its \$0\.01 monthly budget/u)
 		})))
 
 	it("draws the budgets on the usage page", () =>

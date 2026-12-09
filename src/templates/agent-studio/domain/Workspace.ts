@@ -160,8 +160,25 @@ export const Gate = /* @__PURE__ */ Schema.Struct({
 })
 export type Gate = typeof Gate.Type
 
+/**
+ * The message the pull request's squash commit will carry: written by the agent from the change (`written`), by the
+ * person (`edited`, which the agent never replaces), still being written, or `failed` (the host writes its own).
+ */
+export const CommitMessage = /* @__PURE__ */ Schema.Struct({
+	state: Schema.Literals(["writing", "written", "edited", "failed"]),
+	text: Schema.String,
+	reason: Schema.optional(Schema.String),
+})
+export type CommitMessage = typeof CommitMessage.Type
+
 export const PullRequest = /* @__PURE__ */ Schema.Struct({
 	number: Schema.Number,
+	/** the base the host is being asked to move it onto, until it answers; the workspace's `base` is where it merges now */
+	movingTo: Schema.optional(Schema.String),
+	/** why the host refused the last move of the base */
+	baseRefused: Schema.optional(Schema.String),
+	/** the squash commit's message; absent while none is written */
+	commitMessage: Schema.optional(CommitMessage),
 	title: Schema.String,
 	state: Schema.Literals(["draft", "open", "merged", "closed"]),
 	/** the description, in Markdown */

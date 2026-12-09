@@ -79,7 +79,7 @@ export const JoinPageNoDeps = Html.component({
 				),
 				h.form.key("form").attrs({ "aria-label": `Join ${invite.workspace}`, ...sx(styles.form) }).on("submit", JoinPageMessage.Submitted(), { preventDefault: true }).children(
 					FormField(h, { id: "join-name", label: "Your name", ...(model.error === null ? {} : { error: model.error }) }, (attrs) =>
-						Input(h).attrs({ ...attrs, autocomplete: "name", autofocus: true }).value(model.name).on("input", ({ value }) => JoinPageMessage.TypedName({ name: value }))),
+						Input(h).attrs({ ...attrs, autocomplete: "name", autofocus: "" }).value(model.name).on("input", ({ value }) => JoinPageMessage.TypedName({ name: value }))),
 					Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy ? "true" : undefined }).children(model.busy ? "Joining…" : "Join"),
 				),
 			]

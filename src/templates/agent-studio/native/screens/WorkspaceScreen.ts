@@ -18,6 +18,7 @@ import { BackgroundTasks, SubagentFold } from "../../../../native/BackgroundTask
 import { PlanReview } from "../../../../native/PlanReview.ts"
 import { DiffReview } from "../../../../native/DiffReview.ts"
 import { Checks } from "../../../../native/Checks.ts"
+import { MergeDetails } from "./MergeDetails.ts"
 import { ToolCallGroup } from "../../../../native/ToolCallGroup.ts"
 import { ChangeSummary } from "../../../../native/ChangeSummary.ts"
 import { TurnFooter } from "../../../../native/TurnFooter.ts"
@@ -85,6 +86,7 @@ const doneWords = (action: PhoneAction): string | null => {
 	switch (action._tag) {
 		case "CreatePullRequest": return "Pull request opened"
 		case "Merge": return "Merged"
+		case "EditCommitMessage": return "Commit message saved"
 		case "Archive": return action.archived ? "Archived" : "Restored"
 		case "Restore": return "Files restored"
 		case "SendReview": return "Review sent to the agent"
@@ -392,6 +394,17 @@ export const WorkspaceScreen = Native.component({
 						h.view.style(s.meta).children(
 							StatusBadge(h, { tone: pr.state === "merged" ? "neutral" : pr.state === "closed" ? "danger" : "success", label: { draft: "Draft", open: "Open", merged: "Merged", closed: "Closed" }[pr.state] }),
 						),
+						(pr.state === "open" || pr.state === "draft") && MergeDetails(h, {
+							key: `merge-${w.id}`,
+							props: {
+								repo: w.repo, base: w.base, branch: w.branch, movingTo: pr.movingTo ?? null, refused: pr.baseRefused ?? null, message: pr.commitMessage ?? null,
+								canChangeBase: can?.changeBase === true && mayChange, canEditMessage: can?.commitMessage === true && mayChange, saving: model.busy === "EditCommitMessage",
+							},
+							onEmit: {
+								RequestedBase: ({ base }) => act({ _tag: "ChangeBase", base }),
+								RequestedMessage: ({ message }) => act({ _tag: "EditCommitMessage", message }),
+							},
+						}),
 						Checks(h, {
 							key: `checks-${w.id}`,
 							props: {
