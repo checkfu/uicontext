@@ -206,7 +206,7 @@ export const AgentsPageNoDeps = Html.component({
 					}),
 					h.div.key("runs").attrs(sx(styles.column)).children(RunHistory(h, {
 							key: `runs-${open.id}`,
-							props: { label: "Runs", runs: mine.map((r) => runSummary(r, titleOf)), status: "ready", timeZone, filters: false, hideColumns: ["duration", "cost"], empty: { title: "No runs yet", hint: "Run now starts one." } },
+							props: { label: "Runs", runs: mine.map((r) => runSummary(r, titleOf)), status: "ready", timeZone, filters: false, hideColumns: ["trigger", "duration", "cost"], empty: { title: "No runs yet", hint: "Run now starts one." } },
 							onEmit: only({ RequestedStop: ({ id }) => ask("stop", { _tag: "Stop", run: id }) }),
 						})),
 					Dialog(h, {

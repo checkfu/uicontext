@@ -432,6 +432,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: { native: { agentId: "agents reach the browser's settings; a phone has no WebMCP" } },
 	},
 	"agent-list": { title: "Agent List", views: { native: ["src/native/AgentList.ts"] } },
+	"run-history": {
+		title: "Run History",
+		core: "src/Runs.core.ts",
+		views: { native: ["src/native/RunHistory.ts"] },
+		props: "RunHistoryProps",
+		skips: { native: { agentId: "agents reach the browser's run history; a phone has no WebMCP" } },
+	},
 	skills: {
 		title: "Skills",
 		core: "src/Skills.core.ts",

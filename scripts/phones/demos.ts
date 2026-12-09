@@ -37,6 +37,7 @@ import { MemoryViewer } from "../../src/native/Memory.ts"
 import { SkillLibrary } from "../../src/native/Skills.ts"
 import { AgentEditor } from "../../src/native/AgentEditor.ts"
 import { AgentList, AgentRow } from "../../src/native/AgentList.ts"
+import { RunHistory } from "../../src/native/RunHistory.ts"
 import { ComputerView } from "../../src/native/Computer.ts"
 import { screenImage } from "../../src/templates/bot-console/domain/screen.ts"
 import { DiffReview } from "../../src/native/DiffReview.ts"
@@ -1633,6 +1634,18 @@ export const demos: Readonly<Record<string, Demo>> = {
 			knowledge: { label: "Pages it can open", items: [{ id: "weekly", label: "Weekly notes", detail: "Can edit" }, { id: "launches", label: "Launches", detail: "Can view" }], addLabel: "Share a page" },
 			version: { state: "published", label: "v3" },
 			can: ["edit", "delete"],
+		},
+	})),
+	"run-history": padded((h) => RunHistory(h, {
+		props: {
+			label: "Runs",
+			status: "ready",
+			timeZone: "UTC",
+			runs: [
+				{ id: "run-41", title: "Invoice sync", status: "failed", reason: "Rate limit exceeded", trigger: "Schedule", startedAt: "2026-11-29T16:00:00Z", durationMs: 4200, cost: { value: 2, unit: "tasks" }, version: "v12", can: ["replay", "replayFromStart", "delete"] },
+				{ id: "run-40", title: "New lead to CRM", status: "running", trigger: "Webhook", onBehalfOf: { id: "ada", name: "Ada Lovelace", kind: "person" }, startedAt: "2026-11-29T15:10:00Z", can: ["stop"] },
+				{ id: "run-39", title: "Weekly digest", status: "succeeded", trigger: "Schedule", startedAt: "2026-11-28T09:00:00Z", durationMs: 2100, cost: { value: 3, unit: "tasks" }, can: ["replay", "delete"] },
+			],
 		},
 	})),
 	"agent-list": padded((h) => AgentList(h, { label: "Agents" }, [
