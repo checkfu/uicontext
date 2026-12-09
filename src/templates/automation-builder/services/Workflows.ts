@@ -4,7 +4,7 @@ import type { ProposedChange } from "../../../domain/Proposal.ts"
 import type { RunStep, RunSummary } from "../../../domain/Run.ts"
 import type { Actor } from "../../../domain/Actor.ts"
 import type { AuditEntry } from "../../../domain/Audit.ts"
-import { sampleNow } from "../../shared/clock.ts"
+import { sampleClock, sampleNow } from "../../shared/clock.ts"
 import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
@@ -817,7 +817,8 @@ export class Workflows extends Context.Service<Workflows, {
 				const problem = keepProblem(shelf, file)
 				if (problem !== undefined) return yield* Effect.fail(new KnowledgeRefused({ reason: problem }))
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
-				yield* Ref.set(library, [...shelf, { id: `kf-new-${n}`, name: file.name, size: file.size, added: new Date(Date.parse(sampleNow) + n * 60_000).toISOString(), reads: 0 }])
+				const added = new Date(yield* sampleClock).toISOString()
+				yield* Ref.set(library, [...shelf, { id: `kf-new-${n}`, name: file.name, size: file.size, added, reads: 0 }])
 				yield* record({ action: "Added a knowledge file", kind: "knowledge", target: { label: file.name }, result: { status: "info" } })
 			})),
 			removeKnowledge: (id) => roundTrip(Effect.gen(function* () {

@@ -26,6 +26,8 @@ export interface ChipOptions<M, R = never> {
 	/** Makes the chip a button; with `selected`, a toggle that says whether it's on. */
 	readonly onPress?: M
 	readonly selected?: boolean
+	/** A choice you can see but not change, dimmed and said as unavailable; it ignores `onPress`. */
+	readonly disabled?: boolean
 	/** Makes the chip a link. */
 	readonly href?: string
 	/** Adds a × button that removes it, named "Remove <label>". */
@@ -57,6 +59,7 @@ const styles = themed((t) => ({
 	pressable: { height: t.density.control, minWidth: t.density.control + t.space.lg, paddingHorizontal: t.space.lg, justifyContent: "center" },
 	pressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
 	selected: { borderColor: t.color.fg, backgroundColor: t.color.fg },
+	disabled: { opacity: 0.5 },
 	removable: { paddingEnd: 0, gap: 0 },
 	label: { ...t.type.control, fontWeight: t.weight.regular, fontSize: t.font.sm, flexShrink: 1, color: t.color.fg },
 	labelSelected: { color: t.color.panel },
@@ -69,7 +72,7 @@ const styles = themed((t) => ({
 const chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
-	const toggle = options.onPress !== undefined && options.selected === true
+	const toggle = (options.onPress !== undefined || options.disabled === true) && options.selected === true
 	const ink = toggle ? theme.color.panel : theme.color.fg
 	const inner = [
 		toggle ? Icon(h, "check", { size: 12, color: ink }) : null,
@@ -92,6 +95,16 @@ const chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) => {
 			.style({ ...s.chip, ...s.pressable })
 			.prop("role", "link")
 			.prop("accessibilityLabel", options.label)
+			.prop("testID", options.testID)
+			.children(...inner)
+	}
+	if (options.disabled === true) {
+		return h.view
+			.style({ ...s.chip, ...s.pressable, ...(toggle ? s.selected : {}), ...s.disabled })
+			.prop("accessible", true)
+			.prop("role", "button")
+			.prop("accessibilityLabel", options.label)
+			.prop("accessibilityState", { disabled: true, ...(options.selected === undefined ? {} : { selected: options.selected }) })
 			.prop("testID", options.testID)
 			.children(...inner)
 	}
