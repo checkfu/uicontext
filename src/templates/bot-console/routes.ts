@@ -24,6 +24,10 @@ export const BotsRoute = Route.union({
 	NewGroup: Route.make("/new/group"),
 	Connections: Route.make("/connections"),
 	Usage: Route.make("/usage"),
+	/** who's in the workspace, invitations, and the email domain anyone may join from */
+	Members: Route.make("/members"),
+	/** an invitation link: join with your name */
+	Join: Route.make("/join/:code", { params: { code: Schema.String } }),
 	/** the pages bots build and keep */
 	Pages: Route.make("/pages"),
 	/** your messages and the bots' replies, across every conversation */
@@ -40,6 +44,8 @@ export const newHref = () => BotsRoute.print(BotsRoute.New())
 export const newGroupHref = () => BotsRoute.print(BotsRoute.NewGroup())
 export const connectionsHref = () => BotsRoute.print(BotsRoute.Connections())
 export const usageHref = () => BotsRoute.print(BotsRoute.Usage())
+export const membersHref = () => BotsRoute.print(BotsRoute.Members())
+export const joinHref = (code: string) => BotsRoute.print(BotsRoute.Join({ params: { code } }))
 export const pagesHref = () => BotsRoute.print(BotsRoute.Pages())
 export const searchHref = (q?: string) => BotsRoute.print(BotsRoute.Search({ search: q === undefined || q === "" ? {} : { q } }))
 export const pageHref = (page: string) => BotsRoute.print(BotsRoute.Page({ params: { page } }))
