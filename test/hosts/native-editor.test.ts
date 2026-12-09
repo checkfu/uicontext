@@ -556,6 +556,18 @@ describe("editing a button's steps on native", () => {
 })
 
 describe("a table block on native", () => {
+	it("keeps a cell's bold and links when it's written in", () =>
+		run(
+			Effect.gen(function* () {
+				const blocks: ReadonlyArray<Block> = [{ id: "t", type: "table", content: [], table: { rows: [[[{ text: "Ship", marks: ["bold"] }, { text: " the " }, { text: "docs", href: "https://example.com" }]]] } }]
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks })
+				const field = (play.root.get(Locator.testId("cell-t-0-0")) as { readonly props?: { readonly value?: unknown } }).props?.value
+				expect(field).toBe("**Ship** the [docs](https://example.com)")
+				yield* play.fire(Locator.testId("cell-t-0-0"), "input", { value: "**Ship** the [docs](https://example.com) today" })
+				expect(latest(play)[0]!.table!.rows[0]![0]).toEqual([{ text: "Ship", marks: ["bold"] }, { text: " the " }, { text: "docs", href: "https://example.com" }, { text: " today" }])
+			}),
+		))
+
 	it("is put in from Insert with focus in its first cell, written cell by cell, and grows", () =>
 		run(
 			Effect.gen(function* () {

@@ -55,6 +55,7 @@ import {
 	EditorProps,
 	fieldMenuItems,
 	fieldText,
+	cellContent,
 	fieldTrigger,
 	insertBlockAfter,
 	localBlockItems,
@@ -644,10 +645,10 @@ export const Editor = Native.component({
 			EditedCell: ({ block, row, column, text }) => {
 				const table = find(block)
 				if (props.readOnly === true || table?.type !== "table") return $.model
-				// a cell is written as plain text here; one left as it was keeps its marks
+				// a cell is written as a text block's field is: its marks and links as Markdown
 				const current = tableRows(table)[row]?.[column] ?? []
-				if (plainText(current) === text) return $.model
-				const next = setCell(blocks, block, row, column, text === "" ? [] : [{ text }])
+				if (fieldText({ id: "", type: "paragraph", content: current }) === text) return $.model
+				const next = setCell(blocks, block, row, column, cellContent(text, refs))
 				return $.evolve({ local: { from: revision(props.blocks), blocks: next }, target: null }).emit(EditorEvents.RequestedChange({ id: props.id, blocks: next }))
 			},
 			PressedAddRow: ({ block }) => (props.readOnly === true ? $.model : change(addTableRow(blocks, block), null)),
@@ -992,7 +993,7 @@ export const Editor = Native.component({
 						if (!editable) return h.view.key(String(column)).style(s.cellBox).children(h.text.style(style).prop("accessibilityLabel", label).children(plainText(content)))
 						const input = h.input
 							.style(style)
-							.value(plainText(content))
+							.value(fieldText({ id: "", type: "paragraph", content }))
 							.prop("multiline", true)
 							.prop("scrollEnabled", false)
 							.prop("autoFocus", model.target === block.id && row === 0 && column === 0)
