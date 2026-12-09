@@ -33,6 +33,7 @@ export const ci = app("ci", "CI", "Builds and deploys")
 export const standup = app("standup", "Standup", "Asks the daily questions")
 export const calendar = app("calendar", "Calendar", "Meeting reminders")
 export const lunch = app("lunch", "Lunch Poll", "Polls")
+export const reminderApp = app("reminders", "Reminders", "Your reminders")
 
 export const rosa = person("rosa", "Rosa Alvarez", "Account executive", "America/New_York", "active")
 export const jonas = person("jonas", "Jonas Berg", "Recruiter", "Europe/Stockholm", "away")
@@ -43,7 +44,7 @@ export const scout = agent("scout", "Scout", "Answers from your workspace")
 /** Turns talk into follow-ups: list items, reminders and recaps. */
 export const dispatch = agent("dispatch", "Dispatch", "Files follow-ups and recaps")
 
-export const people: ReadonlyArray<Person> = [me, ben, mira, dana, theo, priya, sam, lena, rosa, jonas, scout, dispatch, ci, standup, calendar, lunch]
+export const people: ReadonlyArray<Person> = [me, ben, mira, dana, theo, priya, sam, lena, rosa, jonas, scout, dispatch, ci, standup, calendar, lunch, reminderApp]
 
 const ids = (...ps: ReadonlyArray<Person>) => ps.map((p) => p.id)
 

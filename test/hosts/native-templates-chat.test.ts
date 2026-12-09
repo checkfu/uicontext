@@ -48,6 +48,25 @@ const openAt = (path: string) => Effect.gen(function* () {
 const labeled = (label: string) => Locator.make(label, (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === label))
 
 describe("team chat on a phone", () => {
+	it("runs slash commands from the composer: /shrug posts, /topic changes the channel, a slip says why", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: "channel design-crit, unread, 1 mention" }), "press", tap)
+				const channel = Locator.testId("conversation-design-crit")
+				const send = (text: string) => Effect.gen(function* () {
+					yield* play.fire(field.pipe(Locator.inside(channel)), "input", { value: text })
+					yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(channel)), "press", tap)
+				})
+				yield* send("/topic Crit moves to Thursday")
+				yield* play.expect(Locator.text("Set the topic.")).toExist()
+				yield* send("/rename random")
+				yield* play.expect(Locator.text("#random already exists.")).toExist()
+				yield* send("/shrug not sure")
+				yield* play.expect(Locator.text("not sure ¯\\_(ツ)_/¯")).toExist()
+			}),
+		))
+
 	it("opens a channel from Home, sends a message, and opens a thread", () =>
 		run(
 			Effect.gen(function* () {

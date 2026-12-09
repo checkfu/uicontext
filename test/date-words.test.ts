@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dateMentions, isoDay, readWhen } from "../src/domain/DateWords.ts"
+import { dateMentions, isoDay, readReminder, readWhen } from "../src/domain/DateWords.ts"
 import { fieldTrigger, menuItems } from "../src/Editor.core.ts"
 
 // Tuesday, Dec 8 2026, 2:30 PM in the reader's own zone
@@ -74,5 +74,20 @@ describe("the editor's date mentions", () => {
 		expect(fieldTrigger(block, "due @next friday", 16, [], true)?.query).toBe("next friday")
 		expect(fieldTrigger(block, "see /hea", 8, [], true)?.query).toBe("hea")
 		expect(fieldTrigger(block, "see /hea ding", 13, [], true)).toBeNull()
+	})
+})
+
+describe("reminders in plain words", () => {
+	it("splits what from when, whichever comes first", () => {
+		expect(readReminder("me to review the deck tomorrow at 9am", now)).toEqual({ what: "review the deck", when: { at: new Date(2026, 11, 9, 9, 0), hasTime: true } })
+		expect(readReminder("in 20 minutes check the build", now)).toEqual({ what: "check the build", when: { at: new Date(2026, 11, 8, 14, 50), hasTime: true } })
+		expect(readReminder("me on friday to call Sam", now)?.what).toBe("call Sam")
+		expect(readReminder("call Sam on friday", now)?.when.at).toEqual(new Date(2026, 11, 11, 9, 0))
+	})
+
+	it("needs a time to come and something to remind of", () => {
+		expect(readReminder("me to call Sam", now)).toBeNull()
+		expect(readReminder("me tomorrow", now)).toBeNull()
+		expect(readReminder("call Sam yesterday", now)).toBeNull()
 	})
 })

@@ -30,6 +30,29 @@ describe("team chat: the sample workspace", () => {
 			expect(row("dm-mira").unread).toBeUndefined()
 		})))
 
+	it("runs slash commands: topic, rename, invite, status, dnd, and a reminder the Reminders app says when due", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const slash = (conversation: string, command: string, rest: string) => chat.slash({ conversation, command, rest, at })
+			expect(yield* slash("design-crit", "topic", "Wednesday crit at 2")).toBe("Set the topic.")
+			expect(yield* slash("design-crit", "rename", "Design Review")).toBe("Renamed the channel #design-review.")
+			expect((yield* Effect.flip(slash("design-crit", "rename", "random"))).reason).toBe("#random already exists.")
+			expect((yield* Effect.flip(slash("dm-ben", "topic", "x"))).reason).toBe("/topic works in a channel.")
+			expect(yield* slash("design-crit", "invite", "@Sam Lee and @Ben Okafor")).toMatch(/^Added .*Sam Lee/u)
+			const channel = (yield* chat.workspace).conversations.find((c) => c.id === "design-crit")!
+			expect(channel).toMatchObject({ name: "design-review", topic: "Wednesday crit at 2" })
+			expect(channel.members).toContain("sam")
+			expect(yield* slash("general", "status", "🌮 Lunch")).toBe("Set your status.")
+			expect((yield* chat.me).person.status).toMatchObject({ emoji: "🌮", text: "Lunch" })
+			expect(yield* slash("general", "dnd", "30 minutes")).toMatch(/^Notifications paused until /u)
+			expect((yield* chat.me).pausedUntil).toBe("2026-12-02T12:30:00.000Z")
+			expect(yield* slash("general", "remind", "me to stretch in 20 minutes")).toMatch(/^I'll remind you to stretch, /u)
+			expect((yield* Effect.flip(slash("general", "remind", "me to stretch"))).reason).toMatch(/^Say what and when/u)
+			yield* chat.deliverDue("2026-12-02T12:21:00.000Z")
+			const said = yield* chat.conversation("app-reminders", 20)
+			expect(said.messages.map((m) => m.body)).toEqual(["Reminder: stretch"])
+		})))
+
 	it("notifies on keywords, keeps quiet hours, and counts the badge", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

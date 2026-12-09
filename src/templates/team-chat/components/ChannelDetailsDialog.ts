@@ -59,6 +59,7 @@ export const ChannelDetailsDialog = <M>(h: Html.H<M>, options: {
 			h.section.attrs({ "aria-labelledby": "channel-about", ...sx(styles.section) }).children(
 				h.h3.attrs({ id: "channel-about", ...sx(styles.heading) }).children("About"),
 				h.p.attrs({ dir: "auto", ...sx(styles.topic) }).children(c.topic ?? "No topic yet."),
+				c.purpose !== undefined && c.purpose !== "" && h.p.attrs({ dir: "auto", ...sx(styles.topic) }).children(`Purpose: ${c.purpose}`),
 			),
 			h.section.attrs({ "aria-labelledby": "channel-members", ...sx(styles.section) }).children(
 				h.h3.attrs({ id: "channel-members", ...sx(styles.heading) }).children(`${c.memberCount} ${c.memberCount === 1 ? "member" : "members"}`),

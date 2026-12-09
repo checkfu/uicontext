@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { ProseLine } from "./Prose.ts"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, UiSchema } from "effect/ui"
@@ -335,7 +336,7 @@ export const Channel = Native.component({
 										),
 									)
 								: m.body.trim() !== "" &&
-									h.text.style(s.body).children(m.body, m.edited === true && h.text.style(s.meta).children(` ${t(h, "channel.edited")}`)),
+									h.text.style(s.body).children(ProseLine(h, m.body, { style: s.body, breaks: true }), m.edited === true && h.text.style(s.meta).children(` ${t(h, "channel.edited")}`)),
 						m.deleted !== true && m.forwarded !== undefined &&
 							h.view.style(s.quote).prop("accessibilityLabel", t(h, "channel.forwardedFrom", { where: m.forwarded.where })).children(
 								h.text.style(s.quoteHead).prop("numberOfLines", 1).children(

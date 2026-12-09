@@ -21,6 +21,7 @@ import { sampleClock } from "../../shared/clock.ts"
 import { followsThread, isQuiet, keywordIn, type NotificationPrefs } from "../domain/Notifications.ts"
 import { type AdminChange, type WorkspaceAdmin } from "../domain/Settings.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
+import { readReminder, readWhen, whenLabel } from "../../../domain/DateWords.ts"
 
 // Every read and write the team chat makes goes through this service: the workspace's conversations,
 // their messages and threads, read state, the reader's status and settings, calls, search and
@@ -110,6 +111,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly sendScheduled: (send: { readonly id: string; readonly at: string }) => Effect.Effect<void, ChatRefused>
 	/** send every waiting message whose time has come; true when one went */
 	readonly deliverDue: (now: string) => Effect.Effect<boolean>
+	/** a slash command that changes something: /topic, /invite, /remind…; what happened comes back as a sentence */
+	readonly slash: (run: { readonly conversation: string; readonly command: string; readonly rest: string; readonly at: string }) => Effect.Effect<string, ChatRefused>
 	/** what the reader saved, with reminders, newest first */
 	readonly saved: Effect.Effect<ReadonlyArray<SavedItem>, Unreachable>
 	readonly remind: (reminder: { readonly message: string; readonly at: string | null }) => Effect.Effect<void>
@@ -185,6 +188,8 @@ interface State {
 	readonly status: UserStatus | null
 	readonly away: boolean
 	readonly pausedUntil: string | null
+	/** what /remind set: the Reminders app says it when its time comes */
+	readonly remindMe?: ReadonlyArray<{ readonly id: string; readonly body: string; readonly at: string }>
 	readonly prefs: NotificationPrefs
 	readonly activityRead: ReadonlyArray<string>
 	readonly call: CallState | null
@@ -646,7 +651,102 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		return list === undefined ? s : { ...s, lists: { ...s.lists, [conversation]: { ...list, items: f(list.items), updatedAt: at } } }
 	})
 
-	return Chat.of({
+	const remindersRow = "app-reminders"
+	/** A due reminder, said by the Reminders app in its own conversation, which opens on the first one. */
+	const sayReminder = (s: State, reminder: { readonly id: string; readonly body: string; readonly at: string }): State => {
+		const opened = s.conversations.some((c) => c.id === remindersRow)
+		const message: ChannelMessage = { id: `${reminder.id}-said`, actor: actorOf(seed.reminderApp), at: reminder.at, body: `Reminder: ${reminder.body}` }
+		return {
+			...s,
+			remindMe: (s.remindMe ?? []).filter((r) => r.id !== reminder.id),
+			conversations: opened ? s.conversations : [...s.conversations, { id: remindersRow, name: seed.reminderApp.name, kind: "app", members: [me.id, seed.reminderApp.id], memberCount: 2 }],
+			sections: opened ? s.sections : s.sections.map((sec) => (sec.id === "apps" ? { ...sec, rows: [...sec.rows, remindersRow] } : sec)),
+			messages: { ...s.messages, [remindersRow]: [...(s.messages[remindersRow] ?? []), message] },
+		}
+	}
+	let reminderCount = 0
+	const slashRun = ({ conversation, command, rest, at }: { readonly conversation: string; readonly command: string; readonly rest: string; readonly at: string }) => Effect.gen(function* () {
+		const c = state.conversations.find((x) => x.id === conversation)
+		const channel = c !== undefined && (c.kind === "public" || c.kind === "private") ? c : undefined
+		const refuse = (reason: string) => Effect.fail(new ChatRefused({ reason }))
+		const needsChannel = () => refuse(`/${command} works in a channel.`)
+		const setChannel = (change: Partial<Conversation>) => update((s) => ({ ...s, conversations: s.conversations.map((x) => (x.id === conversation ? { ...x, ...change } : x)) }))
+		const now = new Date(at)
+		switch (command) {
+			case "topic":
+			case "purpose": {
+				if (channel === undefined) return yield* needsChannel()
+				if (rest.length > 250) return yield* refuse("Keep it to 250 characters.")
+				yield* setChannel(command === "topic" ? { topic: rest } : { purpose: rest })
+				return rest === "" ? `Cleared the ${command}.` : `Set the ${command}.`
+			}
+			case "rename": {
+				if (channel === undefined) return yield* needsChannel()
+				if (channel.id === "general") return yield* refuse("#general keeps its name.")
+				const name = channelNameOf(rest)
+				const problem = name === channel.name ? null : channelNameProblem(name, state.conversations)
+				if (problem !== null) return yield* refuse(problem)
+				yield* setChannel({ name })
+				return `Renamed the channel #${name}.`
+			}
+			case "invite": {
+				if (channel === undefined) return yield* needsChannel()
+				const named = state.people.filter((p) => p.kind === "person" && rest.includes(`@${p.name}`))
+				if (named.length === 0) return yield* refuse("Name someone to add: /invite @Name")
+				const already = named.filter((p) => channel.members.includes(p.id))
+				yield* service.addMembers(conversation, named.map((p) => p.id))
+				const added = named.filter((p) => !already.includes(p))
+				return added.length === 0 ? `${already.map((p) => p.name).join(", ")} ${already.length === 1 ? "is" : "are"} already here.` : `Added ${added.map((p) => p.name).join(", ")} to #${channel.name}.`
+			}
+			case "join": {
+				const name = channelNameOf(rest)
+				const target = state.conversations.find((x) => (x.kind === "public" || x.kind === "private") && x.name === name)
+				if (target === undefined) return yield* refuse(name === "" ? "Name a channel: /join #channel" : `There's no #${name}.`)
+				yield* service.join(target.id)
+				return `Joined #${target.name}.`
+			}
+			case "leave": {
+				if (channel === undefined) return yield* needsChannel()
+				yield* service.leave(conversation)
+				return `Left #${channel.name}.`
+			}
+			case "status": {
+				if (rest === "" || rest === "clear") {
+					yield* update((s) => ({ ...s, status: null }))
+					return "Cleared your status."
+				}
+				const emoji = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u.exec(rest)
+				yield* update((s) => ({ ...s, status: { emoji: emoji?.[1] ?? "💬", text: rest.slice(emoji?.[0].length ?? 0) } }))
+				return "Set your status."
+			}
+			case "away":
+			case "active":
+				yield* update((s) => ({ ...s, away: command === "away" }))
+				return command === "away" ? "You show as away." : "You show as active."
+			case "dnd": {
+				if (rest === "off") {
+					yield* update((s) => ({ ...s, pausedUntil: null }))
+					return "Notifications are back on."
+				}
+				const when = readWhen(rest === "" ? "in 1 hour" : rest.replace(/^(?:for|until)\s+/u, ""), now) ?? readWhen(`in ${rest.replace(/^for\s+/u, "")}`, now)
+				if (when === null || when.at <= now) return yield* refuse("Say for how long: /dnd 30 minutes, /dnd until 5pm")
+				yield* update((s) => ({ ...s, pausedUntil: when.at.toISOString() }))
+				return `Notifications paused until ${whenLabel({ ...when, hasTime: true }, now)}.`
+			}
+			case "remind": {
+				const reminder = readReminder(rest, now)
+				if (reminder === null) return yield* refuse("Say what and when: /remind me to stretch in 20 minutes")
+				reminderCount += 1
+				const at = reminder.when.at.toISOString()
+				yield* update((s) => ({ ...s, remindMe: [...(s.remindMe ?? []), { id: `reminder-${reminderCount}-${Date.parse(at)}`, body: reminder.what, at }] }))
+				return `I'll remind you to ${reminder.what}, ${whenLabel(reminder.when, now)}.`
+			}
+		}
+		return yield* refuse(`/${command} isn't a command here.`)
+	})
+
+	const service = Chat.of({
+		slash: (run) => roundTrip(slashRun(run)),
 		events: Stream.fromPubSub(hub),
 		workspace: read(Effect.map(sampleClock, (ms): Workspace => {
 			const now = new Date(ms).toISOString()
@@ -974,8 +1074,9 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		})),
 		deliverDue: (now) => Effect.gen(function* () {
 			const due = state.scheduled.filter((x) => Date.parse(x.at) <= Date.parse(now))
-			if (due.length === 0) return false
-			yield* update((s) => due.reduce((next, waiting) => deliver(next, waiting, waiting.at), s))
+			const reminded = (state.remindMe ?? []).filter((x) => Date.parse(x.at) <= Date.parse(now))
+			if (due.length === 0 && reminded.length === 0) return false
+			yield* update((s) => reminded.reduce(sayReminder, due.reduce((next, waiting) => deliver(next, waiting, waiting.at), s)))
 			return true
 		}),
 		saved: read(Effect.sync(() => state.saved.toReversed().flatMap((id): ReadonlyArray<SavedItem> => {
@@ -1072,4 +1173,5 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			yield* update((s) => ({ ...s, admin: result.admin, posted: s.posted + 1 }))
 		})),
 	})
+	return service
 }
