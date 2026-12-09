@@ -14,7 +14,7 @@ import { canvasColor } from "./canvas.stylex.ts"
 import { defaultInk, defaultSticky, inkOn, parseHex, toCss } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, inkPath, intersects, type Point, round, union } from "./Geometry.ts"
 import { cornersOnScreen, handlePoints, marqueeCandidates } from "./Hit.ts"
-import { spacingZones } from "./Spacing.ts"
+import { spacingBar, spacingLabel, spacingTargets, spacingValue, spacingZones } from "./Spacing.ts"
 import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "./LayoutGrid.ts"
 import { dropGuide, guideOnScreen, markLabel, RULER, rulerMarks, rulerStep } from "./Rulers.ts"
 import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, type PathNode, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "./Scene.ts"
@@ -1289,14 +1289,17 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 				})),
 				spacingFrame !== undefined && h.g.key("spacing").attrs(sx(overlayTone.guide)).children(spacingZones(live, spacingFrame).map((z, i) => {
 					const b = boxToScreen(camera, z.box)
-					const active = gesture._tag === "Spacing" && gesture.handle === z.handle
+					// the sides the drag sets, and the one whose value it snapped to
+					const active = gesture._tag === "Spacing" && spacingTargets(gesture.handle, gesture.sides).includes(z.handle)
+					const matched = gesture._tag === "Spacing" && !active && gesture.hit !== null && spacingValue(spacingFrame, z.handle) === gesture.hit
 					// a zone too thin to aim at still gets a bar to grab
-					const bar = z.handle === "gap" ? (spacingFrame.layout?.direction === "column" ? "h" : "v") : z.handle === "pad-top" || z.handle === "pad-bottom" ? "h" : "v"
+					const bar = spacingBar(spacingFrame, z.handle)
 					const cx = b.x + b.w / 2, cy = b.y + b.h / 2
 					return h.g.key(`${z.handle}-${i}`).children(
-						(active || b.w * b.h > 0) && h.rect.attrs({ x: String(round(b.x, 1)), y: String(round(b.y, 1)), width: String(round(Math.max(0, b.w), 1)), height: String(round(Math.max(0, b.h), 1)), fill: "currentColor", opacity: active ? "0.2" : "0.08" }),
+						(active || b.w * b.h > 0) && h.rect.attrs({ x: String(round(b.x, 1)), y: String(round(b.y, 1)), width: String(round(Math.max(0, b.w), 1)), height: String(round(Math.max(0, b.h), 1)), fill: "currentColor", opacity: active || matched ? "0.2" : "0.08" }),
 						h.rect.attrs({
-							x: String(round(bar === "v" ? cx - 1.5 : cx - 8, 1)), y: String(round(bar === "v" ? cy - 8 : cy - 1.5, 1)), width: bar === "v" ? "3" : "16", height: bar === "v" ? "16" : "3", rx: "1.5", fill: "currentColor",
+							x: String(round(bar === "v" ? cx - 3 : cx - 9, 1)), y: String(round(bar === "v" ? cy - 9 : cy - 3, 1)), width: bar === "v" ? "6" : "18", height: bar === "v" ? "18" : "6", rx: "3",
+							fill: active || matched ? "currentColor" : "white", stroke: "currentColor", "stroke-width": "1.5",
 							"data-handle": z.handle, ...sx(styles.handle, bar === "v" ? handleStyles.e : handleStyles.n),
 						}),
 						h.rect.attrs({
@@ -1421,7 +1424,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 					const zone = spacingFrame === undefined ? undefined : spacingZones(live, spacingFrame).find((z) => z.handle === gesture.handle)
 					if (zone === undefined) return null
 					const mid = boxToScreen(camera, zone.box)
-					return h.div.key("spacing-value").attrs(sx(styles.pill, styles.pillGuide, styles.pillCenter, dyn.at(`translate(${round(mid.x + mid.w / 2, 1)}px, ${round(mid.y + mid.h / 2, 1)}px)`))).children(formatSize(gesture.value))
+					return h.div.key("spacing-value").attrs(sx(styles.pill, styles.pillGuide, styles.pillCenter, dyn.at(`translate(${round(mid.x + mid.w / 2, 1)}px, ${round(mid.y + mid.h / 2, 1)}px)`))).children(t(h, spacingLabel(gesture.handle, gesture.sides), { value: formatSize(gesture.value) }))
 				})(),
 				gaps.map((g, i) => {
 					const mid = toScreen(camera, g.axis === "x" ? { x: (g.from + g.to) / 2, y: g.at } : { x: g.at, y: (g.from + g.to) / 2 })

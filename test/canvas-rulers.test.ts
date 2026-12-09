@@ -113,6 +113,33 @@ describe("dragging an auto-layout frame's spacing", () => {
 		const b = reduce(props, a.model, CanvasViewportMessage.MovedPointer({ x: 150, y: 90, target: null, pressed: true, ...keys }))
 		expect(b.model.gesture).toMatchObject({ _tag: "Spacing", value: 14 })
 	})
+
+	const padded: CanvasViewportProps = { ...props, shapes: [{ ...shapes[0]!, layout: { ...shapes[0]!.layout!, padding: [8, 20, 8, 8] } }, ...shapes.slice(1)] }
+	const drag = (p: CanvasViewportProps, handle: "pad-top" | "pad-bottom" | "gap", from: { x: number; y: number }, to: { x: number; y: number }, held = keys, zoom = 1) => {
+		const m = { ...model, camera: { x: 0, y: 0, zoom } }
+		const a = reduce(p, m, CanvasViewportMessage.PressedPointer({ ...from, button: 0, clicks: 1, target: "row", handle, label: false, ...held }))
+		const b = reduce(p, a.model, CanvasViewportMessage.MovedPointer({ ...to, target: null, pressed: true, ...held }))
+		return { gesture: b.model.gesture, release: reduce(p, b.model, CanvasViewportMessage.ReleasedPointer({ ...to, target: null, ...held })).events }
+	}
+
+	it("snaps a padding to another side's value or the gap within a couple of screen pixels", () => {
+		// 8 + 11 = 19 is a pixel from the right padding's 20
+		expect(drag(padded, "pad-top", { x: 150, y: 4 }, { x: 150, y: 15 }).gesture).toMatchObject({ value: 20, hit: 20 })
+		// 8 + 3 = 11 is a pixel from the gap's 10
+		expect(drag(padded, "pad-top", { x: 150, y: 4 }, { x: 150, y: 7 }).gesture).toMatchObject({ value: 10, hit: 10 })
+		// 8 + 6 = 14 is far from both
+		expect(drag(padded, "pad-top", { x: 150, y: 4 }, { x: 150, y: 10 }).gesture).toMatchObject({ value: 14, hit: null })
+		// zoomed out, the same couple of screen pixels reach further: 17 is three world pixels from 20
+		expect(drag(padded, "pad-top", { x: 75, y: 2 }, { x: 75, y: 6.5 }, keys, 0.5).gesture).toMatchObject({ value: 20, hit: 20 })
+	})
+
+	it("sets the opposite side with Alt, and all four with Shift", () => {
+		const alt = drag(props, "pad-top", { x: 150, y: 4 }, { x: 150, y: 10 }, { ...keys, alt: true })
+		expect(alt.gesture).toMatchObject({ value: 14, sides: "pair" })
+		expect(alt.release).toEqual([{ _tag: "RequestedChange", changes: [{ _tag: "Patch", patches: [{ id: "row", patch: { layout: { ...shapes[0]!.layout!, padding: [14, 8, 14, 8] } } }] }] }])
+		const all = drag(props, "pad-bottom", { x: 150, y: 96 }, { x: 150, y: 90 }, { ...keys, shift: true })
+		expect(all.release).toEqual([{ _tag: "RequestedChange", changes: [{ _tag: "Patch", patches: [{ id: "row", patch: { layout: { ...shapes[0]!.layout!, padding: [14, 14, 14, 14] } } }] }] }])
+	})
 })
 
 describe("Tab through layers", () => {

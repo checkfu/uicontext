@@ -58,11 +58,60 @@ export const spacingDelta = (frame: Shape, handle: SpacingHandle, dx: number, dy
 	}
 }
 
-/** The change that sets a spacing value, whole and not below zero. */
-export const spacingChange = (frame: Shape, handle: SpacingHandle, value: number): CanvasChange => {
+/** Which paddings a drag sets: the one pressed, it and the opposite side (Alt), or all four (Shift). */
+export type SpacingSides = "one" | "pair" | "all"
+
+export const spacingSides = (handle: SpacingHandle, keys: { readonly alt: boolean; readonly shift: boolean }): SpacingSides =>
+	handle === "gap" ? "one" : keys.shift ? "all" : keys.alt ? "pair" : "one"
+
+const order: ReadonlyArray<SpacingHandle> = ["pad-top", "pad-right", "pad-bottom", "pad-left"]
+
+/** The handles a drag sets, by `sides`. */
+export const spacingTargets = (handle: SpacingHandle, sides: SpacingSides): ReadonlyArray<SpacingHandle> => {
+	if (handle === "gap" || sides === "one") return [handle]
+	if (sides === "all") return order
+	const i = order.indexOf(handle)
+	return [handle, order[(i + 2) % 4]!]
+}
+
+// a pull this close on screen takes a neighbour's value; wider would make small values hard to reach
+const reach = 2
+
+/**
+ * The whole value a drag gives, pulled to another padding or the gap when it comes within a couple
+ * of screen pixels of it. `hit` is the value it was pulled to, or null.
+ */
+export const snapSpacing = (frame: Shape, handle: SpacingHandle, sides: SpacingSides, raw: number, zoom: number): { readonly value: number; readonly hit: number | null } => {
+	const value = Math.max(0, Math.round(raw))
+	const layout = frame.layout
+	if (layout === undefined) return { value, hit: null }
+	const moving = new Set(spacingTargets(handle, sides))
+	const others = (["gap", ...order] as const).filter((h) => !moving.has(h) && (h !== "gap" || hasGap(layout))).map((h) => spacingValue(frame, h))
+	let best: number | null = null
+	for (const c of others) if (Math.abs(c - raw) * zoom <= reach && (best === null || Math.abs(c - raw) < Math.abs(best - raw))) best = c
+	return best === null ? { value, hit: null } : { value: best, hit: best }
+}
+
+const hasGap = (layout: NonNullable<Shape["layout"]>) => layout.gap > 0
+
+/** The change that sets a spacing value, whole and not below zero, on the sides `sides` names. */
+export const spacingChange = (frame: Shape, handle: SpacingHandle, value: number, sides: SpacingSides = "one"): CanvasChange => {
 	const layout = frame.layout!
 	const v = Math.max(0, Math.round(value))
+	if (handle === "gap") return patch([{ id: frame.id, patch: { layout: { ...layout, gap: v } } }])
+	const set = new Set(spacingTargets(handle, sides))
 	const [t, r, b, l] = layout.padding
-	const padding: readonly [number, number, number, number] = handle === "pad-top" ? [v, r, b, l] : handle === "pad-right" ? [t, v, b, l] : handle === "pad-bottom" ? [t, r, v, l] : handle === "pad-left" ? [t, r, b, v] : layout.padding
-	return patch([{ id: frame.id, patch: { layout: handle === "gap" ? { ...layout, gap: v } : { ...layout, padding } } }])
+	const at = (i: number, n: number) => (set.has(order[i]!) ? v : n)
+	const padding = [at(0, t), at(1, r), at(2, b), at(3, l)] as const
+	return patch([{ id: frame.id, patch: { layout: { ...layout, padding } } }])
 }
+
+/** Which way a zone's pill lies: across a gap or padding that grows sideways it stands up ("v"). */
+export const spacingBar = (frame: Shape, handle: SpacingHandle): "h" | "v" =>
+	handle === "gap" ? (frame.layout?.direction === "column" ? "h" : "v") : handle === "pad-top" || handle === "pad-bottom" ? "h" : "v"
+
+/** The readout's label key and value while a spacing drag is under way. */
+export const spacingLabel = (handle: SpacingHandle, sides: SpacingSides) =>
+	handle === "gap" ? "viewport.gapValue" as const
+		: sides === "pair" ? (handle === "pad-left" || handle === "pad-right" ? "viewport.paddingAcross" as const : "viewport.paddingDown" as const)
+			: "viewport.paddingValue" as const

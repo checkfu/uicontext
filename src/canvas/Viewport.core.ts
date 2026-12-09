@@ -18,7 +18,7 @@ import { stickyHeight } from "./Sketch.ts"
 import { PasteSource } from "./Clipboard.ts"
 import { centeredOn } from "./Svg.ts"
 import { TextFormatAction, textFormatPatch } from "./TextFormat.ts"
-import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
+import { isSpacingHandle, snapSpacing, spacingChange, spacingDelta, spacingSides, spacingValue } from "./Spacing.ts"
 import { dropGuide, guideAt, overRuler, RULER, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
 import { FlowSlot, flowChanges, flowSlot, flowStep } from "./FlowDrop.ts"
 import { gridSnapLines } from "./LayoutGrid.ts"
@@ -235,7 +235,7 @@ export const Gesture = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Lasering", { points: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])) }),
 	/** a ruler guide on the move: `index` -1 for a new one; `off` once it's back over its ruler */
 	/** an auto-layout frame's gap or padding on the drag */
-	Schema.TaggedStruct("Spacing", { id: Schema.String, handle: Schema.Literals(["gap", "pad-top", "pad-right", "pad-bottom", "pad-left"]), start: P, from: Schema.Number, value: Schema.Number }),
+	Schema.TaggedStruct("Spacing", { id: Schema.String, handle: Schema.Literals(["gap", "pad-top", "pad-right", "pad-bottom", "pad-left"]), start: P, from: Schema.Number, value: Schema.Number, sides: Schema.Literals(["one", "pair", "all"]), hit: Schema.NullOr(Schema.Number) }),
 	Schema.TaggedStruct("Guiding", { axis: Schema.Literals(["x", "y"]), index: Schema.Number, at: Schema.Number, off: Schema.Boolean }),
 ])
 export type Gesture = typeof Gesture.Type
@@ -707,7 +707,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				const frame = props.selection.length === 1 ? index.byId.get(props.selection[0]!) : undefined
 				if (isSpacingHandle(message.handle) && edit && frame?.layout !== undefined) {
 					const from = spacingValue(frame, message.handle)
-					return out({ ...pre, gesture: { _tag: "Spacing", id: frame.id, handle: message.handle, start: p, from, value: from } })
+					return out({ ...pre, gesture: { _tag: "Spacing", id: frame.id, handle: message.handle, start: p, from, value: from, sides: spacingSides(message.handle, message), hit: null } })
 				}
 				if (message.handle === "link" && mode === "prototype" && props.selection.length === 1) {
 					return out({ ...pre, gesture: { _tag: "Linking", from: props.selection[0]!, current: p, to: null } })
@@ -899,9 +899,11 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				case "Spacing": {
 					const frame = index.byId.get(g.id)
 					if (frame === undefined) return { model: base, events: presence }
-					const value = Math.max(0, Math.round(g.from + spacingDelta(frame, g.handle, p.x - g.start.x, p.y - g.start.y)))
-					// Shift steps by 8
-					return { model: { ...base, gesture: { ...g, value: message.shift ? Math.round(value / 8) * 8 : value } }, events: presence }
+					// Alt sets the opposite side too and Shift all four; the gap steps by 8 with Shift
+					const sides = spacingSides(g.handle, message)
+					const raw = g.from + spacingDelta(frame, g.handle, p.x - g.start.x, p.y - g.start.y)
+					const snapped = g.handle === "gap" && message.shift ? { value: Math.max(0, Math.round(raw / 8) * 8), hit: null } : snapSpacing(frame, g.handle, sides, raw, m.camera.zoom)
+					return { model: { ...base, gesture: { ...g, ...snapped, sides } }, events: presence }
 				}
 				case "Guiding": {
 					const screen = { x: message.x, y: message.y }
@@ -927,7 +929,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					return { model: done, events: [CanvasViewportEvents.RequestedMoveCamera({ camera: m.camera })] }
 				case "Spacing": {
 					const frame = index.byId.get(g.id)
-					return frame === undefined || g.value === g.from ? { model: done, events: [] } : { model: { ...done, dropped: hold(props, index, g) }, events: [change([spacingChange(frame, g.handle, g.value)])] }
+					return frame === undefined || (g.value === g.from && g.sides === "one") ? { model: done, events: [] } : { model: { ...done, dropped: hold(props, index, g) }, events: [change([spacingChange(frame, g.handle, g.value, g.sides)])] }
 				}
 				case "Guiding": {
 					// a press on a ruler that never leaves it adds nothing
@@ -1318,7 +1320,7 @@ export const previewOf = (props: CanvasViewportProps, index: SceneIndex, g: Gest
 		const frame = index.byId.get(g.id)
 		if (frame !== undefined) {
 			const before = new Map(props.shapes.map((s) => [s.id, s]))
-			for (const s of applyChanges(props.shapes, [spacingChange(frame, g.handle, g.value)])) if (before.get(s.id) !== s) out.set(s.id, s)
+			for (const s of applyChanges(props.shapes, [spacingChange(frame, g.handle, g.value, g.sides)])) if (before.get(s.id) !== s) out.set(s.id, s)
 		}
 	}
 	return out
