@@ -37,7 +37,7 @@ const styles = themed((t) => ({
 	grid: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	cell: { flexGrow: 1, flexBasis: "40%" },
 	swatches: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
+	swatch: { width: 44, height: 44, borderRadius: 22, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
 	on: { borderWidth: 3, borderColor: t.color.info },
 	empty: { ...t.type.body, color: t.color.faint },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },

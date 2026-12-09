@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
 import { iconPaths } from "./icons/paths.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
+import { touchArea } from "./touch.stylex.ts"
 import { color, font, icon, space } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { copyButtonLabels } from "./locale/en/copyButton.ts"
@@ -23,7 +24,8 @@ const styles = stylex.create({
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.75 / 1.5)`, strokeLinecap: "round", strokeLinejoin: "round" },
 	failed: { color: color.danger, fontSize: font.sm },
 	// among other facts it takes their size and color, and inks on hover
-	quiet: { height: { default: 22, "@media (pointer: coarse)": 32 }, paddingInline: space.xs, fontSize: font.xs, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
+	// a finger gets the full 44px around the short quiet button
+	quiet: { position: "relative", "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, height: { default: 22, "@media (pointer: coarse)": 32 }, paddingInline: space.xs, fontSize: font.xs, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 })
 
 export const CopyButton = /* @__PURE__ */ Html.component(CopyButtonLogic).make({

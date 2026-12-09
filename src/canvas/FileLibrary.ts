@@ -31,10 +31,11 @@ const { t } = labels(fileLibraryLabels)
 //     onEmit: { RequestedOpen: ({ id }) => Msg.Opened({ id }), RequestedPlace: ({ place }) => Msg.Browsed({ place }), … } })
 
 const styles = stylex.create({
-	root: { display: "flex", flexDirection: "column", gap: space.md, minInlineSize: 0 },
+	root: { display: "flex", flexDirection: "column", gap: space.md, inlineSize: "100%", minInlineSize: 0 },
 	top: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	search: { flexGrow: 1, flexBasis: 220, maxInlineSize: 360, minInlineSize: 0 },
-	places: { display: "flex", alignItems: "center", gap: space.xs, overflowX: "auto", scrollbarWidth: "none", marginInline: `calc(-1 * ${space.xs})`, paddingInline: space.xs, paddingBlock: 2 },
+	// the row scrolls sideways, so its places never widen the library: it takes the width it is given
+	places: { contain: "inline-size", display: "flex", alignItems: "center", gap: space.xs, overflowX: "auto", scrollbarWidth: "none", marginInline: `calc(-1 * ${space.xs})`, paddingInline: space.xs, paddingBlock: 2 },
 	place: { flexShrink: 0 },
 	nameField: { inlineSize: 180, flexShrink: 0 },
 	// two to a row on a phone, where one fills the screen with a single cover
@@ -167,6 +168,8 @@ export const FileLibrary = /* @__PURE__ */ Html.component(FileLibraryLogic).make
 				model.naming === file.id
 					? nameField(t(h, "fileLibrary.fileName"), `rename-${file.id}`, true)
 					: h.span.attrs({ dir: "auto", title: file.name, ...sx(styles.name) }).children(file.name),
+				// a space between the two lines, so their words read apart; the grid draws none
+				" ",
 				h.span.attrs({ ...sx(styles.meta) }).children(meta),
 			)
 			const entries = fileEntries(h, file, props.folders)

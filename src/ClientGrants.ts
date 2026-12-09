@@ -71,7 +71,8 @@ const styles = stylex.create({
 		display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", minWidth: 0, paddingBlock: space.md, paddingInline: space.lg,
 		borderTopWidth: { default: stroke.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line,
 	},
-	ended: { opacity: 0.6 },
+	// an ended grant reads quieter by its name, not by fading the row, so its words keep their contrast
+	ended: { color: color.muted },
 	text: { display: "grid", gap: 2, flexGrow: 1, flexBasis: "16rem", minWidth: 0 },
 	name: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	clip: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
@@ -156,10 +157,10 @@ export const ClientGrants = /* @__PURE__ */ Html.component(ClientGrantsLogic).ma
 						const used = g.lastUsedAt === undefined ? t(h, "clientGrants.noCalls") : t(h, "clientGrants.lastCall", { when: relativeTime(g.lastUsedAt, p.now, { locale }) })
 						const asking = model.confirming === g.id
 						const refused = p.outcome?.request === g.id ? refusal : null
-						return h.li.key(g.id).attrs({ "aria-label": g.client, ...sx(styles.row, !stands && styles.ended) }).children(
+						return h.li.key(g.id).attrs({ "aria-label": g.client, ...sx(styles.row) }).children(
 							h.div.attrs(sx(styles.text)).children(
 								h.span.attrs(sx(styles.name)).children(
-									h.span.attrs({ dir: "auto", ...sx(styles.clip) }).children(g.client),
+									h.span.attrs({ dir: "auto", ...sx(styles.clip, !stands && styles.ended) }).children(g.client),
 									Badge(h, { tone: levelTone[g.level], size: "sm" }).children(levelName(g.level)),
 								),
 								h.span.attrs(sx(styles.meta)).children(`${where} · ${ends} · ${used}`),

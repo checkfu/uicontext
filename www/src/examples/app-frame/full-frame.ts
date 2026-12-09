@@ -11,6 +11,7 @@ import { WorkspaceRail } from "../../../../src/WorkspaceRail.ts"
 import { only } from "../../../../src/Emit.ts"
 import { sx, visuallyHidden } from "../../../../src/Sx.ts"
 import { color, corner, font, motion, space, weight } from "../../../../src/tokens.stylex.ts"
+import { touchArea } from "../../../../src/touch.stylex.ts"
 
 const styles = stylex.create({
 	box: { inlineSize: "100%", blockSize: 560, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
@@ -27,7 +28,7 @@ const styles = stylex.create({
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	risk: { flexShrink: 0, inlineSize: 8, blockSize: 8, borderRadius: corner.pill, backgroundColor: color.danger },
-	account: { display: "grid", placeItems: "center", borderRadius: corner.pill, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
+	account: { position: "relative", display: "grid", placeItems: "center", borderRadius: corner.pill, "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 	page: { display: "grid", gap: space.lg, alignContent: "start", padding: space.xl, overflowY: "auto", overscrollBehavior: "contain" },
 	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	facts: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))", gap: space.md, margin: 0 },

@@ -63,9 +63,13 @@ const styles = themed((t) => ({
 	meta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 } as const))
 
-/** A running task's clock, counting up each second between the host's own ticks. */
+/**
+ * A running task's clock, counting up each second between the host's own ticks. Its row's label
+ * says how long it has run, so the ticking digits stay out of what a screen reader reads.
+ */
 const TaskClock = /* @__PURE__ */ Native.component(RunClockLogic).make({
-	view: (h, model) => h.text.style(styles(themeOf(h)).time).children(formatElapsed(runElapsed(model, h.props))),
+	view: (h, model) => h.text.style(styles(themeOf(h)).time).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true)
+		.children(formatElapsed(runElapsed(model, h.props))),
 })
 
 const mark = <M>(h: Native.H<M>, theme: Theme, task: BackgroundTask) => {

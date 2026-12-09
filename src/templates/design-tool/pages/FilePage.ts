@@ -38,6 +38,7 @@ import { SortableList as KitSortableList } from "effect/ui/kit"
 import { moveItem } from "../../../SortableList.ts"
 import { sx, liveRegion, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
+import { touchArea } from "../../../touch.stylex.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { DesignInspector, type NumberField, type PaintListName } from "../components/DesignInspector.ts"
 import { detach, followMains, instanceShapes, OverrideField, overridesOf, reinstance, resetOverride, toComponent, variantsOf, variantWith } from "../components/instances.ts"
@@ -775,6 +776,7 @@ const styles = stylex.create({
 	file: { display: "grid", minWidth: 0, lineHeight: 1.2 },
 	home: {
 		display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, borderRadius: corner.control, color: color.muted,
+		position: "relative", "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

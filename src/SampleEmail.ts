@@ -94,7 +94,7 @@ export const SampleEmail = /* @__PURE__ */ Html.component(SampleEmailLogic).make
 							.disabled(v.marked)
 							.on("click", SampleEmailMessage.ClickedLabelled({ part: v.part, start: v.start }))
 							.children(
-								h.span.attrs({ "aria-hidden": "true", ...sx(styles.chipLabel) }).children(v.marked ? `✓ ${v.label}` : `+ ${v.label}`),
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.chipLabel) }).children(v.marked ? `✓ ${v.label} ` : `+ ${v.label} `),
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.chipValue) }).children(v.value),
 							),
 					),

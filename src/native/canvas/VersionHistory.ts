@@ -57,7 +57,7 @@ export const VersionHistory = <M>(h: Native.H<M>, options: {
 				.style({ ...s.row, ...(on ? s.rowOn : {}) })
 				.prop("role", "button")
 				.prop("accessibilityState", a11yState({ selected: on }))
-				.prop("accessibilityLabel", `${name}, ${v.author}, ${when(v)}`)
+				.prop("accessibilityLabel", [name, v.author, when(v), v.note].filter((x) => x !== undefined).join(", "))
 				.prop("testID", `version-${v.id}`)
 				.children(
 					h.view.style(s.rail).children(h.view.style({ ...s.dot, ...(v.name !== null ? s.dotNamed : {}) })),

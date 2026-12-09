@@ -166,10 +166,12 @@ export const HomeList = Html.component({
 			const at = Date.parse(w.updatedAt) > Date.parse(h.props.now) ? h.props.now : w.updatedAt
 			return h.li.key(w.id).attrs(sx(styles.row, i > 0 && styles.divider, on && styles.rowOn)).children(
 				h.span.attrs(sx(styles.box)).children(Checkbox(h, { key: `pick:${w.id}`, checked: on, ariaLabel: `Select ${w.title}`, onToggle: (selected) => HomeListMessage.ToggledRow({ id: w.id, selected }) })),
-				h.a.attrs({ href: workspaceHref(w.id), "aria-label": `${w.title}${w.unread && !w.archived ? ", unread" : ""}, ${sub}`, ...sx(styles.link) }).children(
+				h.a.attrs({ href: workspaceHref(w.id), "aria-label": `${w.title}, ${sub}${w.unread && !w.archived ? ", unread" : ""}`, ...sx(styles.link) }).children(
 					WorkspaceGlyph(h, status),
 					h.span.attrs(sx(styles.text)).children(
 						h.span.attrs(sx(styles.name, w.unread && !w.archived && styles.unread)).children(w.title),
+						// a space between the two lines, so their words read apart
+						" ",
 						h.span.attrs(sx(styles.sub)).children(sub),
 					),
 				),
