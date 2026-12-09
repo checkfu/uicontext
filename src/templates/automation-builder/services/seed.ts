@@ -34,6 +34,7 @@ export const seedConnections: ReadonlyArray<Connection> = [
 	{ id: "mail-tariq", app: "mail", label: "tariq@northwind.example", status: "expired", reason: "the sign-in expired on Nov 24." },
 	{ id: "mail-team", app: "mail", label: "team@northwind.example", status: "connected" },
 	{ id: "billing-main", app: "billing", label: "Northwind billing", status: "connected" },
+	{ id: "api-orders", app: "api", label: "Orders API (api.northwind.example)", status: "connected" },
 	{ id: "sheets-ops", app: "sheets", label: "ops@northwind.example", status: "connected" },
 	{ id: "tasks-ops", app: "tasks", label: "Northwind projects", status: "connected" },
 	{ id: "helpdesk-support", app: "helpdesk", label: "support@northwind.example", status: "connected" },
