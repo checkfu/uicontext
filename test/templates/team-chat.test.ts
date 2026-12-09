@@ -641,7 +641,7 @@ describe("team chat: notification rules", () => {
 
 describe("a screen still on its way", () => {
 	it("holds its place with grey rows rather than an empty page", async () => {
-		const notifications = textOf(await ssr(TeamChat, { route: TeamChatRoute.Notifications() }))
+		const notifications = textOf(await ssr(TeamChat, { route: TeamChatRoute.Notifications() }, { budget: 0 }))
 		expect(notifications).toContain("Loading notification settings")
 		const channels = textOf(await ssr(ChannelsPage, { me: "maya", conversations: [], loading: true }))
 		expect(channels).toContain("Loading channels")
