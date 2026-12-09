@@ -35,9 +35,18 @@ const patternOf = (keyword: string) => {
 	return found
 }
 
-/** The first keyword `body` says, as written in the list; null when none. */
-export const keywordIn = (body: string, keywords: ReadonlyArray<string>): string | null =>
-	keywords.find((k) => k.trim() !== "" && patternOf(k.trim()).test(body)) ?? null
+/**
+ * The first keyword `body` says, as written in the list; null when none. A body without the
+ * keyword's letters at all skips the pattern: on a phone a channel of 50,000 messages took a second
+ * to check with patterns alone.
+ */
+export const keywordIn = (body: string, keywords: ReadonlyArray<string>): string | null => {
+	let lower: string | undefined
+	return keywords.find((k) => {
+		const word = k.trim()
+		return word !== "" && (lower ??= body.toLowerCase()).includes(word.toLowerCase()) && patternOf(word).test(body)
+	}) ?? null
+}
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 
