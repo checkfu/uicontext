@@ -10,7 +10,9 @@ import { tabRole } from "./AccessibilityState.ts"
 // TabBar: an app's main places along the bottom of a phone screen, each an icon over a short name,
 // the current one in the accent. On Android it is the system's navigation bar: a taller tinted bar,
 // a pill behind the current tab's icon, and a ripple rather than a dimming press. A tab with an `href` is a link the Router follows; one without
-// sends `onPress`. A count or a dot sits on the icon's corner, and the tab says it too.
+// sends `onPress`; answer it with `switchTab` (layout/stack.ts), which closes the pushed screens and
+// starts the tab's place fresh, as the system's tab bars do. A count or a dot sits on the icon's
+// corner, and the tab says it too.
 //
 //   TabBar(h, { current: "inbox", items: [
 //     { id: "home", label: "Home", icon: "chat", href: "/" },

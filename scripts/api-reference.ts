@@ -12,6 +12,7 @@ import { traverseFast } from "@babel/types"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, posix } from "node:path"
 import { catalog } from "./catalog.ts"
+import { nativeOnly } from "./hosts.ts"
 import { buildItems, installed } from "./registry-items.ts"
 
 export interface ApiRow {
@@ -685,6 +686,17 @@ export const buildApi = (): Readonly<Record<string, ApiItem>> => {
 				files: [...new Set(brought.flatMap((item) => item.files).map((f) => f.target.replace(/^~\//u, "")))].filter((f) => !f.endsWith("/LICENSE")).sort(),
 				dependencies: [...new Set(brought.flatMap((item) => item.dependencies ?? []))].sort().map((d) => d.replace(/@(?:https?:\/\/[^\s]+|[\d^~][^@\s]*)$/u, "")),
 			}
+		}
+	}
+	// a piece only on Effect UI Native has its own page too: its views' options, and what `<slug>-native` installs
+	for (const [slug, { views, page }] of Object.entries(nativeOnly)) {
+		if (page === undefined) continue
+		const brought = installed(registry.items, `${slug}-native`)
+		result[slug] = {
+			entries: views.filter((source) => /\.[cm]?ts$/u.test(source)).flatMap(entriesOf).filter((entry, i, all) => all.findIndex((e) => e.name === entry.name) === i),
+			styling: [],
+			files: [...new Set(brought.flatMap((item) => item.files).map((f) => f.target.replace(/^~\//u, "")))].filter((f) => !f.endsWith("/LICENSE")).sort(),
+			dependencies: [...new Set(brought.flatMap((item) => item.dependencies ?? []))].sort().map((d) => d.replace(/@(?:https?:\/\/[^\s]+|[\d^~][^@\s]*)$/u, "")),
 		}
 	}
 	return result

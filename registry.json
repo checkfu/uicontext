@@ -63856,6 +63856,11 @@
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"

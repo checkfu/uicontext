@@ -83,6 +83,7 @@ import { Search } from "../../src/native/Search.ts"
 import { SearchList } from "../../src/native/SearchList.ts"
 import { SwipeList } from "../../src/native/SwipeList.ts"
 import { TabBar } from "../../src/native/TabBar.ts"
+import { GroupedList, GroupedRow, GroupedSection } from "../../src/native/GroupedList.ts"
 import { Tabs } from "../../src/native/Tabs.ts"
 import { ViewToolbar } from "../../src/native/ViewToolbar.ts"
 import { FieldEditor } from "../../src/native/FieldEditor.ts"
@@ -736,6 +737,31 @@ export const demos: Readonly<Record<string, Demo>> = {
 	),
 	"pull-to-refresh": scene((h) => PullDemo(h, {})),
 	"file-picker": padded(PickDemo),
+	"grouped-list": scene((h, s) => GroupedList(h, {
+		page: { title: "Settings", scroll: "demo:grouped-list", ground: "grouped" },
+		children: [
+			GroupedSection(h, { key: "account", title: "Account", icons: true, rows: [
+				GroupedRow(h, { key: "name", icon: "person", label: "Name", value: "Ada Park" }),
+				GroupedRow(h, { key: "email", icon: "mail", label: "Email", value: "ada@northstar.dev" }),
+				GroupedRow(h, { key: "alerts", icon: "bell", label: "Notifications", value: "Mentions", onPress: noop }),
+			] }),
+			GroupedSection(h, { key: "digest", title: "Email", note: "Sent every Monday at 9am.", rows: [
+				GroupedRow(h, { key: "digest", label: "Weekly digest", end: Switch(h, { checked: s.get("digest", true), ariaLabel: "Weekly digest", onToggle: s.set("digest") }) }),
+			] }),
+			GroupedSection(h, { key: "out", rows: [GroupedRow(h, { key: "out", label: "Sign out", tone: "danger", role: "button", onPress: noop })] }),
+		],
+	})),
+	// in an AppShell, which keeps the bar clear of the home indicator
+	"tab-bar": scene((h, s) => {
+		const current = s.get("tab", "activity")
+		const title = tabItems.find((item) => item.id === current)?.label ?? "Home"
+		return AppShell(h, {
+			mainLabel: title,
+			header: PageHeader(h, { title, density: "compact" }),
+			main: h.view.style(styles(themeOf(h)).body).children(...rows(h, ...(current === "home" ? ["Design review", "Launch plan", "Standup"] : current === "activity" ? ["Ada mentioned you", "Ben replied", "Cy mentioned you"] : ["Profile", "Settings"]))),
+			tabs: TabBar(h, { current, items: tabItems, onPress: s.set("tab") }),
+		})
+	}),
 	"permission-sheet": screen(
 		(h) => PermissionRequest(h, {
 			agent: "Work", state: "pending", onAllow: noop, onDeny: noop, note: "You'll be asked again next task.",

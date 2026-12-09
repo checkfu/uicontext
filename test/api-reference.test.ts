@@ -60,4 +60,12 @@ describe("API reference", () => {
 		// groups the kit uses internally, such as the app shell's, aren't listed
 		expect(api["app-shell"]?.styling).toEqual([])
 	})
+
+	it("documents a piece only on Native from its views, with what its native item installs", () => {
+		const grouped = api["grouped-list"]
+		expect(grouped?.entries.map((entry) => entry.name)).toEqual(["GroupedList", "GroupedSection", "GroupedRow"])
+		expect(grouped?.entries.find((entry) => entry.name === "GroupedRow")?.props.map((row) => row.name)).toContain("onPress")
+		expect(grouped?.dependencies).toContain("react-native-svg")
+		expect(api["tab-bar"]?.files).toContain("src/ui/uicontext/components/layout/stack.ts")
+	})
 })

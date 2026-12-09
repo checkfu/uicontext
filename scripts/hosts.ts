@@ -656,11 +656,14 @@ export const nativeOnly: Readonly<Record<string, { readonly title: string; reado
 		title: "Grouped List",
 		description: "A settings or profile screen's rows in rounded groups, each a value, a screen to open or an action.",
 		views: ["src/native/GroupedList.ts"],
+		page: "Only on Effect UI Native. On the web, Settings and Setting List hold the same rows on a page.",
 	},
 	"tab-bar": {
 		title: "Tab Bar",
 		description: "An app's main places along the bottom of a phone screen, each an icon over a name, with counts.",
-		views: ["src/native/TabBar.ts"],
+		// switchTab: a press goes to the tab's place the way the system's tab bars do
+		views: ["src/native/TabBar.ts", "src/layout/stack.ts"],
+		page: "Only on Effect UI Native. On the web, the Sidebar holds an app's main places.",
 	},
 	// the browser edits a layer with the inspector's many controls; a phone gets one sheet of fields
 	properties: {
