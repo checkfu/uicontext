@@ -9,6 +9,7 @@ import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
+import { PreviewSkeleton } from "./PreviewSkeleton.ts"
 import { hasTemplatePhone } from "./Phone.ts"
 import { insetFree, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { catalog, detail, heading, source as code, standalone, template as t } from "./blockStyles.ts"
@@ -33,9 +34,10 @@ const starterOf = (slug: StarterSlug) => {
 export const preloadDemo = (slug: StarterSlug): Promise<void> => starterOf(slug).template.preload()
 
 const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture, route?: unknown): View.Content<M> => {
-	const fallback = (result: { readonly _tag: string }) => h.p.attrs(waitAttrs(false, t.wait)).children(
-		result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
-	)
+	// the app's frame and grey rows until its code arrives; a line if it can't
+	const fallback = (result: { readonly _tag: string }) => result._tag === "Failure"
+		? h.p.attrs(waitAttrs(false, t.wait)).children("Couldn’t load this preview. Reload to retry.")
+		: PreviewSkeleton(h)
 	const { preview, template } = starterOf(slug)
 	// a template with a stress case or an empty workspace starts from the one asked for
 	const props = {
@@ -224,7 +226,11 @@ export const StandaloneStarter = Html.component({
 				.key(key)
 				.attrs({ ...prerenderedPreviewAttrs, ...viewportAttrs(templateTheme(slug), t.standalone), "data-theme": templateTheme(slug), "data-preview-at": shown })
 				.onMount(Hydrated().pipe(Mount.map(StandaloneMessage.Hydrated)))
-				.children(Demo(h, slug, key, fixture, route)),
+				.children(
+					Demo(h, slug, key, fixture, route),
+					// over the first screen index.html hides, until the linked one opens
+					!hydrated && at !== undefined && h.div.attrs({ "data-preview-skeleton": "", ...sx(t.cover) }).children(PreviewSkeleton(h)),
+				),
 		)
 	},
 })

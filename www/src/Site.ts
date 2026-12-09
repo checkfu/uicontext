@@ -23,6 +23,7 @@ import { only } from "../../src/Emit.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../../src/Sx.ts"
 import { waitAttrs } from "./stage.ts"
+import { PreviewSkeleton } from "./PreviewSkeleton.ts"
 import { pill } from "./controls.ts"
 import { whenAppearance } from "./appearance.ts"
 import { color, family, motion, weight } from "../../src/tokens.stylex.ts"
@@ -292,6 +293,9 @@ const footer = stylex.create({
 		transitionTimingFunction: motion.ease,
 	},
 })
+
+// a full preview's box while its code loads: the window's height, as the app will fill it
+const previewWait = stylex.create({ root: { display: "flex", flexDirection: "column", width: "100%", height: "100dvh" } })
 
 const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module) => module.Blocks))
 const StarterDetail = Component.lazy("StarterDetail", () => import("./Starters.ts").then((module) => module.StarterDetail))
@@ -567,6 +571,10 @@ const SiteNoDeps = Html.component({
 		const fallback = (result: { readonly _tag: string }) => h.p.attrs(waitAttrs()).children(
 			result._tag === "Failure" ? "Couldn’t load this page. Reload to retry." : "Loading…",
 		)
+		// a full preview opens on its app's frame and grey rows, not a line of text
+		const previewFallback = (result: { readonly _tag: string }) => result._tag === "Failure"
+			? fallback(result)
+			: h.div.attrs(sx(previewWait.root)).children(PreviewSkeleton(h))
 		const content = (): View.Content<typeof Message.Type> => {
 			switch (route._tag) {
 				case "Home": return Landing(h, { fallback })
@@ -598,17 +606,17 @@ const SiteNoDeps = Html.component({
 					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 				case "BlockPreview":
-					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug }, fallback })
+					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug }, fallback: previewFallback })
 					if (block !== undefined) return StandaloneBlock(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 				case "BlockPreviewFixture":
 					if (starter !== undefined && starter.preview?.fixtures?.includes(route.params.fixture) === true) {
-						return StandaloneStarter(h, { key: `${starter.slug}:${route.params.fixture}`, props: { slug: starter.slug, fixture: route.params.fixture }, fallback })
+						return StandaloneStarter(h, { key: `${starter.slug}:${route.params.fixture}`, props: { slug: starter.slug, fixture: route.params.fixture }, fallback: previewFallback })
 					}
 					break
 				case "BlockPreviewAt":
 					// the same page as the preview itself, so it hydrates; the app then opens this screen
-					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug, at: `/${route.params["*"]}` }, fallback })
+					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug, at: `/${route.params["*"]}` }, fallback: previewFallback })
 					break
 			}
 			return h.div.attrs(sx(notFound.root)).children(
