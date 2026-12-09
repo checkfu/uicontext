@@ -1,11 +1,14 @@
 import { Schema } from "effect"
 import { MapColumn, type MapItem, type MapKind, MapLink } from "../../domain/WorkspaceMap.ts"
-import { accountChoices, appOf } from "./domain/Apps.ts"
+import { listOf, parseConnectedToolId } from "../../domain/AgentTools.ts"
+import { accountChoices, appOf, type Connection } from "./domain/Apps.ts"
+import { WorkflowRoute } from "./routes.ts"
 import { flatten, statusLabel, type Workflow } from "./domain/Workflow.ts"
 
 // The workspace map's parts, read from each workflow's steps, so it can't disagree with what runs:
 // the forms that start workflows on the left, the workflows in the middle, and the sheets and apps
 // they read and write on the right (an app whose event starts a workflow draws its line back in).
+// AI steps draw a line to the knowledge files they read and to the apps an agent's tools use.
 // Turned-off steps make no line. Shared by the browser's Map page and the phone's screen.
 
 export const WorkspaceMapData = /* @__PURE__ */ Schema.Struct({ columns: Schema.Array(MapColumn), links: Schema.Array(MapLink) })
@@ -16,21 +19,34 @@ export const mapKinds: ReadonlyArray<MapKind> = [
 	{ id: "workflow", label: "Workflow", tone: "neutral" },
 	{ id: "sheet", label: "Sheet", tone: "success" },
 	{ id: "app", label: "App", tone: "agent" },
+	{ id: "knowledge", label: "Knowledge", tone: "warning" },
 ]
 
-const passive = { starts: "started by", writes: "written by", reads: "read by" } as const
+const passive = { starts: "started by", writes: "written by", reads: "read by", uses: "used by" } as const
 const link = (from: string, to: string, label: keyof typeof passive): MapLink => ({ from, to, label, passive: passive[label] })
 
 /** What an item opens: its workflow, or where its kind is managed. */
-export type MapTarget = { readonly _tag: "Workflow"; readonly id: string } | { readonly _tag: "Triggers" } | { readonly _tag: "Connections" }
+export type MapTarget = { readonly _tag: "Workflow"; readonly id: string } | { readonly _tag: "Triggers" } | { readonly _tag: "Connections" } | { readonly _tag: "Knowledge" }
 export const mapTarget = (id: string): MapTarget => {
 	const [kind = "", ref = ""] = id.split(/:(.*)/su)
-	return kind === "workflow" ? { _tag: "Workflow", id: ref } : kind === "form" ? { _tag: "Triggers" } : { _tag: "Connections" }
+	return kind === "workflow" ? { _tag: "Workflow", id: ref } : kind === "form" ? { _tag: "Triggers" } : kind === "knowledge" ? { _tag: "Knowledge" } : { _tag: "Connections" }
 }
+
+/** The page a map item opens, for both hosts. */
+export const mapRoute = (id: string) => {
+	const target = mapTarget(id)
+	return target._tag === "Workflow" ? WorkflowRoute.Workflow({ params: { id: target.id } })
+		: target._tag === "Triggers" ? WorkflowRoute.Triggers()
+		: target._tag === "Knowledge" ? WorkflowRoute.Knowledge()
+		: WorkflowRoute.Connections()
+}
+
+const KNOWLEDGE = "knowledge:files"
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-export const workspaceMap = (workflows: ReadonlyArray<Workflow>): WorkspaceMapData => {
+/** The workspace map; `connections` name the apps an agent's tools belong to. */
+export const workspaceMap = (workflows: ReadonlyArray<Workflow>, connections: ReadonlyArray<Connection> = []): WorkspaceMapData => {
 	const forms = new Map<string, MapItem>()
 	const outer = new Map<string, MapItem>()
 	const links: Array<MapLink> = []
@@ -40,6 +56,23 @@ export const workspaceMap = (workflows: ReadonlyArray<Workflow>): WorkspaceMapDa
 		const me = `workflow:${w.id}`
 		for (const step of flatten(w.steps)) {
 			if (step.disabled || step.app === "") continue
+			if (step.app === "ai") {
+				if ((step.fields["knowledge"] ?? "none") !== "none") {
+					if (!outer.has(KNOWLEDGE)) outer.set(KNOWLEDGE, { id: KNOWLEDGE, kind: "knowledge", label: "Knowledge files" })
+					links.push(link(me, KNOWLEDGE, "reads"))
+				}
+				// an agent's tools, named on the step: each app once
+				const used = new Set(listOf(step.fields["tools"]).flatMap((t) => {
+					const conn = connections.find((c) => c.id === parseConnectedToolId(t)?.connection)
+					return conn === undefined ? [] : [conn.app]
+				}))
+				for (const app of used) {
+					const id = `app:${app}`
+					if (!outer.has(id)) outer.set(id, { id, kind: "app", label: appOf(app)?.name ?? app })
+					links.push(link(me, id, "uses"))
+				}
+				continue
+			}
 			const app = appOf(step.app)
 			if (app === undefined || app.builtIn !== undefined) continue
 			const trigger = step.kind === "trigger"
@@ -71,7 +104,7 @@ export const workspaceMap = (workflows: ReadonlyArray<Workflow>): WorkspaceMapDa
 					...(w.status === "on" ? {} : { muted: true }),
 				})),
 			},
-			{ label: "Sheets and apps", items: [...outer.values()].map((i) => withCount(i, i.kind === "sheet" ? "Sheet" : "App")) },
+			{ label: "Sheets and apps", items: [...outer.values()].map((i) => withCount(i, i.kind === "sheet" ? "Sheet" : i.kind === "knowledge" ? "Knowledge" : "App")) },
 		],
 		links,
 	}

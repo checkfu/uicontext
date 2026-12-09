@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest"
 import { connectionsOf, knownLinks, MAP_ITEM_W, neighbourhood, placeMap, type MapColumn, type MapLink } from "../src/domain/WorkspaceMap.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
-import { mapTarget } from "../src/templates/automation-builder/workspaceMap.ts"
+import { mapRoute, mapTarget, workspaceMap } from "../src/templates/automation-builder/workspaceMap.ts"
+import { connectedToolId } from "../src/domain/AgentTools.ts"
+import { emptyStep } from "../src/templates/automation-builder/domain/Workflow.ts"
+import { seedConnections, seedWorkflows } from "../src/templates/automation-builder/services/seed.ts"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
 
 // The workspace map: parts in columns, lines read from what runs, and what each part connects to.
@@ -54,6 +57,9 @@ describe("workspace map", () => {
 			// lead intake's sheet step is turned off: no line to Sheets from it
 			expect(links.some((l) => l.from === "workflow:lead-intake" && l.to.startsWith("sheet"))).toBe(false)
 			expect(links.some((l) => l.from === "app:crm" && l.label === "starts")).toBe(true)
+			// the support summary's agent reads the knowledge files
+			expect(outer?.items.find((i) => i.id === "knowledge:files")).toMatchObject({ kind: "knowledge", label: "Knowledge files" })
+			expect(links).toContainEqual({ from: "workflow:support-summary", to: "knowledge:files", label: "reads", passive: "read by" })
 		}).pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0)))), Effect.runPromise))
 
 	it("opens each part where it lives", () => {
@@ -61,5 +67,16 @@ describe("workspace map", () => {
 		expect(mapTarget("workflow:a:b")).toEqual({ _tag: "Workflow", id: "a:b" })
 		expect(mapTarget("form:event")._tag).toBe("Triggers")
 		expect(mapTarget("sheet:events")._tag).toBe("Connections")
+		expect(WorkflowRoute.print(mapRoute("knowledge:files"))).toBe("/knowledge")
+	})
+
+	it("draws a line from an agent step to each app its tools use", () => {
+		const agent = { ...emptyStep("a", "action"), app: "ai", event: "agent", fields: { task: "x", tools: `${connectedToolId("crm-sales", "find-contact")},${connectedToolId("crm-sales", "create-contact")},${connectedToolId("chat-northwind", "send-channel")}` } }
+		const flow = { ...seedWorkflows[0]!, id: "w", steps: [agent] }
+		const { links } = workspaceMap([flow], seedConnections)
+		expect(links).toEqual([
+			{ from: "workflow:w", to: "app:crm", label: "uses", passive: "used by" },
+			{ from: "workflow:w", to: "app:chat", label: "uses", passive: "used by" },
+		])
 	})
 })

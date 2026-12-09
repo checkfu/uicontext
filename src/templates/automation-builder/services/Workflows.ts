@@ -948,7 +948,9 @@ export class Workflows extends Context.Service<Workflows, {
 					}]
 				})
 			})),
-			map: read(Effect.map(Ref.get(workflows), workspaceMap)),
+			map: read(Effect.gen(function* () {
+				return workspaceMap(yield* Ref.get(workflows), (yield* Ref.get(connections)).filter((c) => visibleTo(c, builder.id)))
+			})),
 			members: read(Ref.get(people)),
 			knowledge: read(Effect.map(Ref.get(library), (files) => files.toSorted((a, b) => b.added.localeCompare(a.added)))),
 			addKnowledge: (file) => roundTrip(Effect.gen(function* () {
