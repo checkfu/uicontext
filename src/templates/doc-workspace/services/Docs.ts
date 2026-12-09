@@ -94,6 +94,13 @@ import { formatTime } from "../../../domain/Time.ts"
 // sync engine, a database client) and point `DocsLive` at your Layer. `search` and `ask` stand in
 // for a search index and a model: the sample answers from the pages with `answerQuestion`.
 
+/** A sample token, the same for the same id: it looks real and works nowhere. */
+const sampleToken = (seed: string) => {
+	const letters = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	let n = [...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+	return `bt_${Array.from({ length: 32 }, () => letters[(n = (n * 1_103_515_245 + 12_345) >>> 0) % letters.length]).join("")}`
+}
+
 /** A change to a teamspace's settings or members. */
 export interface TeamspaceChange {
 	readonly access?: TeamspaceAccess
@@ -244,6 +251,10 @@ export class Docs extends Context.Service<Docs, {
 	readonly changeSettings: (change: AdminChange) => Effect.Effect<void, SettingsRefused>
 	/** connects an app, disconnects it, shares it, or says what Brain AI may use it for; a refusal says why */
 	readonly changeApp: (change: AppChange) => Effect.Effect<void, SettingsRefused>
+	/** a token for an outside AI tool, named by what uses it: the whole token, shown once */
+	readonly createToken: (label: string) => Effect.Effect<string, SettingsRefused>
+	/** anything using the token stops at once */
+	readonly revokeToken: (id: string) => Effect.Effect<void>
 	/** the AI's model, how it edits, and its instructions; only owners and admins set the workspace's part */
 	readonly setAi: (ai: AiSettings) => Effect.Effect<void, SettingsRefused>
 }>()("doc-workspace/Docs") {
@@ -1000,6 +1011,16 @@ export class Docs extends Context.Service<Docs, {
 				if (result._tag === "Refused") return yield* Effect.fail(new SettingsRefused({ reason: result.reason }))
 				yield* Ref.update(state, (s) => ({ ...s, settings: { ...s.settings, admin: result.admin } }))
 			})),
+			createToken: (label) => roundTrip(Effect.gen(function* () {
+				const name = label.trim()
+				if (name === "") return yield* new SettingsRefused({ reason: "Name the token, so you know what uses it." })
+				const at = yield* now
+				const tokenId = yield* id("token")
+				const secret = sampleToken(tokenId)
+				yield* Ref.update(state, (st) => ({ ...st, settings: { ...st.settings, tokens: [{ id: tokenId, label: name, prefix: secret.slice(0, 7), createdAt: at }, ...st.settings.tokens] } }))
+				return secret
+			})),
+			revokeToken: (token) => roundTrip(Ref.update(state, (s) => ({ ...s, settings: { ...s.settings, tokens: s.settings.tokens.filter((t) => t.id !== token) } }))),
 			setAi: (ai) => roundTrip(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				const admin = isAdmin(s.settings.admin, me.id)

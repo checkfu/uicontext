@@ -1,11 +1,9 @@
-import { Component, UiSchema } from "effect/ui"
+import { Component } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
 import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
 import { Dialog, DialogBody } from "../../Dialog.ts"
-import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
 import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { ShownOnce } from "../../Secret.ts"
@@ -13,73 +11,15 @@ import { RadioGroup } from "../../RadioGroup.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
-import { errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
+import { errorOf, isPending, outcomeOf } from "./form.ts"
 import { PathIcon, keyIcon, plusIcon } from "./Icons.ts"
-import { localeSource } from "../../Locale.ts"
-import { ApiAccess, ApiKey } from "../../domain/Saas.ts"
+import { accessLabel, accessOptions, ApiKeysLogic, ApiKeysMessage, apiKeysCopy, asks, expiryOptions, nameProblem } from "./ApiKeys.core.ts"
 
-export { ApiAccess, ApiKey } from "../../domain/Saas.ts"
+export { accessOptions, ApiAccess, ApiKey, ApiKeyAsk, ApiKeysCopy, ApiKeysEvents, ApiKeysMessage, ApiKeysModel, ApiKeysProps, expiryOptions } from "./ApiKeys.core.ts"
 
-// API keys: every key by name, with the start of the key to recognize it, what it may do, and when
-// it was last used. Creating one asks for a name, access and an expiry, then shows the whole key
-// once, with Copy: it's never shown again. Revoking asks first and names the key, since anything
-// using it stops at once. The app makes and revokes keys; the page never holds a key it didn't show.
-
-
-
-export const ApiKeysProps = /* @__PURE__ */ Schema.Struct({
-	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
-	headingLevel: Schema.optional(Schema.Literals([1, 2])),
-	keys: Schema.Array(ApiKey),
-	/** the key the app just made, shown once */
-	created: Schema.optional(Schema.NullOr(Schema.Struct({ name: Schema.String, value: Schema.Redacted(Schema.String) }))),
-	/** the app's answer: request `create` or `revoke:<id>` */
-	outcome: Schema.optional(Schema.NullOr(Outcome)),
-})
-export type ApiKeysProps = typeof ApiKeysProps.Type
-
-export const ApiKeysModel = /* @__PURE__ */ Schema.Struct({
-	creating: Schema.Boolean,
-	name: Schema.String,
-	access: ApiAccess,
-	expires: Schema.String,
-	tried: Schema.Boolean,
-	revoking: Schema.NullOr(Schema.String),
-})
-export type ApiKeysModel = typeof ApiKeysModel.Type
-
-export const ApiKeysMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedCreate: {},
-	ClosedCreate: {},
-	UpdatedName: { name: Schema.String },
-	PickedAccess: { access: Schema.String },
-	PickedExpiry: { expires: Schema.String },
-	SubmittedCreate: {},
-	ClickedRevoke: { id: Schema.String },
-	ClosedRevoke: {},
-	ConfirmedRevoke: {},
-	ClickedDoneShownOnce: {},
-})
-
-export const ApiKeysEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	RequestedCreate: { name: Schema.String, access: ApiAccess, expires: Schema.String },
-	RequestedRevoke: { id: Schema.String },
-	/** the person copied the new key and closed it: forget it */
-	RequestedForgetCreated: {},
-})
-
-export const accessOptions = [
-	{ value: "read", label: "Read only", description: "See projects, tasks and files." },
-	{ value: "write", label: "Read and write", description: "Also create and change them." },
-	{ value: "admin", label: "Full access", description: "Also manage members and settings." },
-] as const
-const accessLabel: Record<ApiAccess, string> = { read: "Read only", write: "Read and write", admin: "Full access" }
-export const expiryOptions = [
-	{ value: "30", label: "30 days" },
-	{ value: "90", label: "90 days" },
-	{ value: "365", label: "1 year" },
-	{ value: "never", label: "Never" },
-] as const
+// API keys in the browser: a settings card listing every key, a dialog to create one that then shows
+// the whole key once with Copy, and a confirm before revoking. The rules are the core's
+// (./ApiKeys.core.ts); this adds where focus goes.
 
 const NameInput = /* @__PURE__ */ Html.ref("ApiKeys.name", "input")
 const silent = () => Component.noop
@@ -99,33 +39,14 @@ const styles = stylex.create({
 	emptyTitle: { margin: 0, fontWeight: weight.medium },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "44ch" },
 	form: { display: "grid", gap: space.xl },
+	usage: { margin: 0, marginBottom: space.md, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontFamily: family.mono, fontSize: font.xs, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 })
 
-export const ApiKeys = /* @__PURE__ */ Html.component({
-	name: "ApiKeys",
-	props: ApiKeysProps,
-	model: ApiKeysModel,
-	message: ApiKeysMessage,
-	events: ApiKeysEvents,
-	reads: { locale: localeSource },
-	restore: (model) => ({ ...model, creating: false, revoking: null }),
-}).make({
-	init: () => ({ creating: false, name: "", access: "read", expires: "90", tried: false, revoking: null }),
+export const ApiKeys = /* @__PURE__ */ Html.component(ApiKeysLogic).make({
 	update: {
-		ClickedCreate: ($) => $.evolve({ creating: true, name: "", access: "read", expires: "90", tried: false }).run(HtmlCommand.focus(NameInput, silent)),
-		ClosedCreate: ($) => (isPending($.props.outcome, "create") ? $.model : $.evolve({ creating: false })),
-		UpdatedName: ($, { name }) => $.evolve({ name }),
-		PickedAccess: ($, { access }) => $.evolve({ access: access === "write" || access === "admin" ? access : "read" }),
-		PickedExpiry: ($, { expires }) => $.evolve({ expires }),
-		SubmittedCreate: ($) => {
-			if (isPending($.props.outcome, "create")) return $.model
-			if (requiredProblem($.model.name, "") !== undefined) return $.evolve({ tried: true }).run(HtmlCommand.focus(NameInput, silent))
-			return $.evolve({ tried: true }).emit(ApiKeysEvents.RequestedCreate({ name: $.model.name.trim(), access: $.model.access, expires: $.model.expires }))
-		},
-		ClickedRevoke: ($, { id }) => $.evolve({ revoking: id }),
-		ClosedRevoke: ($) => $.evolve({ revoking: null }),
-		ConfirmedRevoke: ($) => ($.model.revoking === null ? $.model : $.evolve({ revoking: null }).emit(ApiKeysEvents.RequestedRevoke({ id: $.model.revoking }))),
-		ClickedDoneShownOnce: ($) => $.evolve({ creating: false }).emit(ApiKeysEvents.RequestedForgetCreated()),
+		// after the core's step: the name field takes focus when the form opens, or when it's missing
+		ClickedCreate: ($) => $.run(HtmlCommand.focus(NameInput, silent)),
+		SubmittedCreate: ($) => ($.model.tried && $.model.name.trim() === "" ? $.run(HtmlCommand.focus(NameInput, silent)) : $.model),
 	},
 	view: (h, model) => {
 		const props = h.props
@@ -133,25 +54,28 @@ export const ApiKeys = /* @__PURE__ */ Html.component({
 		const created = props.created ?? null
 		const revoking = props.keys.find((k) => k.id === model.revoking)
 		const revokeRefused = props.outcome?._tag === "Refused" && props.outcome.request.startsWith("revoke:") ? props.outcome.reason : null
-		const nameProblem = model.tried ? requiredProblem(model.name, "Name the key, so you know what uses it.") : undefined
+		const words = apiKeysCopy(props.copy)
+		const problem = nameProblem(model, words.noun)
+		const showAccess = asks(props, "access")
 		return h.div.children(
 			SettingsBody(h, {
 				headingLevel: props.headingLevel ?? 1,
-				title: "API keys",
-				lead: "Keys let scripts and other services use this workspace as you.",
+				title: words.title,
+				lead: words.lead,
 				children: [
 					revokeRefused !== null && FormAlert(h, { tone: "danger", text: revokeRefused }),
 					SettingsSection(h, {
 					headingLevel: sectionLevel(props.headingLevel),
-						title: "Keys",
-						description: "Send a key in the Authorization header. Keep keys out of code you share.",
-						aside: [Button(h, { size: "sm", tone: "primary" }).on("click", ApiKeysMessage.ClickedCreate()).children(PathIcon(h, plusIcon, 14), "Create key")],
+						title: words.section,
+						description: words.description,
+						aside: [Button(h, { size: "sm", tone: "primary" }).on("click", ApiKeysMessage.ClickedCreate()).children(PathIcon(h, plusIcon, 14), words.create)],
 						children:
-							[props.keys.length === 0
+							[props.usage !== undefined && h.pre.attrs(sx(styles.usage)).children(props.usage),
+							props.keys.length === 0
 								? h.div.attrs(sx(styles.empty)).children(
 										h.span.attrs(sx(styles.icon)).children(PathIcon(h, keyIcon, 18)),
-										h.p.attrs(sx(styles.emptyTitle)).children("No API keys"),
-										h.p.attrs(sx(styles.emptyHint)).children("Create one for each script or service, so you can revoke one without breaking the others."),
+										h.p.attrs(sx(styles.emptyTitle)).children(words.empty),
+										h.p.attrs(sx(styles.emptyHint)).children(words.emptyHint),
 									)
 								: h.ul.attrs(sx(styles.list)).children(
 										props.keys.map((key, i) => {
@@ -162,7 +86,7 @@ export const ApiKeys = /* @__PURE__ */ Html.component({
 													h.span.attrs(sx(styles.main)).children(
 														key.name,
 														h.code.attrs({ "aria-label": `Starts with ${key.prefix}`, ...sx(styles.prefix) }).children(`${key.prefix}…`),
-														Badge(h, { tone: key.access === "admin" ? "warning" : "neutral" }).children(accessLabel[key.access]),
+														showAccess && Badge(h, { tone: key.access === "admin" ? "warning" : "neutral" }).children(accessLabel[key.access]),
 													),
 													h.span.attrs(sx(styles.sub)).children(
 														`${key.created} · ${key.lastUsed}`,
@@ -187,24 +111,24 @@ export const ApiKeys = /* @__PURE__ */ Html.component({
 				...(created !== null
 					? {
 							title: `“${created.name}” is ready`,
-							description: "Copy the key now. You won’t see it again; if you lose it, create a new one.",
+							description: `Copy the ${words.noun} now. You won’t see it again; if you lose it, create a new one.`,
 							children: DialogBody(h, [ShownOnce(h, {
-								props: { label: "API key", value: created.value, description: "Store it in your secrets manager or environment.", doneLabel: "I’ve copied it" },
+								props: { label: words.secret, value: created.value, description: "Store it in your secrets manager or environment.", doneLabel: "I’ve copied it" },
 								onEmit: { RequestedDone: () => ApiKeysMessage.ClickedDoneShownOnce() },
 							})]),
 						}
 					: {
-							title: "Create an API key",
+							title: words.createTitle,
 							onSubmit: ApiKeysMessage.SubmittedCreate(),
 							children: DialogBody(h, [h.div.attrs(sx(styles.form)).children(
 										create?._tag === "Refused" && FormAlert(h, { tone: "danger", text: create.reason }),
-										FormField(h, { id: "api-key-name", label: "Name", description: "What uses it: “Nightly export”, “Billing sync”.", ...errorOf(nameProblem) }, (attrs) =>
-											Input(h, { invalid: nameProblem !== undefined }).ref(NameInput).attrs({ ...attrs, name: "name", autocomplete: "off", maxlength: "60" }).value(model.name).on("input", ({ value }) => ApiKeysMessage.UpdatedName({ name: value })),
+										FormField(h, { id: "api-key-name", label: "Name", description: `What uses it: “${words.namePlaceholder}”.`, ...errorOf(problem) }, (attrs) =>
+											Input(h, { invalid: problem !== undefined }).ref(NameInput).attrs({ ...attrs, name: "name", autocomplete: "off", maxlength: "60" }).value(model.name).on("input", ({ value }) => ApiKeysMessage.UpdatedName({ name: value })),
 										),
-										FormField(h, { id: "api-key-access", label: "Access", group: true }, (field) =>
+										showAccess && FormField(h, { id: "api-key-access", label: "Access", group: true }, (field) =>
 											RadioGroup(h, { id: "api-key-access-option", value: model.access, options: accessOptions, onChange: (access) => ApiKeysMessage.PickedAccess({ access }), field }),
 										),
-										FormField(h, { id: "api-key-expires", label: "Expires after" }, (attrs) =>
+										asks(props, "expires") && FormField(h, { id: "api-key-expires", label: "Expires after" }, (attrs) =>
 											Select(h).attrs({ ...attrs, name: "expires" }).on("change", ({ value }) => ApiKeysMessage.PickedExpiry({ expires: value })).children(
 												expiryOptions.map((o) => h.option.key(o.value).attrs({ value: o.value, selected: o.value === model.expires ? "" : undefined }).children(o.label)),
 											),
@@ -212,7 +136,7 @@ export const ApiKeys = /* @__PURE__ */ Html.component({
 									)]),
 							footer: [
 								Button(h).on("click", ApiKeysMessage.ClosedCreate()).children("Cancel"),
-								Button(h, { tone: "primary", type: "submit" }).attr("aria-disabled", isPending(create) ? "true" : undefined).children(isPending(create) ? "Creating…" : "Create key"),
+								Button(h, { tone: "primary", type: "submit" }).attr("aria-disabled", isPending(create) ? "true" : undefined).children(isPending(create) ? "Creating…" : words.create),
 							],
 						}),
 			}),
@@ -222,12 +146,12 @@ export const ApiKeys = /* @__PURE__ */ Html.component({
 				alert: true,
 				size: "sm",
 				title: `Revoke “${revoking?.name ?? ""}”?`,
-				description: "Anything using this key stops working at once. You can’t undo this.",
+				description: `Anything using this ${words.noun} stops working at once. You can’t undo this.`,
 				onOpenChange: () => ApiKeysMessage.ClosedRevoke(),
 				children: [],
 				footer: [
 					Button(h).on("click", ApiKeysMessage.ClosedRevoke()).children("Cancel"),
-					Button(h, { tone: "danger" }).on("click", ApiKeysMessage.ConfirmedRevoke()).children("Revoke key"),
+					Button(h, { tone: "danger" }).on("click", ApiKeysMessage.ConfirmedRevoke()).children(`Revoke ${words.noun}`),
 				],
 			}),
 		)

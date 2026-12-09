@@ -161,7 +161,8 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 					key: "create-options",
 					props: {
 						label: t(h, "inlineDatabase.moreWaysToAdd"),
-						entries: createEntries(props, { startFrom: t(h, "inlineDatabase.startFrom"), blank: t(h, "inlineDatabase.blank") }),
+						// the options, then what New starts from
+						entries: createEntries({ createOptions: props.createOptions, startFrom: props.startFrom }, { startFrom: t(h, "inlineDatabase.startFrom"), blank: t(h, "inlineDatabase.blank") }),
 						iconOnly: true,
 						icon: "chevron",
 						emphasis: "ghost",

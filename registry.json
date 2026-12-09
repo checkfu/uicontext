@@ -68099,6 +68099,184 @@
       ]
     },
     {
+      "name": "api-keys-native",
+      "type": "registry:item",
+      "title": "API keys for Effect UI Native",
+      "description": "Give developers API keys with scopes and an expiry. Each key shows once and can be revoked.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/blocks/saas/ApiKeys.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/ApiKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ApiKeys.ts"
+        },
+        {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/LargeTitle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Settings.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "native-setup",
       "type": "registry:item",
       "title": "Native Setup",
@@ -70129,7 +70307,6 @@
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
-        "checkfu/uicontext/locale",
         "checkfu/uicontext/radio-group",
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/settings"
@@ -70154,6 +70331,11 @@
           "path": "src/blocks/Brand.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/blocks/Brand.ts"
+        },
+        {
+          "path": "src/blocks/saas/ApiKeys.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.core.ts"
         },
         {
           "path": "src/blocks/saas/ApiKeys.ts",
@@ -70194,6 +70376,11 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -73436,6 +73623,11 @@
           "target": "~/src/ui/uicontext/components/blocks/Brand.ts"
         },
         {
+          "path": "src/blocks/saas/ApiKeys.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.core.ts"
+        },
+        {
           "path": "src/blocks/saas/ApiKeys.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.ts"
@@ -74142,6 +74334,7 @@
         "checkfu/uicontext/form-builder",
         "checkfu/uicontext/form-view",
         "checkfu/uicontext/gallery",
+        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-ai",
         "checkfu/uicontext/inline-database",
         "checkfu/uicontext/inline-notice",
@@ -74160,6 +74353,7 @@
         "checkfu/uicontext/record-chart",
         "checkfu/uicontext/record-list",
         "checkfu/uicontext/route-tabs",
+        "checkfu/uicontext/secrets",
         "checkfu/uicontext/settings",
         "checkfu/uicontext/sharing",
         "checkfu/uicontext/skeleton",
@@ -74281,6 +74475,36 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/blocks/Brand.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/Brand.ts"
+        },
+        {
+          "path": "src/blocks/saas/ApiKeys.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.core.ts"
+        },
+        {
+          "path": "src/blocks/saas/ApiKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.ts"
+        },
+        {
+          "path": "src/blocks/saas/AuthFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/blocks/saas/form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -74411,6 +74635,11 @@
           "path": "src/domain/RowTemplate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RowTemplate.ts"
+        },
+        {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
         },
         {
           "path": "src/domain/Share.ts",
@@ -76269,6 +76498,11 @@
           "path": "src/blocks/Brand.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/blocks/Brand.ts"
+        },
+        {
+          "path": "src/blocks/saas/ApiKeys.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.core.ts"
         },
         {
           "path": "src/blocks/saas/ApiKeys.ts",
@@ -83624,6 +83858,11 @@
           "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
         },
         {
+          "path": "src/blocks/saas/ApiKeys.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.core.ts"
+        },
+        {
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
@@ -83812,6 +84051,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
         },
         {
           "path": "src/domain/Share.ts",
@@ -84117,6 +84361,11 @@
           "path": "src/native/AccountMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccountMenu.ts"
+        },
+        {
+          "path": "src/native/ApiKeys.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ApiKeys.ts"
         },
         {
           "path": "src/native/AppFrame.ts",

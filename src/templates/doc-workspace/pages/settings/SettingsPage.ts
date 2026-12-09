@@ -17,11 +17,12 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Tabs } from "../../../../Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
-import { AdminChange, agentModes, AgentMode, type AiSettings, appConnector, AppChange, inviteRoles, isAdmin, isSettingsTab, models, roles, type SettingsTab, settingsTabs, visibleApps } from "../../domain/Settings.ts"
+import { AdminChange, agentModes, AgentMode, type AiSettings, appConnector, AppChange, inviteRoles, isAdmin, isSettingsTab, models, roles, type SettingsTab, settingsTabs, tokenCopy, tokenKey, toolAddress, visibleApps } from "../../domain/Settings.ts"
 import { ConnectorCatalog } from "../../../../Connect.ts"
 import { me, nameOf } from "../../domain/Doc.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
-import { ChangeApp, ChangeSettings, GetSettings, SetAi } from "../../queries/Settings.ts"
+import { ChangeApp, ChangeSettings, CreateToken, GetSettings, RevokeToken, SetAi } from "../../queries/Settings.ts"
+import { ApiKeys } from "../../../../blocks/saas/ApiKeys.ts"
 import { DocWorkspaceRoute, settingsRoute, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 
@@ -43,6 +44,10 @@ const SettingsPageMessage = UiSchema.TaggedEnum({
 	EditedPersonal: { text: Schema.String },
 	EditedWorkspace: { text: Schema.String },
 	ClickedSaveInstructions: {},
+	RequestedToken: { label: Schema.String },
+	GotToken: { label: Schema.String, token: Schema.Redacted(Schema.String) },
+	RequestedRevokeToken: { id: Schema.String },
+	ForgotToken: {},
 })
 
 const styles = stylex.create({
@@ -86,12 +91,18 @@ const savedAi = (request: string, ai: AiSettings) =>
 export const SettingsPageNoDeps = Html.component({
 	name: "DocSettingsPage",
 	props: Schema.Struct({ tab: Schema.String }),
-	model: Schema.Struct({ outcome: Schema.NullOr(Outcome), personal: Schema.NullOr(Schema.String), workspace: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({
+		outcome: Schema.NullOr(Outcome),
+		personal: Schema.NullOr(Schema.String),
+		workspace: Schema.NullOr(Schema.String),
+		/** the token just made, shown once; never kept past its dialog */
+		created: Schema.NullOr(Schema.Struct({ name: Schema.String, value: Schema.Redacted(Schema.String) })),
+	}),
 	message: SettingsPageMessage,
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
-	restore: (model) => ({ ...model, outcome: null }),
+	restore: (model) => ({ ...model, outcome: null, created: null }),
 }).make({
-	init: () => ({ outcome: null, personal: null, workspace: null }),
+	init: () => ({ outcome: null, personal: null, workspace: null, created: null }),
 	update: {
 		SelectedTab: ($, { tab }) => $.evolve({ outcome: null }).run(Router.push(DocWorkspaceRoute, settingsRoute(tab)).pipe(Command.asNoop)),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),
@@ -107,6 +118,13 @@ export const SettingsPageNoDeps = Html.component({
 			const ai = AsyncResult.getOrElse($.queries.settings, () => null)?.ai
 			return ai == null || !isMode(mode) ? $.model : $.evolve({ outcome: pending("mode") }).run(savedAi("mode", { ...ai, mode }))
 		},
+		RequestedToken: ($, { label }) => $.evolve({ outcome: pending("create") }).run(CreateToken.make({ label }).pipe(Command.match({
+			onSuccess: (token) => SettingsPageMessage.GotToken({ label, token }),
+			onFailure: ({ reason }) => SettingsPageMessage.Refused({ request: "create", reason }),
+		}))),
+		GotToken: ($, { label, token }) => $.evolve({ outcome: accepted("create"), created: { name: label, value: token } }),
+		RequestedRevokeToken: ($, { id }) => $.run(RevokeToken.make({ id })),
+		ForgotToken: ($) => $.evolve({ created: null, outcome: null }),
 		EditedPersonal: ($, { text }) => $.evolve({ personal: text }),
 		EditedWorkspace: ($, { text }) => $.evolve({ workspace: text }),
 		ClickedSaveInstructions: ($) => {
@@ -127,7 +145,7 @@ export const SettingsPageNoDeps = Html.component({
 				loading: () => SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 }),
 				copy: { Unreachable: "Couldn’t load settings." },
 				retry: SettingsPageMessage.ClickedRetry(),
-				ready: ({ admin: w, ai, apps }) => {
+				ready: ({ admin: w, ai, apps, tokens }) => {
 					const admin = isAdmin(w, me.id)
 					switch (value) {
 						case "ai": {
@@ -232,6 +250,19 @@ export const SettingsPageNoDeps = Html.component({
 								}),
 							] })
 						}
+						case "connections": return ApiKeys(h, {
+							key: "tokens",
+							props: {
+								headingLevel: 1, keys: tokens.map((t) => tokenKey(t)), created: model.created, outcome, asks: [],
+								usage: toolAddress(typeof location === "undefined" ? "https://brain.oakline.example" : location.origin),
+								copy: tokenCopy,
+							},
+							onEmit: {
+								RequestedCreate: ({ name }) => SettingsPageMessage.RequestedToken({ label: name }),
+								RequestedRevoke: ({ id }) => SettingsPageMessage.RequestedRevokeToken({ id }),
+								RequestedForgetCreated: () => SettingsPageMessage.ForgotToken(),
+							},
+						})
 						case "appearance": return SettingsBody(h, { title: "Appearance", headingLevel: 1, children: Appearance(h, {
 							key: "appearance",
 							props: { workspace: w.appearance, personal: w.personal, outcome, ...(admin ? {} : { readOnly: "Only owners and admins can change this." }) },
@@ -259,4 +290,4 @@ export const SettingsPageNoDeps = Html.component({
 	},
 })
 
-export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, ChangeApp.layer, SetAi.layer).pipe(Layer.provide(DocsLive))))
+export const SettingsPage = SettingsPageNoDeps.pipe(Component.provide(Layer.mergeAll(GetSettings.layer, ChangeSettings.layer, ChangeApp.layer, SetAi.layer, CreateToken.layer, RevokeToken.layer).pipe(Layer.provide(DocsLive))))
