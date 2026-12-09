@@ -14,14 +14,13 @@ import { LargeTitle, PageProp } from "../../../../native/LargeTitle.ts"
 import { Combobox } from "../../../../native/Picker.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { RowSeparator } from "../../../../native/Separator.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { StatusBadge } from "../../../../native/StatusBadge.ts"
+import { RunHistory } from "../../../../native/RunHistory.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { AgentChange, agentEditorProps, causeOf, type CustomAgent, levelChoices, live, runApproval, nextLabel, whenOf } from "../../domain/Agents.ts"
+import { AgentChange, agentEditorProps, type CustomAgent, levelChoices, live, runApproval, runSummary, nextLabel, whenOf } from "../../domain/Agents.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { ChangeAgent, GetSettings } from "../../queries/Settings.ts"
 
@@ -54,15 +53,10 @@ const styles = themed((t) => ({
 	form: { gap: t.space.lg },
 	control: { minHeight: t.density.control, justifyContent: "center", borderWidth: t.stroke.control, borderColor: t.color.controlLine, borderRadius: t.corner.control, backgroundColor: t.color.panel },
 	label: { ...t.type.control, color: t.color.fg },
-	run: { gap: t.space.xs, paddingVertical: t.space.md, paddingHorizontal: t.space.lg },
-	runHead: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
-	runTitle: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
 	empty: { ...t.type.body, color: t.color.muted, padding: t.space.lg },
 } as const))
 
 const noGlyph = { _tag: "Text", text: "" } as const
-const runTone = { running: "info", waiting: "warning", done: "success", failed: "danger", stopped: "neutral" } as const
-const runWords = { running: "Running", waiting: "Needs you", done: "Done", failed: "Failed", stopped: "Stopped" } as const
 
 const changed = (request: string, change: AgentChange) =>
 	ChangeAgent.make({ change }).pipe(Command.match({
@@ -215,21 +209,10 @@ export const AgentsScreen = Native.component({
 						RequestedDelete: ({ id }) => ask("delete", { _tag: "Delete", id }),
 					}),
 				}),
-				SettingsSection(h, {
-					title: "Runs",
-					card: "flush",
-					children: mine.length === 0
-						? h.text.style(s.empty).children("No runs yet. Run now starts one.")
-						: h.view.children(mine.map((r, i) =>
-							h.view.key(r.id).style(s.run).prop("testID", `run-${r.id}`).children(
-								h.view.style(s.runHead).children(
-									h.text.style(s.runTitle).prop("numberOfLines", 1).children(r.page === "" ? causeOf(r) : `${causeOf(r)}: ${titleOf(r.page) || "a page"}`),
-									StatusBadge(h, { tone: runTone[r.stage], label: runWords[r.stage] }),
-								),
-								h.text.style(s.note).children(`v${r.version + 1} · ${r.note}`),
-								live(r.stage) && h.view.style(s.actions).children(Button(h, { label: "Stop", size: "sm", emphasis: "ghost", tone: "danger", onPress: ask("stop", { _tag: "Stop", run: r.id }) })),
-								i < mine.length - 1 && RowSeparator(h, { inset: themeOf(h).space.lg }),
-							))),
+				RunHistory(h, {
+					key: `runs:${open.id}`,
+					props: { label: "Runs", runs: mine.map((r) => runSummary(r, titleOf)), status: "ready", timeZone, filters: false, hideColumns: ["trigger", "duration", "cost"], empty: { title: "No runs yet", hint: "Run now starts one." } },
+					onEmit: only({ RequestedStop: ({ id }) => ask("stop", { _tag: "Stop", run: id }) }),
 				}),
 				Sheet(h, {
 					key: "share",

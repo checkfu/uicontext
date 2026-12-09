@@ -1015,7 +1015,7 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(Locator.testId("agent-run"), "press", press)
 				yield* play.expect(role("button", { name: "Allow" })).toExist()
 				yield* play.fire(role("button", { name: "Allow" }), "press", press)
-				yield* play.expect(Locator.text("v3 · Wrote to Weekly notes.")).toHaveCount(2)
+				yield* play.expect(Locator.text("Wrote to Weekly notes.")).toHaveCount(2)
 				yield* play.fire(Locator.testId("agents-back"), "press", press)
 				yield* play.expect(Locator.text("Incident tidy-up")).toExist()
 			}),
