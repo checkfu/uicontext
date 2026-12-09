@@ -28,6 +28,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { ChangeInitiative } from "../../writes.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { AiMenu } from "../../components/AiMenu.ts"
 
 // `/initiatives/:id`: one goal. Its owner, target, status, health (the worst of its projects'
 // latest) and progress; the initiatives under it, its owner's updates with reactions, and each project
@@ -158,6 +159,7 @@ export const InitiativePageNoDeps = Html.component({
 						valueText: `${progress.done} of ${progress.issues} issues done`,
 					}))),
 				),
+				AiMenu(h, { key: `ai:${initiative.id}`, props: { entity: "initiative", ref: initiative.id, label: initiative.name } }),
 				children.length > 0 && h.section.attrs({ "aria-labelledby": "initiative-children", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "initiative-children", ...sx(styles.sectionTitle) }).children(`Sub-initiatives · ${children.length}`),
 					h.ul.attrs(sx(styles.projects)).children(...children.map((child) => childCard(h, child, workspace, issues, now, locale))),

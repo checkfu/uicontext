@@ -19,6 +19,7 @@ import { AssistLive } from "../services/Assist.ts"
 const styles = themed((t) => ({
 	root: { gap: t.space.sm },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: 44 },
+	end: { justifyContent: "flex-end" },
 	heading: { ...t.type.body, flex: 1, fontWeight: t.weight.semibold, color: t.color.fg },
 	hint: { ...t.type.meta, color: t.color.muted },
 	problem: { ...t.type.meta, color: t.color.danger },
@@ -35,16 +36,17 @@ const AiMenuNoDeps = Native.component(AiMenuLogic).make({
 		const { entity } = h.props
 		const draft = model.draft
 		const busy = draft?.status === "writing" || model.settling
+		const titled = h.props.heading !== false
 		return h.view.style(s.root).prop("testID", `ai-menu-${entity}`).children(
-			h.props.resume === undefined && h.view.style(s.head).children(
-				h.text.style(s.heading).prop("role", "heading").children("AI"),
+			h.props.resume === undefined && h.view.style(titled ? s.head : { ...s.head, ...s.end }).children(
+				titled && h.text.style(s.heading).prop("role", "heading").children("AI"),
 				Menu(h, {
 					key: "actions",
 					props: { label: "AI actions", title: "Ask the AI", size: "sm", disabled: busy, entries: menuEntries(entity) },
 					onEmit: { RequestedPick: ({ value }) => AiMenuMessage.Picked({ value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 				}),
 			),
-			draft === null && h.props.resume === undefined && h.text.style(s.hint).children("It reads what’s here, writes a draft, and changes nothing until you confirm."),
+			draft === null && h.props.resume === undefined && titled && h.text.style(s.hint).children("It reads what’s here, writes a draft, and changes nothing until you confirm."),
 			draft === null && model.problem !== null && h.text.style(s.problem).prop("role", "alert").children(model.problem),
 			// the draft waits here while its sheet is put away
 			draft !== null && model.hidden && Pressable(h, { onPress: AiMenuMessage.ToggledSheet({ open: true }), props: { ...pressFeedback(s.pressed) } })

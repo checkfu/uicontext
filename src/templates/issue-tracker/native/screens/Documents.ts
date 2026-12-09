@@ -27,6 +27,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { ChangeDocumentComment, CreateDocument, SaveDocument, TrashDocument } from "../../writes.ts"
+import { AiMenu } from "../AiMenu.ts"
 
 // Documents on a phone: the list a project, an issue or a team shows (newest edit first, New
 // document, the trash folded with Restore), the team's documents as their own screen, and a document
@@ -273,6 +274,7 @@ const DocumentScreenNoDeps = Native.component({
 				},
 				onEmit: only({ RequestedChange: ({ blocks }) => DocumentMessage.EditedContent({ blocks }) }),
 			}),
+			!doc.trashed && AiMenu(h, { key: `ai:${doc.id}`, props: { entity: "document", ref: doc.id, label: doc.title } }),
 			h.text.style(s.heading).prop("role", "heading").children("Discussion"),
 			Comments(h, {
 				key: `comments:${doc.id}`,

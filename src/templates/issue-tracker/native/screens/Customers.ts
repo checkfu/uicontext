@@ -23,6 +23,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { AddRequest, RemoveRequest } from "../../writes.ts"
+import { AiMenu } from "../AiMenu.ts"
 
 // Customers on a phone, from the same data as the web: the list biggest first, one customer with
 // what they asked for, and an issue's requests with a form to log another.
@@ -228,6 +229,7 @@ const CustomerScreenNoDeps = Native.component({
 						h.text.style(s.meta).children(`${tierLabel[customer.tier]} · ${usd(customer.revenue)} a year · ${personName(customer.owner)}`),
 						h.text.style(s.meta).children(`${summary.issues} ${summary.issues === 1 ? "issue" : "issues"} asked for, ${summary.open} still open`),
 					),
+					AiMenu(h, { key: `ai:${customer.id}`, props: { entity: "customer", ref: customer.id, label: customer.name } }),
 					h.text.style(s.heading).prop("role", "heading").children("Requests"),
 					summary.requests.length === 0
 						? h.text.style(s.empty).children("They haven't asked for anything yet.")

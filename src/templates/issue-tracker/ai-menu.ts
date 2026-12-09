@@ -40,6 +40,10 @@ const AiMenuDefinition = Component.define({
 		label: Schema.String,
 		/** a draft already asked for: it opens straight into its box, with no menu */
 		resume: Schema.optional(Schema.String),
+		/** false where the page already names the section, as a list page's "AI" drawer does */
+		heading: Schema.optional(Schema.Boolean),
+		/** a view's issues, as it shows them: what the AI reads */
+		issues: Schema.optional(Schema.Array(Schema.String)),
 	}),
 	model: Schema.Struct({
 		draft: Schema.NullOr(AssistDraft),
@@ -71,7 +75,7 @@ export const AiMenuLogic = AiMenuDefinition.logic({
 			case "Picked": {
 				const pick = parsePick($.props.entity, message.value)
 				if (pick === null || $.model.draft?.status === "writing" || $.model.settling) return $.model
-				return $.evolve({ draft: null, problem: null, stopping: false, hidden: false }).run(AskAssist.make({ entity: $.props.entity, ref: $.props.ref, label: $.props.label, ...pick }).pipe(Command.match({
+				return $.evolve({ draft: null, problem: null, stopping: false, hidden: false }).run(AskAssist.make({ entity: $.props.entity, ref: $.props.ref, label: $.props.label, ...pick, ...($.props.issues === undefined ? {} : { issues: [...$.props.issues] }) }).pipe(Command.match({
 					onSuccess: (draft) => AiMenuMessage.Asked({ draft }),
 					onFailure: ({ reason }) => AiMenuMessage.Refused({ reason }),
 				})))

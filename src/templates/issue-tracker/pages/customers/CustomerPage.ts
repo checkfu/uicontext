@@ -21,6 +21,7 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, issueHref, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
+import { AiMenu } from "../../components/AiMenu.ts"
 
 // `/customers/:id`: one customer: their plan, what they pay and who looks after them, then every
 // request they made, newest first, each with the issue it's on and where that issue stands.
@@ -83,6 +84,7 @@ export const CustomerPageNoDeps = Html.component({
 								...fact("Domain", customer.domain),
 								...fact("Issues", `${summary.issues} asked for, ${summary.open} still open`),
 							),
+							AiMenu(h, { key: `ai:${customer.id}`, props: { entity: "customer", ref: customer.id, label: customer.name } }),
 							h.h2.attrs(sx(styles.heading)).children("Requests"),
 							summary.requests.length === 0
 								? h.p.attrs(sx(styles.meta)).children("They haven’t asked for anything yet.")

@@ -36,7 +36,7 @@ export class Assist extends Context.Service<Assist, {
 		const counter = yield* Ref.make(0)
 
 		/** what the writer reads from the page, as short lines */
-		const factsOf = (entity: AssistEntity, ref: string): Effect.Effect<{ readonly label: string; readonly facts: ReadonlyArray<string>; readonly body: string }, IssueRefused> =>
+		const factsOf = (entity: AssistEntity, ref: string, picked: ReadonlyArray<string>): Effect.Effect<{ readonly label: string; readonly facts: ReadonlyArray<string>; readonly body: string }, IssueRefused> =>
 			Effect.gen(function* () {
 				const workspace = yield* issues.workspace.pipe(Effect.orElseSucceed((): Workspace | null => null))
 				const all = yield* issues.list.pipe(Effect.orElseSucceed((): ReadonlyArray<Item> => []))
@@ -78,9 +78,35 @@ export class Assist extends Context.Service<Assist, {
 							facts: [`${scope.length} issues, ${points} points against a capacity of ${cycle.capacity}`, `${cycle.start} to ${cycle.end}`, ...scope.filter((i) => !done(i)).slice(0, 6).map(line)],
 						}
 					}
+					case "initiative": {
+						const initiative = workspace?.initiatives.find((i) => i.id === ref)
+						if (initiative === undefined) return yield* new IssueRefused({ reason: "That initiative is gone." })
+						const projects = (workspace?.projects ?? []).filter((p) => initiative.projects.includes(p.id))
+						return { label: initiative.name, body: initiative.summary, facts: [`Target ${initiative.target}`, ...projects.map((p) => `${p.name}: ${p.updates.at(-1) === undefined ? "no update yet" : healthLabel[p.updates.at(-1)!.health]}`)] }
+					}
+					case "document": {
+						const doc = yield* issues.document(ref).pipe(Effect.mapError(() => new IssueRefused({ reason: "That document is gone." })))
+						const text = toMarkdown(doc.blocks).trim()
+						return { label: doc.title, body: text, facts: text.split("\n").filter((l) => l.trim() !== "").slice(0, 6) }
+					}
+					case "customer": {
+						const book = yield* issues.customers.pipe(Effect.orElseSucceed(() => ({ customers: [], requests: [] })))
+						const customer = book.customers.find((c) => c.id === ref)
+						if (customer === undefined) return yield* new IssueRefused({ reason: "That customer is gone." })
+						const asked = book.requests.filter((r) => r.customer === ref)
+						return { label: customer.name, body: "", facts: asked.slice(0, 8).map((r) => `“${r.body}” (${r.issue})`) }
+					}
+					case "inbox": {
+						const inbox = yield* issues.notifications.pipe(Effect.orElseSucceed(() => []))
+						const unread = inbox.filter((n) => !n.read)
+						return { label: "Inbox", body: "", facts: [`${unread.length} unread`, ...unread.slice(0, 8).map((n) => `${n.issue}: ${n.text}`)] }
+					}
 					default: {
-						const open = all.filter((i) => !done(i))
-						return { label: ref, body: "", facts: [`${open.length} open issues`, ...open.slice(0, 6).map(line)] }
+						// a team's issues, or the ones a view held when the person asked
+						const scope = entity === "team" ? all.filter((i) => i.values["team"] === ref) : all.filter((i) => picked.includes(i.id))
+						const open = scope.filter((i) => !done(i))
+						const team = workspace?.teams.find((t) => t.id === ref)
+						return { label: team?.name ?? ref, body: "", facts: [`${open.length} of ${scope.length} issues open`, ...open.slice(0, 6).map(line)] }
 					}
 				}
 			})
@@ -162,6 +188,14 @@ export class Assist extends Context.Service<Assist, {
 				case "initiative:update":
 					yield* refused(issues.changeInitiative(draft.ref, { _tag: "Post", health, body: settle.text }))
 					return `Posted as an update on ${draft.label}.`
+				case "document:comment":
+					yield* refused(issues.changeDocumentComment(draft.ref, { _tag: "Post", thread: null, body: settle.text }))
+					return `Posted as a comment on ${draft.label}.`
+				case "document:content": {
+					const doc = yield* issues.document(draft.ref).pipe(Effect.mapError(() => new IssueRefused({ reason: "That document is gone." })))
+					yield* refused(issues.saveDocument({ id: draft.ref, title: doc.title, icon: doc.icon, blocks: blocksOf(settle.text) }))
+					return `Replaced the content of ${draft.label}.`
+				}
 				case "customer:issue": {
 					const team = yield* teamOf("customer", draft.ref)
 					yield* refused(Effect.asVoid(issues.create({ title: draftTitle(settle.text, `${draft.label}: follow-up`), values: { team }, description: settle.text })))
@@ -178,7 +212,7 @@ export class Assist extends Context.Service<Assist, {
 
 		return {
 			ask: (ask) => roundTrip(Effect.gen(function* () {
-				const read = yield* factsOf(ask.entity, ask.ref)
+				const read = yield* factsOf(ask.entity, ask.ref, ask.issues ?? [])
 				const n = yield* Ref.updateAndGet(counter, (c) => c + 1)
 				const started = yield* sampleClock
 				const draft: AssistDraft = { id: `draft-${n}`, entity: ask.entity, ref: ask.ref, label: ask.label === "" ? read.label : ask.label, action: ask.action, language: ask.language, status: "writing", text: "", at: new Date(started).toISOString() }
