@@ -5,9 +5,10 @@
 //   bun scripts/verify-landing-layout.ts                     the built site in www/dist
 //   LAYOUT_URL=http://localhost:5173 bun scripts/verify-landing-layout.ts   a running server instead
 import assert from "node:assert/strict"
+import { existsSync, statSync } from "node:fs"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { type Browser, chromium } from "playwright"
-import { preview } from "vite"
+import { type Browser, type BrowserContext, chromium } from "playwright"
 
 const widths = [
 	{ width: 1440, height: 900, mobile: false },
@@ -26,6 +27,7 @@ type Tabs = { readonly scrollable: boolean; readonly fadeStart: number; readonly
 const check = async (browser: Browser, origin: string, viewport: (typeof widths)[number]) => {
 	const { mobile, ...size } = viewport
 	const context = await browser.newContext({ viewport: size, isMobile: mobile, hasTouch: mobile })
+	if (external === undefined) await serveDist(context)
 	const failures: Array<string> = []
 	try {
 		const page = await context.newPage()
@@ -105,30 +107,33 @@ const check = async (browser: Browser, origin: string, viewport: (typeof widths)
 }
 
 const external = process.env["LAYOUT_URL"]
-const server = external === undefined
-	? await preview({ configFile: false, root: fileURLToPath(new URL("../www", import.meta.url)), preview: { host: "127.0.0.1", port: 0 } })
-	: undefined
-const origin = external ?? (() => {
-	const address = server!.httpServer.address()
-	assert(address && typeof address === "object")
-	return `http://127.0.0.1:${address.port}`
-})()
+const origin = external ?? "http://localhost:4173"
+const dist = fileURLToPath(new URL("../www/dist", import.meta.url))
 
+/**
+ * The browser reads the built site straight from www/dist, as the host serves it: `/x` from x.html,
+ * x/index.html or x. No local server: Bun's node:http one crashed here with "write after end" when
+ * a page closed with requests still in flight.
+ */
+const serveDist = (context: BrowserContext) =>
+	context.route((url) => url.origin === origin, (route) => {
+		const file = join(dist, decodeURIComponent(new URL(route.request().url()).pathname))
+		const found = [`${file}.html`, join(file, "index.html"), file].find((candidate) => candidate.startsWith(dist) && existsSync(candidate) && statSync(candidate).isFile())
+		return found === undefined ? route.fulfill({ status: 404 }) : route.fulfill({ path: found })
+	})
+
+assert(external !== undefined || existsSync(dist), "Build the site first: bun run build.")
 const failures: Array<string> = []
+const executablePath = process.env["CHROME_PATH"]
+const browser = await chromium.launch(executablePath ? { executablePath } : {})
 try {
-	const executablePath = process.env["CHROME_PATH"]
-	const browser = await chromium.launch(executablePath ? { executablePath } : {})
-	try {
-		for (const viewport of widths) {
-			const found = await check(browser, origin, viewport)
-			console.log(`${found.length === 0 ? "ok  " : "FAIL"} home page at ${viewport.width}px`)
-			failures.push(...found)
-		}
-	} finally {
-		await browser.close()
+	for (const viewport of widths) {
+		const found = await check(browser, origin, viewport)
+		console.log(`${found.length === 0 ? "ok  " : "FAIL"} home page at ${viewport.width}px`)
+		failures.push(...found)
 	}
 } finally {
-	await server?.close()
+	await browser.close()
 }
 assert.equal(failures.length, 0, `The home page left its column:\n${failures.join("\n")}`)
 console.log("Verified that the home page's blocks share the header's edges and no tab is cut off unannounced.")
