@@ -1059,7 +1059,7 @@ export class Workflows extends Context.Service<Workflows, {
 				if (call === undefined || call.state._tag !== "Pending") return yield* Effect.fail(new ClientRefused({ reason: "That call was already answered." }))
 				const at = new Date(yield* sampleClock).toISOString()
 				if (choice === "approved" && call.workflow !== undefined) {
-					const done = call.tool === "set_workflow_on"
+					const done: Effect.Effect<unknown, { readonly _tag: string }> = call.tool === "set_workflow_on"
 						? service.setOn(call.workflow, false)
 						: service.publish(call.workflow, `Approved for ${call.client}`, at)
 					yield* done.pipe(Effect.mapError((e) => new ClientRefused({
@@ -1069,7 +1069,7 @@ export class Workflows extends Context.Service<Workflows, {
 				yield* Ref.update(calls, (all) => all.map((c) => (c.id === id ? { ...c, state: { _tag: "Answered", choice: choice === "approved" ? "approve" : "decline", actor: builder, at } } : c)))
 				// the call's line in the activity says how it ended, and who said so
 				yield* Ref.update(activity, (all) => [{
-					id: `client-call-${call.id}-${choice}`, at, actor: { id: call.grant, name: call.client, kind: "agent" }, onBehalfOf: builder, via: "MCP",
+					id: `client-call-${call.id}-${choice}`, at, actor: { id: call.grant, name: call.client, kind: "agent" as const }, onBehalfOf: builder, via: "MCP",
 					action: call.title, kind: call.tool === "publish_workflow" ? "publish" : "edit", target: { label: call.fields.find((f) => f.label === "Workflow")?.value ?? call.title },
 					result: choice === "approved" ? { status: "succeeded", label: "Approved by you" } : { status: "refused", label: "Declined by you" },
 				}, ...all])

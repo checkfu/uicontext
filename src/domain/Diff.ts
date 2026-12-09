@@ -311,3 +311,24 @@ export const ReviewComment = /* @__PURE__ */ Schema.Struct({
 	reply: Schema.optional(Schema.String),
 })
 export type ReviewComment = typeof ReviewComment.Type
+
+/** A file's mark in a review: seen as it reads now, or changed since it was seen. */
+export const ViewedState = /* @__PURE__ */ Schema.Literals(["viewed", "changed"])
+export type ViewedState = typeof ViewedState.Type
+
+/** A short fingerprint of a file's text, so a "viewed" mark knows what was seen. */
+export const textFingerprint = (text: string): string => {
+	let hash = 0x811c9dc5
+	for (let i = 0; i < text.length; i++) {
+		hash ^= text.charCodeAt(i)
+		hash = Math.imul(hash, 0x01000193)
+	}
+	return `${text.length.toString(36)}-${(hash >>> 0).toString(36)}`
+}
+
+/**
+ * Each marked file's state from the reviewer's marks (path → fingerprint of what they saw): viewed while the
+ * file reads the same, changed once it doesn't. Unmarked files are left out.
+ */
+export const viewedStates = (marks: Readonly<Record<string, string>>, files: ReadonlyArray<{ readonly path: string; readonly after: string }>): Record<string, ViewedState> =>
+	Object.fromEntries(files.flatMap((f) => (marks[f.path] === undefined ? [] : [[f.path, marks[f.path] === textFingerprint(f.after) ? "viewed" : "changed"] as const])))

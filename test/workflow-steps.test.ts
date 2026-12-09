@@ -30,7 +30,7 @@ describe("API request step", () => {
 	const [picked] = pickStep([emptyStep("s1", "action")], { id: "s1", app: "api", event: "request" }, seedConnections, (n) => `p${n}`) ?? []
 	const step = picked!
 	const shown = (fields: Record<string, string>) =>
-		setupOf({ ...step, fields: { ...step.fields, ...fields } }, [step], new Map([["s1", "1"]]), seedConnections, state, "w").fields.map((f) => f.id)
+		(setupOf({ ...step, fields: { ...step.fields, ...fields } }, [step], new Map([["s1", "1"]]), seedConnections, state, "w")?.fields ?? []).map((f) => f.id)
 
 	it("starts as one GET with the first connection, and shows paging fields only for the paging chosen", () => {
 		expect(step.fields).toMatchObject({ method: "GET", paging: "none", allowErrors: "false" })

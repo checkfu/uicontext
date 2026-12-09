@@ -160,15 +160,16 @@ export const DiffReview = /* @__PURE__ */ Html.component(DiffReviewLogic).make({
 					id: props.id,
 					agentId: `${props.agentId ?? `review:${props.id}`}:files`,
 					label: props.label ?? t(h, "diffReview.changes"),
-					files: props.files.map((f) => ({ ...f, comments: markersOf(props.comments, f.path) })),
+					files: props.files.map((f) => ({ ...f, comments: markersOf(props.comments, f.path), ...(props.viewed?.[f.path] === undefined ? {} : { viewed: props.viewed[f.path] }) })),
 					layout: props.layout ?? "unified",
-					can: commenting ? ["comment"] : [],
+					can: [...(commenting ? ["comment" as const] : []), ...(props.can.includes("view") ? ["view" as const] : [])],
 					openComment: open,
 				},
 				onEmit: {
 					RequestedLayout: ({ layout }) => DiffReviewMessage.RequestedLayoutFiles({ layout }),
 					RequestedComment: ({ path, side, line }) => DiffReviewMessage.RequestedCommentFiles({ path, side, line }),
 					RequestedOpenComment: ({ path, comment }) => DiffReviewMessage.OpenedCommentFiles({ path, comment }),
+					RequestedViewed: ({ path, viewed }) => DiffReviewMessage.ToggledViewed({ path, viewed }),
 				},
 				slots: {
 					thread: h.div.attrs(sx(styles.thread)).children(
