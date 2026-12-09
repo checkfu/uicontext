@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs"
+import { dirname, join } from "node:path"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { describe, expect, it } from "vitest"
 import { formatSetup, makeSearcher } from "../packages/mcp/src/query.ts"
@@ -16,11 +17,13 @@ const registry = { items: buildItems() }
 const names = new Set(index.pieces.map((piece) => piece.name))
 
 /** What a source file exports by name: declarations, and names re-exported in braces. */
-const exportsOf = (file: string) => {
+const exportsOf = (file: string): Set<string> => {
 	const source = readFileSync(file, "utf8")
 	const declared = [...source.matchAll(/^export (?:declare )?(?:const|let|function|interface|type|class|enum) (\w+)/gmu)].map((m) => m[1]!)
 	const listed = [...source.matchAll(/^export (?:type )?\{([^}]*)\}/gmu)].flatMap((m) => m[1]!.split(",").map((part) => part.trim().split(/\s+as\s+/u).at(-1)!.replace(/^type\s+/u, "")))
-	return new Set([...declared, ...listed].filter((name) => name !== ""))
+	// `export * from "./X.core.ts"` passes on everything the core exports
+	const passed = [...source.matchAll(/^export \* from "(\.\/[^"]+)"/gmu)].flatMap((m) => [...exportsOf(join(dirname(file), m[1]!))])
+	return new Set([...declared, ...listed, ...passed].filter((name) => name !== ""))
 }
 /** Where an example's import lives in this repository. */
 const sourceOf = (path: string) => path.replace(/^(?:\.\/ui\/uicontext\/components|src\/ui\/uicontext\/components)\//u, "src/")

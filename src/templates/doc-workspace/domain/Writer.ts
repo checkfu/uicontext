@@ -8,7 +8,7 @@ export const WRITER = "ai"
 
 // Ask AI on a page, for both hosts: the text it works on, where the run stands, and the answer, shown
 // a few words at a time. `run` counts the asks, so a late answer to an earlier one is dropped.
-export const Writer = Schema.Struct({
+export const Writer = /* @__PURE__ */ Schema.Struct({
 	range: Range,
 	text: Schema.String,
 	/** text was picked: rewrites offered, the answer can replace it */

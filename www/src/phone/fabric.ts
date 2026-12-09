@@ -246,6 +246,8 @@ const sheet = `
 @keyframes native-slide { from { transform: translateY(100%); } }
 /* a mouse or trackpad gets the edge drawn below (bounce or stretch); a finger gets the browser's own */
 @media (pointer: fine) { [data-native-surface] [data-scroll] { overscroll-behavior: none; } }
+/* the platform's switch takes a press a little above and below its track, as tall as a finger's target */
+[data-native-surface] [data-switch]::before { content: ""; position: absolute; inset-inline: 0; top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); }
 /* iOS's switch thumb widens under the finger; Android's grows a halo */
 [data-native-surface] [data-switch=ios]:active:not([aria-disabled]) > * { width: 33px !important; }
 [data-native-surface] [data-switch=ios][aria-checked=true]:active:not([aria-disabled]) > * { transform: translateX(14px) !important; }

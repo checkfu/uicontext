@@ -119,7 +119,7 @@ const blockView = (h: H, props: InlineAiProps, model: InlineAiModel) => {
 						.prop("accessibilityLabel", preset.label)
 						.prop("testID", `inline-ai-preset-${preset.id}`)
 						.children(spark, h.text.style(s.presetText).children(preset.label))
-					return heading === null ? [row] : [h.text.key(`g:${heading}`).style(s.group).prop("role", "header").children(heading), row]
+					return heading === null ? [row] : [h.text.key(`g:${heading}`).style(s.group).prop("role", "heading").children(heading), row]
 				}),
 			),
 		props.status !== "idle" &&
@@ -131,7 +131,7 @@ const blockView = (h: H, props: InlineAiProps, model: InlineAiModel) => {
 							Button(h, {
 								label: option.label,
 								size: "sm",
-								tone: i === 0 ? "primary" : undefined,
+								...(i === 0 ? { tone: "primary" as const } : {}),
 								emphasis: i === 0 ? "solid" : "outline",
 								disabled: model.keeping === fingerprint(props.result),
 								onPress: InlineAiMessage.ClickedKeep({ option: option.id }),
