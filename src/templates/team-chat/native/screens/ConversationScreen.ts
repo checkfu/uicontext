@@ -478,6 +478,8 @@ export const ConversationScreen = Native.component({
 					placeholder: label,
 					mentionables: people.map((p) => ({ id: p.id, name: p.name, kind: p.kind })),
 					emoji: true,
+					// one line beside Send at rest, so the conversation keeps the screen
+					collapsible: true,
 					...(thread === null ? { schedule: sendLaterChoices(h.props.now, locale) } : { broadcast: "Also send to the conversation" }),
 					...(model.draft.version > 0 ? { initialDraft: model.draft.text } : thread === null && AsyncResult.isSuccess(h.queries.saved) ? { initialDraft: h.queries.saved.value } : {}),
 				},
