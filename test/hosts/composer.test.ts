@@ -193,7 +193,7 @@ describe("composer on native", () => {
 		run(
 			Effect.gen(function* () {
 				const schedule = role("button", { name: "Schedule message" })
-				const play = yield* Play.make(Host, { ...composer, collapsible: true, schedule: [{ id: "later", label: "In an hour", at: "2026-12-04T10:00:00Z" }] })
+				const play = yield* Play.make(Host, { ...composer, collapsible: true, schedule: [{ id: "later", label: "In an hour" }] })
 				yield* play.expect(role("button", { name: "Send" })).toExist()
 				yield* play.expect(schedule).toBeAbsent()
 				yield* play.fire(field, "focus", {})

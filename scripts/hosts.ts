@@ -68,7 +68,6 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				returned: "the core puts each new one ahead of what's typed, as on the web",
 				focusRequest: "it puts the caret back after the browser's edit box closes; a phone opens an edit from the message's sheet",
 				outcome: "the core settles it; the view shows the refusal the model keeps",
-				collapsible: "a phone's composer is one row already: the caller's tools and Attach beside the field and Send",
 			},
 		},
 	},
