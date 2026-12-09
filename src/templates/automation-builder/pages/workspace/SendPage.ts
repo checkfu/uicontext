@@ -17,7 +17,8 @@ import { color, corner, family, font, space, stroke, weight } from "../../../../
 import { formatNumber } from "../../../../domain/Format.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { type RecordSend, sendSummary, type Step } from "../../domain/Workflow.ts"
+import { type RecordSend, SEND_MAX, sendSummary, type Step } from "../../domain/Workflow.ts"
+import { pasteRefusal } from "../../../../domain/PastedRecords.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListSends } from "../../queries/ListSends.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
@@ -35,6 +36,8 @@ import { SendRecords } from "../../writes.ts"
 export const SendPageMessage = UiSchema.TaggedEnum({
 	PickedWorkflow: { id: Schema.String },
 	EditedRecords: { text: Schema.String },
+	/** a paste too big to send was kept out of the field */
+	RefusedPaste: { reason: Schema.String },
 	SubmittedSend: {},
 	Sent: { send: Schema.Struct({ workflow: Schema.String, total: Schema.Number, started: Schema.Number, held: Schema.Number }) },
 	Refused: { reason: Schema.String },
@@ -83,6 +86,7 @@ export const SendPageNoDeps = Html.component({
 			case "PickedWorkflow":
 				return $.evolve({ error: null, sent: null }).run(Router.replace(WorkflowRoute, WorkflowRoute.Send({ search: message.id === "" ? {} : { workflow: message.id } })).pipe(Command.asNoop))
 			case "EditedRecords": return $.evolve({ text: message.text, error: null, sent: null })
+			case "RefusedPaste": return $.evolve({ error: message.reason, sent: null })
 			case "SubmittedSend": {
 				if ($.model.busy) return $.model
 				const id = $.props.workflow
@@ -155,6 +159,11 @@ const SendForm = (h: Html.H<SendPageMessage>, model: SendPageModel, workflows: R
 			Textarea(h, { style: styles.records }).attrs({ ...attrs, rows: "8", spellcheck: "false", autocomplete: "off", placeholder: "name,email\nAda Lovelace,ada@example.com" })
 				.value(model.text)
 				.on("input", ({ value }) => SendPageMessage.EditedRecords({ text: value }))
+				// megabytes of rows the send would refuse never reach the field, whose layout alone took half a second
+				.on("paste", ({ text }) => {
+					const reason = pasteRefusal(text, SEND_MAX)
+					return reason === null ? undefined : SendPageMessage.RefusedPaste({ reason })
+				}, { preventDefault: true })
 				.on("keydown", ({ key, meta, ctrl, composing }) => (key === "Enter" && (meta || ctrl) && !composing ? SendPageMessage.SubmittedSend() : undefined), { preventDefault: true })),
 		preview._tag === "Ready" && Preview(h, preview, locale),
 		model.error !== null && Callout(h, { tone: "danger" }, model.error),
