@@ -370,11 +370,11 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("offers the AI menu over a view's issues and a team's", () =>
+	it("offers the AI menu over a view's issues and a team's, at the end of the views", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* play.expect(Locator.testId("ai-menu-view")).toExist()
+				yield* play.expect(Locator.testId("ai-menu-view").pipe(Locator.inside(Locator.testId("views-row")))).toExist()
 				yield* (yield* Router.Router).navigate("/teams/web")
 				yield* play.expect(Locator.testId("ai-menu-team")).toExist()
 			}),

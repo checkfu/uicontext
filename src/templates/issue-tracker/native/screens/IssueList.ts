@@ -73,6 +73,10 @@ const styles = themed((t) => ({
 	list: { flex: 1 },
 	tabs: { paddingBottom: t.space.sm },
 	ai: { paddingHorizontal: t.space.xl },
+	// the views, then the AI menu at the row's end
+	viewsRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	viewsTabs: { flex: 1, minWidth: 0 },
+	viewsAi: { paddingEnd: t.space.xl },
 	content: { paddingBottom: t.space.xxl },
 	group: { flexDirection: "row", alignItems: "center", gap: t.space.sm, height: GROUP, paddingHorizontal: t.space.xl, paddingTop: t.space.md, backgroundColor: t.color.app },
 	groupLabel: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
@@ -213,16 +217,18 @@ export const IssueList = Native.component({
 		// the title, the views and the AI menu, over the list and scrolling with it
 		const header = h.view.key("header").children(
 			LargeTitle(h, page),
-			views.length > 1 && saved !== undefined && h.view.style(s.tabs).children(
-				TabRow(h, {
+			views.length > 1 && saved !== undefined && h.view.style({ ...s.tabs, ...s.viewsRow }).prop("testID", "views-row").children(
+				h.view.style(s.viewsTabs).children(TabRow(h, {
 					label: "Views",
 					inset: theme.space.xl,
 					value: saved.id,
 					items: views.map((v) => ({ value: v.id, label: v.label })),
 					onChange: (view) => IssueListMessage.PickedView({ view }),
-				}),
+				})),
+				ai !== null && h.view.key("ai").style(s.viewsAi).children(ai),
 			),
-			ai !== null && h.view.key("ai").style(s.ai).children(ai),
+			// with one view there's no row of views: the menu has its own
+			!(views.length > 1 && saved !== undefined) && ai !== null && h.view.key("ai").style(s.ai).children(ai),
 		)
 
 		const list = () => {
