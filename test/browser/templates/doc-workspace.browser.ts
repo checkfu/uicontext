@@ -96,6 +96,13 @@ describe("company brain template", () => {
 		await until(() => root.querySelector("[data-revealed]")?.getAttribute("data-revealed") === block, "at the cited block")
 	})
 
+	it("titles the Ask page once, in its bar", async () => {
+		const root = start(DocWorkspaceRoute.Ask())
+		await until(() => text(root).includes("What do you want to know?"), "Ask opens")
+		const head = [...root.querySelectorAll<HTMLElement>("header h2")].find((h) => h.textContent === "Ask")!
+		expect(head.closest("header")!.getBoundingClientRect().height).toBeLessThanOrEqual(1)
+	})
+
 	it("verifies a page, and restores an earlier version", async () => {
 		const root = start(DocWorkspaceRoute.Page({ params: { id: "p-travel" } }))
 		await until(() => text(root).includes("Your verification of this page has run out"), "the owner is reminded")
