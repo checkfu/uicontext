@@ -117,12 +117,24 @@ import { iconPaths } from "./icons/paths.ts"
 
 export { EditorChangeToken, EditorSync, Trigger }
 
+/** Two JSON values alike, walked in place: no strings built, so nothing for the collector to sweep. A missing key equals undefined. */
+const sameJson = (a: unknown, b: unknown): boolean => {
+	if (a === b) return true
+	if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false
+	if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((x, i) => sameJson(x, b[i]))
+	if (Array.isArray(b)) return false
+	const x = a as Record<string, unknown>
+	const y = b as Record<string, unknown>
+	for (const key in x) if (!sameJson(x[key], y[key])) return false
+	for (const key in y) if (!(key in x) && y[key] !== undefined) return false
+	return true
+}
+
 /**
  * Two block lists alike, compared cheaply: the Mount compares its args on every render, and a
  * long page's blocks compared field by field through the schema cost more than a frame per key.
  */
-const sameBlocks = (a: ReadonlyArray<Block>, b: ReadonlyArray<Block>) =>
-	a === b || (a.length === b.length && a.every((x, i) => x === b[i] || JSON.stringify(x) === JSON.stringify(b[i])))
+const sameBlocks = (a: ReadonlyArray<Block>, b: ReadonlyArray<Block>) => a === b || (a.length === b.length && a.every((x, i) => sameJson(x, b[i])))
 
 export const EditorArgs = /* @__PURE__ */ Schema.Struct({
 	blocks: Schema.Array(Block).annotate({ toEquivalence: () => sameBlocks }),

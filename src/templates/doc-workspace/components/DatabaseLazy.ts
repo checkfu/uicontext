@@ -6,7 +6,7 @@ import { filterItems } from "../../../domain/RecordQuery.ts"
 import { InlineDatabase } from "../../../InlineDatabase.ts"
 import { Skeleton, SkeletonGroup } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, space, stroke } from "../../../tokens.stylex.ts"
+import { color, density, space, stroke } from "../../../tokens.stylex.ts"
 import { type Collection, fieldsOf, shownView, tabsOf, viewsOf } from "../domain/Doc.ts"
 
 // A database view's grids, boards, calendars, timelines, forms and charts load with the first
@@ -40,7 +40,7 @@ export const stageHeight = (layout: DatabaseLayout, shown: number, full: boolean
 const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	// the view's toolbar: Filter at the start, Display and the count at the end
-	toolbar: { display: "flex", alignItems: "center", justifyContent: "space-between", height: 32 },
+	toolbar: { display: "flex", alignItems: "center", justifyContent: "space-between", height: density.control },
 	pill: { width: 64, height: 20 },
 	stage: { display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 },
 	height: (height: string) => ({ height }),
