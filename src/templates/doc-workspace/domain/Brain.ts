@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import type { MenuEntry } from "../../../Menu.core.ts"
-import { type Block, plainText } from "../../../Blocks.ts"
+import { type Block, fromMarkdown, plainText } from "../../../Blocks.ts"
+import { fromBase64 } from "../../../FilePicker.core.ts"
 import { ancestorsOf, type TreePage } from "../../../domain/PageTree.ts"
 import { nameOf, type Page, type PageInfo, type Teamspace } from "./Doc.ts"
 import { formatTime } from "../../../domain/Time.ts"
@@ -60,12 +61,24 @@ export const scopeOfValue = (value: string): AskScope => {
 	return (kind === "teamspace" || kind === "page" || kind === "database") && id !== "" ? { kind, id } : everywhere
 }
 
-/** Something attached to a question: a page it reads first, wherever the scope looks. */
-export const AskAttachment = /* @__PURE__ */ Schema.Struct({ kind: Schema.Literal("page"), id: Schema.String, title: Schema.String })
+/** Something attached to a question, read first wherever the scope looks: a page, or a file sent as base64. */
+export const AskAttachment = /* @__PURE__ */ Schema.Union([
+	Schema.Struct({ kind: Schema.Literal("page"), id: Schema.String, title: Schema.String }),
+	Schema.Struct({ kind: Schema.Literal("file"), name: Schema.String, mime: Schema.String, data: Schema.String }),
+])
 export type AskAttachment = typeof AskAttachment.Type
+export type AskFile = Extract<AskAttachment, { readonly kind: "file" }>
 
-/** How many pages a question may carry. */
+/** How many pages, and how many files, a question may carry; and how big a file may be. */
 export const MAX_ATTACHED = 5
+export const MAX_FILES = 4
+export const MAX_FILE_BYTES = 4_000_000
+/** What the attach-file picker offers: pictures and PDFs go along; text it can read. */
+export const ATTACH_ACCEPT = "image/png,image/jpeg,image/gif,image/webp,application/pdf,.pdf,.txt,.md,.markdown,.csv,.tsv,.json,.yaml,.yml,.xml,.html,.log"
+
+/** An attachment's key in a list, and its name. */
+export const attachKey = (a: AskAttachment) => (a.kind === "page" ? `page:${a.id}` : `file:${a.name}`)
+export const attachName = (a: AskAttachment) => (a.kind === "page" ? a.title : a.name)
 
 /** What narrows the pages a question may draw on, besides its scope: how recent, whose, which teamspace; and what it carries. */
 export const AskSources = /* @__PURE__ */ Schema.Struct({
@@ -75,22 +88,52 @@ export const AskSources = /* @__PURE__ */ Schema.Struct({
 	author: Schema.NullOr(Schema.String),
 	/** in this teamspace, when the scope is everything */
 	teamspace: Schema.NullOr(Schema.String),
-	/** pages it reads whatever narrows the rest */
+	/** pages and files it reads whatever narrows the rest */
 	attach: Schema.Array(AskAttachment),
 })
 export type AskSources = typeof AskSources.Type
 export const openSources: AskSources = { sinceDays: null, author: null, teamspace: null, attach: [] }
 
+const pagesIn = (sources: AskSources) => sources.attach.filter((a) => a.kind === "page")
+
 /** The attach menu: pages not yet attached, to search by name; none once it carries the most. */
 export const attachEntries = (sources: AskSources, pages: ReadonlyArray<Pick<TreePage, "id" | "title" | "icon">>): ReadonlyArray<MenuEntry> =>
-	sources.attach.length >= MAX_ATTACHED
+	pagesIn(sources).length >= MAX_ATTACHED
 		? [{ _tag: "Label", label: `Attach up to ${MAX_ATTACHED} pages` }]
-		: pages.filter((p) => !sources.attach.some((a) => a.id === p.id)).map((p) => ({ _tag: "Item", value: `attach:${p.id}`, label: `${p.icon ?? "📄"} ${p.title || "Untitled"}` }))
+		: pages.filter((p) => !pagesIn(sources).some((a) => a.id === p.id)).map((p) => ({ _tag: "Item", value: `attach:${p.id}`, label: `${p.icon ?? "📄"} ${p.title || "Untitled"}` }))
 
-/** The sources with a page attached, or taken off. */
+/** The sources with a page attached, or taken off by its `attachKey`. */
 export const attached = (sources: AskSources, page: Pick<TreePage, "id" | "title">): AskSources =>
-	sources.attach.some((a) => a.id === page.id) || sources.attach.length >= MAX_ATTACHED ? sources : { ...sources, attach: [...sources.attach, { kind: "page", id: page.id, title: page.title || "Untitled" }] }
-export const detached = (sources: AskSources, id: string): AskSources => ({ ...sources, attach: sources.attach.filter((a) => a.id !== id) })
+	pagesIn(sources).some((a) => a.id === page.id) || pagesIn(sources).length >= MAX_ATTACHED ? sources : { ...sources, attach: [...sources.attach, { kind: "page", id: page.id, title: page.title || "Untitled" }] }
+export const detached = (sources: AskSources, key: string): AskSources => ({ ...sources, attach: sources.attach.filter((a) => attachKey(a) !== key) })
+
+/**
+ * The sources with files attached (`data` is base64), or why they can't be: too many, or one too
+ * big. A file attached again under the same name replaces the first.
+ */
+export const attachedFiles = (sources: AskSources, files: ReadonlyArray<Omit<AskFile, "kind">>): AskSources | string => {
+	const big = files.find((f) => f.data.length * 0.75 > MAX_FILE_BYTES)
+	if (big !== undefined) return `${big.name} is over ${MAX_FILE_BYTES / 1_000_000} MB.`
+	const names = new Set(files.map((f) => f.name))
+	const kept = sources.attach.filter((a) => a.kind !== "file" || !names.has(a.name))
+	if (kept.filter((a) => a.kind === "file").length + files.length > MAX_FILES) return `Attach up to ${MAX_FILES} files.`
+	return { ...sources, attach: [...kept, ...files.map((f) => ({ kind: "file" as const, ...f }))] }
+}
+
+const readableFile = /\.(?:md|markdown|txt|csv|tsv|json|ya?ml|xml|html?|log)$/iu
+/** An attached text file as a page to read: Markdown's blocks, or its lines. Null for pictures and PDFs. */
+const fileAsPage = (file: AskFile): Page | null => {
+	if (!readableFile.test(file.name) && !file.mime.startsWith("text/")) return null
+	let text: string
+	try {
+		text = new TextDecoder().decode(fromBase64(file.data))
+	} catch {
+		return null
+	}
+	let n = 0
+	const blocks = fromMarkdown(text.trim(), () => `${n++}`)
+	return { id: `file:${file.name}`, title: file.name, icon: "📎", blocks }
+}
 
 const WINDOWS: ReadonlyArray<{ readonly value: string; readonly label: string; readonly days: number | null }> = [
 	{ value: "any", label: "Any time", days: null },
@@ -167,6 +210,8 @@ export const AskSource = /* @__PURE__ */ Schema.Struct({
 	path: Schema.String,
 	/** the words it used */
 	quote: Schema.String,
+	/** an attached file, not a page: `page` is its name, and there's nothing to open */
+	file: Schema.optional(Schema.Boolean),
 })
 export type AskSource = typeof AskSource.Type
 
@@ -187,7 +232,7 @@ export const AskTurn = /* @__PURE__ */ Schema.Struct({
 	found: Schema.Boolean,
 	/** how far the question reached, when its sources narrowed it: "Engineering · last 30 days" */
 	reach: Schema.optional(Schema.String),
-	/** the pages attached to the question, by title */
+	/** the pages and files attached to the question, by name */
 	attached: Schema.optional(Schema.Array(Schema.String)),
 })
 export type AskTurn = typeof AskTurn.Type
@@ -461,7 +506,8 @@ const citer = (corpus: Corpus) => {
 		const found = sources.find((s) => s.page === page.id && s.block === (block?.id ?? null))
 		if (found !== undefined) return found.n
 		const n = sources.length + 1
-		sources.push({ n, page: page.id, block: block?.id ?? null, title: page.title || "Untitled", ...(page.icon === undefined ? {} : { icon: page.icon }), path: pathOf(corpus.tree, page.id), quote })
+		const file = page.id.startsWith("file:")
+		sources.push({ n, page: file ? page.title : page.id, block: file ? null : block?.id ?? null, title: page.title || "Untitled", ...(page.icon === undefined ? {} : { icon: page.icon }), path: file ? "Attached file" : pathOf(corpus.tree, page.id), quote, ...(file ? { file } : {}) })
 		return n
 	}
 	return { sources, cite }
@@ -486,15 +532,19 @@ const followUpsFor = (corpus: Corpus, question: string, pages: ReadonlyArray<str
 export const answerQuestion = (corpus: Corpus, input: { readonly id: string; readonly question: string; readonly scope: AskScope; readonly at: string; readonly sources?: AskSources | undefined }): AskTurn => {
 	const { question, scope } = input
 	const narrow = { ...(input.sources ?? openSources), ...(scope.kind === "all" ? {} : { teamspace: null }) }
-	// attached pages are read whatever narrows the rest
-	const carried = narrow.attach.flatMap((a) => corpus.pages.filter((p) => p.id === a.id))
+	// attached pages and text files are read whatever narrows the rest
+	const carried = narrow.attach.flatMap((a) => {
+		if (a.kind === "page") return corpus.pages.filter((p) => p.id === a.id)
+		const page = fileAsPage(a)
+		return page === null ? [] : [page]
+	})
 	const found = inScope(corpus, scope, narrow, input.at)
 	const pages = [...carried, ...found.filter((p) => !carried.includes(p))]
 	const reach = reachOf(narrow, corpus.teamspaces)
 	const base = {
 		id: input.id, question, scope, at: input.at, searched: pages.length,
 		...(reach.length === 0 ? {} : { reach: reach.join(" · ") }),
-		...(carried.length === 0 ? {} : { attached: carried.map((p) => p.title || "Untitled") }),
+		...(narrow.attach.length === 0 ? {} : { attached: narrow.attach.map(attachName) }),
 	}
 	const { sources, cite } = citer(corpus)
 	const lower = question.toLowerCase()
@@ -576,7 +626,10 @@ export const answerQuestion = (corpus: Corpus, input: { readonly id: string; rea
 	const best = scored[0]
 	if (best === undefined || best.score < 1.2 || terms.length === 0) {
 		const widen = reach.length === 0 ? "ask across the whole workspace" : "widen the sources"
-		return { ...base, answer: `I couldn’t find anything about that in ${scopeName(corpus, scope)}. Try other words, or ${widen}.`, sources: [], found: false, followUps: [] }
+		// pictures and PDFs go to a real model; the sample reads only text
+		const unread = narrow.attach.filter((a) => a.kind === "file" && fileAsPage(a) === null).map(attachName)
+		const note = unread.length === 0 ? "" : ` This sample can’t read ${unread.join(", ")}.`
+		return { ...base, answer: `I couldn’t find anything about that in ${scopeName(corpus, scope)}. Try other words, or ${widen}.${note}`, sources: [], found: false, followUps: [] }
 	}
 	const picked: Array<(typeof scored)[number]> = [best]
 	for (const x of scored.slice(1)) {
