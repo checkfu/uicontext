@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Automation, automationText, fieldTargets, settable } from "../../../domain/Automation.ts"
+import { Automation, AutomationDraft, automationText, DraftPart, draftAutomation, draftChoices, newDraft, pickedDraft } from "../../../domain/Automation.ts"
 import { Property } from "../../../domain/Record.ts"
 import { Button } from "../../../Button.ts"
 import { Input, Select } from "../../../FormControls.ts"
@@ -16,25 +16,15 @@ import { nameOf, people } from "../domain/Doc.ts"
 // to make one ("When Status is set to Done, set Start to today and notify Ana: “{title} shipped”").
 // Saved on the database for everyone.
 
-const targetsOf = (field: Property | undefined) => fieldTargets(field, "The person who changed it")
-
 const AutomationsMessage = UiSchema.TaggedEnum({
 	Toggled: { id: Schema.String, on: Schema.Boolean },
 	Removed: { id: Schema.String },
 	ClickedNew: {},
-	PickedWhen: { value: Schema.String },
-	PickedTo: { value: Schema.String },
-	PickedField: { value: Schema.String },
-	PickedValue: { value: Schema.String },
-	PickedNotify: { value: Schema.String },
-	EditedMessage: { text: Schema.String },
+	Picked: { part: DraftPart, value: Schema.String },
 	ClickedSave: {},
 	ClickedCancel: {},
 })
 
-/** `field` "" sets nothing; `notify` "" tells no one */
-const Draft = Schema.Struct({ when: Schema.String, to: Schema.String, field: Schema.String, value: Schema.String, notify: Schema.String, message: Schema.String })
-type Draft = typeof Draft.Type
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.sm, marginTop: space.xl },
@@ -59,46 +49,26 @@ const save = (p: { readonly collection: string }, automations: ReadonlyArray<Aut
 export const Automations = Html.component({
 	name: "DocAutomations",
 	props: Schema.Struct({ collection: Schema.String, automations: Schema.Array(Automation), fields: Schema.Array(Property), noun: Schema.String }),
-	model: Schema.Struct({ draft: Schema.NullOr(Draft), made: Schema.Number }),
+	model: Schema.Struct({ draft: Schema.NullOr(AutomationDraft), made: Schema.Number }),
 	message: AutomationsMessage,
 }).make({
 	init: () => ({ draft: null, made: 0 }),
 	update: {
 		Toggled: ($, { id, on }) => $.run(save($.props, $.props.automations.map((a) => (a.id === id ? { ...a, on } : a)))),
 		Removed: ($, { id }) => $.run(save($.props, $.props.automations.filter((a) => a.id !== id))),
-		ClickedNew: ($) => {
-			const choice = $.props.fields.find((f) => f.kind === "select")
-			const field = $.props.fields.find(settable)
-			return $.evolve({ draft: { when: choice?.key ?? "added", to: choice?.options?.[0]?.value ?? "", field: field?.key ?? "", value: targetsOf(field)[0]?.value ?? "", notify: "", message: "" } })
-		},
-		PickedWhen: ($, { value }) => ($.model.draft === null ? $.model : $.evolve({ draft: { ...$.model.draft, when: value, to: $.props.fields.find((f) => f.key === value)?.options?.[0]?.value ?? "" } })),
-		PickedTo: ($, { value }) => ($.model.draft === null ? $.model : $.evolve({ draft: { ...$.model.draft, to: value } })),
-		PickedField: ($, { value }) => ($.model.draft === null ? $.model : $.evolve({ draft: { ...$.model.draft, field: value, value: targetsOf($.props.fields.find((f) => f.key === value))[0]?.value ?? "" } })),
-		PickedValue: ($, { value }) => ($.model.draft === null ? $.model : $.evolve({ draft: { ...$.model.draft, value } })),
-		PickedNotify: ($, { value }) => ($.model.draft === null ? $.model : $.evolve({ draft: { ...$.model.draft, notify: value } })),
-		EditedMessage: ($, { text }) => ($.model.draft === null ? $.model : $.evolve({ draft: { ...$.model.draft, message: text } })),
+		ClickedNew: ($) => $.evolve({ draft: newDraft($.props.fields) }),
+		Picked: ($, { part, value }) => ($.model.draft === null ? $.model : $.evolve({ draft: pickedDraft($.model.draft, part, value, $.props.fields) })),
 		ClickedCancel: ($) => $.evolve({ draft: null }),
 		ClickedSave: ($) => {
 			const draft = $.model.draft
-			if (draft === null) return $.model
-			const target = targetsOf($.props.fields.find((f) => f.key === draft.field)).find((t) => t.value === draft.value)
-			// it has to do something
-			if ((draft.field !== "" && target === undefined) || (draft.field === "" && draft.notify === "")) return $.model
-			const made: Automation = {
-				id: `auto-${$.props.automations.length + $.model.made + 1}-${draft.field || "notify"}`,
-				on: true,
-				when: draft.when === "added" ? { kind: "added" } : { kind: "set", key: draft.when, to: draft.to },
-				then: target === undefined ? [] : [{ key: draft.field, to: target.to }],
-				...(draft.notify === "" ? {} : { notify: { person: draft.notify, message: draft.message.trim() } }),
-			}
-			return $.evolve({ draft: null, made: (n) => n + 1 }).run(save($.props, [...$.props.automations, made]))
+			const made = draft === null ? null : draftAutomation(draft, $.props.fields, `auto-${$.props.automations.length + $.model.made + 1}-${draft.field || "notify"}`)
+			return made === null ? $.model : $.evolve({ draft: null, made: (n) => n + 1 }).run(save($.props, [...$.props.automations, made]))
 		},
 	},
 	view: (h, model) => {
 		const p = h.props
 		const draft = model.draft
-		const choices = p.fields.filter((f) => f.kind === "select")
-		const whenField = draft === null ? undefined : p.fields.find((f) => f.key === draft.when)
+		const choices = draft === null ? null : draftChoices(draft, p.fields, p.noun, people)
 		const select = (label: string, value: string, options: ReadonlyArray<{ readonly value: string; readonly label: string }>, picked: (value: string) => typeof AutomationsMessage.Type) =>
 			Select(h, { size: "sm", style: styles.select })
 				.attrs({ "aria-label": label })
@@ -122,19 +92,19 @@ export const Automations = Html.component({
 					})),
 			draft !== null && h.div.attrs({ role: "group", "aria-label": "New automation", ...sx(styles.builder) }).children(
 				"When",
-				select("When", draft.when, [{ value: "added", label: `a ${p.noun} is added` }, ...choices.map((f) => ({ value: f.key, label: f.label }))], (value) => AutomationsMessage.PickedWhen({ value })),
-				whenField !== undefined && "is set to",
-				whenField !== undefined && select("Is set to", draft.to, whenField.options ?? [], (value) => AutomationsMessage.PickedTo({ value })),
+				select("When", draft.when, choices!.when, (value) => AutomationsMessage.Picked({ part: "when", value })),
+				draft.when !== "added" && "is set to",
+				draft.when !== "added" && select("Is set to", draft.to, choices!.to, (value) => AutomationsMessage.Picked({ part: "to", value })),
 				", set",
-				select("Field to set", draft.field, [...p.fields.filter(settable).map((f) => ({ value: f.key, label: f.label })), { value: "", label: "nothing" }], (value) => AutomationsMessage.PickedField({ value })),
+				select("Field to set", draft.field, choices!.field, (value) => AutomationsMessage.Picked({ part: "field", value })),
 				draft.field !== "" && "to",
-				draft.field !== "" && select("Set it to", draft.value, targetsOf(p.fields.find((f) => f.key === draft.field)), (value) => AutomationsMessage.PickedValue({ value })),
+				draft.field !== "" && select("Set it to", draft.value, choices!.value, (value) => AutomationsMessage.Picked({ part: "value", value })),
 				", notify",
-				select("Notify", draft.notify, [{ value: "", label: "no one" }, ...people.map((person) => ({ value: person.id, label: person.name }))], (value) => AutomationsMessage.PickedNotify({ value })),
+				select("Notify", draft.notify, choices!.notify, (value) => AutomationsMessage.Picked({ part: "notify", value })),
 				draft.notify !== "" && Input(h, { size: "sm", style: styles.message })
 					.attrs({ "aria-label": "What it says", placeholder: "{title} is ready for review" })
 					.value(draft.message)
-					.on("input", ({ value }) => AutomationsMessage.EditedMessage({ text: value })),
+					.on("input", ({ value }) => AutomationsMessage.Picked({ part: "message", value })),
 				h.span.attrs(sx(styles.actions)).children(
 					Button(h, { size: "sm", emphasis: "ghost" }).on("click", AutomationsMessage.ClickedCancel()).children("Cancel"),
 					Button(h, { size: "sm" }).on("click", AutomationsMessage.ClickedSave()).children("Save"),

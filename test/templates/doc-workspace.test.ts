@@ -1,5 +1,5 @@
 import { Effect, Layer } from "effect"
-import { automationText } from "../../src/domain/Automation.ts"
+import { automationText, draftAutomation, draftChoices, newDraft, pickedDraft } from "../../src/domain/Automation.ts"
 import { trailOf } from "../../src/domain/PageTree.ts"
 import { describe, expect, it } from "vitest"
 import { unzipFiles, zipFiles } from "../../src/domain/Zip.ts"
@@ -461,6 +461,22 @@ describe("company brain: sample Docs service", () => {
 			expect(told).toEqual([expect.objectContaining({ page: todo.id, title: todo.title, excerpt: `${todo.title} is done` })])
 			expect(automationText(notify, fieldsOf(before), "task", nameOf)).toBe("When Status is set to Done, notify " + nameOf(me.id) + ": “{title} is done”")
 		})))
+
+	it("builds an automation one choice at a time, and only one that does something", () => {
+		const fields = [
+			{ key: "status", label: "Status", kind: "select" as const, options: [{ value: "todo", label: "To do" }, { value: "done", label: "Done" }] },
+			{ key: "closed", label: "Closed", kind: "date" as const },
+		]
+		let draft = newDraft(fields)
+		expect(draft).toMatchObject({ when: "status", to: "todo", field: "status", value: "v:todo" })
+		draft = pickedDraft(draft, "field", "closed", fields)
+		expect(draft.value).toBe("today")
+		draft = pickedDraft(pickedDraft(draft, "when", "added", fields), "field", "", fields)
+		expect(draftAutomation(draft, fields, "a")).toBeNull()
+		draft = pickedDraft(draft, "notify", "ana", fields)
+		expect(draftAutomation(draft, fields, "a")).toEqual({ id: "a", on: true, when: { kind: "added" }, then: [], notify: { person: "ana", message: "" } })
+		expect(draftChoices(draft, fields, "task", people).field.map((c) => c.label)).toEqual(["Status", "Closed", "nothing"])
+	})
 
 	it("keeps notification settings: the workspace level, a page's own level, channels and the digest hour", () =>
 		run(Effect.gen(function* () {

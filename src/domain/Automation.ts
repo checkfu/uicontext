@@ -138,3 +138,62 @@ export const automationText = (automation: Automation, fields: ReadonlyArray<Pro
 	const notify = automation.notify === undefined ? [] : [`notify ${nameOf(automation.notify.person)}${automation.notify.message.trim() === "" ? "" : `: “${automation.notify.message.trim()}”`}`]
 	return `${start}, ${[...steps, ...notify].join(" and ") || "do nothing"}`
 }
+
+// A new automation as a person builds it, one choice at a time, the same on every host.
+
+/** The builder's choices: `field` "" sets nothing; `notify` "" tells no one. */
+export const AutomationDraft = /* @__PURE__ */ Schema.Struct({
+	when: Schema.String,
+	to: Schema.String,
+	field: Schema.String,
+	value: Schema.String,
+	notify: Schema.String,
+	message: Schema.String,
+})
+export type AutomationDraft = typeof AutomationDraft.Type
+export const DraftPart = /* @__PURE__ */ Schema.Literals(["when", "to", "field", "value", "notify", "message"])
+export type DraftPart = typeof DraftPart.Type
+
+const PERSON = "The person who changed it"
+const targetsIn = (fields: ReadonlyArray<Property>, key: string) => fieldTargets(fields.find((f) => f.key === key), PERSON)
+
+/** A draft to start from: when the first choice field is set to its first option, set the first field a person can. */
+export const newDraft = (fields: ReadonlyArray<Property>): AutomationDraft => {
+	const choice = fields.find((f) => f.kind === "select")
+	const field = fields.find(settable)
+	return { when: choice?.key ?? "added", to: choice?.options?.[0]?.value ?? "", field: field?.key ?? "", value: targetsIn(fields, field?.key ?? "")[0]?.value ?? "", notify: "", message: "" }
+}
+
+/** The draft with one part picked; picking what starts it or what it sets starts its value over. */
+export const pickedDraft = (draft: AutomationDraft, part: DraftPart, value: string, fields: ReadonlyArray<Property>): AutomationDraft => {
+	switch (part) {
+		case "when":
+			return { ...draft, when: value, to: fields.find((f) => f.key === value)?.options?.[0]?.value ?? "" }
+		case "field":
+			return { ...draft, field: value, value: targetsIn(fields, value)[0]?.value ?? "" }
+		default:
+			return { ...draft, [part]: value }
+	}
+}
+
+/** The builder's choices for each part a person picks from. */
+export const draftChoices = (draft: AutomationDraft, fields: ReadonlyArray<Property>, noun: string, people: ReadonlyArray<{ readonly id: string; readonly name: string }>) => ({
+	when: [{ value: "added", label: `a ${noun} is added` }, ...fields.filter((f) => f.kind === "select").map((f) => ({ value: f.key, label: f.label }))],
+	to: (fields.find((f) => f.key === draft.when)?.options ?? []).map((o) => ({ value: o.value, label: o.label })),
+	field: [...fields.filter(settable).map((f) => ({ value: f.key, label: f.label })), { value: "", label: "nothing" }],
+	value: targetsIn(fields, draft.field).map(({ value, label }) => ({ value, label })),
+	notify: [{ value: "", label: "no one" }, ...people.map((p) => ({ value: p.id, label: p.name }))],
+})
+
+/** The automation the draft makes, or null while it does nothing. */
+export const draftAutomation = (draft: AutomationDraft, fields: ReadonlyArray<Property>, id: string): Automation | null => {
+	const target = targetsIn(fields, draft.field).find((t) => t.value === draft.value)
+	if ((draft.field !== "" && target === undefined) || (draft.field === "" && draft.notify === "")) return null
+	return {
+		id,
+		on: true,
+		when: draft.when === "added" ? { kind: "added" } : { kind: "set", key: draft.when, to: draft.to },
+		then: target === undefined ? [] : [{ key: draft.field, to: target.to }],
+		...(draft.notify === "" ? {} : { notify: { person: draft.notify, message: draft.message.trim() } }),
+	}
+}
