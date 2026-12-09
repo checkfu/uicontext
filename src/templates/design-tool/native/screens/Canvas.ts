@@ -33,6 +33,8 @@ import { InstanceSection, TokenBindings, TokenList } from "./Tokens.ts"
 import { GetFile } from "../../queries/GetFile.ts"
 import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
+import { changesBetween, marksOn, outermost, tally } from "../../domain/Compare.ts"
+import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { batchShapes, finishedBy, keepOnly, markOf, planOf, planProgress, variationsOf } from "../../domain/Batch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { SaveFollowers, SavePage, SaveThread, SaveTokens, SaveVersion, SaveWires } from "../commands.ts"
@@ -106,6 +108,8 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	/** Keep or Discard on one frame, on the canvas */
 	Reviewed: { id: Schema.String, keep: Schema.Boolean, base: Schema.Array(Shape) },
 	PressedKeepAll: {},
+	/** compare the shown version with now, show a side, or stop comparing (null) */
+	PickedCompare: { side: Schema.NullOr(Schema.Literals(["before", "after"])) },
 	/** Keep this one, on a variation: the run's other frames are reverted */
 	KeptOnly: { id: Schema.String, base: Schema.Array(Shape) },
 	/** fit the run's variations in view, side by side */
@@ -155,6 +159,8 @@ const CanvasModel = Schema.Struct({
 	review: Schema.NullOr(Review),
 	/** the saved version shown in place of the live page */
 	viewing: Schema.optional(Schema.NullOr(Schema.String)),
+	/** comparing the shown version with the page now: which side the canvas shows */
+	compare: Schema.optional(Schema.NullOr(Schema.Literals(["before", "after"]))),
 	/** runs of autosaves opened in the history */
 	runs: Schema.optional(Schema.Array(Schema.String)),
 	/** a note to steer the agent, or to resume it with */
@@ -182,6 +188,7 @@ const styles = themed((t) => ({
 	planMark: { ...t.type.meta, width: 16, textAlign: "center", color: t.color.agent },
 	planName: { ...t.type.meta, flex: 1, color: t.color.muted },
 	planOn: { color: t.color.fg, fontWeight: t.weight.semibold },
+	changeDot: { width: 8, height: 8, borderRadius: 4 },
 	review: { gap: t.space.sm },
 } as const))
 
@@ -283,7 +290,8 @@ export const CanvasScreen = Native.component({
 		Selected: ($, { id }) => $.evolve({ selected: id, canvas: (c) => (c === null ? c : { ...c, selection: id === null ? [] : [id] }) }),
 		Picked: ($, { id }) => $.evolve({ selected: id, canvas: (c) => (c === null ? c : { ...c, selection: [id] }), reveal: `${id}:${$.model.asks}`, asks: (n) => n + 1, sheet: "none" }),
 		Opened: ($, { sheet }) => $.evolve({ sheet }),
-		PickedVersion: ($, { id, latest }) => $.evolve({ viewing: latest ? null : id, selected: null }),
+		PickedVersion: ($, { id, latest }) => $.evolve({ viewing: latest ? null : id, selected: null, compare: null }),
+		PickedCompare: ($, { side }) => ($.model.viewing === null || $.model.viewing === undefined ? $.model : $.evolve({ compare: side })),
 		ToggledVersionRun: ($, { first }) => $.evolve({ runs: (runs) => [...(runs ?? []), first] }),
 		PressedRestore: ($, { changes, base }) => {
 			const before = stateOf($.model, base)
@@ -333,7 +341,7 @@ export const CanvasScreen = Native.component({
 			)
 		},
 		// leaving the history goes back to the live page
-		ClosedSheet: ($) => $.evolve({ sheet: "none", viewing: null }),
+		ClosedSheet: ($) => $.evolve({ sheet: "none", viewing: null, compare: null }),
 		TypedVersionName: ($, { name }) => $.evolve({ versionName: name }),
 		PressedSaveVersion: ($, { base }) => {
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
@@ -484,6 +492,10 @@ export const CanvasScreen = Native.component({
 		const version = model.viewing === null || model.viewing === undefined ? undefined : file.snapshots[model.viewing]?.find((p) => p.id === page.id)
 		const layers = state.shapes
 		const index = indexScene(layers)
+		// comparing: what changed from the shown version to the page now, and which side is on the canvas
+		const side = version === undefined ? null : (model.compare ?? null)
+		const changes = version === undefined || side === null ? [] : outermost(changesBetween(version.shapes, layers), version.shapes, layers)
+		const shown = side === "after" ? layers : (version?.shapes ?? layers)
 		const selected = model.selected === null ? undefined : index.byId.get(model.selected)
 		const threads = unresolved(file.threads, page.id)
 		const tokens: FileTokens = { colors: file.colors, numbers: file.numbers, text: file.text, ...(file.themes === undefined ? {} : { themes: file.themes }) }
@@ -515,7 +527,8 @@ export const CanvasScreen = Native.component({
 			props: {
 				label: page.name,
 				insets: zoomBarInsets(t),
-				shapes: resolveTokens(version?.shapes ?? layers, file.colors, h.reads.tokenMode.mode, file),
+				shapes: resolveTokens(shown, file.colors, h.reads.tokenMode.mode, file),
+				...(side !== null && { marks: marksOn(changes, side) }),
 				selection: version === undefined ? state.selection : [],
 				...(version !== undefined && { can: [] }),
 				tool: model.tool,
@@ -768,6 +781,20 @@ export const CanvasScreen = Native.component({
 							returnKey: "done", onChange: (name) => CanvasMessage.TypedVersionName({ name }), onSubmit: CanvasMessage.PressedSaveVersion({ base: page.shapes }), testID: "version-name",
 						})),
 						Button(h, { label: "Save", size: "sm", disabled: (model.versionName ?? "").trim() === "", onPress: CanvasMessage.PressedSaveVersion({ base: page.shapes }) }),
+					),
+					version !== undefined && h.view.style(s.plan).children(
+						...(side === null
+							? [Button(h, { label: "Compare with now", size: "sm", emphasis: "ghost", onPress: CanvasMessage.PickedCompare({ side: "before" }) })]
+							: [
+								SegmentedControl(h, { key: "compare-side", label: "Side", fullWidth: true, value: side, options: [{ value: "before", label: "Before" }, { value: "after", label: "Now" }], onChange: (v) => CanvasMessage.PickedCompare({ side: v === "after" ? "after" : "before" }) }),
+								h.text.style(s.heading).prop("accessibilityLiveRegion", "polite").prop("testID", "compare-tally").children(tally(changes)),
+								...changes.map((c) => h.view.key(`${c.mark}-${c.id}`).style(s.planRow).prop("accessible", true).prop("accessibilityLabel", `${c.name}: ${c.text}`).children(
+									h.view.style({ ...s.changeDot, backgroundColor: c.mark === "added" ? t.color.success : c.mark === "changed" ? t.color.caution : t.color.danger }),
+									h.text.style({ ...s.planName, ...s.planOn }).prop("numberOfLines", 1).children(c.name),
+									h.text.style(s.agentNote).children(c.text),
+								)),
+								Button(h, { label: "Done comparing", size: "sm", emphasis: "ghost", onPress: CanvasMessage.PickedCompare({ side: null }) }),
+							]),
 					),
 					VersionHistory(h, {
 						versions: file.versions,

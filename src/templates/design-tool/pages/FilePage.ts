@@ -49,6 +49,7 @@ import { GetLibrary } from "../queries/GetLibrary.ts"
 import { DesignRoute, filesHref, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
+import { changesBetween, marksOn, outermost, tally } from "../domain/Compare.ts"
 import { batchShapes, finishedBy, keepOnly, markOf, planOf, planProgress, variationsOf } from "../domain/Batch.ts"
 import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../domain/Critique.ts"
 import { presenceTicks } from "../../shared/clock.ts"
@@ -137,6 +138,8 @@ const FilePageModel = Schema.Struct({
 	trail: Schema.Array(Schema.String),
 	versions: DesignFile.fields.versions,
 	viewing: Schema.NullOr(Schema.String),
+	/** comparing the version on view with the page now: which side the canvas shows */
+	compare: Schema.optional(Schema.NullOr(Schema.Literals(["before", "after"]))),
 	openRuns: Schema.Array(Schema.String),
 	naming: Schema.NullOr(Schema.String),
 	/** the page being renamed in the pages list, and the name typed so far */
@@ -298,6 +301,9 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ToggledVersionRun: { first: Schema.String },
 	ClickedRestore: { id: Schema.String },
 	ClickedBackToCurrent: {},
+	/** compare the version on view with now, show a side, or stop comparing (null) */
+	PickedCompare: { side: Schema.NullOr(Schema.Literals(["before", "after"])) },
+	ClickedChange: { id: Schema.String, mark: Schema.Literals(["added", "changed", "removed"]) },
 	ClickedNameVersion: { id: Schema.NullOr(Schema.String) },
 	UpdatedVersionName: { name: Schema.String },
 	SubmittedVersionName: {},
@@ -844,6 +850,30 @@ const styles = stylex.create({
 	canvasArea: { width: "100%", height: "100%" },
 	dock: { position: "absolute", insetInline: 0, bottom: space.lg, display: "flex", justifyContent: "center", paddingInline: space.lg, pointerEvents: "none", zIndex: 2 },
 	// below the toolbar on a computer, and below the zoom on a phone
+	tally: { color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	changes: { display: "grid", gap: space.xs, paddingInline: space.md, paddingBlockEnd: space.md },
+	changeList: { display: "grid", margin: 0, padding: 0, listStyle: "none", maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain" },
+	change: {
+		display: "grid",
+		gridTemplateColumns: "8px minmax(0, 1fr) auto",
+		alignItems: "center",
+		columnGap: space.sm,
+		width: "100%",
+		minHeight: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 44 },
+		paddingInline: space.xs,
+		borderWidth: 0,
+		borderRadius: corner.tag,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		textAlign: "start",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	changeDot: { width: 8, height: 8, borderRadius: corner.pill },
+	changeName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	changeText: { color: color.muted, whiteSpace: "nowrap" },
 	banner: {
 		position: "absolute",
 		top: 64,
@@ -1606,9 +1636,14 @@ export const FilePageNoDeps = Html.component({
 				return $.set({ ...m, activeThread: null, draftPin: null, right: "design" })
 			case "PickedVersion": {
 				const latest = m.versions[0]?.id
-				if (message.id === latest) return $.set({ ...m, viewing: null })
-				return p.initialFile.snapshots[message.id] === undefined ? $.set({ ...m, viewing: null }) : $.set({ ...m, viewing: message.id })
+				if (message.id === latest) return $.set({ ...m, viewing: null, compare: null })
+				return p.initialFile.snapshots[message.id] === undefined ? $.set({ ...m, viewing: null, compare: null }) : $.set({ ...m, viewing: message.id })
 			}
+			case "PickedCompare":
+				return m.viewing === null ? $.set(m) : $.set({ ...m, compare: message.side, right: message.side === null ? m.right : "history" })
+			case "ClickedChange":
+				// a new layer is only after, a gone one only before
+				return $.set({ ...m, compare: message.mark === "added" ? "after" : message.mark === "removed" ? "before" : m.compare ?? "before", reveal: `${message.id}:${m.tick}:${m.edit}` })
 			case "ToggledVersionRun":
 				return $.set({ ...m, openRuns: m.openRuns.includes(message.first) ? m.openRuns.filter((x) => x !== message.first) : [...m.openRuns, message.first] })
 			case "ClickedRestore": {
@@ -1617,10 +1652,10 @@ export const FilePageNoDeps = Html.component({
 				const restoredPage = snapshot.find((x) => x.id === m.page) ?? snapshot[0]!
 				// the restore is itself an edit, so undo brings the newer file back
 				const canvas = changeCanvas(m.canvas, [{ _tag: "Remove", ids: m.canvas.shapes.filter((s) => (s.parent ?? null) === null).map((s) => s.id) }, { _tag: "Create", shapes: restoredPage.shapes }])
-				return save({ ...m, pages: snapshot, page: restoredPage.id, canvas, viewing: null, edit: m.edit + 1 })
+				return save({ ...m, pages: snapshot, page: restoredPage.id, canvas, viewing: null, compare: null, edit: m.edit + 1 })
 			}
 			case "ClickedBackToCurrent":
-				return $.set({ ...m, viewing: null })
+				return $.set({ ...m, viewing: null, compare: null })
 			case "ClickedNameVersion":
 				return $.set({ ...m, naming: "", right: "history" })
 			case "UpdatedVersionName":
@@ -1711,7 +1746,12 @@ export const FilePageNoDeps = Html.component({
 		const file = p.initialFile
 		const phone = m.layout === "phone"
 		const viewing = m.viewing === null ? null : file.snapshots[m.viewing] ?? null
-		const sceneShapes = viewing === null ? m.canvas.shapes : (viewing.find((x) => x.id === m.page)?.shapes ?? [])
+		const snapshotShapes = viewing === null ? [] : (viewing.find((x) => x.id === m.page)?.shapes ?? [])
+		const side = viewing === null ? null : (m.compare ?? null)
+		const sceneShapes = viewing === null || side === "after" ? m.canvas.shapes : snapshotShapes
+		// comparing: what changed from the version on view to the page now
+		const changes = side === null ? [] : outermost(changesBetween(snapshotShapes, m.canvas.shapes), snapshotShapes, m.canvas.shapes)
+		const versionName = m.versions.find((v) => v.id === m.viewing)?.name ?? "Earlier version"
 		const shapes = resolveTokens(sceneShapes, m.tokens.colors, m.tokenMode, m.tokens)
 		const index = indexScene(m.canvas.shapes)
 		const sel = viewing === null ? selected(m) : []
@@ -1935,6 +1975,16 @@ export const FilePageNoDeps = Html.component({
 						),
 					)
 					: !phone && h.div.key("save-version").attrs(sx(styles.tabs)).children(Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedNameVersion({ id: null })).children("Save version")),
+				side !== null && h.section.key("changes").attrs({ "aria-label": "Changes", ...sx(styles.changes) }).children(
+					h.h3.attrs(sx(styles.groupTitle)).children(`${versionName} → now · ${tally(changes)}`),
+					h.ul.attrs(sx(styles.changeList)).children(changes.map((c) => h.li.key(`${c.mark}-${c.id}`).children(
+						h.button.attrs({ type: "button", "data-mark": c.mark, ...sx(styles.change) }).on("click", FilePageMessage.ClickedChange({ id: c.id, mark: c.mark })).children(
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.changeDot, changeDot[c.mark]) }),
+							h.span.attrs(sx(styles.changeName)).children(c.name),
+							h.span.attrs(sx(styles.changeText)).children(c.text),
+						),
+					))),
+				),
 				VersionHistory(h, {
 					versions: m.versions,
 					current: m.viewing,
@@ -2037,6 +2087,7 @@ export const FilePageNoDeps = Html.component({
 									peers: [...peers, ...agentPeer],
 									generating,
 									proposals,
+									...(side !== null && { marks: marksOn(changes, side) }),
 									pins: pageThreads.filter((t) => t.resolved !== true).map((t) => ({ id: t.id, x: t.x, y: t.y, author: t.comments[0]?.actor.name ?? "", color: file.collaborators.find((c) => c.id === t.comments[0]?.actor.id)?.color ?? file.me.color, count: t.comments.length, preview: t.comments[0]?.body ?? "" })),
 									activePin: m.activeThread,
 									wires: m.wires,
@@ -2055,9 +2106,16 @@ export const FilePageNoDeps = Html.component({
 						),
 					}),
 					h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.banner) }).children(
-						viewing !== null ? [`Viewing ${m.versions.find((v) => v.id === m.viewing)?.name ?? "an earlier version"}`,
-						!phone && Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedRestore({ id: m.viewing! })).children("Restore"),
-						Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedBackToCurrent()).children("Back to current")] : null,
+						viewing === null ? null
+						: side !== null ? [
+							SegmentedControl(h, { key: "compare-side", label: "Side", size: "sm", value: side, options: [{ value: "before", label: `Before · ${versionName}` }, { value: "after", label: "After · Now" }], onChange: (v) => FilePageMessage.PickedCompare({ side: v === "after" ? "after" : "before" }) }),
+							h.span.attrs(sx(styles.tally)).children(tally(changes)),
+							Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.PickedCompare({ side: null })).children("Done"),
+						]
+						: [`Viewing ${m.versions.find((v) => v.id === m.viewing)?.name ?? "an earlier version"}`,
+							Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.PickedCompare({ side: "before" })).children("Compare with now"),
+							!phone && Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedRestore({ id: m.viewing! })).children("Restore"),
+							Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedBackToCurrent()).children("Back to current")],
 					),
 					phone && h.div.attrs({ role: "note", ...sx(styles.banner) }).children("View only on small screens. Edit on a computer."),
 					canEdit && PromptBar(h, m, working !== undefined || (run !== undefined && !run.settled && run.page === m.page) ? run : undefined),
@@ -2101,6 +2159,13 @@ export const FilePageNoDeps = Html.component({
 // --- the agent ------------------------------------------------------------------------------------
 
 const spin = stylex.keyframes({ to: { rotate: "360deg" } })
+
+/** What happened to a layer, as the canvas outlines it. */
+const changeDot = stylex.create({
+	added: { backgroundColor: color.success },
+	changed: { backgroundColor: color.caution },
+	removed: { backgroundColor: color.danger },
+})
 
 const agentStyles = stylex.create({
 	bar: {

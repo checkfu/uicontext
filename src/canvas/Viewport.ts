@@ -1032,6 +1032,13 @@ const Rulers = (h: H, camera: Camera, size: { readonly w: number; readonly h: nu
 	return h.div.key("rulers").children(ruler("x"), ruler("y"), h.div.key("ruler-corner").attrs(sx(styles.ruler, styles.rulerCorner)))
 }
 
+/** What happened to a marked layer: new, changed or gone. */
+const markTone = stylex.create({
+	added: { color: color.success },
+	changed: { color: color.caution },
+	removed: { color: color.danger },
+})
+
 const overlayTone = stylex.create({
 	agent: { color: canvasColor.agent },
 	selection: { color: canvasColor.selection },
@@ -1263,6 +1270,10 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 				}))),
 				proposals.length > 0 && h.g.key("proposals").attrs(sx(overlayTone.agent)).children(proposals.map((s) =>
 					h.polygon.key(s.id).attrs({ points: polygon(cornersOnScreen(camera, box(s.x, s.y, s.w, s.h), 0)), fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-dasharray": "6 4" }))),
+				(props.marks ?? []).length > 0 && h.g.key("marks").children((props.marks ?? []).map((mark) => {
+					const s = live.byId.get(mark.id)
+					return s === undefined ? null : h.polygon.key(mark.id).attrs({ "data-mark": mark.tone, points: polygon(cornersOnScreen(camera, box(s.x, s.y, s.w, s.h), s.rotation ?? 0)), fill: "none", stroke: "currentColor", "stroke-width": "2", ...sx(markTone[mark.tone]) })
+				})),
 				generating.size > 0 && h.g.key("generating").attrs(sx(overlayTone.agent)).children([...generating].map((id) => {
 					const s = live.byId.get(id)
 					return s === undefined ? null : h.polygon.key(id).attrs({ points: polygon(cornersOnScreen(camera, box(s.x, s.y, s.w, s.h), 0)), fill: "none", stroke: "currentColor", "stroke-width": "2", ...sx(styles.generating) })

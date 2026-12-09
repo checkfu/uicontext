@@ -363,6 +363,10 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 		paths.push(Path(h, { key: `wire-${w.id}`, d: wire.d, stroke: accent, strokeWidth: 1.5 }))
 		paths.push(Path(h, { key: `wire-head-${w.id}`, d: wire.head, stroke: accent, strokeWidth: 1.5 }))
 	}
+	for (const mark of props.marks ?? []) {
+		const s = live.byId.get(mark.id)
+		if (s !== undefined) paths.push(Path(h, { key: `mark-${mark.id}`, d: outlineOf(cornersOnScreen(camera, { x: s.x, y: s.y, w: s.w, h: s.h }, s.rotation ?? 0)), stroke: mark.tone === "added" ? theme.color.success : mark.tone === "changed" ? theme.color.caution : theme.color.danger, strokeWidth: 2 }))
+	}
 	for (const s of proposedShapes(props, live))
 		paths.push(Path(h, { key: `proposal-${s.id}`, d: outlineOf(cornersOnScreen(camera, { x: s.x, y: s.y, w: s.w, h: s.h }, 0)), stroke: theme.color.agent, strokeWidth: 1.5, dash: [6, 4] }))
 	const selection = topmost(live, props.selection).filter((id) => live.byId.has(id))
