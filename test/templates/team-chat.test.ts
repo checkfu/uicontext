@@ -248,6 +248,35 @@ describe("team chat: the sample workspace", () => {
 			expect(yield* Effect.flip(chat.addMembers("book-club", ["rosa"]))).toMatchObject({ reason: "Join #book-club to add people." })
 		})))
 
+	it("edits a channel's name, topic and purpose, archives and unarchives it, and deletes it", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const find = (id: string) => Effect.map(chat.workspace, (w) => w.conversations.find((c) => c.id === id))
+			const inSidebar = (id: string) => Effect.map(chat.workspace, (w) => w.sections.some((sec) => sec.rows.some((r) => r.id === id)))
+			yield* chat.changeChannel("design-crit", { _tag: "Edit", name: "Design Review", topic: " Wednesdays at 2 ", purpose: "" })
+			expect(yield* find("design-crit")).toMatchObject({ name: "design-review", topic: "Wednesdays at 2" })
+			expect((yield* find("design-crit"))?.purpose).toBeUndefined()
+			expect(yield* Effect.flip(chat.changeChannel("design-crit", { _tag: "Edit", name: "random", topic: "", purpose: "" }))).toMatchObject({ reason: "#random already exists." })
+			expect(yield* Effect.flip(chat.changeChannel("general", { _tag: "Edit", name: "everyone", topic: "", purpose: "" }))).toMatchObject({ reason: "#general keeps its name." })
+			expect(yield* Effect.flip(chat.changeChannel("book-club", { _tag: "Archive", archived: true }))).toMatchObject({ reason: "Join the channel to change it." })
+			expect(yield* Effect.flip(chat.changeChannel("general", { _tag: "Delete" }))).toMatchObject({ reason: "#general stays: everyone is in it." })
+
+			yield* chat.changeChannel("eng-platform", { _tag: "Archive", archived: true })
+			expect(yield* inSidebar("eng-platform")).toBe(false)
+			expect(yield* Effect.flip(chat.post({ conversation: "eng-platform", id: "ep-x", body: "hi", at }))).toMatchObject({ reason: "#eng-platform is archived." })
+			expect((yield* chat.conversation("eng-platform", 60)).messages.length).toBeGreaterThan(0)
+			yield* chat.changeChannel("eng-platform", { _tag: "Archive", archived: false })
+			expect(yield* inSidebar("eng-platform")).toBe(true)
+			expect((yield* find("offsite-2026"))?.archived).toBe(true)
+			yield* chat.changeChannel("offsite-2026", { _tag: "Archive", archived: false })
+			expect(yield* inSidebar("offsite-2026")).toBe(true)
+
+			yield* chat.changeChannel("sales-deals", { _tag: "Delete" })
+			expect(yield* find("sales-deals")).toBeUndefined()
+			expect(yield* inSidebar("sales-deals")).toBe(false)
+			expect((yield* chat.saved).some((s) => s.conversation === "sales-deals")).toBe(false)
+		})))
+
 	it("opens the DM or group that exists, or starts one", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

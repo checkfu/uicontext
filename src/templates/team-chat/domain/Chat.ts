@@ -34,6 +34,8 @@ export const Conversation = /* @__PURE__ */ Schema.Struct({
 	purpose: Schema.optional(Schema.String),
 	/** only admins post: #announcements */
 	readOnly: Schema.optional(Schema.Boolean),
+	/** kept for its history: out of the sidebar, and nobody posts until someone unarchives it */
+	archived: Schema.optional(Schema.Boolean),
 	/** everyone in it, by person id; the workspace's whole count for #general */
 	members: Schema.Array(Schema.String),
 	memberCount: Schema.Number,
@@ -70,6 +72,37 @@ export const changesData = (event: ChatEvent) => event._tag !== "Typing"
 export const channelNameOf = (text: string) =>
 	text.trim().replace(/^#/u, "").toLowerCase().replace(/[\s_]+/gu, "-").replace(/[^\p{L}\p{N}-]/gu, "").replace(/-{2,}/gu, "-").replace(/^-|-$/gu, "")
 
+/** One change to a channel from its details: its name, topic and purpose together; archiving; deleting. */
+export const ChannelChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Edit", { name: Schema.String, topic: Schema.String, purpose: Schema.String }),
+	Schema.TaggedStruct("Archive", { archived: Schema.Boolean }),
+	Schema.TaggedStruct("Delete", {}),
+])
+export type ChannelChange = typeof ChannelChange.Type
+
+/** Whether the reader may change a channel's settings: a channel they're in. #general keeps its name and is never archived or deleted. */
+export const canManageChannel = (c: Pick<Conversation, "id" | "kind" | "members">, me: string) =>
+	(c.kind === "public" || c.kind === "private") && c.members.includes(me)
+
+/** A channel's name, topic and purpose as the reader edits them; `tried` once they asked to save. */
+export const ChannelEdit = /* @__PURE__ */ Schema.Struct({ name: Schema.String, topic: Schema.String, purpose: Schema.String, tried: Schema.Boolean })
+export type ChannelEdit = typeof ChannelEdit.Type
+
+export const channelEditOf = (c: Pick<Conversation, "name" | "topic" | "purpose">): ChannelEdit => ({ name: c.name, topic: c.topic ?? "", purpose: c.purpose ?? "", tried: false })
+
+/** Why the edited name won't do, or null. */
+export const channelEditProblem = (edit: ChannelEdit, c: Pick<Conversation, "id" | "name">, conversations: ReadonlyArray<Pick<Conversation, "name" | "kind">>) => {
+	const name = channelNameOf(edit.name)
+	if (name === c.name) return null
+	return c.id === "general" ? "#general keeps its name." : channelNameProblem(name, conversations)
+}
+
+/** What the reader reads once a change went through. */
+export const channelChangeNote = (change: ChannelChange, name: string) =>
+	change._tag === "Edit" ? "Saved."
+		: change._tag === "Delete" ? `Deleted #${name}.`
+		: change.archived ? `Archived #${name}. Channels lists it under Archived.` : `Unarchived #${name}.`
+
 /** Why a channel can't take this name, or null: it's empty, too long, or taken. */
 export const channelNameProblem = (name: string, conversations: ReadonlyArray<Pick<Conversation, "name" | "kind">>) => {
 	if (name === "") return "Give the channel a name."
@@ -93,7 +126,7 @@ export const isMember = (c: Pick<Conversation, "members">, me: string) => c.memb
 
 /** where a message can be forwarded: everywhere the reader may post, channels first */
 export const forwardTargets = (conversations: ReadonlyArray<Conversation>, me: string) => {
-	const open = conversations.filter((c) => c.readOnly !== true && c.kind !== "app" && isMember(c, me))
+	const open = conversations.filter((c) => c.readOnly !== true && c.archived !== true && c.kind !== "app" && isMember(c, me))
 	return {
 		channels: open.filter((c) => c.kind === "public" || c.kind === "private"),
 		people: open.filter((c) => c.kind === "dm" || c.kind === "group"),

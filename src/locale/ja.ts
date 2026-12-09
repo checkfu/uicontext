@@ -540,6 +540,7 @@ export const ja: Translation = {
 	"channel.unpin": "ピン留めを外す",
 	"channel.viewMessage": "メッセージを表示",
 	"channelBrowser.all": "すべて",
+	"channelBrowser.archived": "アーカイブ済み",
 	"channelBrowser.channels": "チャンネル",
 	"channelBrowser.create": "チャンネルを作成",
 	"channelBrowser.createNamed": "#{name} を作成",

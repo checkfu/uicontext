@@ -29,6 +29,18 @@ describe("ChannelBrowser", () => {
 		expect(shownChannels(props, s.current.model).map((c) => c.id)).toEqual(["data", "books"])
 	})
 
+	it("keeps archived channels under their own filter, with no Join", async () => {
+		const withArchived: ChannelBrowserProps = { ...props, channels: [...props.channels, { id: "offsite", name: "offsite-2026", members: 34, joined: true, archived: true }] }
+		const s = Story.start(ChannelBrowser, withArchived)
+		expect(shownChannels(withArchived, s.current.model).map((c) => c.id)).not.toContain("offsite")
+		s.send(ChannelBrowserMessage.PickedFilter({ filter: "archived" }))
+		expect(shownChannels(withArchived, s.current.model).map((c) => c.id)).toEqual(["offsite"])
+		s.send(ChannelBrowserMessage.ClickedLeave({ channel: "offsite" }))
+		expect(s.current.emitted).toEqual([])
+		expect(await renderHtml(ChannelBrowser, withArchived)).toContain(">Archived<")
+		expect(await renderHtml(ChannelBrowser, props)).not.toContain(">Archived<")
+	})
+
 	it("joins at once, shows it, and puts it back when refused", () => {
 		const s = Story.start(ChannelBrowser, props)
 		s.send(ChannelBrowserMessage.ClickedJoin({ channel: "data" }))

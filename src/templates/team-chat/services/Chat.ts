@@ -7,7 +7,7 @@ import { parseSearchQuery, type SearchResult } from "../../../Search.core.ts"
 import { read, roundTrip, sampleFixture, type Unreachable } from "../../shared/sample.ts"
 import type { Block } from "../../../Blocks.ts"
 import {
-	type Activity, type CallState, type ChatEvent, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
+	type Activity, type CallState, canManageChannel, type ChannelChange, type ChatEvent, channelNameOf, existingDm, channelNameProblem, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
 	type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,
 	type ThreadSummary, type UnreadGroup, workflows, type Workspace,
 } from "../domain/Chat.ts"
@@ -94,6 +94,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly openDm: (people: ReadonlyArray<string>) => Effect.Effect<string, ChatRefused>
 	/** people added to a channel the reader is in */
 	readonly addMembers: (conversation: string, people: ReadonlyArray<string>) => Effect.Effect<void, ChatRefused>
+	/** rename a channel the reader is in, set its topic and purpose, archive or unarchive it, or delete it with its messages */
+	readonly changeChannel: (conversation: string, change: ChannelChange) => Effect.Effect<void, ChatRefused>
 	/** a new channel with the reader in it; its id comes back */
 	readonly createChannel: (channel: { readonly name: string; readonly private: boolean; readonly topic: string }) => Effect.Effect<string, ChatRefused>
 	readonly joinCall: (conversation: string, at: string) => Effect.Effect<void>
@@ -797,7 +799,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			const byId = new Map(state.conversations.map((c) => [c.id, c]))
 			const sections: ReadonlyArray<SidebarSection> = state.sections.map((s) => ({
 				id: s.id, label: s.label, collapsed: s.collapsed,
-				rows: s.rows.flatMap((id) => { const c = byId.get(id); return c === undefined ? [] : [rowOf(c)] }),
+				rows: s.rows.flatMap((id) => { const c = byId.get(id); return c === undefined || c.archived === true ? [] : [rowOf(c)] }),
 			}))
 			const rows = sections.flatMap((s) => s.rows)
 			const activity = activityOf().filter((i) => i.unread && i.kind !== "reaction").length
@@ -810,7 +812,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				dms: rows.filter((r) => r.kind === "dm" || r.kind === "group").reduce((n, r) => n + (r.mentions ?? 0), 0),
 				activity,
 				call: state.call === null ? null : { ...state.call, said: state.call.chat === undefined ? 0 : (state.threads[state.call.chat] ?? []).length },
-				unreads: state.conversations.filter((c) => c.members.includes(me.id) && !state.muted.includes(c.id) && unreadIn(c).length > 0).length,
+				unreads: state.conversations.filter((c) => c.members.includes(me.id) && c.archived !== true && !state.muted.includes(c.id) && unreadIn(c).length > 0).length,
 				threads: followedThreads().filter((t) => t.unread > 0).length,
 				saved: state.saved.filter((id) => !state.done.includes(id)).length,
 				scheduled: state.scheduled.length,
@@ -847,6 +849,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		post: (post) => roundTrip(Effect.gen(function* () {
 			if (typeof navigator !== "undefined" && navigator.onLine === false) return yield* new ChatRefused({ reason: "You’re offline. Your message wasn’t sent." })
 			const conversation = yield* Effect.mapError(info(post.conversation), () => new ChatRefused({ reason: "That conversation is gone." }))
+			if (conversation.archived === true) return yield* new ChatRefused({ reason: `#${conversation.name} is archived.` })
 			if (conversation.readOnly === true) return yield* new ChatRefused({ reason: "Only admins can post here." })
 			if (!conversation.members.includes(me.id)) return yield* new ChatRefused({ reason: `Join #${conversation.name} to post in it.` })
 			const quoted = post.forward === undefined ? undefined : forwardOf(post.forward)
@@ -1038,6 +1041,37 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 				conversations: s.conversations.map((x) => (x.id === id ? { ...x, members: [...x.members, ...added], memberCount: x.memberCount + added.length } : x)),
 			}))
 		})),
+		changeChannel: (id, change) => roundTrip(Effect.gen(function* () {
+			const c = state.conversations.find((x) => x.id === id)
+			if (c === undefined || !canManageChannel(c, me.id)) return yield* new ChatRefused({ reason: "Join the channel to change it." })
+			const set = (f: (c: Conversation) => Conversation) => update((s) => ({ ...s, conversations: s.conversations.map((x) => (x.id === id ? f(x) : x)) }))
+			if (change._tag === "Edit") {
+				const name = channelNameOf(change.name)
+				if (id === "general" && name !== c.name) return yield* new ChatRefused({ reason: "#general keeps its name." })
+				const problem = name === c.name ? null : channelNameProblem(name, state.conversations)
+				if (problem !== null) return yield* new ChatRefused({ reason: problem })
+				const topic = change.topic.trim()
+				const purpose = change.purpose.trim()
+				if (topic.length > 250 || purpose.length > 250) return yield* new ChatRefused({ reason: "Keep the topic and purpose to 250 characters each." })
+				return yield* set(({ topic: _, purpose: __, ...rest }) => ({ ...rest, name, ...(topic === "" ? {} : { topic }), ...(purpose === "" ? {} : { purpose }) }))
+			}
+			if (id === "general") return yield* new ChatRefused({ reason: "#general stays: everyone is in it." })
+			if (change._tag === "Archive") {
+				yield* set(({ archived: _, ...rest }) => (change.archived ? { ...rest, archived: true } : rest))
+				// back in the sidebar where it was, or under Channels
+				return yield* update((s) => (change.archived || s.sections.some((sec) => sec.rows.includes(id)) ? s
+					: { ...s, sections: s.sections.map((sec) => (sec.id === "channels" ? { ...sec, rows: [...sec.rows, id] } : sec)) }))
+			}
+			const gone = new Set((state.messages[id] ?? []).map((m) => m.id))
+			yield* update((s) => ({
+				...s,
+				conversations: s.conversations.filter((x) => x.id !== id),
+				messages: Object.fromEntries(Object.entries(s.messages).filter(([k]) => k !== id)),
+				threads: Object.fromEntries(Object.entries(s.threads).filter(([k]) => !gone.has(k))),
+				sections: s.sections.map((sec) => ({ ...sec, rows: sec.rows.filter((r) => r !== id) })),
+				call: s.call?.conversation === id ? null : s.call,
+			}))
+		})),
 		createChannel: ({ name, private: closed, topic }) => roundTrip(Effect.gen(function* () {
 			const clean = channelNameOf(name)
 			const problem = channelNameProblem(clean, state.conversations)
@@ -1142,7 +1176,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		completeSaved: ({ message, done }) => roundTrip(update((s) => ({ ...s, done: done ? [...s.done.filter((x) => x !== message), message] : s.done.filter((x) => x !== message) }))),
 		unreads: read(Effect.sync(() => state.sections.flatMap((section) => section.rows).flatMap((id): ReadonlyArray<UnreadGroup> => {
 			const c = state.conversations.find((x) => x.id === id)
-			if (c === undefined || state.muted.includes(c.id)) return []
+			if (c === undefined || c.archived === true || state.muted.includes(c.id)) return []
 			const unread = unreadIn(c)
 			return unread.length === 0 ? [] : [{ conversation: c, messages: unread.map(view) }]
 		}))),

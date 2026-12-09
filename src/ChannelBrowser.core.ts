@@ -24,10 +24,12 @@ export const BrowsedChannel = /* @__PURE__ */ Schema.Struct({
 	joined: Schema.Boolean,
 	/** why the reader can't leave it: "Everyone is in #general" */
 	stays: Schema.optional(Schema.String),
+	/** kept for its history; nobody joins or posts. Listed only under the Archived filter */
+	archived: Schema.optional(Schema.Boolean),
 })
 export type BrowsedChannel = typeof BrowsedChannel.Type
 
-export const ChannelFilter = /* @__PURE__ */ Schema.Literals(["all", "joined", "other"])
+export const ChannelFilter = /* @__PURE__ */ Schema.Literals(["all", "joined", "other", "archived"])
 export type ChannelFilter = typeof ChannelFilter.Type
 
 export const ChannelSort = /* @__PURE__ */ Schema.Literals(["name", "members"])
@@ -101,7 +103,7 @@ export const shownChannels = (props: ChannelBrowserProps, model: ChannelBrowserM
 	const sent = inFlight(props, model)
 	const channels = props.channels.map((c) => (sent !== null && sent.channel === c.id ? { ...c, joined: sent.join, pending: true } : c))
 	const needle = fold(model.query.trim().replace(/^#/u, ""))
-	const inFilter = channels.filter((c) => model.filter === "all" || (model.filter === "joined") === c.joined)
+	const inFilter = channels.filter((c) => (model.filter === "archived") === (c.archived === true) && (model.filter === "all" || model.filter === "archived" || (model.filter === "joined") === c.joined))
 	const scored = inFilter.flatMap((c) => {
 		if (needle === "") return [{ c, rank: 0 }]
 		const name = fold(c.name)
@@ -131,7 +133,7 @@ export const ChannelBrowserLogic = ChannelBrowserDefinition.logic({
 		const send = (channel: string, join: boolean) => {
 			const found = props.channels.find((c) => c.id === channel)
 			if (busy || found === undefined || found.joined === join || !props.can.includes(join ? "join" : "leave")) return $.model
-			if (!join && found.stays !== undefined) return $.model
+			if ((!join && found.stays !== undefined) || found.archived === true) return $.model
 			const request = `${props.id}:${join ? "join" : "leave"}:${model.seq + 1}`
 			return $.evolve({ seq: model.seq + 1, sent: { request, channel, join } })
 				.emit(join ? ChannelBrowserEvents.RequestedJoin({ request, channel }) : ChannelBrowserEvents.RequestedLeave({ request, channel }))

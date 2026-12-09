@@ -84,6 +84,8 @@ export const conversations: ReadonlyArray<Conversation> = [
 	{ id: "sales-deals", name: "sales-deals", kind: "public", topic: "Deals in flight. Ask before you discount.", members: ids(me, rosa, priya, theo), memberCount: 12 },
 	{ id: "hiring", name: "hiring", kind: "private", topic: "Open roles, loops and offers. Keep it in here.", members: ids(me, jonas, dana, mira), memberCount: 7 },
 	{ id: "office-lisbon", name: "office-lisbon", kind: "public", topic: "The Lisbon office: desks, visits, pastéis.", members: ids(me, ben, theo), memberCount: 11 },
+	// done with: out of the sidebar, under Archived in Channels
+	{ id: "offsite-2026", name: "offsite-2026", kind: "public", topic: "The October offsite in Sintra.", archived: true, members: ids(me, priya, ben, theo), memberCount: 34 },
 	// public channels the reader isn't in: they find them by browsing
 	{ id: "data-science", name: "data-science", kind: "public", topic: "Models, notebooks and the numbers behind them.", members: ids(sam, jonas), memberCount: 19 },
 	{ id: "support-escalations", name: "support-escalations", kind: "public", topic: "Tickets that need an engineer today.", members: ids(ben, rosa, sam), memberCount: 27 },
@@ -276,6 +278,10 @@ export const messages: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 		msg("sales-deals-1", rosa, "2026-11-28T16:40:00.000Z", "Halden Freight: 80 seats, wants a 15% discount on a two-year term. Thoughts?"),
 		msg("sales-deals-2", theo, "2026-11-28T17:05:00.000Z", "Two-year terms get up to 10% without approval. Above that, ask Dana."),
 		msg("sales-deals-3", rosa, "2026-11-30T12:50:00.000Z", "They'll sign at 10% if SSO ships before March. 🤞", { reactedBy: { "🤞": names(priya, theo, me) } }),
+	],
+	"offsite-2026": [
+		msg("offsite-2026-1", priya, "2026-10-14T09:00:00.000Z", "Buses leave the office at 8:30 on Thursday. Bring a jacket for the evening."),
+		msg("offsite-2026-2", theo, "2026-10-17T18:20:00.000Z", "Photos are in the shared drive. Thanks, everyone. 🙌"),
 	],
 	hiring: [
 		msg("hiring-1", jonas, "2026-11-27T10:00:00.000Z", "Senior product designer: four onsites this week. Loops are on the calendar."),

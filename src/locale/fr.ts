@@ -540,6 +540,7 @@ export const fr: Translation = {
 	"channel.unpin": "Désépingler",
 	"channel.viewMessage": "Voir le message",
 	"channelBrowser.all": "Tous",
+	"channelBrowser.archived": "Archivés",
 	"channelBrowser.channels": "Canaux",
 	"channelBrowser.create": "Créer un canal",
 	"channelBrowser.createNamed": "Créer #{name}",

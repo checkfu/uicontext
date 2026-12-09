@@ -357,9 +357,11 @@ export const TeamChatNoDeps = Html.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => undefined)
 		const route = model.route
 		const now = model.now
-		const current = conversationOf(route) ?? (route._tag === "Home" ? model.last : undefined)
 		const people = workspace?.people ?? []
 		const conversations = workspace?.conversations ?? []
+		// the last one opened, unless it's since been deleted
+		const last = workspace === undefined || conversations.some((c) => c.id === model.last) ? model.last : "general"
+		const current = conversationOf(route) ?? (route._tag === "Home" ? last : undefined)
 		const me = people.find((p) => p.id === "maya") ?? { id: "maya", name: "Maya Chen", kind: "person" as const, presence: "active" as const }
 		const unreadsOnly = model.unreadsOnly ?? workspace?.unreadsOnly ?? false
 		const sections = workspace === undefined ? [] : sectionsWith(workspace.sections, model)
@@ -510,7 +512,7 @@ export const TeamChatNoDeps = Html.component({
 						views("home-views"),
 						h.div.attrs(sx(styles.page)).children(sidebarOf(undefined, "home-list", false)),
 					),
-					h.div.attrs(sx(styles.notPhone)).children(conversationPage(model.last, null)),
+					h.div.attrs(sx(styles.notPhone)).children(conversationPage(last, null)),
 				),
 				Conversation: (r) => conversationPage(r.params.id, null, r.search.m),
 				Thread: (r) => conversationPage(r.params.id, r.params.thread, r.search.m),

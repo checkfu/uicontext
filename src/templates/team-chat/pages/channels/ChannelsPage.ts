@@ -103,6 +103,7 @@ export const ChannelsPageNoDeps = Html.component({
 				...(c.topic === undefined ? {} : { topic: c.topic }),
 				...(c.kind === "private" ? { private: true } : {}),
 				...(c.id === "general" ? { stays: "Everyone is in #general." } : {}),
+				...(c.archived === true ? { archived: true } : {}),
 			}))
 		const c = model.creating
 		const problem = c === null || !c.tried ? null : channelNameProblem(channelNameOf(c.name), conversations)
