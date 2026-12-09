@@ -120,6 +120,24 @@ export const RUN_WORDS: Record<RoutineRun["state"], string> = { running: "Runnin
 export const triggerWords = (t: RoutineTrigger) =>
 	t._tag === "Schedule" ? cronWords(t.cron) : t.on === "issue_labelled" && t.label !== "" ? `An issue gets the label “${t.label}”` : EVENT_WORDS[t.on]
 
+/** How a workspace a routine started says so: "Started by routine Morning triage, on its schedule". */
+export const startedByWords = (r: { readonly name: string; readonly cause?: RunCause | undefined; readonly event?: string | undefined }) =>
+	`Started by routine ${r.name}${r.cause === "schedule" ? ", on its schedule" : r.cause === "event" ? (r.event === undefined ? ", on an event" : `: ${r.event}`) : r.cause === "manual" ? ", run by hand" : ""}`
+
+/** What the agent reads first on an event's run: the event in words made here, never the host's own text. */
+export const eventNote = (on: HostEvent, number: number, label = "") =>
+	on === "pull_request_opened" ? `This run started because pull request #${number} was opened.`
+		: on === "ci_failed" ? `This run started because checks failed on pull request #${number}.`
+			: `This run started because issue #${number} was given the label "${label.slice(0, 60)}".`
+
+/** The event, short, for a run's history and the workspace it started: "#512 opened". */
+export const eventWords = (on: HostEvent, number: number, label = "") =>
+	on === "pull_request_opened" ? `#${number} opened` : on === "ci_failed" ? `Checks failed on #${number}` : `#${number} labelled “${label.slice(0, 60)}”`
+
+/** Whether a routine listening for `trigger` takes this event: same event, and for a label, the same label or any. */
+export const takes = (t: RoutineTrigger, on: HostEvent, label = "") =>
+	t._tag === "Event" && t.on === on && (on !== "issue_labelled" || t.label === "" || t.label === label)
+
 /** The run in flight, if any. */
 export const runningOf = (r: Routine) => r.runs.find((x) => x.state === "running")
 

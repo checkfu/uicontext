@@ -20,7 +20,8 @@ import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
 import { type CatchUp, writeCatchUp } from "../domain/CatchUp.ts"
 import { type Artifact, type ArtifactAct, commentProblem, latestOf, looksSecret, publishProblem, revisedPage } from "../domain/Artifact.ts"
-import { afterRun, draftProblem, mayChange, mayStop, type Routine, type RoutineAct, type RoutineDraft, type RoutineRun, runningOf, type RunCause, triggerOf } from "../domain/Routine.ts"
+import { afterRun, draftProblem, eventNote, eventWords, type HostEvent, mayChange, mayStop, type Routine, type RoutineAct, type RoutineDraft, type RoutineRun, runningOf, type RunCause, takes, triggerOf } from "../domain/Routine.ts"
+import { nextCron } from "../../../domain/Cron.ts"
 import { ACTIONS_ADMIN_ONLY, decide, holdProblem, type Permission, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
@@ -593,6 +594,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			if (state === "failed" && !relayed.has(`ci:${id}:${heads.get(id) ?? 0}`)) {
 				relayed.add(`ci:${id}:${heads.get(id) ?? 0}`)
 				yield* Effect.forkIn(Effect.ignore(whenFree(id, pr.autoFix ? beginFix(id, true) : explainFailure(id))), scope)
+				yield* Effect.forkIn(Effect.ignore(hostEvent(w.repo, id, { on: "ci_failed", number: pr.number })), scope)
 			}
 			// a teammate reads a pull request opened here and asks for one more thing, once
 			if (state === "passed" && openedHere.has(id) && !relayed.has(`comment:${id}:${pr.number}`) && (yield* find(id)).pullRequest?.state === "open") {
@@ -777,26 +779,31 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		})
 		const putRoutine = (id: string, f: (r: Routine) => Routine) => SubscriptionRef.update(routinesRef, (all) => all.map((x) => (x.id === id ? f(x) : x)))
 		const adminOn = (repo: string) => Effect.map(SubscriptionRef.get(settingsRef), (s) => s.repos.find((r) => r.repo === repo)?.admin === true)
-		/** A slot becomes a run: skipped while the last still works, refused in words, or a workspace the agent works in as the owner. */
-		const fire = (routine: Routine, cause: RunCause) => Effect.gen(function* () {
+		/**
+		 * A slot becomes a run: skipped while the last still works, refused in words, or a workspace the agent works in as the
+		 * owner. An event's run tells the agent what happened first, in words made here.
+		 */
+		const fire = (routine: Routine, cause: RunCause, event?: { readonly on: HostEvent; readonly number: number; readonly label?: string }) => Effect.gen(function* () {
 			const at = yield* now
 			const id = nextId("run")
+			const happened = event === undefined ? undefined : eventWords(event.on, event.number, event.label)
 			if (runningOf(routine) !== undefined) return yield* putRoutine(routine.id, (r) => afterRun(r, { id, cause, at, state: "skipped", reason: "The last run was still working." }))
 			const all = yield* SubscriptionRef.get(ref)
 			const lastId = routine.runs.find((x) => x.workspace !== undefined)?.workspace
 			const last = routine.reuse ? all.find((w) => w.id === lastId && !w.archived && !busyOnBranch(w) && w.gate === null && lockOf(w) === undefined) : undefined
 			const repo = repos.find((r) => r.id === routine.repo)
+			const task = event === undefined ? routine.prompt : `${eventNote(event.on, event.number, event.label)}\n\n${routine.prompt}`
 			const started = last !== undefined
-				? service.send({ id: last.id, text: routine.prompt, mode: "code", model: routine.model, effort: routine.effort })
-				: repo === undefined ? refuse("Its repository isn’t connected any more.") : service.create({ repo: repo.id, base: repo.base, task: routine.prompt, model: routine.model, effort: routine.effort, mode: "code" })
+				? service.send({ id: last.id, text: task, mode: "code", model: routine.model, effort: routine.effort })
+				: repo === undefined ? refuse("Its repository isn’t connected any more.") : service.create({ repo: repo.id, base: repo.base, task, model: routine.model, effort: routine.effort, mode: "code" })
 			const result = yield* Effect.result(started)
 			if (result._tag === "Failure") {
 				const reason = result.failure._tag === "WorkspaceRefused" ? result.failure.reason : "Its workspace was deleted."
 				return yield* putRoutine(routine.id, (r) => afterRun(r, { id, cause, at, state: "refused", reason, endedAt: at }))
 			}
 			const workspace = result.success.id
-			yield* SubscriptionRef.update(ref, (list) => list.map((w) => (w.id === workspace ? { ...w, ...(last === undefined ? { title: routine.name } : {}), routine: { id: routine.id, name: routine.name } } : w)))
-			const run: RoutineRun = { id, cause, at, state: "running", workspace }
+			yield* SubscriptionRef.update(ref, (list) => list.map((w) => (w.id === workspace ? { ...w, ...(last === undefined ? { title: routine.name } : {}), unread: true, routine: { id: routine.id, name: routine.name, cause, ...(happened === undefined ? {} : { event: happened }) } } : w)))
+			const run: RoutineRun = { id, cause, at, state: "running", workspace, ...(happened === undefined ? {} : { reason: happened }) }
 			yield* putRoutine(routine.id, (r) => afterRun(r, run))
 			// the run ends when its turn does: finished, or failed when the turn failed or was stopped
 			yield* Effect.forkIn(Effect.ignore(Effect.gen(function* () {
@@ -811,6 +818,33 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* putRoutine(routine.id, (r) => afterRun(r, { ...run, state, endedAt, ...(w === undefined ? { reason: "Its workspace was deleted." } : {}) }))
 			})), scope)
 		})
+		/**
+		 * Something happened on the code host: each routine that's on, on that repository, and listening for it runs. A
+		 * routine's own run never starts it again.
+		 */
+		const hostEvent = (repo: string, from: string, event: { readonly on: HostEvent; readonly number: number; readonly label?: string }) => Effect.gen(function* () {
+			const startedBy = (yield* SubscriptionRef.get(ref)).find((w) => w.id === from)?.routine?.id
+			const listening = (yield* SubscriptionRef.get(routinesRef)).filter((r) => r.on && r.repo === repo && r.id !== startedBy && takes(r.trigger, event.on, event.label))
+			yield* Effect.forEach(listening, (r) => fire(r, "event", event), { discard: true })
+		})
+		/**
+		 * The schedule: every 15 seconds, each scheduled routine that's on runs once for any slot that came up since the last
+		 * look. A slot missed while the page was closed isn't made up.
+		 */
+		yield* Effect.forkIn(Effect.gen(function* () {
+			let last = yield* sampleClock
+			for (;;) {
+				yield* Effect.sleep(Duration.seconds(15))
+				const at = yield* sampleClock
+				const due = (yield* SubscriptionRef.get(routinesRef)).filter((r) => {
+					if (!r.on || r.trigger._tag !== "Schedule") return false
+					const slot = nextCron(r.trigger.cron, last)
+					return slot !== null && slot <= at
+				})
+				last = at
+				yield* Effect.forEach(due, (r) => Effect.ignore(Effect.flatMap(routineOf(r.id), (fresh) => fire(fresh, "schedule"))), { discard: true })
+			}
+		}), scope)
 		const runKey = (id: string, tab: number) => `run:${id}:${tab}`
 		const setRun = (id: string, tab: number, f: (r: Run) => Run) =>
 			SubscriptionRef.update(ref, (all) => all.map((x) => (x.id === id ? { ...x, runs: (x.runs ?? []).map((r) => (r.tab === tab ? f(r) : r)) } : x)))
@@ -1171,7 +1205,12 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 						...x, pullRequest: { number, title: x.title, body: pullRequestBody(x), state: drafts.has(id) ? "draft" : "open", checks: pushed(x), autoFix: false, autoMerge: false, commitMessage: { state: "writing", text: "" } },
 					})),
 					say(`Opened [#${number}](${pullRequestUrl(w.repo, number)})${drafts.has(id) ? " as a draft" : ""}. The checks are running; turn on Auto-merge to ship it once they pass.`),
-				]).pipe(Effect.andThen(Effect.forkIn(Effect.ignore(writeCommitMessage(id)), scope)), Effect.andThen(runChecks(id))))
+				]).pipe(
+					Effect.andThen(Effect.forkIn(Effect.ignore(writeCommitMessage(id)), scope)),
+					// the host tells routines listening on this repository
+					Effect.andThen(Effect.forkIn(Effect.ignore(hostEvent(w.repo, id, { on: "pull_request_opened", number })), scope)),
+					Effect.andThen(runChecks(id)),
+				))
 				return yield* find(id)
 			})),
 			rerunCheck: ({ id, check }) => roundTrip(Effect.gen(function* () {

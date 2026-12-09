@@ -504,6 +504,16 @@ const seedCode = (t: SampleTime): ReadonlyArray<Workspace> => [
 			{ _tag: "Text", id: "a1", body: "A retry gets a new job id, and `deliver` builds its receipt key from the job id, so the second attempt doesn’t see the first one’s receipt and sends again.\n\nKeying the receipt on the reminder id instead (`deliveryKey(job.reminderId)`) makes a retry find the receipt and stop. Switch to Code and I’ll make that change with a test." },
 		], { tokens: 12_200, cost: 0.11 }, { mode: "ask" })],
 	},
+	{
+		id: "morning-triage", repo: "fieldwork/web", title: "Morning triage", branch: "rohan/morning-triage", base: "main",
+		createdAt: t.instant("2026-11-27T15:12:00.000Z"), updatedAt: t.instant("2026-11-30T09:06:12.000Z"), model: "quill-4", effort: "medium",
+		routine: { id: "routine-triage", name: "Morning triage", cause: "schedule" },
+		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false, preview: null, files: [], comments: [], terminal: [], pullRequest: null,
+		turns: [turn(t, "t1", "Read the issues opened since yesterday. Label each one, close duplicates with a link to the original, and post a short summary of what needs a person.", "2026-11-30T09:00:00.000Z", 6, [
+			{ _tag: "Tools", id: "c1", calls: [call("f1", "fetch", "Issues opened since Nov 27", 900), call("f2", "fetch", "Label #431, #432, #434", 700), call("f3", "fetch", "Close #433 as a duplicate of #402", 500)] },
+			{ _tag: "Text", id: "a1", body: "Four issues since Friday. I labelled three and closed #433 as a duplicate of #402.\n\nNeeds a person: #431, invoices over 10,000 rows time out on export. It reproduces, and the fix touches the export queue." },
+		], { tokens: 9_400, cost: 0.08 })],
+	},
 ]
 
 // ---------------------------------------------------------------------------
@@ -651,8 +661,10 @@ export const squashMessageFor = (w: Pick<Workspace, "title" | "files" | "pullReq
 }
 
 /**
- * Three routines: yours on the web app every weekday morning, yours on the API whenever its checks
- * fail, and Mei's on the API, turned off after three runs in a row the budget refused.
+ * Yours: triage on the web app every weekday morning, a fix whenever the API's checks fail, an error
+ * sweep on the API at ten to each hour (the first comes five minutes after the page opens), and a first
+ * review of each pull request opened on the web app. Mei's, on the API, turned off after three runs in
+ * a row the budget refused.
  */
 export const sampleRoutines = (list: ReadonlyArray<Repo>): Array<Routine> => {
 	const [web, api] = [list[0]?.id, list[1]?.id]
@@ -663,9 +675,9 @@ export const sampleRoutines = (list: ReadonlyArray<Repo>): Array<Routine> => {
 			prompt: "Read the issues opened since yesterday. Label each one, close duplicates with a link to the original, and post a short summary of what needs a person.",
 			trigger: { _tag: "Schedule", cron: "0 9 * * 1-5" }, model: "quill-4", effort: "medium", reuse: true, on: true, refusals: 0,
 			runs: [
-				{ id: "run-t3", cause: "schedule", at: "2026-11-30T09:00:00.000Z", state: "finished", workspace: "invoices-paging", endedAt: "2026-11-30T09:06:12.000Z" },
-				{ id: "run-t2", cause: "manual", at: "2026-11-27T15:12:00.000Z", state: "finished", workspace: "invoices-paging", endedAt: "2026-11-27T15:17:40.000Z" },
-				{ id: "run-t1", cause: "schedule", at: "2026-11-27T09:00:00.000Z", state: "failed", workspace: "invoices-paging", reason: "The agent stopped: the issue tracker didn’t answer.", endedAt: "2026-11-27T09:02:03.000Z" },
+				{ id: "run-t3", cause: "schedule", at: "2026-11-30T09:00:00.000Z", state: "finished", workspace: "morning-triage", endedAt: "2026-11-30T09:06:12.000Z" },
+				{ id: "run-t2", cause: "manual", at: "2026-11-27T15:12:00.000Z", state: "finished", workspace: "morning-triage", endedAt: "2026-11-27T15:17:40.000Z" },
+				{ id: "run-t1", cause: "schedule", at: "2026-11-27T09:00:00.000Z", state: "failed", workspace: "morning-triage", reason: "The agent stopped: the issue tracker didn’t answer.", endedAt: "2026-11-27T09:02:03.000Z" },
 			],
 		},
 		{
@@ -676,6 +688,16 @@ export const sampleRoutines = (list: ReadonlyArray<Repo>): Array<Routine> => {
 				{ id: "run-c2", cause: "event", at: "2026-11-29T18:41:00.000Z", state: "skipped", reason: "The last run was still working." },
 				{ id: "run-c1", cause: "event", at: "2026-11-29T18:20:00.000Z", state: "finished", workspace: "webhook-retries", reason: "test failed on main", endedAt: "2026-11-29T18:33:19.000Z" },
 			],
+		},
+		{
+			id: "routine-errors", owner: me.id, ownerName: me.name, repo: api, name: "Error sweep",
+			prompt: "Read the last hour of errors in the API logs. Group them by cause, and open a pull request for any with an obvious fix.",
+			trigger: { _tag: "Schedule", cron: "50 * * * *" }, model: "quill-4", effort: "low", reuse: true, on: true, refusals: 0, runs: [],
+		},
+		{
+			id: "routine-review", owner: me.id, ownerName: me.name, repo: web, name: "First review",
+			prompt: "Read the new pull request's diff. Leave a comment on anything risky, and say in one line whether it's ready for a person.",
+			trigger: { _tag: "Event", on: "pull_request_opened", label: "" }, model: "quill-4", effort: "medium", reuse: false, on: true, refusals: 0, runs: [],
 		},
 		{
 			id: "routine-deps", owner: "mei", ownerName: "Mei Tan", repo: api, name: "Dependency updates",

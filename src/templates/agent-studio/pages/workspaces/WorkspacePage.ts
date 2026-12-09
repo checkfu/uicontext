@@ -44,7 +44,8 @@ import { ReloadStudio } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListCommands } from "../../queries/ListCommands.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
-import { homeHref, Pane, sharedHref, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
+import { homeHref, Pane, routinesHref, sharedHref, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
+import { startedByWords } from "../../domain/Routine.ts"
 import { PublicLink } from "../../../../PublicLink.ts"
 import { SettingList } from "../../../../SettingList.ts"
 import { ChangePolicy, changePolicySetting, isChangePolicy, ownerOrAnyone } from "../../../../domain/ChangePolicy.ts"
@@ -481,6 +482,8 @@ const styles = stylex.create({
 	meta: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	metaBranch: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: family.mono },
 	metaOwner: { flexShrink: 0 },
+	metaRoutine: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, color: color.muted, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
+	metaRoutineName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontWeight: weight.medium },
 	hideSmall: { display: { default: "inline", "@container (max-width: 560px)": "none" } },
 	status: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	actions: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
@@ -1504,6 +1507,15 @@ export const WorkspacePageNoDeps = Html.component({
 						phone && changed.length > 0 && DiffStat(h, size),
 						// a teammate's workspace says whose it is
 						w.owner !== undefined && [h.span.attrs({ "aria-hidden": "true" }).children("·"), h.span.attrs(sx(styles.metaOwner)).children(w.owner)],
+						// a routine's run says which, and opens it
+						w.routine !== undefined && [
+							h.span.attrs({ "aria-hidden": "true" }).children("·"),
+							h.a.attrs({ href: routinesHref(w.routine.id), title: startedByWords(w.routine), "aria-label": startedByWords(w.routine), ...sx(styles.metaRoutine) }).children(
+								FrameIcon(h, "clock", 12),
+								h.span.attrs(sx(styles.hideSmall)).children("Started by routine"),
+								h.span.attrs(sx(styles.metaRoutineName)).children(w.routine.name),
+							),
+						],
 					),
 				),
 				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status) }).children(statusWords[status] !== "" ? [WorkspaceGlyph(h, status), h.span.attrs(sx(styles.hideSmall)).children(statusWords[status])] : null),
