@@ -268,6 +268,18 @@ describe("agent studio: sample Workspaces service", () => {
 			expect(reasonOf(yield* Effect.flip(ws.stop(created.id)))).toBe("The agent isn’t working right now.")
 		}), 5))
 
+	it("leaves a subagent and a test watch beside a turn: the subagent finishes and the watch ends with the turn", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const created = yield* ws.create({ repo: "fieldwork/api", base: "main", task: "Add a health check for the queue", model: "quill-4", effort: "medium", mode: "code" })
+			const done = (yield* until(created.id, idle))!
+			const tasks = done.turns.at(-1)!.tasks!
+			expect(tasks.map((t) => [t.kind, t.state])).toEqual([["subagent", "finished"], ["command", "finished"]])
+			expect(tasks[0]!.calls!.length).toBeGreaterThan(0)
+			expect(tasks[1]!.title).toBe("bun test --watch test/add-health-check-queue.test.ts")
+			expect(tasks.every((t) => t.endedAt !== null)).toBe(true)
+		}), 5))
+
 	it("takes back a queued message before the agent reads it", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces

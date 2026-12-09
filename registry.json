@@ -530,6 +530,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/avatarUpload.ts"
         },
         {
+          "path": "src/locale/en/backgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
+        },
+        {
           "path": "src/locale/en/banner.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/banner.ts"
@@ -1853,6 +1858,11 @@
           "path": "src/locale/en/avatarUpload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/avatarUpload.ts"
+        },
+        {
+          "path": "src/locale/en/backgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
         },
         {
           "path": "src/locale/en/banner.ts",
@@ -3185,6 +3195,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/avatarUpload.ts"
         },
         {
+          "path": "src/locale/en/backgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
+        },
+        {
           "path": "src/locale/en/banner.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/banner.ts"
@@ -4513,6 +4528,11 @@
           "path": "src/locale/en/avatarUpload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/avatarUpload.ts"
+        },
+        {
+          "path": "src/locale/en/backgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
         },
         {
           "path": "src/locale/en/banner.ts",
@@ -5848,6 +5868,11 @@
           "path": "src/locale/en/avatarUpload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/avatarUpload.ts"
+        },
+        {
+          "path": "src/locale/en/backgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
         },
         {
           "path": "src/locale/en/banner.ts",
@@ -33435,6 +33460,149 @@
       ]
     },
     {
+      "name": "background-tasks",
+      "type": "registry:item",
+      "title": "Background Tasks",
+      "description": "Commands and subagents an agent's turn left running, with their clocks, output and Stop.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/terminal",
+        "checkfu/uicontext/tool-call-group"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BackgroundTasks.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BackgroundTasks.core.ts"
+        },
+        {
+          "path": "src/BackgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BackgroundTasks.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/RunClock.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunClock.core.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/BackgroundTask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BackgroundTask.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/ToolCall.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
+        },
+        {
+          "path": "src/locale/en/backgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "turn-footer",
       "type": "registry:item",
       "title": "Turn Footer",
@@ -40038,6 +40206,11 @@
           "target": "~/src/ui/uicontext/components/domain/Automation.ts"
         },
         {
+          "path": "src/domain/BackgroundTask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BackgroundTask.ts"
+        },
+        {
           "path": "src/domain/BlockButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
@@ -40531,6 +40704,16 @@
           "path": "src/AvatarGroup.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AvatarGroup.core.ts"
+        },
+        {
+          "path": "src/BackgroundTasks.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BackgroundTasks.core.ts"
+        },
+        {
+          "path": "src/BackgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BackgroundTasks.ts"
         },
         {
           "path": "src/Badge.ts",
@@ -42678,6 +42861,11 @@
           "target": "~/src/ui/uicontext/components/domain/Automation.ts"
         },
         {
+          "path": "src/domain/BackgroundTask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BackgroundTask.ts"
+        },
+        {
           "path": "src/domain/BlockButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
@@ -43176,6 +43364,11 @@
           "path": "src/locale/en/avatarUpload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/avatarUpload.ts"
+        },
+        {
+          "path": "src/locale/en/backgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
         },
         {
           "path": "src/locale/en/banner.ts",
@@ -56227,6 +56420,305 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "background-tasks-core",
+      "type": "registry:item",
+      "title": "Background Tasks core",
+      "description": "The background tasks's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BackgroundTasks.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BackgroundTasks.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/BackgroundTask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BackgroundTask.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/ToolCall.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
+        },
+        {
+          "path": "src/locale/en/backgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "background-tasks-native",
+      "type": "registry:item",
+      "title": "Background Tasks for Effect UI Native",
+      "description": "The background tasks for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/BackgroundTasks.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BackgroundTasks.core.ts"
+        },
+        {
+          "path": "src/BrowserClipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
+        },
+        {
+          "path": "src/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Clipboard.ts"
+        },
+        {
+          "path": "src/CopyButton.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
+        },
+        {
+          "path": "src/RunClock.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RunClock.core.ts"
+        },
+        {
+          "path": "src/ToolCallGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ToolCallGroup.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/BackgroundTask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BackgroundTask.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Terminal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/ToolCall.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/backgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
+        },
+        {
+          "path": "src/locale/en/copyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/shell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/shell.ts"
+        },
+        {
+          "path": "src/locale/en/toolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toolCallGroup.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/BackgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BackgroundTasks.ts"
+        },
+        {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Clipboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Clipboard.ts"
+        },
+        {
+          "path": "src/native/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
+        },
+        {
+          "path": "src/native/Terminal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Terminal.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/ToolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ToolCallGroup.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -74326,6 +74818,7 @@
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/approval",
+        "checkfu/uicontext/background-tasks",
         "checkfu/uicontext/bar-list",
         "checkfu/uicontext/branch-strip",
         "checkfu/uicontext/button",
@@ -74413,6 +74906,11 @@
           "path": "src/domain/Attention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Attention.ts"
+        },
+        {
+          "path": "src/domain/BackgroundTask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BackgroundTask.ts"
         },
         {
           "path": "src/domain/ChangePolicy.ts",
@@ -85944,6 +86442,11 @@
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
+          "path": "src/BackgroundTasks.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/BackgroundTasks.core.ts"
+        },
+        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -86084,6 +86587,11 @@
           "target": "~/src/ui/uicontext/components/domain/Automation.ts"
         },
         {
+          "path": "src/domain/BackgroundTask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BackgroundTask.ts"
+        },
+        {
           "path": "src/domain/BlockButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
@@ -86222,6 +86730,11 @@
           "path": "src/locale/en/approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
+        },
+        {
+          "path": "src/locale/en/backgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/backgroundTasks.ts"
         },
         {
           "path": "src/locale/en/changeSummary.ts",
@@ -86382,6 +86895,11 @@
           "path": "src/native/Avatar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/BackgroundTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BackgroundTasks.ts"
         },
         {
           "path": "src/native/Badge.ts",

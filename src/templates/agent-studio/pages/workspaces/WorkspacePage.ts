@@ -10,6 +10,7 @@ import { BranchStrip } from "../../../../BranchStrip.ts"
 import { Resizable } from "../../../../Resizable.ts"
 import { Checks, checksSummary } from "../../../../Checks.ts"
 import { Checkpoints } from "../../../../Checkpoints.ts"
+import { BackgroundTasks } from "../../../../BackgroundTasks.ts"
 import { Composer } from "../../../../Composer.ts"
 import { ConversationViewport } from "../../../../ConversationViewport.ts"
 import { DiffSide } from "../../../../Diff.ts"
@@ -31,7 +32,7 @@ import { TurnPlan } from "../../components/TurnPlan.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { Prose } from "../../../../Prose.ts"
-import { Attachment, changedFiles, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
+import { Attachment, changedFiles, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
@@ -155,6 +156,8 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	AnsweredGate: { approve: Schema.Boolean },
 	AnsweredPlan: { approve: Schema.Boolean, note: Schema.optional(Schema.String) },
 	OpenedTurnFile: { path: Schema.String },
+	/** a background task's Open: its output in the Tasks pane */
+	OpenedTask: { task: Schema.String },
 	ReviewedTurn: {},
 	ToggledChecks: { open: Schema.Boolean },
 	ClickedClosePane: {},
@@ -264,6 +267,8 @@ const WorkspacePageModel = Schema.Struct({
 	checksOpen: Schema.Boolean,
 	paneHidden: Schema.Boolean,
 	file: Schema.NullOr(Schema.String),
+	/** the background task the Tasks pane shows */
+	task: Schema.NullOr(Schema.String),
 	/** the chat the conversation shows */
 	chat: Schema.String,
 	uploads: Schema.Record(Schema.String, Upload),
@@ -308,7 +313,7 @@ const WorkspaceAgent = Agent.contract({
 		RequestedChat: { description: "Show one of the workspace's chats by id; \"main\" is the first" },
 		ClickedNewChat: { description: "Open another chat with its own agent in the same worktree" },
 		ClickedAiReview: { description: "Ask an AI to review the change; its comments land as drafts in Changes" },
-		RequestedPane: { description: "Show a pane beside the conversation: changes, checks, terminal, browser, files or history (checkpoints)" },
+		RequestedPane: { description: "Show a pane beside the conversation: changes, checks, terminal, browser, files, history (checkpoints) or tasks (background commands and subagents)" },
 		SentComposer: { description: "Send the agent a message; it queues while the agent works" },
 		PickedMode: { description: "Code (the agent edits files), Plan (it proposes a plan and waits) or Ask (it reads and answers)" },
 		RequestedStopComposer: { description: "Stop the agent where it is" },
@@ -563,7 +568,7 @@ export const WorkspacePageNoDeps = Html.component({
 	// object URLs and uploads in flight don't outlive the page
 	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null, taking: null, unsent: {}, sending: null }),
 }).make({
-	init: () => ({ wide: true, phone: false, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, taking: null, stops: 0, unsent: {}, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null, shareOpen: false }),
+	init: () => ({ wide: true, phone: false, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, task: null, chat: MAIN_CHAT, uploads: {}, held: null, taking: null, stops: 0, unsent: {}, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null, shareOpen: false }),
 	subscriptions: ($) => [WorkspaceAgent($), watchUnread($.props.id, workspaceOf($.queries.workspace)?.unread === true)],
 	update: {
 		MeasuredWidth: ($, { wide }) => $.evolve({ wide }),
@@ -692,6 +697,7 @@ export const WorkspacePageNoDeps = Html.component({
 		AnsweredPlan: ($, { approve, note }) => $.evolve({ outcomes: (o) => ({ ...o, AnswerPlan: pending(approve ? "approve" : "revise") }) })
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "AnswerPlan", approve, note } })),
 		OpenedTurnFile: ($, { path }) => $.evolve({ file: path, paneHidden: false }).run(push(workspaceRoute($.props.id, "changes"))),
+		OpenedTask: ($, { task }) => ($.props.pane === "tasks" ? $.evolve({ task }) : $.evolve({ task, paneHidden: false }).run(push(workspaceRoute($.props.id, "tasks")))),
 		ReviewedTurn: ($) => $.evolve({ paneHidden: false }).run(push(workspaceRoute($.props.id, "changes"))),
 		RequestedPane: ($, { pane }) => $.evolve({ paneHidden: false }).run(push(workspaceRoute($.props.id, pane))),
 		ToggledChecks: ($, { open }) => $.evolve({ checksOpen: open }),
@@ -758,6 +764,13 @@ export const WorkspacePageNoDeps = Html.component({
 		const locked = w.locked
 		const mayChange = locked === undefined
 		const phone = model.phone
+		// what the turns left running: every chat's, for the Tasks pane; the open chat's latest turn, above its composer
+		const tasks = [...tasksOf(w.turns), ...(w.chats ?? []).flatMap((c) => tasksOf(c.turns))]
+		const runningTasks = tasks.filter((x) => x.state === "running").length
+		const stopOutcome = (chatId: string) => {
+			const o = outcome(chatId === MAIN_CHAT ? "Stop" : `stop:${chatId}`)
+			return o === null ? null : { ...o, request: "stop" }
+		}
 
 		const paneTabs: ReadonlyArray<{ readonly id: Pane; readonly label: string; readonly icon: Parameters<typeof FrameIcon>[1]; readonly badge?: string; readonly bad?: boolean }> = [
 			{ id: "changes", label: "Changes", icon: "files", ...(changed.length > 0 ? { badge: String(changed.length) } : {}) },
@@ -766,6 +779,7 @@ export const WorkspacePageNoDeps = Html.component({
 			{ id: "browser", label: "Browser", icon: "globe" },
 			{ id: "files", label: "Files", icon: "folder" },
 			...((w.checkpoints ?? []).length > 0 ? [{ id: "history" as const, label: "Checkpoints", icon: "clock" as const }] : []),
+			...(tasks.length > 0 ? [{ id: "tasks" as const, label: "Tasks", icon: "activity" as const, ...(runningTasks > 0 ? { badge: String(runningTasks) } : {}) }] : []),
 		]
 
 		const mergeBlocked = pr === null || pr.state !== "open" ? "No open pull request" : w.conflicts.length > 0 ? `Resolve the conflicts with ${w.base} first`
@@ -891,6 +905,14 @@ export const WorkspacePageNoDeps = Html.component({
 					actions: stripActions,
 				}),
 				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.uploads) }).children(uploading > 0 ? model.held === null ? `Uploading ${uploading === 1 ? "a file" : `${uploading} files`}…` : "Sending once the files finish uploading…" : null),
+				(latest?.tasks ?? []).length > 0 && BackgroundTasks(h, {
+					key: `tasks:${w.id}:${chat.id}`,
+					props: { id: w.id, tasks: latest?.tasks ?? [], now: props.now, can: mayChange && chatBusy ? ["stop"] : [], outcome: stopOutcome(chat.id) },
+					onEmit: {
+						RequestedOpen: ({ task }) => WorkspacePageMessage.OpenedTask({ task }),
+						RequestedStop: () => WorkspacePageMessage.RequestedStopComposer(),
+					},
+				}),
 				latest?.todos !== undefined && latest.todos.length > 0 && TurnPlan(h, {
 					todos: latest.todos,
 					// on a phone it starts folded to its line, so the conversation keeps the screen
@@ -1006,6 +1028,15 @@ export const WorkspacePageNoDeps = Html.component({
 												]
 				case "terminal": return Terminal(h, { label: "Terminal", entries: w.terminal, streaming: busy, empty: { title: "Nothing has run yet", hint: "Commands the agent runs show here with their output." } })
 				case "browser": return BrowserPreview(h, { workspace: w })
+				case "tasks": return BackgroundTasks(h, {
+					key: `tasks-pane:${w.id}`,
+					props: { id: w.id, tasks, now: props.now, layout: "pane", selected: model.task, can: mayChange && chatBusy ? ["stop"] : [], outcome: stopOutcome(chat.id) },
+					onEmit: {
+						RequestedOpen: ({ task }) => WorkspacePageMessage.OpenedTask({ task }),
+						// as the composer's Stop: what was queued goes back in the field
+						RequestedStop: () => WorkspacePageMessage.RequestedStopComposer(),
+					},
+				})
 				case "history": return Checkpoints(h, {
 					key: w.id,
 					props: {

@@ -350,6 +350,17 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 			{ text: "Add a Theme control to Settings", status: "active" },
 			{ text: "Save the choice in preferences", status: "pending" },
 			{ text: "Test System, Light and Dark", status: "pending" },
+		], tasks: [
+			{ id: "dev", kind: "command", title: "bun run dev --port 5173", state: "running", startedAt: t.instant("2026-11-30T13:39:10.000Z"), endedAt: null,
+				output: "VITE v7.1  ready in 412 ms\n➜  Local:   http://localhost:5173/\n1:43:58 PM [vite] hmr update /src/theme/tokens.css" },
+			{ id: "colors", kind: "subagent", title: "Find every hard-coded color under src/settings", state: "finished",
+				startedAt: t.instant("2026-11-30T13:39:20.000Z"), endedAt: t.instant("2026-11-30T13:40:02.000Z"),
+				output: "Two files set colors by hand: SettingsPage.tsx (4) and preferences.ts (1). Everything else reads the tokens.",
+				calls: [
+					call("cs1", "search", "#[0-9a-f]{3,6}", 900),
+					call("cr1", "read", "src/settings/SettingsPage.tsx", 300),
+					call("cr2", "read", "src/settings/preferences.ts", 200),
+				] },
 		] })],
 		files: [file("src/theme/tokens.css", tokensBefore, tokensAfter), file("src/settings/SettingsPage.tsx", settingsBefore, settingsBefore), file("src/settings/preferences.ts", prefsText, prefsText)],
 		terminal: [term("dev", "~/fieldwork/web", "bun run dev --port 5173", "VITE v7.1  ready in 412 ms\n➜  Local:   http://localhost:5173/")],

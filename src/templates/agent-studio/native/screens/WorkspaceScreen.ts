@@ -9,6 +9,7 @@ import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Checkpoints } from "../../../../native/Checkpoints.ts"
+import { BackgroundTasks } from "../../../../native/BackgroundTasks.ts"
 import { PlanReview } from "../../../../native/PlanReview.ts"
 import { DiffReview } from "../../../../native/DiffReview.ts"
 import { Checks } from "../../../../native/Checks.ts"
@@ -95,7 +96,7 @@ const styles = themed((t) => ({
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	queuedRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	queued: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.muted, fontStyle: "italic" },
-	composer: { paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
+	composer: { gap: t.space.sm, paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
 	section: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	small: { ...t.type.meta, color: t.color.muted },
 	prTitle: { ...t.type.cardTitle, color: t.color.fg },
@@ -253,7 +254,18 @@ export const WorkspaceScreen = Native.component({
 					}),
 				)),
 			) } }),
-			h.view.key("composer").style(s.composer).children(Composer(h, {
+			h.view.key("composer").style(s.composer).children(
+				// what the latest turn left running: one line that opens, each task's output under its row
+				(w.turns.at(-1)?.tasks ?? []).length > 0 && BackgroundTasks(h, {
+					key: `tasks-${w.id}`,
+					props: {
+						id: w.id, tasks: w.turns.at(-1)?.tasks ?? [], now: h.props.now,
+						can: mayChange && chatRunning(w) ? ["stop"] : [],
+						outcome: model.busy === "Stop" ? { _tag: "Pending", request: "stop" } : null,
+					},
+					onEmit: only({ RequestedStop: () => act({ _tag: "Stop" }) }),
+				}),
+				Composer(h, {
 				key: `composer-${w.id}`,
 				props: {
 					label: "Message the agent",

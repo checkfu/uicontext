@@ -3,6 +3,7 @@ import { checksSummary } from "../../../domain/Checks.ts"
 import { changeCount, type DiffSide } from "../../../domain/Diff.ts"
 import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
+import { type BackgroundTask, endTasks } from "../../../domain/BackgroundTask.ts"
 import { read, roundTrip, sampleFixture, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, harnesses, lockOf, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
@@ -268,6 +269,10 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			| { readonly _tag: "Do"; readonly apply: (w: Workspace, at: string) => Workspace }
 			/** the agent rewrites its plan: the items before `now` are done, `now` is under way */
 			| { readonly _tag: "Plan"; readonly texts: ReadonlyArray<string>; readonly now: number }
+			/** the agent leaves a command or a subagent running beside the turn */
+			| { readonly _tag: "StartTask"; readonly task: Pick<BackgroundTask, "id" | "kind" | "title" | "output"> }
+			/** a task the turn started ends, with the last of what it printed and, for a subagent, its calls */
+			| { readonly _tag: "EndTask"; readonly id: string; readonly state: "finished" | "failed"; readonly output: string; readonly calls?: ReadonlyArray<ToolCall> }
 
 		const say = (body: string): Step => ({ _tag: "Say", body })
 		const doCall = (call: Extract<Step, { _tag: "Call" }>["call"], ms: number, apply?: (w: Workspace, at: string) => Workspace): Step => ({ _tag: "Call", call, ms, ...(apply === undefined ? {} : { apply }) })
@@ -299,6 +304,18 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 						yield* change(id, (w) => lastTurn(w, (turn) => ({
 							...turn,
 							todos: step.texts.map((text, i) => ({ text, status: i < step.now ? "done" as const : i === step.now ? "active" as const : "pending" as const })),
+						}), chat))
+						break
+					}
+					case "StartTask": {
+						yield* change(id, (w, at) => lastTurn(w, (turn) => ({ ...turn, tasks: [...(turn.tasks ?? []), { ...step.task, state: "running", startedAt: at, endedAt: null }] }), chat))
+						break
+					}
+					case "EndTask": {
+						yield* change(id, (w, at) => lastTurn(w, (turn) => ({
+							...turn,
+							tasks: (turn.tasks ?? []).map((t) => t.id !== step.id || t.state !== "running" ? t
+								: { ...t, state: step.state, endedAt: at, output: step.output, ...(step.calls === undefined ? {} : { calls: step.calls }) }),
 						}), chat))
 						break
 					}
@@ -350,7 +367,11 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		/** The turn is over: say so, and start the next queued message. */
 		const finishTurn = (id: string, chat: string = MAIN_CHAT): Effect.Effect<void, WorkspaceNotFound> => Effect.gen(function* () {
 			const w = yield* change(id, (w, at) => {
-				const ended = lastTurn({ ...w, unread: true }, (turn) => ({ ...turn, state: turn.state === "running" ? "done" : turn.state, endedAt: turn.endedAt ?? at }), chat)
+				const ended = lastTurn({ ...w, unread: true }, (turn) => ({
+					...turn, state: turn.state === "running" ? "done" : turn.state, endedAt: turn.endedAt ?? at,
+					// once the turn ends, nothing it started runs
+					...(turn.tasks === undefined ? {} : { tasks: endTasks(turn.tasks, "finished", at) }),
+				}), chat)
 				return chat === MAIN_CHAT ? checkpointed(ended, at) : ended
 			})
 			working.delete(workKey(id, chat))
@@ -425,12 +446,19 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			const changed = (before: string | null, after: string) => changeCount(before ?? "", after)
 			const todos = [`Read the code around \`${file.path}\``, `${file.before === null ? "Create" : "Change"} \`${file.path}\``, "Write a test beside it", "Run the typecheck and the test"]
 			const plan = (now: number): Step => ({ _tag: "Plan", texts: todos, now })
+			const scout = nextId("task")
+			const watch = nextId("task")
+			const callers = `Find what calls into \`${file.path}\``
 			return [
 				plan(0),
 				say(`I’ll ${titleFor(task).charAt(0).toLowerCase()}${titleFor(task).slice(1)} in \`${file.path}\`, with a test beside it.`),
 				...pointedAt(mentions.filter((p) => !read.includes(p)), attachments),
+				// a subagent looks for callers while the agent reads
+				{ _tag: "StartTask", task: { id: scout, kind: "subagent", title: callers, output: "" } },
 				doCall({ kind: "search", target: (task.match(/[a-z]{5,}/iu)?.[0] ?? "route").toLowerCase() }, 800),
 				...read.map((path) => doCall({ kind: "read", target: path }, 400, (x) => (path === file.path && file.before !== null ? writeFile(path, file.before, file.before)(x) : x))),
+				{ _tag: "EndTask", id: scout, state: "finished", output: `Called from ${read.map((p) => `\`${p}\``).join(", ")}. Nothing else uses it.`,
+					calls: [{ id: `${scout}-s`, kind: "search", target: file.path.split("/").at(-1) ?? file.path, status: "succeeded", duration: 700 }, ...read.map((p, i) => ({ id: `${scout}-r${i}`, kind: "read" as const, target: p, status: "succeeded" as const, duration: 300 }))] },
 				plan(1),
 				doCall({ kind: file.before === null ? "create" : "edit", target: file.path, ...changed(file.before, file.after) }, 2600, writeFile(file.path, file.before, file.after)),
 				plan(2),
@@ -438,6 +466,8 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				plan(3),
 				doCall({ kind: "run", target: "bun run typecheck" }, 1800, terminal("bun run typecheck", "No errors in 214 files.")),
 				doCall({ kind: "run", target: `bun test ${test.path}` }, 2200, terminal(`bun test ${test.path}`, `✓ ${titleFor(task)}\n\n1 passed · 0 failed`)),
+				// it leaves the test watching, so later edits rerun it
+				{ _tag: "StartTask", task: { id: watch, kind: "command", title: `bun test --watch ${test.path}`, output: `✓ ${titleFor(task)}\n\n1 passed · watching for changes` } },
 				...(web ? [doCall({ kind: "browse", target: "localhost:5173" }, 1200, (x: Workspace) => ({ ...x, preview: x.preview ?? previewOf(file.path.includes("settings") ? "Settings" : "Invoices") }))] : []),
 				plan(todos.length),
 				say(`Done. \`${file.path}\` has the change and \`${test.path}\` covers it; typecheck and the test pass. Review the diff, leave comments on any line, or create a pull request.`),
@@ -693,6 +723,8 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 					items: turn.items.map((item) => item._tag !== "Tools" ? item : {
 						...item, calls: item.calls.map((c) => (c.status === "running" || c.status === "waiting" ? { ...c, status: "stopped" as const } : c)),
 					}),
+					// the stop is the turn's: what it left running stops with it
+					...(turn.tasks === undefined ? {} : { tasks: endTasks(turn.tasks, "stopped", at) }),
 				})), at))
 			})),
 			answerGate: ({ id, approve }) => roundTrip(Effect.gen(function* () {
@@ -893,6 +925,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				working.delete(workKey(id, chat))
 				return yield* change(id, (x, at) => lastTurn(withChat(x, chat, (k) => ({ ...k, queued: [] })), (turn) => ({
 					...turn, state: "stopped", endedAt: at,
+					...(turn.tasks === undefined ? {} : { tasks: endTasks(turn.tasks, "stopped", at) }),
 					items: turn.items.map((item) => item._tag !== "Tools" ? item : {
 						...item, calls: item.calls.map((call) => (call.status === "running" ? { ...call, status: "stopped" as const } : call)),
 					}),

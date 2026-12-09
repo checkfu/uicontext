@@ -5,6 +5,7 @@ import { Checkpoint } from "../../../domain/Checkpoint.ts"
 import { changeCount, DiffSide, ReviewComment, sumChanges } from "../../../domain/Diff.ts"
 import type { Watched, WatchedState } from "../../../domain/Attention.ts"
 import { PlanState } from "../../../domain/Plan.ts"
+import { BackgroundTask } from "../../../domain/BackgroundTask.ts"
 import { TerminalEntry } from "../../../domain/Terminal.ts"
 import { ToolCall } from "../../../domain/ToolCall.ts"
 import type { WorkspaceStatus } from "../../../domain/Workspace.ts"
@@ -138,6 +139,8 @@ export const Turn = /* @__PURE__ */ Schema.Struct({
 	todos: Schema.optional(Schema.Array(Todo)),
 	/** the plan a Plan turn proposed, and how the person answered it */
 	plan: Schema.optional(TurnPlan),
+	/** the commands and subagents the turn left running beside it; none runs once the turn ends */
+	tasks: Schema.optional(Schema.Array(BackgroundTask)),
 	state: Schema.Literals(["running", "done", "stopped", "failed"]),
 	startedAt: Schema.String,
 	endedAt: Schema.NullOr(Schema.String),
@@ -380,3 +383,6 @@ export const turnFiles = (turn: Turn) => {
 	}
 	return [...byPath.values()]
 }
+
+/** Every background task a chat's turns started, newest turn first. */
+export const tasksOf = (turns: ReadonlyArray<Turn>): ReadonlyArray<BackgroundTask> => [...turns].reverse().flatMap((t) => t.tasks ?? [])

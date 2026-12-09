@@ -43,6 +43,7 @@ import { channelSidebarLabels } from "./en/channelSidebar.ts"
 import { chartLabels } from "./en/chart.ts"
 import { checkboxGroupLabels } from "./en/checkboxGroup.ts"
 import { checkpointsLabels } from "./en/checkpoints.ts"
+import { backgroundTasksLabels } from "./en/backgroundTasks.ts"
 import { planReviewLabels } from "./en/planReview.ts"
 import { checksLabels } from "./en/checks.ts"
 import { chipLabels } from "./en/chip.ts"
@@ -301,6 +302,7 @@ export const en = {
 	...chartLabels,
 	...checkboxGroupLabels,
 	...checkpointsLabels,
+	...backgroundTasksLabels,
 	...planReviewLabels,
 	...checksLabels,
 	...chipLabels,
