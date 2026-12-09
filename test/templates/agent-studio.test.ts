@@ -1,5 +1,6 @@
 import { Effect, Fiber, Layer, Redacted, Schema, Stream } from "effect"
 import { describe, expect, it } from "vitest"
+import { TestClock } from "effect/testing"
 import { Command, Query } from "effect/ui"
 import { checksSummary } from "../../src/Checks.ts"
 import { changeCount } from "../../src/DiffStat.ts"
@@ -17,7 +18,7 @@ import { hugeWorkspaces } from "../../src/templates/agent-studio/services/huge.t
 import { Html, HtmlServer } from "effect/ui/html"
 import { Conversation, ROW_PAGE, TURN_PAGE, turnsFrom } from "../../src/templates/agent-studio/components/Conversation.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
-import { afterRun, draftOf, draftProblem, emptyDraft, MAX_REFUSALS, nextRunOf, type Routine, triggerWords } from "../../src/templates/agent-studio/domain/Routine.ts"
+import { afterRun, draftOf, draftProblem, emptyDraft, MAX_REFUSALS, nextRunOf, type Routine, startedByWords, takes, triggerWords } from "../../src/templates/agent-studio/domain/Routine.ts"
 import { commentProblem, looksSecret, pageName, pageText, shareWords, statusOf as pageStatus } from "../../src/templates/agent-studio/domain/Artifact.ts"
 import { CATCH_UP_TURNS, catchUpScope, mayCatchUp, newSince, writeCatchUp } from "../../src/templates/agent-studio/domain/CatchUp.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
@@ -1032,7 +1033,7 @@ describe("agent studio: Home, every workspace by status", () => {
 			expect(groups()).toEqual([
 				["needs-input", ["audit-export"]],
 				["backlog", ["reminders-twice"]],
-				["in-progress", ["dark-mode"]],
+				["in-progress", ["dark-mode", "morning-triage"]],
 				["in-review", ["invoices-paging", "webhook-retries"]],
 				["done", ["date-picker-zone"]],
 			])
@@ -1156,18 +1157,63 @@ describe("agent studio: pages the agents made", () => {
 			const ws = yield* Workspaces
 			const routines = () => Effect.scoped(ws.routines!.pipe(Stream.runHead)).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : [])))
 			const first = yield* routines()
-			expect(first.map((r) => r.name)).toEqual(["Morning triage", "Fix failing checks", "Dependency updates"])
+			expect(first.map((r) => r.name)).toEqual(["Morning triage", "Fix failing checks", "Error sweep", "First review", "Dependency updates"])
 			// the checks routine runs a fresh workspace each time; triage reuses its last
 			yield* ws.actOnRoutine!({ id: "routine-checks", act: "run" })
 			const started = (yield* routines()).find((r) => r.id === "routine-checks")!.runs[0]!
 			expect(started.cause).toBe("manual")
 			const w = (yield* until(started.workspace!, idle))!
-			expect(w.routine).toEqual({ id: "routine-checks", name: "Fix failing checks" })
+			expect(w.routine).toEqual({ id: "routine-checks", name: "Fix failing checks", cause: "manual" })
 			expect(w.repo).toBe("fieldwork/api")
 			expect(w.turns[0]!.prompt).toMatch(/^A check failed on the default branch/u)
 			const settled = yield* Effect.scoped(ws.routines!.pipe(Stream.map((all) => all.find((r) => r.id === "routine-checks")!.runs[0]!), Stream.filter((x) => x.state !== "running"), Stream.runHead))
 			expect(settled._tag === "Some" && settled.value.state).toBe("finished")
 		})))
+
+	it("runs a scheduled routine when its slot comes up, and says so on the workspace it starts", async () => {
+		// the service is built under the test clock, so its schedule sleeps on it
+		await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const sweep = () => Effect.scoped(ws.routines!.pipe(Stream.runHead)).pipe(Effect.map((o) => (o._tag === "Some" ? o.value.find((r) => r.id === "routine-errors")! : undefined)))
+			expect((yield* sweep())!.runs).toEqual([])
+			// "50 * * * *" comes up once in any hour
+			yield* TestClock.adjust("61 minutes")
+			const run = (yield* sweep())!.runs.find((r) => r.cause === "schedule")!
+			expect(run).toMatchObject({ cause: "schedule", workspace: expect.any(String) })
+			const w = (yield* until(run.workspace!, () => true))!
+			expect(w).toMatchObject({ title: "Error sweep", repo: "fieldwork/api", unread: true, routine: { id: "routine-errors", name: "Error sweep", cause: "schedule" } })
+			expect(startedByWords(w.routine!)).toBe("Started by routine Error sweep, on its schedule")
+		}).pipe(Effect.provide(Workspaces.sample.pipe(Layer.provide(Layer.succeed(WorkspacesFixture, "sample")))), Effect.provide(Layer.succeed(SampleLatency, 0)), Effect.provide(TestClock.layer()))))
+	})
+
+	it("runs the routines listening on a repository when a pull request opens there, never the routine that opened it", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const review = () => Effect.scoped(ws.routines!.pipe(Stream.runHead)).pipe(Effect.map((o) => (o._tag === "Some" ? o.value.find((r) => r.id === "routine-review")! : undefined)))
+			yield* until("dark-mode", idle)
+			yield* ws.createPullRequest("dark-mode")
+			const opened = (yield* until("dark-mode", (w) => w.pullRequest !== null))!
+			const number = opened.pullRequest!.number
+			const fired = yield* Effect.scoped(ws.routines!.pipe(Stream.map((all) => all.find((r) => r.id === "routine-review")!.runs[0]), Stream.filter((r) => r?.workspace !== undefined), Stream.runHead))
+			const run = fired._tag === "Some" ? fired.value! : undefined
+			expect(run).toMatchObject({ cause: "event", reason: `#${number} opened` })
+			const w = (yield* until(run!.workspace!, idle))!
+			expect(w.routine).toEqual({ id: "routine-review", name: "First review", cause: "event", event: `#${number} opened` })
+			expect(w.turns[0]!.prompt).toBe(`This run started because pull request #${number} was opened.\n\nRead the new pull request's diff. Leave a comment on anything risky, and say in one line whether it's ready for a person.`)
+			expect(startedByWords(w.routine!)).toBe(`Started by routine First review: #${number} opened`)
+			// a pull request the routine's own workspace opens doesn't start it again
+			yield* ws.createPullRequest(w.id)
+			yield* until(w.id, (x) => x.pullRequest !== null)
+			yield* Effect.sleep("50 millis")
+			expect((yield* review())!.runs).toHaveLength(1)
+		})))
+
+	it("matches an event to the routines listening for it", () => {
+		expect(takes({ _tag: "Event", on: "issue_labelled", label: "" }, "issue_labelled", "bug")).toBe(true)
+		expect(takes({ _tag: "Event", on: "issue_labelled", label: "release" }, "issue_labelled", "bug")).toBe(false)
+		expect(takes({ _tag: "Event", on: "ci_failed", label: "" }, "pull_request_opened")).toBe(false)
+		expect(takes({ _tag: "Schedule", cron: "0 9 * * *" }, "ci_failed")).toBe(false)
+	})
 
 	it("refuses what only a routine's owner may do, lets an admin turn one off, and turns itself off after three refusals", () =>
 		run(Effect.gen(function* () {

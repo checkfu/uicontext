@@ -309,8 +309,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	updatedAt: Schema.String,
 	model: Model,
 	effort: Effort,
-	/** the routine whose run started it */
-	routine: Schema.optional(Schema.Struct({ id: Schema.String, name: Schema.String })),
+	/** the routine whose run started it: on its schedule, on an event on the code host ("#512 opened"), or by hand */
+	routine: Schema.optional(Schema.Struct({ id: Schema.String, name: Schema.String, cause: Schema.optional(Schema.Literals(["schedule", "event", "manual"])), event: Schema.optional(Schema.String) })),
 	/** this workspace's agent held tighter than its repository allows; left out, the repository's mode */
 	permission: Schema.optional(Schema.Literals(["read_only", "ask", "accept_edits", "bypass"])),
 	/** the agent program it runs, from `harnesses`: picked when it starts, and fixed after; the default when left out */

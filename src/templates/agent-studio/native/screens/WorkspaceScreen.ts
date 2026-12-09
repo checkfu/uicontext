@@ -39,7 +39,9 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TabRow } from "../../../../native/Tabs.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
-import { alpha, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { alpha, pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { startedByWords } from "../../domain/Routine.ts"
 import { Disclosure } from "../../../../native/Accordion.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
@@ -111,6 +113,8 @@ const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PressedBack: {},
 	PressedOpen: { id: Schema.String },
+	/** the routine that started this workspace */
+	PressedRoutine: { routine: Schema.String },
 	/** a page the agent made, by `<workspace>/<name>` */
 	PressedPage: { artifact: Schema.String },
 	SawUnread: {},
@@ -163,6 +167,10 @@ const styles = themed((t) => ({
 	headTabs: { paddingBottom: 0, borderBottomWidth: 0 },
 	meta: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	branch: { ...t.type.code, fontSize: t.font.sm, color: t.color.muted, flex: 1, minWidth: 0 },
+	// the row reaches 44 high for a thumb while it reads as one line of meta
+	routine: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: 44, marginVertical: -t.space.sm, paddingHorizontal: t.space.sm, marginHorizontal: -t.space.sm, borderRadius: t.corner.control },
+	routinePressed: { backgroundColor: t.color.hover },
+	routineText: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	body: { flex: 1 },
 	catchUpBody: { gap: t.space.md },
 	catchUpStale: { gap: t.space.md, opacity: 0.55 },
@@ -378,6 +386,7 @@ export const WorkspaceScreen = Native.component({
 		// a workspace that opens unread has a turn the person hasn't seen: "Catch me up" starts there
 		SawUnread: ($) => $.evolve({ away: $.model.away ?? 1 }).run(MarkSeen.make({ id: $.props.id })),
 		PressedOpen: ($, { id }) => $.run(Router.push(StudioRoute, workspaceRoute(id)).pipe(Command.asNoop)),
+		PressedRoutine: ($, { routine }) => $.run(Router.push(StudioRoute, StudioRoute.Routines({ search: { routine } })).pipe(Command.asNoop)),
 		PressedPage: ($, { artifact }) => $.run(Router.push(StudioRoute, StudioRoute.Artifacts({ search: { artifact } })).pipe(Command.asNoop)),
 		PressedBack: ($) => $.run(Router.replace(StudioRoute, StudioRoute.Home()).pipe(Command.asNoop)),
 		ScrolledChat: ($, { atEnd }) => ($.model.behind === !atEnd ? $.model : $.evolve({ behind: !atEnd })),
@@ -865,6 +874,14 @@ export const WorkspaceScreen = Native.component({
 							onEmit: only({ RequestedPickRadio: ({ value }) => { const mode = modesUnder(ceiling).find((m) => m.value === value)?.value; return mode === undefined ? undefined : act({ _tag: "Hold", permission: mode }) }, RequestedPick: ({ value }) => value === "find" ? WorkspaceScreenMessage.OpenedFind() : value === "catch-up" || value === "catch-up-all" ? WorkspaceScreenMessage.PressedCatchUp({ whole: value === "catch-up-all" }) : value === "organize" ? WorkspaceScreenMessage.ToggledOrganize() : value === "share" ? WorkspaceScreenMessage.ToggledShare() : value === "archive" ? act({ _tag: "Archive", archived: !w.archived }) : value === "reopen" ? act({ _tag: "Reopen" }) : undefined }),
 						}),
 					),
+					// a routine's run says which, and opens it
+					w.routine !== undefined && Pressable(h, { onPress: WorkspaceScreenMessage.PressedRoutine({ routine: w.routine.id }), props: { ...pressFeedback(s.routinePressed) } })
+						.key("routine").style(s.routine).prop("role", "link").prop("accessibilityLabel", startedByWords(w.routine)).prop("testID", "started-by-routine")
+						.children(
+							Icon(h, "clock", { size: 14, color: themeOf(h).color.muted }),
+							h.text.style(s.routineText).prop("numberOfLines", 1).children(startedByWords(w.routine)),
+							Icon(h, "forward", { size: 12, color: themeOf(h).color.faint }),
+						),
 					naming !== null && !onMain && h.view.key("chat-name").style(s.organize).children(
 						TextField(h, { key: `chat-name:${conv.id}`, label: "Chat name", value: naming, autoFocus: true, returnKey: "done", onSubmit: act({ _tag: "RenameChat", chat: conv.id, title: naming }), onChange: (title) => WorkspaceScreenMessage.EditedChatName({ title }), testID: "chat-name" }),
 						h.view.style(s.actions).children(

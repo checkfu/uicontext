@@ -42,6 +42,15 @@ describe("routines on native", () => {
 			yield* play.expect(Locator.text("Every day at 02:00 UTC · fieldwork/web")).toExist()
 		})))
 
+	it("says on a workspace which routine started it, and opens that routine", () =>
+		run(Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/w/morning-triage")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.expect(Locator.text("Started by routine Morning triage, on its schedule")).toExist()
+			yield* play.fire(Locator.testId("started-by-routine"), "press", press)
+			yield* play.expect(Locator.text("Weekdays at 09:00 UTC")).toExist()
+		})))
+
 	it("shows a teammate's routine read-only: no Run now, Edit or Delete", () =>
 		run(Effect.gen(function* () {
 			yield* (yield* Router.Router).navigate("/routines?routine=routine-deps")
