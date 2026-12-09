@@ -232,7 +232,8 @@ describe("company brain template", () => {
 		const root = start()
 		await until(() => title(root).includes("Oakline wiki"), "the wiki loads")
 		;(await find<HTMLAnchorElement>(root, 'a[href="/today"]')).click()
-		await until(() => !title(root).includes("Oakline wiki") && title(root) !== "", "today's note opens")
+		// the screen's bar says "Today" while it loads; the note's own title comes after
+		await until(() => !title(root).includes("Oakline wiki") && title(root) !== "" && title(root) !== "Today", "today's note opens")
 		const note = title(root)
 		const tree = () => [...root.querySelectorAll('[role="tree"]')].map((t) => t.textContent).join(" ")
 		await until(() => tree().includes(note), "the tree lists the note the today screen made")
