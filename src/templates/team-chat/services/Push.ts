@@ -18,7 +18,7 @@ export class Pushes extends Context.Service<Pushes, {
 	/** the reader put the prompt off: it stops asking on its own */
 	readonly snooze: Effect.Effect<DevicePush>
 	/** what this device is told about; turning it on needs the system's permission first */
-	readonly set: (change: { readonly on?: boolean; readonly what?: PushWhat; readonly preview?: boolean }) => Effect.Effect<DevicePush, ChatRefused>
+	readonly set: (change: { readonly on?: boolean | undefined; readonly what?: PushWhat | undefined; readonly preview?: boolean | undefined }) => Effect.Effect<DevicePush, ChatRefused>
 	/** a push in a few seconds, to see what one looks like */
 	readonly test: Effect.Effect<void, ChatRefused>
 	/** what arrives on this device, as it arrives */
@@ -61,7 +61,7 @@ export class Pushes extends Context.Service<Pushes, {
 				if (change.on === true && device.permission !== "granted") {
 					return yield* Effect.fail(new ChatRefused({ reason: device.permission === "denied" ? "Notifications are blocked for this device. Allow them in the system’s settings first." : "This device can’t show notifications." }))
 				}
-				return yield* Ref.updateAndGet(state, (d) => ({ ...d, ...change }))
+				return yield* Ref.updateAndGet(state, (d) => ({ ...d, on: change.on ?? d.on, what: change.what ?? d.what, preview: change.preview ?? d.preview }))
 			}).pipe(roundTrip),
 			test: Effect.gen(function* () {
 				const device = yield* Ref.get(state)

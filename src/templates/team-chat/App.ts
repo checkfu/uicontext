@@ -37,7 +37,6 @@ import { chatEvents, Refetch } from "./queries/ChatEvents.ts"
 import { DevicePush } from "./components/DevicePush.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { GetMe } from "./queries/GetMe.ts"
-import { NotificationSettings } from "./components/NotificationSettings.ts"
 import { unreadBadge } from "./domain/Notifications.ts"
 import { titleWithCount } from "../../domain/Attention.ts"
 import { ReloadChat } from "./queries/ReloadChat.ts"
@@ -60,6 +59,8 @@ import { defaultAppearance, defaultPersonal, resolveAppearance } from "../../dom
 
 // The assistant panel loads when the reader first asks, not with the chat
 const AskPanel = Component.lazy("AskPanel", () => import("./components/AskPanel.ts").then((module) => module.AskPanel))
+// and the notification settings with their page
+const NotificationSettings = Component.lazy("NotificationSettings", () => import("./components/NotificationSettings.ts").then((module) => module.NotificationSettings))
 
 // signing in, or joining by an invitation's link, over a sample backend: any address, then 123456
 const SignInScreen = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))

@@ -31,6 +31,12 @@ const found = async <T>(get: () => T | undefined, what: string): Promise<T> => {
 	return value!
 }
 const conversation = (id: string) => TeamChatRoute.Conversation({ params: { id } })
+/** The prompt to turn on pushes sits over the page's top corner until answered; put it off, as a reader would. */
+const putOffPushes = async (root: HTMLElement) => {
+	const notNow = await found(() => [...root.querySelectorAll<HTMLButtonElement>('section[aria-labelledby="push-prompt"] button')].find((b) => b.textContent === "Not now"), "the prompt to turn on pushes")
+	await userEvent.click(notNow)
+	await until(() => root.querySelector('[aria-labelledby="push-prompt"]') === null, "the prompt goes")
+}
 
 describe("team chat template", () => {
 	it("says so when the conversation and the sidebar can't load, instead of loading forever", async () => {
@@ -67,6 +73,7 @@ describe("team chat template", () => {
 
 	it("browses channels, joins one from its page, and creates one", async () => {
 		const root = start({ route: TeamChatRoute.Channels({ search: {} }) })
+		await putOffPushes(root)
 		const search = await find<HTMLInputElement>(root, 'input[aria-label="Search channels"]')
 		await userEvent.type(search, "data")
 		await until(() => text(root).includes("data-science") && !text(root).includes("book-club"), "the search narrows the list")
@@ -88,6 +95,7 @@ describe("team chat template", () => {
 
 	it("shows a channel's members, adds someone, and leaves it", async () => {
 		const root = start({ route: TeamChatRoute.Conversation({ params: { id: "office-lisbon" }, search: {} }) })
+		await putOffPushes(root)
 		await userEvent.click(await find<HTMLButtonElement>(root, 'button[aria-label="11 members"]'))
 		const dialog = await found(() => document.querySelector<HTMLElement>('[role="dialog"]:has(#channel-members), dialog:has(#channel-members)') ?? undefined, "the details open")
 		expect(text(dialog)).toContain("Maya Chen (you)")
@@ -103,6 +111,7 @@ describe("team chat template", () => {
 
 	it("starts a DM from New message, and reopens it rather than making a second", async () => {
 		const root = start({ route: TeamChatRoute.Dms() })
+		await putOffPushes(root)
 		await userEvent.click(await find<HTMLAnchorElement>(root, 'main a[href="/new-message"]'))
 		const to = await find<HTMLInputElement>(root, 'input[placeholder="Search by name"]')
 		await userEvent.click(to)
@@ -190,6 +199,7 @@ describe("team chat template", () => {
 
 	it("lists followed threads, replies from the list, and marks them all read", async () => {
 		const root = start({ route: TeamChatRoute.Threads() })
+		await putOffPushes(root)
 		await until(() => text(root).includes("3 new in 2 threads"), "the followed threads load")
 		const reply = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Reply in the thread in #design-crit"]')
 		await userEvent.click(reply)
@@ -227,6 +237,7 @@ describe("team chat template", () => {
 
 	it("answers a mention of an agent in place, and summarizes the channel", async () => {
 		const root = start({ route: conversation("sales-deals") })
+		await putOffPushes(root)
 		await userEvent.click(await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #sales-deals"]'))
 		await userEvent.keyboard("@Scout what discount can a two-year deal get?{Enter}")
 		await until(() => text(root).includes("up to 10% off without approval"), "Scout answers in the channel")
