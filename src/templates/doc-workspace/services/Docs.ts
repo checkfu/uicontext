@@ -1,6 +1,9 @@
 import { Context, Effect, Layer, Ref } from "effect"
+import type { ZipEntry } from "../../../domain/Zip.ts"
+import { exportFiles } from "../domain/Export.ts"
 import type { Item, Property, SavedView, Value } from "../../../domain/Record.ts"
-import { csvTable, parseCsv } from "../../../domain/Csv.ts"
+import { csvRecords, csvTable, parseCsv } from "../../../domain/Csv.ts"
+import { isAiProperty } from "../../../domain/AiProperty.ts"
 import { type Automation, type FieldSet, runAutomations, setValues } from "../../../domain/Automation.ts"
 import { type Block, type Embed, fromMarkdown, insertDatabase, plainText, syncedContents, syncedRuns, withSynced } from "../../../Blocks.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
@@ -125,6 +128,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly moveBlocks: (to: string, blocks: ReadonlyArray<Block>) => Effect.Effect<void, PageNotFound>
 	readonly favoritePage: (id: string, favorite: boolean) => Effect.Effect<void>
 	readonly duplicatePage: (id: string) => Effect.Effect<Page, PageNotFound>
+	/** a page and the pages under it as files: Markdown, with each database as CSV */
+	readonly exportPage: (id: string) => Effect.Effect<ReadonlyArray<ZipEntry>, PageNotFound>
 	/** moves a page and its subpages to the trash; answers the page to show instead */
 	readonly trashPage: (id: string) => Effect.Effect<string | null, PageNotFound>
 	readonly restorePage: (id: string) => Effect.Effect<string, PageNotFound>
@@ -144,6 +149,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly addRecord: (collection: string, set?: ReadonlyArray<FieldSet>, template?: string) => Effect.Effect<Item>
 	/** the model writes one new row from `request`, following a row template when there's one; what didn't fit is said */
 	readonly generateRow: (collection: string, request: string, template: string | null) => Effect.Effect<{ readonly item: Item; readonly skipped: ReadonlyArray<string> }, PageNotFound>
+	/** a CSV's rows as new records, each column in the field of its name; what was left out, said */
+	readonly importRows: (collection: string, csv: string) => Effect.Effect<{ readonly added: number; readonly ignored: ReadonlyArray<string>; readonly untitled: number }, PageNotFound>
 	readonly editRecord: (collection: string, item: string, key: string, value: Value) => Effect.Effect<void>
 	/**
 	 * adds a property, or changes one: an AI property's fill, paused or not; one without `ai` is typed
@@ -488,6 +495,11 @@ export class Docs extends Context.Service<Docs, {
 			favoritePage: (page, favorite) => roundTrip(Ref.update(state, (s) => ({
 				...s, favorites: favorite ? [...s.favorites.filter((f) => f !== page), page] : s.favorites.filter((f) => f !== page),
 			}))),
+			exportPage: (page) => roundTrip(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				yield* find(s, page)
+				return exportFiles(s.pages, s.collections, page)
+			})),
 			duplicatePage: (page) => roundTrip(Effect.gen(function* () {
 				const source = yield* find(yield* Ref.get(state), page)
 				const { verification: _, ...rest } = source
@@ -622,6 +634,28 @@ export class Docs extends Context.Service<Docs, {
 				})
 				return { item, skipped: row.skipped }
 			}),
+			importRows: (to, text) => roundTrip(Effect.gen(function* () {
+				const s0 = yield* Ref.get(state)
+				const collection = home(s0, to)
+				const found = s0.collections[collection]
+				if (found === undefined) return yield* new PageNotFound({ id: to })
+				const fields = fieldsOf(found)
+				const { records, ignored, untitled } = csvRecords(parseCsv(text), schemaOf(found).title, fields)
+				// a column of what the AI writes or what's worked out from other cells is known, but not taken: it's written afresh
+				const computed = new Set(fields.filter((f) => isAiProperty(f) || f.kind === "rollup" || f.kind === "formula").map((f) => f.key))
+				const today = (yield* now).slice(0, 10)
+				const items: Array<Item> = []
+				for (const record of records) {
+					const values = Object.fromEntries(Object.entries(record.values).filter(([key]) => !computed.has(key)))
+					const made: Item = { id: yield* id("record"), title: record.title, values }
+					items.push(aiRefreshed(runAutomations(found.automations ?? [], fields, null, made, { today, me: me.id }).item, fields, null))
+				}
+				yield* Ref.update(state, (s) => {
+					const c = s.collections[collection]
+					return c === undefined ? s : { ...s, collections: { ...s.collections, [collection]: { ...c, items: [...c.items, ...items] } } }
+				})
+				return { added: items.length, ignored, untitled }
+			})),
 			publicForm: (collection, view) => read(Effect.gen(function* () {
 				const found = resolved(yield* Ref.get(state), collection)
 				const saved = found === undefined ? undefined : formViewOf(found, view)

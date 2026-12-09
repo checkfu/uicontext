@@ -41123,6 +41123,11 @@
           "target": "~/src/ui/uicontext/components/domain/Writing.ts"
         },
         {
+          "path": "src/domain/Zip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Zip.ts"
+        },
+        {
           "path": "src/locale/en/audit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/audit.ts"
@@ -43866,6 +43871,11 @@
           "path": "src/domain/Writing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Writing.ts"
+        },
+        {
+          "path": "src/domain/Zip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Zip.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -73460,6 +73470,11 @@
           "target": "~/src/ui/uicontext/components/domain/Writing.ts"
         },
         {
+          "path": "src/domain/Zip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Zip.ts"
+        },
+        {
           "path": "src/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
@@ -73583,6 +73598,11 @@
           "path": "src/templates/doc-workspace/domain/Doc.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Doc.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/domain/Export.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Export.ts"
         },
         {
           "path": "src/templates/doc-workspace/domain/Notify.ts",
@@ -82661,6 +82681,11 @@
           "target": "~/src/ui/uicontext/components/domain/Writing.ts"
         },
         {
+          "path": "src/domain/Zip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Zip.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -83259,6 +83284,11 @@
           "path": "src/templates/doc-workspace/domain/Doc.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Doc.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/domain/Export.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/domain/Export.ts"
         },
         {
           "path": "src/templates/doc-workspace/domain/Notify.ts",
