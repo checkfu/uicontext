@@ -24,7 +24,7 @@ const phone = "@container today (max-width: 639px)"
 const styles = stylex.create({
 	root: { containerName: "today", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	// a phone's header: the sidebar's button, the page's name and New bot
-	bar: { display: { default: "none", [phone]: "flex" }, alignItems: "center", gap: space.md, minHeight: density.header, paddingInline: space.sm, flexShrink: 0 },
+	bar: { display: { default: "none", [phone]: "flex" }, alignItems: "center", gap: space.md, minHeight: density.header, paddingInlineStart: space.sm, paddingInlineEnd: space.lg, flexShrink: 0 },
 	barName: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	page: { display: "flex", flexDirection: "column", gap: space.xxl, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
@@ -115,7 +115,7 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 							h.span.attrs(sx(styles.rowTitle)).children(w.title),
 							h.span.attrs(sx(styles.line)).children(h.span.attrs(sx(styles.input)).children("Needs input"), ` · ${bot.name}`),
 						),
-						h.span.attrs(sx(styles.when)).children(relativeTime(w.at, now, format)),
+						h.span.attrs(sx(styles.when)).children(relativeTime(w.at, now, format, "narrow")),
 					))
 				}))),
 			section("review", "Ready for review", unread.length, unread.length === 0
@@ -128,7 +128,7 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 							h.span.attrs(sx(styles.rowTitle)).children(r.title),
 							h.span.attrs(sx(styles.line)).children(h.span.attrs(sx(styles.review)).children("Ready for review"), ` · ${bot.name} · ${r.summary}`),
 						),
-						h.span.attrs(sx(styles.when)).children(relativeTime(r.at, now, format)),
+						h.span.attrs(sx(styles.when)).children(relativeTime(r.at, now, format, "narrow")),
 					))
 				}))),
 			working.length > 0 && section("working", "Working now", undefined, h.ul.attrs(sx(styles.rows)).children(working.map((bot) =>
