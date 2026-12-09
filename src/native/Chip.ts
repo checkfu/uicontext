@@ -52,8 +52,9 @@ const styles = themed((t) => ({
 		borderRadius: t.corner.pill,
 		backgroundColor: t.color.panel,
 	},
-	// a chip you press is a whole touch target tall
-	pressable: { height: t.density.control },
+	// a chip you press is a whole touch target tall, with the room either side of its words that
+	// height asks for, so a short one ("is:") still reads as a pill, not a circle
+	pressable: { height: t.density.control, minWidth: t.density.control + t.space.lg, paddingHorizontal: t.space.lg, justifyContent: "center" },
 	pressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
 	selected: { borderColor: t.color.fg, backgroundColor: t.color.fg },
 	removable: { paddingEnd: 0, gap: 0 },
