@@ -2,7 +2,7 @@ import { Story } from "effect/ui/testing"
 import { Component } from "effect/ui"
 import { Effect, Fiber } from "effect"
 import { describe, expect, it } from "vitest"
-import { AiInputsMessage, RecordVoiceNote, sampleVoiceNotes, StopVoiceNote, voiceNotesLayer } from "../../src/AiInputs.core.ts"
+import { AiInputsMessage, RecordVoiceNote, sampleVoiceNotes, StopVoiceNote, VoiceNoteFailed, voiceNotesLayer } from "../../src/AiInputs.core.ts"
 import { admit, type AiInput, clockOf, kindOfType, problemOf } from "../../src/domain/AiInput.ts"
 import { PickFailed, PickFiles } from "../../src/FilePicker.core.ts"
 import { AiInputs } from "../../src/native/AiInputs.ts"
@@ -92,6 +92,25 @@ describe("AI inputs: the chips", () => {
 			const added = s.current.emitted.find((e) => e._tag === "Added")
 			expect(added?._tag === "Added" && added.inputs[0]).toMatchObject({ kind: "audio", seconds: 9 })
 			s.emitted(added!)
+		})))
+
+	it("Story: counts the seconds while a note records, and only then", () =>
+		run(Effect.gen(function* () {
+			const s = yield* Story.make(AiInputs, { inputs: [] })
+			expect(s.current.subscriptions().some((k) => k.includes("voice-note-clock"))).toBe(false)
+			s.send(AiInputsMessage.PressedRecord())
+			expect(s.current.subscriptions().some((k) => k.includes("voice-note-clock"))).toBe(true)
+			const clock = s.current.subscriptions().find((k) => k.includes("voice-note-clock"))!
+			s.subscription(clock, AiInputsMessage.Ticked()).subscription(clock, AiInputsMessage.Ticked())
+			expect(clockOf(s.model.heard)).toBe("0:02")
+			s.send(AiInputsMessage.PressedStop())
+			expect(s.current.subscriptions().some((k) => k.includes("voice-note-clock"))).toBe(false)
+			s.resolve(StopVoiceNote, Component.noop)
+			s.resolve(RecordVoiceNote, { ...file("Voice note 1.webm", "audio/webm", 4000), seconds: 2 })
+			s.emitted(s.current.emitted.find((e) => e._tag === "Added")!)
+			s.send(AiInputsMessage.PressedRecord())
+			expect(s.model.heard).toBe(0)
+			s.fail(RecordVoiceNote, new VoiceNoteFailed({ reason: "empty" }))
 		})))
 
 	it("Story: a phone's pick of photos is taken; a refused library is said", () =>

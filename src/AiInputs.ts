@@ -36,6 +36,7 @@ const styles = stylex.create({
 	off: { opacity: 0.5, cursor: "not-allowed" },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	recording: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.sm, color: color.fg, fontVariantNumeric: "tabular-nums" },
+	clock: { color: color.muted, minInlineSize: "4ch" },
 	dot: {
 		inlineSize: 8, blockSize: 8, borderRadius: "50%", backgroundColor: color.danger,
 		animationName: stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.35 }, "100%": { opacity: 1 } }),
@@ -113,7 +114,11 @@ const AiInputsNoDeps = /* @__PURE__ */ Html.component(AiInputsLogic).make({
 						h.button.attrs({ type: "button", disabled: disabled ? "" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 							.on("click", AiInputsMessage.PressedRecord()).children(glyph(h, iconPaths.mic), t(h, "aiInputs.record")),
 					audio && model.recording !== "idle" && [
-						h.span.attrs(sx(styles.recording)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }), t(h, model.recording === "stopping" ? "aiInputs.saving" : "aiInputs.recording")),
+						h.span.attrs(sx(styles.recording)).children(
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
+							t(h, model.recording === "stopping" ? "aiInputs.saving" : "aiInputs.recording"),
+							model.recording === "recording" && h.span.attrs({ role: "timer", ...sx(styles.clock) }).children(clockOf(model.heard)),
+						),
 						h.button.attrs({ type: "button", "aria-busy": model.recording === "stopping" ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "danger", emphasis: "soft" })) })
 							.on("click", AiInputsMessage.PressedStop()).children(t(h, "aiInputs.stop")),
 					],

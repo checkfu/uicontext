@@ -1,5 +1,5 @@
-import { Command, Component, UiSchema } from "effect/ui"
-import { Effect, Layer, Schema } from "effect"
+import { Command, Component, Subscription, UiSchema } from "effect/ui"
+import { Effect, Layer, Schema, Stream } from "effect"
 import { admit, AI_INPUTS_MAX, AiInput, aiInputAccept, type AiInputProblem, VOICE_NOTE_MAX_SECONDS } from "./domain/AiInput.ts"
 import { PickedFile, PickFailure, PickFiles, type SampleFile, sampleFiles } from "./FilePicker.core.ts"
 import { localeSource } from "./locale/key.ts"
@@ -139,6 +139,8 @@ export type AiInputsTrouble = typeof AiInputsTrouble.Type
 
 export const AiInputsModel = /* @__PURE__ */ Schema.Struct({
 	recording: Schema.Literals(["idle", "recording", "stopping"]),
+	/** seconds into the voice note being recorded, counted while it records */
+	heard: Schema.Number,
 	picking: Schema.Boolean,
 	/** files are being dragged over the page */
 	over: Schema.Boolean,
@@ -156,6 +158,8 @@ export const AiInputsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	FailedPick: { reason: PickFailure },
 	PressedRecord: {},
 	PressedStop: {},
+	/** a second of recording went by */
+	Ticked: {},
 	Recorded: { file: AiInputFile },
 	FailedRecording: { reason: VoiceNoteFailure },
 	PressedRemove: { id: Schema.String },
@@ -188,7 +192,7 @@ const worst = (refused: ReadonlyArray<{ readonly name: string; readonly problem:
 export const roomFor = (props: Pick<AiInputsProps, "inputs">) => props.inputs.length < AI_INPUTS_MAX
 
 export const AiInputsLogic = /* @__PURE__ */ AiInputsDefinition.logic({
-	init: () => ({ recording: "idle", picking: false, over: false, trouble: null }),
+	init: () => ({ recording: "idle", heard: 0, picking: false, over: false, trouble: null }),
 	update: ($, message) => {
 		const audio = $.props.audio !== false
 		const take = (files: ReadonlyArray<AiInputFile>, also: Partial<AiInputsModel> = {}) => {
@@ -213,16 +217,21 @@ export const AiInputsLogic = /* @__PURE__ */ AiInputsDefinition.logic({
 			case "PressedRecord": {
 				if ($.model.recording !== "idle" || $.props.disabled === true || !audio) return $.model
 				if (!roomFor($.props)) return $.evolve({ trouble: { why: "count", names: [] } })
-				return $.evolve({ recording: "recording", trouble: null }).run(RecordVoiceNote.make({}).pipe(Command.match({
+				return $.evolve({ recording: "recording", heard: 0, trouble: null }).run(RecordVoiceNote.make({}).pipe(Command.match({
 					onSuccess: (file) => AiInputsMessage.Recorded({ file }),
 					onFailure: ({ reason }) => AiInputsMessage.FailedRecording({ reason }),
 				})))
 			}
 			case "PressedStop": return $.model.recording !== "recording" ? $.model : $.evolve({ recording: "stopping" }).run(StopVoiceNote.make({}).pipe(Command.asNoop))
+			case "Ticked": return $.model.recording === "recording" ? $.evolve({ heard: $.model.heard + 1 }) : $.model
 			case "Recorded": return take([message.file], { recording: "idle" })
 			case "FailedRecording": return $.evolve({ recording: "idle", trouble: { why: message.reason === "empty" ? "silent" : message.reason, names: [] } })
 			case "PressedRemove": return $.evolve({ trouble: null }).emit(AiInputsEvents.Removed({ id: message.id }))
 			case "PressedDismiss": return $.evolve({ trouble: null })
 		}
 	},
+	// the note's clock counts only while the microphone is open
+	subscriptions: ($) => [
+		$.model.recording === "recording" && Subscription.make("voice-note-clock", null, () => Stream.tick("1 second").pipe(Stream.drop(1), Stream.map(() => AiInputsMessage.Ticked()))),
+	],
 })

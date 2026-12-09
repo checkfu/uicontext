@@ -4207,7 +4207,7 @@ export const de: Translation = {
 	"aiInputs.attach": "Anhängen",
 	"aiInputs.hint": "Bilder, PDFs oder eine Sprachnotiz. Füge einen Screenshot ein oder zieh Dateien hierher.",
 	"aiInputs.record": "Sprachnotiz",
-	"aiInputs.recording": "Aufnahme…",
+	"aiInputs.recording": "Aufnahme",
 	"aiInputs.saving": "Notiz wird gespeichert…",
 	"aiInputs.stop": "Stopp",
 	"aiInputs.list": "Für die KI angehängt",

@@ -4207,7 +4207,7 @@ export const es: Translation = {
 	"aiInputs.attach": "Adjuntar",
 	"aiInputs.hint": "Imágenes, PDF o una nota de voz. Pega una captura o suelta archivos aquí.",
 	"aiInputs.record": "Nota de voz",
-	"aiInputs.recording": "Grabando…",
+	"aiInputs.recording": "Grabando",
 	"aiInputs.saving": "Guardando la nota…",
 	"aiInputs.stop": "Detener",
 	"aiInputs.list": "Adjuntos para la IA",
