@@ -762,6 +762,18 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("sets a page in serif from its More sheet", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/p-onboarding")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(role("button", { name: "More" }), "press", press)
+				yield* play.fire(Locator.testId("page-font-serif"), "press", press)
+				yield* play.expect(role("radio", { name: "Serif", checked: true })).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("imports a Markdown file as a page", () =>
 		run(
 			Effect.gen(function* () {

@@ -27,7 +27,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
 import { teamspaceOf } from "../../domain/Brain.ts"
-import { fieldsOf, generalAccess, me, MOVED_BLOCKS, moveTargetsFor, nameOf, pageLink, people, publicLink, requestRoles, roles, shareCandidates, verificationLabel, verificationState } from "../../domain/Doc.ts"
+import { fieldsOf, generalAccess, me, MOVED_BLOCKS, moveTargetsFor, nameOf, pageLink, people, plainStyle, publicLink, requestRoles, roles, shareCandidates, verificationLabel, verificationState } from "../../domain/Doc.ts"
 import { GetMyRequest } from "../../queries/GetMyRequest.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
 import { ownLevel, watchChoices, WatchLevel } from "../../domain/Notify.ts"
@@ -38,7 +38,8 @@ import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
-import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion } from "../../writes.ts"
+import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
+import { Switch } from "../../../../native/Switch.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
@@ -94,6 +95,7 @@ const PageMessage = UiSchema.TaggedEnum({
 	PressedHome: {},
 	/** a level, or "inherit" to follow the workspace */
 	PickedNotify: { level: Schema.String },
+	PickedStyle: { font: Schema.optional(Schema.String), small: Schema.optional(Schema.Boolean) },
 	/** Ask AI on the picked text, or from `/` on an empty line */
 	OpenedWriter: { range: Range, text: Schema.String, picked: Schema.Boolean },
 	PickedEditorCommand: { command: Schema.String, block: Schema.String },
@@ -284,6 +286,13 @@ export const PageScreen = Native.component({
 		},
 		CreatedSubpage: ($, { id }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(id)).pipe(Command.asNoop)),
 		PressedTrash: ($) => $.evolve({ sheet: null }).run(TrashPage.make({ page: $.props.id }).pipe(Command.map((next) => PageMessage.Trashed({ next })))),
+		PickedStyle: ($, change) => {
+			const page = AsyncResult.getOrElse($.queries.detail, () => null)?.page
+			if (page == null) return $.model
+			const was = page.style ?? plainStyle
+			const font = change.font === "serif" || change.font === "mono" || change.font === "default" ? change.font : was.font
+			return $.run(SetPageStyle.make({ page: page.id, style: { ...was, font, small: change.small ?? was.small } }).pipe(Command.asNoop))
+		},
 		PickedNotify: ($, { level }) => $.run(SetNotify.make({ change: { page: { page: $.props.id, level: Schema.is(WatchLevel)(level) ? level : null } } })),
 		PressedPublish: ($) => $.evolve({ sheet: "publish" }),
 		RequestedPublish: ($, { published, indexing }) => {
@@ -417,6 +426,7 @@ export const PageScreen = Native.component({
 					? EmptyState(h, { title: "This page is empty", hint: "Tap Edit to write something.", density: "compact" })
 					: Blocks(h, {
 						blocks: page.blocks,
+						face: page.style,
 						collections,
 						open: model.open,
 						onTick: (block, checked) => PageMessage.TickedTodo({ block, checked }),
@@ -571,6 +581,20 @@ export const PageScreen = Native.component({
 							onChange: (level) => PageMessage.PickedNotify({ level }),
 							testID: "page-notify",
 						}),
+					),
+					h.view.key("style").style(s.notify).children(
+						h.text.style(s.notifyLabel).children("Font"),
+						SegmentedControl(h, {
+							key: "font",
+							label: "Font",
+							value: (page.style ?? plainStyle).font,
+							fullWidth: true,
+							size: "sm",
+							options: [{ value: "default", label: "Default" }, { value: "serif", label: "Serif" }, { value: "mono", label: "Mono" }],
+							onChange: (font) => PageMessage.PickedStyle({ font }),
+							testID: "page-font",
+						}),
+						Switch(h, { label: "Small text", checked: (page.style ?? plainStyle).small, onToggle: (small) => PageMessage.PickedStyle({ small }), testID: "page-small" }),
 					),
 					Button(h, { label: "Move to trash", tone: "danger", emphasis: "outline", icon: Icon(h, "trash", { size: 14, color: theme.color.danger }), onPress: PageMessage.PressedTrash(), testID: "page-trash" }),
 				],

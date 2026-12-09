@@ -455,6 +455,13 @@ describe("company brain: routes", () => {
 			expect([ai.mode, ai.personal]).toEqual(["own", "Answer in bullets."])
 		})))
 
+	it("keeps a page's style", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			yield* docs.setPageStyle("p-onboarding", { font: "serif", small: true, wide: true })
+			expect((yield* docs.page("p-onboarding")).page.style).toEqual({ font: "serif", small: true, wide: true })
+		})))
+
 	it("prints and parses every screen", () => {
 		expect(DocWorkspaceRoute.print(DocWorkspaceRoute.Home())).toBe("/")
 		expect(pageHref("p-spec")).toBe("/pages/p-spec")
