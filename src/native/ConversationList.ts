@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { a11yState } from "./AccessibilityState.ts"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -150,7 +151,7 @@ export const ConversationList = /* @__PURE__ */ Native.component({
 						.style({ flex: 1, minWidth: 0, minHeight: theme.density.row, justifyContent: "center" })
 						.prop("role", "button")
 						.prop("accessibilityLabel", c.title)
-						.prop("accessibilityState", { selected: here })
+						.prop("accessibilityState", a11yState({ selected: here }))
 						.prop("accessibilityHint", "Long press for actions")
 						.children(h.text.style({ ...s.title, ...(here ? s.currentTitle : {}) }).prop("numberOfLines", 1).children(c.title)),
 					Pressable(h, { onPress: opened(c.id), props: { ...pressFeedback(s.pressed) } })

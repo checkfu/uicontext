@@ -199,6 +199,8 @@ export const AskScreen = Native.component({
 					RequestedRename: ({ id, title }) => AskMessage.RenamedChat({ id, title }),
 					RequestedPin: ({ id, pinned }) => AskMessage.PinnedChat({ id, pinned }),
 					RequestedDelete: ({ id }) => AskMessage.DeletedChat({ id }),
+					// sharing is off here (share: false), so the list never asks
+					RequestedShare: () => undefined,
 				},
 			})),
 		})

@@ -29236,7 +29236,7 @@
       "name": "conversation-list",
       "type": "registry:item",
       "title": "Conversation List",
-      "description": "Chats grouped by day, with search, pinning and projects.",
+      "description": "Chats grouped by date (Today, Yesterday, Previous 7 days), with search, pinning and projects.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
