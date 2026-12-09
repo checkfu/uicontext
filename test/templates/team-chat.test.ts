@@ -613,14 +613,14 @@ describe("team chat: notification rules", () => {
 	it("matches keywords whole and in any case", () => {
 		expect(keywordIn("The new Pricing Page is up", ["pricing page"])).toBe("pricing page")
 		expect(keywordIn("pricingpages are out", ["pricing page"])).toBeNull()
-		expect(keywordIn("ask about figma, please", ["Figma"])).toBe("Figma")
+		expect(keywordIn("ask about the brand kit, please", ["Brand kit"])).toBe("Brand kit")
 		expect(keywordIn("c++ is back", ["c++"])).toBe("c++")
 	})
 
 	it("checks a message's words with a pattern only when the keyword's letters are in it", () => {
 		const tested = vi.spyOn(RegExp.prototype, "test")
 		try {
-			for (let i = 0; i < 1_000; i++) keywordIn(`Deploy ${i} of api-gateway finished.`, ["pricing page", "Figma"])
+			for (let i = 0; i < 1_000; i++) keywordIn(`Deploy ${i} of api-gateway finished.`, ["pricing page", "brand kit"])
 			// a channel of 50,000 messages took a second on a phone when each ran both patterns
 			expect(tested).not.toHaveBeenCalled()
 			expect(keywordIn("Shipping the PRICING PAGE today", ["pricing page"])).toBe("pricing page")

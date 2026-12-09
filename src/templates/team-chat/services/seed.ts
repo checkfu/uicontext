@@ -513,7 +513,7 @@ export const knowledge: ReadonlyArray<{ readonly keys: ReadonlyArray<string>; re
 ]
 
 /** The reader's notification settings: two words that matter to a designer, quiet hours set but off. */
-export const prefs: NotificationPrefs = { keywords: ["pricing page", "Figma"], quiet: { on: false, from: "22:00", to: "08:00" }, badge: true }
+export const prefs: NotificationPrefs = { keywords: ["pricing page", "brand kit"], quiet: { on: false, from: "22:00", to: "08:00" }, badge: true }
 
 /** What the sample's translator knows: messages written in another language, in English. */
 export const translations: Readonly<Record<string, { readonly from: string; readonly text: string }>> = {
