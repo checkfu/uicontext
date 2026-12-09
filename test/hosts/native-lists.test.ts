@@ -63,7 +63,7 @@ const draws = {
 		SettingsBody(h, {
 			title: "Notifications",
 			lead: "Choose what reaches you.",
-			children: SettingsSection(h, { title: "Email", description: "Sent to ada@example.com", children: h.text.children("Rows") }),
+			children: SettingsSection(h, { title: "Email", description: "Sent to ada@example.com", aside: h.text.prop("testID", "aside").children("New"), children: h.text.children("Rows") }),
 		}),
 	grouped: (h: Native.H<Message>) =>
 		GroupedList(h, {
@@ -127,6 +127,11 @@ describe("native lists and records", () => {
 		s.expect(role("heading", { name: "Notifications" })).toExist()
 		s.expect(role("heading", { name: "Email" })).toExist()
 		s.expect(Locator.text("Sent to ada@example.com")).toExist()
+		// an aside centers on the heading's words, its touch target reaching past them
+		const heads = Locator.make("section heads", (root) => Locator.elements(root).filter((n) => styleOf(n).flexDirection === "row" && styleOf(n).paddingHorizontal === light.space.xl))
+		expect(styleOf(s.get(heads)).alignItems).toBe("center")
+		const asides = Locator.make("asides", (root) => Locator.elements(root).filter((n) => styleOf(n).marginVertical === -light.space.sm))
+		expect(Locator.textOf(s.get(asides))).toBe("New")
 	})
 
 	it("GroupedList: a group's rows read as one, a hairline between each two; a link opens, an action acts", () => {
