@@ -46,7 +46,7 @@ export interface TabsOptions<M, V extends string, R = never> {
 	readonly actions?: Native.NoTextInput<M, R>
 	/** Content between the tab row and the panels, such as a toolbar. */
 	readonly beforePanels?: Native.NoTextInput<M, R>
-	/** `segmented` by default: a lifted chip on a gray well. `underline` sets the tabs along a rule, for a page's sections. */
+	/** `segmented` by default on iOS: a lifted chip on a gray well. `underline` sets the tabs along a rule, for a page's sections, and is Android's default, as its tabs are. */
 	readonly variant?: "segmented" | "underline" | undefined
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string
@@ -109,8 +109,9 @@ export type TabRowOptions<M, V extends string, R = never> = Pick<TabsOptions<M, 
 
 /** The row of tabs without panels: the caller draws what the current tab shows. */
 export const TabRow = <M, V extends string, R = never>(h: Native.H<M>, options: TabRowOptions<M, V, R>) => {
-	const s = styles(themeOf(h))
-	const under = options.variant === "underline"
+	const theme = themeOf(h)
+	const s = styles(theme)
+	const under = options.variant === "underline" || (options.variant === undefined && theme.os === "android")
 	const tab = (item: TabItem<V>) => {
 		const current = item.value === options.value
 		const disabled = item.disabled === true
