@@ -70,6 +70,8 @@ const styles = themed((t) => ({
 	// behind the top inset: the bar's color, whatever the root's
 	backdrop: { position: "absolute", top: 0, start: 0, end: 0, height: "50%", backgroundColor: t.color.panel },
 	groundGrouped: { backgroundColor: t.color.grouped },
+	// Android's navigation bar is tinted, and its tint runs under the gesture bar
+	navTint: { backgroundColor: t.scheme === "dark" ? t.color.raised : t.color.grouped },
 	row: { flex: 1, minHeight: 0, flexDirection: "row" },
 	column: { flex: 1, minWidth: 0, minHeight: 0 },
 	main: { flex: 1, minHeight: 0, backgroundColor: t.color.app },
@@ -96,7 +98,8 @@ export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = ne
 	options: AppShellOptions<M, Main, Head, Tabs, Status, Nav, Panel>,
 	layout: LayoutValue,
 ) => {
-	const s = styles(themeOf(h))
+	const theme = themeOf(h)
+	const s = styles(theme)
 	const navigation = options.navigation
 	const panel = options.panel
 	const detail = options.detail
@@ -109,15 +112,16 @@ export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = ne
 	const tabs = beside === undefined && options.tabs
 	// the bottom inset shows the panel color under a tab bar or the screen's own bar
 	const barBelow = tabs || options.bottomBar === true
+	const tinted = tabs !== false && tabs !== undefined && theme.os === "android"
 	// One tree at every size, so turning the device keeps each screen and what's in it: the sidebar,
 	// then the page under its bar with the status and tabs, then the detail under its own bar. One
 	// pane fills the width; split, the page is a list's width, or across a hinge one screen's.
 	const first = detail === undefined ? s.column : hinge === null ? s.list : { ...s.column, flex: 0, width: hinge.start, marginEnd: hinge.width }
 	return SafeArea(h)
-		.style({ ...s.root, ...(barBelow ? {} : s.bare) })
+		.style({ ...s.root, ...(barBelow ? {} : s.bare), ...(tinted ? s.navTint : {}) })
 		.prop("testID", options.testID)
 		.children(
-			(!barBelow || options.ground === "grouped") && h.view.key("backdrop").style({ ...s.backdrop, ...(options.ground === "grouped" ? s.groundGrouped : {}) }).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants"),
+			(!barBelow || tinted || options.ground === "grouped") && h.view.key("backdrop").style({ ...s.backdrop, ...(options.ground === "grouped" ? s.groundGrouped : {}) }).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants"),
 			h.view.key("frame").style(s.row).children(
 				beside !== undefined &&
 					h.view.key("sidebar").style(spread && hinge !== null ? { ...s.sidebar, width: hinge.start, marginEnd: hinge.width } : s.sidebar).prop("role", "navigation").children(
