@@ -8,6 +8,10 @@ import { isQuiet, keywordIn, unreadBadge } from "../../src/templates/team-chat/d
 import { anyFile, fileKind, filterFiles, imageItems, kindChoices, noFilesText, sharedFiles, sharerChoices } from "../../src/templates/team-chat/domain/Files.ts"
 import { Chat, ChatFixture } from "../../src/templates/team-chat/services/Chat.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { TeamChat } from "../../src/templates/team-chat/App.ts"
+import { TeamChatRoute } from "../../src/templates/team-chat/routes.ts"
+import { ChannelsPage } from "../../src/templates/team-chat/pages/channels/ChannelsPage.ts"
+import { ssr, textOf } from "../kit-harness.ts"
 
 // The team chat's sample service: unread counts that only direct attention earns, activity with real
 // counts, threads sent to the channel too, mark unread, search scopes, and the worst-case fixture.
@@ -633,4 +637,14 @@ describe("team chat: notification rules", () => {
 		expect(isQuiet({ ...quiet, on: false }, "2026-11-30T13:45:00.000Z", "America/Los_Angeles")).toBe(false)
 		expect(isQuiet({ on: true, from: "09:00", to: "17:00" }, "2026-11-30T13:45:00.000Z", "Europe/Berlin")).toBe(true)
 	})
+})
+
+describe("a screen still on its way", () => {
+	it("holds its place with grey rows rather than an empty page", async () => {
+		const notifications = textOf(await ssr(TeamChat, { route: TeamChatRoute.Notifications() }))
+		expect(notifications).toContain("Loading notification settings")
+		const channels = textOf(await ssr(ChannelsPage, { me: "maya", conversations: [], loading: true }))
+		expect(channels).toContain("Loading channels")
+		expect(channels).not.toContain("No channels here yet")
+	}, 60_000)
 })

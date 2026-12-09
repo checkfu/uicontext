@@ -194,6 +194,7 @@ const answer = (accept: boolean, video: boolean, at: string) =>
 	AnswerRing.make({ accept, video, at }).pipe(Command.match({ onSuccess: () => TeamChatMessage.Rang(), onFailure: ({ reason }) => TeamChatMessage.FailedRing({ reason }) }))
 
 const styles = stylex.create({
+	refused: { margin: 0, padding: space.lg, color: color.muted },
 	// a call ringing floats over the page's top corner, clear of the composer, and across the top on a phone
 	ring: {
 		position: "fixed",
@@ -502,6 +503,11 @@ export const TeamChatNoDeps = Html.component({
 			// whatever's typed, the last row searches messages for it, so the switcher is never a dead end
 			...(model.jump.trim() === "" ? [] : [{ id: searchHref(model.jump.trim()), label: `Search messages for “${model.jump.trim()}”`, group: "Search", keywords: [model.jump.trim()] }]),
 		]
+		// a screen whose code is on its way: grey rows (after a beat, so a quick load shows nothing), or
+		// a line saying it couldn't load
+		const loading = (label: string) => (result: { readonly _tag: string }) => result._tag === "Failure"
+			? h.p.attrs({ role: "alert", ...sx(styles.refused) }).children("Couldn’t load this. Reload to try again.")
+			: SkeletonList(h, { label: `Loading ${label}`, count: 4 })
 		// the DMs page lists every DM, folded in the sidebar or not
 		const dmSections = sections.filter((s) => s.id === "dms").map((s) => ({ ...s, collapsed: false }))
 		// the conversation list, or why it isn't there
@@ -616,7 +622,7 @@ export const TeamChatNoDeps = Html.component({
 				Workflow: (r) => WorkflowPage(h, { key: `workflow:${r.params.id}`, props: { id: r.params.id, conversations } }),
 				Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", people, conversations } }),
 				NewMessage: () => NewMessagePage(h, { key: "new-message", props: { me: me.id, people, conversations } }),
-				Channels: (r) => ChannelsPage(h, { key: `channels:${r.search.new ?? ""}`, props: { me: me.id, conversations, ...(r.search.new === undefined ? {} : { create: r.search.new }) } }),
+				Channels: (r) => ChannelsPage(h, { key: `channels:${r.search.new ?? ""}`, props: { me: me.id, conversations, loading: workspace === undefined, ...(r.search.new === undefined ? {} : { create: r.search.new }) } }),
 				You: () => h.div.attrs(sx(styles.page)).children(
 					h.h1.attrs(sx(styles.pageTitle)).children("You"),
 					StatusPanel(h, { key: "you", props: { now, timeZone } }),
@@ -629,7 +635,7 @@ export const TeamChatNoDeps = Html.component({
 				Join: () => null,
 				Notifications: () => h.div.attrs(sx(styles.page)).children(
 					h.h1.attrs(sx(styles.pageTitle)).children("Notifications"),
-					NotificationSettings(h, { key: "notifications", props: { now } }),
+					NotificationSettings(h, { key: "notifications", props: { now }, fallback: loading("notification settings") }),
 				),
 				NotFound: () => EmptyState(h, {
 					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any conversation.",
@@ -723,7 +729,7 @@ export const TeamChatNoDeps = Html.component({
 					),
 					main: page,
 					panel: asking !== null
-						? AskPanel(h, { key: `ask:${asking.conversation}`, props: { ...asking, name: nameOfConversation(asking.conversation), now } })
+						? AskPanel(h, { key: `ask:${asking.conversation}`, props: { ...asking, name: nameOfConversation(asking.conversation), now }, fallback: loading("Ask Scout") })
 						: recap !== null && RecapPanel(h, { key: `recap:${recap.conversation ?? "unreads"}:${recap.parent ?? ""}:${recap.asked}`, props: recap }),
 				},
 			}),

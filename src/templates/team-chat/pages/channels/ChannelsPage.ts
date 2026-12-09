@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { ChannelBrowser } from "../../../../ChannelBrowser.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { font, space, weight } from "../../../../tokens.stylex.ts"
 import { NewChannelDialog } from "../../components/NewChannelDialog.ts"
@@ -69,6 +70,8 @@ export const ChannelsPageNoDeps = Html.component({
 	props: Schema.Struct({
 		me: Schema.String,
 		conversations: Schema.Array(Conversation),
+		/** the workspace is still on its way: grey rows, not "no channels" */
+		loading: Schema.optional(Schema.Boolean),
 		/** a name to start the new-channel form with: the form is open */
 		create: Schema.optional(Schema.String),
 	}),
@@ -109,7 +112,7 @@ export const ChannelsPageNoDeps = Html.component({
 		const problem = c === null || !c.tried ? null : channelNameProblem(channelNameOf(c.name), conversations)
 		return h.div.attrs(sx(styles.page)).children(
 			h.h1.attrs(sx(styles.title)).children("Channels"),
-			ChannelBrowser(h, {
+			h.props.loading === true ? SkeletonList(h, { label: "Loading channels", shape: "rows", count: 6 }) : ChannelBrowser(h, {
 				key: "browse",
 				props: { id: "team-chat-channels", channels, can: ["join", "leave", "create"], outcome: model.outcome },
 				onEmit: {
