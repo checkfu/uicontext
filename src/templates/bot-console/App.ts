@@ -23,6 +23,7 @@ import { UsagePage } from "./pages/usage/UsagePage.ts"
 import { JoinPage } from "./pages/members/JoinPage.ts"
 import { MembersPage } from "./pages/members/MembersPage.ts"
 import { ActivityPage } from "./pages/activity/ActivityPage.ts"
+import { AutoReviewPage } from "./pages/review/AutoReviewPage.ts"
 import { DirectoryPage } from "./pages/directory/DirectoryPage.ts"
 import { GroupPage } from "./pages/groups/GroupPage.ts"
 import { NewGroupPage } from "./pages/groups/NewGroupPage.ts"
@@ -93,12 +94,12 @@ const BotsAgent = Agent.contract({
 })
 
 const pages = {
-	today: BotsRoute.Today(), bots: BotsRoute.Directory(), routines: BotsRoute.Schedule(), new: BotsRoute.New(), "new-group": BotsRoute.NewGroup(), connections: BotsRoute.Connections(), usage: BotsRoute.Usage(), members: BotsRoute.Members(), activity: BotsRoute.Activity(), pages: BotsRoute.Pages(),
+	today: BotsRoute.Today(), bots: BotsRoute.Directory(), routines: BotsRoute.Schedule(), new: BotsRoute.New(), "new-group": BotsRoute.NewGroup(), connections: BotsRoute.Connections(), usage: BotsRoute.Usage(), members: BotsRoute.Members(), activity: BotsRoute.Activity(), review: BotsRoute.ReviewSettings(), pages: BotsRoute.Pages(),
 } as const
 
 const sidebarPage = (route: BotsRoute): SidebarPage =>
 	route._tag === "Today" ? "today" : route._tag === "Directory" ? "directory" : route._tag === "Schedule" ? "schedule"
-		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : route._tag === "Usage" ? "usage" : route._tag === "Members" ? "members" : route._tag === "Activity" ? "activity" : route._tag === "Pages" || route._tag === "Page" ? "pages" : route._tag === "Search" ? "search" : "other"
+		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : route._tag === "Usage" ? "usage" : route._tag === "Members" ? "members" : route._tag === "Activity" ? "activity" : route._tag === "ReviewSettings" ? "review" : route._tag === "Pages" || route._tag === "Page" ? "pages" : route._tag === "Search" ? "search" : "other"
 
 const styles = stylex.create({
 	shell: { height: "100%", minHeight: 0 },
@@ -170,6 +171,7 @@ export const BotsAppNoDeps = Html.component({
 				case "Usage": return UsagePage(h, { key: "usage", props: { bots, sidebarId: SIDEBAR } })
 				case "Members": return MembersPage(h, { key: "members", props: { sidebarId: SIDEBAR } })
 				case "Activity": return ActivityPage(h, { key: "activity", props: { sidebarId: SIDEBAR } })
+				case "ReviewSettings": return AutoReviewPage(h, { key: "review", props: { sidebarId: SIDEBAR } })
 				case "Search": return SearchPage(h, { key: "search", props: { query: route.search.q ?? "", bots, groups, now, sidebarId: SIDEBAR } })
 				case "Pages": case "Page": return PagesPage(h, { key: "pages", props: { page: route._tag === "Page" ? route.params.page : null, bots, now, sidebarId: SIDEBAR } })
 				case "Group": return group === undefined

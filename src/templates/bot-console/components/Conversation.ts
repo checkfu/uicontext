@@ -12,6 +12,7 @@ import { Thinking } from "../../../Stream.ts"
 import { TurnFooter } from "../../../TurnFooter.ts"
 import { ProgressList } from "../../../WorkRail.ts"
 import { buttonStyle } from "../../../Button.ts"
+import { SAVE_RULE } from "../review.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { color, font, space, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
@@ -29,6 +30,8 @@ import { EnterNew } from "../../../EnterNew.ts"
 // with outside impact wait on you. While a bot works, its face moves and one line says what it's on.
 
 const styles = stylex.create({
+	rule: { display: "flex", alignItems: "center", margin: 0, marginBlockStart: space.xs },
+	ruleNote: { fontSize: font.sm, color: color.muted },
 	list: { display: "flex", flexDirection: "column", gap: space.lg, margin: 0, padding: 0, listStyle: "none",
 		width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box",
 		paddingTop: space.xl, paddingBottom: space.lg, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
@@ -249,7 +252,14 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 						can: options.answer === undefined ? [] : ["answer"], state: entry.state, timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
 					onEmit: { RequestedPick: ({ choice }) => options.answer?.(entry.id, choice) },
-				}))
+				}),
+				// after an approval: let the same action run on its own next time
+				entry.rule === "offer" && options.answer !== undefined && h.div.key("rule").attrs(sx(styles.rule)).children(
+					h.button.attrs({ type: "button", "aria-disabled": options.outcomes[entry.id]?._tag === "Pending" ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
+						.on("click", options.answer(entry.id, SAVE_RULE)).children("Always allow next time"),
+				),
+				entry.rule === "saved" && h.p.key("rule").attrs({ role: "status", ...sx(styles.rule, styles.ruleNote) }).children("Saved to your Auto Review rules."),
+				)
 			}
 		}
 	}))

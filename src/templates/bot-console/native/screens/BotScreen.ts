@@ -8,6 +8,7 @@ import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Ask } from "../../../../native/Ask.ts"
 import { Button } from "../../../../native/Button.ts"
+import { SAVE_RULE } from "../../review.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { EDGE_FADE, EdgeFade } from "../../../../native/EdgeFade.ts"
@@ -77,6 +78,8 @@ const olderPages = (model: typeof BotScreenModel.Type, bot: string) => (model.ol
 const NEAR_START = 10
 
 const styles = themed((t) => ({
+	rule: { flexDirection: "row", marginTop: t.space.xs },
+	ruleNote: { ...t.type.meta, color: t.color.muted, marginTop: t.space.xs },
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	// one row that scrolls sideways, so the conversation keeps the height on a phone
 	toolsBar: { flexGrow: 0, flexShrink: 0, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -200,7 +203,14 @@ export const BotScreen = Native.component({
 							outcome: model.answering.includes(e.id) ? { _tag: "Pending", request: e.id } : refused === undefined ? null : { _tag: "Refused", request: e.id, reason: refused },
 						},
 						onEmit: only({ RequestedPick: ({ choice }) => BotScreenMessage.PressedChoice({ entry: e.id, choice }) }),
-					}))
+					}),
+					// after an approval: let the same action run on its own next time
+					e.rule === "offer" && h.view.style(s.rule).children(Button(h, {
+						label: "Always allow next time", size: "sm", emphasis: "ghost", busy: model.answering.includes(e.id),
+						onPress: BotScreenMessage.PressedChoice({ entry: e.id, choice: SAVE_RULE }),
+					})),
+					e.rule === "saved" && h.text.style(s.ruleNote).prop("role", "status").children("Saved to your Auto Review rules."),
+					)
 				}
 			}
 		}

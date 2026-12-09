@@ -10,7 +10,7 @@ import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, type Group, me, type Routine, sectionOf, sections, timeZone } from "../domain/Bot.ts"
-import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, pagesHref, scheduleHref, searchHref, todayHref, usageHref, membersHref, activityHref } from "../routes.ts"
+import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, pagesHref, scheduleHref, searchHref, todayHref, usageHref, membersHref, activityHref, reviewHref } from "../routes.ts"
 import { localeOf } from "../../../Locale.ts"
 
 // The sidebar: Today, All bots and Routines at the top, then your bots grouped by how often they work
@@ -59,7 +59,7 @@ const styles = stylex.create({
 })
 
 
-export type SidebarPage = "today" | "directory" | "schedule" | "pages" | "search" | "new" | "connections" | "usage" | "members" | "activity" | "other"
+export type SidebarPage = "today" | "directory" | "schedule" | "pages" | "search" | "new" | "connections" | "usage" | "members" | "activity" | "review" | "other"
 
 export const Sidebar = <M>(h: Html.H<M>, options: {
 	readonly bots: ReadonlyArray<Bot>
@@ -151,6 +151,7 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 			nav(usageHref(), "usage", "chart", "Usage"),
 			nav(membersHref(), "members", "people", "Members"),
 			nav(activityHref(), "activity", "activity", "Activity"),
+			nav(reviewHref(), "review", "lock", "Auto Review"),
 			h.div.attrs(sx(styles.link)).children(
 				Avatar(h, { id: me.name, name: me.name, size: "sm", decorative: true }),
 				h.span.attrs(sx(styles.label)).children(me.name),

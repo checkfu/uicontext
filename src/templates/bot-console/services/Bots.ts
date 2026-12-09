@@ -17,6 +17,7 @@ import { sessionLimit, type UsagePeriod, usagePeriods, type UsageReport, type Us
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import type { AdminChange, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import { changeMembers, type Invitation, invitationOf, joinWith, managesPeople } from "../members.ts"
+import { type AutoReview, primaryOf, SAVE_RULE, reviewOf, type RuleBook, type RuleEffect, ruleProblem, withAllowFromCard } from "../review.ts"
 import { budgetRefusal, type Budgets, limitProblem, resetsOn, TURN_HOLD, usedThisMonth, withLimit } from "../budgets.ts"
 import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, sampleHuge, Unreachable } from "../../shared/sample.ts"
 import { hugeSeed, streamHuge } from "./huge.ts"
@@ -238,6 +239,15 @@ export class Bots extends Context.Service<Bots, {
 	readonly usage: (period: UsagePeriod) => Effect.Effect<UsageReport, Unreachable>
 	/** adds it to team chat or takes it out, and picks its channels; the bots stream carries the change */
 	readonly changeChannels: (bot: string, change: ChannelChange) => Effect.Effect<void, BotRefused>
+	/** Auto Review as this person sees it: their switch, the team's requirement, their rules and the team's */
+	readonly autoReview: Stream.Stream<AutoReview, Unreachable>
+	/** turns this person's Auto Review on or off; refused while an admin requires it */
+	readonly setAutoReview: (on: boolean) => Effect.Effect<void, BotRefused>
+	/** an admin requires Auto Review for everyone, or stops requiring it */
+	readonly requireAutoReview: (required: boolean) => Effect.Effect<void, BotRefused>
+	/** keeps a custom rule, the person's own or (an admin's) the team's */
+	readonly addReviewRule: (book: RuleBook, effect: RuleEffect, text: string) => Effect.Effect<void, BotRefused>
+	readonly removeReviewRule: (book: RuleBook, rule: string) => Effect.Effect<void, BotRefused>
 	/** this month's budgets: the team's and each bot's, with what running turns hold */
 	readonly budgets: Effect.Effect<Budgets, Unreachable>
 	/** sets a monthly limit, or removes it with null; no bot is the team's. Owners and admins only */
@@ -337,6 +347,26 @@ export class Bots extends Context.Service<Bots, {
 			follow.set(id, spec.then)
 			yield* append(bot, { _tag: "Action", id, from: bot, at: yield* now, state: { _tag: "Pending" }, title: spec.title, tool: spec.tool, fields: spec.fields, choices: spec.choices })
 		})
+		/**
+		 * A card for the person, unless Auto Review lets the action run on an Allow rule: then the bot says
+		 * which rule let it, and does what approving would have. Answers what to tell whoever asked.
+		 */
+		const askOrAllow = (bot: Bot, spec: Card, waiting: string) => Effect.gen(function* () {
+			const review = reviewOf((yield* read).review, spec)
+			const next = review._tag === "Allow" ? spec.then[primaryOf(spec.choices) ?? ""] : undefined
+			if (review._tag === "Allow" && next !== undefined) {
+				yield* event(bot.id, "check", "Allowed by your rule", review.rule.text)
+				yield* record({ actor: botActor(bot.id, bot.name), onBehalfOf: person(me.name), action: "Ran an action on an Allow rule", kind: "approval", target: { label: spec.title }, place: bot.name, result: { status: "succeeded", label: "Allowed automatically" } })
+				const reply = yield* startReply(bot.id)
+				if (next.doing !== undefined) yield* work(bot.id, reply, next.doing)
+				yield* say(bot.id, reply, next.reply)
+				yield* said(bot.id, next.status)
+				return { text: next.reply, report: undefined }
+			}
+			yield* card(bot.id, spec)
+			yield* said(bot.id, waiting, "waiting")
+			return { text: `${spec.title} is waiting for ${me.name.split(" ")[0]}'s OK.`, report: undefined }
+		})
 		const event = (bot: string, icon: Extract<Entry, { _tag: "Event" }>["icon"], text: string, subject: string, link: { readonly bot?: string; readonly routine?: string } = {}) =>
 			Effect.flatMap(now, (at) => append(bot, { _tag: "Event", id: nextId("event-"), at, icon, text, subject, ...link }))
 
@@ -410,23 +440,17 @@ export class Bots extends Context.Service<Bots, {
 				const next = yield* startReply(bot.id)
 				yield* work(bot.id, next, ["Filling in the order"])
 				yield* say(bot.id, next, "Signed in. The order is ready; it goes when you approve.")
-				yield* card(bot.id, orderCard)
-				yield* said(bot.id, "A Guji order is waiting for your OK.", "waiting")
-				return { text: "The order is waiting for Bea's OK.", report: undefined }
+				return yield* askOrAllow(bot, orderCard, "A Guji order is waiting for your OK.")
 			}
 			if (bot.id === "pip" && errand && /\b(?:post|caption|draft|teaser)\b/iu.test(text)) {
 				yield* work(bot.id, reply, job.doing)
 				yield* say(bot.id, reply, job.answer)
-				yield* card(bot.id, postCard)
-				yield* said(bot.id, job.status, "waiting")
-				return { text: "A draft is waiting for Bea's OK.", report: undefined }
+				return yield* askOrAllow(bot, postCard, job.status)
 			}
 			if (bot.id === "mae" && errand && /\b(?:reply|refund|answer|late)\b/iu.test(text)) {
 				yield* work(bot.id, reply, job.doing)
 				yield* say(bot.id, reply, "Drafted a reply to the late order. Send it?")
-				yield* card(bot.id, replyCard)
-				yield* said(bot.id, "A reply is waiting for your OK.", "waiting")
-				return { text: "A reply is waiting for Bea's OK.", report: undefined }
+				return yield* askOrAllow(bot, replyCard, "A reply is waiting for your OK.")
 			}
 			if (bot.id === "wren") {
 				yield* setScreen(bot.id, { state: "live" })
@@ -653,11 +677,22 @@ export class Bots extends Context.Service<Bots, {
 				const s = yield* read
 				const target = s.sessions[bot]?.entries.find((e) => e.id === entry)
 				if (target === undefined || (target._tag !== "Action" && target._tag !== "Question")) return yield* new BotRefused({ reason: "This card is gone. It may have been answered elsewhere." })
+				// "Always allow next time": the approved action runs on its own from now on
+				if (choice === SAVE_RULE) {
+					if (target._tag !== "Action" || target.rule !== "offer") return yield* new BotRefused({ reason: target._tag === "Action" && target.rule === "saved" ? "That rule is already saved." : "There's no rule to keep from this card." })
+					const rule = { id: nextId("rule-"), effect: "allow_automatically" as const, text: target.title, ...(target.tool === undefined ? {} : { tool: target.tool }), locked: false }
+					yield* update((x) => ({ ...x, review: { ...x.review, mine: withAllowFromCard(x.review.mine, rule) } }))
+					yield* patchEntry(bot, entry, (e) => (e._tag === "Action" ? { ...e, rule: "saved" } : e))
+					yield* record({ actor: person(me.name), action: "Added an Allow rule", kind: "setting", target: { label: target.tool ?? target.title }, place: "Auto Review", result: { status: "succeeded" } })
+					return
+				}
 				if (!waitsOnPerson(target)) return yield* new BotRefused({ reason: target._tag === "Question" && target.closed !== undefined ? target.closed : "This was already answered." })
 				if (target._tag === "Question" && choice.trim() === "") return yield* new BotRefused({ reason: "Write an answer first." })
 				if (runs.has(bot)) return yield* new BotRefused({ reason: "Wait for the current reply to finish." })
 				const at = yield* now
-				yield* patchEntry(bot, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: me.id, name: me.name, kind: "person" } } }
+				// an approval under Auto Review offers to allow the same next time, unless an Ask first rule stopped it
+				const offer = target._tag === "Action" && s.review.on && choice === primaryOf(target.choices) && reviewOf(s.review, target).rule === undefined
+				yield* patchEntry(bot, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: me.id, name: me.name, kind: "person" } }, ...(offer ? { rule: "offer" as const } : {}) }
 					: e._tag === "Question" ? { ...e, answer: choice.trim() } : e))
 				// running before the work starts, so a watcher never sees the card answered and the bot idle
 				if (target._tag === "Action") {
@@ -701,6 +736,37 @@ export class Bots extends Context.Service<Bots, {
 					},
 				}))
 				return bot
+			})),
+			autoReview: Stream.unwrap(sampleRead(Effect.succeed(SubscriptionRef.changes(state)))).pipe(
+				Stream.map((s) => reviewFor(s)),
+				Stream.changesWith((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+			),
+			setAutoReview: (on) => roundTrip(Effect.gen(function* () {
+				const s = yield* read
+				if (s.review.required && !on) return yield* new BotRefused({ reason: "Your admin requires Auto Review. You can't turn it off." })
+				yield* update((x) => ({ ...x, review: { ...x.review, on } }))
+				yield* record({ actor: person(me.name), action: on ? "Turned on Auto Review" : "Turned off Auto Review", kind: "setting", place: "Auto Review", result: { status: "succeeded" } })
+			})),
+			requireAutoReview: (required) => roundTrip(Effect.gen(function* () {
+				if (!managesPeople((yield* read).admin)) return yield* new BotRefused({ reason: "Only an admin requires Auto Review." })
+				yield* update((x) => ({ ...x, review: { ...x.review, required, on: required ? true : x.review.on } }))
+				yield* record({ actor: person(me.name), action: required ? "Required Auto Review for the team" : "Stopped requiring Auto Review", kind: "setting", place: "Auto Review", result: { status: "succeeded" } })
+			})),
+			addReviewRule: (book, effect, text) => roundTrip(Effect.gen(function* () {
+				const s = yield* read
+				const problem = ruleProblem(reviewFor(s), book, effect, text)
+				if (problem !== null) return yield* new BotRefused({ reason: problem })
+				const rule = { id: nextId("rule-"), effect, text: text.trim(), locked: false }
+				yield* update((x) => ({ ...x, review: { ...x.review, [book]: [...x.review[book], rule] } }))
+				yield* record({ actor: person(me.name), action: `Added ${effect === "ask_first" ? "an Ask first" : "an Allow"} rule${book === "team" ? " for the team" : ""}`, kind: "setting", target: { label: rule.text }, place: "Auto Review", result: { status: "succeeded" } })
+			})),
+			removeReviewRule: (book, rule) => roundTrip(Effect.gen(function* () {
+				const s = yield* read
+				if (book === "team" && !managesPeople(s.admin)) return yield* new BotRefused({ reason: "Only an admin changes the team's rules." })
+				const found = s.review[book].find((r) => r.id === rule)
+				if (found === undefined) return yield* new BotRefused({ reason: "That rule is gone." })
+				yield* update((x) => ({ ...x, review: { ...x.review, [book]: x.review[book].filter((r) => r.id !== rule) } }))
+				yield* record({ actor: person(me.name), action: "Removed a rule", kind: "setting", target: { label: found.text }, place: "Auto Review", result: { status: "succeeded" } })
 			})),
 			budgets: sampleRead(Effect.flatMap(read, (s) => Effect.map(sampleClock, (at) => budgetsOf(s, at)))),
 			setLimit: (bot, limit) => roundTrip(Effect.gen(function* () {
@@ -1074,6 +1140,12 @@ export class Bots extends Context.Service<Bots, {
 }
 
 /** The apps a bot signs in to, with whether each is shared; team chat is the workspace, not an account. */
+/** Auto Review as this person sees it: the team's rules locked unless they're an admin. */
+const reviewFor = (s: State): AutoReview => {
+	const admin = managesPeople(s.admin)
+	return { ...s.review, admin, team: s.review.team.map((r) => ({ ...r, locked: !admin })) }
+}
+
 const accountsOf = (s: State, bot: string): ReadonlyArray<AppAccount> =>
 	(s.bots.find((b) => b.id === bot)?.connections ?? []).flatMap((id) => {
 		const c = connections.find((x) => x.id === id)
