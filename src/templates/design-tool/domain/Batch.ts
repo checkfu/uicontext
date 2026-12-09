@@ -40,3 +40,11 @@ export const batchShapes = (shapes: ReadonlyArray<Shape>, run: string): Readonly
  */
 export const finishedBy = (building: string | null, frame: string, top: boolean) =>
 	building !== null && !top && building !== frame ? building : null
+
+/** A finished run's frames still waiting for an answer: its variations, to compare and pick from. */
+export const variationsOf = <F extends { readonly id: string }>(frames: ReadonlyArray<F>, reviewed: ReadonlyArray<string>): ReadonlyArray<F> =>
+	frames.filter((f) => !reviewed.includes(f.id))
+
+/** Keep this one: the run's other frames still waiting, to revert. */
+export const keepOnly = (frames: ReadonlyArray<{ readonly id: string }>, reviewed: ReadonlyArray<string>, keep: string): ReadonlyArray<string> =>
+	variationsOf(frames, reviewed).map((f) => f.id).filter((id) => id !== keep)

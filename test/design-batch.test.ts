@@ -1,7 +1,7 @@
 import { Effect, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
-import { batchShapes, finishedBy, planOf, planProgress } from "../src/templates/design-tool/domain/Batch.ts"
+import { batchShapes, finishedBy, keepOnly, planOf, planProgress, variationsOf } from "../src/templates/design-tool/domain/Batch.ts"
 import { type AgentStep, DesignAgent, planScreens } from "../src/templates/design-tool/services/DesignAgent.ts"
 import { allComponents, colorTokens } from "../src/templates/design-tool/services/seed.ts"
 
@@ -24,6 +24,12 @@ describe("agent batches", () => {
 		expect(finishedBy("a", "b", false)).toBe("a")
 		expect(finishedBy("a", "a", false)).toBeNull()
 		expect(finishedBy("a", "b", true)).toBeNull()
+	})
+
+	it("keeps one variation and reverts the others still waiting", () => {
+		expect(variationsOf(frames, ["a"]).map((f) => f.id)).toEqual(["b", "c"])
+		expect(keepOnly(frames, ["a"], "b")).toEqual(["c"])
+		expect(keepOnly(frames, [], "a")).toEqual(["b", "c"])
 	})
 
 	it("finds a run's shapes on the page by its prefix", () => {

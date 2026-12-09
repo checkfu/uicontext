@@ -49,7 +49,7 @@ import { GetLibrary } from "../queries/GetLibrary.ts"
 import { DesignRoute, filesHref, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
-import { batchShapes, finishedBy, markOf, planOf, planProgress } from "../domain/Batch.ts"
+import { batchShapes, finishedBy, keepOnly, markOf, planOf, planProgress, variationsOf } from "../domain/Batch.ts"
 import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../domain/Critique.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
@@ -219,6 +219,10 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	UpdatedSteer: { note: Schema.String },
 	/** Resume a stopped run, or steer the one going: it stops and picks up again with the note */
 	ResumedAgent: { run: Schema.String },
+	/** Keep this one, on a variation: the run's other frames are reverted */
+	KeptVariation: { run: Schema.String, id: Schema.String },
+	/** fit a run's variations in view, side by side */
+	ComparedVariations: { run: Schema.String },
 	ClickedPlanStep: { id: Schema.String },
 	ReceivedAgentStep: { run: Schema.String, step: AgentStep },
 	CompletedGenerateDesign: { run: Schema.String },
@@ -981,6 +985,7 @@ const FilePageAgent = Agent.contract({
 		ClickedDiscardAgent: { description: "Remove the frames the agent's last run drew" },
 		KeptBatch: { description: "Keep what one agent run drew" },
 		RevertedBatch: { description: "Revert one agent run: remove the frames it drew" },
+		KeptVariation: { description: "Keep one frame of an agent run and revert its others" },
 		ResumedAgent: { description: "Resume a stopped agent run, or steer the one going, with the note in `steer`" },
 		ClickedCritique: { description: "Critique this page: findings with fixes, and colors to make tokens of" },
 		PickedDevStatus: { description: "Mark a top-level frame ready for dev or completed, or back in design (status null)" },
@@ -1295,6 +1300,22 @@ export const FilePageNoDeps = Html.component({
 						done: batchShapes(m.canvas.shapes, r.id), ...(note === "" ? {} : { note }),
 					},
 				}))
+			}
+			case "KeptVariation": {
+				const r = m.runs.find((x) => x.id === message.run)
+				if (r === undefined || r.status === "working" || r.settled || r.page !== m.page || viewOnly) return $.set(m)
+				const kept = r.frames.find((f) => f.id === message.id)
+				if (kept === undefined) return $.set(m)
+				const index = indexScene(m.canvas.shapes)
+				const drop = keepOnly(r.frames, r.reviewed ?? [], kept.id).filter((id) => index.byId.has(id))
+				const runs = updateRun(r.id, (x) => ({ ...x, reviewed: x.frames.map((f) => f.id), settled: true, outcome: "kept", log: [...x.log, `Kept ${kept.name}`] }))
+				const canvas = changeCanvas(m.canvas, drop.length === 0 ? [] : [remove(drop)], { selection: [kept.id] })
+				return save({ ...m, runs, canvas, reveal: `${kept.id}:${m.edit}:${m.tick}`, edit: m.edit + 1 })
+			}
+			case "ComparedVariations": {
+				const r = m.runs.find((x) => x.id === message.run)
+				const ids = r === undefined ? [] : variationsOf(r.frames, r.reviewed ?? []).map((f) => f.id)
+				return ids.length === 0 ? $.set(m) : $.set({ ...m, reveal: `${ids.join(",")}:${m.tick}` })
 			}
 			case "ClickedPlanStep": {
 				const index = indexScene(m.canvas.shapes)
@@ -2226,6 +2247,21 @@ const agentStyles = stylex.create({
 		"::placeholder": { color: color.faint },
 	},
 	batchActions: { display: "flex", justifyContent: "flex-end", gap: space.xs },
+	variation: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.xs, minWidth: 0 },
+	variationName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	link: {
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: { default: color.muted, "@media (hover: hover) and (pointer: fine)": { default: color.muted, ":hover": color.fg } },
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: weight.regular,
+		cursor: "pointer",
+		textDecorationLine: "underline",
+		textUnderlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
 	worked: { margin: 0, color: color.faint, fontVariantNumeric: "tabular-nums" },
 })
 
@@ -2301,6 +2337,7 @@ const BatchCard = (h: Html.H<FilePageMessage>, m: FilePageModel, run: AgentRun, 
 	const here = run.page === m.page
 	const latest = m.runs[m.runs.length - 1]?.id === run.id
 	const steering = canEdit && here && latest && !run.settled && (working || run.status === "stopped")
+	const variations = working || run.settled ? [] : variationsOf(run.frames, run.reviewed ?? [])
 	return h.section.key(run.id).attrs({ "aria-label": run.prompt, "data-batch": run.status, ...sx(agentStyles.run) }).children(
 		h.p.attrs(sx(agentStyles.ask)).children(run.prompt),
 		plan.length > 0 && h.div.attrs(sx(agentStyles.plan)).children(
@@ -2311,6 +2348,16 @@ const BatchCard = (h: Html.H<FilePageMessage>, m: FilePageModel, run: AgentRun, 
 					.on("click", FilePageMessage.ClickedPlanStep({ id: step.id }))
 					.children(h.span.attrs({ "aria-hidden": "true", ...sx(agentStyles.planMark) }).children(markOf(step.status)), h.span.children(step.name)),
 			))),
+		),
+		variations.length > 1 && canEdit && here && h.div.key("variations").attrs({ role: "group", "aria-label": "Variations", ...sx(agentStyles.plan) }).children(
+			h.p.attrs(sx(agentStyles.planHead)).children(
+				h.span.children(`${variations.length} variations`),
+				h.button.attrs({ type: "button", ...sx(agentStyles.link) }).on("click", FilePageMessage.ComparedVariations({ run: run.id })).children("Side by side"),
+			),
+			variations.map((f) => h.div.key(f.id).attrs(sx(agentStyles.variation)).children(
+				h.span.attrs(sx(agentStyles.variationName)).children(f.name),
+				Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Keep only ${f.name}` }).on("click", FilePageMessage.KeptVariation({ run: run.id, id: f.id })).children("Keep this one"),
+			)),
 		),
 		h.ol.attrs({ "aria-label": "Steps", "aria-live": working ? "polite" : "off", ...sx(agentStyles.steps) }).children(
 			run.log.length > shown.length && h.li.key("earlier").attrs(sx(agentStyles.worked)).children(`and ${run.log.length - shown.length} earlier`),

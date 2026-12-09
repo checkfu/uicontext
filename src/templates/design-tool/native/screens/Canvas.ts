@@ -33,7 +33,7 @@ import { InstanceSection, TokenBindings, TokenList } from "./Tokens.ts"
 import { GetFile } from "../../queries/GetFile.ts"
 import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
-import { batchShapes, finishedBy, markOf, planOf, planProgress } from "../../domain/Batch.ts"
+import { batchShapes, finishedBy, keepOnly, markOf, planOf, planProgress, variationsOf } from "../../domain/Batch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { SaveFollowers, SavePage, SaveThread, SaveTokens, SaveVersion, SaveWires } from "../commands.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
@@ -106,6 +106,10 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	/** Keep or Discard on one frame, on the canvas */
 	Reviewed: { id: Schema.String, keep: Schema.Boolean, base: Schema.Array(Shape) },
 	PressedKeepAll: {},
+	/** Keep this one, on a variation: the run's other frames are reverted */
+	KeptOnly: { id: Schema.String, base: Schema.Array(Shape) },
+	/** fit the run's variations in view, side by side */
+	PressedSideBySide: {},
 	PressedDiscardAll: { base: Schema.Array(Shape) },
 	/** the long-press menu opened or closed */
 	ChangedMenu: { menu: ContextMenuState },
@@ -440,6 +444,20 @@ export const CanvasScreen = Native.component({
 			return $.evolve({ run, canvas, selected: canvas.selection.length === 1 ? canvas.selection[0]! : null }).run(save($.props, canvas.shapes))
 		},
 		PressedKeepAll: ($) => $.evolve({ run: null }),
+		PressedSideBySide: ($) => {
+			const r = $.model.run
+			const ids = r === null ? [] : waiting(r)
+			return ids.length === 0 ? $.model : $.evolve({ sheet: "none", reveal: `${ids.join(",")}:side-${$.model.asks}` })
+		},
+		KeptOnly: ($, { id, base }) => {
+			const r = $.model.run
+			if (r === null || !waiting(r).includes(id)) return $.model
+			const before = stateOf($.model, base)
+			const index = indexScene(before.shapes)
+			const drop = keepOnly(r.frames, r.reviewed, id).filter((x) => index.byId.has(x))
+			const canvas = answerCanvas(before, CanvasViewportEvents.RequestedChange({ changes: drop.length === 0 ? [] : [remove(drop)] }), `m-${$.model.asks}`)
+			return $.evolve({ run: null, canvas, sheet: "none", selected: id, reveal: `${id}:keep` }).run(save($.props, canvas.shapes))
+		},
 		PressedDiscardAll: ($, { base }) => {
 			const before = stateOf($.model, base)
 			const index = indexScene(before.shapes)
@@ -699,6 +717,16 @@ export const CanvasScreen = Native.component({
 				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
 				children: h.scroll.keyboardShouldPersistTaps("handled").children(h.view.style(s.ask).children(
 					run !== null && run.frames.length > 0 && PlanList(h, s, run),
+					run !== null && run.status !== "working" && waiting(run).length > 1 && h.view.style(s.plan).children(
+						h.view.style(s.planRow).children(
+							h.text.style({ ...s.heading, flex: 1 }).children(`${waiting(run).length} variations`),
+							Button(h, { label: "Side by side", size: "sm", emphasis: "ghost", onPress: CanvasMessage.PressedSideBySide() }),
+						),
+						...variationsOf(run.frames, run.reviewed).map((f) => h.view.key(f.id).style(s.planRow).children(
+							h.text.style({ ...s.planName, ...s.planOn }).prop("numberOfLines", 1).children(f.name),
+							Button(h, { label: "Keep this one", size: "sm", emphasis: "ghost", testID: `keep-only-${f.id}`, onPress: CanvasMessage.KeptOnly({ id: f.id, base: page.shapes }) }),
+						)),
+					),
 					...(run !== null && run.prompt !== undefined && (run.status === "working" || run.status === "stopped") ? [
 						TextField(h, {
 							key: "steer", label: run.status === "working" ? "Steer the agent" : "Note for the agent", value: model.steer ?? "",

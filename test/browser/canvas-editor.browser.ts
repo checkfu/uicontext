@@ -85,6 +85,20 @@ describe("design tool", () => {
 		await until(() => !(root.textContent ?? "").includes("Settings / Light"), "undo removes the run")
 	})
 
+	it("keeps one of the agent's variations and reverts the others", async () => {
+		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await find(root, '[data-shape="welcome"]')
+		await userEvent.click(page.getByRole("radio", { name: "Agent" }))
+		await userEvent.click(page.getByRole("button", { name: "A paywall with yearly and monthly plans" }))
+		await expect.element(page.getByRole("button", { name: "Keep only Paywall / Dark" })).toBeVisible()
+		await userEvent.click(page.getByRole("button", { name: "Keep only Paywall / Dark" }))
+		// the run's frames are `run-<nonce>-<n>-<theme>`: only the dark one stays
+		const frames = () => [...root.querySelectorAll("[data-shape]")].map((e) => e.getAttribute("data-shape")!).filter((id) => /^run-[^-]+-\d+-\d$/u.test(id))
+		await until(() => frames().length === 1 && frames()[0]!.endsWith("-1"), "the other variations are reverted")
+	})
+
 	it("links a button to a frame and plays the prototype", async () => {
 		const mounted = mount(DesignTool, { route: DesignRoute.Page({ params: { file: "habit-app", page: "flows" } }) }, { width: 1440, height: 900, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose
