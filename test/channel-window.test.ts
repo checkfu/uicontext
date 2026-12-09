@@ -13,11 +13,11 @@ const messages = (n: number): ReadonlyArray<ChannelMessage> =>
 		body: `message ${i}.`,
 	}))
 
-const render = (lastRead?: string, focus?: string, count = 3000) => {
+const render = (lastRead?: string, focus?: string, count = 3000, thread = false) => {
 	const Page = Html.component({ name: "ChannelWindowPage", model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
 		update: ($) => $.model,
-		view: (h) => Channel(h, { props: { label: "#general", messages: messages(count), me: "ada", ...(lastRead === undefined ? {} : { lastRead }), ...(focus === undefined ? {} : { focus }) }, onEmit: {} as never }),
+		view: (h) => Channel(h, { props: { label: "#general", messages: messages(count), me: "ada", ...(lastRead === undefined ? {} : { lastRead }), ...(focus === undefined ? {} : { focus }), ...(thread ? { thread } : {}) }, onEmit: {} as never }),
 	})
 	return Effect.runPromise(HtmlServer.renderToHtml(Page, {})).then(({ html }) => html)
 }
@@ -56,5 +56,15 @@ describe("channel window", () => {
 		expect(html).not.toContain("message 1091.")
 		expect(html).toContain("message 2999.")
 		expect(html.match(/data-anchor/g)?.length).toBeLessThanOrEqual(200)
+	})
+
+	it("draws a 2,000-reply thread's parent and newest page of replies", async () => {
+		const html = await render(undefined, undefined, 2001, true)
+		expect(html).toContain("message 0.")
+		expect(html).toContain("2,000 replies")
+		expect(html).toContain("message 2000.")
+		expect(html).toContain("message 1901.")
+		expect(html).not.toContain("message 1900.")
+		expect(html.match(/data-anchor/g)?.length).toBe(101)
 	})
 })

@@ -447,6 +447,8 @@ const styles = stylex.create({
 	},
 	waitingLink: { color: color.accent, fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	note: { margin: 0, marginInline: { default: space.lg, "@container (max-width: 639px)": space.sm }, marginBlockEnd: space.xs, fontSize: font.xs, color: color.success },
+	// the tools, then the replies, which scroll in their own viewport so it follows new ones and keeps the reader's place
+	threadBody: { display: "grid", gridTemplateRows: "auto minmax(0, 1fr)", minHeight: 0 },
 	threadTools: { display: "flex", justifyContent: "flex-end", gap: space.sm, paddingInline: space.md, paddingBlockStart: space.sm },
 	summarize: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: space.sm,
@@ -1116,7 +1118,7 @@ export const ConversationPageNoDeps = Html.component({
 									retry,
 									ready: () => null,
 								})
-								: h.div.children(
+								: h.div.attrs(sx(styles.threadBody)).children(
 									h.div.attrs(sx(styles.threadTools)).children(
 										AsyncResult.isSuccess(threadResult) && h.button.attrs({
 											type: "button",
