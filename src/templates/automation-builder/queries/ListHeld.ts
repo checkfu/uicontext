@@ -4,7 +4,7 @@ import { HeldRun, RunsTag, WorkflowNotFound } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
 
-/** Events a workflow kept while it was off, oldest first. */
+/** Events a workflow kept instead of running, oldest first. */
 export class ListHeld extends Query.Service<ListHeld>()("automation-builder/ListHeld", {
 	args: { id: Schema.String },
 	success: Schema.Array(HeldRun),

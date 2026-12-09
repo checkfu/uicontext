@@ -15,6 +15,7 @@ import { builder } from "./domain/Workflow.ts"
 import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
 import { AuditPage } from "./pages/workspace/AuditPage.ts"
 import { TriggersPage } from "./pages/workspace/TriggersPage.ts"
+import { SendPage } from "./pages/workspace/SendPage.ts"
 import { GetWorkspace } from "./queries/Workspace.ts"
 import { HistoryPage, resetsAfter } from "./pages/history/HistoryPage.ts"
 import { TemplatesPage } from "./pages/templates/TemplatesPage.ts"
@@ -26,7 +27,7 @@ import { WorkflowsPage } from "./pages/WorkflowsPage.ts"
 import { GetUsage } from "./queries/GetUsage.ts"
 import { ListFolders } from "./queries/ListFolders.ts"
 import { ListWorkflows } from "./queries/ListWorkflows.ts"
-import { folderHref, historyHref, homeHref, runsHref, SIDEBAR, workflowHref, WorkflowRoute } from "./routes.ts"
+import { folderHref, historyHref, homeHref, runsHref, sendHref, SIDEBAR, workflowHref, WorkflowRoute } from "./routes.ts"
 import { WorkflowsLive } from "./services/Workflows.ts"
 import { formatNumber } from "../../domain/Format.ts"
 import { localeOf, localeSource } from "../../Locale.ts"
@@ -120,7 +121,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				: route._tag === "Runs" || route._tag === "Run" ? "runs"
 					: route._tag === "History" ? (route.search.status === "failed" ? "failed" : "history")
 						: route._tag === "Approvals" ? "approvals" : route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections"
-							: route._tag === "Triggers" ? "triggers" : route._tag === "Audit" ? "audit" : undefined
+							: route._tag === "Triggers" ? "triggers" : route._tag === "Send" ? "send" : route._tag === "Audit" ? "audit" : undefined
 		const paused = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.paused : null
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			app: { name: "Relay", mark: "R", href: homeHref() },
@@ -147,6 +148,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				})) },
 				{ label: "Workspace", items: [
 					{ id: "triggers", label: "Triggers", href: WorkflowRoute.print(WorkflowRoute.Triggers()), icon: "spark" as const },
+					{ id: "send", label: "Send records", href: sendHref(), icon: "send" as const },
 					{ id: "audit", label: "Audit log", href: WorkflowRoute.print(WorkflowRoute.Audit()), icon: "activity" as const },
 				] },
 			],
@@ -175,6 +177,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				Templates: () => TemplatesPage(h, { key: "templates", props: {} }),
 				Connections: () => ConnectionsPage(h, { key: "connections", props: {} }),
 				Triggers: () => TriggersPage(h, { key: "triggers", props: { now } }),
+				Send: (route) => SendPage(h, { key: "send", props: { now, ...(route.search.workflow === undefined ? {} : { workflow: route.search.workflow }) } }),
 				Audit: () => AuditPage(h, { key: "audit", props: {} }),
 				NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match a workflow or a run.",

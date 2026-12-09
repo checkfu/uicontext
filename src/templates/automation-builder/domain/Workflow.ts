@@ -12,6 +12,7 @@ import { ReplayField } from "../../../ReplayInput.core.ts"
 import { appOf, type Connection, eventOf, operatorLabel, scheduleOf } from "./Apps.ts"
 import { parseClock, scheduleSentence } from "../../../domain/Schedule.ts"
 import { formatMoney, formatNumber } from "../../../domain/Format.ts"
+import { fieldKey } from "../../../domain/PastedRecords.ts"
 
 // The workflow builder's nouns. A workflow is a trigger and the steps after it; a paths step
 // carries its paths and a loop its body, each a sequence of steps. The steps here are the draft;
@@ -363,9 +364,39 @@ export const ApprovalRequest = /* @__PURE__ */ Schema.Struct({
 })
 export type ApprovalRequest = typeof ApprovalRequest.Type
 
-/** An event the workflow kept instead of running, because it was off when the event arrived. */
-export const HeldRun = /* @__PURE__ */ Schema.Struct({ id: Schema.String, at: Schema.String, label: Schema.String })
+/** An event the workflow kept instead of running: it was off when the event arrived, or it came in a send of more records than run at once. */
+export const HeldRun = /* @__PURE__ */ Schema.Struct({ id: Schema.String, at: Schema.String, label: Schema.String, cause: Schema.Literals(["off", "send"]) })
 export type HeldRun = typeof HeldRun.Type
+
+/** Why a workflow's held events wait, in a sentence. */
+export const heldReason = (held: ReadonlyArray<HeldRun>): string =>
+	held.every((e) => e.cause === "send") ? "Sent with more records than run at once."
+		: held.every((e) => e.cause === "off") ? "They arrived while the workflow was off."
+			: "Some arrived while the workflow was off; some were sent with more records than run at once."
+
+/** How many records of one send run at once; the rest wait as held runs, for a person to run or discard. */
+export const SEND_AT_ONCE = 25
+/** The most records one send takes. */
+export const SEND_MAX = 500
+
+/** Records a person sent through a workflow, one run each, as if its trigger had just seen them. */
+export const RecordSend = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	workflow: Schema.String,
+	title: Schema.String,
+	at: Schema.String,
+	by: Schema.String,
+	total: Schema.Number,
+	started: Schema.Number,
+	held: Schema.Number,
+})
+export type RecordSend = typeof RecordSend.Type
+
+/** What became of a send's records, in a sentence. */
+export const sendSummary = (send: Pick<RecordSend, "total" | "started" | "held">): string => {
+	const parts = [`${formatNumber(send.started)} started`, ...(send.held > 0 ? [`${formatNumber(send.held)} held for you to run`] : [])]
+	return `${formatNumber(send.total)} ${send.total === 1 ? "record" : "records"}: ${parts.join(", ")}.`
+}
 export const AssistantTag = Query.Tag("automation-builder/assistant")
 export const ConnectionsTag = Query.Tag("automation-builder/connections")
 export const FoldersTag = Query.Tag("automation-builder/folders")
@@ -522,6 +553,24 @@ export const triggerFields = (trigger: Step | undefined, values: Readonly<Record
 	(eventOf(trigger?.app ?? "", trigger?.event ?? "")?.outputs ?? [])
 		.filter((o) => values[o.path] !== undefined)
 		.map((o) => ({ path: o.path, label: o.label, value: values[o.path]!, type: o.type }))
+
+/**
+ * How a sent record's fields meet a trigger's: each name, as data names it, matches an output's path
+ * or label ("First name" fills `first_name`). `matched` are the trigger's fields the records fill,
+ * `extra` the records' names it doesn't have; those still reach later steps under their own names.
+ */
+export const sendFields = (trigger: Step | undefined, names: ReadonlyArray<string>) => {
+	const outputs = eventOf(trigger?.app ?? "", trigger?.event ?? "")?.outputs ?? []
+	const pathOf = (name: string) => outputs.find((o) => fieldKey(o.path) === fieldKey(name) || fieldKey(o.label) === fieldKey(name))?.path
+	const matched = outputs.filter((o) => names.some((n) => pathOf(n) === o.path)).map((o) => ({ path: o.path, label: o.label }))
+	return { matched, extra: names.filter((n) => pathOf(n) === undefined), pathOf: (name: string) => pathOf(name) ?? fieldKey(name) }
+}
+
+/** A sent record as its trigger's data: each field under the trigger's path for it. */
+export const sendInput = (trigger: Step | undefined, record: Readonly<Record<string, string>>): Readonly<Record<string, string>> => {
+	const { pathOf } = sendFields(trigger, Object.keys(record))
+	return Object.fromEntries(Object.entries(record).map(([name, value]) => [pathOf(name), value]))
+}
 
 /** What a step returns, by path: its last test's output, or the trigger's chosen sample, or the catalog's samples. */
 export const outputOf = (step: Step): Readonly<Record<string, string>> => {

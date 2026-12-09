@@ -16,7 +16,7 @@ import { appOf } from "../../domain/Apps.ts"
 import { assistant, changesBetween, findPath, findStep, flatten, handlerLabel, handlerOf, numbering, placeOf, triggerAddressOf, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
 import { ROOT } from "../../../../domain/Flow.ts"
 import { addPath, addStep, dropPlace, duplicateStep, freshId, moveStep, removeStep, setDisabled } from "../../flowEdits.ts"
-import { editPath } from "../../domain/Workflow.ts"
+import { editPath, heldReason } from "../../domain/Workflow.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
@@ -82,6 +82,7 @@ const WorkflowMessage = UiSchema.TaggedEnum({
 	PressedDuplicateWorkflow: {},
 	DuplicatedWorkflow: { id: Schema.String },
 	PressedAssistant: {},
+	PressedSend: {},
 	ClosedVersions: {},
 	PressedRestore: { version: Schema.Number },
 	ConfirmedRestore: {},
@@ -273,6 +274,7 @@ export const WorkflowScreen = Native.component({
 		},
 		DuplicatedWorkflow: ($, { id }) => $.evolve({ busy: false }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
 		PressedAssistant: ($) => $.run(Router.push(WorkflowRoute, assistantRoute($.props.id)).pipe(Command.asNoop)),
+		PressedSend: ($) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Send({ search: { workflow: $.props.id } })).pipe(Command.asNoop)),
 		ClosedVersions: ($) => $.evolve({ versions: false, restoring: null }),
 		PressedRestore: ($, { version }) => {
 			const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
@@ -432,7 +434,7 @@ export const WorkflowScreen = Native.component({
 			),
 			held.length > 0 && h.view.style(s.policy).children(HeldRuns(h, {
 				key: "held",
-				props: { count: held.length, reason: "They arrived while the workflow was off.", oldest: relativeTime(held[0]!.at, h.props.now), busy: model.busy },
+				props: { count: held.length, reason: heldReason(held), oldest: relativeTime(held[0]!.at, h.props.now), busy: model.busy },
 				onEmit: { RequestedRun: () => WorkflowMessage.PressedRunHeld(), RequestedDiscard: () => WorkflowMessage.PressedDiscardHeld() },
 			})),
 			address !== null && h.view.style(s.policy).children(TriggerAddress(h, {
@@ -468,7 +470,12 @@ export const WorkflowScreen = Native.component({
 				meta: "A draft copy, to try changes on",
 				onPress: WorkflowMessage.PressedDuplicateWorkflow(),
 				testID: "duplicate",
-			})),
+			}), workflow.status === "on" ? Row(h, {
+				title: "Send records",
+				meta: "Run it once for each record you paste",
+				onPress: WorkflowMessage.PressedSend(),
+				testID: "send-records-row",
+			}) : null),
 			sheet,
 			Sheet(h, {
 				key: "versions",

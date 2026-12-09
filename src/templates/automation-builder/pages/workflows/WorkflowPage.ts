@@ -446,7 +446,8 @@ export const WorkflowPageNoDeps = Html.component({
 				if (workflow === undefined) return m
 				return message.value === "duplicate"
 					? $.run(MakeWorkflow.make({ title: `${workflow.title} copy`, description: workflow.description, folder: workflow.folder, steps }).pipe(Command.map((w) => WorkflowPageMessage.SucceededDuplicate({ id: w.id }))))
-					: message.value === "export" ? $.run(DownloadWorkflow.make({ name: fileName(workflow.title), text: workflowFile({ ...workflow, steps }) })) : m
+					: message.value === "export" ? $.run(DownloadWorkflow.make({ name: fileName(workflow.title), text: workflowFile({ ...workflow, steps }) }))
+						: message.value === "send" ? $.run(Router.push(WorkflowRoute, WorkflowRoute.Send({ search: { workflow: id } })).pipe(Command.asNoop)) : m
 			case "SucceededDuplicate":
 				return $.run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id: message.id } })).pipe(Command.asNoop))
 			case "ClickedPublish":
@@ -575,6 +576,7 @@ export const WorkflowPageNoDeps = Html.component({
 						props: { label: "More", iconOnly: true, size: "sm", emphasis: "ghost", align: "end", disabled: workflow === undefined, entries: [
 							{ _tag: "Item", value: "duplicate", label: "Duplicate" },
 							{ _tag: "Item", value: "export", label: "Export as a file" },
+							...(workflow?.status === "on" ? [{ _tag: "Item" as const, value: "send", label: "Send records…" }] : []),
 						] },
 						onEmit: only({ RequestedPick: ({ value }) => WorkflowPageMessage.PickedMore({ value }) }),
 					}),
