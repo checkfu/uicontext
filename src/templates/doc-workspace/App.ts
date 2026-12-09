@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Kbd } from "../../Kbd.ts"
 import { EmptyState } from "../../States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, font, motion, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
@@ -120,6 +121,7 @@ const DocWorkspaceAgent = Agent.contract({
 const push = (route: DocWorkspaceRoute) => Router.push(DocWorkspaceRoute, route).pipe(Command.asNoop)
 
 const styles = stylex.create({
+	refused: { margin: 0, padding: space.lg, color: color.muted },
 	nav: { display: "grid", gap: space.xxs, marginBottom: space.md },
 	item: {
 		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: density.control,
@@ -221,16 +223,23 @@ export const DocWorkspaceNoDeps = Html.component({
 		CreatedPage: ($, { id }) => (id === null ? $.model : $.run(push(DocWorkspaceRoute.Page({ params: { id } })))),
 	},
 	view: (h, { route, now, searchOpen, askOpen, ask }) => {
+		// a screen whose code is on its way: its bar and grey rows (after a beat, so a quick load shows
+		// nothing), or a line saying it couldn't load
+		const loading = (label: string, bar = true) => (result: { readonly _tag: string }) => {
+			if (result._tag === "Failure") return h.p.attrs({ role: "alert", ...sx(styles.refused) }).children("Couldn’t load this screen. Reload to try again.")
+			const rows = SkeletonList(h, { label: `Loading ${label}`, count: 4 })
+			return bar ? h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label }] }), rows) : rows
+		}
 		// a published page is what anyone with its link reads: the page alone, with no app around it
 		if (route._tag === "Public") {
 			return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(
-				PublicPage(h, { key: `public:${route.params.link}:${route.search.page ?? ""}`, props: { link: route.params.link, page: route.search.page ?? null, now } }),
+				PublicPage(h, { key: `public:${route.params.link}:${route.search.page ?? ""}`, props: { link: route.params.link, page: route.search.page ?? null, now }, fallback: loading("the page", false) }),
 			)
 		}
 		// so is a database's form: anyone with its link fills it in
 		if (route._tag === "Form") {
 			return h.div.attrs(sx(frame.root)).children(
-				FormPage(h, { key: `form:${route.params.collection}:${route.search.view ?? ""}`, props: { collection: route.params.collection, view: route.search.view ?? null } }),
+				FormPage(h, { key: `form:${route.params.collection}:${route.search.view ?? ""}`, props: { collection: route.params.collection, view: route.search.view ?? null }, fallback: loading("the form", false) }),
 			)
 		}
 		const waiting = AsyncResult.isSuccess(h.queries.inbox) ? h.queries.inbox.value : []
@@ -250,6 +259,7 @@ export const DocWorkspaceNoDeps = Html.component({
 			key: `ask:${ask.n}:${chat ?? ""}`,
 			props: { layout, page: pageId, initialQuestion: ask.question, chat, now },
 			onEmit: { RequestedClose: () => DocWorkspaceMessage.RequestedCloseAsk() },
+			fallback: loading("Ask AI", false),
 		})
 		const label = (text: string) => h.span.attrs(sx(styles.label)).children(text)
 		const keys = (k: string) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children(Kbd(h, k))
@@ -269,18 +279,18 @@ export const DocWorkspaceNoDeps = Html.component({
 		const main = DocWorkspaceRoute.match(route, {
 			Home: () => homePageView,
 			Page: (route) => PagePage(h, { key: `page:${route.params.id}`, props: { id: route.params.id, now, block: route.search.block ?? null } }),
-			Database: (route) => DatabasePage(h, { key: `database:${route.params.id}`, props: { id: route.params.id, now } }),
+			Database: (route) => DatabasePage(h, { key: `database:${route.params.id}`, props: { id: route.params.id, now }, fallback: loading("Database") }),
 			Ask: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Ask AI" }] }), askPanel("page")),
 			AskChat: ({ params }) => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Ask AI" }] }), askPanel("page", params.chat)),
-			Inbox: () => InboxPage(h, { key: "inbox", props: { now } }),
-			Teamspaces: () => TeamspacesPage(h, { key: "teamspaces" }),
-			Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),
-			Trash: () => TrashPage(h, { key: "trash" }),
-			Import: () => ImportPage(h, { key: "import" }),
-			Notifications: () => SettingsPage(h, { key: "settings", props: { tab: "notifications" } }),
-			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "ai" } }),
-			SettingsTab: (route) => SettingsPage(h, { key: "settings", props: { tab: route.params.tab } }),
-			Today: () => TodayPage(h, { key: "today" }),
+			Inbox: () => InboxPage(h, { key: "inbox", props: { now }, fallback: loading("Inbox") }),
+			Teamspaces: () => TeamspacesPage(h, { key: "teamspaces", fallback: loading("Teamspaces") }),
+			Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id }, fallback: loading("Teamspace") }),
+			Trash: () => TrashPage(h, { key: "trash", fallback: loading("Trash") }),
+			Import: () => ImportPage(h, { key: "import", fallback: loading("Import") }),
+			Notifications: () => SettingsPage(h, { key: "settings", props: { tab: "notifications" }, fallback: loading("Settings") }),
+			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "ai" }, fallback: loading("Settings") }),
+			SettingsTab: (route) => SettingsPage(h, { key: "settings", props: { tab: route.params.tab }, fallback: loading("Settings") }),
+			Today: () => TodayPage(h, { key: "today", fallback: loading("Today") }),
 			Public: () => null,
 			Form: () => null,
 			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Page not found" }] }), h.div.attrs(sx(styles.state)).children(EmptyState(h, {

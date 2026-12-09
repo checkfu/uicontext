@@ -15,6 +15,7 @@ import { databaseHref, DocWorkspaceRoute, formHref, notificationsHref, settingsH
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { DatabasePage } from "../../src/templates/doc-workspace/pages/databases/DatabasePage.ts"
+import { DocWorkspaceApp } from "../../src/templates/doc-workspace/App.ts"
 import { ssr, textOf } from "../kit-harness.ts"
 import { Story } from "effect/ui/testing"
 import { CanvasViewportEvents } from "../../src/canvas/Viewport.core.ts"
@@ -997,5 +998,12 @@ describe("a database's own screen", () => {
 		const text = textOf(await ssr(DatabasePage, { id: "tasks", now: "2026-11-30T09:00:00.000Z" }))
 		expect(text).toContain("Loading Launch tasks")
 		expect(text.indexOf("All tasks")).toBeLessThan(text.indexOf("Automations"))
+	})
+})
+
+describe("a screen whose code is on its way", () => {
+	it("holds its place with grey rows rather than an empty page", async () => {
+		const text = textOf(await ssr(DocWorkspaceApp, { route: DocWorkspaceRoute.Ask() }))
+		expect(text).toContain("Loading Ask AI")
 	})
 })
