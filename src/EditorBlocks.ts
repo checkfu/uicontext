@@ -291,8 +291,8 @@ export const blockStyles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 	},
-	tableAddRow: { insetInline: 0, top: "calc(100% + 2px)", height: 24 },
-	tableAddColumn: { insetBlock: 0, insetInlineStart: "calc(100% + 2px)", width: 24 },
+	tableAddRow: { insetInline: 0, top: "calc(100% + 2px)", height: `calc(${density.control} - 8px)` },
+	tableAddColumn: { insetBlock: 0, insetInlineStart: "calc(100% + 2px)", width: `calc(${density.control} - 8px)` },
 	// a button block: a quiet button with its label, and a smaller one beside it that edits its steps
 	buttonBlock: { display: "flex", alignItems: "center", gap: space.xs, cursor: "default", paddingBlock: "2px" },
 	buttonFace: {

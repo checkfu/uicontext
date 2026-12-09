@@ -70535,6 +70535,11 @@
           "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Editor.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Editor.core.ts"
@@ -72560,6 +72565,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Editor.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Editor.core.ts"
@@ -72613,6 +72623,11 @@
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
           "path": "src/domain/Actor.ts",
