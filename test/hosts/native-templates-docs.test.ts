@@ -1276,6 +1276,31 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("deletes a page in the trash for good from a long press, and marks a mention read from one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/trash")
+				yield* play.fire(Locator.testId("trash-p-pricing-old"), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Delete forever" }), "press", press)
+				yield* play.expect(Locator.text("Delete “Pricing draft (old)” forever?")).toExist()
+				const confirm = Locator.make("the confirm button", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === "Delete forever").slice(-1))
+				yield* play.fire(confirm, "press", press)
+				yield* play.expect(Locator.testId("trash-p-pricing-old")).toBeAbsent()
+
+				yield* (yield* Router.Router).navigate("/inbox")
+				const unread = role("link", { name: /^Unread: .+ mentioned you in/u })
+				yield* play.expect(unread).toExist()
+				const before = play.root.all(unread).length
+				const first = Locator.make("the first unread mention", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "link" && /^Unread: .+ mentioned you in/u.test(String(n.props?.["accessibilityLabel"] ?? ""))).slice(0, 1))
+				yield* play.fire(first, "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Mark as read" }), "press", press)
+				yield* play.expect(role("menuitem", { name: "Mark as read" })).toBeAbsent()
+				expect(play.root.all(unread).length).toBe(before - 1)
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("shares a page with a teamspace drawn by its icon, lined up with the people", () =>
 		run(
 			Effect.gen(function* () {
