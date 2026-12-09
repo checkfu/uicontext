@@ -1,3 +1,4 @@
+import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
@@ -10,7 +11,7 @@ import { tint } from "../tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
 import { Composer } from "../Composer.ts"
 import { ConversationViewport } from "../ConversationViewport.ts"
-import { Diff, diffWords } from "../Diff.ts"
+import { diffWords } from "../domain/Diff.ts"
 import { Thinking } from "../Stream.ts"
 import { Suggest } from "../Suggest.ts"
 import { Conversation } from "../Conversation.ts"
@@ -28,6 +29,10 @@ import { AssistantPanelLogic, AssistantPanelMessage, type AssistantPanelModel, t
 //
 //   AssistantPanel(h, { key: "assistant", props: { agent, mode, messages, changes, outcomes, running },
 //     onEmit: { RequestedMode, Sent, RequestedStop, RequestedAccept, RequestedUndo, RequestedAcceptAll, RequestedOpenTarget } })
+//
+// A multi-line change shows as its old and new lines. To show it as a full diff, use
+// `AssistantPanelWithDiff` from AssistantPanelDiff.ts: only an app that proposes such changes pays for
+// the diff view.
 
 export { AssistantMode, AssistantPanelEvents, AssistantPanelProps, ChangeTarget, isValueChange, ProposedChange } from "./AssistantPanel.core.ts"
 
@@ -204,7 +209,11 @@ const LinkIcon = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" })
 		.children(h.path.attrs({ d: "M4.5 2.5h5v5M9.5 2.5 3 9", stroke: "currentColor", "stroke-width": "1.3", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w130) }))
 
-export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic).make({
+/** What a multi-line change shows as, from the app: AssistantPanelDiff.ts passes the kit's Diff. */
+export type ChangeView = <M>(h: Html.H<M>, change: { readonly id: string; readonly before: string; readonly after: string; readonly kind: "text" | "code"; readonly stale: boolean }) => View.Input<M>
+
+/** The panel, drawing a multi-line change with `diff`, or as its old and new lines without one. */
+export const assistantPanelWith = (diff?: ChangeView) => Html.component(AssistantPanelLogic).make({
 	subscriptions: ($) => [AssistantPanelAgent($)],
 	view: (h, model) => {
 		const props = h.props
@@ -235,16 +244,9 @@ export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic
 						.children(LinkIcon(h), h.span.attrs(sx(styles.targetText)).children(change.target.label)),
 					h.div.attrs(sx(styles.body)).children(
 						change.change._tag === "Diff"
-							? isValueChange(change.change.before, change.change.after)
+							? isValueChange(change.change.before, change.change.after) || diff === undefined
 								? ValueChange(h, change.change.before, change.change.after, change.change.kind === "code")
-								: Diff(h, { key: change.id, props: {
-									id: change.id,
-									before: change.change.before,
-									after: change.change.after,
-									kind: change.change.kind ?? "text",
-									context: 1,
-									stale: status !== "proposed",
-								} })
+								: diff(h, { id: change.id, before: change.change.before, after: change.change.after, kind: change.change.kind ?? "text", stale: status !== "proposed" })
 							: actions
 								? h.div.attrs(sx(styles.valueRow)).children(
 									h.span.attrs(sx(styles.field)).children(change.change.field),
@@ -351,3 +353,5 @@ export const AssistantPanel = /* @__PURE__ */ Html.component(AssistantPanelLogic
 		)
 	},
 })
+
+export const AssistantPanel = /* @__PURE__ */ assistantPanelWith()
