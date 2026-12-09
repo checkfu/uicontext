@@ -81,4 +81,18 @@ describe("a layers panel of 2,000 layers", () => {
 		expect(tree.scrollTop).toBeGreaterThan(200)
 		await until(() => root.querySelector("button")!.getAttribute("data-changes") === "1", "the drop moves the layer")
 	})
+
+	it("says where a nested layer sits among its own siblings", async () => {
+		const nested: ReadonlyArray<Shape> = [
+			{ id: "a", kind: "rect", name: "A", parent: null, x: 0, y: 0, w: 10, h: 10 },
+			{ id: "f", kind: "frame", name: "Frame", parent: null, x: 0, y: 0, w: 100, h: 100 },
+			...[0, 1, 2].map((i) => ({ id: `c-${i}`, kind: "rect" as const, name: `Child ${i}`, parent: "f", x: i, y: 0, w: 10, h: 10 })),
+		]
+		const mounted = mount(LayerTree, { label: "Layers", shapes: nested, selection: ["c-1"] }, { width: 300, height: 400 })
+		dispose = mounted.dispose
+		const child = await find(mounted.root, '[data-layer="c-1"]')
+		expect([child.getAttribute("aria-level"), child.getAttribute("aria-posinset"), child.getAttribute("aria-setsize")]).toEqual(["2", "2", "3"])
+		const frame = mounted.root.querySelector('[data-layer="f"]')!
+		expect([frame.getAttribute("aria-posinset"), frame.getAttribute("aria-setsize")]).toEqual(["1", "2"])
+	})
 })

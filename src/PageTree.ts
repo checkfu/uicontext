@@ -1,5 +1,6 @@
-import { Command, Component, Mount, UiSchema, type View } from "effect/ui"
+import { Command, Component, Mount, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
+import { VirtualList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
@@ -31,6 +32,10 @@ const { t } = labels(pageTreeLabels)
 // Enter opens the page, F2 renames it in place, Shift+F10 opens its menu, typing jumps to a title,
 // and Alt+Up, Alt+Down, Alt+Right and Alt+Left move it among its siblings, into the page above, or
 // out of its parent.
+//
+// Only the rows in view are drawn, so a workspace of thousands of open pages moves as fast as ten:
+// the keyboard scrolls to the row it moves to, a drag held at the sidebar's edge scrolls it, and each
+// row says where it sits among its siblings for screen readers.
 //
 // The app owns the pages: every change is a request (`RequestedMove`, `RequestedRename`, …), and
 // `movePage` applies a move to a list of pages the way the tree shows it. `trailOf` gives the
@@ -165,6 +170,9 @@ export const PageTreeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	OpenedPage: { page: Schema.String },
 	/** an agent moves a page */
 	MovedPage: { page: Schema.String, parent: Schema.NullOr(Schema.String), section: PageSection, before: Schema.NullOr(Schema.String) },
+	/** focus went to a row not drawn yet (out of view): try again after a paint */
+	CompletedFocus: { key: Schema.String, found: Schema.Boolean, retry: Schema.Number },
+	PaintedFocus: { key: Schema.String, retry: Schema.Number },
 })
 
 export const PageTreeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -222,7 +230,9 @@ const shutting = (model: PageTreeModel, key: string) => ({
 const Row = /* @__PURE__ */ Html.ref("PageTree.row", "div")
 const RenameInput = /* @__PURE__ */ Html.ref("PageTree.rename", "input")
 const silent = () => Component.noop
-const focusRow = (key: string) => HtmlCommand.focus(Row.at(key), silent)
+/** Focuses a row; one out of view is drawn once the tree scrolls to it, so focus tries again after a paint. */
+const focusRow = (key: string, retry = 0) =>
+	HtmlCommand.focus(Row.at(key), ({ found }) => PageTreeMessage.CompletedFocus({ key, found, retry }))
 
 /** Opens a row's menu as a press on its "…" would, from the row's keys. */
 const OpenRowMenu = /* @__PURE__ */ Command.make("PageTree.OpenRowMenu", { args: { id: Schema.String } }, ({ id }) =>
@@ -361,7 +371,6 @@ const styles = stylex.create({
 	},
 	caretClosed: { rotate: "0deg", opacity: 1 },
 	list: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
-	li: { position: "relative", display: "flex", flexDirection: "column", minWidth: 0 },
 	// a finger resting on a row picks it up rather than opening the link's preview
 	rowMovable: { WebkitTouchCallout: "none", userSelect: "none" },
 	row: {
@@ -739,6 +748,12 @@ export const PageTree = /* @__PURE__ */ Html.component({
 			}
 			case "MovedPage":
 				return requestMove(message, null)
+			case "CompletedFocus":
+				return message.found || message.retry >= 3 || $.model.focus !== message.key
+					? $.model
+					: $.run(HtmlCommand.waitForPaint(() => PageTreeMessage.PaintedFocus({ key: message.key, retry: message.retry + 1 })))
+			case "PaintedFocus":
+				return $.model.focus === message.key ? $.run(focusRow(message.key, message.retry)) : $.model
 		}
 	},
 	view: (h, model) => {
@@ -747,117 +762,7 @@ export const PageTree = /* @__PURE__ */ Html.component({
 		// built once per render: a tree of thousands of pages stays linear
 		const index = childrenIndex(props.pages)
 		const byId = new Map(props.pages.map((p) => [p.id, p]))
-		const rowView = (row: Row, rows: ReadonlyMap<string | null, ReadonlyArray<Row>>, tabStop: string | null): View.Content<typeof PageTreeMessage.Type> => {
-			const { page } = row
-			const current = props.current === page.id
-			const renaming = model.renaming?.key === row.key
-			const movable = row.section !== "favorites" && may(props, "move")
-			const drop = model.drop?.key === row.key ? model.drop.place : null
-			const children = rows.get(row.key) ?? []
-			const label = page.title === "" ? t(h, "pageTree.untitled") : page.title
-			const menuId = `page-menu-${row.key}`
-			const base = h.div
-				.ref(Row.at(row.key))
-				.attrs({
-					role: "treeitem",
-					tabindex: tabStop === row.key ? "0" : "-1",
-					"aria-level": String(row.level),
-					"aria-expanded": row.expandable ? `${row.expanded}` : undefined,
-					"aria-current": current ? "page" : undefined,
-					"aria-label": label,
-					"aria-keyshortcuts": movable ? "F2 Shift+F10 Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Control+Z Meta+Z" : "F2 Shift+F10",
-					"data-page": page.id,
-					...sx(
-						styles.row,
-						current && styles.current,
-						drop === "before" && styles.dropBefore,
-						drop === "after" && styles.dropAfter,
-						drop === "inside" && styles.dropInside,
-						pageRow,
-						indent(row.level),
-						movable && !renaming && styles.rowMovable,
-					),
-					...(movable && !renaming ? dragSortAttrs.item(page.id) : {}),
-					...(row.section !== "favorites" ? dragSortAttrs.into(row.key) : {}),
-				})
-				.on("click", PageTreeMessage.ClickedRow({ key: row.key }))
-			const target = base
-			const onKey = (press: { readonly key: string; readonly shift: boolean; readonly ctrl: boolean; readonly meta: boolean; readonly alt: boolean }) => {
-				if (renaming) return undefined
-				const { key, shift, alt, ctrl, meta } = press
-				if (alt && !ctrl && !meta && !shift && key.startsWith("Arrow")) return PageTreeMessage.PressedRowKey({ key: row.key, press: `Alt+${key}` })
-				if (shift && key === "F10") return PageTreeMessage.PressedRowKey({ key: row.key, press: "Shift+F10" })
-				if ((ctrl || meta) && !alt && !shift && key.toLowerCase() === "z") return PageTreeMessage.PressedRowKey({ key: row.key, press: "Mod+Z" })
-				if (ctrl || meta || alt) return undefined
-				if (key === " " || key === "Tab" || key === "Escape" || (shift && key.length > 1)) return undefined
-				if (key === "Enter" && page.href !== undefined) return undefined
-				return PageTreeMessage.PressedRowKey({ key: row.key, press: key })
-			}
-			return h.li
-				.key(row.key)
-				.attrs({ role: "none", ...sx(styles.li) })
-				.children(
-					target
-						.onMount(FollowFocus({ want: model.following === page.id && row.section !== "favorites" }))
-						.on("focus", PageTreeMessage.FocusedRow({ key: row.key }))
-						.on("keydown", onKey, { preventDefault: true })
-						.children(
-							row.expandable
-								? h.span
-										.attrs({ "aria-hidden": "true", ...sx(styles.chevron, row.expanded && styles.chevronOpen) })
-										.on("click", PageTreeMessage.ClickedChevron({ key: row.key }), { preventDefault: true })
-										.children(
-											h.svg
-												.attrs({ viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w170, styles.chevronIcon) })
-												.children(h.path.attr("d", "M6 3.5 10.5 8 6 12.5")),
-										)
-								: h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(page.icon ?? PageGlyph(h)),
-							renaming
-								? h.input
-										.ref(RenameInput)
-										.attrs({ type: "text", "aria-label": t(h, "pageTree.pageTitle"), ...sx(styles.rename) })
-										.value(model.renaming?.draft ?? "")
-										.on("input", ({ value }) => PageTreeMessage.UpdatedRename({ value }))
-										.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? PageTreeMessage.PressedRenameKey({ press: key }) : undefined), {
-											preventDefault: true,
-										})
-										.on("blur", PageTreeMessage.BlurredRename())
-								: page.href === undefined
-									? h.span.attrs(sx(styles.label, page.title === "" && styles.untitled)).children(label)
-									: h.a
-											.attrs({ href: page.href, tabindex: "-1", draggable: "false", ...sx(styles.label, page.title === "" && styles.untitled) })
-											.children(label),
-							!renaming &&
-								h.span.attrs(sx(styles.actions)).children(
-									h.span.attrs({ id: menuId, ...sx(styles.contents) }).children(
-										Menu(h, {
-											key: row.key,
-											// the row opens it with Shift+F10, so the tree stays one Tab stop
-											props: { label: t(h, "pageTree.actionsForLabel", { label }), entries: pageMenuEntries(props, page, index, byId, h), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
-											onEmit: only({
-												RequestedPick: ({ value }) => PageTreeMessage.PickedRowAction({ key: row.key, action: value }),
-											}),
-										}),
-									),
-									may(props, "create") &&
-										h.button
-											.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "pageTree.addAPageInside", { label }), title: t(h, "pageTree.addAPageInside2"), ...sx(styles.add) })
-											.on("click", PageTreeMessage.ClickedAddInside({ key: row.key }), { preventDefault: true })
-											.children(Plus(h)),
-								),
-						),
-					row.expanded &&
-						h.ul.attrs({ role: "group", ...sx(styles.list) }).children(
-							...children.map((child) => rowView(child, rows, tabStop)),
-							children.length === 0 &&
-								h.li
-									.attrs({ role: "none", ...sx(styles.empty, indent(row.level + 1)) })
-									.children(page.hasChildren === true ? t(h, "pageTree.loading") : t(h, "pageTree.noPagesInside")),
-						),
-				)
-		}
-		const tree = h.div.attrs({ "data-page-tree": "", ...sx(styles.tree) })
+		const tree = h.div.attrs({ "data-page-tree": "", ...(may(props, "move") ? dragSortAttrs.outerScroll : {}), ...sx(styles.tree) })
 		return (may(props, "move") ? tree.onMount(PageDrag({})) : tree).children(
 			h.div.attrs({ "aria-live": "polite", ...sx(visuallyHidden) }).children(model.said ?? ""),
 			...sections.map((section) => {
@@ -865,15 +770,27 @@ export const PageTree = /* @__PURE__ */ Html.component({
 				const rows = visibleRows(props, model, section)
 				const titleId = h.id("title", section)
 				const treeId = h.id("tree", section)
-				const tabStop =
-					rows.find((r) => r.key === model.focus)?.key ?? rows.find((r) => r.page.id === props.current)?.key ?? rows[0]?.key ?? null
-				const byParent = new Map<string | null, Array<Row>>()
+				// an open page with nothing inside says so on a line of its own
+				const items: Array<Row | { readonly note: string; readonly key: string; readonly level: number }> = []
 				for (const r of rows) {
-					const list = byParent.get(r.parentKey)
-					if (list === undefined) byParent.set(r.parentKey, [r])
-					else list.push(r)
+					items.push(r)
+					if (r.expanded && (index.get(r.page.id) ?? []).length === 0) {
+						items.push({ note: r.page.hasChildren === true ? t(h, "pageTree.loading") : t(h, "pageTree.noPagesInside"), key: `${r.key}/…`, level: r.level + 1 })
+					}
 				}
-				const tops = byParent.get(null) ?? []
+				// where each row sits among its siblings, open or not drawn
+				const siblings = new Map<string | null, number>()
+				const position = items.map((r) => {
+					if ("note" in r) return 0
+					const n = (siblings.get(r.parentKey) ?? 0) + 1
+					siblings.set(r.parentKey, n)
+					return n
+				})
+				// the keyboard's row scrolls into view, else a page just moved, else the page shown now
+				const focusKey = rows.some((r) => r.key === model.focus) ? model.focus : null
+				const followKey = model.following === null || section === "favorites" ? null : (rows.find((r) => r.page.id === model.following)?.key ?? null)
+				const currentKey = section === "favorites" ? null : (rows.find((r) => r.page.id === props.current)?.key ?? null)
+				const reveal = followKey ?? focusKey ?? currentKey
 				const title = h.button
 					.attrs({
 						type: "button",
@@ -888,6 +805,7 @@ export const PageTree = /* @__PURE__ */ Html.component({
 						h.span.children(sectionTitle(props, section, h)),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.caret, closed && styles.caretClosed) }).children("›"),
 					)
+				const sized = { keys: items.map((r) => r.key), itemSize: 28, initialCount: 40, overscan: 10, scrollContainer: "nearest" as const }
 				return h.div
 					.key(section)
 					.attrs(sx(styles.section, stylex.defaultMarker()))
@@ -906,9 +824,121 @@ export const PageTree = /* @__PURE__ */ Html.component({
 						!closed &&
 							(rows.length === 0
 								? h.p.attrs(sx(styles.empty)).children(section === "private" ? t(h, "pageTree.pagesOnlyYouCan") : t(h, "pageTree.noPagesYet"))
-								: h.ul
-										.attrs({ id: treeId, role: "tree", "aria-labelledby": titleId, ...sx(styles.list) })
-										.children(...tops.map((row) => rowView(row, byParent, tabStop)))),
+								: VirtualList(h, {
+									key: `rows-${section}`,
+									props: reveal === null ? sized : { ...sized, scrollTo: { target: { _tag: "Key", key: reveal }, align: "nearest" } },
+									view: (list) => {
+										// one Tab stop, on a row that's drawn: the keyboard's, the page shown now, or the first in view
+										const drawn = list.items.map((at) => items[at]!).filter((r): r is Row => !("note" in r))
+										const tabStop = drawn.find((r) => r.key === model.focus)?.key ?? drawn.find((r) => r.page.id === props.current)?.key ?? drawn[0]?.key ?? null
+										/** A row at its place among its siblings, as a tree reads it out. */
+										const rowView = (row: Row, at: number) => {
+											const { page } = row
+											const current = props.current === page.id
+											const renaming = model.renaming?.key === row.key
+											const movable = row.section !== "favorites" && may(props, "move")
+											const drop = model.drop?.key === row.key ? model.drop.place : null
+											const label = page.title === "" ? t(h, "pageTree.untitled") : page.title
+											const menuId = `page-menu-${row.key}`
+											// the list counts every row; a tree counts a row's siblings, written after the list's
+											const placed = h.div.key(row.key).ref(Row.at(row.key))
+												.forward((node) => node.attrs({ "aria-posinset": String(position[at]), "aria-setsize": String(siblings.get(row.parentKey) ?? 1) }))
+											const target = list.item({ element: placed, index: at })
+												.attrs({
+													role: "treeitem",
+													tabindex: tabStop === row.key ? "0" : "-1",
+													"aria-level": String(row.level),
+													"aria-expanded": row.expandable ? `${row.expanded}` : undefined,
+													"aria-current": current ? "page" : undefined,
+													"aria-label": label,
+													"aria-keyshortcuts": movable ? "F2 Shift+F10 Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Control+Z Meta+Z" : "F2 Shift+F10",
+													"data-page": page.id,
+													...sx(
+														styles.row,
+														current && styles.current,
+														drop === "before" && styles.dropBefore,
+														drop === "after" && styles.dropAfter,
+														drop === "inside" && styles.dropInside,
+														pageRow,
+														indent(row.level),
+														movable && !renaming && styles.rowMovable,
+													),
+													...(movable && !renaming ? dragSortAttrs.item(page.id) : {}),
+													...(row.section !== "favorites" ? dragSortAttrs.into(row.key) : {}),
+												})
+												.on("click", PageTreeMessage.ClickedRow({ key: row.key }))
+																const onKey = (press: { readonly key: string; readonly shift: boolean; readonly ctrl: boolean; readonly meta: boolean; readonly alt: boolean }) => {
+												if (renaming) return undefined
+												const { key, shift, alt, ctrl, meta } = press
+												if (alt && !ctrl && !meta && !shift && key.startsWith("Arrow")) return PageTreeMessage.PressedRowKey({ key: row.key, press: `Alt+${key}` })
+												if (shift && key === "F10") return PageTreeMessage.PressedRowKey({ key: row.key, press: "Shift+F10" })
+												if ((ctrl || meta) && !alt && !shift && key.toLowerCase() === "z") return PageTreeMessage.PressedRowKey({ key: row.key, press: "Mod+Z" })
+												if (ctrl || meta || alt) return undefined
+												if (key === " " || key === "Tab" || key === "Escape" || (shift && key.length > 1)) return undefined
+												if (key === "Enter" && page.href !== undefined) return undefined
+												return PageTreeMessage.PressedRowKey({ key: row.key, press: key })
+											}
+											return target
+												.onMount(FollowFocus({ want: model.following === page.id && row.section !== "favorites" }))
+												.on("focus", PageTreeMessage.FocusedRow({ key: row.key }))
+												.on("keydown", onKey, { preventDefault: true })
+												.children(
+													row.expandable
+														? h.span
+																.attrs({ "aria-hidden": "true", ...sx(styles.chevron, row.expanded && styles.chevronOpen) })
+																.on("click", PageTreeMessage.ClickedChevron({ key: row.key }), { preventDefault: true })
+																.children(
+																	h.svg
+																		.attrs({ viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w170, styles.chevronIcon) })
+																		.children(h.path.attr("d", "M6 3.5 10.5 8 6 12.5")),
+																)
+														: h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }),
+													h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(page.icon ?? PageGlyph(h)),
+													renaming
+														? h.input
+																.ref(RenameInput)
+																.attrs({ type: "text", "aria-label": t(h, "pageTree.pageTitle"), ...sx(styles.rename) })
+																.value(model.renaming?.draft ?? "")
+																.on("input", ({ value }) => PageTreeMessage.UpdatedRename({ value }))
+																.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? PageTreeMessage.PressedRenameKey({ press: key }) : undefined), {
+																	preventDefault: true,
+																})
+																.on("blur", PageTreeMessage.BlurredRename())
+														: page.href === undefined
+															? h.span.attrs(sx(styles.label, page.title === "" && styles.untitled)).children(label)
+															: h.a
+																	.attrs({ href: page.href, tabindex: "-1", draggable: "false", ...sx(styles.label, page.title === "" && styles.untitled) })
+																	.children(label),
+													!renaming &&
+														h.span.attrs(sx(styles.actions)).children(
+															h.span.attrs({ id: menuId, ...sx(styles.contents) }).children(
+																Menu(h, {
+																	key: row.key,
+																	// the row opens it with Shift+F10, so the tree stays one Tab stop
+																	props: { label: t(h, "pageTree.actionsForLabel", { label }), entries: pageMenuEntries(props, page, index, byId, h), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
+																	onEmit: only({
+																		RequestedPick: ({ value }) => PageTreeMessage.PickedRowAction({ key: row.key, action: value }),
+																	}),
+																}),
+															),
+															may(props, "create") &&
+																h.button
+																	.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "pageTree.addAPageInside", { label }), title: t(h, "pageTree.addAPageInside2"), ...sx(styles.add) })
+																	.on("click", PageTreeMessage.ClickedAddInside({ key: row.key }), { preventDefault: true })
+																	.children(Plus(h)),
+														),
+												)
+										}
+										return list.list(h.div).attrs({ id: treeId, role: "tree", "aria-labelledby": titleId, ...sx(styles.list) }).children(
+											list.items.map((at) => {
+												const item = items[at]!
+												return "note" in item
+													? list.item({ element: h.div.key(item.key).forward((node) => node.attrs({ "aria-posinset": undefined, "aria-setsize": undefined })), index: at }).attrs({ role: "none", ...sx(styles.empty, indent(item.level)) }).children(item.note)
+													: rowView(item, at)
+											}),
+										)
+									},
+								})),
 					)
 			}),
 		)
