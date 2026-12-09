@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { parsePastedRecords } from "../src/domain/PastedRecords.ts"
 import { SEND_AT_ONCE } from "../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
-import { sendPreview } from "../src/templates/automation-builder/sendRecords.ts"
+import { sendChoices, sendPreview } from "../src/templates/automation-builder/sendRecords.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 import { seedWorkflows } from "../src/templates/automation-builder/services/seed.ts"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
@@ -46,6 +46,18 @@ describe("send records", () => {
 			expect((yield* workflows.held("new-hire")).map((e) => [e.label, e.cause])).toEqual([[`Person ${SEND_AT_ONCE}`, "send"], [`Person ${SEND_AT_ONCE + 1}`, "send"]])
 			expect((yield* workflows.sends)[0]?.id).toBe(sent.id)
 			expect((yield* workflows.audit)[0]).toMatchObject({ action: `Sent ${SEND_AT_ONCE + 2} records`, target: { label: "New hire onboarding" } })
+		})))
+
+	it("holds every record sent to a workflow that's off, and still offers it once picked", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			yield* workflows.setOn("new-hire", false)
+			const sent = yield* workflows.send("new-hire", [{ name: "Ada" }, { name: "Grace" }], at)
+			expect(sent).toMatchObject({ started: 0, held: 2 })
+			expect((yield* workflows.held("new-hire")).map((e) => e.cause)).toEqual(["off", "off"])
+			const list = yield* workflows.list
+			expect(sendChoices(list, undefined).some((w) => w.id === "new-hire")).toBe(false)
+			expect(sendChoices(list, "new-hire").some((w) => w.id === "new-hire")).toBe(true)
 		})))
 
 	it("refuses a workflow that was never published", () =>
