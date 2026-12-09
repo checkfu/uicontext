@@ -43,6 +43,7 @@ import {
 	setCell,
 	tableRows,
 	type Inline,
+	cardBefore,
 } from "../Blocks.ts"
 import { applyFormat, type ComposerFormat } from "../Composer.core.ts"
 import {
@@ -407,6 +408,11 @@ export const Editor = Native.component({
 				if (text !== raw && model.draft?.block === block && model.draft.text === text) return $.model
 				// the text after the caret stays put as someone types
 				const before = model.draft?.block === block ? model.draft : null
+				// picking a mention put a space after it, so a space typed out of habit isn't doubled
+				if (before !== null && before.selection.start === before.selection.end) {
+					const head = before.text.slice(0, before.selection.end)
+					if (text === `${head} ${before.text.slice(before.selection.end)}` && found.content.some((i) => i.mention !== undefined && head.endsWith(`@${i.mention.label} `))) return $.model
+				}
 				const tail = before === null ? 0 : Math.max(0, before.text.length - before.selection.end)
 				const caret = Math.max(0, text.length - tail)
 				const typed = typeInField(blocks, block, text, caret, refs, ids.make)
@@ -438,6 +444,13 @@ export const Editor = Native.component({
 				const index = blocks.findIndex((b) => b.id === block)
 				const current = blocks[index]
 				if (current === undefined || (index === 0 && current.type === "paragraph" && indentOf(current) === 0)) return $.model
+				// a database, an embed or a button above isn't taken away at once: its actions open, Delete
+				// among them; an empty line before it goes
+				const card = current.type === "paragraph" && indentOf(current) === 0 ? cardBefore(blocks, block) : undefined
+				if (card !== undefined) {
+					const sheet = { mode: "actions" as const, block: card.id, query: "" }
+					return contentLength(current.content) === 0 ? change(blocks.filter((b) => b.id !== block), null, { sheet }) : $.evolve({ sheet })
+				}
 				const edit = backspaceAtStart(blocks, block)
 				return change(edit.blocks, edit.caret)
 			},
