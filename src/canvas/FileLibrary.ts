@@ -83,6 +83,8 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.app,
 	},
+	// an empty file's cover says so, rather than showing a blank page
+	blank: { fontSize: font.xs, color: color.muted },
 	picture: { position: "absolute", inset: space.md, inlineSize: `calc(100% - 2 * ${space.md})`, blockSize: `calc(100% - 2 * ${space.md})`, objectFit: "contain" },
 	text: { display: "grid", gap: 2, minInlineSize: 0, paddingInline: space.xs, paddingInlineEnd: 32 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -159,7 +161,7 @@ export const FileLibrary = /* @__PURE__ */ Html.component(FileLibraryLogic).make
 			const edited = relativeTime(file.edited, props.now, { locale })
 			const copying = props.copying === file.id
 			const picture = h.span.attrs({ "aria-hidden": "true", ...sx(styles.cover) }).children(
-				cover === null ? null : h.img.attrs({ src: cover, alt: "", loading: "lazy", decoding: "async", ...sx(styles.picture) }),
+				cover === null ? h.span.attrs(sx(styles.blank)).children(t(h, "fileLibrary.empty")) : h.img.attrs({ src: cover, alt: "", loading: "lazy", decoding: "async", ...sx(styles.picture) }),
 			)
 			const text = h.span.attrs(sx(styles.text)).children(
 				model.naming === file.id

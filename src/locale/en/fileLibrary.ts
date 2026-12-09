@@ -33,6 +33,7 @@ export const fileLibraryLabels = {
 	"fileLibrary.trashEmptyHint": "Trashed files wait here until you restore them or delete them for good.",
 	"fileLibrary.folderEmpty": "This folder is empty",
 	"fileLibrary.folderEmptyHint": "Move a file here from its menu.",
+	"fileLibrary.empty": "Empty",
 	"fileLibrary.noFiles": "No files yet",
 	"fileLibrary.noFilesHint": "Start a file and draw on its first page, or ask the agent to.",
 } as const

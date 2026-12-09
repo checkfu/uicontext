@@ -19,7 +19,7 @@ import { GRID_COLOR, GRID_FILL_OPACITY, GRID_LINE_OPACITY, gridPaths } from "./L
 import { dropGuide, guideOnScreen, markLabel, RULER, rulerMarks, rulerStep } from "./Rulers.ts"
 import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, type PathNode, indexScene, isConnector, isHidden, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "./Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight, stickyTextHeight } from "./Sketch.ts"
-import { formatSize, type Gap, type Guide, type Measure, measureBetween } from "./Snap.ts"
+import { formatSize, type Gap, type Guide, labelSize, type Measure, measureBetween, measureLabelAt } from "./Snap.ts"
 import {
 	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, showsTextBar, visiblePaints, whole, wireOnScreen,
 } from "./Viewport.core.ts"
@@ -1167,6 +1167,12 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 			const c = cornersOnScreen(camera, selBox, selRotation).map((p) => toWorld(camera, p))
 			return union(c.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })))!
 		})() : selBox)
+		// the selection's size, under it; distances' labels keep clear of it
+		const sizePill = selScreen === null || gesture._tag === "Marquee" || singleConnector ? null : (() => {
+			const label = gesture._tag === "Rotating" ? `${formatAngle(gesture.angle)}°` : `${formatSize(selBox!.w)} × ${formatSize(selBox!.h)}`
+			const size = labelSize(label)
+			return { label, box: { x: selScreen.x + selScreen.w / 2 - size.w / 2, y: selScreen.y + selScreen.h + 8, w: size.w, h: size.h } }
+		})()
 
 		const frameLabels = top.filter((s) => (s.kind === "frame" || s.kind === "component") && s.hidden !== true && intersects(boundsOf(live, s), view))
 		const peers = props.peers ?? []
@@ -1363,11 +1369,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 							dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y - 20, 1)}px)`), dyn.max(px(width))),
 					}).children(busy ? t(h, "viewport.generatingName", { name: f.name }) : (f.componentSet === true ? `❖ ${f.name}` : (f.kind === "component" ? `◇ ${f.name}` : f.name)))
 				}),
-				selScreen !== null && gesture._tag !== "Marquee" && !singleConnector && (() => {
-					const b = selBox!
-					const label = gesture._tag === "Rotating" ? `${formatAngle(gesture.angle)}°` : `${formatSize(b.w)} × ${formatSize(b.h)}`
-					return h.div.key("pill").attrs({ ...sx(styles.pill, (selectionShape?.kind === "component" || selectionShape?.kind === "instance") && styles.pillComponent, dyn.at(`translate(${round(selScreen.x + selScreen.w / 2, 1)}px, ${round(selScreen.y + selScreen.h + 8, 1)}px)`)) }).children(label)
-				})(),
+				sizePill !== null && h.div.key("pill").attrs({ ...sx(styles.pill, (selectionShape?.kind === "component" || selectionShape?.kind === "instance") && styles.pillComponent, dyn.at(`translate(${round(sizePill.box.x + sizePill.box.w / 2, 1)}px, ${round(sizePill.box.y, 1)}px)`)) }).children(sizePill.label),
 				gesture._tag === "Spacing" && (() => {
 					const zone = spacingFrame === undefined ? undefined : spacingZones(live, spacingFrame).find((z) => z.handle === gesture.handle)
 					if (zone === undefined) return null
@@ -1379,7 +1381,7 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 					return h.div.key(`gap-${i}`).attrs(sx(styles.pill, styles.pillGuide, styles.pillCenter, dyn.at(`translate(${round(mid.x, 1)}px, ${round(mid.y, 1)}px)`))).children(formatSize(g.size))
 				}),
 				allMeasures.map((m, i) => {
-					const mid = toScreen(camera, m.axis === "x" ? { x: (m.from + m.to) / 2, y: m.at } : { x: m.at, y: (m.from + m.to) / 2 })
+					const mid = measureLabelAt(m, toScreen(camera, m.axis === "x" ? { x: (m.from + m.to) / 2, y: m.at } : { x: m.at, y: (m.from + m.to) / 2 }), labelSize(formatSize(m.size)), sizePill?.box ?? null)
 					return h.div.key(`measure-${i}`).attrs(sx(styles.pill, styles.pillMeasure, styles.pillCenter, dyn.at(`translate(${round(mid.x, 1)}px, ${round(mid.y, 1)}px)`))).children(formatSize(m.size))
 				}),
 				peers.filter((peer) => peer.cursor !== undefined && peer.cursor !== null).map((peer) => {

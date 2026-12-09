@@ -1584,6 +1584,7 @@ export const es: Translation = {
 	"fileLibrary.trashEmptyHint": "Los archivos de la papelera esperan aquí hasta que los restaures o los elimines para siempre.",
 	"fileLibrary.folderEmpty": "Esta carpeta está vacía",
 	"fileLibrary.folderEmptyHint": "Mueve un archivo aquí desde su menú.",
+	"fileLibrary.empty": "Vacío",
 	"fileLibrary.noFiles": "Aún no hay archivos",
 	"fileLibrary.noFilesHint": "Crea un archivo y dibuja en su primera página, o pídeselo al agente.",
 	"fileField.addMore": "Añadir más",
