@@ -370,6 +370,17 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("lets the views scroll to the screen's edge, the first lined up with the title", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				const views = play.root.get(role("tablist", { name: "Views" }))
+				// the row itself has no margin; its content keeps the title's 16 points
+				expect(views.props?.contentContainerStyle).toMatchObject({ paddingHorizontal: 16 })
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("shows a board view as columns, and moves a card to another column", () =>
 		run(
 			Effect.gen(function* () {

@@ -104,8 +104,14 @@ const styles = themed((t) => ({
 	hidden: { display: "none" },
 } as const))
 
-/** What the row alone needs: the tabs, what a pick sends, and controls at its end. */
-export type TabRowOptions<M, V extends string, R = never> = Pick<TabsOptions<M, V, R>, "label" | "value" | "items" | "onChange" | "actions" | "variant" | "testID">
+/**
+ * What the row alone needs: the tabs, what a pick sends, and controls at its end. Given `inset`, the
+ * row reaches the screen's edges and keeps that much room before the first tab and after the last,
+ * so tabs that don't fit scroll off the screen's edge rather than stopping short of it.
+ */
+export type TabRowOptions<M, V extends string, R = never> = Pick<TabsOptions<M, V, R>, "label" | "value" | "items" | "onChange" | "actions" | "variant" | "testID"> & {
+	readonly inset?: number
+}
 
 /** The row of tabs without panels: the caller draws what the current tab shows. */
 export const TabRow = <M, V extends string, R = never>(h: Native.H<M>, options: TabRowOptions<M, V, R>) => {
@@ -142,10 +148,10 @@ export const TabRow = <M, V extends string, R = never>(h: Native.H<M>, options: 
 			.horizontal()
 			.style(s.scroller)
 			.prop("showsHorizontalScrollIndicator", false)
-			.contentContainerStyle({ ...s.list, ...(under ? s.underList : {}) })
+			.contentContainerStyle(options.inset === undefined ? { ...s.list, ...(under ? s.underList : {}) } : { paddingHorizontal: options.inset })
 			.prop("role", "tablist")
 			.prop("accessibilityLabel", options.label)
-			.children(options.items.map(tab)),
+			.children(options.inset === undefined ? options.items.map(tab) : [h.view.key(":tabs").style({ ...s.list, ...(under ? s.underList : {}) }).children(options.items.map(tab))]),
 		options.actions !== undefined && h.view.style(s.actions).children(options.actions),
 	)
 }

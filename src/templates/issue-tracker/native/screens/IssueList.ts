@@ -57,7 +57,7 @@ const ROW = 64
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1 },
-	tabs: { paddingHorizontal: t.space.xl, paddingBottom: t.space.sm },
+	tabs: { paddingBottom: t.space.sm },
 	content: { paddingBottom: t.space.xxl },
 	group: { flexDirection: "row", alignItems: "center", gap: t.space.sm, height: GROUP, paddingHorizontal: t.space.xl, paddingTop: t.space.md, backgroundColor: t.color.app },
 	groupLabel: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
@@ -115,6 +115,7 @@ export const IssueList = Native.component({
 			views.length > 1 && saved !== undefined && h.view.style(s.tabs).children(
 				TabRow(h, {
 					label: "Views",
+					inset: theme.space.xl,
 					value: saved.id,
 					items: views.map((v) => ({ value: v.id, label: v.label })),
 					onChange: (view) => IssueListMessage.PickedView({ view }),
