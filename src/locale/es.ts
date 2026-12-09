@@ -488,6 +488,7 @@ export const es: Translation = {
 	"channel.backToLinkedMessage": "Volver al mensaje enlazado",
 	"channel.cancel": "Cancelar",
 	"channel.copyLink": "Copiar enlace",
+	"channel.copyText": "Copiar texto",
 	"channel.delete": "Eliminar",
 	"channel.deleteMessage": "Eliminar mensaje",
 	"channel.dismiss": "Descartar",

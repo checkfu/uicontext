@@ -1,13 +1,13 @@
 import * as Native from "@effect/ui-native/Native"
+import { Component } from "effect/ui"
 import { CopyButtonLogic, CopyButtonMessage } from "../CopyButton.core.ts"
 import { labels } from "../locale/labels.ts"
 import { copyButtonLabels } from "../locale/en/copyButton.ts"
 import { Button } from "./Button.ts"
+import { deviceClipboard } from "./Clipboard.ts"
 import { themed, themeOf } from "./Theme.ts"
 
-// The copy button on a phone. The app brings the clipboard:
-//   CopyButton.pipe(Component.provide(clipboardLayer(Clipboard.setStringAsync)))
-// with `clipboardLayer` from CopyButton.core.ts and the clipboard module the app already uses.
+// The copy button on a phone. It writes to the device's clipboard (./Clipboard.ts).
 
 const { t } = labels(copyButtonLabels)
 
@@ -36,4 +36,4 @@ export const CopyButton = Native.component(CopyButtonLogic).make({
 				: null,
 		)
 	},
-})
+}).pipe(Component.provide(deviceClipboard))

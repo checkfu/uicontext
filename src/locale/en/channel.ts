@@ -6,6 +6,7 @@ export const channelLabels = {
 	"channel.backToLinkedMessage": "Back to the linked message",
 	"channel.cancel": "Cancel",
 	"channel.copyLink": "Copy link",
+	"channel.copyText": "Copy text",
 	"channel.delete": "Delete",
 	"channel.deleteMessage": "Delete message",
 	"channel.dismiss": "Dismiss",

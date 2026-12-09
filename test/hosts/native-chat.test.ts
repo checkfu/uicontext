@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Locator, Play, Scene } from "effect/ui/testing"
-import { Effect, Redacted, Schema } from "effect"
+import { Effect, Layer, Redacted, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { CommentsEvents, type CommentsProps } from "../../src/Comments.core.ts"
 import type { Actor } from "../../src/domain/Actor.ts"
@@ -461,6 +461,22 @@ describe("channel on native", () => {
 				expect(play.root.emitted).toEqual([ChannelEvents.RequestedCopyLink({ message: "m3" }), ChannelEvents.RequestedForward({ message: "m3" })])
 			}),
 		))
+
+	it("copies a message's text from its sheet; the text itself isn't selectable, so the press is the sheet's", () => {
+		const copied: Array<string> = []
+		const device = Layer.succeed(Native.Device, { os: "ios", on: () => () => {}, module: (name: string) => (name === "Clipboard" ? { setString: (text: string) => copied.push(text) } : undefined), blur: () => {}, color: (c: unknown) => c } as Native.Device)
+		return run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Channel, channel)
+				expect(Locator.elements(play.root.container).filter((n) => n.props?.["selectable"] === true)).toEqual([])
+				yield* play.fire(Locator.testId("message-m3"), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Copy text" }), "press", press)
+				yield* play.expect(role("menuitem", { name: "Copy text" })).toBeAbsent()
+				expect(copied).toEqual(["Thanks!"])
+				expect(play.root.emitted).toEqual([])
+			}).pipe(Effect.provide(device)),
+		)
+	})
 
 	it("pins and unpins from a message's sheet", () =>
 		run(
