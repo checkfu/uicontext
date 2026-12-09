@@ -43,9 +43,9 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	PressedSaveInstructions: {},
 })
 
-// four segments fit a phone only with short words
-// four fit across a phone: Apps holds the connected apps and the AI tools' tokens
-const tabs = settingsTabs.filter((t) => t.value !== "notifications" && t.value !== "connections").map((t) => (t.value === "apps" ? { ...t, label: "Apps" } : t))
+// four fit across a phone, with short words: Apps holds the connected apps and the AI tools' tokens,
+// and Notifications and Agents have screens of their own
+const tabs = settingsTabs.filter((t) => t.value !== "notifications" && t.value !== "connections" && t.value !== "agents").map((t) => (t.value === "apps" ? { ...t, label: "Apps" } : t))
 type Tab = (typeof tabs)[number]["value"]
 const isTab = (tab: string): tab is Tab => tabs.some((t) => t.value === tab)
 const isMode = Schema.is(AgentMode)

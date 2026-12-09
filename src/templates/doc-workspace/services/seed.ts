@@ -377,6 +377,24 @@ export const settingsSeed: DocSettings = {
 		{ id: "token-laptop", label: "Assistant on my laptop", prefix: "bt_7Kq2", createdAt: "2026-11-03T09:12:00.000Z", usedAt: "2026-11-28T16:40:00.000Z" },
 		{ id: "token-editor", label: "Code editor", prefix: "bt_m3Xa", createdAt: "2026-11-24T11:05:00.000Z" },
 	],
+	agents: [
+		{
+			id: "agent-digest", name: "Weekly digest", trigger: "schedule", every: 10080, watch: "", version: 2, paused: false,
+			instructions: "Every Friday, read the pages you can open and add a short summary of what changed this week to the top of Weekly notes. Link each page you mention.",
+			pages: [{ page: "p-weekly", level: "edit" }, { page: "p-launches", level: "view" }, { page: "p-incidents", level: "view" }],
+		},
+		{
+			id: "agent-incidents", name: "Incident tidy-up", trigger: "page_added", every: 0, watch: "p-incidents", version: 0, paused: true,
+			instructions: "When a new incident page appears, check it has an owner, a timeline and follow-ups. Comment with what's missing.",
+			pages: [{ page: "p-incidents", level: "comment" }],
+		},
+	],
+	runs: [
+		{ id: "run-digest-2", agent: "agent-digest", version: 2, cause: "schedule", page: "p-weekly", stage: "done", at: "2026-11-28T17:00:00.000Z", note: "Wrote to Weekly notes." },
+		{ id: "run-digest-1", agent: "agent-digest", version: 1, cause: "now", page: "p-weekly", stage: "done", at: "2026-11-21T17:02:00.000Z", note: "You denied the edit to Weekly notes, so it changed nothing." },
+		{ id: "run-incidents-1", agent: "agent-incidents", version: 0, cause: "page", page: "p-incidents", stage: "failed", at: "2026-11-19T08:40:00.000Z", note: "Couldn’t open the new page: it wasn’t shared with the agent." },
+	],
+	shareable: [],
 }
 
 /** What the sample apps say about some of their links, for previews. */

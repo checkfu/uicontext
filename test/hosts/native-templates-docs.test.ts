@@ -1001,6 +1001,25 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("opens an agent from the drawer's Agents, runs it, and allows the write it waits on", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/settings/agents")
+				yield* play.expect(Locator.text("Incident tidy-up")).toExist()
+				yield* play.fire(Locator.testId("agent-agent-digest"), "press", press)
+				yield* play.expect(role("heading", { name: "Weekly digest" })).toExist()
+				yield* play.expect(Locator.text("Weekly notes")).toExist()
+				yield* play.fire(Locator.testId("agent-run"), "press", press)
+				yield* play.expect(role("button", { name: "Allow" })).toExist()
+				yield* play.fire(role("button", { name: "Allow" }), "press", press)
+				yield* play.expect(Locator.text("v3 · Wrote to Weekly notes.")).toHaveCount(2)
+				yield* play.fire(Locator.testId("agents-back"), "press", press)
+				yield* play.expect(Locator.text("Incident tidy-up")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("sets a page in serif from its More sheet", () =>
 		run(
 			Effect.gen(function* () {

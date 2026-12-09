@@ -6,6 +6,7 @@ import { Docs } from "../services/Docs.ts"
 import { Unreachable } from "../../shared/sample.ts"
 import { Embed } from "../../../Blocks.ts"
 import { LinkRefused } from "../domain/Previews.ts"
+import { AgentChange } from "../domain/Agents.ts"
 
 /** Who's here and who's invited, how the workspace looks, and what its AI may do. */
 export class GetSettings extends Query.Service<GetSettings>()("doc-workspace/GetSettings", {
@@ -78,4 +79,16 @@ export class RevokeToken extends Command.Service<RevokeToken>()("doc-workspace/R
 	optimistic: ({ id }) => [GetSettings.patch({}, (s) => ({ ...s, tokens: s.tokens.filter((t) => t.id !== id) }))],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id }) => docs.revokeToken(id)))
+}
+
+/** Sets up, shares, pauses, deletes or runs a custom agent, or answers what its run waits on. */
+export class ChangeAgent extends Command.Service<ChangeAgent>()("doc-workspace/ChangeAgent", {
+	args: { change: AgentChange },
+	/** the new agent's or run's id; "" for any other change */
+	success: Schema.String,
+	error: SettingsRefused,
+	mode: "queue",
+	invalidates: () => [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ change }) => docs.changeAgent(change)))
 }

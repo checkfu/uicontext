@@ -31,6 +31,7 @@ import { DocsLive } from "../../services/Docs.ts"
 // passes their requests to the service and hands back how each settled.
 
 const NotificationsPage = Component.lazy("NotificationsPage", () => import("./NotificationsPage.ts").then((module) => module.NotificationsPage))
+const AgentsPage = Component.lazy("AgentsPage", () => import("./AgentsPage.ts").then((module) => module.AgentsPage))
 
 const SettingsPageMessage = UiSchema.TaggedEnum({
 	SelectedTab: { tab: Schema.String },
@@ -138,7 +139,9 @@ export const SettingsPageNoDeps = Html.component({
 		const outcome = model.outcome
 		const ask = (request: string, change: AdminChange) => SettingsPageMessage.Requested({ request, change })
 		const refusal = (request: string) => outcome?._tag === "Refused" && outcome.request === request ? h.p.attrs({ role: "alert", ...sx(styles.refused) }).children(outcome.reason) : null
-		const panel = (value: SettingsTab) => value === "notifications"
+		const panel = (value: SettingsTab) => value === "agents"
+			? AgentsPage(h, { key: "agents", fallback: (result) => result._tag === "Failure" ? h.p.attrs({ role: "alert", ...sx(styles.refused) }).children("Couldn’t load agents. Reload to try again.") : SkeletonList(h, { label: "Loading agents", shape: "rows", count: 3 }) })
+			: value === "notifications"
 			? NotificationsPage(h, { key: "notifications", fallback: (result) => result._tag === "Failure" ? h.p.attrs({ role: "alert", ...sx(styles.refused) }).children("Couldn’t load notification settings. Reload to try again.") : SkeletonList(h, { label: "Loading notification settings", shape: "rows", count: 6 }) })
 			: QueryView(h, h.queries.settings, {
 				label: "Loading settings",
