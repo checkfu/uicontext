@@ -3,7 +3,7 @@ import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { sampleNow } from "../../src/templates/shared/clock.ts"
-import { admission, balanceOf, charge, type Credits as CreditBook } from "../../src/templates/issue-tracker/domain/Credits.ts"
+import { admission, balanceOf, charge, type Credits as CreditBook, featureOn, spentOf, totalsBy, usesIn } from "../../src/templates/issue-tracker/domain/Credits.ts"
 import { limitProps } from "../../src/templates/issue-tracker/credits.ts"
 import { Assist } from "../../src/templates/issue-tracker/services/Assist.ts"
 import { Credits } from "../../src/templates/issue-tracker/services/Credits.ts"
@@ -63,4 +63,24 @@ describe("issue tracker: AI credits", () => {
 			yield* credits.change({ _tag: "SetLimit", scope: { _tag: "Workspace" }, cap: 300, period: "monthly" })
 			expect((yield* credits.credits).limits.find((l) => l.scope._tag === "Workspace")?.cap).toBe(300)
 		})))
+
+	it("shows the spending as far back as picked", () => {
+		const at = (hours: number) => new Date(Date.parse(sampleNow) - hours * 3_600_000).toISOString()
+		const uses = [
+			{ id: "a", feature: "writer" as const, person: "kwame", amount: 0.04, at: at(2) },
+			{ id: "b", feature: "delegation" as const, person: "noor", amount: 0.6, at: at(30) },
+			{ id: "c", feature: "triage" as const, person: "noor", amount: 0.02, at: at(24 * 10) },
+			{ id: "d", feature: "writer" as const, person: "kwame", amount: 1, at: at(24 * 60) },
+		]
+		expect(usesIn(uses, "day", sampleNow).map((u) => u.id)).toEqual(["a"])
+		expect(usesIn(uses, "week", sampleNow).map((u) => u.id)).toEqual(["a", "b"])
+		expect(usesIn(uses, "month", sampleNow).map((u) => u.id)).toEqual(["a", "b", "c"])
+		expect(spentOf(usesIn(uses, "all", sampleNow))).toBe(1.66)
+		expect(totalsBy(usesIn(uses, "week", sampleNow), (u) => u.person)).toEqual([{ key: "noor", amount: 0.6 }, { key: "kwame", amount: 0.04 }])
+	})
+
+	it("counts a feature on until it's switched off", () => {
+		expect(featureOn(book, "writer")).toBe(true)
+		expect(featureOn(book, "delegation")).toBe(false)
+	})
 })

@@ -39,6 +39,9 @@ import { pageKeys } from "../../../PageKeys.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { AiMenu } from "../components/AiMenu.ts"
+import { writingOn } from "../ai-menu.ts"
+import { GetCredits } from "../queries/Credits.ts"
+import { CreditsLive } from "../services/Credits.ts"
 
 // `/`, `/views/:view`, `/teams/:team` and `/my-issues`: one saved view of the issues, as a list, a
 // board or a timeline. Keyboard triage (j/k to move, x to select, Space to peek, s/a/l/p/e to change
@@ -270,6 +273,7 @@ export const IssuesPageNoDeps = Html.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		credits: { query: GetCredits, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [] }),
 }).make({
@@ -448,7 +452,7 @@ export const IssuesPageNoDeps = Html.component({
 			})),
 			h.div.attrs(sx(styles.stage)).onMount(FocusIssues({ asked: model.focusAsked })).children(stage()),
 			// a team's issues, or the saved view in front of you: the AI reads the issues the view holds
-			(scope._tag === "Team" || (saved !== undefined && view !== undefined)) && h.details.attrs(sx(styles.ai)).children(
+			writingOn(h.queries.credits) && (scope._tag === "Team" || (saved !== undefined && view !== undefined)) && h.details.attrs(sx(styles.ai)).children(
 				h.summary.attrs(sx(styles.summary)).children(h.span.children("AI")),
 				h.div.attrs(sx(styles.aiBody)).children(scope._tag === "Team"
 					? AiMenu(h, { key: `ai:team:${scope.team}`, props: { entity: "team", ref: scope.team, label: scopeName, heading: false } })
@@ -477,6 +481,7 @@ export const IssuesPageNoDeps = Html.component({
 })
 
 /** The page with its queries and Commands, over the root's `Issues`. */
-export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(
+export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(Layer.mergeAll(
 	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer).pipe(Layer.provide(IssuesLive)),
-))
+	GetCredits.layer.pipe(Layer.provide(CreditsLive)),
+)))

@@ -9,6 +9,9 @@ import { healthLabel } from "./domain/Workspace.ts"
 import { IssueTrackerRoute } from "./routes.ts"
 import { since } from "../shared/clock.ts"
 import { AskAssist, DiscardDraft, RateDraft, ReadDraft, SettleDraft, StopDraft } from "./queries/Assist.ts"
+import { GetCredits } from "./queries/Credits.ts"
+import { type Credits, featureOn } from "./domain/Credits.ts"
+import { AsyncResult } from "effect/reactivity"
 
 // The AI menu on a page, for the browser and the phone: the actions the page offers, then the draft
 // the AI writes, read again until it's all in, with Stop. The person edits it, picks where it goes and
@@ -71,7 +74,17 @@ const AiMenuDefinition = Component.define({
 	message: AiMenuMessage,
 	events: AiMenuEvents,
 	reads: { locale: localeSource, theme: themeSource },
+	// an admin can switch AI writing off: the menu goes, a draft already open stays to settle
+	queries: { credits: { query: GetCredits, args: () => ({}) } },
 })
+
+/** Whether AI writing is on, as far as is known: on until the credits say otherwise. */
+export const writingOn = (credits: AsyncResult.AsyncResult<Pick<Credits, "off">, unknown>) =>
+	!AsyncResult.isSuccess(credits) || featureOn(credits.value, "writer")
+
+/** The menu shows while writing is on, or while it holds a draft. */
+export const menuShown = (props: { readonly resume?: string | undefined }, model: { readonly draft: AssistDraft | null }, credits: Parameters<typeof writingOn>[0]) =>
+	props.resume !== undefined || model.draft !== null || writingOn(credits)
 
 const read = (id: string) => ReadDraft.make({ id }).pipe(Command.match({
 	onSuccess: (draft) => AiMenuMessage.Read({ draft }),

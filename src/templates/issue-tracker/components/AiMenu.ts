@@ -6,9 +6,11 @@ import { AiDraft } from "../../../AiDraft.ts"
 import { Menu } from "../../../Menu.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
 import { color, font, space, weight } from "../../../tokens.stylex.ts"
-import { AiMenuLogic, AiMenuMessage, draftProps, menuEntries } from "../ai-menu.ts"
+import { AiMenuLogic, AiMenuMessage, draftProps, menuEntries, menuShown } from "../ai-menu.ts"
 import { AskAssist, DiscardDraft, RateDraft, ReadDraft, SettleDraft, StopDraft } from "../queries/Assist.ts"
+import { GetCredits } from "../queries/Credits.ts"
 import { AssistLive } from "../services/Assist.ts"
+import { CreditsLive } from "../services/Credits.ts"
 
 // The AI menu on a page in the browser. What it does is in ../ai-menu.ts, shared with the phone: a
 // heading with the page's actions, then the draft the AI writes, to edit and put somewhere.
@@ -28,6 +30,7 @@ const styles = stylex.create({
 const AiMenuNoDeps = Html.component(AiMenuLogic).make({
 	view: (h, model) => {
 		const { entity } = h.props
+		if (!menuShown(h.props, model, h.queries.credits)) return h.div.attrs({ hidden: "" })
 		const busy = model.draft?.status === "writing" || model.settling
 		const id = `ai-${entity}-${h.props.ref.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
 		const titled = h.props.heading !== false && h.props.resume === undefined
@@ -57,4 +60,7 @@ const AiMenuNoDeps = Html.component(AiMenuLogic).make({
 	},
 })
 
-export const AiMenu = AiMenuNoDeps.pipe(Component.provide(Layer.mergeAll(AskAssist.layer, ReadDraft.layer, StopDraft.layer, SettleDraft.layer, DiscardDraft.layer, RateDraft.layer).pipe(Layer.provide(AssistLive))))
+export const AiMenu = AiMenuNoDeps.pipe(Component.provide(Layer.mergeAll(
+	Layer.mergeAll(AskAssist.layer, ReadDraft.layer, StopDraft.layer, SettleDraft.layer, DiscardDraft.layer, RateDraft.layer).pipe(Layer.provide(AssistLive)),
+	GetCredits.layer.pipe(Layer.provide(CreditsLive)),
+)))

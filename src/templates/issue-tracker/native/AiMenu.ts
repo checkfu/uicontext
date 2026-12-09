@@ -7,10 +7,12 @@ import { iconPaths, PathIcon } from "../../../native/Icon.ts"
 import { Menu } from "../../../native/Menu.ts"
 import { Sheet } from "../../../native/Sheet.ts"
 import { pressFeedback, themed, themeOf } from "../../../native/Theme.ts"
-import { AiMenuLogic, AiMenuMessage, draftProps, menuEntries } from "../ai-menu.ts"
+import { AiMenuLogic, AiMenuMessage, draftProps, menuEntries, menuShown } from "../ai-menu.ts"
 import { titleOfDraft } from "../domain/Assist.ts"
 import { AskAssist, DiscardDraft, RateDraft, ReadDraft, SettleDraft, StopDraft } from "../queries/Assist.ts"
+import { GetCredits } from "../queries/Credits.ts"
 import { AssistLive } from "../services/Assist.ts"
+import { CreditsLive } from "../services/Credits.ts"
 
 // The AI menu on a phone. What it does is in ../ai-menu.ts, shared with the browser: a row with the
 // page's actions in a sheet, then the draft in a sheet of its own, tall enough to edit. Put the sheet
@@ -34,6 +36,7 @@ const AiMenuNoDeps = Native.component(AiMenuLogic).make({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const { entity } = h.props
+		if (!menuShown(h.props, model, h.queries.credits)) return h.view
 		const draft = model.draft
 		const busy = draft?.status === "writing" || model.settling
 		const titled = h.props.heading !== false
@@ -79,4 +82,7 @@ const AiMenuNoDeps = Native.component(AiMenuLogic).make({
 	},
 })
 
-export const AiMenu = AiMenuNoDeps.pipe(Component.provide(Layer.mergeAll(AskAssist.layer, ReadDraft.layer, StopDraft.layer, SettleDraft.layer, DiscardDraft.layer, RateDraft.layer).pipe(Layer.provide(AssistLive))))
+export const AiMenu = AiMenuNoDeps.pipe(Component.provide(Layer.mergeAll(
+	Layer.mergeAll(AskAssist.layer, ReadDraft.layer, StopDraft.layer, SettleDraft.layer, DiscardDraft.layer, RateDraft.layer).pipe(Layer.provide(AssistLive)),
+	GetCredits.layer.pipe(Layer.provide(CreditsLive)),
+)))

@@ -381,6 +381,28 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("hides the AI menu once AI writing is switched off, and shows the spending by range", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/inbox")
+				yield* play.expect(Locator.testId("ai-menu-inbox")).toExist()
+				yield* (yield* Router.Router).navigate("/settings/ai")
+				yield* play.expect(Locator.testId("credits-spent")).toExist()
+				// two days back: in the last 30 days, not the last 24 hours
+				const themes = Locator.text("Finding feedback themes").pipe(Locator.inside(Locator.testId("credits-spending")))
+				yield* play.expect(themes).toExist()
+				yield* play.fire(Locator.testId("credits-usage-range-day"), "press", press)
+				yield* play.expect(themes).toBeAbsent()
+				yield* play.fire(Locator.testId("feature-writer"), "change", { checked: false })
+				yield* (yield* Router.Router).navigate("/inbox")
+				const rows = Locator.make("inbox rows", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("inbox-row-")))
+				yield* play.expect(rows).toExist()
+				yield* play.expect(Locator.testId("ai-menu-inbox")).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("lets the views scroll to the screen's edge, the first lined up with the title", () =>
 		run(
 			Effect.gen(function* () {

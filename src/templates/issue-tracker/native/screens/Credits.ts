@@ -12,11 +12,12 @@ import { themed, themeOf } from "../../../../native/Theme.ts"
 import { UsageLimit } from "../../../../native/Usage.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { CreditsLogic, CreditsMessage, limitProps, noticeAt, reloadShown, scopeOptions } from "../../credits.ts"
-import { AiFeature, aiFeatureName, balanceOf, CreditPool, dollars, MIN_TOP_UP, periodName, poolBalance, poolLabel, runCost, SpendPeriod } from "../../domain/Credits.ts"
+import { AiFeature, aiFeatureName, balanceOf, CreditPool, dollars, MIN_TOP_UP, periodName, poolBalance, poolLabel, runCost, SpendPeriod, spentOf, totalsBy, UsageRange, usageRangeName, usesIn } from "../../domain/Credits.ts"
+import { personName } from "../../domain/Workspace.ts"
 
 // AI credits on a phone, in Settings' AI tab. What it does is in ../../credits.ts, shared with the
 // browser: the balance, adding credits, the reload, spend limits with the kit's Usage Limit, and the
-// feature switches. What was spent, person by person, is on the web.
+// feature switches, then what was spent by feature and by person, as far back as picked.
 
 const styles = themed((t) => ({
 	notice: { ...t.type.meta, color: t.color.success },
@@ -31,6 +32,8 @@ const styles = themed((t) => ({
 	form: { gap: t.space.md, padding: t.space.md },
 	pick: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	end: { flexDirection: "row", justifyContent: "flex-end" },
+	figure: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
+	subhead: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.md, paddingTop: t.space.md },
 } as const))
 
 const day = (iso: string) => formatTime(iso, {}, { month: "short", day: "numeric", year: "numeric" })
@@ -48,6 +51,14 @@ export const CreditsSection = Native.component(CreditsLogic).make({
 			const notice = noticeAt(model, ...at)
 			return notice === null ? null : h.text.style({ ...s.notice, ...(notice.tone === "danger" ? s.danger : {}) }).prop("role", notice.tone === "danger" ? "alert" : "none").children(notice.text)
 		}
+		const uses = usesIn(credits.uses, model.usage, now)
+		const totals = (name: string, rows: ReadonlyArray<{ readonly key: string; readonly amount: number }>, label: (key: string) => string) => h.view.key(name).children(
+			h.text.style(s.subhead).prop("role", "heading").children(name),
+			...rows.map((r, i) => h.view.key(r.key).children(
+				i > 0 && RowSeparator(h, { inset: theme.space.md }),
+				h.view.style(s.row).children(h.text.style({ ...s.name, flex: 1 }).prop("numberOfLines", 1).children(label(r.key)), h.text.style(s.figure).children(dollars(r.amount))),
+			)),
+		)
 		const live = credits.grants.filter((g) => g.expires > now && g.left > 0).toSorted((a, b) => a.expires.localeCompare(b.expires))
 		return h.view.prop("testID", "credits").children(
 			SettingsSection(h, {
@@ -134,6 +145,22 @@ export const CreditsSection = Native.component(CreditsLogic).make({
 						Switch(h, { checked: !credits.off.includes(f), ariaLabel: aiFeatureName[f], onToggle: (on) => CreditsMessage.ToggledFeature({ feature: f, on }), testID: `feature-${f}` }),
 					),
 				))),
+			}),
+			SettingsSection(h, {
+				title: "Spent",
+				card: "flush",
+				children: h.view.prop("testID", "credits-spending").children(
+					h.view.style(s.block).children(
+						SegmentedControl(h, { key: "usage", label: "Spent in", value: model.usage, fullWidth: true, size: "sm", options: UsageRange.literals.map((r) => ({ value: r, label: usageRangeName[r] })), onChange: (value) => CreditsMessage.PickedUsageRange({ value }), testID: "credits-usage-range" }),
+						h.text.style(s.balance).prop("testID", "credits-spent").children(dollars(spentOf(uses))),
+					),
+					uses.length === 0
+						? h.text.style({ ...s.meta, ...s.block }).children(model.usage === "all" ? "Nothing spent yet." : `Nothing spent in the last ${usageRangeName[model.usage]}.`)
+						: [
+							totals("By feature", totalsBy(uses, (u) => u.feature), (k) => aiFeatureName[AiFeature.literals.find((f) => f === k) ?? "writer"]),
+							totals("By person", totalsBy(uses, (u) => u.person), personName),
+						],
+				),
 			}),
 		)
 	},
