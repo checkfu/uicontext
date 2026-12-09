@@ -121,10 +121,14 @@ const arcCurves = (x1: number, y1: number, rx: number, ry: number, angle: number
 	})
 }
 
+/** How many numbers each path command takes. */
+const argCount: Readonly<Record<string, number>> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7 }
+
 /** Path data as subpaths in absolute coordinates, handles as offsets from their node. */
 export const parsePathData = (d: string): ReadonlyArray<Sub> => {
 	const subs: Array<Sub> = []
-	let sub: Sub | null = null
+	// assigned in the helpers below, so declared wide: a narrowed null would outlive them
+	let sub = null as Sub | null
 	let x = 0, y = 0, sx = 0, sy = 0
 	let lastC: { x: number; y: number } | null = null, lastQ: { x: number; y: number } | null = null
 	const start = (px: number, py: number) => { sub = { nodes: [{ x: px, y: py }], closed: false }; subs.push(sub) }
@@ -153,7 +157,7 @@ export const parsePathData = (d: string): ReadonlyArray<Sub> => {
 			x = sx; y = sy; sub = null; lastC = lastQ = null
 			continue
 		}
-		const size = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7 }[C]!
+		const size = argCount[C] ?? 2
 		for (let i = 0; i + size <= values.length; i += size) {
 			const a = values.slice(i, i + size)
 			let nextC: { x: number; y: number } | null = null, nextQ: { x: number; y: number } | null = null
@@ -174,7 +178,7 @@ export const parsePathData = (d: string): ReadonlyArray<Sub> => {
 				curveTo(c1.x, c1.y, c2.x, c2.y, px, py)
 				x = px; y = py; nextC = c2
 			} else if (C === "Q" || C === "T") {
-				const q = C === "Q" ? { x: a[0]! + ox(), y: a[1]! + oy() } : lastQ === null ? { x, y } : { x: 2 * x - lastQ.x, y: 2 * y - lastQ.y }
+				const q: { x: number; y: number } = C === "Q" ? { x: a[0]! + ox(), y: a[1]! + oy() } : lastQ === null ? { x, y } : { x: 2 * x - lastQ.x, y: 2 * y - lastQ.y }
 				const px = (C === "Q" ? a[2]! : a[0]!) + ox(), py = (C === "Q" ? a[3]! : a[1]!) + oy()
 				curveTo(x + (2 / 3) * (q.x - x), y + (2 / 3) * (q.y - y), px + (2 / 3) * (q.x - px), py + (2 / 3) * (q.y - py), px, py)
 				x = px; y = py; nextQ = q
@@ -271,7 +275,7 @@ export const svgToShapes = (text: string, prefix = "svg", name?: string): Readon
 	const vb = box.length === 4 && box[2]! > 0 && box[3]! > 0 ? { x: box[0]!, y: box[1]!, w: box[2]!, h: box[3]! } : null
 	const w = Math.max(1, len(svg.attrs["width"], vb?.w ?? 300, vb?.w ?? 300))
 	const h = Math.max(1, len(svg.attrs["height"], vb?.h ?? 150, vb !== null && svg.attrs["width"] !== undefined && svg.attrs["height"] === undefined ? (w * vb.h) / vb.w : vb?.h ?? 150))
-	const view: Matrix = vb === null ? identity : (() => {
+	const view: Matrix = vb === null ? identity : ((): Matrix => {
 		const s = Math.min(w / vb.w, h / vb.h)
 		return [s, 0, 0, s, (w - vb.w * s) / 2 - vb.x * s, (h - vb.h * s) / 2 - vb.y * s]
 	})()
@@ -280,14 +284,15 @@ export const svgToShapes = (text: string, prefix = "svg", name?: string): Readon
 	const out: Array<Shape> = []
 	const rootId = nextId()
 	const title = svg.children.find((c) => c.tag === "title")?.text.trim()
-	const named = (node: Node, fallback: string) => node.attrs["id"]?.replace(/[-_]+/gu, " ").trim() || fallback
+	const nameOf = (node: Node, fallback: string) => node.attrs["id"]?.replace(/[-_]+/gu, " ").trim() || fallback
 
 	const styleOf = (node: Node, parent: Style): Record<string, string> => {
 		const own: Record<string, string> = {}
 		for (const k of styled) if (node.attrs[k] !== undefined) own[k] = node.attrs[k]
 		for (const cls of (node.attrs["class"] ?? "").split(/\s+/u)) Object.assign(own, rules.get(cls) ?? {})
 		Object.assign(own, declarations(node.attrs["style"] ?? ""))
-		const kept = Object.fromEntries(inherited.flatMap((k) => (parent[k] === undefined ? [] : [[k, parent[k]]])))
+		const kept: Record<string, string> = {}
+		for (const k of inherited) { const v = parent[k]; if (v !== undefined) kept[k] = v }
 		return { ...kept, ...own }
 	}
 
@@ -372,7 +377,7 @@ export const svgToShapes = (text: string, prefix = "svg", name?: string): Readon
 				node.children.forEach((c) => walk(c, inner, passed, id))
 				const made = out.slice(start)
 				const direct = made.filter((s) => s.parent === id)
-				if (direct.length >= 2) out.splice(start, 0, groupAround(id, named(node, "Group"), parent, made))
+				if (direct.length >= 2) out.splice(start, 0, groupAround(id, nameOf(node, "Group"), parent, made))
 				else for (const s of direct) out[out.indexOf(s)] = { ...s, parent }
 				return
 			}
@@ -387,8 +392,8 @@ export const svgToShapes = (text: string, prefix = "svg", name?: string): Readon
 				const rx = num(a["rx"], num(a["ry"]))
 				if (plain(here)) {
 					const p = apply(here, x, y)
-					out.push({ id: nextId(), kind: "rect", name: named(node, "Rectangle"), parent, x: p.x, y: p.y, w: rw * here[0], h: rh * here[3], ...(rx > 0 && { radius: rx * here[0] }), ...looks(style, here) })
-				} else out.push(...pathShapes([{ closed: true, nodes: [{ x, y }, { x: x + rw, y }, { x: x + rw, y: y + rh }, { x, y: y + rh }] }], here, style, named(node, "Rectangle"), parent))
+					out.push({ id: nextId(), kind: "rect", name: nameOf(node, "Rectangle"), parent, x: p.x, y: p.y, w: rw * here[0], h: rh * here[3], ...(rx > 0 && { radius: rx * here[0] }), ...looks(style, here) })
+				} else out.push(...pathShapes([{ closed: true, nodes: [{ x, y }, { x: x + rw, y }, { x: x + rw, y: y + rh }, { x, y: y + rh }] }], here, style, nameOf(node, "Rectangle"), parent))
 				return
 			}
 			case "circle": case "ellipse": {
@@ -397,22 +402,22 @@ export const svgToShapes = (text: string, prefix = "svg", name?: string): Readon
 				if (rx <= 0 || ry <= 0) return
 				if (plain(here)) {
 					const p = apply(here, cx - rx, cy - ry)
-					out.push({ id: nextId(), kind: "ellipse", name: named(node, "Ellipse"), parent, x: p.x, y: p.y, w: 2 * rx * here[0], h: 2 * ry * here[3], ...looks(style, here) })
-				} else out.push(...pathShapes(parsePathData(`M${cx - rx} ${cy}A${rx} ${ry} 0 1 0 ${cx + rx} ${cy}A${rx} ${ry} 0 1 0 ${cx - rx} ${cy}Z`), here, style, named(node, "Ellipse"), parent))
+					out.push({ id: nextId(), kind: "ellipse", name: nameOf(node, "Ellipse"), parent, x: p.x, y: p.y, w: 2 * rx * here[0], h: 2 * ry * here[3], ...looks(style, here) })
+				} else out.push(...pathShapes(parsePathData(`M${cx - rx} ${cy}A${rx} ${ry} 0 1 0 ${cx + rx} ${cy}A${rx} ${ry} 0 1 0 ${cx - rx} ${cy}Z`), here, style, nameOf(node, "Ellipse"), parent))
 				return
 			}
 			case "line":
-				out.push(...pathShapes([{ closed: false, nodes: [{ x: num(a["x1"]), y: num(a["y1"]) }, { x: num(a["x2"]), y: num(a["y2"]) }] }], here, { ...style, fill: "none" }, named(node, "Line"), parent))
+				out.push(...pathShapes([{ closed: false, nodes: [{ x: num(a["x1"]), y: num(a["y1"]) }, { x: num(a["x2"]), y: num(a["y2"]) }] }], here, { ...style, fill: "none" }, nameOf(node, "Line"), parent))
 				return
 			case "polyline": case "polygon": {
 				const v = nums(a["points"])
 				const nodes = Array.from({ length: Math.floor(v.length / 2) }, (_, i) => ({ x: v[2 * i]!, y: v[2 * i + 1]! }))
-				if (nodes.length >= 2) out.push(...pathShapes([{ closed: node.tag === "polygon", nodes }], here, node.tag === "polyline" && style["fill"] === undefined ? { ...style, fill: "black" } : style, named(node, node.tag === "polygon" ? "Polygon" : "Line"), parent))
+				if (nodes.length >= 2) out.push(...pathShapes([{ closed: node.tag === "polygon", nodes }], here, node.tag === "polyline" && style["fill"] === undefined ? { ...style, fill: "black" } : style, nameOf(node, node.tag === "polygon" ? "Polygon" : "Line"), parent))
 				return
 			}
 			case "path": {
 				const subs = parsePathData(a["d"] ?? "")
-				if (subs.length > 0) out.push(...pathShapes(subs, here, style, named(node, "Path"), parent))
+				if (subs.length > 0) out.push(...pathShapes(subs, here, style, nameOf(node, "Path"), parent))
 				return
 			}
 			case "text": {

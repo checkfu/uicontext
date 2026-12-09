@@ -640,6 +640,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				minimap: "a phone has no room for a minimap",
 				rulers: "a phone has no room for rulers; guides set in the browser still draw and snap",
 				generating: "frames an agent is drawing are outlined in the browser for now",
+				uploads: "pictures are dropped and pasted in the browser; a phone pastes layers and SVG, not files",
 			},
 		},
 	},
