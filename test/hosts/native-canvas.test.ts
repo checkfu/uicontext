@@ -286,4 +286,20 @@ describe("canvas on native", () => {
 				expect(pin("p2")["pointerEvents"]).toBe("auto")
 			}),
 		))
+
+	it("lands the first tap on a screen still settling after its last measure", () =>
+		run(
+			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				// the screen slid in slower than the canvas waited: its last measure is off to the right
+				device.setMeasure(() => ({ x: 400, y: 100, width: 400, height: 600 }))
+				const { play, at } = yield* start(props)
+				yield* Effect.sleep("600 millis")
+				device.setMeasure(() => ({ x: 0, y: 0, width: 400, height: 600 }))
+				const p = at(50, 50)
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "panEnd", touch(p.x, p.y))
+				expect(play.root.emitted.filter((e) => e._tag === "RequestedSelect").at(-1)).toMatchObject({ ids: ["a"] })
+			}),
+		))
 })
