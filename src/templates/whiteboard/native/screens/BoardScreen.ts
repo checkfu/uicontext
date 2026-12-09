@@ -15,7 +15,7 @@ import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.co
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Button } from "../../../../native/Button.ts"
-import { CanvasViewport } from "../../../../native/canvas/Viewport.ts"
+import { CanvasViewport, zoomBarInsets } from "../../../../native/canvas/Viewport.ts"
 import { Toolbar } from "../../../../native/canvas/Toolbar.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
@@ -223,6 +223,7 @@ export const BoardScreen = Native.component({
 			key: `board:${board.id}`,
 			props: {
 				label: `${board.name}, ${state.shapes.length} shapes`,
+				insets: zoomBarInsets(theme),
 				shapes: state.shapes,
 				selection: state.selection,
 				tool: model.tool,
