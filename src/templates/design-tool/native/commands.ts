@@ -2,7 +2,7 @@ import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Unreachable } from "../../shared/sample.ts"
 import { Shape } from "../../../canvas/Scene.ts"
-import { FileNotFound, FileSharing, FilesTag, FileTokens, Interaction, PinnedThread } from "../domain/Design.ts"
+import { DesignPage, FileNotFound, FileSharing, FilesTag, FileTokens, Interaction, PinnedThread } from "../domain/Design.ts"
 import { Design } from "../services/Design.ts"
 
 // The phone's writes, over the same `Design` service as the browser's: a page's layers as they're
@@ -43,6 +43,16 @@ export class SaveFollowers extends Command.Service<SaveFollowers>()("design-tool
 	static readonly layer = this.toLayer(Design.useSync((design) => ({ file, pages, at }) =>
 		Effect.flatMap(design.file(file), (f) =>
 			Effect.asVoid(design.savePages(file, f.pages.map((p) => { const next = pages.find((x) => x.id === p.id); return next === undefined ? p : { ...p, shapes: next.shapes } }), f.wires, f.dev, at)))))
+}
+
+/** Keeps the file as it is now as a named version, to come back to. */
+export class SaveVersion extends Command.Service<SaveVersion>()("design-tool/native/SaveVersion", {
+	args: { file: Schema.String, name: Schema.String, pages: Schema.Array(DesignPage), at: Schema.String },
+	success: Schema.Void,
+	error: Schema.Union([FileNotFound, Unreachable]),
+	invalidates: () => [FilesTag],
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ file, name, pages, at }) => Effect.asVoid(design.saveVersion(file, name, pages, at))))
 }
 
 /** Saves the file's prototype links. */

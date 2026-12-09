@@ -34,7 +34,7 @@ import { GetFile } from "../../queries/GetFile.ts"
 import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { SaveFollowers, SavePage, SaveThread, SaveTokens, SaveWires } from "../commands.ts"
+import { SaveFollowers, SavePage, SaveThread, SaveTokens, SaveVersion, SaveWires } from "../commands.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, shownOf } from "../../domain/Critique.ts"
 import type { SuggestEvents } from "../../../../Suggest.core.ts"
@@ -76,6 +76,9 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	Picked: { id: Schema.String },
 	Opened: { sheet: Sheets },
 	ClosedSheet: {},
+	/** the name typed for a version of the file as it is now */
+	TypedVersionName: { name: Schema.String },
+	PressedSaveVersion: { base: Schema.Array(Shape) },
 	/** links on the canvas shown, or hidden */
 	ToggledLinks: {},
 	/** a tap on `from` opens the frame `to`; null takes the link away */
@@ -124,6 +127,8 @@ const CanvasModel = Schema.Struct({
 	selected: Schema.NullOr(Schema.String),
 	tool: CanvasTool,
 	sheet: Sheets,
+	/** the name typed for a new version */
+	versionName: Schema.optional(Schema.String),
 	/** prototype links drawn on the canvas */
 	links: Schema.optional(Schema.Boolean),
 	outcomes: Schema.Array(Outcome),
@@ -144,6 +149,8 @@ type CanvasModel = typeof CanvasModel.Type
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.sidebar },
 	canvas: { flex: 1 },
+	versionForm: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm, paddingBottom: t.space.md },
+	grow: { flex: 1 },
 	selection: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	selectionText: { flex: 1, minWidth: 0 },
 	kind: { ...t.type.meta, color: t.color.muted },
@@ -304,6 +311,16 @@ export const CanvasScreen = Native.component({
 		},
 		// leaving the history goes back to the live page
 		ClosedSheet: ($) => $.evolve({ sheet: "none", viewing: null }),
+		TypedVersionName: ($, { name }) => $.evolve({ versionName: name }),
+		PressedSaveVersion: ($, { base }) => {
+			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
+			const name = $.model.versionName?.trim() ?? ""
+			if (file === undefined || name === "") return $.model
+			const shapes = stateOf($.model, base).shapes
+			const pages = file.pages.map((p) => (p.id === $.props.page ? { ...p, shapes } : p))
+			return $.evolve({ versionName: "" })
+				.run(SaveVersion.make({ file: $.props.file, name, pages, at: $.props.now }).pipe(Command.match({ onSuccess: () => CanvasMessage.SavedPage(), onFailure: () => CanvasMessage.SavedPage() })))
+		},
 		ToggledLinks: ($) => $.evolve({ links: (on) => on !== true }),
 		PickedLink: ($, { from, to }) => {
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
@@ -666,18 +683,27 @@ export const CanvasScreen = Native.component({
 				title: "History",
 				description: version === undefined ? "Tap a version to see it" : "Showing a saved version",
 				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
-				children: h.scroll.children(VersionHistory(h, {
-					versions: file.versions,
-					current: model.viewing ?? null,
-					open: model.runs ?? [],
-					now: h.props.now,
-					onCurrentChange: (id) => CanvasMessage.PickedVersion({ id, latest: id === file.versions[0]?.id }),
-					onToggleRun: (first) => CanvasMessage.ToggledVersionRun({ first }),
-					onRestore: (id) => {
-						const shapes = file.snapshots[id]?.find((p) => p.id === page.id)?.shapes ?? []
-						return CanvasMessage.PressedRestore({ changes: [remove(layers.map((l) => l.id)), create(shapes)], base: page.shapes })
-					},
-				})),
+				children: h.scroll.children(
+					version === undefined && h.view.style(s.versionForm).children(
+						h.view.style(s.grow).children(TextField(h, {
+							key: "version-name", label: "Name this version", value: model.versionName ?? "", placeholder: "Handoff, before review…",
+							returnKey: "done", onChange: (name) => CanvasMessage.TypedVersionName({ name }), onSubmit: CanvasMessage.PressedSaveVersion({ base: page.shapes }), testID: "version-name",
+						})),
+						Button(h, { label: "Save", size: "sm", disabled: (model.versionName ?? "").trim() === "", onPress: CanvasMessage.PressedSaveVersion({ base: page.shapes }) }),
+					),
+					VersionHistory(h, {
+						versions: file.versions,
+						current: model.viewing ?? null,
+						open: model.runs ?? [],
+						now: h.props.now,
+						onCurrentChange: (id) => CanvasMessage.PickedVersion({ id, latest: id === file.versions[0]?.id }),
+						onToggleRun: (first) => CanvasMessage.ToggledVersionRun({ first }),
+						onRestore: (id) => {
+							const shapes = file.snapshots[id]?.find((p) => p.id === page.id)?.shapes ?? []
+							return CanvasMessage.PressedRestore({ changes: [remove(layers.map((l) => l.id)), create(shapes)], base: page.shapes })
+						},
+					}),
+				),
 			}),
 			Sheet(h, {
 				key: "tokens",
