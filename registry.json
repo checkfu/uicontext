@@ -475,6 +475,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
         },
         {
+          "path": "src/locale/en/aiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiInputs.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -1868,6 +1873,11 @@
           "path": "src/locale/en/aiDraft.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
+        },
+        {
+          "path": "src/locale/en/aiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiInputs.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -3270,6 +3280,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
         },
         {
+          "path": "src/locale/en/aiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiInputs.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -4668,6 +4683,11 @@
           "path": "src/locale/en/aiDraft.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
+        },
+        {
+          "path": "src/locale/en/aiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiInputs.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -6073,6 +6093,11 @@
           "path": "src/locale/en/aiDraft.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
+        },
+        {
+          "path": "src/locale/en/aiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiInputs.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -20452,7 +20477,8 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button"
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/inline-notice"
       ],
       "files": [
         {
@@ -33764,6 +33790,142 @@
       ]
     },
     {
+      "name": "ai-inputs",
+      "type": "registry:item",
+      "title": "AI Inputs",
+      "description": "Pictures, PDFs and voice notes handed to the AI with what you write: attach, drop, paste or record.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/files"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AiInputs.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiInputs.core.ts"
+        },
+        {
+          "path": "src/AiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiInputs.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/AiInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiInput.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/aiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiInputs.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/upload/Receive.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/Receive.ts"
+        }
+      ]
+    },
+    {
       "name": "suggested-edits",
       "type": "registry:item",
       "title": "Suggested Edits",
@@ -42209,6 +42371,11 @@
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
         },
         {
+          "path": "src/domain/AiInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiInput.ts"
+        },
+        {
           "path": "src/domain/AiProperty.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiProperty.ts"
@@ -42794,6 +42961,16 @@
           "path": "src/AiDraft.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AiDraft.ts"
+        },
+        {
+          "path": "src/AiInputs.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiInputs.core.ts"
+        },
+        {
+          "path": "src/AiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiInputs.ts"
         },
         {
           "path": "src/Anchor.ts",
@@ -45186,6 +45363,11 @@
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
         },
         {
+          "path": "src/domain/AiInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiInput.ts"
+        },
+        {
           "path": "src/domain/AiProperty.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiProperty.ts"
@@ -45784,6 +45966,11 @@
           "path": "src/locale/en/aiDraft.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
+        },
+        {
+          "path": "src/locale/en/aiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiInputs.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -65203,6 +65390,243 @@
           "path": "src/native/TextLink.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextLink.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-inputs-core",
+      "type": "registry:item",
+      "title": "AI Inputs core",
+      "description": "The ai inputs's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/ai-inputs"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AiInputs.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiInputs.core.ts"
+        },
+        {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-inputs-native",
+      "type": "registry:item",
+      "title": "AI Inputs for Effect UI Native",
+      "description": "The ai inputs for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AiInputs.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiInputs.core.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/FilePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/AiInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiInput.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/aiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiInputs.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/filePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/filePicker.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AiInputs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AiInputs.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/FilePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FilePicker.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/Theme.ts",
