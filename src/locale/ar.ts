@@ -541,6 +541,7 @@ export const ar: Translation = {
 	"channel.unpin": "إلغاء التثبيت",
 	"channel.viewMessage": "عرض الرسالة",
 	"channelBrowser.all": "الكل",
+	"channelBrowser.archived": "مؤرشفة",
 	"channelBrowser.channels": "القنوات",
 	"channelBrowser.create": "إنشاء قناة",
 	"channelBrowser.createNamed": "إنشاء #{name}",

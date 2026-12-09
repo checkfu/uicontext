@@ -1,5 +1,6 @@
 export const channelBrowserLabels = {
 	"channelBrowser.all": "All",
+	"channelBrowser.archived": "Archived",
 	"channelBrowser.channels": "Channels",
 	"channelBrowser.create": "Create channel",
 	"channelBrowser.createNamed": "Create #{name}",

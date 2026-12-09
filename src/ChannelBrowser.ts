@@ -11,6 +11,7 @@ import {
 	inFlight,
 	refusal,
 	shownChannels,
+	type ChannelFilter,
 } from "./ChannelBrowser.core.ts"
 import { Input } from "./FormControls.ts"
 import { iconPaths } from "./icons/paths.ts"
@@ -133,8 +134,9 @@ export const ChannelBrowser = /* @__PURE__ */ Html.component(ChannelBrowserLogic
 						{ value: "all", label: t(h, "channelBrowser.all") },
 						{ value: "joined", label: t(h, "channelBrowser.joined") },
 						{ value: "other", label: t(h, "channelBrowser.notJoined") },
+						...(props.channels.some((c) => c.archived === true) || model.filter === "archived" ? [{ value: "archived", label: t(h, "channelBrowser.archived") }] : []),
 					],
-					onChange: (filter) => ChannelBrowserMessage.PickedFilter({ filter: filter as "all" | "joined" | "other" }),
+					onChange: (filter) => ChannelBrowserMessage.PickedFilter({ filter: filter as ChannelFilter }),
 				}),
 				SegmentedControl(h, {
 					key: "sort",
@@ -163,12 +165,14 @@ export const ChannelBrowser = /* @__PURE__ */ Html.component(ChannelBrowserLogic
 									c.private === true && h.span.attrs(sx(visuallyHidden)).children(` (${t(h, "channelBrowser.private")})`),
 								),
 								h.div.attrs(sx(styles.meta)).children(
-									c.joined && h.span.attrs(sx(styles.fact, styles.joined)).children(t(h, "channelBrowser.joined")),
+									c.archived === true ? h.span.attrs(sx(styles.fact)).children(t(h, "channelBrowser.archived"))
+										: c.joined && h.span.attrs(sx(styles.fact, styles.joined)).children(t(h, "channelBrowser.joined")),
 									h.span.attrs(sx(styles.fact)).children(countLabel(h, c.members, "member")),
 									c.topic !== undefined && c.topic !== "" && h.span.attrs({ title: c.topic, ...sx(styles.topic) }).children(c.topic),
 								),
 							),
-							c.joined
+							c.archived === true ? null
+							: c.joined
 								? props.can.includes("leave") && c.stays === undefined && Button(h, { size: "sm", emphasis: "ghost" })
 									.attrs({ "aria-label": t(h, "channelBrowser.leaveName", { name: c.name }) })
 									.disabled(busy)

@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { ChannelBrowserLogic, ChannelBrowserMessage, inFlight, refusal, shownChannels } from "../ChannelBrowser.core.ts"
+import { ChannelBrowserLogic, ChannelBrowserMessage, type ChannelFilter, inFlight, refusal, shownChannels } from "../ChannelBrowser.core.ts"
 import { countLabel, labels } from "../locale/labels.ts"
 import { channelBrowserLabels } from "../locale/en/channelBrowser.ts"
 import { Button } from "./Button.ts"
@@ -58,8 +58,9 @@ export const ChannelBrowser = Native.component(ChannelBrowserLogic).make({
 						{ value: "all", label: t(h, "channelBrowser.all") },
 						{ value: "joined", label: t(h, "channelBrowser.joined") },
 						{ value: "other", label: t(h, "channelBrowser.notJoined") },
+						...(props.channels.some((c) => c.archived === true) || model.filter === "archived" ? [{ value: "archived", label: t(h, "channelBrowser.archived") }] : []),
 					],
-					onChange: (filter) => ChannelBrowserMessage.PickedFilter({ filter: filter as "all" | "joined" | "other" }),
+					onChange: (filter) => ChannelBrowserMessage.PickedFilter({ filter: filter as ChannelFilter }),
 				}),
 				props.can.includes("create") && Button(h, { label: t(h, "channelBrowser.create"), size: "sm", emphasis: "outline", onPress: ChannelBrowserMessage.ClickedCreate() }),
 			),
@@ -75,7 +76,7 @@ export const ChannelBrowser = Native.component(ChannelBrowserLogic).make({
 							Pressable(h, { onPress: ChannelBrowserMessage.ClickedOpen({ channel: c.id }), props: { ...pressFeedback(s.pressed) } })
 								.style(s.pressable)
 								.prop("role", "link")
-								.prop("accessibilityLabel", [`${c.private === true ? t(h, "channelBrowser.private") : "#"}${c.private === true ? " " : ""}${c.name}`, c.joined ? t(h, "channelBrowser.joined") : undefined, countLabel(h, c.members, "member"), c.topic === "" ? undefined : c.topic].filter((x) => x !== undefined).join(", "))
+								.prop("accessibilityLabel", [`${c.private === true ? t(h, "channelBrowser.private") : "#"}${c.private === true ? " " : ""}${c.name}`, c.archived === true ? t(h, "channelBrowser.archived") : c.joined ? t(h, "channelBrowser.joined") : undefined, countLabel(h, c.members, "member"), c.topic === "" ? undefined : c.topic].filter((x) => x !== undefined).join(", "))
 								.prop("testID", `channel-${c.id}`)
 								.children(
 									h.view.style(s.nameRow).children(
@@ -83,12 +84,13 @@ export const ChannelBrowser = Native.component(ChannelBrowserLogic).make({
 										h.text.style(s.name).prop("numberOfLines", 1).children(c.name),
 									),
 									h.text.style(s.meta).prop("numberOfLines", 1).children(
-										c.joined && h.text.style(s.joined).children(`${t(h, "channelBrowser.joined")} · `),
+										c.archived === true ? `${t(h, "channelBrowser.archived")} · ` : c.joined && h.text.style(s.joined).children(`${t(h, "channelBrowser.joined")} · `),
 										countLabel(h, c.members, "member"),
 										c.topic !== undefined && c.topic !== "" ? ` · ${c.topic}` : "",
 									),
 								),
-							c.joined
+							c.archived === true ? null
+							: c.joined
 								? props.can.includes("leave") && c.stays === undefined &&
 									Button(h, { label: t(h, "channelBrowser.leave"), size: "sm", emphasis: "ghost", disabled: busy, onPress: ChannelBrowserMessage.ClickedLeave({ channel: c.id }) })
 								: props.can.includes("join") &&

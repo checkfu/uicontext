@@ -128,6 +128,7 @@ export const ChannelsScreen = Native.component({
 										...(x.topic === undefined ? {} : { topic: x.topic }),
 										...(x.kind === "private" ? { private: true } : {}),
 										...(x.id === "general" ? { stays: "Everyone is in #general." } : {}),
+										...(x.archived === true ? { archived: true } : {}),
 									})),
 							},
 							onEmit: {

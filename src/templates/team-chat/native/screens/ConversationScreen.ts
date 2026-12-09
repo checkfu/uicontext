@@ -18,12 +18,14 @@ import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TimePicker } from "../../../../native/TimePicker.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
+import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { Channel } from "../../../../native/Channel.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { typingIn, agentsIn, chatCommands, slashIn, slashPost, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ScheduledTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { ChannelChange, ChannelEdit, channelChangeNote, channelEditOf, channelEditProblem, channelNameOf, typingIn, agentsIn, chatCommands, slashIn, slashPost, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ScheduledTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { RunSlash } from "../../queries/Slash.ts"
+import { ChangeChannel } from "../../queries/ChangeChannel.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetDraft, KeepDraft } from "../../queries/SaveDraft.ts"
@@ -77,6 +79,16 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	PressedAddMembers: {},
 	PressedLeave: {},
 	AnsweredDetails: { left: Schema.Boolean, reason: Schema.NullOr(Schema.String) },
+	PressedEditChannel: {},
+	ChangedChannelEdit: { edit: ChannelEdit },
+	PressedSaveChannel: {},
+	PressedCancelEditChannel: {},
+	PressedArchiveChannel: { archived: Schema.Boolean },
+	PressedDeleteChannel: {},
+	PressedConfirmDeleteChannel: {},
+	ClosedDeleteChannel: {},
+	/** a rename, archive or delete settled: done, or why not */
+	ChangedChannel: { change: ChannelChange, name: Schema.String, reason: Schema.NullOr(Schema.String) },
 	Joined: { reason: Schema.NullOr(Schema.String) },
 	FailedForward: { reason: Schema.String },
 	MarkedUnread: { id: Schema.String },
@@ -226,6 +238,9 @@ const Post = Schema.Struct({ message: ChannelMessage, parent: Schema.NullOr(Sche
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	sheet: { gap: t.space.lg },
+	aboutRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	endActions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
+	about: { flex: 1, gap: t.space.xs },
 	detailsRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
 	detailsTopic: { ...t.type.meta, color: t.color.muted, flex: 1 },
 	detailsCount: { ...t.type.meta, color: t.color.muted },
@@ -252,6 +267,12 @@ const scheduleMessage = (props: { readonly id: string; readonly now: string }, s
 const isDm = (conversation: Conversation) => conversation.kind === "dm" || conversation.kind === "group"
 
 /** "#design-crit", or the people's names */
+const changeChannel = (conversation: string, name: string, change: ChannelChange) =>
+	ChangeChannel.make({ conversation, change }).pipe(Command.match({
+		onSuccess: () => ConversationScreenMessage.ChangedChannel({ change, name, reason: null }),
+		onFailure: ({ reason }) => ConversationScreenMessage.ChangedChannel({ change, name, reason }),
+	}))
+
 export const conversationTitle = (conversation: Pick<Conversation, "kind" | "name">) => (conversation.kind === "public" || conversation.kind === "private" ? `#${conversation.name}` : conversation.name)
 
 export const ConversationScreen = Native.component({
@@ -265,7 +286,9 @@ export const ConversationScreen = Native.component({
 		now: Schema.String,
 	}),
 	model: Schema.Struct({ posts: Schema.Array(Post), typing: Schema.Array(Actor), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String), forwarding: Schema.NullOr(Forwarding), joining: Schema.Boolean, joinError: Schema.NullOr(Schema.String),
-		details: Schema.NullOr(Schema.Struct({ adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
+		details: Schema.NullOr(Schema.Struct({ adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String), editing: Schema.NullOr(ChannelEdit), confirmDelete: Schema.Boolean })),
+		/** "Unarchive" from the archived band: on its way */
+		unarchiving: Schema.Boolean,
 		tab: Tab,
 		scheduling: Schema.NullOr(Scheduling),
 		/** text handed back to the composer (a custom time put off), and a count that remounts it */
@@ -284,7 +307,7 @@ export const ConversationScreen = Native.component({
 		saved: { query: GetDraft, args: ($) => ($.props.thread === null ? { conversation: $.props.id } : undefined) },
 	},
 }).make({
-	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null,
+	init: () => ({ posts: [], typing: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null, joining: false, joinError: null, details: null, unarchiving: false,
 		tab: "messages" as const, scheduling: null, draft: { text: "", version: 0 }, note: null, problem: null }),
 	update: {
 		// the conversation's own composer keeps a draft; a thread's reply doesn't
@@ -356,7 +379,7 @@ export const ConversationScreen = Native.component({
 		},
 		ClosedForward: ($) => ($.model.forwarding?.busy === true ? $.model : $.evolve({ forwarding: null })),
 		Forwarded: ($) => $.evolve({ forwarding: null }),
-		PressedDetails: ($) => $.evolve({ details: { adding: [], busy: false, error: null } }),
+		PressedDetails: ($) => $.evolve({ details: { adding: [], busy: false, error: null, editing: null, confirmDelete: false } }),
 		PressedFiles: ($) => $.evolve({ details: null }).run(Router.push(TeamChatRoute, TeamChatRoute.Files({ params: { id: $.props.id } })).pipe(Command.asNoop)),
 		ClosedDetails: ($) => ($.model.details?.busy === true ? $.model : $.evolve({ details: null })),
 		PickedNewMembers: ($, { people }) => $.evolve({ details: (d) => (d === null ? null : { ...d, adding: people, error: null }) }),
@@ -375,6 +398,42 @@ export const ConversationScreen = Native.component({
 			// a private channel is gone once the reader leaves it: back to the list
 			const kind = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.conversation.kind : "public"
 			return kind === "private" ? $.evolve({ details: null }).run(Router.replace(TeamChatRoute, TeamChatRoute.Home()).pipe(Command.asNoop)) : $.evolve({ details: null })
+		},
+		PressedEditChannel: ($) => {
+			const c = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.conversation : undefined
+			return c === undefined ? $.model : $.evolve({ details: (d) => (d === null ? null : { ...d, editing: channelEditOf(c), error: null }) })
+		},
+		ChangedChannelEdit: ($, { edit }) => $.evolve({ details: (d) => (d === null || d.editing === null ? d : { ...d, editing: edit, error: null }) }),
+		PressedCancelEditChannel: ($) => $.evolve({ details: (d) => (d === null || d.busy ? d : { ...d, editing: null, error: null }) }),
+		PressedSaveChannel: ($) => {
+			const d = $.model.details
+			const c = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.conversation : undefined
+			const all = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.conversations : []
+			if (d === null || d.editing === null || d.busy || c === undefined) return $.model
+			if (channelEditProblem(d.editing, c, all) !== null) return $.evolve({ details: { ...d, editing: { ...d.editing, tried: true } } })
+			const { name, topic, purpose } = d.editing
+			return $.evolve({ details: { ...d, busy: true, error: null } }).run(changeChannel($.props.id, c.name, { _tag: "Edit", name, topic, purpose }))
+		},
+		PressedArchiveChannel: ($, { archived }) => {
+			const c = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.conversation : undefined
+			if (c === undefined || $.model.details?.busy === true || $.model.unarchiving) return $.model
+			const run = changeChannel($.props.id, c.name, { _tag: "Archive", archived })
+			return archived ? $.evolve({ details: (d) => (d === null ? null : { ...d, busy: true, error: null }) }).run(run) : $.evolve({ unarchiving: true, problem: null }).run(run)
+		},
+		PressedDeleteChannel: ($) => $.evolve({ details: (d) => (d === null || d.busy ? d : { ...d, confirmDelete: true, error: null }) }),
+		ClosedDeleteChannel: ($) => $.evolve({ details: (d) => (d === null ? null : { ...d, confirmDelete: false }) }),
+		PressedConfirmDeleteChannel: ($) => {
+			const c = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.conversation : undefined
+			const d = $.model.details
+			return c === undefined || d === null || d.busy ? $.model
+				: $.evolve({ details: { ...d, busy: true, confirmDelete: false, error: null } }).run(changeChannel($.props.id, c.name, { _tag: "Delete" }))
+		},
+		ChangedChannel: ($, { change, name, reason }) => {
+			if (reason !== null) return $.model.details === null ? $.evolve({ unarchiving: false, problem: reason }) : $.evolve({ unarchiving: false, details: (d) => (d === null ? null : { ...d, busy: false, error: reason }) })
+			const note = channelChangeNote(change, change._tag === "Edit" ? channelNameOf(change.name) : name)
+			if (change._tag === "Edit") return $.evolve({ details: (d) => (d === null ? null : { ...d, busy: false, editing: null }), note })
+			const next = $.evolve({ details: null, unarchiving: false, note })
+			return change._tag === "Delete" ? next.run(Router.replace(TeamChatRoute, TeamChatRoute.Home()).pipe(Command.asNoop)) : next
 		},
 		PressedJoin: ($) => ($.model.joining ? $.model : $.evolve({ joining: true, joinError: null }).run(JoinConversation.make({ id: $.props.id }))),
 		Joined: ($, { reason }) => $.evolve({ joining: false, joinError: reason }),
@@ -450,7 +509,7 @@ export const ConversationScreen = Native.component({
 					label: thread === null ? conversationTitle(conversation) : "Thread",
 					messages: all,
 					now: h.props.now,
-					can: me !== undefined && !conversation.members.includes(me.id) ? ["save", "forward"]
+					can: conversation.archived === true || (me !== undefined && !conversation.members.includes(me.id)) ? ["save", "forward"]
 						: thread === null ? ["react", "reply", "edit", "delete", "save", "forward", ...(conversation.readOnly === true ? [] : ["pin" as const])] : ["react", "edit", "delete", "save", "forward"],
 					...(me === undefined ? {} : { me: me.id }),
 					...(thread === null && lastRead !== null ? { lastRead } : {}),
@@ -570,14 +629,42 @@ export const ConversationScreen = Native.component({
 			const inCall = new Set(AsyncResult.isSuccess(h.queries.workspace) && h.queries.workspace.value.call?.conversation === c.id ? h.queries.workspace.value.call.participants.map((p) => p.id) : [])
 			const others = people.filter((p) => p.kind === "person" && !c.members.includes(p.id))
 			const unlisted = Math.max(0, c.memberCount - members.length)
-			return Sheet(h, {
+			const e = d?.editing ?? null
+			const clean = e === null ? "" : channelNameOf(e.name)
+			const editProblem = e === null || !e.tried ? null : channelEditProblem(e, c, conversations)
+			const edit = e !== null && h.view.style(s.sheet).prop("testID", "channel-edit").children(
+				TextField(h, {
+					label: "Name", value: e.name, autoCapitalize: "none", disabled: everyone, testID: "channel-edit-name",
+					onChange: (name) => ConversationScreenMessage.ChangedChannelEdit({ edit: { ...e, name } }),
+					...(editProblem !== null ? { error: editProblem } : everyone ? { description: "#general keeps its name." } : clean !== "" && clean !== e.name.trim() ? { description: `It will be #${clean}` } : {}),
+				}),
+				TextField(h, { label: "Topic", optional: true, value: e.topic, testID: "channel-edit-topic", onChange: (topic) => ConversationScreenMessage.ChangedChannelEdit({ edit: { ...e, topic } }) }),
+				TextField(h, { label: "Purpose", optional: true, multiline: true, value: e.purpose, testID: "channel-edit-purpose", onChange: (purpose) => ConversationScreenMessage.ChangedChannelEdit({ edit: { ...e, purpose } }) }),
+			)
+			// the question replaces the sheet while it's asked, and Cancel brings the sheet back
+			const confirm = ConfirmDialog(h, {
+				key: "delete-channel",
+				open: d?.confirmDelete === true,
+				title: `Delete #${c.name}?`,
+				description: "Every message and file in it goes, for everyone. This can't be undone. To keep its history, archive it instead.",
+				confirmLabel: "Delete channel",
+				onCancel: ConversationScreenMessage.ClosedDeleteChannel(),
+				onConfirm: ConversationScreenMessage.PressedConfirmDeleteChannel(),
+			})
+			return [confirm, Sheet(h, {
 				key: "details",
-				open: d !== null,
+				open: d !== null && !d.confirmDelete,
 				title: conversationTitle(c),
 				onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedDetails()),
 				children: [h.view.style(s.sheet).children(
-					h.text.style(s.detailsTopic).children(c.topic ?? "No topic yet."),
-					c.purpose !== undefined && c.purpose !== "" && h.text.style(s.detailsTopic).children(`Purpose: ${c.purpose}`),
+					e === null && h.view.style(s.aboutRow).children(
+						h.view.style(s.about).children(
+							h.text.style(s.detailsTopic).children(c.topic ?? "No topic yet."),
+							c.purpose !== undefined && c.purpose !== "" && h.text.style(s.detailsTopic).children(`Purpose: ${c.purpose}`),
+						),
+						Button(h, { label: "Edit", size: "sm", emphasis: "ghost", onPress: ConversationScreenMessage.PressedEditChannel(), testID: "edit-channel" }),
+					),
+					edit,
 					Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "channel-files" }),
 					h.text.style(s.detailsHeading).prop("role", "heading").children(`${c.memberCount} members`),
 					h.view.children(
@@ -597,13 +684,24 @@ export const ConversationScreen = Native.component({
 						onChange: (value) => ConversationScreenMessage.PickedNewMembers({ people: value }),
 						testID: "add-people",
 					}),
+					!everyone && e === null && h.view.style(s.sheet).children(
+						h.text.style(s.detailsHeading).prop("role", "heading").children("Archive or delete"),
+						h.text.style(s.detailsCount).children("Archiving keeps the history and stops new messages. Deleting removes every message for everyone."),
+						h.view.style(s.endActions).children(
+							Button(h, { label: "Archive channel", size: "sm", emphasis: "outline", disabled: d?.busy === true, onPress: ConversationScreenMessage.PressedArchiveChannel({ archived: true }), testID: "archive-channel" }),
+							Button(h, { label: "Delete channel", size: "sm", emphasis: "outline", tone: "danger", disabled: d?.busy === true, onPress: ConversationScreenMessage.PressedDeleteChannel(), testID: "delete-channel" }),
+						),
+					),
 					d?.error != null && h.text.style(s.error).prop("role", "alert").children(d.error),
 				)],
-				footer: h.view.style(s.actions).children(
+				footer: e !== null ? h.view.style(s.actions).children(
+					Button(h, { label: "Cancel", emphasis: "ghost", disabled: d?.busy === true, onPress: ConversationScreenMessage.PressedCancelEditChannel() }),
+					Button(h, { label: "Save", tone: "primary", busy: d?.busy === true, onPress: ConversationScreenMessage.PressedSaveChannel(), testID: "save-channel" }),
+				) : h.view.style(s.actions).children(
 					!everyone && Button(h, { label: `Leave ${conversationTitle(c)}`, tone: "danger", emphasis: "ghost", disabled: d?.busy === true, onPress: ConversationScreenMessage.PressedLeave(), testID: "leave-channel" }),
 					!everyone && Button(h, { label: (d?.adding.length ?? 0) > 1 ? `Add ${d?.adding.length} people` : "Add", tone: "primary", busy: d?.busy === true, disabled: (d?.adding.length ?? 0) === 0, onPress: ConversationScreenMessage.PressedAddMembers(), testID: "add-members" }),
 				),
-			})
+			})] as const
 		}
 		const loaded = AsyncResult.isSuccess(h.queries.detail) ? h.queries.detail.value.conversation : undefined
 		const channel = thread !== null || loaded === undefined || me === undefined || !loaded.members.includes(me.id)
@@ -657,6 +755,18 @@ export const ConversationScreen = Native.component({
 						)
 					}
 					const channelLike = detail.conversation.kind === "public" || detail.conversation.kind === "private"
+					if (thread === null && detail.conversation.archived === true) {
+						return h.view.style(s.screen).children(
+							timeline(detail.conversation, detail.messages, null, []),
+							h.view.style(s.joinBar).prop("testID", "archived-band").children(
+								h.text.style(s.joinText).children("This channel is archived. Its history stays, and nobody can post in it."),
+								model.note !== null && h.text.style(s.joinText).prop("role", "status").children(model.note),
+								model.problem !== null && h.text.style(s.error).prop("role", "alert").children(model.problem),
+								me !== undefined && detail.conversation.members.includes(me.id)
+									&& Button(h, { label: "Unarchive", emphasis: "outline", busy: model.unarchiving, onPress: ConversationScreenMessage.PressedArchiveChannel({ archived: false }), testID: "unarchive-channel" }),
+							),
+						)
+					}
 					if (thread === null) {
 						const field = isDm(detail.conversation) || detail.conversation.kind === "app" ? `Message ${detail.conversation.name}` : `Message ${name}`
 						const body = readOnly
@@ -666,7 +776,7 @@ export const ConversationScreen = Native.component({
 						if (channelLike) {
 							return h.view.style(model.tab === "messages" ? s.screen : {}).children(
 								model.tab === "messages" ? body : null,
-								detailsSheet(detail.conversation, sharedFiles(detail.messages).length),
+								...detailsSheet(detail.conversation, sharedFiles(detail.messages).length),
 							)
 						}
 						const ws = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : undefined

@@ -8,7 +8,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Actor } from "../../../../domain/Actor.ts"
 import { Block } from "../../../../Blocks.ts"
 import { Button } from "../../../../Button.ts"
-import { Dialog, DialogBody } from "../../../../Dialog.ts"
+import { ConfirmDialog, Dialog, DialogBody } from "../../../../Dialog.ts"
 import { Channel, ChannelMessage } from "../../../../Channel.ts"
 import { ChannelHeader, ChannelTab, NotifyLevel } from "../../../../ChannelHeader.ts"
 import { Composer, ComposerFile } from "../../../../Composer.ts"
@@ -29,8 +29,9 @@ import { ChannelDetailsDialog } from "../../components/ChannelDetailsDialog.ts"
 import { ForwardDialog } from "../../components/ForwardDialog.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { AddUploads, ChangeUpload, simulatedTransport, uploadsLayer, WatchUploads } from "../../../../upload/Uploads.ts"
-import { agentsIn, chatCommands, Conversation, conversationLabel, slashIn, slashPost, typingIn, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { agentsIn, ChannelChange, ChannelEdit, channelChangeNote, channelEditOf, channelEditProblem, channelNameOf, chatCommands, Conversation, conversationLabel, slashIn, slashPost, typingIn, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { RunSlash } from "../../queries/Slash.ts"
+import { ChangeChannel } from "../../queries/ChangeChannel.ts"
 import { ListItem, ListStatus, ListView, newListItem } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
@@ -94,6 +95,16 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	ClickedLeaveChannel: {},
 	AnsweredDetails: { left: Schema.Boolean, reason: Schema.NullOr(Schema.String) },
 	ClosedDetails: {},
+	ClickedEditChannel: {},
+	ChangedChannelEdit: { edit: ChannelEdit },
+	ClickedSaveChannel: {},
+	ClickedCancelEditChannel: {},
+	ClickedArchiveChannel: { archived: Schema.Boolean },
+	ClickedDeleteChannel: {},
+	ClickedConfirmDeleteChannel: {},
+	ClosedDeleteChannel: {},
+	/** a rename, archive or delete settled: done, or why not */
+	ChangedChannel: { change: ChannelChange, name: Schema.String, reason: Schema.NullOr(Schema.String) },
 	JoinedChannel: { reason: Schema.NullOr(Schema.String) },
 	/** a slash command settled: what happened, or why not */
 	RanSlash: { note: Schema.NullOr(Schema.String), reason: Schema.NullOr(Schema.String) },
@@ -389,7 +400,15 @@ const ConversationPageModel = Schema.Struct({
 	/** "Join": on its way to the server */
 	joining: Schema.Boolean,
 	/** the channel's details dialog: people picked to add, a change on its way, the app's refusal */
-	details: Schema.NullOr(Schema.Struct({ adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
+	details: Schema.NullOr(Schema.Struct({
+		adding: Schema.Array(Schema.String), busy: Schema.Boolean, error: Schema.NullOr(Schema.String),
+		/** the name, topic and purpose being edited */
+		editing: Schema.NullOr(ChannelEdit),
+		/** "Delete channel" asks first */
+		confirmDelete: Schema.Boolean,
+	})),
+	/** "Unarchive" from the archived band: on its way */
+	unarchiving: Schema.Boolean,
 	forwarding: Schema.NullOr(Schema.Struct({ message: Schema.String, to: Schema.String, note: Schema.String, busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
 })
 type ConversationPageModel = typeof ConversationPageModel.Type
@@ -485,6 +504,12 @@ const unreadLineOf = (detail: ConversationDetail, me: string) => {
 }
 
 const routeTo = (route: TeamChatRoute) => Router.push(TeamChatRoute, route).pipe(Command.asNoop)
+
+const changeChannel = (conversation: string, name: string, change: ChannelChange) =>
+	ChangeChannel.make({ conversation, change }).pipe(Command.match({
+		onSuccess: () => ConversationPageMessage.ChangedChannel({ change, name, reason: null }),
+		onFailure: ({ reason }) => ConversationPageMessage.ChangedChannel({ change, name, reason }),
+	}))
 const isDm = (c: Conversation | undefined) => c !== undefined && (c.kind === "dm" || c.kind === "group")
 
 type ToolsStep = Step & { readonly queries: Queries & { readonly tools: AsyncResult.AsyncResult<Tools, unknown> } }
@@ -561,12 +586,12 @@ export const ConversationPageNoDeps = Html.component({
 		scheduled: { query: GetScheduled, args: () => ({}) },
 		uploads: { query: WatchUploads, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false, details: null }),
+	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null, joining: false, details: null, unarchiving: false }),
 }).make({
 	init: ($) => ({
 		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null, refocus: 0,
 		typing: [], tab: $.props.tab ?? "messages", draft: null, confirmDelete: null, error: null,
-		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false, details: null,
+		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null, joining: false, details: null, unarchiving: false,
 	}),
 	subscriptions: ($) => {
 		// each time the newest message changes (on load, hydrated or fetched, and as messages arrive)
@@ -694,7 +719,7 @@ export const ConversationPageNoDeps = Html.component({
 		ClickedJoinChannel: ($) => ($.model.joining ? $.model : $.evolve({ joining: true, error: null }).run(JoinConversation.make({ id: $.props.id }))),
 		RequestedMembersHeader: ($) => {
 			const kind = $.props.conversations.find((c) => c.id === $.props.id)?.kind
-			return kind === "public" || kind === "private" ? $.evolve({ details: { adding: [], busy: false, error: null } }) : $.model
+			return kind === "public" || kind === "private" ? $.evolve({ details: { adding: [], busy: false, error: null, editing: null, confirmDelete: false } }) : $.model
 		},
 		PickedNewMembers: ($, { people }) => $.evolve({ details: (d) => (d === null ? null : { ...d, adding: people, error: null }) }),
 		ClickedAddMembers: ($) => {
@@ -715,6 +740,41 @@ export const ConversationPageNoDeps = Html.component({
 			return closed ? next.run(routeTo(TeamChatRoute.Home())) : next
 		},
 		ClosedDetails: ($) => ($.model.details?.busy === true ? $.model : $.evolve({ details: null })),
+		ClickedEditChannel: ($) => {
+			const c = $.props.conversations.find((x) => x.id === $.props.id)
+			return c === undefined ? $.model : $.evolve({ details: (d) => (d === null ? null : { ...d, editing: channelEditOf(c), error: null }) })
+		},
+		ChangedChannelEdit: ($, { edit }) => $.evolve({ details: (d) => (d === null || d.editing === null ? d : { ...d, editing: edit, error: null }) }),
+		ClickedCancelEditChannel: ($) => $.evolve({ details: (d) => (d === null || d.busy ? d : { ...d, editing: null, error: null }) }),
+		ClickedSaveChannel: ($) => {
+			const d = $.model.details
+			const c = $.props.conversations.find((x) => x.id === $.props.id)
+			if (d === null || d.editing === null || d.busy || c === undefined) return $.model
+			if (channelEditProblem(d.editing, c, $.props.conversations) !== null) return $.evolve({ details: { ...d, editing: { ...d.editing, tried: true } } })
+			const { name, topic, purpose } = d.editing
+			return $.evolve({ details: { ...d, busy: true, error: null } }).run(changeChannel($.props.id, c.name, { _tag: "Edit", name, topic, purpose }))
+		},
+		ClickedArchiveChannel: ($, { archived }) => {
+			const c = $.props.conversations.find((x) => x.id === $.props.id)
+			if (c === undefined || $.model.details?.busy === true || $.model.unarchiving) return $.model
+			const run = changeChannel($.props.id, c.name, { _tag: "Archive", archived })
+			return archived ? $.evolve({ details: (d) => (d === null ? null : { ...d, busy: true, error: null }) }).run(run) : $.evolve({ unarchiving: true, error: null }).run(run)
+		},
+		ClickedDeleteChannel: ($) => $.evolve({ details: (d) => (d === null || d.busy ? d : { ...d, confirmDelete: true, error: null }) }),
+		ClosedDeleteChannel: ($) => $.evolve({ details: (d) => (d === null ? null : { ...d, confirmDelete: false }) }),
+		ClickedConfirmDeleteChannel: ($) => {
+			const c = $.props.conversations.find((x) => x.id === $.props.id)
+			const d = $.model.details
+			return c === undefined || d === null || d.busy ? $.model
+				: $.evolve({ details: { ...d, busy: true, confirmDelete: false, error: null } }).run(changeChannel($.props.id, c.name, { _tag: "Delete" }))
+		},
+		ChangedChannel: ($, { change, name, reason }) => {
+			if (reason !== null) return $.model.details === null ? $.evolve({ unarchiving: false, error: reason }) : $.evolve({ unarchiving: false, details: (d) => (d === null ? null : { ...d, busy: false, error: reason }) })
+			const note = channelChangeNote(change, change._tag === "Edit" ? channelNameOf(change.name) : name)
+			if (change._tag === "Edit") return $.evolve({ details: (d) => (d === null ? null : { ...d, busy: false, editing: null }), note })
+			const next = $.evolve({ details: null, unarchiving: false, note })
+			return change._tag === "Delete" ? next.run(routeTo(TeamChatRoute.Home())) : next
+		},
 		RanSlash: ($, { note, reason }) => $.evolve({ note, error: reason }),
 		JoinedChannel: ($, { reason }) => $.evolve({ joining: false, error: reason, note: reason === null ? "You joined." : null }),
 		RequestedForwardChannel: ($, { message }) =>
@@ -911,6 +971,7 @@ export const ConversationPageNoDeps = Html.component({
 		const files = sharedFiles(messages)
 		const pins = messages.filter((m) => m.pinned === true)
 		const readOnly = conversation?.readOnly === true
+		const archived = conversation?.archived === true
 		// a public channel the reader isn't in: they can read it, and join to post
 		const outsider = conversation !== undefined && channelLike && !conversation.members.includes(props.me.id)
 		// someone writing in a thread shows there, not under the conversation
@@ -1031,7 +1092,7 @@ export const ConversationPageNoDeps = Html.component({
 								me: props.me.id,
 								now: props.now,
 								typing,
-								can: outsider ? ["save", "link", "forward"] : readOnly ? ["react", "reply", "edit", "delete", "save", "link", "forward"] : ["react", "reply", "edit", "delete", "save", "pin", "link", "forward"],
+								can: outsider || archived ? ["save", "link", "forward"] : readOnly ? ["react", "reply", "edit", "delete", "save", "link", "forward"] : ["react", "reply", "edit", "delete", "save", "pin", "link", "forward"],
 								...(props.focus === undefined || props.thread !== null || model.tab !== "messages" ? {} : { focus: props.focus }),
 								...(unreadFrom === null || model.tab === "pins" ? {} : { lastRead: unreadFrom }),
 								...(model.tab === "pins" || detail.readers.length === 0 ? {} : { readers: detail.readers }),
@@ -1047,7 +1108,14 @@ export const ConversationPageNoDeps = Html.component({
 							"Couldn’t load earlier messages.",
 							Button(h, { size: "sm", emphasis: "outline" }).on("click", retry).children("Try again"),
 						),
-						outsider
+						archived
+							? h.div.attrs({ role: "region", "aria-label": "Archived", ...sx(styles.joinBar) }).children(
+								h.p.attrs(sx(styles.joinText)).children("This channel is archived. Its history stays, and nobody can post in it."),
+								h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(model.note),
+								conversation.members.includes(props.me.id) && Button(h, { emphasis: "outline" }).disabled(model.unarchiving).on("click", ConversationPageMessage.ClickedArchiveChannel({ archived: false })).children(model.unarchiving ? "Unarchiving…" : "Unarchive"),
+								model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
+							)
+							: outsider
 							? h.div.attrs({ role: "region", "aria-label": "Join", ...sx(styles.joinBar) }).children(
 								h.p.attrs(sx(styles.joinText)).children(`You’re viewing #${conversation.name}. Join to post and get its notifications.`),
 								Button(h, { tone: "primary" }).disabled(model.joining).on("click", ConversationPageMessage.ClickedJoinChannel()).children(model.joining ? "Joining…" : `Join #${conversation.name}`),
@@ -1169,7 +1237,24 @@ export const ConversationPageNoDeps = Html.component({
 				onAddingChange: (people) => ConversationPageMessage.PickedNewMembers({ people }),
 				onAdd: ConversationPageMessage.ClickedAddMembers(),
 				onLeave: ConversationPageMessage.ClickedLeaveChannel(),
+				editing: model.details?.editing ?? null,
+				editProblem: model.details?.editing == null || !model.details.editing.tried ? null : channelEditProblem(model.details.editing, conversation, props.conversations),
+				onEdit: ConversationPageMessage.ClickedEditChannel(),
+				onEditChange: (edit) => ConversationPageMessage.ChangedChannelEdit({ edit }),
+				onSave: ConversationPageMessage.ClickedSaveChannel(),
+				onCancelEdit: ConversationPageMessage.ClickedCancelEditChannel(),
+				onArchive: ConversationPageMessage.ClickedArchiveChannel({ archived: true }),
+				onDelete: ConversationPageMessage.ClickedDeleteChannel(),
 				onClose: ConversationPageMessage.ClosedDetails(),
+			}),
+			conversation !== undefined && channelLike && conversation.id !== "general" && ConfirmDialog(h, {
+				key: "delete-channel",
+				open: model.details?.confirmDelete === true,
+				title: `Delete #${conversation.name}?`,
+				description: "Every message and file in it goes, for everyone. This can’t be undone. To keep its history, archive it instead.",
+				confirmLabel: "Delete channel",
+				onCancel: ConversationPageMessage.ClosedDeleteChannel(),
+				onConfirm: ConversationPageMessage.ClickedConfirmDeleteChannel(),
 			}),
 			ForwardDialog(h, {
 				open: model.forwarding !== null,
@@ -1242,7 +1327,7 @@ const chatTransport = simulatedTransport({
 
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer,
+		GetConversation.layer, GetThread.layer, FollowThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer, JoinConversation.layer, ChangeChannelMembers.layer, RunSlash.layer, ChangeChannel.layer,
 		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, GetDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive), Layer.merge(uploadsLayer(chatTransport))),
