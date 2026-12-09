@@ -148,6 +148,20 @@ describe("field kinds", () => {
 			], "en").map((r) => r.id),
 		).toEqual(["c", "a", "b"])
 	})
+
+	it("reads each record's values once, not again for every comparison", () => {
+		// 10,000 issues by priority: comparing read four values each time, half a million reads on a phone
+		const priority: Property = { key: "priority", label: "Priority", kind: "select", options: ["urgent", "high", "medium", "low", "none"].map((value) => ({ value, label: value })) }
+		let reads = 0
+		const rows = Array.from({ length: 10_000 }, (_, i): Item => {
+			const values = { priority: priority.options![(i * 7) % 5]!.value }
+			return Object.defineProperty({ id: `i${i}`, title: `Issue ${i}` }, "values", { get: () => (reads++, values), enumerable: true }) as Item
+		})
+		const sorted = sortItems(rows, [priority], { key: "priority", direction: "asc" }, "en")
+		expect(sorted.map((r) => r.values["priority"]).filter((v, i, all) => v !== all[i - 1])).toEqual(["urgent", "high", "medium", "low", "none"])
+		// once each to sort, once each to check the order above
+		expect(reads).toBe(20_000)
+	})
 })
 
 describe("filters on the new kinds", () => {
