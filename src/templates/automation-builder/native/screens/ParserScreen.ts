@@ -17,7 +17,7 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { ParserTemplateSchema, parsedOf, readEmail } from "../../domain/Mailboxes.ts"
-import { CreateMailbox, DeleteMailbox, ListMailboxes, SaveTemplates } from "../../queries/Mailboxes.ts"
+import { CreateMailbox, DeleteMailbox, ListMailboxes, PasteEmail, SaveTemplates } from "../../queries/Mailboxes.ts"
 import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { addTemplate, changeTemplate, emailOf, isDirty, markField, marksIn, openOf } from "../../parserEdits.ts"
 import { WorkflowRoute } from "../../routes.ts"
@@ -48,6 +48,10 @@ const ParserScreenMessage = UiSchema.TaggedEnum({
 	PressedDiscard: {},
 	Saved: {},
 	Refused: { reason: Schema.String },
+	PressedPaste: {},
+	TypedPaste: { key: Schema.Literals(["from", "subject", "body"]), value: Schema.String },
+	PressedAddSample: {},
+	Pasted: {},
 })
 type Msg = typeof ParserScreenMessage.Type
 
@@ -72,12 +76,14 @@ export const ParserScreen = Native.component({
 		busy: Schema.Boolean,
 		saved: Schema.Boolean,
 		said: Schema.NullOr(Schema.Struct({ danger: Schema.Boolean, text: Schema.String })),
+		// a sample pasted in by hand, while its form is open
+		paste: Schema.NullOr(Schema.Struct({ from: Schema.String, subject: Schema.String, body: Schema.String })),
 	}),
 	message: ParserScreenMessage,
 	reads: { theme: themeSource },
 	queries: { boxes: { query: ListMailboxes, args: () => ({}) } },
 }).make({
-	init: () => ({ newName: "", email: null, tpl: null, draft: null, confirming: false, busy: false, saved: false, said: null }),
+	init: () => ({ newName: "", email: null, tpl: null, draft: null, confirming: false, busy: false, saved: false, said: null, paste: null }),
 	update: ($, m: Msg) => {
 		const boxes = AsyncResult.isSuccess($.queries.boxes) ? $.queries.boxes.value : []
 		const box = boxes.find((b) => b.id === $.props.mailbox) ?? boxes[0]
@@ -91,6 +97,11 @@ export const ParserScreen = Native.component({
 			TypedNewName: ({ value }) => $.evolve({ newName: value }),
 			PressedMake: () => $.model.busy ? $.model : $.evolve({ busy: true, said: null })
 				.run(CreateMailbox.make({ name: $.model.newName }).pipe(Command.match({ onSuccess: (id) => ParserScreenMessage.Made({ id }), onFailure: refused }))),
+			PressedPaste: () => $.evolve({ paste: $.model.paste === null ? { from: "", subject: "", body: "" } : null }),
+			TypedPaste: ({ key, value }) => $.model.paste === null ? $.model : $.evolve({ paste: { ...$.model.paste, [key]: value } }),
+			PressedAddSample: () => box === undefined || $.model.paste === null || $.model.busy ? $.model : $.evolve({ busy: true, said: null })
+				.run(PasteEmail.make({ id: box.id, ...$.model.paste }).pipe(Command.match({ onSuccess: () => ParserScreenMessage.Pasted(), onFailure: refused }))),
+			Pasted: () => $.evolve({ busy: false, email: null, paste: null, said: { danger: false, text: "Sample added." } }),
 			Made: ({ id }) => $.evolve({ busy: false, newName: "", draft: null, email: null, tpl: null, said: { danger: false, text: "Mailbox made." } }).run(go(id)),
 			PressedDelete: () => $.evolve({ confirming: true }),
 			PressedKeep: () => $.evolve({ confirming: false }),
@@ -153,7 +164,7 @@ export const ParserScreen = Native.component({
 						SettingsSection(h, {
 							title: "Emails", card: "flush",
 							children: box.emails.length === 0
-								? h.text.style(s.note).children("Nothing yet. Forward an email to the address above.")
+								? h.text.style(s.note).children("Nothing yet. Forward an email to the address above, or paste one.")
 								: box.emails.map((e) => {
 									const by = readEmail({ templates }, e).template
 									return Row(h, {
@@ -164,6 +175,21 @@ export const ParserScreen = Native.component({
 										testID: `parser-email-${e.id}`,
 									})
 								}),
+						}),
+						SettingsSection(h, {
+							title: "Paste a sample",
+							description: "An email you have on hand, to mark before one arrives.",
+							children: model.paste === null
+								? h.view.style(s.row).children(Button(h, { label: "Paste a sample", size: "sm", onPress: ParserScreenMessage.PressedPaste(), testID: "parser-paste" }))
+								: h.view.style(s.stack).children(
+									TextField(h, { key: "paste-from", label: "From", placeholder: "shop@store.example", value: model.paste.from, autoCapitalize: "none", keyboard: "email-address", onChange: (value) => ParserScreenMessage.TypedPaste({ key: "from", value }), testID: "parser-paste-from" }),
+									TextField(h, { key: "paste-subject", label: "Subject", value: model.paste.subject, onChange: (value) => ParserScreenMessage.TypedPaste({ key: "subject", value }), testID: "parser-paste-subject" }),
+									TextField(h, { key: "paste-body", label: "Body", multiline: true, value: model.paste.body, onChange: (value) => ParserScreenMessage.TypedPaste({ key: "body", value }), testID: "parser-paste-body" }),
+									h.view.style(s.row).children(
+										Button(h, { label: "Cancel", size: "sm", emphasis: "ghost", onPress: ParserScreenMessage.PressedPaste() }),
+										Button(h, { label: "Add sample", size: "sm", tone: "accent", busy: model.busy, busyLabel: "Adding…", onPress: ParserScreenMessage.PressedAddSample(), testID: "parser-paste-add" }),
+									),
+								),
 						}),
 						SettingsSection(h, {
 							title: "Templates",

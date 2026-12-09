@@ -1,4 +1,9 @@
-import { Effect, Layer } from "effect"
+import { TestDevice } from "@effect/ui-native/testing"
+import { Router, RouterStack } from "effect/ui"
+import { Locator, Play, TestHost } from "effect/ui/testing"
+import { Effect, Layer, type Scope } from "effect"
+import { AutomationBuilderNative } from "../src/templates/automation-builder/native/App.ts"
+import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { describe, expect, it } from "vitest"
 import { applies, parseEmail, templatesProblem } from "../src/domain/EmailParser.ts"
 import { parsedPayload, seedMailboxes } from "../src/templates/automation-builder/domain/Mailboxes.ts"
@@ -13,6 +18,10 @@ import { SampleLatency } from "../src/templates/shared/sample.ts"
 
 const run = <A, E>(effect: Effect.Effect<A, E, Workflows>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0))))))
+
+const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes: WorkflowRoute }), Layer.succeed(SampleLatency, 0))
+const phone = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<typeof layers>>) => effect.pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise)
+const press = { x: 0, y: 0 }
 
 const box = seedMailboxes[0]!
 const email = (id: string) => box.emails.find((e) => e.id === id)!
@@ -63,5 +72,19 @@ describe("email parser mailboxes", () => {
 			expect((yield* workflows.mailboxes).find((b) => b.id === id)?.emails[0]).toMatchObject({ subject: "Order 12", pasted: true })
 			yield* workflows.deleteMailbox(id)
 			expect((yield* workflows.mailboxes).some((b) => b.id === id)).toBe(false)
+		})))
+
+	it("pastes a sample on a phone", () =>
+		phone(Effect.gen(function* () {
+			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+			const router = yield* Router.Router
+			yield* router.navigate("/parser?mailbox=mb-2")
+			yield* play.fire(Locator.testId("parser-paste"), "press", press)
+			yield* play.fire(Locator.testId("parser-paste-from"), "input", { value: "forms@site.example" })
+			yield* play.fire(Locator.testId("parser-paste-subject"), "input", { value: "New lead" })
+			yield* play.fire(Locator.testId("parser-paste-body"), "input", { value: "Name: Ada Park\nCompany: Lumen" })
+			yield* play.fire(Locator.testId("parser-paste-add"), "press", press)
+			yield* play.expect(Locator.text("Sample added.")).toExist()
+			yield* play.expect(Locator.text("New lead")).toExist()
 		})))
 })
