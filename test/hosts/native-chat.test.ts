@@ -508,12 +508,16 @@ describe("channel on native", () => {
 				yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 520 } })
 				expect(toEnd()).toBeGreaterThan(before)
 				yield* at(1480, 520)
-				// then the keyboard comes up and takes 300 more: it follows again
+				// then the keyboard comes up and takes 300 more, in two steps as it rises, the second before
+				// the first scroll lands: it follows each
 				const once = toEnd()
 				device.showKeyboard(300)
+				yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 370 } })
+				const first = toEnd()
+				expect(first).toBeGreaterThan(once)
 				yield* play.fire(list, "layout", { layout: { x: 0, y: 0, width: 390, height: 220 } })
 				const followed = toEnd()
-				expect(followed).toBeGreaterThan(once)
+				expect(followed).toBeGreaterThan(first)
 				yield* at(1780, 220)
 				// reading back, then the keyboard goes and comes again: the place is kept
 				device.hideKeyboard()
