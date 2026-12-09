@@ -28,7 +28,9 @@ describe("a workspace's chats on native", () => {
 			yield* play.expect(Locator.testId("chat-name")).toBeAbsent()
 			yield* play.expect(role("button", { name: "Why paging" })).toExist()
 			yield* play.fire(role("button", { name: "Why paging" }), "press", press)
-			yield* play.fire(role("radio", { name: "Chat" }), "press", press)
-			yield* play.expect(Locator.text(/Page it, 25 at a time/u)).toExist()
+			// the panes' control has a Chat too: the menu draws its own first
+			yield* play.fire(Locator.make("the first chat in the menu", (root) => role("radio", { name: "Chat" }).all(root).slice(0, 1)), "press", press)
+			yield* play.expect(role("button", { name: "Why paging" })).toBeAbsent()
+			yield* play.expect(role("button", { name: "Chat" })).toExist()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })
