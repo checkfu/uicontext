@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { hydrationState, SampleLatency } from "../src/templates/shared/sample.ts"
+import { hydrationState, launchWithFixture, SampleLatency, sampleFixture } from "../src/templates/shared/sample.ts"
 import { emptySeed, worstSeed } from "../src/templates/bot-console/services/worst.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 
@@ -22,6 +22,15 @@ describe("sample fixtures", () => {
 	it("answers slowly with ?fixture=slow", () => {
 		vi.stubGlobal("location", { search: "?fixture=slow" })
 		expect(Effect.runSync(Effect.service(SampleLatency))).toBe(2_500)
+	})
+
+	// a phone has no URL: the capture app passes the fixture from its launch settings
+	it("starts from the fixture a device was launched with", () => {
+		expect(sampleFixture()).toBeUndefined()
+		launchWithFixture("huge")
+		expect(sampleFixture()).toBe("huge")
+		launchWithFixture(null)
+		expect(sampleFixture()).toBeUndefined()
 	})
 
 	it("bots: the edge cases have long, emoji and right-to-left names; the empty team is the primary bot alone", () => {
