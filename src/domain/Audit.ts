@@ -2,7 +2,8 @@ import { Schema } from "effect"
 import { Actor } from "./Actor.ts"
 import { RunStatus } from "./Run.ts"
 import { formatTime } from "./Time.ts"
-import type { auditLabels } from "../locale/en/audit.ts"
+import { toCsv } from "./Csv.ts"
+import { auditLabels } from "../locale/en/audit.ts"
 import type { Tone } from "../variants.ts"
 
 // An audit log's entries: who did what, where, and how it ended. Data only, so a phone's screens and
@@ -125,3 +126,22 @@ export const filterAudit = (
 		return words.every((w) => text.includes(w))
 	})
 }
+
+/** The entries as CSV, one row each with a header row, for an export the app hands to the person. */
+export const auditToCsv = (entries: ReadonlyArray<AuditEntry>): string =>
+	toCsv(
+		["Time", "Who", "Kind", "On behalf of", "Via", "What", "Target", "Where", "Outcome", "Reason", "Detail"],
+		entries.map((e) => [
+			e.at,
+			e.actor.name,
+			e.actor.kind,
+			e.onBehalfOf?.name ?? "",
+			e.via ?? "",
+			e.action,
+			e.target?.label ?? "",
+			e.place ?? "",
+			e.result.label ?? auditLabels[auditStatusWords[e.result.status].label],
+			e.result.reason ?? "",
+			e.detail ?? "",
+		]),
+	)

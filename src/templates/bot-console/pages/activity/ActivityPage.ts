@@ -1,9 +1,10 @@
-import { Component, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { AsyncResult } from "effect/reactivity"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Html, HtmlFiles } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Layer, Schema } from "effect"
+import { Effect, Layer, Schema } from "effect"
 import { SidebarButton } from "../../../../AppShell.ts"
-import { AuditLog, filterAudit } from "../../../../Audit.ts"
+import { AuditLog, auditToCsv, filterAudit } from "../../../../Audit.ts"
 import { only } from "../../../../Emit.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { sx } from "../../../../Sx.ts"
@@ -32,7 +33,12 @@ const ActivityPageMessage = UiSchema.TaggedEnum({
 	ChangedFilters: { selected: Schema.Record(Schema.String, Schema.String) },
 	ChangedQuery: { query: Schema.String },
 	ClickedRetry: {},
+	ClickedExport: {},
 })
+
+// the rows the filters and search show, as a file named for the day it was made
+const DownloadActivity = Command.make("bot-console/DownloadActivity", { args: { text: Schema.String, day: Schema.String } }, ({ text, day }) =>
+	HtmlFiles.download(new File([text], `bots-activity-${day}.csv`, { type: "text/csv" })).pipe(Effect.as(Component.noop)))
 
 export const ActivityPageNoDeps = Html.component({
 	name: "ActivityPage",
@@ -46,6 +52,12 @@ export const ActivityPageNoDeps = Html.component({
 		ChangedFilters: ($, { selected }) => $.evolve({ selected }),
 		ChangedQuery: ($, { query }) => $.evolve({ query }),
 		ClickedRetry: ($) => $.run(ReloadActivity.make({})),
+		ClickedExport: ($) => {
+			if (!AsyncResult.isSuccess($.queries.activity)) return $.model
+			const { entries } = $.queries.activity.value
+			const shown = filterAudit(entries, activityFilters(entries), $.model.selected, $.model.query)
+			return $.run(DownloadActivity.make({ text: auditToCsv(shown), day: new Date().toISOString().slice(0, 10) }))
+		},
 	},
 	view: (h, model) =>
 		h.section.attrs({ "aria-labelledby": "activity-title", ...sx(styles.root) }).children(
@@ -65,12 +77,13 @@ export const ActivityPageNoDeps = Html.component({
 							key: "log",
 							props: {
 								agentId: "bots-activity", label: "Activity", entries: shown, filters, selected: model.selected, query: model.query,
-								search: { placeholder: "Search the activity" }, total: shown.length,
+								search: { placeholder: "Search the activity" }, total: shown.length, exportFormats: ["csv"],
 								emptyTitle: entries.length === 0 ? "Nothing yet" : "Nothing matches", emptyHint: entries.length === 0 ? "Turns and changes show here as they happen." : "Try fewer filters or other words.",
 							},
 							onEmit: only({
 								RequestedFilters: ({ selected }) => ActivityPageMessage.ChangedFilters({ selected }),
 								RequestedQuery: ({ query }) => ActivityPageMessage.ChangedQuery({ query }),
+								RequestedExport: () => ActivityPageMessage.ClickedExport(),
 							}),
 						})]
 					},
