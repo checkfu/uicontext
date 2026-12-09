@@ -7,6 +7,7 @@ import {
 	fromHtml,
 	fromMarkdown,
 	fromText,
+	followQuote,
 	type HtmlNodeLike,
 	imageSrc,
 	insertImage,
@@ -105,6 +106,22 @@ describe("pasting", () => {
 		expect(imageSrc("data:image/png;base64,AAAA")).toBeDefined()
 		expect(imageSrc("data:text/html;base64,AAAA")).toBeUndefined()
 		expect(imageSrc("javascript:alert(1)")).toBeUndefined()
+	})
+})
+
+describe("comment ranges", () => {
+	const span = (block: string, from: number, to: number) => ({ anchor: { block, offset: from }, focus: { block, offset: to } })
+	it("follow the words they quote as the text around them changes", () => {
+		const range = span("b", 0, 4)
+		expect(followQuote([p("a", "Alpha"), p("b", "Beta")], range, "Beta")).toEqual(range)
+		// typed before it, in its block
+		expect(followQuote([p("a", "Alpha"), p("b", "Big Beta")], range, "Beta")).toEqual(span("b", 4, 8))
+		// the nearest of two in its block
+		expect(followQuote([p("b", "Beta, Big Beta")], span("b", 9, 13), "Beta")).toEqual(span("b", 10, 14))
+		// moved to another block
+		expect(followQuote([p("a", "Alpha Beta"), p("b", "Gone")], range, "Beta")).toEqual(span("a", 6, 10))
+		// gone: the range stays
+		expect(followQuote([p("b", "Nothing")], range, "Beta")).toEqual(range)
 	})
 })
 
