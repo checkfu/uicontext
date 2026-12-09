@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { DatabaseLayout, DatabaseView } from "./domain/Database.ts"
 import { inlineKey, readingDirection } from "./direction/key.ts"
-import { InlineDatabaseEvents, InlineDatabaseLogic, InlineDatabaseMessage, InlineDatabaseProps, may, viewAfterKey } from "./InlineDatabase.core.ts"
+import { InlineDatabaseEvents, InlineDatabaseLogic, InlineDatabaseMessage, InlineDatabaseProps, createEntries, may, viewAfterKey } from "./InlineDatabase.core.ts"
 import { Menu } from "./Menu.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
@@ -350,14 +350,17 @@ export const InlineDatabase = /* @__PURE__ */ Html.component(InlineDatabaseLogic
 								key: "create-options",
 								props: {
 									label: t(h, "inlineDatabase.moreWaysToAdd"),
-									entries: (p.createOptions ?? []).map((o) => ({ _tag: "Item" as const, value: o.id, label: o.label, ...(o.description === undefined ? {} : { description: o.description }) })),
+									entries: createEntries(p, { startFrom: t(h, "inlineDatabase.startFrom"), blank: t(h, "inlineDatabase.blank") }),
 									iconOnly: true,
 									icon: "chevron",
 									emphasis: "ghost",
 									size: "sm",
 									align: "end",
 								},
-								onEmit: only({ RequestedPick: ({ value }) => InlineDatabaseMessage.PickedCreateOption({ option: value }) }),
+								onEmit: only({
+						RequestedPick: ({ value }) => InlineDatabaseMessage.PickedCreateOption({ option: value }),
+						RequestedPickRadio: ({ value }) => InlineDatabaseMessage.PickedStartFrom({ value }),
+					}),
 							}),
 					),
 				),

@@ -30,7 +30,7 @@ import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { FormConfig } from "../../../domain/Record.ts"
 import { Collection, type DatabaseSchema, ImportedRows, importNote, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
 import { databaseRoute, DocWorkspaceRoute, formHref } from "../routes.ts"
-import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetProperty, SubmitForm } from "../writes.ts"
+import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetProperty, SetRowDefault, SubmitForm } from "../writes.ts"
 import { Dropzone } from "../../../upload/Dropzone.ts"
 import { MOST_IN_PAGE, ROW, stageHeight, viewHeight } from "./DatabaseLazy.ts"
 
@@ -60,6 +60,7 @@ const DatabaseMessage = UiSchema.TaggedEnum({
 	ClosedAiDraft: {},
 	SubmittedAiDraft: {},
 	PickedCreateOption: { option: Schema.String },
+	PickedRowDefault: { template: Schema.NullOr(Schema.String) },
 	EditedRowRequest: { text: Schema.optional(Schema.String), template: Schema.optional(Schema.NullOr(Schema.String)) },
 	ClosedRowRequest: {},
 	SubmittedRowRequest: {},
@@ -196,6 +197,7 @@ export const Database = Html.component({
 				case "Off": return $.run(SetProperty.make({ collection, property: withoutAi(property), fill: false }))
 			}
 		},
+		PickedRowDefault: ($, { template }) => ($.props.readOnly !== undefined ? $.model : $.run(SetRowDefault.make({ collection: $.props.collection, template }))),
 		// the New menu: a row template, or a row the AI writes from a request
 		PickedCreateOption: ($, { option }) => {
 			if ($.props.readOnly !== undefined) return $.model
@@ -449,7 +451,7 @@ export const Database = Html.component({
 		return InlineDatabase(h, {
 			key: block,
 			props: {
-				block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, create: schema.create, ...(readOnly === undefined ? { createOptions } : {}),
+				block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, create: schema.create, ...(readOnly === undefined ? { createOptions, startFrom: { value: h.props.found.rowDefault ?? null, options: templates.map((t) => ({ value: t.id, label: t.label })) } } : {}),
 				...(found.source === undefined ? {} : { linked: found.source.title }),
 				...(h.props.loading === true ? { loading: true } : {}), ...(full === true || readOnly !== undefined ? { openable: false } : {}), ...(readOnly === undefined ? {} : { can: [] }),
 			},
@@ -458,6 +460,7 @@ export const Database = Html.component({
 				RequestedTitle: ({ title }) => DatabaseMessage.Renamed({ title }),
 				RequestedCreate: () => DatabaseMessage.AddedRecord(),
 				RequestedCreateFrom: ({ option }) => DatabaseMessage.PickedCreateOption({ option }),
+				RequestedStartFrom: ({ template }) => DatabaseMessage.PickedRowDefault({ template }),
 				RequestedOpen: () => DatabaseMessage.Opened(),
 			}),
 			slots: {

@@ -274,6 +274,19 @@ export class EditCollection extends Command.Service<EditCollection>()("doc-works
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, title, view, views, automations }) => docs.editCollection(collection, { title, view, views, automations })))
 }
 
+/** The row template New starts each record from; null: blank. */
+export class SetRowDefault extends Command.Service<SetRowDefault>()("doc-workspace/SetRowDefault", {
+	args: { collection: Schema.String, template: Schema.NullOr(Schema.String) },
+	mode: "queue",
+	invalidates: () => [PagesTag],
+	optimistic: ({ collection, template }) => everywhere(collection, (c) => {
+		const { rowDefault: _was, ...rest } = c
+		return template === null ? rest : { ...rest, rowDefault: template }
+	}),
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, template }) => docs.setRowDefault(collection, template)))
+}
+
 export class AddRecord extends Command.Service<AddRecord>()("doc-workspace/AddRecord", {
 	/** `set`: fields a button fills in on the new record; `template`: a row template it starts from */
 	args: { collection: Schema.String, set: Schema.optional(Schema.Array(FieldSet)), template: Schema.optional(Schema.String) },

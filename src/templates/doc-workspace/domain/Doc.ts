@@ -162,6 +162,8 @@ export const Collection = /* @__PURE__ */ Schema.Struct({
 	added: Schema.optional(Schema.Array(Property)),
 	/** templates for its new rows, in the New menu; a row the AI writes may follow one */
 	templates: Schema.optional(Schema.Array(RowTemplate)),
+	/** the template New starts each row from; absent, rows start blank */
+	rowDefault: Schema.optional(Schema.String),
 })
 export type Collection = typeof Collection.Type
 

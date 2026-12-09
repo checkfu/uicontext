@@ -1946,6 +1946,8 @@ export const es: Translation = {
 	"inlineDatabase.loadingTitle": "Cargando {title}",
 	"inlineDatabase.new": "Nuevo",
 	"inlineDatabase.moreWaysToAdd": "Más formas de añadir",
+	"inlineDatabase.startFrom": "Las filas nuevas empiezan desde",
+	"inlineDatabase.blank": "En blanco",
 	"inlineDatabase.openAsAPage": "Abrir como página",
 	"inlineDatabase.openTitleAsA": "Abrir {title} como página",
 	"inlineDatabase.rename": "Cambiar nombre",

@@ -5,7 +5,7 @@ import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { ssr } from "./kit-harness.ts"
 import { InlineDatabase } from "../src/InlineDatabase.ts"
-import { InlineDatabaseEvents, InlineDatabaseMessage, type InlineDatabaseProps, viewAfterKey } from "../src/InlineDatabase.core.ts"
+import { createEntries, InlineDatabaseEvents, InlineDatabaseMessage, type InlineDatabaseProps, viewAfterKey } from "../src/InlineDatabase.core.ts"
 
 // The inline database's rules, shared by the browser and the phone: renaming, moving between views
 // with the keys, Open and New, and what `can` and `openable` turn off.
@@ -60,6 +60,18 @@ describe("InlineDatabase", () => {
 		expect(await ssr(Framed, {})).toContain("More ways to add")
 		locked.send(InlineDatabaseMessage.PickedCreateOption({ option: "generate" }))
 		expect(locked.current.emitted).toEqual([])
+	})
+
+	it("picks the template New starts from, in the same menu: blank or one it offers", () => {
+		const startFrom = { value: null, options: [{ value: "bug", label: "Bug fix" }] }
+		const s = Story.start(InlineDatabase, props({ createOptions: [{ id: "generate", label: "Generate" }], startFrom }))
+		s.send(InlineDatabaseMessage.PickedStartFrom({ value: "" })).send(InlineDatabaseMessage.PickedStartFrom({ value: "gone" }))
+		expect(s.current.emitted).toEqual([])
+		s.send(InlineDatabaseMessage.PickedStartFrom({ value: "bug" }))
+		s.emitted(InlineDatabaseEvents.RequestedStartFrom({ block: "b1", template: "bug" }))
+		const words = { startFrom: "New rows start from", blank: "Blank" }
+		expect(createEntries({ startFrom: { value: "bug", options: startFrom.options } }, words).at(-1)).toMatchObject({ _tag: "Radio", label: "New rows start from", value: "bug", options: [{ value: "", label: "Blank" }, { value: "bug" }] })
+		expect(createEntries({ startFrom: { value: null, options: [] } }, words)).toEqual([])
 	})
 
 	it("shows another view, by a click or the arrow keys, and never the one shown", () => {
