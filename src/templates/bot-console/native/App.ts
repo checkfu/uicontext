@@ -27,6 +27,7 @@ import { WatchGroupSession, WatchSession } from "../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, pagesHref, searchHref, scheduleHref, todayHref, usageHref, membersHref, activityHref, reviewHref } from "../routes.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { BotsLive } from "../services/Bots.ts"
+import { KeepControl } from "../queries/KeepControl.ts"
 import { AnswerAction, ChangeControl, MakeGroup, MarkBotRead, MarkGroupSeen, MessageBot, MessageGroup, StopReply } from "./commands.ts"
 import { BotScreen } from "./screens/BotScreen.ts"
 import { Directory } from "./screens/Directory.ts"
@@ -287,7 +288,7 @@ const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
 	WatchBots.layer, WatchGroups.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, WatchGroupSession.layer, MessageGroup.layer, MarkGroupSeen.layer, MakeGroup.layer, ListMemory.layer, ListSkills.layer,
-	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeWebhook.layer, ChangeAppEvent.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
+	MessageBot.layer, StopReply.layer, ChangeControl.layer, KeepControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeWebhook.layer, ChangeAppEvent.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
 	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer, ListSecrets.layer, ChangeSecret.layer, ListAccounts.layer, ShareAccount.layer, ListTeamBots.layer, AddTeamBot.layer, ChangeSettings.layer, ChangeChannels.layer, SearchWork.layer, GetUsage.layer, GetMembers.layer, ChangeMembers.layer, GetInvitation.layer, JoinWorkspace.layer, GetBudgets.layer, SetLimit.layer, GetActivity.layer, WatchAutoReview.layer, ChangeAutoReview.layer, LinkCards.layer,
 )
 

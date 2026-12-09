@@ -1,4 +1,5 @@
 import { Image } from "@effect/ui-native/kit/Image"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { actionOf, canAct, canReconnect, canRecord, canReturn, canTake, ComputerViewLogic, ComputerViewMessage, running, stateWords } from "../Computer.core.ts"
 import { pendingOf, refusalOf } from "../domain/Outcome.ts"
@@ -35,6 +36,7 @@ const styles = themed((t) => ({
 	address: { ...t.type.code, fontSize: t.font.xs, color: t.color.muted, flex: 1 },
 	screen: { width: "100%", backgroundColor: t.color.raised, alignItems: "center", justifyContent: "center" },
 	media: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
+	touch: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
 	dim: { opacity: 0.45 },
 	overlay: { alignItems: "center", gap: t.space.sm, padding: t.space.lg, maxWidth: 320 },
 	overlayTitle: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg, textAlign: "center" },
@@ -123,6 +125,8 @@ export const ComputerView = Native.component(ComputerViewLogic).make({
 				),
 				h.view.style({ ...s.screen, aspectRatio: ratios[props.aspect ?? "16/10"] }).prop("accessibilityState", a11yState({ busy: props.state === "booting" || props.state === "maintenance" })).children(
 					showsMedia && Image(h, { source: { uri: still }, resizeMode: "contain" }).style({ ...s.media, ...(dim ? s.dim : {}) }).prop("accessibilityLabel", alt).prop("accessible", true).prop("role", "img"),
+					// while the person drives, each tap on the screen counts as use
+					showsMedia && props.control === "person" && Pressable(h, { onPress: ComputerViewMessage.UsedScreen() }).style(s.touch).prop("accessible", false).prop("testID", "screen-surface"),
 					overlay !== undefined && h.view.style(s.overlay).children(
 						h.text.style(s.overlayTitle).children(overlay.title),
 						overlay.text !== undefined && h.text.style(s.overlayText).children(overlay.text),

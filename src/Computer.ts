@@ -29,7 +29,8 @@ const { t, tParts } = labels(english)
 //
 // The app owns the machine: every change is an event, and the result comes back through props
 // as an `outcome` whose request is the action ("take", "return", "record", or a machine action's id):
-// pending while in flight, refused with the reason.
+// pending while in flight, refused with the reason. While the person drives, each click or key on the
+// screen emits `UsedScreen`, so the app can hand the machine back after they go quiet.
 
 export { ComputerControl, ComputerSource, ComputerState }
 
@@ -416,6 +417,9 @@ export const ComputerView = /* @__PURE__ */ Html.component(ComputerViewLogic).ma
 							"aria-busy": p.state === "booting" || p.state === "maintenance" ? "true" : undefined,
 							...sx(styles.screen, ratios[p.aspect ?? "16/10"]),
 						})
+						// while the person drives, each click or key on the screen counts as use
+						.on("pointerdown", () => (p.control === "person" ? ComputerViewMessage.UsedScreen() : undefined))
+						.on("keydown", () => (p.control === "person" ? ComputerViewMessage.UsedScreen() : undefined))
 						.children(
 							showsMedia && media,
 							overlay !== undefined &&

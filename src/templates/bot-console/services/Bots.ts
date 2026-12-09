@@ -2,7 +2,7 @@ import type { ImportedNote } from "../memoryImport.ts"
 import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
-import { botModels, type EventApp, eventAppName, modelOf, modelProblem } from "../domain/Bot.ts"
+import { botModels, type EventApp, eventAppName, modelOf, modelProblem, TAKE_OVER_IDLE, timedOutWords } from "../domain/Bot.ts"
 import { activityFor, type ActivityLog, botActor, memberChangeWords, memberTarget, person } from "../activity.ts"
 import type { AuditEntry } from "../../../domain/Audit.ts"
 import { formatCost } from "../../../domain/Format.ts"
@@ -189,6 +189,8 @@ export class Bots extends Context.Service<Bots, {
 	readonly stop: (bot: string) => Effect.Effect<void>
 	/** the person takes its screen, or hands it back; refused while the computer is down, or when you don't have it */
 	readonly control: (bot: string, who: "person" | "agent") => Effect.Effect<void, BotNotFound | BotRefused>
+	/** the person clicked or typed on a screen they have: their quiet time starts again (after 5 quiet minutes it goes back) */
+	readonly keepControl?: (bot: string) => Effect.Effect<void, BotNotFound | BotRefused>
 	/** answers a card waiting on the person */
 	readonly answer: (bot: string, entry: string, choice: string) => Effect.Effect<void, BotRefused>
 	readonly markRead: (bot: string) => Effect.Effect<void>
@@ -293,6 +295,8 @@ export class Bots extends Context.Service<Bots, {
 		const busyGroups = new Set<string>()
 		/** bots whose screen a person has taken since it asked */
 		const tookOver = new Set<string>()
+		/** each taken screen's watch: it goes back to the bot after TAKE_OVER_IDLE without a click or key */
+		const leases = new Map<string, Fiber.Fiber<void, unknown>>()
 		const follow = new Map<string, Card["then"]>(Object.entries(seeded))
 		let ids = 100
 		/** when the page first asked about a reply's links: the sample's cards move on from there */
@@ -408,6 +412,38 @@ export class Bots extends Context.Service<Bots, {
 		})
 		const event = (bot: string, icon: Extract<Entry, { _tag: "Event" }>["icon"], text: string, subject: string, link: { readonly bot?: string; readonly routine?: string } = {}) =>
 			Effect.flatMap(now, (at) => append(bot, { _tag: "Event", id: nextId("event-"), at, icon, text, subject, ...link }))
+
+		/**
+		 * Watches a screen the person took: each click or key moves `keptAt`, and once TAKE_OVER_IDLE passes
+		 * without one, the screen goes back to the bot, which stops waiting and says so.
+		 */
+		const lease = (bot: string): Effect.Effect<void> => Effect.gen(function* () {
+			while (true) {
+				const screen = (yield* read).sessions[bot]?.screen
+				if (screen?.control !== "person" || screen.keptAt === undefined) return
+				const quiet = (yield* sampleClock) - Date.parse(screen.keptAt)
+				if (quiet < TAKE_OVER_IDLE) {
+					yield* Effect.sleep(Duration.millis(TAKE_OVER_IDLE - quiet))
+					continue
+				}
+				leases.delete(bot)
+				tookOver.delete(bot)
+				const fiber = runs.get(bot)
+				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
+				const at = yield* now
+				yield* patchSession(bot, (s) => ({
+					...s, running: false,
+					screen: { ...s.screen, control: "agent", keptAt: undefined, note: undefined },
+					entries: [
+						...s.entries.map((e) => (e._tag === "Reply" && e.status === "working" ? { ...e, status: "stopped" as const, doing: undefined, at } : e)),
+						{ _tag: "Reply" as const, id: nextId("reply-"), from: bot, text: timedOutWords(quiet), at, status: "done" as const },
+					],
+				}))
+				yield* patchBot(bot, (b) => ({ ...b, state: "done", activity: undefined }))
+				yield* said(bot, "Took its screen back.")
+				return
+			}
+		})
 
 		/** The bot whose job a request is, other than `from`. */
 		const ownerOf = (text: string, from: string, among: ReadonlyArray<Bot>) =>
@@ -736,11 +772,20 @@ export class Bots extends Context.Service<Bots, {
 				}
 				if (who === "agent" && screen?.control !== "person") return yield* new BotRefused({ reason: `You don't have ${possessive(found.name)} screen.` })
 				if (who === "person") tookOver.add(bot)
-				yield* setScreen(bot, { control: who, state: "live" })
+				yield* setScreen(bot, { control: who, state: "live", keptAt: who === "person" ? yield* now : undefined })
+				const before = leases.get(bot)
+				leases.delete(bot)
+				if (before !== undefined) yield* Fiber.interrupt(before)
+				if (who === "person") leases.set(bot, yield* Effect.forkDetach(lease(bot)))
 				yield* patchBot(bot, (b) => ({
 					...b, state: who === "person" ? "waiting" : runs.has(bot) ? "working" : b.state,
 					activity: who === "person" ? `You have ${found.name}'s screen` : undefined,
 				}))
+			})),
+			keepControl: (bot) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(bot)
+				if ((yield* read).sessions[bot]?.screen.control !== "person") return yield* new BotRefused({ reason: `You don't have ${possessive(found.name)} screen.` })
+				yield* setScreen(bot, { keptAt: yield* now })
 			})),
 			answer: (bot, entry, choice) => roundTrip(Effect.gen(function* () {
 				const s = yield* read

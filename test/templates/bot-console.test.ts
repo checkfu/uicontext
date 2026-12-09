@@ -403,6 +403,23 @@ describe("bots: sample service", () => {
 			yield* bots.control("sol", "agent")
 		})))
 
+	it("takes its screen back after 5 quiet minutes; a click starts the quiet time again", async () => {
+		await run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const screen = () => Effect.map(first(bots.session("sol")), (s) => s!.screen)
+			expect(yield* Effect.flip(bots.keepControl!("sol"))).toMatchObject({ reason: "You don't have Sol's screen." })
+			yield* bots.control("sol", "person")
+			yield* TestClock.adjust("4 minutes")
+			yield* bots.keepControl!("sol")
+			yield* TestClock.adjust("4 minutes")
+			expect((yield* screen()).control).toBe("person")
+			yield* TestClock.adjust("61 seconds")
+			expect((yield* screen()).control).toBe("agent")
+			const last = (yield* first(bots.session("sol")))!.entries.at(-1)
+			expect(last).toMatchObject({ _tag: "Reply", from: "sol", text: expect.stringContaining("You stopped using my screen for 5 minutes, so I took it back") })
+		}).pipe(Effect.provide(TestClock.layer())))
+	})
+
 	it("lists the apps bots use, who uses each, and the one whose sign-in expired", () =>
 		run(Effect.gen(function* () {
 			const bots = (yield* first((yield* Bots).bots)) ?? []
