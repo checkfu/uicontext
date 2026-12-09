@@ -506,6 +506,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "SuggestProps",
 		skips: { native: { agentId: "agents reach the browser's suggestion; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
+	"ai-draft": {
+		title: "AI Draft",
+		core: "src/AiDraft.core.ts",
+		views: { native: ["src/native/AiDraft.ts"] },
+		props: "AiDraftProps",
+		skips: { native: { choice: "the core's choiceOf(props) reads it", max: "a phone's text field takes no limit; the app refuses a draft past it" } },
+	},
 	"inline-ai": {
 		title: "Inline AI",
 		core: "src/InlineAi.core.ts",

@@ -470,6 +470,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
         },
         {
+          "path": "src/locale/en/aiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -1838,6 +1843,11 @@
           "path": "src/locale/en/agentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
+        },
+        {
+          "path": "src/locale/en/aiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -3215,6 +3225,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
         },
         {
+          "path": "src/locale/en/aiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -4588,6 +4603,11 @@
           "path": "src/locale/en/agentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
+        },
+        {
+          "path": "src/locale/en/aiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -5968,6 +5988,11 @@
           "path": "src/locale/en/agentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
+        },
+        {
+          "path": "src/locale/en/aiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -33117,6 +33142,104 @@
       ]
     },
     {
+      "name": "ai-draft",
+      "type": "registry:item",
+      "title": "AI Draft",
+      "description": "What AI wrote from a page, as a draft to edit, then put where you pick. Nothing changes until you confirm.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/attribution",
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/streaming-text"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AiDraft.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiDraft.core.ts"
+        },
+        {
+          "path": "src/AiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiDraft.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/aiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "suggested-edits",
       "type": "registry:item",
       "title": "Suggested Edits",
@@ -42059,6 +42182,16 @@
           "target": "~/src/ui/uicontext/components/AgentPlan.ts"
         },
         {
+          "path": "src/AiDraft.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiDraft.core.ts"
+        },
+        {
+          "path": "src/AiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiDraft.ts"
+        },
+        {
           "path": "src/Anchor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Anchor.ts"
@@ -44962,6 +45095,11 @@
           "path": "src/locale/en/agentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
+        },
+        {
+          "path": "src/locale/en/aiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -63221,6 +63359,255 @@
           "path": "src/native/Suggest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Suggest.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-draft-core",
+      "type": "registry:item",
+      "title": "AI Draft core",
+      "description": "The ai draft's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AiDraft.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiDraft.core.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-draft-native",
+      "type": "registry:item",
+      "title": "AI Draft for Effect UI Native",
+      "description": "The ai draft for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AiDraft.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AiDraft.core.ts"
+        },
+        {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Automation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Automation.ts"
+        },
+        {
+          "path": "src/domain/BlockButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/BlockButton.ts"
+        },
+        {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Citation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Citation.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/aiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/aiDraft.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/AiDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AiDraft.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Stream.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/TextLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextLink.ts"
         },
         {
           "path": "src/native/Theme.ts",
