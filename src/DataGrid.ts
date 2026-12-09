@@ -1,4 +1,6 @@
 import { Command, Component, Mount, UiSchema } from "effect/ui"
+import { browserClipboardLayer } from "./BrowserClipboard.ts"
+import { writeClipboard } from "./Clipboard.ts"
 import { Html, HtmlCommand } from "effect/ui/html"
 import { Menu, VirtualList, VirtualListScrollTo } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
@@ -663,7 +665,7 @@ const focusCell = (item: string, key: string, retry = 0) =>
 const silent = () => Component.noop
 
 const CopyText = /* @__PURE__ */ Command.make("DataGrid.CopyText", { args: { text: Schema.String } }, ({ text }) =>
-	Effect.tryPromise({ try: () => navigator.clipboard.writeText(text), catch: () => "no clipboard" }).pipe(
+	writeClipboard(text).pipe(
 		Effect.ignore,
 		Effect.as(Component.noop),
 	),
@@ -3353,7 +3355,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 			}),
 		)
 	},
-})
+}).pipe(Component.provide(browserClipboardLayer))
 
 /** An eye, for a row's Peek button. */
 const FoldGlyph = <M>(h: Html.H<M>) =>

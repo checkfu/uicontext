@@ -1,4 +1,6 @@
 import { Command, Component, Mount, UiSchema } from "effect/ui"
+import { browserClipboardLayer } from "./BrowserClipboard.ts"
+import { writeClipboard } from "./Clipboard.ts"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Random, Schema } from "effect"
@@ -710,7 +712,7 @@ const silent = () => Component.noop
 
 /** Copies a link to a block. Nothing to report: the menu has closed. */
 const CopyBlockLink = /* @__PURE__ */ Command.make("Editor.CopyBlockLink", { args: { text: Schema.String } }, ({ text }) =>
-	Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(Effect.ignore, Effect.as(Component.noop)),
+	writeClipboard(text).pipe(Effect.ignore, Effect.as(Component.noop)),
 )
 
 const colorLabels = blockColorLabels
@@ -1833,7 +1835,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 					}),
 			)
 	},
-})
+}).pipe(Component.provide(browserClipboardLayer))
 
 /** A toolbar button's icon, drawn only on a phone, where it stands in for the button's word. */
 const ToolIcon = (h: Html.H<EditorMessage>, d: string, grid: number) =>
