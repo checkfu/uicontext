@@ -1,6 +1,5 @@
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
-import { FileList } from "../../../../FileList.ts"
-import { clockOf } from "../../../../domain/AiInput.ts"
+import { RecordFile, RecordFiles } from "../../../../RecordFiles.ts"
 import { FavoriteStar } from "../../components/FavoriteStar.ts"
 import { Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -46,7 +45,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { ChangeAgentWork, ChangeComment, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../RecordLinks.ts"
 import { PullRequestCard } from "../../../../PullRequest.ts"
 import { Summary } from "../../../../Summary.ts"
@@ -110,6 +109,11 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 		Schema.TaggedStruct("Detach", { link: Schema.String }),
 	]) },
 	AnsweredLinks: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
+	RequestedFiles: { request: Schema.String, change: Schema.Union([
+		Schema.TaggedStruct("Add", { files: Schema.Array(RecordFile) }),
+		Schema.TaggedStruct("Remove", { file: Schema.String }),
+	]) },
+	AnsweredFiles: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	RequestedPullRequest: { pr: Schema.String, request: Schema.String, change: Schema.Union([Schema.TaggedStruct("Merge", {}), Schema.TaggedStruct("Rerun", { check: Schema.String }), Schema.TaggedStruct("Review", {})]) },
 	RequestedSummary: {},
 	AnsweredSummary: { reason: Schema.NullOr(Schema.String) },
@@ -244,6 +248,7 @@ const IssuePageModel = Schema.Struct({
 	/** the answer to the agent panel's last request */
 	agentOutcome: Schema.NullOr(Outcome),
 	linksOutcome: Schema.NullOr(Outcome),
+	filesOutcome: Schema.NullOr(Outcome),
 	/** each pull request's last request and the app's answer, by its id */
 	pullOutcomes: Schema.Record(Schema.String, Outcome),
 	/** the summary being written, and why the last try failed */
@@ -287,9 +292,9 @@ export const IssuePageNoDeps = Html.component({
 		agent: { query: GetAgentWork, args: ({ props }) => ({ id: props.id }) },
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], agentOutcome: null, linksOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
+	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], agentOutcome: null, linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
 }).make({
-	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null, linksOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
+	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null, linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
 	// autosave while the description has unsaved changes; `edits` in the key makes it a debounce
 	subscriptions: ({ model, props, queries }) => [
 		model.unsaved && Subscription.make("IssuePage/autosave", model.edits, () =>
@@ -401,6 +406,17 @@ export const IssuePageNoDeps = Html.component({
 		)),
 		AnsweredSummary: ($, { reason }) => $.evolve({ summarizing: false, summaryError: reason }),
 		AnsweredPullRequest: ($, { pr, request, reason }) => $.evolve({ pullOutcomes: (all) => ({ ...all, [pr]: reason === null ? accepted(request) : refused(request, reason) }) }),
+		RequestedFiles: ($, { request, change }) =>
+			$.evolve({ filesOutcome: pending(request) }).run(
+				ChangeFiles.make({ issue: $.props.id, change }).pipe(
+					Command.match({
+						onSuccess: () => IssuePageMessage.AnsweredFiles({ request, reason: null }),
+						onFailure: (error) => IssuePageMessage.AnsweredFiles({ request, reason: reasonOf(error) }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				),
+			),
+		AnsweredFiles: ($, { request, reason }) => $.evolve({ filesOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		AnsweredLinks: ($, { request, reason }) => $.evolve({ linksOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		RequestedSuggestion: ($, { id, accept, value }) =>
@@ -544,9 +560,16 @@ export const IssuePageNoDeps = Html.component({
 							),
 							model.subError !== null && h.p.attrs({ role: "alert", ...sx(styles.subError) }).children(model.subError),
 						),
-						files.length > 0 && h.section.attrs({ "aria-labelledby": `issue-${issue.id}-files`, ...sx(styles.section) }).children(
+						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-files`, ...sx(styles.section) }).children(
 							h.h2.attrs({ id: `issue-${issue.id}-files`, ...sx(styles.heading) }).children("Files"),
-							FileList(h, { label: `Files on ${issue.id}`, files: files.map((f) => ({ id: f.id, name: f.name, size: f.size, href: f.uri, ...(f.seconds === undefined ? {} : { detail: clockOf(f.seconds) }) })) }),
+							RecordFiles(h, {
+								key: `files:${issue.id}`,
+								props: { id: issue.id, files, can: ["add", "remove"], outcome: model.filesOutcome },
+								onEmit: only({
+									RequestedAdd: ({ request, files: added }) => IssuePageMessage.RequestedFiles({ request, change: { _tag: "Add", files: added } }),
+									RequestedRemove: ({ request, file }) => IssuePageMessage.RequestedFiles({ request, change: { _tag: "Remove", file } }),
+								}),
+							}),
 						),
 						pullRequests.length > 0 && h.section.attrs({ "aria-labelledby": `issue-${issue.id}-pulls`, ...sx(styles.section) }).children(
 							h.h2.attrs({ id: `issue-${issue.id}-pulls`, ...sx(styles.heading) }).children("Pull requests"),
@@ -707,5 +730,5 @@ const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item, states: ReadonlyA
 }
 
 export const IssuePage = IssuePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, GetAgentWork.layer, ChangeAgentWork.layer, ChangeLinks.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provideMerge(IssuesLive)),
+	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, GetAgentWork.layer, ChangeAgentWork.layer, ChangeLinks.layer, ChangeFiles.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provideMerge(IssuesLive)),
 ))

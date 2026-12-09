@@ -10,6 +10,7 @@ import { ReleasesTag } from "./domain/Releases.ts"
 import { DocumentCommentChange, DocumentHome, DocumentsTag } from "./domain/Documents.ts"
 import { InboxTag } from "./domain/Inbox.ts"
 import { Block } from "../../Blocks.ts"
+import { RecordFile } from "../../RecordFiles.core.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
 import { Cycle, CycleChange, InitiativeChange, Project, ProjectDraft, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
@@ -160,6 +161,22 @@ export class ChangeLinks extends Command.Service<ChangeLinks>()("issue-tracker/C
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue, change }) =>
 		change._tag === "Attach" ? issues.attachLink(issue, change) : issues.detachLink(issue, change.link)))
+}
+
+export class ChangeFiles extends Command.Service<ChangeFiles>()("issue-tracker/ChangeFiles", {
+	args: {
+		issue: Schema.String,
+		change: Schema.Union([
+			Schema.TaggedStruct("Add", { files: Schema.Array(RecordFile) }),
+			Schema.TaggedStruct("Remove", { file: Schema.String }),
+		]),
+	},
+	error: Schema.Union([IssueRefused, IssueNotFound]),
+	mode: "queue",
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue, change }) =>
+		change._tag === "Add" ? issues.addFiles(issue, change.files) : issues.removeFile(issue, change.file)))
 }
 
 /** Renames a cycle, moves its dates or capacity, or starts or ends it today. */

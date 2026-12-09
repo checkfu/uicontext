@@ -504,6 +504,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	},
 	question: { title: "Question", core: "src/Ask.core.ts", views: { native: ["src/native/Ask.ts"] }, props: "AskProps" },
 	"record-links": { title: "Record Links", core: "src/RecordLinks.core.ts", views: { native: ["src/native/RecordLinks.ts"] }, props: "RecordLinksProps" },
+	"record-files": { title: "Record Files", core: "src/RecordFiles.core.ts", views: { native: ["src/native/RecordFiles.ts"] }, props: "RecordFilesProps", skips: { native: { accept: "the core checks each file against it", locale: "the core words its refusals in it" } } },
 	"channel-browser": { title: "Channel Browser", core: "src/ChannelBrowser.core.ts", views: { native: ["src/native/ChannelBrowser.ts"] }, props: "ChannelBrowserProps" },
 	delegation: { title: "Delegation", core: "src/Delegation.core.ts", views: { native: ["src/native/Delegation.ts"] }, props: "DelegationProps" },
 	suggestions: {
