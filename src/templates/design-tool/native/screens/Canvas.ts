@@ -220,6 +220,13 @@ const styles = themed((t) => ({
 		position: "absolute", bottom: t.space.md, start: t.space.md, flexDirection: "row", alignItems: "center",
 		borderRadius: t.corner.control, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line, ...t.shadow.raised,
 	},
+	side: {
+		position: "absolute", bottom: t.density.control + t.space.md * 2, end: t.space.md, alignItems: "center",
+		borderRadius: t.corner.control, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line, ...t.shadow.raised,
+	},
+	sideSlot: { position: "relative" },
+	count: { position: "absolute", top: 4, end: 2, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: t.color.accent },
+	countText: { color: t.color.accentFg, fontSize: 10, lineHeight: 16, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"] },
 	agentBar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	agentTitle: { ...t.type.meta, color: t.color.agent, fontWeight: t.weight.semibold },
 	agentNote: { ...t.type.meta, color: t.color.muted },
@@ -704,17 +711,25 @@ export const CanvasScreen = Native.component({
 			Button(h, { label: "Ask the agent", iconOnly: true, emphasis: "ghost", icon: Icon(h, "spark", 18), onPress: CanvasMessage.Opened({ sheet: "agent" }) }),
 			Button(h, { label: "Layers", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "layers" }) }),
 			Button(h, { label: "Tokens", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "tokens" }) }),
+		),
+		// the file's conversation, its history and the prototype's links stand on the trailing edge, above the zoom bar:
+		// in a thumb's reach and never scrolled away with the tools
+		h.view.style(s.side).prop("testID", "canvas-side").children(
+			h.view.style(s.sideSlot).children(
+				Button(h, { label: threads.length === 0 ? "Comments" : `Comments, ${threads.length} open`, iconOnly: true, emphasis: "ghost", icon: Icon(h, "chat", 18), onPress: CanvasMessage.Opened({ sheet: "comments" }) }),
+				// the button reads the count out; the badge only shows it
+				threads.length > 0 && h.view.style(s.count).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
+					h.text.style(s.countText).children(threads.length > 99 ? "99+" : String(threads.length)),
+				),
+			),
+			Button(h, { label: "History", iconOnly: true, emphasis: "ghost", icon: Icon(h, "clock", 18), onPress: CanvasMessage.Opened({ sheet: "history" }) }),
+			Button(h, { label: "Links", iconOnly: true, emphasis: model.links === true ? "soft" : "ghost", tone: model.links === true ? "accent" : "neutral", icon: Icon(h, "link", 18), onPress: CanvasMessage.ToggledLinks() }, { selected: model.links === true }),
 		))
 
 		const toolbar = Toolbar(h, {
 			tool: model.tool,
 			groups: tools,
 			onToolChange: (tool) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedTool({ tool }), base: page.shapes }),
-			end: h.view.style({ flexDirection: "row", gap: t.space.xxs }).children(
-				Button(h, { label: `Comments${threads.length > 0 ? ` ${threads.length}` : ""}`, emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "comments" }) }),
-				Button(h, { label: "History", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Opened({ sheet: "history" }) }),
-				Button(h, { label: model.links === true ? "Hide links" : "Links", emphasis: "ghost", size: "sm", onPress: CanvasMessage.ToggledLinks() }),
-			),
 			// undo and redo stay in reach, and their edge shows where the tools scroll under
 			pinned: h.view.style({ flexDirection: "row" }).children(
 				Button(h, { label: "Undo", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, UNDO, 18), disabled: !canUndo(state.history), onPress: CanvasMessage.PressedUndo() }),
