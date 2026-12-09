@@ -600,7 +600,7 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			if (m.pending !== null && held !== null) return $.set({ ...m, fingers, travel })
 			const pressed = commit($.props, m)
 			const moved = reduce($.props, pressed.model, CanvasViewportMessage.MovedPointer({ ...at, target: targetAt($.props, m, at), pressed: true, shift: false, alt: false, mod: false }))
-			return $.set({ ...moved.model, held, fingers, travel }).emit(...pressed.events, ...moved.events)
+			return $.set({ ...pressed.model, ...moved.model, held, fingers, travel }).emit(...pressed.events, ...moved.events)
 		},
 		LiftedFingers: ($, { x, y }) => {
 			const m = $.model
@@ -608,12 +608,17 @@ export const CanvasViewport = /* @__PURE__ */ Native.component(CanvasViewportLog
 			if (m.two) return $.set({ ...m, ...rest })
 			const pressed = commit($.props, m)
 			const at = localOf(m, { x, y })
-			const released = reduce($.props, pressed.model, CanvasViewportMessage.ReleasedPointer({ ...at, target: targetAt($.props, m, at), shift: false, alt: false, mod: false }))
-			return $.set({ ...released.model, ...rest }).emit(...pressed.events, ...released.events)
+			const target = targetAt($.props, m, at)
+			// a press still waiting never moved past the slop: it still ends where the finger lifts
+			const moved = m.pending !== null && (at.x !== m.pending.x || at.y !== m.pending.y)
+				? reduce($.props, pressed.model, CanvasViewportMessage.MovedPointer({ ...at, target, pressed: true, shift: false, alt: false, mod: false }))
+				: { model: pressed.model, events: [] }
+			const released = reduce($.props, { ...pressed.model, ...moved.model }, CanvasViewportMessage.ReleasedPointer({ ...at, target, shift: false, alt: false, mod: false }))
+			return $.set({ ...pressed.model, ...moved.model, ...released.model, ...rest }).emit(...pressed.events, ...moved.events, ...released.events)
 		},
 		LostFingers: ($) => {
 			const m = { ...$.model, held: null, pending: null, fingers: 0, travel: { x: 0, y: 0 }, touches: [], two: false, pinch: null }
-			return $.set(reduce($.props, m, CanvasViewportMessage.CancelledPointer()).model)
+			return $.set({ ...m, ...reduce($.props, m, CanvasViewportMessage.CancelledPointer()).model })
 		},
 		MovedTouchPointer: ($, { id, x, y, down }) => {
 			const m = $.model
