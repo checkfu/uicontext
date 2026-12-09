@@ -4089,9 +4089,4 @@ export const ja: Translation = {
 	"properties.width": "幅",
 	"properties.x": "X",
 	"properties.y": "Y",
-	"workflowForm.asks": "{workflow} からの入力依頼です。",
-	"workflowForm.pickOne": "1つ選択",
-	"workflowForm.submit": "送信",
-	"workflowForm.later": "あとで",
-	"workflowForm.skip": "このフォームをスキップ",
 }
