@@ -1,6 +1,10 @@
 import * as Animation from "@effect/ui-native/kit/Animation"
-import type * as Native from "@effect/ui-native/Native"
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema, type View } from "effect/ui"
+import { Schema } from "effect"
 import { parseHex } from "../canvas/Color.ts"
+import { type Direction, directionSource, readingDirection } from "../direction/key.ts"
+import { localeSource } from "../locale/key.ts"
 
 // A fade over the end of a row that scrolls sideways, so an item cut at the edge reads as more to
 // scroll rather than a broken label. Android's scroll view draws its own (`fadingEdgeLength`); iOS
@@ -10,6 +14,10 @@ import { parseHex } from "../canvas/Color.ts"
 // pass the name: the start fades in only once the row has scrolled from it.
 //
 //   h.view.children(h.scroll.horizontal(true).prop("fadingEdgeLength", EDGE_FADE)..., EdgeFade(h, { os: t.os, color: t.color.panel }))
+//
+// Right to left, the row starts at the right and a scroll offset counts from the left, so the start
+// can't follow it: wrap the row in `SideRow`, which lays it out in the reading direction and knows
+// once it has left its start.
 
 /** How wide the fade is, in points. */
 export const EDGE_FADE = 32
@@ -18,10 +26,12 @@ export const EDGE_FADE = 32
  * The background, clear to solid: the same color both ends, so the clear end has no gray in it.
  * In the gradient's object form, which needs no CSS parser on the device.
  */
-const fadeTo = (hex: string, side: "start" | "end"): ReadonlyArray<Native.Gradient> => {
+const fadeTo = (hex: string, side: "start" | "end", direction: Direction): ReadonlyArray<Native.Gradient> => {
 	const c = parseHex(hex) ?? { r: 0, g: 0, b: 0, a: 1 }
 	const at = (alpha: number) => ((Math.round(alpha * 255) << 24) | (Math.round(c.r) << 16) | (Math.round(c.g) << 8) | Math.round(c.b)) as unknown as Native.ProcessedColor
-	return [{ type: "linear-gradient", direction: { type: "angle", value: side === "end" ? 90 : 270 }, colorStops: [{ color: at(0), position: "0%" }, { color: at(c.a), position: "100%" }] }]
+	// solid toward the edge it covers: the right for the end, left to right
+	const right = (side === "end") === (direction === "ltr")
+	return [{ type: "linear-gradient", direction: { type: "angle", value: right ? 90 : 270 }, colorStops: [{ color: at(0), position: "0%" }, { color: at(c.a), position: "100%" }] }]
 }
 
 export const EdgeFade = <M>(h: Native.H<M>, options: {
@@ -33,19 +43,65 @@ export const EdgeFade = <M>(h: Native.H<M>, options: {
 	readonly side?: "start" | "end"
 	/** for the start: the scroll view's `Animation.source` name, so it shows only once scrolled */
 	readonly scroll?: string
+	/** the row's reading direction, from `SideRow`; left to right by default */
+	readonly direction?: Direction
+	/** for the start, right to left: whether the row has left it, from `SideRow` */
+	readonly left?: boolean
 }) => {
 	if (options.os !== "ios") return false
 	const side = options.side ?? "end"
+	const direction = options.direction ?? "ltr"
 	const fade = h.view
 		.style({
 			position: "absolute", top: 0, bottom: 0, ...(side === "end" ? { end: 0 } : { start: 0 }), width: EDGE_FADE,
-			backgroundImage: fadeTo(options.color, side),
+			backgroundImage: fadeTo(options.color, side, direction),
 		})
 		.prop("pointerEvents", "none")
 		.prop("accessibilityElementsHidden", true)
 		.prop("importantForAccessibility", "no-hide-descendants")
+	if (side === "end") return fade
+	// right to left: shown once the row has left the start
+	if (direction === "rtl") return options.left === undefined ? fade : fade.pipe(Animation.style({ opacity: options.left ? 1 : 0 }))
 	// the start shows as the row leaves it, fully once it has scrolled the fade's width
-	return side === "start" && options.scroll !== undefined
-		? fade.pipe(Animation.style({ opacity: Animation.interpolate(Animation.scroll(options.scroll, "x"), [0, EDGE_FADE], [0, 1], "clamp") }))
-		: fade
+	return options.scroll === undefined
+		? fade
+		: fade.pipe(Animation.style({ opacity: Animation.interpolate(Animation.scroll(options.scroll, "x"), [0, EDGE_FADE], [0, 1], "clamp") }))
+}
+
+const SideRowMessage = UiSchema.TaggedEnum({ Scrolled: { from: Schema.Number } })
+
+/**
+ * A row that scrolls sideways, in the reading direction. Its parts: `direction`, for the row's box
+ * style and `EdgeFade`; `left`, whether the row has left its start; and `row`, for the scroll view,
+ * which right to left reports how far it is from the start.
+ */
+export const SideRow = Native.component({
+	name: "SideRow",
+	props: Schema.Struct({}),
+	model: Schema.Struct({ left: Schema.Boolean }),
+	message: SideRowMessage,
+	reads: { direction: directionSource, locale: localeSource },
+}).make({
+	init: () => ({ left: false }),
+	update: {
+		// only crossing the start draws again, not every frame of a scroll
+		Scrolled: ($, { from }) => ((from > 0.5) === $.model.left ? $.model : $.evolve({ left: from > 0.5 })),
+	},
+	parts: (p, model) => {
+		const direction = readingDirection(p.reads)
+		return {
+			direction,
+			left: model.left,
+			// right to left the offset counts from the left, where the row ends
+			row: p.part("scroll", (b) =>
+				direction === "ltr" ? b : b.on("scroll", ({ x, width, contentWidth }) => SideRowMessage.Scrolled({ from: contentWidth - width - x }))),
+		}
+	},
+})
+
+/** What `SideRow` gives its `view`. */
+export interface SideRowParts {
+	readonly direction: Direction
+	readonly left: boolean
+	readonly row: View.Part<"scroll", []>
 }

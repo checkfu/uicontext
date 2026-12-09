@@ -5,7 +5,7 @@ import { type ToolbarGroup, toolIconPaths } from "../../canvas/tools.ts"
 import type { CanvasMode, CanvasTool } from "../../canvas/Viewport.core.ts"
 import { labels } from "../../locale/labels.ts"
 import { toolbarLabels } from "../../locale/en/toolbar.ts"
-import { EDGE_FADE, EdgeFade } from "../EdgeFade.ts"
+import { EDGE_FADE, EdgeFade, SideRow, type SideRowParts } from "../EdgeFade.ts"
 import { PathIcon } from "../Icon.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { themed, themeOf, pressFeedback } from "../Theme.ts"
@@ -53,45 +53,49 @@ export const Toolbar = <M>(h: Native.H<M>, options: ToolbarOptions<M>) => {
 	const s = styles(theme)
 	const tools = options.groups.flatMap((group) => group.tools)
 	const name = h.id("toolbar-row")
-	const row = h.scroll
-		.horizontal(true)
-		.style(s.scroll)
-		.contentContainerStyle(s.row)
-		.prop("showsHorizontalScrollIndicator", false)
-		// a tool cut at either edge fades, so the row reads as more to scroll: Android's own fade, iOS's drawn
-		.prop("fadingEdgeLength", EDGE_FADE)
-		.prop("scrollEventThrottle", 16)
-		.prop("accessibilityLabel", t(h, "toolbar.tools"))
-		.prop("role", "toolbar")
-		.children(
-			...tools.map((tool) => {
-				const on = tool.tool === options.tool
-				return Pressable(h, { onPress: options.onToolChange(tool.tool), props: { ...pressFeedback(on ? s.on : s.pressed) } })
-					.key(tool.tool)
-					.style({ ...s.tool, ...(on ? s.on : {}) })
-					.prop("role", "button")
-					.prop("accessibilityLabel", t(h, tool.label))
-					.prop("accessibilityState", a11yState({ selected: on }))
-					.prop("testID", `tool-${tool.tool}`)
-					.children(PathIcon(h, toolIconPaths[tool.tool], { size: 20, color: on ? theme.color.accentFg : theme.color.fg }))
-			}),
-			options.mode !== undefined && h.view.style(s.sep),
-			options.mode !== undefined && SegmentedControl(h, {
-				key: "mode",
-				label: t(h, "toolbar.mode"),
-				size: "sm",
-				value: options.mode.value,
-				options: options.mode.options.map((m) => ({ value: m, label: modeNames[m] })),
-				onChange: (value) => options.mode!.onChange(value as CanvasMode),
-			}),
-			options.end !== undefined && h.view.style(s.sep),
-			options.end,
-		)
-	return h.view.style(s.bar).children(
-		h.view.style(s.rowBox).children(
-			Animation.source(row, name),
-			EdgeFade(h, { os: theme.os, color: theme.color.panel, side: "start", scroll: name }),
-			EdgeFade(h, { os: theme.os, color: theme.color.panel }),
-		),
-		options.pinned !== undefined && h.view.style(s.pinned).children(options.pinned))
+	const bar = (side: SideRowParts) => {
+		const row = side.row(h.scroll)
+			.horizontal(true)
+			.style(s.scroll)
+			.contentContainerStyle(s.row)
+			.prop("showsHorizontalScrollIndicator", false)
+			// a tool cut at either edge fades, so the row reads as more to scroll: Android's own fade, iOS's drawn
+			.prop("fadingEdgeLength", EDGE_FADE)
+			.prop("scrollEventThrottle", 16)
+			.prop("accessibilityLabel", t(h, "toolbar.tools"))
+			.prop("role", "toolbar")
+			.children(
+				...tools.map((tool) => {
+					const on = tool.tool === options.tool
+					return Pressable(h, { onPress: options.onToolChange(tool.tool), props: { ...pressFeedback(on ? s.on : s.pressed) } })
+						.key(tool.tool)
+						.style({ ...s.tool, ...(on ? s.on : {}) })
+						.prop("role", "button")
+						.prop("accessibilityLabel", t(h, tool.label))
+						.prop("accessibilityState", a11yState({ selected: on }))
+						.prop("testID", `tool-${tool.tool}`)
+						.children(PathIcon(h, toolIconPaths[tool.tool], { size: 20, color: on ? theme.color.accentFg : theme.color.fg }))
+				}),
+				options.mode !== undefined && h.view.style(s.sep),
+				options.mode !== undefined && SegmentedControl(h, {
+					key: "mode",
+					label: t(h, "toolbar.mode"),
+					size: "sm",
+					value: options.mode.value,
+					options: options.mode.options.map((m) => ({ value: m, label: modeNames[m] })),
+					onChange: (value) => options.mode!.onChange(value as CanvasMode),
+				}),
+				options.end !== undefined && h.view.style(s.sep),
+				options.end,
+			)
+		const { direction } = side
+		return h.view.style({ ...s.bar, direction }).children(
+			h.view.style(s.rowBox).children(
+				Animation.source(row, name),
+				EdgeFade(h, { os: theme.os, color: theme.color.panel, side: "start", scroll: name, direction, left: side.left }),
+				EdgeFade(h, { os: theme.os, color: theme.color.panel, direction }),
+			),
+			options.pinned !== undefined && h.view.style(s.pinned).children(options.pinned))
+	}
+	return SideRow(h, { key: "tool-row", props: {}, view: bar }) as unknown as ReturnType<typeof bar>
 }
