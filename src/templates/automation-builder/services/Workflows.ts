@@ -10,7 +10,7 @@ import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { accountChoices, apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, changesBetween, changesNote, editSequence, editStep, emptyStep, flatten, type Folder, ApprovalGone, type ApprovalRequest, type HeldRun, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
-	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, readableValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
+	handlerOf, numbering, outputOf, triggerFields, problemOf, problemsOf, publishProblemsOf, resolve, resolveReadable, labeledValue, type RunFix, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
 	pausedReason, type TriggerEntry, type Workspace, triggerAddressOf,
 	type Access, folderAccess, type FolderChange, mayShare, NotAllowed, personName, workflowAccess,
@@ -355,7 +355,7 @@ export class Workflows extends Context.Service<Workflows, {
 								id: `approval-${id}-${s.id}`, workflow: workflow.id, workflowTitle: workflow.title, run: id, step: s.id, title, approver, at,
 								fields: Object.entries(outputOf(all[0]!)).slice(0, 4).map(([path, value]) => ({
 									label: eventOf(all[0]!.app, all[0]!.event)?.outputs.find((o) => o.path === path)?.label ?? path,
-									value: readableValue(all[0]!, path, value),
+									value: labeledValue(all[0]!, path, value),
 								})),
 								state: { _tag: "Pending" },
 							})

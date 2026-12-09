@@ -56,6 +56,8 @@ export interface OutputSpec {
 	readonly path: string
 	readonly label: string
 	readonly type: MapperDataType
+	/** a number that is money, in this ISO 4217 currency */
+	readonly currency?: string
 	readonly sample: string
 }
 export interface SampleRecord {
@@ -290,7 +292,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 			{
 				id: "new-deal", label: "New deal", kind: "trigger", description: "Starts when a deal is created.", fields: [],
 				outputs: [
-					{ path: "deal", label: "Deal name", type: "text", sample: "Halcyon Health, 240 seats" }, { path: "amount", label: "Amount", type: "number", sample: "28800" },
+					{ path: "deal", label: "Deal name", type: "text", sample: "Halcyon Health, 240 seats" }, { path: "amount", label: "Amount", type: "number", currency: "USD", sample: "28800" },
 					{ path: "stage", label: "Stage", type: "text", sample: "Won" }, { path: "billing_email", label: "Billing email", type: "email", sample: "ap@halcyonhealth.example" },
 					{ path: "owner", label: "Owner", type: "text", sample: "Jonah Okafor" },
 				],
@@ -396,14 +398,14 @@ export const apps: ReadonlyArray<AppSpec> = [
 		events: [
 			{
 				id: "subscription-canceled", label: "Subscription canceled", kind: "trigger", description: "Starts when a customer cancels.", fields: [],
-				outputs: [{ path: "customer", label: "Customer", type: "text", sample: "Brightline Studio" }, { path: "email", label: "Billing email", type: "email", sample: "ana@brightline.example" }, { path: "mrr", label: "Monthly revenue", type: "number", sample: "480" }],
+				outputs: [{ path: "customer", label: "Customer", type: "text", sample: "Brightline Studio" }, { path: "email", label: "Billing email", type: "email", sample: "ana@brightline.example" }, { path: "mrr", label: "Monthly revenue", type: "number", currency: "USD", sample: "480" }],
 				samples: [{ id: "sub-77", label: "Brightline Studio", detail: "$480 a month", values: { customer: "Brightline Studio", email: "ana@brightline.example", mrr: "480" } }],
 			},
 			{
 				id: "payment-failed", label: "Payment failed", kind: "trigger", description: "Starts when a card payment is declined.", fields: [],
 				outputs: [
 					{ path: "customer", label: "Customer", type: "text", sample: "Kestrel Labs" }, { path: "email", label: "Billing email", type: "email", sample: "finance@kestrel.example" },
-					{ path: "amount", label: "Amount", type: "number", sample: "1290" }, { path: "decline", label: "Decline reason", type: "text", sample: "Card expired" },
+					{ path: "amount", label: "Amount", type: "number", currency: "USD", sample: "1290" }, { path: "decline", label: "Decline reason", type: "text", sample: "Card expired" },
 				],
 				samples: [{ id: "pay-3310", label: "Kestrel Labs, $1,290", detail: "Card expired", values: { customer: "Kestrel Labs", email: "finance@kestrel.example", amount: "1290", decline: "Card expired" } }],
 			},

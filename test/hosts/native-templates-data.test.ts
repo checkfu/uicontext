@@ -683,6 +683,20 @@ describe("automation builder on a phone", () => {
 			{ routes: WorkflowRoute },
 		))
 
+	it("shows an approval's amount as money", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* (yield* Router.Router).navigate("/approvals")
+				yield* play.expect(Locator.text("Morrow Labs, 60 seats")).toExist()
+				// the Amount field's own line, apart from the request's title that also names it
+				const lines = play.root.all(Locator.tag("text")).map((n) => Locator.textOf(n))
+				expect(lines).toContain("$7,200")
+				expect(lines).not.toContain("7,200")
+			}),
+			{ routes: WorkflowRoute },
+		))
+
 	it("finds a template, makes a draft from it, and opens the draft", () =>
 		run(
 			Effect.gen(function* () {
