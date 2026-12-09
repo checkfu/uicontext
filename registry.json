@@ -49549,7 +49549,8 @@
         "@effect/ui-native@4.2.1",
         "@react-native-clipboard/clipboard",
         "effect@4.2.1",
-        "react-native-svg"
+        "react-native-svg",
+        "react-native-video"
       ],
       "files": [
         {
@@ -49806,6 +49807,11 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/Video.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Video.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -96197,7 +96203,8 @@
         "@formatjs/intl-relativetimeformat@13.0.6",
         "@react-native-clipboard/clipboard",
         "effect@4.2.1",
-        "react-native-svg"
+        "react-native-svg",
+        "react-native-video"
       ],
       "files": [
         {
@@ -97039,6 +97046,11 @@
           "path": "src/native/TimePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TimePicker.ts"
+        },
+        {
+          "path": "src/native/Video.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Video.ts"
         },
         {
           "path": "src/native/ViewingNow.ts",

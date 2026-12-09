@@ -43,7 +43,7 @@ import { Sheet } from "./Sheet.ts"
 import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import type { MessageAttachment } from "../Conversation.core.ts"
-import { PathIcon } from "./Icon.ts"
+import { Video } from "./Video.ts"
 
 
 export { ChannelEvents, ChannelProps } from "../Channel.core.ts"
@@ -120,8 +120,6 @@ const ChannelModel = Schema.Struct({
 
 /** The tallest and widest a picture or video shows in a message, in points. */
 const MEDIA = { height: 260, width: 280 } as const
-/** A play mark: a triangle on the icon grid. */
-const PLAY = "M8 5v14l11-7z"
 
 /** A picture or video's box from its known size: its own shape, within MEDIA; 16:10 (16:9 for video) when unknown. */
 const mediaSize = (width: number | undefined, height: number | undefined, video: boolean) => {
@@ -188,7 +186,6 @@ const styles = themed((t) => ({
 	file: { ...t.type.meta, color: t.color.muted },
 	media: { maxWidth: "100%", overflow: "hidden", borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised, alignItems: "center", justifyContent: "center" },
 	mediaPicture: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
-	play: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0, 0, 0, 0.55)", alignItems: "center", justifyContent: "center" },
 	replies: { flexDirection: "row", alignItems: "center", gap: t.space.sm, alignSelf: "flex-start", minHeight: t.density.control },
 	repliesText: { ...t.type.control, color: t.color.info, fontWeight: t.weight.semibold },
 	repliesMeta: { ...t.type.meta, color: t.color.faint },
@@ -325,22 +322,29 @@ export const Channel = Native.component({
 		const props = h.props
 		const theme = themeOf(h)
 		const s = styles(theme)
-		// a picture holds its own shape before it loads; a video shows its poster with a play mark. Either opens
-		// in the phone's own viewer.
+		// a picture holds its own shape before it loads and opens in the phone's own viewer; a video shows
+		// its poster with a play mark and plays in place (./Video.ts)
 		const media = (f: MessageAttachment) => {
 			const video = f.type?.startsWith("video/") === true
-			const source = video ? f.preview : f.href
 			if (f.href === undefined || (!video && f.type?.startsWith("image/") !== true)) return undefined
 			const size = mediaSize(f.width, f.height, video)
+			if (video) {
+				return h.view.key(f.id).style({ ...s.media, ...size }).prop("testID", `media-${f.id}`).children(
+					Video(h, {
+						key: f.id,
+						props: { uri: f.href, label: t(h, "channel.playName", { name: f.name }), ...(f.preview === undefined ? {} : { poster: f.preview }) },
+						onEmit: { RequestedOpen: ({ uri }) => ChannelMessages.PressedLinkPreview({ url: uri }) },
+					}),
+				)
+			}
 			return Pressable(h, { onPress: ChannelMessages.PressedLinkPreview({ url: f.href }), props: { ...pressFeedback(s.linkPressed) } })
 				.key(f.id)
 				.style({ ...s.media, ...size })
 				.prop("role", "button")
-				.prop("accessibilityLabel", video ? t(h, "channel.playName", { name: f.name }) : f.name)
+				.prop("accessibilityLabel", f.name)
 				.prop("testID", `media-${f.id}`)
 				.children(
-					source !== undefined && (picture as Native.Element<typeof ChannelMessages.Type, never, {}, "linkPicture">).style(s.mediaPicture).prop("source", [{ uri: source }]),
-					video && h.view.style(s.play).prop("importantForAccessibility", "no-hide-descendants").children(PathIcon(h, PLAY, { size: 20, color: "white" })),
+					(picture as Native.Element<typeof ChannelMessages.Type, never, {}, "linkPicture">).style(s.mediaPicture).prop("source", [{ uri: f.href }]),
 				)
 		}
 		const format = { locale: props.locale ?? localeRead(h)?.locale, timeZone: props.timeZone ?? localeRead(h)?.timeZone }
