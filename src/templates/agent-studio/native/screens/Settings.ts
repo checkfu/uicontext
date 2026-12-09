@@ -16,7 +16,7 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { Workspaces } from "../../services/Workspaces.ts"
 import { actionOf, actionsProblem, draftOfAction } from "../../domain/Run.ts"
-import { RepoSettings } from "../../domain/Settings.ts"
+import { editsActions, RepoSettings } from "../../domain/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { Switch } from "../../../../native/Switch.ts"
@@ -190,20 +190,23 @@ export const Settings = Native.component({
 					const actions = r.actions ?? []
 					const fallback = r.defaultAction ?? actions[0]?.name
 					const repoName = names.find((n) => n.id === r.repo)?.name ?? r.repo
+					// a member reads the actions and runs them; owners and admins change them
+					const editable = editsActions(r)
 					return GroupedSection(h, {
 						key: `actions-${r.repo}`,
 						title: settings.repos.length > 1 ? `Actions · ${repoName}` : "Actions",
-						note: actions.length === 0 ? "No actions yet. Add dev, test or lint to run them from the terminal." : "Run runs the default one. Give a server its port.",
+						note: !editable ? "Owners and admins change these. You run them from the terminal."
+							: actions.length === 0 ? "No actions yet. Add dev, test or lint to run them from the terminal." : "Run runs the default one. Give a server its port.",
 						rows: [
 							...actions.map((a, i) => GroupedRow(h, {
 								key: a.name,
 								label: a.name,
 								detail: [a.command.split("\n")[0] ?? "", a.port === undefined ? null : `port ${a.port}`].filter((x) => x !== null && x !== "").join(" · "),
 								...(a.name === fallback ? { value: "Default" } : {}),
-								onPress: SettingsMessage.PressedAction({ repo: r.repo, index: i }),
+								...(editable ? { onPress: SettingsMessage.PressedAction({ repo: r.repo, index: i }) } : {}),
 								testID: `action-${r.repo}-${a.name}`,
 							})),
-							GroupedRow(h, { key: "add", label: "Add action", icon: "plus", tone: "accent", role: "button", onPress: SettingsMessage.PressedAction({ repo: r.repo, index: -1 }), testID: `action-add-${r.repo}` }),
+							editable && GroupedRow(h, { key: "add", label: "Add action", icon: "plus", tone: "accent", role: "button", onPress: SettingsMessage.PressedAction({ repo: r.repo, index: -1 }), testID: `action-add-${r.repo}` }),
 						],
 					})
 				}),

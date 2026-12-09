@@ -38,6 +38,8 @@ export const sampleSettings = (list: ReadonlyArray<Repo>): StudioSettings => ({
 			? [{ name: "dev", command: "bun run dev --port 5173", port: 5173 }, { name: "test", command: "bun test" }, { name: "lint", command: "bun run lint" }, { name: "typecheck", command: "bun run typecheck" }]
 			: [{ name: "start", command: "bun run start", port: 8787 }, { name: "test", command: "bun test" }],
 		defaultAction: i === 0 ? "dev" : "start",
+		// you administer the web app's repository; on the API's you're a member, who runs its actions
+		admin: i === 0,
 	})),
 	prompts: [
 		{ name: "review", description: "Review the changes so far", body: "Review the changes on this branch as a careful teammate would. List real problems first, then smaller ones. $ARGUMENTS" },

@@ -35,4 +35,14 @@ describe("a repository's actions on native", () => {
 			yield* play.fire(Locator.testId("action-remove"), "press", press)
 			yield* play.expect(Locator.testId("action-fieldwork/web-storybook")).toBeAbsent()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+
+	it("shows a member a repository's actions to read, with no editor", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/settings")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.expect(Locator.testId("action-fieldwork/api-start")).toExist()
+			yield* play.expect(Locator.text("Owners and admins change these. You run them from the terminal.")).toExist()
+			yield* play.expect(Locator.testId("action-add-fieldwork/api")).toBeAbsent()
+			expect(play.root.get(Locator.testId("action-fieldwork/api-start")).props?.["role"]).toBeUndefined()
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })
