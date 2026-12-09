@@ -86,6 +86,8 @@ export const WorkspaceAction = Schema.Union([
 ])
 export type WorkspaceAction = typeof WorkspaceAction.Type
 
+const stopRequest = (chat: string): string => (chat === MAIN_CHAT ? "Stop" : `stop:${chat}`)
+
 /** The request an action's outcome is filed under: one per kind, and one per check for a re-run. */
 const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
 	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}` : action._tag === "Unqueue" ? `unqueue:${action.text}`
@@ -261,6 +263,12 @@ const WorkspacePageModel = Schema.Struct({
 	chat: Schema.String,
 	uploads: Schema.Record(Schema.String, Upload),
 	held: Schema.NullOr(HeldSend),
+	/** the queued messages a Stop in flight takes back */
+	taking: Schema.NullOr(Schema.Struct({ chat: Schema.String, text: Schema.String })),
+	/** how many Stops gave messages back: each one's handover is new to the composer */
+	stops: Schema.Number,
+	/** what a Stop took back, by chat, for the composer until it's sent */
+	unsent: Schema.Record(Schema.String, Schema.Struct({ id: Schema.String, text: Schema.String })),
 	/** the pull request's title and description, while the person edits them */
 	prDraft: Schema.NullOr(Schema.Struct({ title: Schema.String, body: Schema.String })),
 	/** the workspace's name, while the person edits it */
@@ -543,9 +551,9 @@ export const WorkspacePageNoDeps = Html.component({
 		} },
 	},
 	// object URLs and uploads in flight don't outlive the page
-	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null }),
+	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null, taking: null, unsent: {} }),
 }).make({
-	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null, shareOpen: false }),
+	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, taking: null, stops: 0, unsent: {}, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null, shareOpen: false }),
 	subscriptions: ($) => [WorkspaceAgent($), watchUnread($.props.id, workspaceOf($.queries.workspace)?.unread === true)],
 	update: {
 		MeasuredWidth: ($, { wide }) => $.evolve({ wide }),
@@ -556,26 +564,36 @@ export const WorkspacePageNoDeps = Html.component({
 			return $.evolve({ outcomes: (o) => ({ ...o, [request]: pending(request) }), error: null, checksOpen: action._tag === "Merge" ? false : $.model.checksOpen })
 				.run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
 		},
-		SucceededApplyAction: ($, { request }) => $.evolve({
-			outcomes: (o) => ({ ...o, [request]: accepted(request) }),
-			// the closed chat's tab goes; show the first
-			...(request === `close:${$.model.chat}` ? { chat: MAIN_CHAT } : {}),
-			...(request === "EditPullRequest" ? { prDraft: null } : {}),
-			...(request === "Rename" ? { nameDraft: null } : {}),
-		}),
+		SucceededApplyAction: ($, { request }) => {
+			const taken = $.model.taking !== null && request === stopRequest($.model.taking.chat) ? $.model.taking : null
+			return $.evolve({
+				outcomes: (o) => ({ ...o, [request]: accepted(request) }),
+				// the closed chat's tab goes; show the first
+				...(request === `close:${$.model.chat}` ? { chat: MAIN_CHAT } : {}),
+				...(request === "EditPullRequest" ? { prDraft: null } : {}),
+				...(request === "Rename" ? { nameDraft: null } : {}),
+				...(taken === null ? {} : { taking: null, stops: $.model.stops + 1, unsent: { ...$.model.unsent, [taken.chat]: { id: `stop-${$.model.stops + 1}`, text: taken.text } } }),
+			})
+		},
 		OpenedChat: ($, { chat }) => $.evolve({ chat, outcomes: (o) => ({ ...o, OpenChat: accepted("OpenChat") }) }),
 		Forked: ($, { request, workspace }) => $.evolve({ outcomes: (o) => ({ ...o, [request]: accepted(request) }) }).run(push(workspaceRoute(workspace))),
 		RequestedRestoreCheckpoint: ($, { checkpoint }) => $.evolve({ outcomes: (o) => ({ ...o, [`restore:${checkpoint}`]: pending(`restore:${checkpoint}`) }), error: null })
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "Restore", checkpoint } })),
 		RequestedForkCheckpoint: ($, { checkpoint }) => $.evolve({ outcomes: (o) => ({ ...o, [`fork:${checkpoint}`]: pending(`fork:${checkpoint}`) }), error: null })
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "Fork", checkpoint } })),
-		FailedApplyAction: ($, { request, reason }) => $.evolve({ outcomes: (o) => ({ ...o, [request]: refused(request, reason) }), error: reason }),
+		FailedApplyAction: ($, { request, reason }) => $.evolve({
+			outcomes: (o) => ({ ...o, [request]: refused(request, reason) }), error: reason,
+			// a Stop that didn't happen took nothing back
+			...(request === stopRequest($.model.taking?.chat ?? "") ? { taking: null } : {}),
+		}),
 		SentComposer: ($, { text, files, paths }) => {
 			const held = { chat: $.model.chat, text, files, mentions: paths }
+			// what a Stop gave back has gone out: a field opened later starts empty
+			const unsent = Object.fromEntries(Object.entries($.model.unsent).filter(([chat]) => chat !== $.model.chat))
 			// files still uploading: the message waits for them
-			if (files.some((key) => $.model.uploads[key]?._tag === "Uploading")) return $.evolve({ held, error: null })
+			if (files.some((key) => $.model.uploads[key]?._tag === "Uploading")) return $.evolve({ held, error: null, unsent })
 			const action = heldSend(workspaceOf($.queries.workspace), $.model, held)
-			return action === null ? $.model : $.evolve({ outcomes: (o) => ({ ...o, Send: pending("Send") }), error: null }).run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
+			return action === null ? $.evolve({ unsent }) : $.evolve({ outcomes: (o) => ({ ...o, Send: pending("Send") }), error: null, unsent }).run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
 		},
 		AttachedComposer: ($, { added }) => $.evolve({ uploads: (u) => ({ ...u, ...Object.fromEntries(added.map(({ id, file }) => [id, { _tag: "Uploading" as const, name: file.name }])) }) })
 			.run(UploadFiles.make({ id: $.props.id, files: added.map(({ id, file }) => ({ key: id, file })) })),
@@ -596,8 +614,14 @@ export const WorkspacePageNoDeps = Html.component({
 			return action === null ? next : next.run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
 		},
 		RequestedStopComposer: ($) => {
-			const action: WorkspaceAction = $.model.chat === MAIN_CHAT ? { _tag: "Stop" } : { _tag: "StopChat", chat: $.model.chat }
-			return $.evolve({ outcomes: (o) => ({ ...o, [requestOf(action)]: pending(requestOf(action)) }) }).run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
+			const chat = $.model.chat
+			const action: WorkspaceAction = chat === MAIN_CHAT ? { _tag: "Stop" } : { _tag: "StopChat", chat }
+			// Stop drops the queue: what was waiting goes back in the field rather than vanishing
+			const w = workspaceOf($.queries.workspace)
+			const queued = (w === undefined ? undefined : chatsOf(w).find((c) => c.id === chat))?.queued ?? []
+			const taking = queued.length === 0 ? null : { chat, text: queued.join("\n\n") }
+			return $.evolve({ outcomes: (o) => ({ ...o, [requestOf(action)]: pending(requestOf(action)) }), taking })
+				.run(ApplyWorkspaceAction.make({ id: $.props.id, action }))
 		},
 		PickedChat: ($, { chat }) => $.evolve({ chat, mode: null }),
 		RequestedChat: ($, { chat }) => {
@@ -698,6 +722,7 @@ export const WorkspacePageNoDeps = Html.component({
 		const branchBusy = chatRunning(w) || setupRunning
 		const busy = running(w)
 		const chatBusy = onMain ? branchBusy : chatRunning(chat)
+		const returned = model.unsent[chat.id]
 		const listed = AsyncResult.isSuccess(h.queries.files) ? h.queries.files.value : null
 		const paths = listed?.paths ?? null
 		const commands = AsyncResult.isSuccess(h.queries.commands) ? h.queries.commands.value : []
@@ -822,6 +847,7 @@ export const WorkspacePageNoDeps = Html.component({
 					key: `${w.id}:${chat.id}`,
 					props: {
 						label: "Message the agent",
+						...(returned === undefined ? {} : { returned }),
 						agentId: `agent-studio-composer:${w.id}`,
 						placeholder: w.archived ? "Restore the workspace to keep working" : locked !== undefined ? "Read only" : onMain && (w.gate !== null || planWaiting(w)) ? "Answer the agent above first" : chatBusy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
 						busy: chatBusy,

@@ -62,6 +62,8 @@ export const ComposerMessageFields = {
 	ChangedInitialDraft: { text: Schema.String },
 	/** the app asked for the caret back in the field (`focusRequest`) */
 	ReceivedFocusRequest: { request: Schema.String },
+	/** the app handed messages back (`returned`) */
+	ReceivedReturned: { id: Schema.String, text: Schema.String },
 	MovedCaret: { caret: Schema.NullOr(Schema.Number), end: Schema.optional(Schema.NullOr(Schema.Number)) },
 	ChangedMode: { mode: Schema.String },
 	SubmittedDraft: {},
@@ -154,6 +156,8 @@ export const ComposerModel = /* @__PURE__ */ Schema.Struct({
 	draft: Schema.String,
 	/** the `initialDraft` the field holds; while the draft is still this, a newer one replaces it */
 	seeded: Schema.optional(Schema.String),
+	/** the last `returned` the field took in */
+	returned: Schema.optional(Schema.String),
 	caret: Schema.optional(Schema.NullOr(Schema.Number)),
 	/** where the selection ends; the caret when nothing is selected */
 	end: Schema.optional(Schema.NullOr(Schema.Number)),
@@ -420,6 +424,8 @@ export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	initialDraft: Schema.optional(Schema.String),
 	/** a new value puts the caret in the field: after an edit that Up opened closes, say */
 	focusRequest: Schema.optional(Schema.String),
+	/** messages handed back, like the queue a Stop dropped: each new `id` puts its text ahead of what's typed */
+	returned: Schema.optional(Schema.Struct({ id: Schema.String, text: Schema.String })),
 	/** in a thread: the label of a checkbox that sends the reply to the channel too, "Also send to #general" */
 	broadcast: Schema.optional(Schema.String),
 	/** when a message can go later: Send gets a menu beside it with these and "Custom time…" (`RequestedSchedule`) */
@@ -503,11 +509,14 @@ export const ComposerLogic = ComposerDefinition.logic({
 	subscriptions: ($) => {
 		const outcome = $.props.outcome
 		const initial = $.props.initialDraft
+		const returned = $.props.returned
 		return [
 			// a draft that arrives after the field opened (saved on the way out, fetched again) fills it,
 			// unless the person already typed
 			initial !== undefined && initial !== ($.model.seeded ?? "") && untouched($.model) &&
 				Subscription.make("composer-initial-draft", initial, () => Stream.make(ComposerMessage.ChangedInitialDraft({ text: initial }))),
+			returned !== undefined && returned.id !== $.model.returned &&
+				Subscription.make("composer-returned", returned.id, () => Stream.make(ComposerMessage.ReceivedReturned(returned))),
 			$.props.focusRequest !== undefined &&
 				Subscription.make("composer-focus-request", $.props.focusRequest, (request) => Stream.make(ComposerMessage.ReceivedFocusRequest({ request }))),
 			outcome != null && outcome._tag !== "Pending" && outcome.request === $.model.submission?.request &&
@@ -519,6 +528,11 @@ export const ComposerLogic = ComposerDefinition.logic({
 	update: {
 		// the host puts the caret back: the browser's view focuses the field
 		ReceivedFocusRequest: ($) => $.model,
+		ReceivedReturned: ($, { id, text }) => {
+			if (id === $.model.returned) return $.model
+			const draft = $.model.draft.trim() === "" ? text : `${text}\n\n${$.model.draft}`
+			return $.evolve({ draft, returned: id, caret: null, end: null }).emit(ComposerEvents.RequestedDraft({ text: draft }))
+		},
 		ChangedInitialDraft: ($, { text }) => (untouched($.model) ? $.evolve({ draft: text, seeded: text, caret: null, end: null }) : $.model),
 		UpdatedDraft: ($, { text, caret, end }) =>
 			isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, end: end ?? caret ?? null, mention: 0 }).emit(ComposerEvents.RequestedDraft({ text })),
