@@ -92,6 +92,7 @@ export const ReviewForAgent = Html.component({
 			RequestedDeleteComment: ({ comment }) => Message.RequestedDeleteCommentReview({ comment }),
 			RequestedSend: () => Message.RequestedSendReview(),
 			RequestedLayout: ({ layout }) => Message.RequestedLayoutReview({ layout }),
+			RequestedViewed: () => undefined,
 		},
 	})),
 })

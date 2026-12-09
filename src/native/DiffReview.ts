@@ -6,6 +6,7 @@ import { type DiffLine, diffLines, hunks, type ReviewCommentState } from "../dom
 import { countLabel, labels } from "../locale/labels.ts"
 import { diffReviewLabels } from "../locale/en/diffReview.ts"
 import { diffLabels } from "../locale/en/diff.ts"
+import { a11yState } from "./AccessibilityState.ts"
 import { Icon } from "./Icon.ts"
 import { Button } from "./Button.ts"
 import { TextField } from "./TextField.ts"
@@ -187,7 +188,7 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 					h.text.style(s.removed).children(`−${removed}`),
 					viewing && Pressable(h, { onPress: DiffReviewMessage.ToggledViewed({ path: file.path, viewed: !folded }), props: { ...pressFeedback(s.pressed), hitSlop: 8 } })
 						.style({ ...s.viewed, ...(folded ? s.viewedOn : {}) })
-						.prop("role", "checkbox").prop("accessibilityLabel", `${t(h, "diff.viewed")}, ${file.path}`).prop("accessibilityState", { checked: folded })
+						.prop("role", "checkbox").prop("accessibilityLabel", `${t(h, "diff.viewed")}, ${file.path}`).prop("accessibilityState", a11yState({ checked: folded }))
 						.prop("testID", `viewed-${file.path}`)
 						.children(
 							h.view.style({ ...s.viewedBox, ...(folded ? s.viewedBoxOn : {}) }).children(folded && Icon(h, "check", { size: 11, color: theme.color.accentFg })),

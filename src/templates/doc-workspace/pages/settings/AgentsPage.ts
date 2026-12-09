@@ -16,7 +16,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { RunHistory } from "../../../../Runs.ts"
 import { SettingsBody, SettingsSection } from "../../../../Settings.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
-import { sx } from "../../../../Sx.ts"
+import { liveRegion, sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { AgentChange, agentEditorProps, type CustomAgent, levelChoices, live, runApproval, runSummary, nextLabel, whenOf } from "../../domain/Agents.ts"
@@ -50,7 +50,6 @@ const styles = stylex.create({
 	// as wide as the settings form under it
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", maxWidth: 720 },
 	grow: { flexGrow: 1 },
-	stack: { display: "grid", gap: space.lg },
 	column: { maxWidth: 720 },
 	fields: { display: "grid", gap: space.md },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
@@ -183,7 +182,7 @@ export const AgentsPageNoDeps = Html.component({
 						Button(h, { size: "sm" }).on("click", ask("pause", { _tag: "Pause", id: open.id, paused: !open.paused })).children(open.paused ? "Resume" : "Pause"),
 						Button(h, { size: "sm", tone: "primary" }).disabled(open.paused || running || (outcome?._tag === "Pending" && outcome.request === "run")).on("click", ask("run", { _tag: "Run", id: open.id })).children(outcome?._tag === "Pending" && outcome.request === "run" ? "Starting…" : "Run now"),
 					),
-					open.paused && h.p.key("paused").attrs({ role: "status", ...sx(styles.note) }).children("Paused: nothing starts it until you resume it."),
+					h.p.key("paused").attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(open.paused ? "Paused: nothing starts it until you resume it." : null),
 					refusal("run"),
 					refusal("pause"),
 					...waiting.map((approval) => h.div.key(`wait-${approval.id}`).attrs(sx(styles.column)).children(Approval(h, {

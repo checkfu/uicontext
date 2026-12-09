@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { formatCost } from "../../domain/Format.ts"
+import { formatTime } from "../../domain/Time.ts"
 import type { UsageRow } from "./usage.ts"
 
 // Monthly budgets: one for the team, the sum of every bot, and one for any bot. What a running turn
@@ -46,7 +47,7 @@ export const resetsOn = (now: number): string => {
 
 /** "Resets Jan 1" */
 export const resetsWords = (day: string): string =>
-	`Resets ${new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`
+	`Resets ${formatTime(`${day}T00:00:00Z`, { locale: "en-US", timeZone: "UTC" }, { month: "short", day: "numeric" })}`
 
 /** Dollars this month, from the first of the month through today, for one bot or all. */
 export const usedThisMonth = (rows: ReadonlyArray<UsageRow>, now: number, bot?: string): number => {

@@ -658,6 +658,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"activity-inbox": ["inbox", "the items wait for a decision, not a reply"],
 	"status-and-presence": ["avatar", "you only show whether someone is online"],
 	call: ["channel", "people write rather than talk"],
+	"call-ring": ["call", "the call has connected"],
 	"agent-tools": ["tool-confirmation", "you need people to confirm what the agent does"],
 	"schema-editor": ["repeating-fields", "people fill in values, rather than describe the shape of data"],
 	"tool-confirmation": ["approval", "the agent asks in the conversation"],

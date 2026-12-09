@@ -28,6 +28,7 @@ const Host = Html.component({
 				RequestedComment: () => undefined,
 				RequestedOpenComment: () => undefined,
 				RequestedFold: () => undefined,
+				RequestedViewed: () => undefined,
 			},
 		}),
 })
@@ -55,7 +56,7 @@ const Commented = Html.component({ name: "DiffCommentHost", model: Schema.Struct
 	view: (h) =>
 		Diff(h, {
 			props: { id: "export", title: "export.ts", before: "a\nb\nc", after: `a\n${long}\nc`, can: ["comment"] },
-			onEmit: { RequestedDecide: () => undefined, RequestedDecideAll: () => undefined, RequestedComment: () => undefined, RequestedOpenComment: () => undefined, RequestedFold: () => undefined },
+			onEmit: { RequestedDecide: () => undefined, RequestedDecideAll: () => undefined, RequestedComment: () => undefined, RequestedOpenComment: () => undefined, RequestedFold: () => undefined, RequestedViewed: () => undefined },
 		}),
 })
 

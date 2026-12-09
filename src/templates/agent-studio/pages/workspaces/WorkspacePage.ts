@@ -1310,11 +1310,11 @@ export const WorkspacePageNoDeps = Html.component({
 				props: { label: "Who can change this workspace", items: [policyRow], agentId: `agent-studio-policy:${w.id}` },
 				onEmit: only({ RequestedChoice: ({ value }) => (isChangePolicy(value) ? act({ _tag: "SetPolicy", policy: value }) : undefined) }),
 			})),
-			w.archived && h.div.key("archived").attrs({ role: "status", "aria-label": "Archived workspace", ...sx(styles.error, styles.notice) }).children(
+			w.archived && h.div.key("archived").attrs({ role: "note", "aria-label": "Archived workspace", ...sx(styles.error, styles.notice) }).children(
 				h.span.children("This workspace is archived and read-only. Its conversation, pull request and changes stay as they ended."),
 				w.reopenedAs !== undefined && h.a.attrs({ href: workspaceHref(w.reopenedAs), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Open the reopened workspace"),
 			),
-			!w.archived && w.reopenedFrom !== undefined && h.div.key("continues").attrs({ role: "status", "aria-label": "Reopened workspace", ...sx(styles.error, styles.notice) }).children(
+			!w.archived && w.reopenedFrom !== undefined && h.div.key("continues").attrs({ role: "note", "aria-label": "Reopened workspace", ...sx(styles.error, styles.notice) }).children(
 				h.span.children("This workspace continues an archived one on the same branch."),
 				h.a.attrs({ href: workspaceHref(w.reopenedFrom), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Open the archived workspace"),
 			),

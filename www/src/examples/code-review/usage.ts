@@ -21,5 +21,6 @@ export const Review = (h: Html.H<typeof Message.Type>, files: ReadonlyArray<Revi
 			RequestedDeleteComment: ({ comment }) => Message.RequestedDeleteCommentReview({ comment }),
 			RequestedSend: () => Message.RequestedSendReview(),
 			RequestedLayout: ({ layout }) => Message.RequestedLayoutReview({ layout }),
+			RequestedViewed: () => undefined,
 		},
 	})

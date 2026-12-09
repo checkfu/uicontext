@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Effect } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../../../Button.ts"
-import { sx } from "../../../Sx.ts"
+import { liveRegion, sx } from "../../../Sx.ts"
 import { color, corner, family, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import type { CommitMessage } from "../domain/Workspace.ts"
 
@@ -68,8 +68,9 @@ export const SquashMessage = <M>(h: Html.H<M>, o: SquashMessageOptions<M>) =>
 				o.canEdit && o.message.state !== "writing" && h.button.attrs({ type: "button", "aria-label": "Edit the squash commit message", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 					.on("click", o.onEdit).children(o.message.state === "failed" ? "Write one" : "Edit"),
 			),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.writing) }).children(o.message.state === "writing" ? "The agent is writing it from the change." : null),
 			o.message.state === "writing"
-				? h.p.attrs({ role: "status", ...sx(styles.writing) }).children("The agent is writing it from the change.")
+				? null
 				: o.message.state === "failed"
 					? h.p.attrs(sx(styles.failed)).children(`The agent couldn’t write one${o.message.reason === undefined ? "" : `: ${o.message.reason}`}. Merging uses the host’s own message unless you write one.`)
 					: h.p.attrs(sx(styles.text)).children(

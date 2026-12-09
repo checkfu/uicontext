@@ -155,7 +155,7 @@ const OlderHost = Html.component({
 	view: (h, model) => ConversationViewport(h, {
 		key: "older",
 		props: { label: "Older history", maxHeight: 240 },
-		onEmit: { ReachedStart: () => OlderMessage.ReachedStart() },
+		onEmit: { ReachedStart: () => OlderMessage.ReachedStart(), ReachedEnd: () => undefined, RequestedLatest: () => undefined },
 		slots: { content: h.div.children(...Array.from({ length: 60 - model.from }, (_, i) =>
 			h.p.key(`m${model.from + i}`).attrs({ "data-anchor": "", style: "margin: 0; height: 40px" }).children(`Message ${model.from + i}`))) },
 	}),
