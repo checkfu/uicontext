@@ -991,6 +991,12 @@ const unsent = new WeakMap<Element, () => ReadonlyArray<Block> | null>()
  */
 export const unsentBlocks = (root: Element): ReadonlyArray<Block> | null => unsent.get(root)?.() ?? null
 
+/** How many blocks a long page draws before it shows, and then in each step until all are drawn. */
+const FIRST_BLOCKS = 150
+const MORE_BLOCKS = 1000
+/** What the person does that needs the whole page drawn first. */
+const DRAWS_REST = /* @__PURE__ */ new Set(["keydown", "beforeinput", "mousedown", "pointerdown", "click", "focus", "selectstart", "copy", "cut", "paste", "dragover", "drop", "scroll"])
+
 const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorReport) => void) => {
 	let args = first
 	let doc: ReadonlyArray<Block> = ensureLine(first.blocks)
@@ -1084,8 +1090,25 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const rows = new Map<string, HTMLElement>()
 	const wrap = root.parentElement ?? root
 	const cleanup: Array<() => void> = []
+	// A long page opens with the blocks near the top drawn, and the rest follow a chunk at a time once
+	// it shows. Anything the person does first draws them all, so a key, a press, a copy, a scroll or
+	// the browser's find always meets the whole page in the DOM.
+	/** how many blocks are drawn, while the rest are still to come */
+	let drawnTo = Infinity
+	let restTimer: ReturnType<typeof setTimeout> | undefined
+	const drawRest = () => {
+		if (drawnTo === Infinity) return
+		clearTimeout(restTimer)
+		drawnTo = Infinity
+		draw()
+	}
 	const on = <E extends Event>(target: EventTarget, type: string, handler: (event: E) => void, options?: AddEventListenerOptions) => {
-		const listener = handler as EventListener
+		const listener: EventListener = DRAWS_REST.has(type)
+			? (event) => {
+				drawRest()
+				handler(event as E)
+			}
+			: (handler as EventListener)
 		target.addEventListener(type, listener, options)
 		cleanup.push(() => target.removeEventListener(type, listener, options))
 	}
@@ -1132,7 +1155,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const runs = new Map(columnRuns(doc).map((run) => [run.start, run]))
 		const usedRows = new Set<string>()
 		let before: ChildNode | null = root.firstChild
-		for (let index = 0; index < doc.length; index++) {
+		const end = Math.min(doc.length, drawnTo)
+		for (let index = 0; index < end; index++) {
 			const run = runs.get(index)
 			if (run === undefined) {
 				const node = element(doc[index]!, index)
@@ -3842,6 +3866,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		args = next
 		const json = JSON.stringify(next.blocks)
 		const change = documentChange(next, json)
+		if ((change !== undefined && change !== "echo") || (next.select !== null && next.select.nonce !== lastNonce)) drawRest()
 		if (composing) {
 			pendingArgs = next
 			if (revision === undefined && json === JSON.stringify(doc)) {
@@ -3921,6 +3946,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const early = (globalThis as Record<string, unknown>)[EARLY_INPUT] as EarlyInput | undefined
 		if (early === undefined || early.taken || early.editor !== root.dataset.editor) return
 		early.taken = true
+		drawRest()
 		const edit = replayEarly(doc, early)
 		if (edit === null) return
 		root.focus({ preventScroll: true })
@@ -3935,6 +3961,19 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		reveal()
 	}
 
+	if (doc.length > FIRST_BLOCKS) {
+		drawnTo = FIRST_BLOCKS
+		// after the first blocks have been painted
+		const more = () => {
+			restTimer = setTimeout(() => {
+				if (drawnTo === Infinity) return
+				drawnTo = drawnTo + MORE_BLOCKS >= doc.length ? Infinity : drawnTo + MORE_BLOCKS
+				draw()
+				if (drawnTo !== Infinity) more()
+			}, 0)
+		}
+		requestAnimationFrame(more)
+	}
 	draw()
 	watchLayer()
 	report({ _tag: "Live" })
@@ -3942,6 +3981,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	return {
 		update,
 		destroy: () => {
+			drawnTo = Infinity
+			clearTimeout(restTimer)
 			for (const undoListener of cleanup) undoListener()
 			if (frame !== 0) cancelAnimationFrame(frame)
 			if (layoutFrame !== 0) cancelAnimationFrame(layoutFrame)

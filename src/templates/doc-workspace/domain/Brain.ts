@@ -430,10 +430,8 @@ export const teamspaceOf = (corpus: Pick<Corpus, "tree" | "teamspaces">, page: s
 }
 
 /** A page's parents' titles, outermost first: "Engineering / Runbooks". */
-export const pathOf = (tree: ReadonlyArray<TreePage>, page: string) => {
-	const byId = new Map(tree.map((p) => [p.id, p]))
-	return [...ancestorsOf(tree, page)].reverse().map((id) => byId.get(id)?.title || "Untitled").join(" / ")
-}
+export const pathOf = (tree: ReadonlyArray<TreePage>, page: string, byId: ReadonlyMap<string, TreePage> = new Map(tree.map((p) => [p.id, p]))) =>
+	[...ancestorsOf(tree, page, byId)].reverse().map((id) => byId.get(id)?.title || "Untitled").join(" / ")
 
 const TEXT_TYPES = new Set(["paragraph", "bulleted", "numbered", "todo", "toggle", "quote", "callout"])
 
