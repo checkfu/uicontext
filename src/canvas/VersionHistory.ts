@@ -30,7 +30,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.control,
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		backgroundColor: { default: "transparent", ":active": color.hover, "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
