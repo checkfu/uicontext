@@ -92,6 +92,9 @@ describe("design tool", () => {
 		await userEvent.click(page.getByRole("radio", { name: "Prototype" }))
 		await userEvent.click(await find(root, '[data-shape="welcome-cta"]'))
 		await expect.element(page.getByRole("combobox", { name: "Animation" })).toBeVisible()
+		// the selected layer's link stands out from the others
+		expect(root.querySelector("[data-wire=w1]")?.getAttribute("opacity")).toBe("1")
+		expect(root.querySelector("[data-wire=w2]")?.getAttribute("opacity")).toBe("0.4")
 		await userEvent.click(page.getByRole("button", { name: "Preview" }))
 		const player = page.getByRole("dialog")
 		await expect.element(player.getByRole("status").first()).toHaveTextContent("Onboarding / 1 Welcome")
