@@ -338,6 +338,9 @@ export const InCallBadge = <M>(h: Html.H<M>, style?: stylex.StyleXStyles) =>
 		),
 	)
 
+// in a 36px box, small enough that the front face leaves the back one's initial in view
+const BIG_FACE = 22
+
 export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "name" | "kind" | "presence" | "inCall" | "people" | "image">, big = false) => {
 	if (big && (row.kind === "dm" || row.kind === "app")) {
 		return h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, styles.big) }).children(
@@ -348,8 +351,8 @@ export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "
 	if (big && row.kind === "group") {
 		const [a, b] = row.people ?? []
 		return h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces, styles.big) }).children(
-			a !== undefined && h.span.attrs(sx(styles.faceBack)).children(Avatar(h, { id: a.id, name: a.name.split(" ")[0] ?? a.name, image: a.image }, 26)),
-			b !== undefined && h.span.attrs(sx(styles.faceFront)).children(Avatar(h, { id: b.id, name: b.name.split(" ")[0] ?? b.name, image: b.image }, 26)),
+			a !== undefined && h.span.attrs(sx(styles.faceBack)).children(Avatar(h, { id: a.id, name: a.name.split(" ")[0] ?? a.name, image: a.image }, BIG_FACE)),
+			b !== undefined && h.span.attrs(sx(styles.faceFront)).children(Avatar(h, { id: b.id, name: b.name.split(" ")[0] ?? b.name, image: b.image }, BIG_FACE)),
 		)
 	}
 	switch (row.kind) {
