@@ -9,7 +9,7 @@ import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "While it works, then after",
-	description: "A running turn counts up. Stop it, or let it finish: the footer then says how long it took, when, the tokens and cost, and the files it changed. Press a file's chip.",
+	description: "A running turn counts up. Stop it, or let it finish: the footer then says how long it took, when, the tokens and cost, and the files it changed. Press a file's chip, or give the turn a thumb.",
 }
 
 const files = [
@@ -19,7 +19,7 @@ const files = [
 	{ path: "src/styles/shapes.css", additions: 47, deletions: 4 },
 ]
 
-const Message = UiSchema.TaggedEnum({ Ticked: {}, ClickedStop: {}, ClickedRestart: {}, OpenedFile: { path: Schema.String } })
+const Message = UiSchema.TaggedEnum({ Ticked: {}, ClickedStop: {}, ClickedRestart: {}, OpenedFile: { path: Schema.String }, Rated: { rating: Schema.Literals(["up", "down", "none"]) } })
 
 const styles = stylex.create({
 	frame: { display: "grid", gap: space.md, inlineSize: "min(100%, 36rem)" },
@@ -31,17 +31,18 @@ const answer = "Snap easing is in: a fast attack and a hard stop, with no oversh
 
 export const TurnFooterDemo = Html.component({
 	name: "TurnFooterDemo",
-	model: Schema.Struct({ ms: Schema.Number, state: Schema.Literals(["running", "done", "stopped"]), said: Schema.String }),
+	model: Schema.Struct({ ms: Schema.Number, state: Schema.Literals(["running", "done", "stopped"]), said: Schema.String, rating: Schema.Literals(["up", "down", "none"]) }),
 	message: Message,
 }).make({
-	init: () => ({ ms: 0, state: "running" as const, said: "" }),
+	init: () => ({ ms: 0, state: "running" as const, said: "", rating: "none" as const }),
 	subscriptions: ($) => [
 		$.model.state === "running" && Subscription.make("turn-clock", null, () => Stream.tick("1 second").pipe(Stream.map(() => Message.Ticked()))),
 	],
 	update: {
 		Ticked: ($) => ($.model.ms >= 6000 ? $.evolve({ ms: 134_000, state: "done" }) : $.evolve({ ms: (n) => n + 1000 })),
 		ClickedStop: ($) => $.evolve({ state: "stopped" }),
-		ClickedRestart: ($) => $.evolve({ ms: 0, state: "running", said: "" }),
+		ClickedRestart: ($) => $.evolve({ ms: 0, state: "running", said: "", rating: "none" }),
+		Rated: ($, { rating }) => $.evolve({ rating }),
 		OpenedFile: ($, { path }) => $.evolve({ said: `Opened ${path}.` }),
 	},
 	view: (h, model) => h.div.attrs(sx(styles.frame)).children(
@@ -58,6 +59,8 @@ export const TurnFooterDemo = Html.component({
 			copy: model.state === "done" ? answer : undefined,
 			timeZone: "UTC",
 			openedFile: (path) => Message.OpenedFile({ path }),
+			...(model.rating === "none" ? {} : { rating: model.rating }),
+			rated: (rating) => Message.Rated({ rating }),
 		}),
 		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.said) }).children(model.said !== "" ? model.said : null),
 		h.div.children(model.state === "running"
