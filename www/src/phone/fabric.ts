@@ -1099,11 +1099,15 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 
 	// ---- a wheel or trackpad past a list's edge ----------------------------------------------------
 
-	let wheel: { readonly el: HTMLElement; readonly across: boolean; over: number; timer: ReturnType<typeof setTimeout> | undefined } | undefined
+	// A trackpad's flick ends in a tail of ever smaller wheel events, with nothing to tell them from
+	// the finger's. Held out until the tail ended, the list sprang back once it looked still, under the
+	// pointer about to press a row. So it springs back as the events start to shrink, as a flick into a
+	// phone's edge does, and the rest of the tail leaves it be.
+	let wheel: { readonly el: HTMLElement; readonly across: boolean; over: number; last: number; back: boolean; timer: ReturnType<typeof setTimeout> | undefined } | undefined
 	const letGo = () => {
 		if (wheel === undefined) return
 		clearTimeout(wheel.timer)
-		settle(wheel.el)
+		if (!wheel.back) settle(wheel.el)
 		wheel = undefined
 	}
 	const onWheel = (event: WheelEvent) => {
@@ -1124,12 +1128,18 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		const past = (delta < 0 && at <= 0) || (delta > 0 && at >= end - 1)
 		if (wheel !== undefined && (wheel.el !== el || !past)) letGo()
 		if (!past) return
-		wheel ??= { el, across, over: 0, timer: undefined }
+		wheel ??= { el, across, over: 0, last: Infinity, back: false, timer: undefined }
+		clearTimeout(wheel.timer)
+		wheel.timer = setTimeout(letGo, 120)
+		if (wheel.back) return
+		if (Math.abs(delta) < wheel.last) {
+			wheel.back = wheel.over !== 0
+			if (wheel.back) return settle(el)
+		}
+		wheel.last = Math.abs(delta)
 		const size = across ? el.clientWidth : el.clientHeight
 		wheel.over = Math.max(-size, Math.min(size, wheel.over - delta / 2))
 		edge(el, across, wheel.over)
-		clearTimeout(wheel.timer)
-		wheel.timer = setTimeout(letGo, 120)
 	}
 
 	// ---- scrolling ---------------------------------------------------------------------------------
