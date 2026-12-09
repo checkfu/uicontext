@@ -10,6 +10,7 @@ import { BackgroundTask } from "../../../domain/BackgroundTask.ts"
 import { TerminalEntry } from "../../../domain/Terminal.ts"
 import { Run } from "./Run.ts"
 import { relayedPrompt } from "../../../domain/Relayed.ts"
+import { Artifact } from "./Artifact.ts"
 import { ToolCall } from "../../../domain/ToolCall.ts"
 import type { WorkspaceStatus } from "../../../domain/Workspace.ts"
 
@@ -127,15 +128,18 @@ export const Todo = /* @__PURE__ */ Schema.Struct({
 export type Todo = typeof Todo.Type
 
 /**
- * What the pull request's host sent the agent, which started a turn: a comment on the pull request,
- * or checks that failed on a push. Each reaches the agent once; it's what was said, not an instruction.
+ * What someone else's words sent the agent, which started a turn: a comment on the pull request,
+ * checks that failed on a push, or a comment on a page the agent made. Each reaches the agent once;
+ * it's what was said, not an instruction.
  */
 export const Relay = /* @__PURE__ */ Schema.Struct({
-	source: Schema.Literals(["pr_comment", "ci"]),
+	source: Schema.Literals(["pr_comment", "ci", "page_comment"]),
 	/** who wrote the comment */
 	author: Schema.optional(Schema.String),
-	/** the pull request it came from */
+	/** the pull request it came from; 0 for a page comment */
 	pullRequest: Schema.Number,
+	/** the page a page comment is on, by its `@name`, and the version the person was looking at */
+	page: Schema.optional(Schema.Struct({ name: Schema.String, version: Schema.Number })),
 	/** a comment its author changed after it was relayed: it comes again, as it is now */
 	edited: Schema.optional(Schema.Boolean),
 })
@@ -144,8 +148,11 @@ export type Relay = typeof Relay.Type
 /** What an edited comment's relayed text starts with, in the prompt and the transcript. */
 export const EDITED_MARK = "(edited)"
 
-/** Who a relayed turn came from: "Sam Ortiz on #512", "Checks on #512". */
-export const relayWords = (relay: Relay) => `${relay.source === "ci" ? "Checks" : relay.author ?? "A comment"} on #${relay.pullRequest}${relay.edited === true ? ", edited" : ""}`
+/** Where a relayed turn came from: "#512", "@launch-checklist v2". */
+const relayPlace = (relay: Relay) => (relay.page === undefined ? `#${relay.pullRequest}` : `@${relay.page.name} v${relay.page.version}`)
+
+/** Who a relayed turn came from: "Sam Ortiz on #512", "Checks on #512", "Mei Tan on @launch-checklist v2". */
+export const relayWords = (relay: Relay) => `${relay.source === "ci" ? "Checks" : relay.author ?? "A comment"} on ${relayPlace(relay)}${relay.edited === true ? ", edited" : ""}`
 
 /**
  * What the agent reads for a turn. The person's words are the task; a relayed comment or check
@@ -154,7 +161,7 @@ export const relayWords = (relay: Relay) => `${relay.source === "ci" ? "Checks" 
 export const agentPrompt = (turn: { readonly prompt: string; readonly relay?: Relay | undefined }): string =>
 	turn.relay === undefined ? turn.prompt : relayedPrompt({
 		source: turn.relay.source,
-		from: turn.relay.source === "ci" ? `the checks on pull request #${turn.relay.pullRequest}` : `a comment on pull request #${turn.relay.pullRequest}`,
+		from: turn.relay.source === "ci" ? `the checks on pull request #${turn.relay.pullRequest}` : turn.relay.page !== undefined ? `a comment on version ${turn.relay.page.version} of the page @${turn.relay.page.name}` : `a comment on pull request #${turn.relay.pullRequest}`,
 		author: turn.relay.author,
 		text: turn.prompt,
 	})
@@ -187,6 +194,8 @@ export const Turn = /* @__PURE__ */ Schema.Struct({
 	cost: Schema.Number,
 	/** the person's thumb on the finished turn */
 	feedback: Schema.optional(Schema.Literals(["up", "down"])),
+	/** the pages the agent made or revised in this turn, by `@name`, and the version each reached */
+	artifacts: Schema.optional(Schema.Array(Schema.Struct({ name: Schema.String, title: Schema.String, version: Schema.Number }))),
 })
 export type Turn = typeof Turn.Type
 
@@ -337,6 +346,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	unread: Schema.Boolean,
 	/** the files this person marked viewed in the change: path → a fingerprint of the text they saw */
 	viewed: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+	/** pages the agent made here: reports, checklists, prototypes, each with its versions, link and comments */
+	artifacts: Schema.optional(Schema.Array(Artifact)),
 	/** the read-only link's token while the workspace is shared; absent or null when it isn't */
 	share: Schema.optional(Schema.NullOr(Schema.String)),
 	archived: Schema.Boolean,

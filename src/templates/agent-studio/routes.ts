@@ -12,6 +12,8 @@ export const StudioRoute = Route.union({
 	Home: Route.make("/"),
 	/** one workspace: the conversation, and `pane` beside it (on a phone, instead of it) */
 	Workspace: Route.make("/w/:id", { params: { id: Schema.String }, search: { pane: Schema.optional(Pane) } }),
+	/** pages the agents made: every workspace's, or one's (`workspace`); `artifact` (`<workspace>/<name>`) opens one */
+	Artifacts: Route.make("/artifacts", { search: { workspace: Schema.optional(Schema.String), artifact: Schema.optional(Schema.String) } }),
 	/** tokens and cost by model and by workspace */
 	Usage: Route.make("/usage"),
 	/** each repository's setup, environment and spend; saved prompts; connected apps */
@@ -23,6 +25,8 @@ export const StudioRoute = Route.union({
 export type StudioRoute = typeof StudioRoute.Type
 
 export const homeHref = () => StudioRoute.print(StudioRoute.Home())
+export const artifactsHref = (workspace?: string) => StudioRoute.print(StudioRoute.Artifacts({ search: workspace === undefined ? {} : { workspace } }))
+export const artifactHref = (workspace: string, name: string) => StudioRoute.print(StudioRoute.Artifacts({ search: { artifact: `${workspace}/${name}` } }))
 export const usageHref = () => StudioRoute.print(StudioRoute.Usage())
 export const settingsHref = () => StudioRoute.print(StudioRoute.Settings())
 export const sharedHref = (token: string) => StudioRoute.print(StudioRoute.Shared({ params: { token } }))

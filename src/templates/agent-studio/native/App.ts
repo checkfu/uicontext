@@ -27,6 +27,7 @@ import { WorkspacesLive } from "../services/Workspaces.ts"
 import { ActOnWorkspace, CatchUpPhone, MarkSeen, OpenPhoneChat, StartWorkspace } from "./commands.ts"
 import { NewWorkspace } from "./screens/NewWorkspace.ts"
 import { Usage } from "./screens/Usage.ts"
+import { ArtifactsScreen } from "./screens/Artifacts.ts"
 import { RevokeGrant, SaveActions, SetConnection, Settings } from "./screens/Settings.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
@@ -61,10 +62,10 @@ const StudioModel = Schema.Struct({
 const push = pushTo(StudioRoute)
 
 
-const currentLink = (route: StudioRoute): string | undefined => (route._tag === "Usage" ? "usage" : route._tag === "Settings" ? "settings" : route._tag === "Workspace" ? undefined : "workspaces")
+const currentLink = (route: StudioRoute): string | undefined => (route._tag === "Usage" ? "usage" : route._tag === "Settings" ? "settings" : route._tag === "Artifacts" ? "artifacts" : route._tag === "Workspace" ? undefined : "workspaces")
 
-/** The places whose screens draw their large title at the top of what they scroll: all but a workspace. */
-const scrollsTitle = (route: StudioRoute) => route._tag !== "Workspace"
+/** The places whose screens draw their large title at the top of what they scroll: all but a workspace and an open page. */
+const scrollsTitle = (route: StudioRoute) => route._tag !== "Workspace" && !(route._tag === "Artifacts" && route.search.artifact !== undefined)
 
 const StudioShell = Native.component({
 	name: "StudioShell",
@@ -99,9 +100,10 @@ const StudioShell = Native.component({
 		const places: FrameSection = { items: [
 			{ id: "workspaces", label: "Workspaces", href: link(StudioRoute.Home()), icon: "branch", ...(waiting > 0 ? { count: waiting } : {}) },
 			{ id: "usage", label: "Usage", href: link(StudioRoute.Usage()), icon: "chart" },
+			{ id: "artifacts", label: "Artifacts", href: link(StudioRoute.Artifacts({ search: {} })), icon: "doc" },
 			{ id: "settings", label: "Settings", href: link(StudioRoute.Settings()), icon: "settings" },
 		] }
-		const titleOf = (route: StudioRoute) => route._tag === "Workspace" ? workspaces.find((w) => w.id === route.params.id)?.title ?? "Workspace" : route._tag === "Usage" ? "Usage" : route._tag === "Settings" ? "Settings" : "Workspaces"
+		const titleOf = (route: StudioRoute) => route._tag === "Workspace" ? workspaces.find((w) => w.id === route.params.id)?.title ?? "Workspace" : route._tag === "Usage" ? "Usage" : route._tag === "Settings" ? "Settings" : route._tag === "Artifacts" ? (route.search.artifact === undefined ? "Artifacts" : "Page") : "Workspaces"
 		const title = titleOf(top)
 		// a first screen draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<StudioRoute>): Page | undefined =>
@@ -130,6 +132,7 @@ const StudioShell = Native.component({
 								Home: () => WorkspaceList(s, { key: "list", props: { now: model.now, ...withPage(page) } }),
 								Workspace: ({ params, search }) => WorkspaceScreen(s, { key: `workspace:${params.id}`, props: { id: params.id, now: model.now, ...(search.pane === undefined ? {} : { pane: search.pane }) } }),
 								Usage: () => Usage(s, { key: "usage", props: withPage(page) }),
+								Artifacts: ({ search }) => ArtifactsScreen(s, { key: `artifacts:${search.artifact ?? ""}`, props: { artifact: search.artifact ?? null, now: model.now, ...withPage(page) } }),
 								Settings: () => Settings(s, { key: "settings", props: withPage(page) }),
 								// a shared link opens on a computer; the phone shows the workspaces
 								Shared: () => WorkspaceList(s, { key: "list", props: { now: model.now, ...withPage(page) } }),

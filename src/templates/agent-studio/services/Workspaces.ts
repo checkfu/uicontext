@@ -19,6 +19,7 @@ import { hugeWorkspaces, streamHuge } from "./huge.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { type SharedWorkspace, sharedOf } from "../domain/Share.ts"
 import { type CatchUp, writeCatchUp } from "../domain/CatchUp.ts"
+import { type Artifact, type ArtifactAct, commentProblem, latestOf, looksSecret, publishProblem, revisedPage } from "../domain/Artifact.ts"
 import { ACTIONS_ADMIN_ONLY, decide, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
@@ -202,6 +203,12 @@ export interface WorkspacesShape {
 	readonly shareWorkspace?: (input: { readonly id: string; readonly on: boolean }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** what a shared link shows: the chats and the change, no tool output; not found once the link is off */
 	readonly sharedWorkspace?: (token: string) => Effect.Effect<SharedWorkspace, WorkspaceNotFound>
+	/**
+	 * Publishes a page the agent made as a read-only link at its latest version, moves the link to the latest,
+	 * ends the link for good, or comments on a version: the comment reaches the workspace's agent once, as data,
+	 * and the agent revises the page. Publishing is for people who can change the workspace; anyone comments.
+	 */
+	readonly artifact?: (input: { readonly id: string; readonly name: string; readonly act: ArtifactAct }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** how this person arranged their own sidebar: pins, sections, chosen statuses; nobody else sees it */
 	readonly arrangement?: Stream.Stream<Arrangement, Unreachable> | undefined
 	/** one change to it; the sidebar shows Pin, sections and Status when the runner keeps one */
@@ -327,6 +334,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const terminal = (command: string, text: string, exitCode = 0) => (w: Workspace): Workspace => ({
 			...w, terminal: [...w.terminal, { id: nextId("term"), cwd: cwd(w), command, exitCode, output: [{ text, ...(exitCode === 0 ? {} : { error: true }) }] }],
 		})
+		const withPage = (w: Workspace, name: string, f: (a: Artifact) => Artifact): Workspace => ({ ...w, artifacts: (w.artifacts ?? []).map((a) => (a.name === name ? f(a) : a)) })
 		const writeFile = (path: string, before: string | null, after: string) => (w: Workspace): Workspace => {
 			const known = w.files.find((f) => f.path === path)
 			return known === undefined
@@ -621,6 +629,27 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			]))
 		})
 
+		/** A page comment reaches the agent once, when it's free: it revises the page and says what changed. */
+		const answerPageComment = (id: string, name: string, comment: string, body: string, version: number) => Effect.gen(function* () {
+			for (let tries = 0; running(yield* find(id)) && tries < 300; tries++) yield* Effect.sleep(Duration.seconds(1))
+			const w = yield* find(id)
+			const page = (w.artifacts ?? []).find((a) => a.name === name)
+			if (page === undefined) return
+			const next = latestOf(page).version + 1
+			const revised = revisedPage(latestOf(page).html, body, next)
+			yield* startTurn(id, body, "code", w.model, { relay: { source: "page_comment", author: me.name, pullRequest: 0, page: { name, version } } })
+			yield* change(id, (x) => withPage(x, name, (a) => ({ ...a, comments: a.comments.map((c) => (c.id === comment ? { ...c, relay: "sent" as const } : c)) })))
+			yield* play(id, [
+				doCall({ kind: "read", target: `@${name}` }, 400),
+				doCall({ kind: "edit", target: `@${name}`, additions: 1, deletions: 0 }, 1200, (x, at) => lastTurn(withPage(x, name, (a) => ({
+					...a, versions: [...a.versions, { version: next, title: latestOf(a).title, html: revised, at, flagged: looksSecret(revised) }],
+				})), (turn) => ({ ...turn, artifacts: [...(turn.artifacts ?? []).filter((p) => p.name !== name), { name, title: latestOf(page).title, version: next }] }))),
+				say(page.link === null
+					? `Made version ${next} of @${name} with that change.`
+					: `Made version ${next} of @${name} with that change. The link still shows version ${page.link.live} until you move it.`),
+			])
+		})
+
 		const reviewer = "Sam Ortiz"
 		const changelog = "CHANGELOG.md"
 		const comment = "Looks good. Can you add a line about this to the changelog?"
@@ -804,6 +833,39 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				const all = yield* SubscriptionRef.get(ref)
 				const w = all.find((x) => x.share === token)
 				return w === undefined ? yield* Effect.fail(new WorkspaceNotFound({ id: token })) : sharedOf(w, me.name)
+			})),
+			artifact: ({ id, name, act }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				const page = (w.artifacts ?? []).find((a) => a.name === name)
+				if (page === undefined) return yield* refuse("That page isn’t in this workspace anymore.")
+				if (act._tag === "Comment") {
+					const problem = commentProblem(act.body)
+					if (problem !== null) return yield* refuse(problem)
+					if (w.archived) return yield* refuse("This workspace is archived. Reopen it to comment.")
+					const version = page.versions.some((v) => v.version === act.version) ? act.version : latestOf(page).version
+					const comment = nextId("page-comment")
+					const next = yield* change(id, (x, at) => withPage(x, name, (a) => ({ ...a, comments: [...a.comments, { id: comment, version, author: me.name, body: act.body.trim(), at, relay: "sending" }] })))
+					yield* background(`page:${id}`, answerPageComment(id, name, comment, act.body.trim(), version))
+					return next
+				}
+				yield* guard(w)
+				switch (act._tag) {
+					case "Publish": {
+						if (page.link !== null) return yield* refuse("It’s published already.")
+						const problem = publishProblem(page, true)
+						if (problem !== null) return yield* refuse(problem)
+						return yield* change(id, (x) => withPage(x, name, (a) => ({ ...a, link: { id: `${name}-${counter.item++}`, live: latestOf(a).version, by: me.name } })))
+					}
+					case "UpdateLink": {
+						if (page.link === null) return yield* refuse("Publish it first.")
+						if (latestOf(page).flagged) return yield* refuse(publishProblem(page, true) ?? "")
+						return yield* change(id, (x) => withPage(x, name, (a) => (a.link === null ? a : { ...a, link: { ...a.link, live: latestOf(a).version } })))
+					}
+					case "Unpublish": {
+						if (page.link === null) return yield* refuse("It isn’t shared.")
+						return yield* change(id, (x) => withPage(x, name, (a) => (a.link === null ? a : { ...a, link: null, ended: a.link.id })))
+					}
+				}
 			})),
 			saveRepoSettings: (input) => roundTrip(Effect.gen(function* () {
 				if (!repos.some((r) => r.id === input.repo)) return yield* refuse("That repository isn’t connected.")

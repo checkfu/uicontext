@@ -27,7 +27,7 @@ import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
 import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
 import { ReloadStudio } from "./queries/Reload.ts"
-import { homeHref, settingsHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
+import { artifactsHref, homeHref, settingsHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { CommandMenu } from "../../CommandMenu.ts"
@@ -39,6 +39,7 @@ import { attentionCount, type Notice, noticesBetween, NotificationPermission, no
 // pages off the first screen load when they're opened
 const UsagePage = Component.lazy("UsagePage", () => import("./pages/usage/UsagePage.ts").then((module) => module.UsagePage))
 const SettingsPage = Component.lazy("SettingsPage", () => import("./pages/settings/SettingsPage.ts").then((module) => module.SettingsPage))
+const ArtifactsPage = Component.lazy("ArtifactsPage", () => import("./pages/artifacts/ArtifactsPage.ts").then((module) => module.ArtifactsPage))
 const SharedPage = Component.lazy("SharedPage", () => import("./pages/shared/SharedPage.ts").then((module) => module.SharedPage))
 
 // The agent studio's root: every workspace in the sidebar, grouped by repository, with what each
@@ -410,6 +411,7 @@ export const AgentStudioNoDeps = Html.component({
 				case "New": return $.evolve({ query: "", newOpen: true, newRepo: null, newCount: (n) => n + 1 })
 				case "Home": return step.run(push(StudioRoute.Home()))
 				case "Usage": return step.run(push(StudioRoute.Usage()))
+				case "Artifacts": return step.run(push(StudioRoute.Artifacts({ search: {} })))
 				case "Settings": return step.run(push(StudioRoute.Settings()))
 			}
 		},
@@ -442,6 +444,7 @@ export const AgentStudioNoDeps = Html.component({
 			...(archived.length > 0 ? [{ id: "archived", name: "Archived", readOnly: true, collapsed: model.collapsed.archived ?? true, workspaces: archived.map(row) }] : []),
 		]
 		const spend = workspaces.reduce((sum, w) => sum + usageOf(w).cost, 0)
+		const pages = workspaces.reduce((sum, w) => sum + (w.artifacts?.length ?? 0), 0)
 		const account = h.props.account ?? { name: me.name, meta: me.meta }
 		const archivedTitle = model.archived === null ? null : workspaces.find((w) => w.id === model.archived)?.title ?? null
 		const main = StudioRoute.match(route, {
@@ -454,6 +457,7 @@ export const AgentStudioNoDeps = Html.component({
 				retry,
 				ready: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
 			}),
+			Artifacts: (r) => ArtifactsPage(h, { key: "artifacts", props: { workspaces, now: model.now, ...(r.search.workspace === undefined ? {} : { workspace: r.search.workspace }), ...(r.search.artifact === undefined ? {} : { artifact: r.search.artifact }) } }),
 			Settings: () => SettingsPage(h, { key: "settings" }),
 			// a reader of a shared link sees the page alone, below
 			Shared: () => null,
@@ -489,6 +493,8 @@ export const AgentStudioNoDeps = Html.component({
 				h.div.attrs(sx(styles.footer)).children(
 					h.a.attrs({ href: usageHref(), "aria-current": route._tag === "Usage" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Usage" && styles.footCurrent) })
 						.children(FrameIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
+					h.a.attrs({ href: artifactsHref(), "aria-current": route._tag === "Artifacts" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Artifacts" && styles.footCurrent) })
+						.children(FrameIcon(h, "doc", 15), "Artifacts", pages > 0 && h.span.attrs(sx(styles.footValue)).children(String(pages))),
 					model.notifications === "default" && h.button.attrs({ type: "button", title: "Get a notification when an agent needs you or finishes", ...sx(styles.footLink, styles.footButton) })
 						.on("click", AgentStudioMessage.ClickedNotifications()).children(FrameIcon(h, "bell", 15), "Turn on notifications"),
 					h.props.settingsHref !== undefined

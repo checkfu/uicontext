@@ -9,7 +9,7 @@ import { textFingerprint, viewedStates } from "../../src/domain/Diff.ts"
 import { actionOf, actionProblem, actionsProblem, freeTab, servedUrl, stageWords } from "../../src/templates/agent-studio/domain/Run.ts"
 import { agentPrompt, harnessOf, ownerOf, pullRequestLinksIn, pullRequestUrl, relayWords, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
-import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
+import { AI_REVIEWER, Model, me, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor, titleFor } from "../../src/templates/agent-studio/services/seed.ts"
 import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
@@ -17,6 +17,7 @@ import { hugeWorkspaces } from "../../src/templates/agent-studio/services/huge.t
 import { Html, HtmlServer } from "effect/ui/html"
 import { Conversation, TURN_PAGE, turnsFrom } from "../../src/templates/agent-studio/components/Conversation.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
+import { commentProblem, looksSecret, pageName, pageText, shareWords, statusOf as pageStatus } from "../../src/templates/agent-studio/domain/Artifact.ts"
 import { CATCH_UP_TURNS, catchUpScope, mayCatchUp, newSince, writeCatchUp } from "../../src/templates/agent-studio/domain/CatchUp.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
 import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, sectionId } from "../../src/templates/agent-studio/components/Organize.ts"
@@ -1064,5 +1065,55 @@ describe("agent studio: agent access", () => {
 			expect(JSON.stringify(settings)).not.toContain(Redacted.value(token))
 			expect((yield* ws.revokeGrant!(made.id)).grants!.find((g) => g.id === made.id)?.status).toBe("revoked")
 			expect(reasonOf(yield* Effect.flip(ws.revokeGrant!(made.id)))).toBe("That grant no longer works.")
+		})))
+})
+
+describe("agent studio: pages the agents made", () => {
+	it("finds secrets, reads a page's words, and says where its link stands", () => {
+		expect(looksSecret("<pre>AUDIT_EXPORT_TOKEN=ae_live_7Hq2Xk9Lw3Pz8Rt5Vn4M</pre>")).toBe(true)
+		expect(looksSecret("<p>ghp_abcdefghijklmnopqrstuvwxyz0123456789</p>")).toBe(true)
+		expect(looksSecret("<p>The token rotates daily.</p>")).toBe(false)
+		expect(looksSecret("<p>hunter2hunter2</p>", ["hunter2hunter2"])).toBe(true)
+		expect(pageText("<h1>Runbook</h1><ol><li>Open &amp; pick</li><li>Export</li></ol><script>x()</script>")).toBe("## Runbook\n\n- Open & pick\n- Export")
+		expect(pageName("Invoices: paging benchmark!")).toBe("invoices-paging-benchmark")
+		expect(commentProblem("  ")).toBe("Write what should change.")
+	})
+
+	it("publishes at the latest version, keeps the link there while the agent revises, and ends it for good", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const report = (yield* until("invoices-paging", () => true))!.artifacts![0]!
+			expect(pageStatus(report)).toBe("published")
+			expect(shareWords(report)).toBe("The link shows version 1. The agent has made version 2 since.")
+			const moved = yield* ws.artifact!({ id: "invoices-paging", name: report.name, act: { _tag: "UpdateLink" } })
+			expect(moved.artifacts![0]!.link!.live).toBe(2)
+			// a comment reaches the agent once, as data, and the agent makes version 3; the link stays on 2
+			yield* ws.artifact!({ id: "invoices-paging", name: report.name, act: { _tag: "Comment", version: 2, body: "Add the 95th percentile too." } })
+			const revised = yield* until("invoices-paging", (w) => idle(w) && w.artifacts![0]!.versions.length === 3)
+			const page = revised!.artifacts![0]!
+			const turn = revised!.turns.at(-1)!
+			expect(turn.relay).toEqual({ source: "page_comment", author: me.name, pullRequest: 0, page: { name: report.name, version: 2 } })
+			expect(relayWords(turn.relay!)).toBe(`${me.name} on @paging-benchmark v2`)
+			expect(agentPrompt(turn)).toContain("<relayed")
+			expect(turn.artifacts).toEqual([{ name: report.name, title: page.versions[2]!.title, version: 3 }])
+			expect(page.comments.at(-1)!.relay).toBe("sent")
+			expect(page.link!.live).toBe(2)
+			const ended = yield* ws.artifact!({ id: "invoices-paging", name: report.name, act: { _tag: "Unpublish" } })
+			expect(pageStatus(ended.artifacts![0]!)).toBe("unpublished")
+			const again = yield* ws.artifact!({ id: "invoices-paging", name: report.name, act: { _tag: "Publish" } })
+			expect(again.artifacts![0]!.link!.id).not.toBe(report.link!.id)
+			expect(again.artifacts![0]!.link!.live).toBe(3)
+		})))
+
+	it("never publishes a version that holds a secret, and only people who can change the workspace publish", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const flagged = yield* Effect.flip(ws.artifact!({ id: "audit-export", name: "audit-export-runbook", act: { _tag: "Publish" } }))
+			expect(reasonOf(flagged)).toContain("holds a secret")
+			const theirs = yield* Effect.flip(ws.artifact!({ id: "date-picker-zone", name: "time-zone-matrix", act: { _tag: "Unpublish" } }))
+			expect(theirs._tag).toBe("WorkspaceRefused")
+			// anyone who reads it comments
+			const commented = yield* ws.artifact!({ id: "date-picker-zone", name: "time-zone-matrix", act: { _tag: "Comment", version: 1, body: "Add Australia/Sydney." } })
+			expect(commented.artifacts![0]!.comments.at(-1)!.body).toBe("Add Australia/Sydney.")
 		})))
 })

@@ -35,6 +35,7 @@ export const studioCommands = (workspaces: ReadonlyArray<Workspace>, current: st
 		...workspaces.filter((x) => !x.archived && x.id !== current).map((x) => ({ id: `open:${x.id}`, label: x.title, group: "Go to", keywords: [x.branch, x.repo], hint: x.repo })),
 		{ id: "home", label: "All workspaces", group: "Go to", keywords: ["home", "list"] },
 		{ id: "usage", label: "Usage", group: "Go to", keywords: ["cost", "spend", "tokens", "budget"] },
+		{ id: "artifacts", label: "Artifacts", group: "Go to", keywords: ["pages", "html", "publish", "share", "report"] },
 		...(settings ? [{ id: "settings", label: "Settings", group: "Go to", keywords: ["setup", "environment", "prompts", "apps", "limit"] }] : []),
 	]
 	// the query keeps a hit listed: it matched words the menu's own filter doesn't see
@@ -56,6 +57,7 @@ export type StudioCommand =
 	| { readonly _tag: "New" }
 	| { readonly _tag: "Home" }
 	| { readonly _tag: "Usage" }
+	| { readonly _tag: "Artifacts" }
 	| { readonly _tag: "Settings" }
 
 export const commandOf = (id: string): StudioCommand | null => {
@@ -71,6 +73,7 @@ export const commandOf = (id: string): StudioCommand | null => {
 		case "new": return { _tag: "New" }
 		case "home": return { _tag: "Home" }
 		case "usage": return { _tag: "Usage" }
+		case "artifacts": return { _tag: "Artifacts" }
 		case "settings": return { _tag: "Settings" }
 		default: return null
 	}

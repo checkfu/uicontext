@@ -15,6 +15,8 @@ import { color, corner, font, space, stroke, weight, family } from "../../../tok
 import { formatBytes } from "../../../domain/Upload.ts"
 import { agentPrompt, type Chat, findPartsOf, MAIN_CHAT, modelName, pullRequestLinksIn, relayWords, turnFiles, type Workspace } from "../domain/Workspace.ts"
 import { PullRequestChips } from "./PullRequestChips.ts"
+import { ArtifactCard } from "../../../Artifact.ts"
+import { artifactHref } from "../routes.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { localeOf } from "../../../Locale.ts"
 import { FIND_ATTR } from "../../../ChatFind.core.ts"
@@ -192,6 +194,11 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 				// what each subagent did, folded to one line; its calls are its own, not the turn's
 				(turn.tasks ?? []).filter((task) => task.kind === "subagent").map((task) =>
 					h.div.key(`subagent:${task.id}`).attrs({ "data-anchor": "" }).children(SubagentFold(h, { id: `${w.id}:${turn.id}`, task, now: o.now, onOpen: o.openedTask }))),
+				// the pages the agent made or revised in this turn
+				(turn.artifacts ?? []).map((page) => h.div.key(`page:${page.name}`).attrs({ "data-anchor": "" }).children(ArtifactCard(h, {
+					key: `${turn.id}:page:${page.name}`,
+					props: { id: `${w.id}/${page.name}`, agentId: `agent-studio-page:${w.id}:${turn.id}:${page.name}`, kind: "page", title: page.title, href: artifactHref(w.id, page.name), detail: `Page · version ${page.version}`, layout: "row" },
+				}))),
 				last && main && w.gate !== null && h.div.attrs({ "data-anchor": "", ...sx(styles.gate) }).children(Approval(h, {
 					key: `${w.id}:${w.gate.id}`,
 					props: {
