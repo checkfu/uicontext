@@ -1,4 +1,4 @@
-import { type CaseResult, judge, modelsFor, parseCases, parseSchema, propertyLabel, dataTypeOf, retriesOf, schemaProblem, casesProblem, type OutputSchema } from "../../../domain/AiStepQuality.ts"
+import { type CaseResult, creativityOf, judge, modelsFor, overCap, parseCases, parseSchema, propertyLabel, dataTypeOf, replyCapOf, replyCapProblem, retriesOf, schemaProblem, casesProblem, styleLines, type OutputSchema } from "../../../domain/AiStepQuality.ts"
 import { aiModels, type OutputSpec } from "./Apps.ts"
 
 // The AI steps that write or classify: their output schema, retries and test cases (the kit's rules
@@ -47,12 +47,18 @@ export const aiFieldError = (step: AiStep, field: string): string | undefined =>
 		const parsed = parseSchema(step.fields["schema"])
 		return parsed.ok ? undefined : parsed.problem
 	}
+	if (field === "maxTokens") return replyCapProblem(step.fields["maxTokens"])
 	return field === "cases" ? casesProblem(step.fields["cases"]) : undefined
 }
 
+/** What the step adds to its instructions for its reply length and creativity, a line each. */
+export const styleOf = (step: AiStep) => styleLines(replyCapOf(step.fields["maxTokens"]), creativityOf(step.fields["creativity"]))
+
 /** Why the step can't run yet, in a few words, or undefined. */
 export const aiProblem = (step: AiStep) =>
-	aiFieldError(step, "schema") !== undefined ? "Fix the output schema" : aiFieldError(step, "cases") !== undefined ? "Fix the test cases" : undefined
+	aiFieldError(step, "schema") !== undefined ? "Fix the output schema"
+		: aiFieldError(step, "maxTokens") !== undefined ? "Fix the longest reply"
+		: aiFieldError(step, "cases") !== undefined ? "Fix the test cases" : undefined
 
 // ---------------------------------------------------------------------------
 // The sample models
@@ -81,7 +87,19 @@ export const sampleReply = (step: AiStep, input: string, model: string, attempt:
 		return { label: found ?? labels[0] ?? "", confidence: found === undefined ? 0.41 : 0.92 }
 	}
 	const schema = schemaOf(step)
-	if (schema === null) return { text: `A reply to: ${input.slice(0, 120)}` }
+	if (schema === null) {
+		// a free reply runs long on its first try; asked again, it keeps to the cap
+		const about = input.trim().slice(0, 60)
+		const full = creativityOf(step.fields["creativity"]) === "creative"
+			? `Your note about “${about}” made our morning. Here’s where things stand, what we’re doing next, and when you’ll hear from us again, with a person’s name you can write to directly.`
+			: `Thanks for writing about “${about}”. We read every message, and someone from the team will reply today with an answer, or with the questions we need answered first.`
+		const cap = replyCapOf(step.fields["maxTokens"])
+		if (cap === null || attempt === 0) return { text: full }
+		const words = full.split(" ")
+		let short = ""
+		for (const w of words) if (`${short} ${w}`.trim().length <= cap * 3) short = `${short} ${w}`.trim()
+		return { text: short }
+	}
 	const keys = Object.keys(schema.properties)
 	const skipped = model === "fast" && attempt === 0 ? schema.required.at(-1) : undefined
 	return Object.fromEntries(keys.filter((k) => k !== skipped).map((k) => {
@@ -98,6 +116,8 @@ export interface AiAnswer {
 	readonly retried: number
 	/** why the last reply was still bad */
 	readonly problem: string | undefined
+	/** what was wrong with it: it missed the schema, or ran past the length cap */
+	readonly bad?: "schema" | "length"
 }
 
 const text = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v))
@@ -108,9 +128,11 @@ export const answer = (step: AiStep, input: string, model = modelOf(step)): AiAn
 	const retries = retriesOf(step.fields["retries"])
 	for (let attempt = 0; ; attempt++) {
 		const reply = sampleReply(step, input, model, attempt)
-		const problem = schema === null ? undefined : schemaProblem(schema, reply)
+		const missed = schema === null ? undefined : schemaProblem(schema, reply)
+		const long = overCap(replyCapOf(step.fields["maxTokens"]), typeof reply["text"] === "string" ? reply["text"] : JSON.stringify(reply))
+		const problem = missed ?? long
 		if (problem === undefined || attempt >= retries) {
-			return { output: { ...Object.fromEntries(Object.entries(reply).map(([k, v]) => [k, text(v)])), model }, retried: attempt, problem }
+			return { output: { ...Object.fromEntries(Object.entries(reply).map(([k, v]) => [k, text(v)])), model }, retried: attempt, problem, ...(problem === undefined ? {} : { bad: missed === undefined ? "length" : "schema" }) }
 		}
 	}
 }

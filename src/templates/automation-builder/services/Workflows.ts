@@ -18,7 +18,7 @@ import { type ClientCall, ClientRefused, type ClientsView } from "../domain/Clie
 import { type ClientGrant, type GrantRequest, grantStands } from "../../../domain/ClientGrant.ts"
 import { type AdminChange, memberChangeWords, MembersRefused, membersSeed, type WorkspaceAdmin } from "../domain/Members.ts"
 import { applyAdminChange, isAdmin } from "../../../domain/WorkspaceAdmin.ts"
-import { answer, isQualityStep, runCases } from "../domain/AiSteps.ts"
+import { answer, isQualityStep, runCases, styleOf } from "../domain/AiSteps.ts"
 import { planAgentTools, toolSettingsOf, turnsOf } from "../../../domain/AgentTools.ts"
 import { connectedTools, pickTools } from "../agentTools.ts"
 import { shareRefusal, type SharingPolicy, sharingPolicies, visibleTo } from "../../../domain/ConnectionSharing.ts"
@@ -75,11 +75,16 @@ const parsedTest = (box: Mailbox | undefined, input: Readonly<Record<string, str
 /** An AI step's test: its model's answer, asked again after bad replies as the step allows, then its test cases on each model. */
 const aiTest = (step: Step, input: Readonly<Record<string, string>>, at: string): StepTest => {
 	const got = answer(step, input["instructions"] ?? input["input"] ?? "")
+	// what the step adds to its instructions shows with what it was given
+	const style = styleOf(step)
+	const given = style.length === 0 ? input : { ...input, "Also asked": style.join(" ") }
 	if (got.problem !== undefined) {
-		const asked = got.retried === 0 ? "Turn on Retry on a bad reply, or make the schema easier to fill." : `It asked again ${got.retried === 1 ? "once" : `${got.retried} times`}.`
-		return { status: "failed", at, input, output: {}, error: `The reply didn’t match the output schema: ${got.problem} ${asked}`, stale: false }
+		const asked = got.retried > 0 ? `It asked again ${got.retried === 1 ? "once" : `${got.retried} times`}.`
+			: got.bad === "length" ? "Turn on Retry on a bad reply, or allow a longer reply." : "Turn on Retry on a bad reply, or make the schema easier to fill."
+		const error = got.bad === "length" ? `${got.problem} ${asked}` : `The reply didn’t match the output schema: ${got.problem} ${asked}`
+		return { status: "failed", at, input: given, output: {}, error, stale: false }
 	}
-	return { status: "succeeded", at, input, output: got.output, stale: false, retried: got.retried, cases: runCases(step) }
+	return { status: "succeeded", at, input: given, output: got.output, stale: false, retried: got.retried, cases: runCases(step) }
 }
 
 /**

@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import { casesProblem, judge, modelsFor, parseCases, parseSchema, passCounts, schemaProblem } from "../src/domain/AiStepQuality.ts"
-import { aiOutputs, answer } from "../src/templates/automation-builder/domain/AiSteps.ts"
+import { casesProblem, judge, modelsFor, overCap, parseCases, parseSchema, passCounts, replyCapOf, replyCapProblem, schemaProblem, styleLines } from "../src/domain/AiStepQuality.ts"
+import { aiOutputs, answer, styleOf } from "../src/templates/automation-builder/domain/AiSteps.ts"
 import { publishProblemsOf, problemOf } from "../src/templates/automation-builder/domain/Workflow.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 import { seedConnections } from "../src/templates/automation-builder/services/seed.ts"
@@ -63,5 +63,37 @@ describe("AI step quality", () => {
 			const checks = setupOf(after.steps.find((s) => s.id === "sort")!, after.steps, new Map([["sort", "2"]]), seedConnections, { testing: [], recent: [], connecting: null }, made.id).test?.checks
 			expect(checks?.label).toBe("Test cases")
 			expect(checks?.items[3]).toEqual({ label: "Case 2 on Fast", passed: false, detail: "label was “billing”, wanted “bug”" })
+		})))
+
+	it("caps a reply's length and sets how varied it is, and asks again when a reply runs long", () => {
+		expect(replyCapProblem("")).toBeUndefined()
+		expect(replyCapProblem("8")).toBe("Write a whole number of tokens from 16 to 8000, or leave it empty for no limit.")
+		expect(replyCapProblem("2.5")).toBeDefined()
+		expect(replyCapOf("40")).toBe(40)
+		expect(replyCapOf("abc")).toBeNull()
+		expect(overCap(16, "x".repeat(97))).toBe("The reply is longer than the 16 tokens this step allows.")
+		expect(overCap(null, "x".repeat(9000))).toBeUndefined()
+		expect(styleLines(40, "precise")).toEqual(["Keep the whole reply under 40 tokens (about 120 characters).", "Be precise and literal: give the most likely answer, the same way each time."])
+		const step = { app: "ai", event: "prompt", fields: { instructions: "Reply to Iris", maxTokens: "16", creativity: "creative" } }
+		expect(styleOf(step)).toHaveLength(2)
+		expect(answer(step, "My order is late")).toMatchObject({ retried: 0, bad: "length", problem: "The reply is longer than the 16 tokens this step allows." })
+		const again = answer({ ...step, fields: { ...step.fields, retries: "1" } }, "My order is late")
+		expect(again).toMatchObject({ retried: 1, problem: undefined })
+		expect(again.output["text"]!.length).toBeLessThanOrEqual(48)
+	})
+
+	it("shows the extra instructions with a test, and says how to fix a reply that runs long", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const made = yield* workflows.useTemplate("sort-tickets", "ops")
+			const sort = made.steps.find((s) => s.id === "sort")!
+			const capped = { ...sort, event: "prompt", fields: { instructions: "Write to {{ticket.customer}}", maxTokens: "16" } }
+			yield* workflows.saveSteps(made.id, made.steps.map((s) => (s.id === "sort" ? capped : s)))
+			const tested = yield* workflows.testStep(made.id, "sort", "2026-11-30T14:00:00Z")
+			expect(tested).toMatchObject({ status: "failed", error: "The reply is longer than the 16 tokens this step allows. Turn on Retry on a bad reply, or allow a longer reply." })
+			expect(tested.input["Also asked"]).toBe("Keep the whole reply under 16 tokens (about 48 characters).")
+			const odd = setupOf({ ...capped, fields: { ...capped.fields, maxTokens: "lots" } }, made.steps, new Map([["sort", "2"]]), seedConnections, { testing: [], recent: [], connecting: null }, made.id)
+			expect(odd.fields?.find((f) => f.id === "maxTokens")?.error).toContain("whole number of tokens")
+			expect(problemOf({ ...capped, fields: { ...capped.fields, maxTokens: "lots" } }, made.steps, seedConnections)).toBe("Fix the longest reply")
 		})))
 })

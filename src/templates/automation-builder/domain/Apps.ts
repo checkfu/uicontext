@@ -19,6 +19,15 @@ const retriesField: FieldSpec = {
 	options: [0, 1, 2, 3].map((n) => ({ value: String(n), label: n === 0 ? "Don’t retry" : `Ask again up to ${n === 1 ? "once" : `${n} times`}` })),
 	hint: "When a reply doesn’t match what the step asks for, it tells the model what was wrong and asks again.",
 }
+const capField: FieldSpec = {
+	id: "maxTokens", label: "Longest reply (tokens)", kind: "text", type: "number", plain: true, placeholder: "500",
+	hint: "It’s asked to stay under this, and a reply far past it counts as a bad one. Leave empty for no limit.",
+}
+const creativityField: FieldSpec = {
+	id: "creativity", label: "Creativity", kind: "select", initial: "balanced",
+	options: [{ value: "precise", label: "Precise" }, { value: "balanced", label: "Balanced" }, { value: "creative", label: "Creative" }],
+	hint: "How literal or varied the wording is. Balanced leaves it to the model; Precise gives the same answer each time.",
+}
 const modelField: FieldSpec = { id: "model", label: "Model", kind: "select", initial: "standard", options: aiModels, hint: "Fast is cheaper; Deep reads harder text better." }
 const casesField: FieldSpec = {
 	id: "cases", label: "Test cases", kind: "long", plain: true,
@@ -304,7 +313,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 				{ id: "input", label: "Text", kind: "long", required: true, type: "text" },
 				{ id: "labels", label: "Labels", kind: "text", required: true, placeholder: "demo, support, billing", hint: "Separate labels with commas." },
 				{ id: "knowledge", label: "Knowledge files", kind: "select", options: [{ value: "none", label: "None" }, { value: "all", label: "All my files" }], hint: "It reads the passages that bear on this step’s data, each run. Add files on the Knowledge page." },
-				retriesField, modelField,
+				retriesField, capField, creativityField, modelField,
 				{ ...casesField, placeholder: "I was charged twice\n=> billing\n---\nCan I see it before we buy?\n=> demo" },
 				caseModelsField,
 			],
@@ -318,7 +327,7 @@ export const apps: ReadonlyArray<AppSpec> = [
 					placeholder: '{"properties": {"sentiment": {"type": "string", "enum": ["good", "bad"]}, "score": {"type": "number"}}}',
 					hint: "JSON: each property with a type (string, number, integer, boolean, array, object), and an enum or a description if you like. The reply must match it, and later steps get each property.",
 				},
-				retriesField, modelField,
+				retriesField, capField, creativityField, modelField,
 				{ ...casesField, placeholder: "Thanks, this fixed it!\n=> sentiment=good\n---\nStill broken after the update\n=> sentiment=bad" },
 				caseModelsField,
 				{ id: "knowledge", label: "Knowledge files", kind: "select", options: [{ value: "none", label: "None" }, { value: "all", label: "All my files" }], hint: "It reads the passages that bear on this step’s data, each run. Add files on the Knowledge page." },

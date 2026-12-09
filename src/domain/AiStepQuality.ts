@@ -96,6 +96,39 @@ export const retriesOf = (text: string | undefined) => {
 	return Number.isFinite(n) ? Math.min(Math.max(n, 0), MAX_RETRIES) : 0
 }
 
+// The reply's length and wording: a cap in tokens the model is asked to stay under, and how literal
+// or varied it should be. A reply far past the cap counts as a bad one.
+export const MIN_REPLY_TOKENS = 16
+export const MAX_REPLY_TOKENS = 8000
+
+/** Why a reply-length cap can't be used, for under its field; undefined when it's blank or fine. */
+export const replyCapProblem = (text: string | undefined): string | undefined => {
+	const t = (text ?? "").trim()
+	if (t === "") return undefined
+	const n = Number(t)
+	return !Number.isInteger(n) || n < MIN_REPLY_TOKENS || n > MAX_REPLY_TOKENS ? `Write a whole number of tokens from ${MIN_REPLY_TOKENS} to ${MAX_REPLY_TOKENS}, or leave it empty for no limit.` : undefined
+}
+
+/** The reply-length cap in tokens, or null for none (blank or unusable). */
+export const replyCapOf = (text: string | undefined): number | null =>
+	(text ?? "").trim() === "" || replyCapProblem(text) !== undefined ? null : Number((text ?? "").trim())
+
+export const CREATIVITY = ["precise", "balanced", "creative"] as const
+export type Creativity = (typeof CREATIVITY)[number]
+export const creativityOf = (text: string | undefined): Creativity | null =>
+	(CREATIVITY as ReadonlyArray<string>).find((c) => c === (text ?? "").trim()) as Creativity | undefined ?? null
+
+/** What the step adds to its instructions for the cap and the creativity, a line each. */
+export const styleLines = (cap: number | null, creativity: Creativity | null): ReadonlyArray<string> => [
+	...(cap === null ? [] : [`Keep the whole reply under ${cap} tokens (about ${cap * 3} characters).`]),
+	...(creativity === "precise" ? ["Be precise and literal: give the most likely answer, the same way each time."]
+		: creativity === "creative" ? ["Be creative: vary the wording and take a fresh angle."] : []),
+]
+
+/** Why a reply is too long for its cap (about 4 characters a token, with slack), or undefined. */
+export const overCap = (cap: number | null, reply: string): string | undefined =>
+	cap !== null && reply.length > cap * 6 ? `The reply is longer than the ${cap} tokens this step allows.` : undefined
+
 export interface CaseCheck {
 	readonly key: string
 	readonly mode: "equals" | "contains"
