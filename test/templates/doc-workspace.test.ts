@@ -14,6 +14,8 @@ import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace
 import { databaseHref, DocWorkspaceRoute, formHref, notificationsHref, settingsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { DatabasePage } from "../../src/templates/doc-workspace/pages/databases/DatabasePage.ts"
+import { ssr, textOf } from "../kit-harness.ts"
 import { Story } from "effect/ui/testing"
 import { CanvasViewportEvents } from "../../src/canvas/Viewport.core.ts"
 import { create } from "../../src/canvas/Scene.ts"
@@ -987,5 +989,13 @@ describe("a chat's own address", () => {
 		expect(chatOpening("chat-expenses", 0, true, past)).toBe(false)
 		expect(chatOpening("chat-gone", 0, false, past)).toBe(false)
 		expect(chatOpening(null, 0, false, past)).toBe(false)
+	})
+})
+
+describe("a database's own screen", () => {
+	it("holds the view's place while its code loads, so Automations doesn't jump", async () => {
+		const text = textOf(await ssr(DatabasePage, { id: "tasks", now: "2026-11-30T09:00:00.000Z" }))
+		expect(text).toContain("Loading Launch tasks")
+		expect(text.indexOf("All tasks")).toBeLessThan(text.indexOf("Automations"))
 	})
 })
