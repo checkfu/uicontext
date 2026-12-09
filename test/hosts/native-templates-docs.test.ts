@@ -895,6 +895,22 @@ describe("agent studio on a phone", () => {
 			{ routes: StudioRoute },
 		))
 
+	it("runs a repository action in a terminal tab and stops it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* (yield* Router.Router).navigate("/w/dark-mode?pane=terminal")
+				yield* play.expect(role("radio", { name: "Agent" })).toExist()
+				yield* play.fire(role("radio", { name: "2" }), "press", press)
+				yield* play.expect(Locator.text("Press Run to start dev.")).toExist()
+				yield* play.fire(Locator.testId("run"), "press", press)
+				yield* play.expect(Locator.testId("run-stop")).toExist()
+				yield* play.fire(Locator.testId("run-stop"), "press", press)
+				yield* play.expect(Locator.text("dev: Stopped")).toExist()
+			}),
+			{ routes: StudioRoute },
+		))
+
 	it("marks a changed file viewed, which folds it until the mark comes off", () =>
 		run(
 			Effect.gen(function* () {

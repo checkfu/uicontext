@@ -7,6 +7,7 @@ import type { Watched, WatchedState } from "../../../domain/Attention.ts"
 import { PlanState } from "../../../domain/Plan.ts"
 import { BackgroundTask } from "../../../domain/BackgroundTask.ts"
 import { TerminalEntry } from "../../../domain/Terminal.ts"
+import { Run } from "./Run.ts"
 import { ToolCall } from "../../../domain/ToolCall.ts"
 import type { WorkspaceStatus } from "../../../domain/Workspace.ts"
 
@@ -225,6 +226,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	files: Schema.Array(WorkspaceFile),
 	comments: Schema.Array(ReviewComment),
 	terminal: Schema.Array(TerminalEntry),
+	/** the latest run in each terminal tab a person ran an action in */
+	runs: Schema.optional(Schema.Array(Run)),
 	preview: Schema.NullOr(Preview),
 	pullRequest: Schema.NullOr(PullRequest),
 	/** commits on the base since the branch left it, and files both changed */

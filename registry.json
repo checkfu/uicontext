@@ -78740,6 +78740,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/Pickers.ts"
         },
         {
+          "path": "src/templates/agent-studio/components/RunPane.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/RunPane.ts"
+        },
+        {
           "path": "src/templates/agent-studio/components/StudioCommands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/StudioCommands.ts"
@@ -78753,6 +78758,11 @@
           "path": "src/templates/agent-studio/domain/Home.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Home.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Run.ts"
         },
         {
           "path": "src/templates/agent-studio/domain/Search.ts",
@@ -78820,6 +78830,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetCapabilities.ts"
         },
         {
+          "path": "src/templates/agent-studio/queries/GetRepoActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetRepoActions.ts"
+        },
+        {
           "path": "src/templates/agent-studio/queries/GetSettings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetSettings.ts"
@@ -78883,6 +78898,11 @@
           "path": "src/templates/agent-studio/services/huge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/services/huge.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/services/runs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/services/runs.ts"
         },
         {
           "path": "src/templates/agent-studio/services/seed.ts",
@@ -91977,6 +91997,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Home.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Run.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Search.ts"
@@ -92062,6 +92087,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetCapabilities.ts"
         },
         {
+          "path": "src/templates/agent-studio/queries/GetRepoActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetRepoActions.ts"
+        },
+        {
           "path": "src/templates/agent-studio/queries/GetSettings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetSettings.ts"
@@ -92110,6 +92140,11 @@
           "path": "src/templates/agent-studio/services/huge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/services/huge.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/services/runs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/services/runs.ts"
         },
         {
           "path": "src/templates/agent-studio/services/seed.ts",

@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { RepoAction } from "./Run.ts"
 
 // The studio's settings: how each repository's worktrees start (setup, the command that runs the
 // app, its environment) and what its agents may spend; the prompts saved as slash commands; and the
@@ -20,6 +21,10 @@ export const RepoSettings = /* @__PURE__ */ Schema.Struct({
 	budget: Schema.NullOr(Schema.Number),
 	/** dollars one turn may spend before it stops to ask; null for no cap */
 	turnCap: Schema.NullOr(Schema.Number),
+	/** named commands a person runs in the workspace's terminal tabs: dev, test, lint */
+	actions: Schema.optional(Schema.Array(RepoAction)),
+	/** the action Run runs when none is picked */
+	defaultAction: Schema.optional(Schema.String),
 })
 export type RepoSettings = typeof RepoSettings.Type
 
