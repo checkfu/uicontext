@@ -51,4 +51,13 @@ describe("code review on native", () => {
 			yield* play.expect(role("button", { name: "Added 1: line 0" })).toBeAbsent()
 			yield* play.expect(Locator.text("50 lines more")).toExist()
 		})))
+
+	it("draws only the files near the view of a three-hundred-file change when it scrolls itself", () =>
+		run(Effect.gen(function* () {
+			const files = Array.from({ length: 300 }, (_, i) => ({ path: `src/case-${i}.ts`, before: Array.from({ length: 60 }, (_, k) => `const a${k} = ${k}`).join("\n"), after: Array.from({ length: 60 }, (_, k) => `const a${k} = ${k + i}`).join("\n") }))
+			const play = yield* Play.make(DiffReview, { ...props, comments: [], files, scroll: true })
+			yield* play.expect(Locator.text("src/case-0.ts")).toExist()
+			yield* play.expect(Locator.text("src/case-299.ts")).toBeAbsent()
+			yield* play.expect(Locator.text("src/case-150.ts")).toBeAbsent()
+		})))
 })

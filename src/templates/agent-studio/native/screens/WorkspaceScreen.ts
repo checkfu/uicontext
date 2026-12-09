@@ -46,6 +46,9 @@ import { statusTone, statusWords } from "../words.ts"
 // changed, its pull request's checks and its terminal, one at a time under tabs. The chat answers
 // an approval and sends the next message; the rest read, with the few actions a phone needs.
 
+/** Files a change has before the review scrolls itself and draws only those near the view. */
+const MANY_FILES = 20
+
 /** The tabs a phone shows; the browser's files and preview panes open the chat. */
 const PhonePane = Schema.Literals(["chat", "changes", "checks", "terminal"])
 type PhonePane = typeof PhonePane.Type
@@ -302,25 +305,27 @@ export const WorkspaceScreen = Native.component({
 			})),
 		]
 
-		const changes = h.scroll.key("changes").style(s.body).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
-			changed.length === 0
-				? EmptyState(h, { title: "No changes yet", hint: "Files the agent changes show here." })
-				: DiffReview(h, {
-					key: `review-${w.id}`,
-					props: {
-						id: w.id, label: `Changes on ${w.branch}`,
-						files: changedFiles(w).map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
-						// on a teammate's locked workspace you comment for its owner to send
-						comments: w.comments, can: w.archived || pr?.state === "merged" ? [] : mayChange ? ["comment", "send"] : ["comment"],
-						outcome: model.busy === "SendReview" ? { _tag: "Pending", request: "send" } : null,
-						sendLabel: running(w) ? "Send when the agent is done" : "Send to agent",
-					},
-					onEmit: only({
-						RequestedAddComment: ({ path, side, line, body }) => act({ _tag: "AddComment", path, side, line, body }),
-						RequestedDeleteComment: ({ comment }) => act({ _tag: "DeleteComment", comment }),
-						RequestedSend: () => act({ _tag: "SendReview" }),
-					}),
+		const files = changedFiles(w)
+		// past a screenful of files the review scrolls itself and draws the files near the view; what
+		// usually follows it comes first, so it isn't stranded below hundreds of files
+		const many = files.length > MANY_FILES
+		const review = (scroll: boolean) => DiffReview(h, {
+				key: `review-${w.id}`,
+				props: {
+					id: w.id, label: `Changes on ${w.branch}`, scroll,
+					files: files.map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
+					// on a teammate's locked workspace you comment for its owner to send
+					comments: w.comments, can: w.archived || pr?.state === "merged" ? [] : mayChange ? ["comment", "send"] : ["comment"],
+					outcome: model.busy === "SendReview" ? { _tag: "Pending", request: "send" } : null,
+					sendLabel: running(w) ? "Send when the agent is done" : "Send to agent",
+				},
+				onEmit: only({
+					RequestedAddComment: ({ path, side, line, body }) => act({ _tag: "AddComment", path, side, line, body }),
+					RequestedDeleteComment: ({ comment }) => act({ _tag: "DeleteComment", comment }),
+					RequestedSend: () => act({ _tag: "SendReview" }),
 				}),
+			})
+		const after = [
 			locked !== undefined && changed.length > 0 && h.text.style(s.hint).children(locked),
 			mayChange && h.view.style(s.actions).children(
 				pr === null && changed.length > 0 && Button(h, { label: "Create pull request", tone: "accent", busy: model.busy === "CreatePullRequest", onPress: act({ _tag: "CreatePullRequest" }) }),
@@ -343,7 +348,16 @@ export const WorkspaceScreen = Native.component({
 					}),
 				}),
 			),
-		)
+		]
+		const changes = many
+			? h.view.key("changes").style(s.body).children(
+				h.view.style({ ...s.content, paddingBottom: 0 }).children(...after),
+				h.view.style({ ...s.content, flex: 1, paddingTop: 0 }).children(review(true)),
+			)
+			: h.scroll.key("changes").style(s.body).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+				changed.length === 0 ? EmptyState(h, { title: "No changes yet", hint: "Files the agent changes show here." }) : review(false),
+				...after,
+			)
 
 		const summary = pr === null ? null : checksSummary(pr.checks)
 		const checks = h.scroll.key("checks").style(s.body).contentContainerStyle(s.content).children(

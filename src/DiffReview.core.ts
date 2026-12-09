@@ -32,6 +32,8 @@ export const DiffReviewProps = /* @__PURE__ */ Schema.Struct({
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	label: Schema.optional(Schema.String),
 	agentId: Schema.optional(Schema.String),
+	/** Native: the review is its own scroll and draws only the files near the view, for hundreds of files */
+	scroll: Schema.optional(Schema.Boolean),
 })
 export type DiffReviewProps = typeof DiffReviewProps.Type
 
