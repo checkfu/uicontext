@@ -1636,6 +1636,7 @@ export const ar: Translation = {
 	"editor.buttonInsert": "إدراج كتل",
 	"editor.buttonInsertHint": "كتل توضع تحت الزر، بصيغة Markdown",
 	"editor.buttonAddRow": "إضافة صف",
+	"editor.buttonEditPage": "تعديل هذه الصفحة",
 	"editor.buttonSetField": "تعيين حقل",
 	"editor.buttonField": "الحقل",
 	"editor.buttonValue": "القيمة",

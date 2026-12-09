@@ -97,8 +97,8 @@ import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { alpha, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
-import { fieldTargets, settable, targetKey } from "../domain/Automation.ts"
-import type { ButtonStep } from "../domain/BlockButton.ts"
+import { fieldTargets, targetKey } from "../domain/Automation.ts"
+import { type ButtonStep, stepFields } from "../domain/BlockButton.ts"
 
 export { EditorEvents, EditorProps } from "../Editor.core.ts"
 
@@ -210,7 +210,7 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a button's label, typed in its sheet */
 	EditedButtonLabel: { label: Schema.String },
 	/** a button's steps: one added, taken away, or its Markdown written */
-	AddedStep: { kind: Schema.Literals(["insert", "add"]) },
+	AddedStep: { kind: Schema.Literals(["insert", "add", "edit"]) },
 	RemovedStep: { step: Schema.Number },
 	EditedStepMarkdown: { step: Schema.Number, markdown: Schema.String },
 	RemovedSet: { step: Schema.Number, set: Schema.Number },
@@ -710,12 +710,12 @@ export const Editor = Native.component({
 			},
 			AddedStep: ({ kind }) => {
 				const first = props.buttonTargets?.[0]
-				if (kind === "add" && first === undefined) return $.model
-				return putSteps((steps) => [...steps, kind === "insert" ? { kind: "insert", markdown: "" } : { kind: "add", collection: first!.id, set: [] }])
+				if ((kind === "add" && first === undefined) || (kind === "edit" && props.buttonRow === undefined)) return $.model
+				return putSteps((steps) => [...steps, kind === "insert" ? { kind: "insert", markdown: "" } : kind === "edit" ? { kind: "edit", set: [] } : { kind: "add", collection: first!.id, set: [] }])
 			},
 			RemovedStep: ({ step }) => putSteps((steps) => steps.filter((_, i) => i !== step)),
 			EditedStepMarkdown: ({ step, markdown }) => putSteps((steps) => steps.map((s, i) => (i === step && s.kind === "insert" ? { ...s, markdown } : s))),
-			RemovedSet: ({ step, set }) => putSteps((steps) => steps.map((s, i) => (i === step && s.kind === "add" ? { ...s, set: s.set.filter((_, j) => j !== set) } : s))),
+			RemovedSet: ({ step, set }) => putSteps((steps) => steps.map((s, i) => (i === step && s.kind !== "insert" ? { ...s, set: s.set.filter((_, j) => j !== set) } : s))),
 			OpenedPick: (page) => (model.sheet?.mode !== "button" ? $.model : $.evolve({ sheet: { ...model.sheet, page: pageOf(page) } })),
 			PressedBack: () => {
 				const sheet = model.sheet
@@ -729,9 +729,9 @@ export const Editor = Native.component({
 				const sheet = model.sheet
 				const page = sheet?.page
 				const step = sheetButton()?.button?.steps[page?.step ?? -1]
-				if (sheet === null || page === undefined || step?.kind !== "add") return $.model
+				if (sheet === null || page === undefined || step === undefined || step.kind === "insert") return $.model
 				const { page: _, ...steps } = sheet
-				const fields = (props.buttonTargets ?? []).find((x) => x.id === step.collection)?.fields.filter(settable) ?? []
+				const fields = stepFields(step, props.buttonTargets ?? [], props.buttonRow)
 				switch (page.pick) {
 					case "database":
 						return putSteps((all) => all.map((s, i) => (i === page.step ? { kind: "add", collection: value, set: [] } : s)), steps)
@@ -1346,13 +1346,13 @@ export const Editor = Native.component({
 				Pressable(h, { onPress, props: { ...pressFeedback(s.pressed), hitSlop: 8 } }).style(s.remove).prop("role", "button").prop("accessibilityLabel", label).prop("testID", testID).children(h.text.style(s.danger).prop("importantForAccessibility", "no").children("✕"))
 			const page = open.page
 			const step = page === undefined ? undefined : steps[page.step]
-			if (page !== undefined && step?.kind === "add") {
-				const fields = (targets.find((x) => x.id === step.collection)?.fields ?? []).filter(settable)
+			if (page !== undefined && step !== undefined && step.kind !== "insert") {
+				const fields = stepFields(step, targets, props.buttonRow)
 				const field = fields.find((f) => f.key === page.key)
 				// a list pushed over the steps: one choice, a check by the one it has
 				const [title, choices, current] =
 					page.pick === "database"
-						? [t(h, "editor.buttonDatabase"), targets.map((x) => ({ value: x.id, label: x.title })), step.collection]
+						? [t(h, "editor.buttonDatabase"), targets.map((x) => ({ value: x.id, label: x.title })), step.kind === "add" ? step.collection : ""]
 						: page.pick === "field"
 							? [t(h, "editor.buttonField"), fields.filter((f) => !step.set.some((x) => x.key === f.key)).map((f) => ({ value: f.key, label: f.label })), ""]
 							: [field?.label ?? t(h, "editor.buttonValue"), fieldTargets(field), page.set === -1 ? "" : targetKey(field, step.set[page.set]!.to)]
@@ -1389,7 +1389,7 @@ export const Editor = Native.component({
 				...steps.map((step, i) =>
 					h.view.key(`s${i}`).style(s.step).prop("testID", `step-${i}`).children(
 						h.view.style(s.stepHead).children(
-							h.text.style({ ...s.group, flex: 1, paddingTop: 0 }).prop("role", "heading").children(step.kind === "insert" ? t(h, "editor.buttonInsert") : t(h, "editor.buttonAddRow")),
+							h.text.style({ ...s.group, flex: 1, paddingTop: 0 }).prop("role", "heading").children(step.kind === "insert" ? t(h, "editor.buttonInsert") : step.kind === "add" ? t(h, "editor.buttonAddRow") : t(h, "editor.buttonEditPage")),
 							remove(t(h, "editor.removeStep"), `remove-step-${i}`, EditorMessage.RemovedStep({ step: i })),
 						),
 						step.kind === "insert"
@@ -1404,10 +1404,10 @@ export const Editor = Native.component({
 									.prop("testID", `step-markdown-${i}`)
 									.on("input", ({ value }) => EditorMessage.EditedStepMarkdown({ step: i, markdown: value }))
 							: (() => {
-									const target = targets.find((x) => x.id === step.collection)
-									const fields = (target?.fields ?? []).filter(settable)
+									const target = step.kind === "add" ? targets.find((x) => x.id === step.collection) : undefined
+									const fields = stepFields(step, targets, props.buttonRow)
 									return h.view.children(
-										row("db", `step-database-${i}`, t(h, "editor.buttonDatabase"), target?.title ?? step.collection, EditorMessage.OpenedPick({ step: i, pick: "database", set: -1 })),
+										step.kind === "add" && row("db", `step-database-${i}`, t(h, "editor.buttonDatabase"), target?.title ?? step.collection, EditorMessage.OpenedPick({ step: i, pick: "database", set: -1 })),
 										...step.set.map((set, j) => {
 											const field = fields.find((f) => f.key === set.key)
 											const value = fieldTargets(field).find((c) => c.value === targetKey(field, set.to))?.label ?? ""
@@ -1429,6 +1429,7 @@ export const Editor = Native.component({
 				h.view.style(s.addRow).children(
 					Button(h, { label: `+ ${t(h, "editor.buttonInsert")}`, size: "sm", onPress: EditorMessage.AddedStep({ kind: "insert" }), testID: "button-add-insert" }).key("insert"),
 					targets.length > 0 && Button(h, { label: `+ ${t(h, "editor.buttonAddRow")}`, size: "sm", onPress: EditorMessage.AddedStep({ kind: "add" }), testID: "button-add-row" }).key("add"),
+					props.buttonRow !== undefined && Button(h, { label: `+ ${t(h, "editor.buttonEditPage")}`, size: "sm", onPress: EditorMessage.AddedStep({ kind: "edit" }), testID: "button-edit-page" }).key("edit"),
 				),
 			)
 		}

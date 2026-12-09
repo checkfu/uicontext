@@ -44,7 +44,7 @@ import { databaseRoute, DocWorkspaceRoute, pageHref, pageRoute } from "../../rou
 import { Blocks } from "../blocks.ts"
 
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
-import { AddRecord, ApplyRowTemplate, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../../writes.ts"
+import { AddRecord, ApplyRowTemplate, buttonRowOf, ChangeSharing, CreatePage, pressButton, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, MoveBlocks, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle, PageMarkdown } from "../../writes.ts"
 import { Share as ShareSheet } from "@effect/ui-native/kit/Share"
 import { Switch } from "../../../../native/Switch.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
@@ -233,7 +233,13 @@ export const PageScreen = Native.component({
 		PressedWhiteboard: ($) => $.run(EditPage.make({ id: $.props.id, patch: { board: [] } })),
 		PressedOpenDatabase: ($, { collection }) => $.run(Router.push(DocWorkspaceRoute, databaseRoute(collection)).pipe(Command.asNoop)),
 		PressedNewRecord: ($, { collection }) => $.run(AddRecord.make({ collection })),
-		PressedButton: ($, { steps }) => $.run(...steps.flatMap((step) => (step.kind === "add" ? [AddRecord.make({ collection: step.collection, set: step.set })] : []))),
+		PressedButton: ($, { steps }) => {
+			if (!AsyncResult.isSuccess($.queries.detail)) return $.model
+			const { page, collections } = $.queries.detail.value
+			const { commands, problem } = pressButton(steps, page, collections, $.props.now)
+			const ran = $.run(...commands)
+			return problem === null ? ran : ran.send(ToastProvider, showToast({ id: `button:${page.id}`, title: "Couldn’t edit this page", description: problem, variant: "neutral" }))
+		},
 		PressedFavorite: ($, { favorite }) => $.run(FavoritePage.make({ page: $.props.id, favorite })),
 		PressedEdit: ($) => $.evolve({ editing: true }),
 		PressedDone: ($) => $.evolve({ editing: false, draft: null }),
@@ -479,7 +485,8 @@ export const PageScreen = Native.component({
 					buttonTargets: page.blocks.flatMap((block) => {
 						const found = block.type === "database" && block.embed !== undefined ? collections[block.embed.id] : undefined
 						return found === undefined ? [] : [{ id: block.embed!.id, title: found.title, fields: fieldsOf(found) }]
-					}) },
+					}),
+					...buttonRowOf(page, collections) },
 				onEmit: only({
 					RequestedChange: ({ blocks }) => PageMessage.EditedBlocks({ blocks }),
 					RequestedUpload: ({ block, name, size, type, preview }) => PageMessage.AddedFile({ block, name, size, type, preview }),
