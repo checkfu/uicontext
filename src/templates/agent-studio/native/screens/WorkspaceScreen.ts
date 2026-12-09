@@ -7,6 +7,7 @@ import { checksSummary } from "../../../../domain/Checks.ts"
 import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Icon } from "../../../../native/Icon.ts"
 import { Checkpoints } from "../../../../native/Checkpoints.ts"
 import { PlanReview } from "../../../../native/PlanReview.ts"
 import { DiffReview } from "../../../../native/DiffReview.ts"
@@ -89,7 +90,8 @@ const styles = themed((t) => ({
 	prompt: { alignSelf: "flex-end", maxWidth: "88%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 	promptText: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	queued: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
+	queuedRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
+	queued: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.muted, fontStyle: "italic" },
 	composer: { paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
 	section: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	small: { ...t.type.meta, color: t.color.muted },
@@ -113,7 +115,7 @@ export const WorkspaceScreen = Native.component({
 		ToggledShare: ($) => $.evolve({ sharing: $.model.sharing !== true }),
 		PickedPane: ($, { pane }) => $.run(Router.replace(StudioRoute, workspaceRoute($.props.id, pane === "chat" ? undefined : pane)).pipe(Command.asNoop)),
 		Acted: ($, { action }) => {
-			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "AddComment" && action._tag !== "DeleteComment") return $.model
+			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "Unqueue" && action._tag !== "AddComment" && action._tag !== "DeleteComment") return $.model
 			const what = doneWords(action) ?? ""
 			// a checkpoint's request is named by it, so its row shows the wait
 			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "AnswerPlan" ? (action.approve ? "approve" : "revise") : action._tag
@@ -214,7 +216,14 @@ export const WorkspaceScreen = Native.component({
 					},
 					onEmit: only({ RequestedPick: ({ choice }) => act({ _tag: "AnswerGate", approve: choice === "approve" }) }),
 				})),
-				...w.queued.map((text, i) => h.text.key(`q-${i}`).style(s.queued).children(`Queued: ${text}`)),
+				// a queued message waits for the turn to end; removing it drops it before the agent reads it
+				...w.queued.map((text, i) => h.view.key(`q-${i}:${text}`).style(s.queuedRow).children(
+					h.text.style(s.queued).children(`Queued: ${text}`),
+					can?.unqueue === true && mayChange && Button(h, {
+						label: `Remove from queue: ${text}`, iconOnly: true, emphasis: "ghost", size: "sm",
+						icon: Icon(h, "close", { size: 14, color: themeOf(h).color.muted }), onPress: act({ _tag: "Unqueue", text }),
+					}),
+				)),
 			) } }),
 			h.view.key("composer").style(s.composer).children(Composer(h, {
 				key: `composer-${w.id}`,

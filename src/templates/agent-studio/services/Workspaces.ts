@@ -114,6 +114,8 @@ export interface WorkspacesShape {
 	readonly openChat?: (input: { readonly id: string; readonly mode?: Mode | undefined }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** closes a chat other than the first, stopping its agent */
 	readonly closeChat?: (input: { readonly id: string; readonly chat: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** takes back a message waiting in a chat's queue, before the agent reads it */
+	readonly unqueue?: (input: { readonly id: string; readonly chat?: string | undefined; readonly text: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** stops one chat's agent; `stop` stops the first chat's */
 	readonly stopChat?: (input: { readonly id: string; readonly chat: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** every path in the worktree, for "@" and the Files pane */
@@ -862,6 +864,13 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (chatsOfCount(w) >= 8) return yield* refuse("Eight chats is the most a workspace holds. Close one first.")
 				const chat: Chat = { id: `chat-${counter.chat++}`, title: `Chat ${chatsOfCount(w) + 1}`, turns: [], queued: [], ...(mode === undefined ? {} : { mode }) }
 				return yield* change(id, (x) => ({ ...x, chats: [...(x.chats ?? []), chat] }))
+			})),
+			unqueue: ({ id, chat = MAIN_CHAT, text }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				yield* guard(w)
+				const at = chatIn(w, chat)?.queued.indexOf(text) ?? -1
+				if (at === -1) return yield* refuse("The agent already has that message.")
+				return yield* change(id, (x) => withChat(x, chat, (k) => ({ ...k, queued: k.queued.filter((_, i) => i !== at) })))
 			})),
 			closeChat: ({ id, chat }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)

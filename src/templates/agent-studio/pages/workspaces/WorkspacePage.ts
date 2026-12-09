@@ -60,6 +60,7 @@ export const WorkspaceAction = Schema.Union([
 	}),
 	Schema.TaggedStruct("Stop", {}),
 	Schema.TaggedStruct("StopChat", { chat: Schema.String }),
+	Schema.TaggedStruct("Unqueue", { text: Schema.String, chat: Schema.optional(Schema.String) }),
 	Schema.TaggedStruct("OpenChat", {}),
 	Schema.TaggedStruct("CloseChat", { chat: Schema.String }),
 	Schema.TaggedStruct("EditPullRequest", { title: Schema.String, body: Schema.String }),
@@ -87,7 +88,7 @@ export type WorkspaceAction = typeof WorkspaceAction.Type
 
 /** The request an action's outcome is filed under: one per kind, and one per check for a re-run. */
 const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
-	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}`
+	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}` : action._tag === "Unqueue" ? `unqueue:${action.text}`
 	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "SetPolicy" ? "policy" : action._tag)
 
 /** A field that opens for editing takes focus with its text selected, so typing replaces it. */
@@ -181,6 +182,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "Send": return ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort, chat: action.chat, attachments: action.attachments, mentions: action.mentions })
 				case "Stop": return ws.stop(id)
 				case "StopChat": return action.chat === MAIN_CHAT ? ws.stop(id) : ws.stopChat === undefined ? missing : ws.stopChat({ id, chat: action.chat })
+				case "Unqueue": return ws.unqueue === undefined ? missing : ws.unqueue({ id, chat: action.chat, text: action.text })
 				case "OpenChat": return ws.openChat === undefined ? missing : ws.openChat({ id })
 				case "CloseChat": return ws.closeChat === undefined ? missing : ws.closeChat({ id, chat: action.chat })
 				case "EditPullRequest": return ws.editPullRequest === undefined ? missing : ws.editPullRequest({ id, title: action.title, body: action.body })
@@ -389,7 +391,8 @@ const styles = stylex.create({
 	scroll: { paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xl },
 	dock: { display: "flex", flexDirection: "column", gap: space.sm, flexShrink: 0, maxInlineSize: 760 + 32, inlineSize: "100%", marginInline: "auto", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.md }, paddingBlockEnd: { default: space.lg, "@container (max-width: 639px)": space.md } },
 	queued: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
-	queuedItem: { maxInlineSize: "100%", paddingInline: space.md, paddingBlock: space.xs, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.lineStrong, fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	queuedItem: { display: "inline-flex", alignItems: "center", gap: space.xxs, maxInlineSize: "100%", minWidth: 0, paddingInlineStart: space.md, paddingInlineEnd: space.xxs, paddingBlock: space.xxs, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.lineStrong, fontSize: font.sm, color: color.muted },
+	queuedText: { minWidth: 0, paddingBlock: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// one line that scrolls sideways when narrow, so Send keeps its corner
 	tools: { display: "flex", alignItems: "center", gap: space.xs, flexWrap: "nowrap", minWidth: 0, overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain", padding: 3, margin: -3 },
 	harness: { paddingInline: space.sm, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
@@ -809,7 +812,12 @@ export const WorkspacePageNoDeps = Html.component({
 					open: model.planOpen?.turn === latest.id ? model.planOpen.open : latest.state === "running",
 					onToggle: (open) => WorkspacePageMessage.ToggledPlan({ turn: latest.id, open }),
 				}),
-				chat.queued.length > 0 && h.ul.attrs({ "aria-label": "Queued messages", ...sx(styles.queued) }).children(chat.queued.map((q, i) => h.li.key(`${i}`).attrs({ title: q, ...sx(styles.queuedItem) }).children(`Queued: ${q}`))),
+				// a queued message waits for the turn to end; removing it drops it before the agent reads it
+				chat.queued.length > 0 && h.ul.attrs({ "aria-label": "Queued messages", ...sx(styles.queued) }).children(chat.queued.map((q, i) => h.li.key(`${i}:${q}`).attrs(sx(styles.queuedItem)).children(
+					h.span.attrs({ title: q, ...sx(styles.queuedText) }).children(`Queued: ${q}`),
+					can.unqueue && mayChange && h.button.attrs({ type: "button", "aria-label": `Remove from queue: ${q}`, title: "Remove from queue", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+						.on("click", WorkspacePageMessage.ClickedAction({ action: { _tag: "Unqueue", text: q, ...(chat.id === MAIN_CHAT ? {} : { chat: chat.id }) } })).children(FrameIcon(h, "close", 12)),
+				))),
 				Composer(h, {
 					key: `${w.id}:${chat.id}`,
 					props: {
