@@ -1108,7 +1108,8 @@ export const Diff = /* @__PURE__ */ Html.component({
 					: diffed.hunks.length === 0
 						? h.p.attrs({ id: bodyId, ...sx(styles.same) }).children(t(h, "diff.noChanges"))
 						: h.div
-								.attrs({ id: bodyId, ...sx(styles.body) })
+								// code that scrolls sideways takes a Tab stop when no comment button gives it one, so keys can scroll it
+								.attrs({ id: bodyId, ...(commenting ? {} : { tabindex: "0" }), ...sx(styles.body) })
 								.children(table(split))),
 		)
 	},
