@@ -12,7 +12,8 @@ import { people } from "../../domain/Workspace.ts"
 // assignee. A press opens it.
 
 const styles = themed((t) => ({
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
+	// two lines of text want room above and below, as a list's rows have
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.lg, paddingHorizontal: t.space.xl, paddingVertical: t.space.lg, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	key: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },

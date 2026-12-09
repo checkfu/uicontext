@@ -18,7 +18,7 @@ import { issueFieldsFor, slaOf, statusOptions } from "../../src/templates/issue-
 import { defaultStates } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { MINE } from "../../src/templates/issue-tracker/routes.ts"
 import { groupItems } from "../../src/domain/RecordQuery.ts"
-import { role } from "./native.ts"
+import { role, styleOf } from "./native.ts"
 
 // The work templates on a phone, driven as a person would: the screens over the browser's routes,
 // queries and sample services, on a native stack.
@@ -561,6 +561,17 @@ describe("issue tracker on native", () => {
 				yield* play.fire(Locator.testId("trash-project"), "press", press)
 				yield* play.expect(Locator.text("Moved Search everywhere to the trash")).toExist()
 				yield* play.expect(role("heading", { name: "Search everywhere" })).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("gives an issue row room around its two lines", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.expect(Locator.testId(`issue-row-${firstIssue.id}`)).toExist()
+				const row = play.root.get(Locator.testId(`issue-row-${firstIssue.id}`))
+				expect(Number(styleOf(row)["paddingVertical"])).toBeGreaterThanOrEqual(12)
 			}),
 			{ routes: IssueTrackerRoute },
 		))
