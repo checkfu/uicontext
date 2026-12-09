@@ -1072,11 +1072,27 @@ describe("doc workspace on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
 				yield* (yield* Router.Router).navigate("/ask")
-				yield* play.fire(role("button", { name: "Attach a page" }), "press", press)
+				yield* play.fire(role("button", { name: "Attach" }), "press", press)
 				yield* play.fire(role("menuitem", { name: /Paid time off$/u }), "press", press)
 				yield* play.expect(role("button", { name: "Remove Paid time off" })).toExist()
 				yield* play.fire(role("button", { name: "How many days of paid time off do we get?" }), "press", press)
 				yield* play.expect(Locator.text("with Paid time off")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
+	it("attaches files from the phone to an Ask question, and cites them", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* (yield* Router.Router).navigate("/ask")
+				yield* play.fire(role("button", { name: "Attach" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "📎 A file…" }), "press", press)
+				yield* play.expect(role("button", { name: "Remove Launch plan.md" })).toExist()
+				yield* play.fire(Locator.testId("ask-field"), "input", { value: "When do we ship the beta?" })
+				yield* play.fire(Locator.testId("ask-send"), "press", press)
+				yield* play.expect(Locator.text("with Launch plan.md, Tasks.csv", { exact: false })).toExist()
+				yield* play.expect(Locator.text("📎 Launch plan.md")).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))

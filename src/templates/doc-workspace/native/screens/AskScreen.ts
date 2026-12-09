@@ -11,7 +11,7 @@ import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { AskScope, AskSources, type AskTurn, askStarters, attachEntries, attached, detached, everywhere, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel } from "../../domain/Brain.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, ATTACH_ACCEPT, attachEntries, attached, attachedFiles, attachKey, attachName, detached, everywhere, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel } from "../../domain/Brain.ts"
 import { GetChat, GetChats } from "../../queries/GetChat.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { me, people } from "../../domain/Doc.ts"
@@ -22,6 +22,7 @@ import { AskQuestion, ClearChat, DeleteChat, LabelChat, OpenChat } from "../../w
 import { ConversationList } from "../../../../native/ConversationList.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { PickFiles } from "../../../../FilePicker.core.ts"
 
 // Ask on a phone: a question to the whole workspace, answered from its pages with numbered sources.
 // A source opens its page at the cited block; a follow-up asks it next. Above, where it looks (all
@@ -45,7 +46,12 @@ const AskMessage = UiSchema.TaggedEnum({
 	PickedSource: { group: Schema.String, value: Schema.String },
 	PickedAttach: { value: Schema.String },
 	RemovedAttachment: { id: Schema.String },
+	PickedFiles: { files: Schema.Array(Schema.Struct({ name: Schema.String, mime: Schema.String, data: Schema.String })) },
+	FailedAttach: { reason: Schema.String },
 })
+
+/** The attach menu's first item: a file from the phone. */
+const ATTACH_FILE = "attach-file"
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -72,6 +78,7 @@ const styles = themed((t) => ({
 	tools: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.md, paddingVertical: t.space.xs, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	grow: { flex: 1 },
 	historyBody: { maxHeight: 520 },
+	attachError: { ...t.type.meta, width: "100%", color: t.color.danger },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.lg, paddingTop: t.space.sm, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 } as const))
 
@@ -85,14 +92,14 @@ export const AskScreen = Native.component({
 		/** the present, for the history's date headings */
 		now: Schema.String,
 	}),
-	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean, scope: AskScope, sources: AskSources, history: Schema.Boolean }),
+	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean, scope: AskScope, sources: AskSources, history: Schema.Boolean, attachError: Schema.NullOr(Schema.String) }),
 	message: AskMessage,
 	reads: { theme: themeSource },
 	queries: { chat: { query: GetChat, args: () => ({}) }, chats: { query: GetChats, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: ($) => {
 		const question = $.props.question?.trim() ?? ""
-		const start = { question: "", asking: false, scope: everywhere, sources: openSources, history: false }
+		const start = { question: "", asking: false, scope: everywhere, sources: openSources, history: false, attachError: null }
 		if (question === "" && $.props.chat !== undefined) return $.set(start).run(OpenChat.make({ id: $.props.chat }))
 		return question === ""
 			? $.set(start)
@@ -119,10 +126,22 @@ export const AskScreen = Native.component({
 		PickedScope: ($, { value }) => $.evolve({ scope: scopeOfValue(value) }),
 		PickedSource: ($, { group, value }) => $.evolve({ sources: pickedSource($.model.sources, group, value) }),
 		PickedAttach: ($, { value }) => {
+			if (value === ATTACH_FILE) {
+				return $.run(PickFiles.make({ from: "files", accept: ATTACH_ACCEPT.split(","), multiple: true, read: "bytes" }).pipe(Command.match({
+					onSuccess: (files) => AskMessage.PickedFiles({ files: files.map((f) => ({ name: f.name, mime: f.type, data: f.base64 ?? "" })) }),
+					onFailure: (e) => AskMessage.FailedAttach({ reason: e.reason === "denied" ? "Allow access to files to attach one." : e.file === undefined ? "Couldn’t open your files." : `Couldn’t read ${e.file}.` }),
+				})))
+			}
 			const page = AsyncResult.getOrElse($.queries.workspace, () => null)?.pages.find((p) => `attach:${p.id}` === value)
 			return page === undefined ? $.model : $.evolve({ sources: attached($.model.sources, page) })
 		},
-		RemovedAttachment: ($, { id }) => $.evolve({ sources: detached($.model.sources, id) }),
+		RemovedAttachment: ($, { id }) => $.evolve({ sources: detached($.model.sources, id), attachError: null }),
+		PickedFiles: ($, { files }) => {
+			if (files.length === 0) return $.model
+			const next = attachedFiles($.model.sources, files)
+			return typeof next === "string" ? $.evolve({ attachError: next }) : $.evolve({ sources: next, attachError: null })
+		},
+		FailedAttach: ($, { reason }) => $.evolve({ attachError: reason }),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -163,19 +182,25 @@ export const AskScreen = Native.component({
 					: h.text.style(s.missing).prop("accessibilityLiveRegion", last ? "polite" : "none").children(t.answer),
 				(t.sources.length > 0 || t.reach !== undefined || t.attached !== undefined) && h.text.style(s.meta).children(
 					[...(t.sources.length > 0 ? [`${formatCount(t.sources.length, "source")} from ${formatCount(t.searched, "page")}`] : []), ...(t.reach === undefined ? [] : [t.reach]), ...(t.attached === undefined ? [] : [`with ${t.attached.join(", ")}`])].join(" · ")),
-				...t.sources.map((src) =>
-					Pressable(h, { onPress: AskMessage.PressedSource({ page: src.page, block: src.block }), props: { ...pressFeedback(s.sourcePressed) } })
-						.key(`${t.id}-${src.n}`)
-						.style(s.source)
-						.prop("role", "link")
-						.prop("accessibilityLabel", `Source ${src.n}: ${src.title}. ${proseWords(src.quote)}`)
-						.children(
-							h.text.style(s.n).children(String(src.n)),
-							h.view.style(s.sourceText).children(
-								h.text.style(s.sourceTitle).prop("numberOfLines", 1).children(`${src.icon === undefined ? "" : `${src.icon} `}${src.title}`),
-								ProseLine(h, src.quote, { style: s.quote, lines: 2 }),
-							),
-						)),
+				...t.sources.map((src) => {
+					const card = [
+						h.text.style(s.n).children(String(src.n)),
+						h.view.style(s.sourceText).children(
+							h.text.style(s.sourceTitle).prop("numberOfLines", 1).children(`${src.icon === undefined ? "" : `${src.icon} `}${src.title}`),
+							ProseLine(h, src.quote, { style: s.quote, lines: 2 }),
+						),
+					]
+					const label = `Source ${src.n}: ${src.title}. ${proseWords(src.quote)}`
+					// an attached file has no page to open
+					return src.file === true
+						? h.view.key(`${t.id}-${src.n}`).style(s.source).prop("accessible", true).prop("accessibilityLabel", label).children(...card)
+						: Pressable(h, { onPress: AskMessage.PressedSource({ page: src.page, block: src.block }), props: { ...pressFeedback(s.sourcePressed) } })
+							.key(`${t.id}-${src.n}`)
+							.style(s.source)
+							.prop("role", "link")
+							.prop("accessibilityLabel", label)
+							.children(...card)
+				}),
 				last && t.followUps.length > 0 && h.view.style(s.follow).children(
 					...t.followUps.map((q) => h.view.key(q).children(Chip(h, { label: q, onPress: AskMessage.PressedFollowUp({ question: q }) }))),
 				),
@@ -226,13 +251,20 @@ export const AskScreen = Native.component({
 						...turns.map((t, i) => turn(t, i === turns.length - 1)),
 						model.asking && h.view.style(s.turn).children(Skeleton(h, { lines: 3 })),
 					),
-			model.sources.attach.length > 0 && h.view.style(s.chips).children(...model.sources.attach.map((a) =>
-				h.view.key(a.id).children(Chip(h, { label: a.title, onRemove: AskMessage.RemovedAttachment({ id: a.id }), removeLabel: `Remove ${a.title}` })))),
+			(model.sources.attach.length > 0 || model.attachError !== null) && h.view.style(s.chips).children(
+				...model.sources.attach.map((a) =>
+					h.view.key(attachKey(a)).children(Chip(h, { label: `${a.kind === "file" ? "📎" : "📄"} ${attachName(a)}`, onRemove: AskMessage.RemovedAttachment({ id: attachKey(a) }), removeLabel: `Remove ${attachName(a)}` }))),
+				model.attachError !== null && h.text.style(s.attachError).prop("role", "alert").children(model.attachError),
+			),
 			// the chips and the field read as one composer: one line above them
-			h.view.style({ ...s.bar, ...(model.sources.attach.length > 0 ? { borderTopWidth: 0 } : {}) }).children(
+			h.view.style({ ...s.bar, ...(model.sources.attach.length > 0 || model.attachError !== null ? { borderTopWidth: 0 } : {}) }).children(
 				Menu(h, {
 					key: "attach",
-					props: { label: "Attach a page", iconOnly: true, icon: "attach", emphasis: "ghost", title: "Attach a page", entries: attachEntries(model.sources, AsyncResult.getOrElse(h.queries.workspace, () => null)?.pages ?? []), search: { placeholder: "Find a page", empty: "No pages match." } },
+					props: {
+						label: "Attach", iconOnly: true, icon: "attach", emphasis: "ghost", title: "Attach a file or page",
+						entries: [{ _tag: "Item", value: ATTACH_FILE, label: "📎 A file…" }, { _tag: "Separator" }, ...attachEntries(model.sources, AsyncResult.getOrElse(h.queries.workspace, () => null)?.pages ?? [])],
+						search: { placeholder: "Find a page", empty: "No pages match." },
+					},
 					onEmit: only({ RequestedPick: ({ value }) => AskMessage.PickedAttach({ value }) }),
 				}),
 				h.view.style(s.field).children(TextField(h, {

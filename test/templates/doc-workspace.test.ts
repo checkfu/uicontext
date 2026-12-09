@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect"
 import { trailOf } from "../../src/domain/PageTree.ts"
 import { describe, expect, it } from "vitest"
 import { unzipFiles, zipFiles } from "../../src/domain/Zip.ts"
-import { attached, attachEntries, detached, everywhere, historyEntries, MAX_ATTACHED, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel } from "../../src/templates/doc-workspace/domain/Brain.ts"
+import { attached, attachedFiles, attachEntries, detached, everywhere, historyEntries, MAX_ATTACHED, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
@@ -546,11 +546,34 @@ describe("company brain: search and answers", () => {
 			expect(turn.sources[0]?.page).toBe("p-pto")
 			const summary = yield* docs.ask({ question: "Summarize this", scope: everywhere, sources: attached(openSources, pto) })
 			expect(summary.answer).toMatch(/^Here are the key points of \*\*Paid time off\*\*/u)
-			expect(detached(sources, "p-pto").attach).toEqual([])
+			expect(detached(sources, "page:p-pto").attach).toEqual([])
 			let full = openSources
 			for (const n of [1, 2, 3, 4, 5, 6]) full = attached(full, { id: `p${n}`, title: `P${n}` })
 			expect(full.attach).toHaveLength(MAX_ATTACHED)
 			expect(attachEntries(full, [{ id: "x", title: "X" }])).toEqual([{ _tag: "Label", label: "Attach up to 5 pages" }])
+		})))
+
+	it("reads attached text files, cites them, and says what it can't read", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			const b64 = (text: string) => btoa(text)
+			const notes = { name: "offsite.md", mime: "text/markdown", data: b64("# Offsite\n\nThe offsite is in Lisbon on the second week of May.\n") }
+			const sources = attachedFiles(openSources, [notes])
+			if (typeof sources === "string") throw new Error(sources)
+			const turn = yield* docs.ask({ question: "Where is the offsite?", scope: everywhere, sources })
+			expect(turn).toMatchObject({ found: true, attached: ["offsite.md"] })
+			expect(turn.sources[0]).toMatchObject({ page: "offsite.md", file: true, path: "Attached file", block: null })
+			expect(turn.answer).toContain("Lisbon")
+			// the same name again replaces it; a fifth file and a big one are refused
+			expect(attachedFiles(sources, [notes])).toEqual(sources)
+			const four = [1, 2, 3, 4, 5].map((n) => ({ name: `f${n}.txt`, mime: "text/plain", data: b64("x") }))
+			expect(attachedFiles(openSources, four)).toBe("Attach up to 4 files.")
+			expect(attachedFiles(openSources, [{ name: "big.pdf", mime: "application/pdf", data: "A".repeat(6_000_000) }])).toBe("big.pdf is over 4 MB.")
+			const photo = attachedFiles(openSources, [{ name: "chart.png", mime: "image/png", data: b64("png") }])
+			if (typeof photo === "string") throw new Error(photo)
+			const missed = yield* docs.ask({ question: "zzqx flurb", scope: everywhere, sources: photo })
+			expect(missed.answer).toMatch(/can’t read chart\.png\.$/u)
+			expect(detached(photo, "file:chart.png").attach).toEqual([])
 		})))
 
 	it("narrows an answer by its sources, and asks one database", () =>

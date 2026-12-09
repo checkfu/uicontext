@@ -11,8 +11,9 @@ import { Chip, ChipList } from "../../../Chip.ts"
 import { sx, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, family, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { parseInline, plainText } from "../../../Blocks.ts"
+import { toBase64 } from "../../../FilePicker.core.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEntries, openSources, pickedSource, attachEntries, attached, detached, reachOf, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, teamspaceOf } from "../domain/Brain.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, everywhere, historyEntries, openSources, pickedSource, attachEntries, attached, attachedFiles, attachKey, attachName, ATTACH_ACCEPT, detached, MAX_FILE_BYTES, reachOf, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, teamspaceOf } from "../domain/Brain.ts"
 import { company, me, people } from "../domain/Doc.ts"
 import { GetChat, GetChats } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
@@ -41,6 +42,9 @@ export const AskPanelMessage = UiSchema.TaggedEnum({
 	PickedSource: { group: Schema.String, value: Schema.String },
 	PickedAttach: { value: Schema.String },
 	RemovedAttachment: { id: Schema.String },
+	PickedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
+	ReadFiles: { files: Schema.Array(Schema.Struct({ name: Schema.String, mime: Schema.String, data: Schema.String })) },
+	FailedAttach: { reason: Schema.String },
 	ClickedTryAgain: { turn: Schema.String },
 	ClickedCopy: { turn: Schema.String, text: Schema.String },
 	CompletedCopyAnswer: { turn: Schema.String },
@@ -60,6 +64,11 @@ export const AskPanelEvents = UiSchema.TaggedEnum({
 
 const CopyAnswer = Command.make("doc-workspace/CopyAnswer", { args: { turn: Schema.String, text: Schema.String } }, ({ turn, text }) =>
 	Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(Effect.ignore, Effect.as(AskPanelMessage.CompletedCopyAnswer({ turn }))))
+
+/** Reads files picked to attach as base64, the way a real service sends them with the question. */
+const ReadFiles = Command.make("doc-workspace/ReadAttachedFiles", { args: { files: Schema.Array(Schema.instanceOf(File)) } }, ({ files }) =>
+	Effect.tryPromise(() => Promise.all(files.map(async (f) => ({ name: f.name, mime: f.type, data: toBase64(new Uint8Array(await f.arrayBuffer())) })))).pipe(
+		Effect.match({ onSuccess: (read) => AskPanelMessage.ReadFiles({ files: read }), onFailure: () => AskPanelMessage.FailedAttach({ reason: "Couldn’t read that file." }) })))
 
 /** Keeps the newest question in view as answers arrive. */
 const ScrollIntoView = Mount.make("AskPanel.ScrollIntoView", { args: { key: Schema.String } }, (node: HTMLElement) =>
@@ -92,6 +101,8 @@ const AskPanelModel = Schema.Struct({
 	/** the question being answered */
 	pending: Schema.NullOr(Schema.Struct({ question: Schema.String, again: Schema.NullOr(Schema.String) })),
 	copied: Schema.NullOr(Schema.String),
+	/** why the last files couldn't be attached */
+	attachError: Schema.NullOr(Schema.String),
 })
 type AskPanelModel = typeof AskPanelModel.Type
 
@@ -160,6 +171,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
+	sourceStill: { backgroundColor: color.panel },
 	sourceIcon: { flexShrink: 0 },
 	sourceTitle: { minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	sourceN: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
@@ -188,6 +200,8 @@ const styles = stylex.create({
 		backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.5, outline: "none", fieldSizing: "content" },
 	composerRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
 	grow: { flexGrow: 1 },
+	pickFile: { position: "relative", cursor: "pointer", outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
+	attachError: { margin: 0, color: color.danger, fontSize: font.sm },
 	send: { width: `calc(${density.control} - 2px)`, height: `calc(${density.control} - 2px)`, borderWidth: 0, borderRadius: corner.pill, display: "grid", placeItems: "center", flexShrink: 0,
 		backgroundColor: { default: color.accent, ":disabled": color.selected }, color: { default: color.accentFg, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "default" },
@@ -225,7 +239,7 @@ export const AskPanelNoDeps = Html.component({
 		chats: { query: GetChats, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, pending: null, copied: null }),
+	restore: (model) => ({ ...model, pending: null, copied: null, attachError: null }),
 }).make({
 	init: ($) => {
 		const question = $.props.initialQuestion?.trim() ?? ""
@@ -261,7 +275,17 @@ export const AskPanelNoDeps = Html.component({
 			const page = AsyncResult.isSuccess($.queries.workspace) ? $.queries.workspace.value.pages.find((p) => `attach:${p.id}` === value) : undefined
 			return page === undefined ? $.model : $.evolve({ sources: attached($.model.sources, page) }).run(HtmlCommand.focus(Composer, silent))
 		},
-		RemovedAttachment: ($, { id }) => $.evolve({ sources: detached($.model.sources, id) }).run(HtmlCommand.focus(Composer, silent)),
+		RemovedAttachment: ($, { id }) => $.evolve({ sources: detached($.model.sources, id), attachError: null }).run(HtmlCommand.focus(Composer, silent)),
+		PickedFiles: ($, { files }) => {
+			const big = files.find((f) => f.size > MAX_FILE_BYTES)
+			if (big !== undefined) return $.evolve({ attachError: `${big.name} is over ${MAX_FILE_BYTES / 1_000_000} MB.` })
+			return files.length === 0 ? $.model : $.run(ReadFiles.make({ files }))
+		},
+		ReadFiles: ($, { files }) => {
+			const next = attachedFiles($.model.sources, files)
+			return typeof next === "string" ? $.evolve({ attachError: next }) : $.evolve({ sources: next, attachError: null }).run(HtmlCommand.focus(Composer, silent))
+		},
+		FailedAttach: ($, { reason }) => $.evolve({ attachError: reason }),
 		ClickedTryAgain: ($, { turn }) => {
 			const found = AsyncResult.isSuccess($.queries.chat) ? $.queries.chat.value.find((t) => t.id === turn) : undefined
 			if (found === undefined || $.model.pending !== null) return $.model
@@ -306,10 +330,11 @@ export const AskPanelNoDeps = Html.component({
 
 		const turnView = (turn: AskTurn, last: boolean) => {
 			const citations: ReadonlyArray<Citation> = turn.sources.map((s) => ({
-				id: `${turn.id}:${s.n}`, label: String(s.n), title: s.title, kind: "page", href: pageHref(s.page, s.block),
+				id: `${turn.id}:${s.n}`, label: String(s.n), title: s.title, kind: s.file === true ? "file" : "page", ...(s.file === true ? {} : { href: pageHref(s.page, s.block) }),
 				...(s.path === "" ? {} : { source: s.path }), ...(s.quote === "" ? {} : { snippet: plainText(parseInline(s.quote)) }),
 			}))
-			const pages = new Set(turn.sources.map((s) => s.page)).size
+			const pages = new Set(turn.sources.filter((s) => s.file !== true).map((s) => s.page)).size
+			const files = new Set(turn.sources.filter((s) => s.file === true).map((s) => s.page)).size
 			return h.article.key(turn.id).attrs({ "aria-label": turn.question, ...sx(styles.turn) }).children(
 				h.p.attrs(sx(styles.question)).children(turn.question),
 				turn.found
@@ -317,15 +342,19 @@ export const AskPanelNoDeps = Html.component({
 					: h.p.attrs(sx(styles.notFound)).children(turn.answer),
 				turn.sources.length > 0 && h.section.attrs({ "aria-label": "Sources", ...sx(styles.turn) }).children(
 					h.h3.attrs(sx(styles.sourcesHead)).children(
-						[`Searched ${formatNumber(turn.searched, "en")} ${turn.searched === 1 ? "page" : "pages"}`, `cited ${formatCount(pages, "page")}`, ...(turn.reach === undefined ? [] : [turn.reach]), ...(turn.attached === undefined ? [] : [`with ${turn.attached.join(", ")}`])].join(" · ")),
-					h.ol.attrs(sx(styles.sources)).children(turn.sources.map((s) => h.li.key(String(s.n)).children(
-						h.a.attrs({ href: pageHref(s.page, s.block), ...sx(styles.source) }).children(
+						[`Searched ${formatNumber(turn.searched, "en")} ${turn.searched === 1 ? "page" : "pages"}`, `cited ${[pages > 0 ? formatCount(pages, "page") : "", files > 0 ? formatCount(files, "file") : ""].filter(Boolean).join(" and ")}`, ...(turn.reach === undefined ? [] : [turn.reach]), ...(turn.attached === undefined ? [] : [`with ${turn.attached.join(", ")}`])].join(" · ")),
+					h.ol.attrs(sx(styles.sources)).children(turn.sources.map((s) => {
+						const card = [
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.sourceIcon) }).children(s.icon ?? "📄"),
 							h.span.attrs(sx(styles.sourceTitle)).children(s.title),
 							h.span.attrs({ "aria-label": `source ${s.n}`, ...sx(styles.sourceN) }).children(String(s.n)),
 							h.span.attrs(sx(styles.sourceMeta)).children(s.quote === "" ? s.path : quoteRuns(h, s.quote)),
-						),
-					))),
+						]
+						// an attached file has no page to open
+						return h.li.key(String(s.n)).children(s.file === true
+							? h.div.attrs(sx(styles.source, styles.sourceStill)).children(...card)
+							: h.a.attrs({ href: pageHref(s.page, s.block), ...sx(styles.source) }).children(...card))
+					})),
 				),
 				h.div.attrs(sx(styles.actions)).children(
 					turn.found && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
@@ -402,8 +431,9 @@ export const AskPanelNoDeps = Html.component({
 			),
 			h.div.attrs(sx(styles.composerWrap, layout === "page" && styles.composerPage)).children(
 				h.div.attrs(sx(styles.composer)).children(
-					model.sources.attach.length > 0 && ChipList(h, { label: "Attached pages" }, model.sources.attach.map((a) =>
-						Chip(h, { label: a.title, onRemove: AskPanelMessage.RemovedAttachment({ id: a.id }), removeLabel: `Remove ${a.title}` }))),
+					model.sources.attach.length > 0 && ChipList(h, { label: "Attached" }, model.sources.attach.map((a) =>
+						Chip(h, { label: `${a.kind === "file" ? "📎" : "📄"} ${attachName(a)}`, onRemove: AskPanelMessage.RemovedAttachment({ id: attachKey(a) }), removeLabel: `Remove ${attachName(a)}` }))),
+					model.attachError !== null && h.p.attrs({ role: "alert", ...sx(styles.attachError) }).children(model.attachError),
 					h.textarea.ref(Composer).attrs({
 						"aria-label": "Ask a question", placeholder: `Ask anything about ${company}…`, rows: "1", ...sx(styles.input),
 					}).value(model.draft)
@@ -425,6 +455,12 @@ export const AskPanelNoDeps = Html.component({
 							props: { label: "Attach", entries: attachEntries(model.sources, workspace?.pages ?? []), emphasis: "ghost", size: "sm", search: { placeholder: "Find a page", empty: "No pages match." } },
 							onEmit: only({ RequestedPick: ({ value }) => AskPanelMessage.PickedAttach({ value }) }),
 						}),
+						h.label.attrs({ title: "Attach a file", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.pickFile) }).children(
+							h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
+								h.path.attrs({ d: "m13.5 7.5-5.3 5.3a3.2 3.2 0 0 1-4.5-4.5l5.6-5.6a2.1 2.1 0 0 1 3 3L6.7 11.3a1 1 0 0 1-1.5-1.5l5-5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" })),
+							h.input.key(`files:${model.sources.attach.length}`).attrs({ type: "file", multiple: "", accept: ATTACH_ACCEPT, "aria-label": "Attach a file", ...sx(visuallyHidden) })
+								.on("change", ({ files }) => AskPanelMessage.PickedFiles({ files: [...files] })),
+						),
 						h.span.attrs(sx(styles.grow)),
 						h.button.attrs({ type: "button", "aria-label": "Send", disabled: model.draft.trim() === "" || model.pending !== null ? "" : undefined, ...sx(styles.send) })
 							.on("click", AskPanelMessage.ClickedSend())
