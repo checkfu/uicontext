@@ -12,7 +12,8 @@ import type { Gradient, Paint, PathNode, Shape } from "./Scene.ts"
 /** Whether text is an SVG document: what a paste offers before parsing it. */
 export const isSvg = (text: string) => /^\s*(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*(?:<!DOCTYPE[^>]*>\s*)?<svg[\s>]/iu.test(text)
 
-type Node = { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly children: Array<Node>; text: string }
+export type SvgNode = { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly children: Array<SvgNode>; text: string }
+type Node = SvgNode
 
 const decode = (s: string) => s.replace(/&(lt|gt|quot|apos|amp|#\d+|#x[\da-f]+);/giu, (_, e: string) =>
 	e === "lt" ? "<" : e === "gt" ? ">" : e === "quot" ? "\"" : e === "apos" ? "'" : e === "amp" ? "&" : String.fromCodePoint(e[1] === "x" || e[1] === "X" ? Number.parseInt(e.slice(2), 16) : Number(e.slice(1))))
@@ -24,7 +25,7 @@ const attrsOf = (source: string) => {
 }
 
 /** The element tree, or null when there's no <svg>. */
-const parseTree = (text: string): Node | null => {
+export const parseTree = (text: string): SvgNode | null => {
 	const root: Node = { tag: "#root", attrs: {}, children: [], text: "" }
 	const stack: Array<Node> = [root]
 	const clean = text.replace(/<!--[\s\S]*?-->/gu, "").replace(/<\?[\s\S]*?\?>/gu, "").replace(/<!DOCTYPE[^>]*>/giu, "")
@@ -53,7 +54,7 @@ const num = (s: string | undefined, fallback = 0) => { const n = Number.parseFlo
 /** A length against a size it may be a percent of. */
 const len = (s: string | undefined, of: number, fallback = 0) => s?.trim().endsWith("%") ? (num(s) / 100) * of : num(s, fallback)
 
-type Matrix = readonly [number, number, number, number, number, number]
+export type Matrix = readonly [number, number, number, number, number, number]
 const identity: Matrix = [1, 0, 0, 1, 0, 0]
 const times = (m: Matrix, n: Matrix): Matrix => [
 	m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
@@ -65,7 +66,7 @@ const linear = (m: Matrix, x: number, y: number) => ({ x: m[0] * x + m[2] * y, y
 const plain = (m: Matrix) => Math.abs(m[1]) < 1e-9 && Math.abs(m[2]) < 1e-9 && m[0] > 0 && m[3] > 0
 const scaleOf = (m: Matrix) => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]))
 
-const transformOf = (s: string | undefined): Matrix => {
+export const transformOf = (s: string | undefined): Matrix => {
 	let m = identity
 	for (const t of (s ?? "").matchAll(/(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)/giu)) {
 		const v = nums(t[2])
