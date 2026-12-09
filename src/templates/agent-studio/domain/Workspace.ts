@@ -124,8 +124,26 @@ export const Todo = /* @__PURE__ */ Schema.Struct({
 })
 export type Todo = typeof Todo.Type
 
+/**
+ * What the pull request's host sent the agent, which started a turn: a comment on the pull request,
+ * or checks that failed on a push. Each reaches the agent once; it's what was said, not an instruction.
+ */
+export const Relay = /* @__PURE__ */ Schema.Struct({
+	source: Schema.Literals(["pr_comment", "ci"]),
+	/** who wrote the comment */
+	author: Schema.optional(Schema.String),
+	/** the pull request it came from */
+	pullRequest: Schema.Number,
+})
+export type Relay = typeof Relay.Type
+
+/** Who a relayed turn came from: "Sam Ortiz on #512", "Checks on #512". */
+export const relayWords = (relay: Relay) => `${relay.source === "ci" ? "Checks" : relay.author ?? "A comment"} on #${relay.pullRequest}`
+
 export const Turn = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
+	/** what started the turn when the person didn't: a comment or failed checks on the pull request */
+	relay: Schema.optional(Relay),
 	/** what the person wrote; a review lists its comments */
 	prompt: Schema.String,
 	mode: Mode,
@@ -189,6 +207,26 @@ export const PullRequest = /* @__PURE__ */ Schema.Struct({
 	mergedAt: Schema.optional(Schema.String),
 })
 export type PullRequest = typeof PullRequest.Type
+
+/** Where a pull request stands now, for a chip under a message that links to it. */
+export const PullRequestLink = /* @__PURE__ */ Schema.Struct({
+	url: Schema.String,
+	repo: Schema.String,
+	number: Schema.Number,
+	title: Schema.String,
+	state: Schema.Literals(["draft", "open", "merged", "closed"]),
+	/** the required checks on its head; none when it has none */
+	checks: Schema.Literals(["passed", "failed", "pending", "none"]),
+	base: Schema.String,
+})
+export type PullRequestLink = typeof PullRequestLink.Type
+
+/** A pull request's page on the host. */
+export const pullRequestUrl = (repo: string, number: number) => `https://fieldwork.dev/${repo}/pull/${number}`
+
+/** The pull request links in a text: a link whose path names a pull request. */
+export const pullRequestLinksIn = (text: string): ReadonlyArray<string> =>
+	[...new Set(text.match(/https?:\/\/[^\s)<>\]]+\/pull\/\d+/gu) ?? [])]
 
 export const SetupStep = /* @__PURE__ */ Schema.Struct({ command: Schema.String, state: Schema.Literals(["queued", "running", "done", "failed"]), duration: Schema.optional(Schema.Number) })
 export type SetupStep = typeof SetupStep.Type

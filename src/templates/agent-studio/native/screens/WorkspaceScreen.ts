@@ -34,7 +34,8 @@ import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { changedFiles, chatRunning, harnesses, harnessOf, fileStats, modelName, planWaiting, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
+import { changedFiles, chatRunning, harnesses, harnessOf, fileStats, modelName, planWaiting, pullRequestLinksIn, relayWords, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
+import { PullRequestChips } from "../PullRequestChips.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
 import { Pane, sharedHref, StudioRoute, workspaceRoute } from "../../routes.ts"
@@ -128,6 +129,8 @@ const styles = themed((t) => ({
 	turn: { gap: t.space.md },
 	prompt: { alignSelf: "flex-end", maxWidth: "88%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 	promptText: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
+	relay: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, marginBottom: t.space.xs },
+	relayCi: { color: t.color.danger },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	queuedRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	queued: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.muted, fontStyle: "italic" },
@@ -256,11 +259,17 @@ export const WorkspaceScreen = Native.component({
 			return open === undefined ? {} : { open }
 		}
 		const turnRows = (turn: Turn) => [
-			row(`${turn.id}:prompt`, () => [h.view.style(s.prompt).children(h.text.style(s.promptText).prop("selectable", true).children(turn.prompt))], true),
-			...turn.items.map((item, i) => row(`${turn.id}:${item.id}`, () => [item._tag === "Text"
-				? Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && w.gate === null && !planWaiting(w) && i === turn.items.length - 1 ? { streaming: true } : {}) } })
+			row(`${turn.id}:prompt`, () => [h.view.style(s.prompt).children(
+				turn.relay !== undefined && h.text.style({ ...s.relay, ...(turn.relay.source === "ci" ? s.relayCi : {}) }).children(relayWords(turn.relay)),
+				h.text.style(s.promptText).prop("selectable", true).children(turn.prompt),
+			)], true),
+			...turn.items.map((item, i) => row(`${turn.id}:${item.id}`, () => item._tag === "Text"
+				? [
+					Prose(h, { key: `${turn.id}:${item.id}`, props: { text: item.body, size: "reading", ...(turn.state === "running" && w.gate === null && !planWaiting(w) && i === turn.items.length - 1 ? { streaming: true } : {}) } }),
+					pullRequestLinksIn(item.body).length > 0 && PullRequestChips(h, { key: `${turn.id}:${item.id}:prs`, props: { text: item.body } }),
+				]
 				// item ids repeat across turns: the key names the turn too
-				: ToolCallGroup(h, {
+				: [ToolCallGroup(h, {
 					key: `${turn.id}:${item.id}`,
 					props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls, ...openOf(`${turn.id}:${item.id}`) },
 					onEmit: only({ Toggled: ({ open }) => WorkspaceScreenMessage.ToggledGroup({ group: `${turn.id}:${item.id}`, open }) }),

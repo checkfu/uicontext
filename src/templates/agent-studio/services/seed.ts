@@ -417,7 +417,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 				call("x1", "run", "bun test src/invoices", 4100),
 				call("p1", "run", "git push -u origin rohan/invoices-paging", 1300),
 			] },
-			{ _tag: "Text", id: "a2", body: "Pages hold 25 invoices and sorting resets to page 1. The tests pass locally; I opened #512." },
+			{ _tag: "Text", id: "a2", body: "Pages hold 25 invoices and sorting resets to page 1. The tests pass locally; I opened [#512](https://fieldwork.dev/fieldwork/web/pull/512)." },
 		], { tokens: 52_300, cost: 0.58 })],
 		files: [file("src/invoices/InvoicesTable.tsx", tableBefore, tableAfter), file("src/invoices/InvoicesTable.test.tsx", tableTestBefore, tableTestAfter)],
 		comments: [],
@@ -442,7 +442,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 			], { tokens: 31_700, cost: 1.12 }, { model: "quill-4-deep" }),
 			turn(t, "t2", "Open a pull request.", "2026-11-30T11:58:00.000Z", 1, [
 				{ _tag: "Tools", id: "c1", calls: [call("p1", "run", "git push -u origin rohan/webhook-retries", 1400), call("p2", "fetch", "Open pull request #509", 900)] },
-				{ _tag: "Text", id: "a1", body: "Opened #509. Every check passed; it’s ready to merge." },
+				{ _tag: "Text", id: "a1", body: "Opened [#509](https://fieldwork.dev/fieldwork/api/pull/509). Every check passed; it’s ready to merge." },
 			], { tokens: 4_100, cost: 0.14 }, { model: "quill-4-deep" }),
 		],
 		files: [file("src/webhooks/send.ts", sendBefore, sendAfter), file("src/config.ts", configBefore, configWithRetry), file("src/webhooks/send.test.ts", null, sendTest)],
