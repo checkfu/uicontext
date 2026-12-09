@@ -140,7 +140,7 @@ export const MembersPageNoDeps = Html.component({
 })
 
 const styles = stylex.create({
-	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", containerType: "inline-size" },
+	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", containerType: "inline-size" },
 	domain: { display: "grid", gap: space.md, maxInlineSize: 420 },
 	row: { display: "flex", gap: space.sm },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },

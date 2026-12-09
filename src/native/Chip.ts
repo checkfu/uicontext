@@ -4,6 +4,7 @@ import type * as Native from "@effect/ui-native/Native"
 import type { Router } from "effect/ui"
 import { labels } from "../locale/labels.ts"
 import { chipLabels } from "../locale/en/chip.ts"
+import { a11yState } from "./AccessibilityState.ts"
 import { Icon } from "./Icon.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 
@@ -104,7 +105,7 @@ const chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) => {
 			.prop("accessible", true)
 			.prop("role", "button")
 			.prop("accessibilityLabel", options.label)
-			.prop("accessibilityState", { disabled: true, ...(options.selected === undefined ? {} : { selected: options.selected }) })
+			.prop("accessibilityState", a11yState({ disabled: true, ...(options.selected === undefined ? {} : { selected: options.selected }) }))
 			.prop("testID", options.testID)
 			.children(...inner)
 	}

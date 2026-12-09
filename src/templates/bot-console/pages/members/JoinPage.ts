@@ -28,7 +28,6 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, textWrap: "balance" },
 	copy: { margin: 0, fontSize: font.sm, color: color.muted, textWrap: "pretty" },
 	form: { display: "flex", flexDirection: "column", gap: space.md },
-	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	open: { alignSelf: "flex-start" },
 })
 

@@ -97,7 +97,7 @@ export const AppsPageNoDeps = Html.component({
 })
 
 const styles = stylex.create({
-	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", containerType: "inline-size" },
+	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", containerType: "inline-size" },
 })
 
 export const AppsPage = AppsPageNoDeps.pipe(Component.provide(

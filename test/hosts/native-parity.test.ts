@@ -83,6 +83,8 @@ describe("native parity", () => {
 				unavailable: /\b(?:rulesOf\(props|dateProblem\(\w+, props)\b/u,
 				// the period's presets are the core's
 				presets: /\bpresetsOf\(props\)/u,
+				// the New menu's Start from choices are the core's
+				startFrom: /\bcreateEntries\(props\b/u,
 				step: /\bslotsOf\(props\b/u,
 				// the feed's page size is the core's
 				shown: /\b(?:pageSize|newestWindow)\(props\b/u,

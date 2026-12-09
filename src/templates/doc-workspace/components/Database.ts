@@ -25,7 +25,7 @@ import { RecordList } from "../../../RecordList.ts"
 import { Timeline } from "../../../Timeline.ts"
 import { TimelineScale } from "../../../Timeline.core.ts"
 import { dependenciesOf } from "../../../domain/Dependency.ts"
-import { sx } from "../../../Sx.ts"
+import { liveRegion, sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { FormConfig } from "../../../domain/Record.ts"
 import { Collection, type DatabaseSchema, ImportedRows, importNote, fieldsOf, firstMonth, formConfigOf, schemaOf, shownView, tabsOf, timelineRange, viewsOf, withView } from "../domain/Doc.ts"
@@ -483,7 +483,7 @@ export const Database = Html.component({
 						},
 						onEmit: only({ RequestedView: ({ view }) => DatabaseMessage.ChangedView({ view }) }),
 					}),
-					model.rowNote !== null && h.p.attrs({ role: "status", ...sx(styles.aiNote) }).children(model.rowNote),
+					h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.aiNote) }).children(model.rowNote),
 					records_(),
 					aiDialog(),
 					rowDialog(),

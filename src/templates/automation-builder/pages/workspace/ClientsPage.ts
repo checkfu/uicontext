@@ -136,8 +136,8 @@ export const ClientsPageNoDeps = Html.component({
 })
 
 const styles = stylex.create({
-	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", containerType: "inline-size" },
-	link: { color: color.muted, fontSize: font.sm, textUnderlineOffset: 3, whiteSpace: "nowrap", ":hover": { color: color.fg } },
+	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", containerType: "inline-size" },
+	link: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, textUnderlineOffset: 3, whiteSpace: "nowrap" },
 	calls: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.md },
 })
 

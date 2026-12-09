@@ -26,7 +26,7 @@ const styles = stylex.create({
 	run: { borderTopWidth: { default: stroke.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderColor: color.line },
 	runHead: { display: "grid", gap: 2, paddingInline: space.lg, paddingBlock: space.md },
 	change: {
-		display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) auto", "@media (max-width: 40rem)": "minmax(0, 1fr)" }, alignItems: "center", gap: space.sm,
+		display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) auto", "@media (max-width: 639px)": "minmax(0, 1fr)" }, alignItems: "center", gap: space.sm,
 		minHeight: density.row, paddingInline: space.lg, paddingBlock: space.xs,
 		borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderColor: color.line,
 	},

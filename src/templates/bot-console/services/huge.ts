@@ -1,5 +1,6 @@
 import { Duration, Effect, SubscriptionRef } from "effect"
 import type { Bot, Entry, MemoryEntry, Session } from "../domain/Bot.ts"
+import { formatMoney } from "../../../domain/Format.ts"
 import { seed, type State } from "./seed.ts"
 
 // The size case, beside the sample in seed.ts: 100 bots; Juno with 5,000 messages, 500 things it
@@ -26,7 +27,7 @@ export const hugeSeed = (now: number): State => {
 		if (i % 120 === 60) {
 			entries.push({
 				_tag: "Action", id: `h-act-${i}`, from: "juno", at: at(minutes), title: `Order ${2 + (i % 9)} bags for ${topic}`, tool: "supplier.order", state: { _tag: "Pending" },
-				fields: [{ label: "Supplier", value: "Halden Imports" }, { label: "Total", value: `$${(1200 + i).toLocaleString("en-US")}.00` }],
+				fields: [{ label: "Supplier", value: "Halden Imports" }, { label: "Total", value: formatMoney(1200 + i, "USD", {}, "en-US") }],
 				choices: [{ id: "approve", label: "Approve", primary: true }, { id: "later", label: "Not now", dismiss: true }],
 			})
 		} else if (i % 250 === 125) {

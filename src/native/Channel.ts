@@ -185,7 +185,7 @@ const styles = themed((t) => ({
 	linkText: { ...t.type.meta, color: t.color.muted },
 	file: { ...t.type.meta, color: t.color.muted },
 	media: { maxWidth: "100%", overflow: "hidden", borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised, alignItems: "center", justifyContent: "center" },
-	mediaPicture: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+	mediaPicture: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
 	play: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0, 0, 0, 0.55)", alignItems: "center", justifyContent: "center" },
 	replies: { flexDirection: "row", alignItems: "center", gap: t.space.sm, alignSelf: "flex-start", minHeight: t.density.control },
 	repliesText: { ...t.type.control, color: t.color.info, fontWeight: t.weight.semibold },
