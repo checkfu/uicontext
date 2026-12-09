@@ -1,6 +1,6 @@
 import { type Camera, toScreen, toWorld } from "./Camera.ts"
 import { type Box, center, containsPoint, elbowPoints, intersects, nearSegment, type Point, rotatePoint } from "./Geometry.ts"
-import { hitsPath } from "./Path.ts"
+import { hitsOutlines, outlinesOf } from "./Path.ts"
 import { ancestorsOf, connectorEnds, connectorVia, type HandleName, isConnector, isHidden, isLocked, type SceneIndex, type Shape, boundsOf } from "./Scene.ts"
 
 // What a point on the canvas lands on, from the scene alone: the shape under a pointer or a finger,
@@ -66,7 +66,7 @@ export const hitsShape = (index: SceneIndex, shape: Shape, point: Point, reach: 
 	}
 	if (shape.kind === "path" && shape.path !== undefined) {
 		const filled = (shape.fills ?? []).some((f) => f.visible !== false)
-		return hitsPath(shape.path, { x: p.x - shape.x, y: p.y - shape.y }, Math.max(reach, (shape.strokeWidth ?? 1) / 2), filled)
+		return hitsOutlines(outlinesOf(shape), { x: p.x - shape.x, y: p.y - shape.y }, Math.max(reach, (shape.strokeWidth ?? 1) / 2), filled, shape.fillRule)
 	}
 	const rx = shape.w / 2, ry = shape.h / 2
 	const dx = p.x - (shape.x + rx), dy = p.y - (shape.y + ry)

@@ -25,7 +25,7 @@ import {
 } from "./Viewport.core.ts"
 import { TextBar } from "./TextBar.ts"
 import { paintImage } from "./Paint.ts"
-import { pathData } from "./Path.ts"
+import { outlinesData, outlinesOf, pathData } from "./Path.ts"
 import { countLabel, labels, withNotes } from "../Locale.ts"
 import { viewportLabels } from "../locale/en/viewport.ts"
 
@@ -846,14 +846,14 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		)
 	}
 	if (s.kind === "path" && s.path !== undefined) {
-		const d = pathData(s.path)
-		const fill = s.path.closed ? visiblePaints(s.fills).at(-1) : undefined
+		const d = outlinesData(outlinesOf(s))
+		const fill = outlinesOf(s).some((p) => p.closed) ? visiblePaints(s.fills).at(-1) : undefined
 		const stroke = visiblePaints(s.strokes).at(-1)
 		const width = s.strokeWidth ?? (stroke === undefined ? 0 : 1)
 		return h.svg.key(s.id).attrs({ ...attrs, ...sx(styles.svg, place, turn), viewBox: `0 0 ${Math.max(1, s.w)} ${Math.max(1, s.h)}`, preserveAspectRatio: "none", ...(s.opacity !== undefined && s.opacity < 1 && { opacity: String(s.opacity) }) }).children(
 			h.path.attrs({ d, fill: "none", stroke: "transparent", "stroke-width": String(Math.max(12, width + 8)), "vector-effect": "non-scaling-stroke", ...sx(styles.hit) }),
 			h.path.attrs({
-				d, fill: fill === undefined ? "none" : css(fill.color, fill.opacity ?? 1), stroke: stroke === undefined || width <= 0 ? "none" : css(stroke.color, stroke.opacity ?? 1),
+				d, fill: fill === undefined ? "none" : css(fill.color, fill.opacity ?? 1), ...(s.fillRule === "evenodd" && { "fill-rule": "evenodd" }), stroke: stroke === undefined || width <= 0 ? "none" : css(stroke.color, stroke.opacity ?? 1),
 				"stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke", ...(fill !== undefined && sx(styles.hitFill)),
 			}),
 		)

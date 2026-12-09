@@ -1,5 +1,5 @@
 import { nearSegment, type Point } from "./Geometry.ts"
-import type { PathNode, VectorPath } from "./Scene.ts"
+import type { FillRule, PathNode, VectorPath } from "./Scene.ts"
 
 // Vector paths, as the pen tool draws them: nodes joined by straight runs or cubic curves, open or
 // closed. Pure and host-free: the browser's canvas, the phone's and the SVG export draw the same
@@ -66,32 +66,60 @@ export const pathBounds = (path: VectorPath) => {
 
 /** Nodes in the world, moved so the shape's corner is at the curve's top left: the shape to create. */
 export const placePath = (path: VectorPath) => {
-	const b = pathBounds(path)
-	const x = Math.floor(b.x), y = Math.floor(b.y)
-	return {
-		x, y, w: Math.max(1, Math.ceil(b.x + b.w) - x), h: Math.max(1, Math.ceil(b.y + b.h) - y),
-		path: { ...path, nodes: path.nodes.map((n) => ({ ...n, x: n2(n.x - x), y: n2(n.y - y) })) },
-	}
+	const { path: placed, more: _, ...box } = placeOutlines([path])
+	return { ...box, path: placed }
 }
 
-const inside = (pts: ReadonlyArray<Point>, p: Point) => {
-	let hit = false
+/** A compound path's outlines: the first, and the others it fills with by its rule. */
+export const outlinesOf = (shape: { readonly path?: VectorPath | undefined; readonly subpaths?: ReadonlyArray<VectorPath> | undefined }): ReadonlyArray<VectorPath> =>
+	shape.path === undefined ? [] : [shape.path, ...(shape.subpaths ?? [])]
+
+/** SVG path data for every outline, one after another, so a fill rule can cut holes. */
+export const outlinesData = (paths: ReadonlyArray<VectorPath>): string => paths.map(pathData).filter((d) => d !== "").join(" ")
+
+/**
+ * Outlines in the world, moved together so the shape's corner is at their top left: the first as
+ * `path`, the rest as `more`, for a compound path to create.
+ */
+export const placeOutlines = (paths: ReadonlyArray<VectorPath>) => {
+	const boxes = paths.map(pathBounds)
+	const x = Math.floor(Math.min(...boxes.map((b) => b.x))), y = Math.floor(Math.min(...boxes.map((b) => b.y)))
+	const right = Math.max(...boxes.map((b) => b.x + b.w)), bottom = Math.max(...boxes.map((b) => b.y + b.h))
+	const moved = paths.map((path) => ({ ...path, nodes: path.nodes.map((n) => ({ ...n, x: n2(n.x - x), y: n2(n.y - y) })) }))
+	return { x, y, w: Math.max(1, Math.ceil(right) - x), h: Math.max(1, Math.ceil(bottom) - y), path: moved[0]!, more: moved.slice(1) }
+}
+
+// how many times an outline winds around a point, counting its direction: + one way, - the other
+const winding = (pts: ReadonlyArray<Point>, p: Point) => {
+	let turns = 0
 	for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-		const a = pts[i]!, b = pts[j]!
-		if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) hit = !hit
+		const a = pts[j]!, b = pts[i]!
+		const cross = (b.x - a.x) * (p.y - a.y) - (p.x - a.x) * (b.y - a.y)
+		if (a.y <= p.y && b.y > p.y && cross > 0) turns++
+		else if (a.y > p.y && b.y <= p.y && cross < 0) turns--
 	}
-	return hit
+	return turns
+}
+
+/**
+ * Whether a point, in the shape's own units, lands on the outlines: within `reach` of a line, or
+ * inside them when they're filled, by the fill rule: `evenodd` leaves a hole where outlines
+ * overlap an odd way; `nonzero` (the default) only where one runs against another.
+ */
+export const hitsOutlines = (paths: ReadonlyArray<VectorPath>, p: Point, reach: number, filled: boolean, rule: FillRule = "nonzero"): boolean => {
+	const flat = paths.map((path) => ({ path, pts: flattenPath(path) }))
+	for (const { pts } of flat) for (let i = 1; i < pts.length; i++) if (nearSegment(p, pts[i - 1]!, pts[i]!, reach)) return true
+	if (!filled) return false
+	const turns = flat.filter(({ path, pts }) => path.closed && pts.length > 2).map(({ pts }) => winding(pts, p))
+	const total = turns.reduce((a, b) => a + b, 0)
+	return rule === "evenodd" ? turns.reduce((odd, t) => odd !== (Math.abs(t) % 2 === 1), false) : total !== 0
 }
 
 /**
  * Whether a point, in the shape's own units, lands on the path: within `reach` of its line, or
  * inside it when it's closed and filled.
  */
-export const hitsPath = (path: VectorPath, p: Point, reach: number, filled: boolean): boolean => {
-	const pts = flattenPath(path)
-	for (let i = 1; i < pts.length; i++) if (nearSegment(p, pts[i - 1]!, pts[i]!, reach)) return true
-	return path.closed && filled && pts.length > 2 && inside(pts, p)
-}
+export const hitsPath = (path: VectorPath, p: Point, reach: number, filled: boolean): boolean => hitsOutlines([path], p, reach, filled)
 
 /** The node a press lands on, by index, within `reach`; -1 for none. */
 export const nodeAt = (nodes: ReadonlyArray<PathNode>, p: Point, reach: number) =>

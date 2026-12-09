@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readPaste } from "../src/canvas/Clipboard.ts"
-import { pathData } from "../src/canvas/Path.ts"
+import { hitsOutlines, outlinesOf, pathData } from "../src/canvas/Path.ts"
+import { sceneToSvg } from "../src/canvas/Export.ts"
 import { besidePage, isSvg, parsePathData, svgToShapes } from "../src/canvas/Svg.ts"
 
 // a stroked icon as an icon set copies it: styles on the root, a viewBox scaled up
@@ -58,6 +59,24 @@ describe("SVG as layers", () => {
 		const [quad] = parsePathData("M0 0Q5 10 10 0T20 0")
 		expect(pathData({ nodes: quad!.nodes, closed: false })).toMatch(/^M0 0 C/u)
 		expect(parsePathData("M0 0 L10 0 M20 20 L30 30")).toHaveLength(2)
+	})
+
+	it("keeps a path's holes: one layer with every outline and its fill rule", () => {
+		// a ring: an outer square and an inner one, cut by even-odd
+		const [, ring] = svgToShapes(`<svg width="20" height="20"><path fill-rule="evenodd" fill="#000" d="M0 0h20v20H0z M5 5h10v10H5z"/></svg>`)!
+		expect(ring).toMatchObject({ kind: "path", x: 0, y: 0, w: 20, h: 20, fillRule: "evenodd" })
+		expect(outlinesOf(ring!)).toHaveLength(2)
+		const at = (x: number, y: number) => hitsOutlines(outlinesOf(ring!), { x, y }, 0.5, true, ring!.fillRule)
+		expect(at(2, 10)).toBe(true)
+		expect(at(10, 10)).toBe(false)
+		// the export draws it with its rule, so the hole stays a hole
+		expect(sceneToSvg([ring!], { sketch: false, look: "design", background: null, padding: 0 })!.svg).toMatch(/d="M0 0 [^"]*M5 5[^"]*" fill="[^"]+" fill-rule="evenodd"/u)
+		// nonzero: an inner outline drawn against the outer one cuts a hole too, one drawn with it fills
+		const [, against] = svgToShapes(`<svg width="20" height="20"><path d="M0 0h20v20H0z M5 5v10h10V5z"/></svg>`)!
+		expect(against!.fillRule).toBeUndefined()
+		expect(hitsOutlines(outlinesOf(against!), { x: 10, y: 10 }, 0.5, true)).toBe(false)
+		const [, along] = svgToShapes(`<svg width="20" height="20"><path d="M0 0h20v20H0z M5 5h10v10H5z"/></svg>`)!
+		expect(hitsOutlines(outlinesOf(along!), { x: 10, y: 10 }, 0.5, true)).toBe(true)
 	})
 
 	it("is what a paste of SVG text holds", () => {

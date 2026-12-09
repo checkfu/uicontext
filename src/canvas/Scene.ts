@@ -30,6 +30,10 @@ export type PathNode = typeof PathNode.Type
 export const VectorPath = /* @__PURE__ */ Schema.Struct({ nodes: Schema.Array(PathNode), closed: Schema.Boolean })
 export type VectorPath = typeof VectorPath.Type
 
+/** How a compound path fills where its outlines overlap: `evenodd` cuts holes; `nonzero` fills unless one runs against another. */
+export const FillRule = /* @__PURE__ */ Schema.Literals(["nonzero", "evenodd"])
+export type FillRule = typeof FillRule.Type
+
 /** A linear gradient: its angle as CSS reads it (0 up, 90 right), and its stops from 0 to 1. */
 export const Gradient = /* @__PURE__ */ Schema.Struct({
 	angle: Schema.Number,
@@ -155,6 +159,10 @@ const shapeFields = {
 	points: Schema.optional(Schema.Array(Schema.Tuple([Schema.Number, Schema.Number]))),
 	/** a `path` layer's nodes and curves */
 	path: Schema.optional(VectorPath),
+	/** a compound `path` layer's other outlines, in the same units: a letter's counter, a ring's hole */
+	subpaths: Schema.optional(Schema.Array(VectorPath)),
+	/** how a compound path fills where its outlines overlap; nonzero by default */
+	fillRule: Schema.optional(FillRule),
 	/** a highlighter stroke: wide and translucent, drawn under ink */
 	highlight: Schema.optional(Schema.Boolean),
 	/** a line or arrow's ends in world units, and the shapes they're attached to */
@@ -567,6 +575,7 @@ export const resizeChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<s
 				...b,
 				...(s.points && { points: s.points.map(([px, py]) => [px * kx, py * ky] as const) }),
 				...(s.path && { path: scalePath(s.path, kx, ky) }),
+				...(s.subpaths && { subpaths: s.subpaths.map((p) => scalePath(p, kx, ky)) }),
 				...(s.from && { from: end(s.from)! }),
 				...(s.to && { to: end(s.to)! }),
 			},

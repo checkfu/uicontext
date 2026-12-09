@@ -1,5 +1,5 @@
 import { parseHex, toHex6 } from "./Color.ts"
-import { placePath } from "./Path.ts"
+import { placeOutlines } from "./Path.ts"
 import type { Gradient, Paint, PathNode, Shape } from "./Scene.ts"
 
 // SVG text as layers: what an icon set, an illustration tool or a browser's "copy SVG" puts on the
@@ -341,21 +341,21 @@ export const svgToShapes = (text: string, prefix = "svg", name?: string): Readon
 		}
 	}
 
+	// one layer for one <path>, however many outlines it has, so its fill rule can cut the holes
 	const pathShapes = (subs: ReadonlyArray<Sub>, m: Matrix, style: Style, name: string, parent: string): ReadonlyArray<Shape> => {
-		const placed = subs.map((s) => placePath({
+		const drawn = subs.filter((s) => s.nodes.length > 0)
+		if (drawn.length === 0) return []
+		const { path, more, ...box } = placeOutlines(drawn.map((s) => ({
 			closed: s.closed,
 			nodes: s.nodes.map((p): PathNode => ({
 				...apply(m, p.x, p.y),
 				...(p.in !== undefined && { in: linear(m, p.in.x, p.in.y) }),
 				...(p.out !== undefined && { out: linear(m, p.out.x, p.out.y) }),
 			})),
-		}))
-		const fill = subs.some((s) => s.closed) || style["fill"] !== undefined
-		const one = (p: (typeof placed)[number], id: string, under: string, nm: string): Shape => ({ id, kind: "path", name: nm, parent: under, ...p, ...looks(style, m, fill) })
-		if (placed.length === 1) return [one(placed[0]!, nextId(), parent, name)]
-		const group = nextId()
-		const parts = placed.map((p, i) => one(p, nextId(), group, `${name} ${i + 1}`))
-		return [groupAround(group, name, parent, parts), ...parts]
+		})))
+		const fill = drawn.some((s) => s.closed) || style["fill"] !== undefined
+		const evenodd = more.length > 0 && style["fill-rule"]?.trim().toLowerCase() === "evenodd"
+		return [{ id: nextId(), kind: "path", name, parent, ...box, path, ...(more.length > 0 && { subpaths: more }), ...(evenodd && { fillRule: "evenodd" as const }), ...looks(style, m, fill) }]
 	}
 
 	const walk = (node: Node, m: Matrix, parentStyle: Style, parent: string) => {
