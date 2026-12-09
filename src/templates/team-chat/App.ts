@@ -21,7 +21,6 @@ import { color, corner, font, motion, space, stroke, density, weight } from "../
 import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { RecapPanel } from "./components/RecapPanel.ts"
-import { AskPanel } from "./components/AskPanel.ts"
 import { StatusPanel } from "./components/StatusPanel.ts"
 import { changesData, type Conversation, conversationLabel, Device, MessagesTag, MeTag, ScheduledTag, WorkspaceTag } from "./domain/Chat.ts"
 import { ActivityPage } from "./pages/activity/ActivityPage.ts"
@@ -56,6 +55,9 @@ import { GetSettings } from "./queries/Settings.ts"
 import { EmailSignIn, emailSignInLayer, sampleAuth } from "../../EmailSignIn.ts"
 import { appearanceAttrs } from "../../Appearance.ts"
 import { defaultAppearance, defaultPersonal, resolveAppearance } from "../../domain/Appearance.ts"
+
+// The assistant panel loads when the reader first asks, not with the chat
+const AskPanel = Component.lazy("AskPanel", () => import("./components/AskPanel.ts").then((module) => module.AskPanel))
 
 // signing in, or joining by an invitation's link, over a sample backend: any address, then 123456
 const SignInScreen = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))
@@ -194,8 +196,8 @@ const styles = stylex.create({
 	ring: {
 		position: "fixed",
 		insetBlockStart: space.lg,
-		insetInlineEnd: { default: space.lg, "@media (max-width: 40rem)": space.md },
-		insetInlineStart: { default: "auto", "@media (max-width: 40rem)": space.md },
+		insetInlineEnd: { default: space.lg, "@media (max-width: 639px)": space.md },
+		insetInlineStart: { default: "auto", "@media (max-width: 639px)": space.md },
 		display: "flex",
 		justifyContent: "center",
 		zIndex: 40,

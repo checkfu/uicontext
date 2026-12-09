@@ -64,7 +64,6 @@ import {
 } from "../../domain/Doc.ts"
 import { ButtonStep } from "../../../../domain/BlockButton.ts"
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
-import { Whiteboard } from "../../components/Whiteboard.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { GetMyRequest } from "../../queries/GetMyRequest.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
@@ -244,8 +243,10 @@ const PageAnalyticsPanel = Component.lazy("PageAnalyticsPanel", () => import("..
 // Ask AI loads with the panels, so the first pick of it opens at once
 const SuggestedEdits = Component.lazy("SuggestedEdits", () => import("../../../../SuggestedEdits.ts").then((module) => module.SuggestedEdits))
 const InlineAi = Component.lazy("InlineAi", () => import("../../../../InlineAi.ts").then((module) => module.InlineAi))
+// A whiteboard page draws on the canvas, which text pages never load; it loads with the panels
+const Whiteboard = Component.lazy("Whiteboard", () => import("../../components/Whiteboard.ts").then((module) => module.Whiteboard))
 const LoadPanels = Mount.make("DocPage/LoadPanels", {}, () =>
-	Effect.promise(() => Promise.all([Comments.preload(), PageHistory.preload(), PageAnalyticsPanel.preload(), InlineAi.preload()])).pipe(Effect.as(Component.noop)))
+	Effect.promise(() => Promise.all([Comments.preload(), PageHistory.preload(), PageAnalyticsPanel.preload(), InlineAi.preload(), Whiteboard.preload()])).pipe(Effect.as(Component.noop)))
 
 /**
  * Puts the caret where writing starts on a page with nothing in it yet: the title of an untitled

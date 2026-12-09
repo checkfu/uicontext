@@ -109,6 +109,14 @@ describe("native parity", () => {
 				// a record chart's settings, made safe for its properties, are the core's
 				config: /\bconfigOf\(props\)/u,
 				// a library card's quiet line says what's happening to it: the core's
+				// a ring's line, buttons and whether it waits are the call core's
+				video: /\bringActions\(props\)/u,
+				status: /\b(?:ringLine|ringActions|isWaiting)\(props\b/u,
+				reason: /\bringLine\(props\b/u,
+				// a sample email's lines and labelled values are its core's
+				subject: /\b(?:linesOf|labelledOf|selectedOf)\(props\b/u,
+				body: /\b(?:linesOf|labelledOf|selectedOf)\(props\b/u,
+				marked: /\blabelledOf\(props\b/u,
 				copying: /\bcardMeta\([^)]*props\)/u,
 				opening: /\bcardMeta\([^)]*props\)/u,
 				// whether a connector catalog searches, with its default

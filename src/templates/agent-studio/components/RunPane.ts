@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../../../Button.ts"
 import { Terminal } from "../../../Shell.ts"
-import { sx } from "../../../Sx.ts"
+import { liveRegion, sx } from "../../../Sx.ts"
 import type { TerminalEntry } from "../../../domain/Terminal.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { actionToRun, liveRun, type RepoAction, type Run, RUN_TABS, runEntry, stageWords } from "../domain/Run.ts"
@@ -79,7 +79,7 @@ export const RunPane = <M>(h: Html.H<M>, o: {
 						.on("click", o.onRun(o.tab, action.name)).children("Run"),
 			],
 			h.span.key("spacer").attrs(sx(styles.spacer)),
-			o.tab !== 0 && run !== undefined && h.p.key("stage").attrs({ role: "status", ...sx(styles.stage, run.stage === "failed" && styles.stageBad) }).children(`${run.action}: ${stageWords(run)}`),
+			h.p.key("stage").attrs({ role: "status", ...sx(liveRegion.quiet, styles.stage, run?.stage === "failed" && styles.stageBad) }).children(o.tab !== 0 && run !== undefined ? `${run.action}: ${stageWords(run)}` : null),
 		),
 		o.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(o.error),
 		o.tab === 0

@@ -1524,8 +1524,8 @@ export const ChangedFiles = /* @__PURE__ */ Html.component({
 					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountAdded", { formatCount: countLabel(h, added, "line") }), ...sx(styles.plus) }).children(`+${formatNumber(added)}`),
 					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountRemoved", { formatCount: countLabel(h, removed, "line") }), ...sx(styles.minus) }).children(`−${formatNumber(removed)}`),
 				),
-				(p.can ?? []).includes("view") && p.files.length > 0 && h.span.attrs({ "aria-live": "polite", ...sx(fileStyles.viewedCount) })
-					.children(t(h, "diff.viewedCount", { viewed: formatNumber(p.files.filter((f) => f.viewed === "viewed").length), files: formatNumber(p.files.length) })),
+				h.span.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, fileStyles.viewedCount) })
+					.children((p.can ?? []).includes("view") && p.files.length > 0 ? t(h, "diff.viewedCount", { viewed: formatNumber(p.files.filter((f) => f.viewed === "viewed").length), files: formatNumber(p.files.length) }) : null),
 				h.button
 					.attrs({ type: "button", "aria-expanded": model.treeOpen ? "true" : "false", "aria-controls": navId, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" }), fileStyles.treeToggle) })
 					.on("click", ChangedFilesMessage.ToggledTree())

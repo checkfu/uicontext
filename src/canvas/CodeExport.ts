@@ -70,7 +70,7 @@ const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "
 const drawn = new Set(["path", "line", "arrow", "draw", "diamond", "sticky"])
 const boxes = new Set(["frame", "group", "component", "instance"])
 
-type Node = { readonly shape: Shape; readonly className: string; readonly css: ReadonlyArray<readonly [string, string]>; readonly children: ReadonlyArray<Node>; readonly svg?: string }
+type Node = { readonly shape: Shape; readonly cls: string; readonly css: ReadonlyArray<readonly [string, string]>; readonly children: ReadonlyArray<Node>; readonly svg?: string }
 
 /** The tree to write: each shown layer with a class unique in the export, where it sits, and its own styles. */
 const treeOf = (index: SceneIndex, root: Shape, shapes: ReadonlyArray<Shape>): Node => {
@@ -94,7 +94,7 @@ const treeOf = (index: SceneIndex, root: Shape, shapes: ReadonlyArray<Shape>): N
 		const text = s.kind === "text" ? [["margin", "0"] as const, ["white-space", "pre-wrap"] as const] : []
 		// a box whose layers are placed in it is what they're placed against
 		const positioned = kids.length > 0 && !placed.some(([k]) => k === "position") ? [...placed, ["position", "relative"] as const] : placed
-		return { shape: s, className: classOf(s), css: [...positioned, ...own, ...clip, ...text], children: kids.map((k) => walk(k, s)), ...(svg !== undefined && { svg }) }
+		return { shape: s, cls: classOf(s), css: [...positioned, ...own, ...clip, ...text], children: kids.map((k) => walk(k, s)), ...(svg !== undefined && { svg }) }
 	}
 	return walk(root, null)
 }
@@ -135,15 +135,15 @@ export const exportCode = (
 	const name = pascal(found.root.name)
 	if (target === "html" || target === "webcomponent") {
 		const rules: Array<string> = []
-		const rule = (n: Node) => { rules.push(`.${n.className} {\n${n.css.map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}`); n.children.forEach(rule) }
+		const rule = (n: Node) => { rules.push(`.${n.cls} {\n${n.css.map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}`); n.children.forEach(rule) }
 		rule(tree)
 		const markup = (n: Node, depth: number): string => {
 			const pad = "  ".repeat(depth)
-			if (n.svg !== undefined) return `${pad}<div class="${n.className}">${n.svg}</div>`
-			if (n.shape.kind === "text") return `${pad}<p class="${n.className}">${escape(n.shape.text ?? "")}</p>`
-			if (n.shape.kind === "image") return `${pad}<img class="${n.className}" src="${escape(n.shape.src ?? "")}" alt="${escape(n.shape.name)}">`
-			if (n.children.length === 0) return `${pad}<div class="${n.className}"></div>`
-			return `${pad}<div class="${n.className}">\n${n.children.map((c) => markup(c, depth + 1)).join("\n")}\n${pad}</div>`
+			if (n.svg !== undefined) return `${pad}<div class="${n.cls}">${n.svg}</div>`
+			if (n.shape.kind === "text") return `${pad}<p class="${n.cls}">${escape(n.shape.text ?? "")}</p>`
+			if (n.shape.kind === "image") return `${pad}<img class="${n.cls}" src="${escape(n.shape.src ?? "")}" alt="${escape(n.shape.name)}">`
+			if (n.children.length === 0) return `${pad}<div class="${n.cls}"></div>`
+			return `${pad}<div class="${n.cls}">\n${n.children.map((c) => markup(c, depth + 1)).join("\n")}\n${pad}</div>`
 		}
 		if (target === "webcomponent") {
 			const tag = elementTag(found.root.name)
@@ -199,7 +199,7 @@ const effectView = (tree: Node, name: string, title: string, tokens: ReadonlyArr
 	const entries: Array<string> = []
 	const keyOf = new Map<Node, string>()
 	const collect = (n: Node) => {
-		const key = camelKey(n.className).replace(/^(\d)/u, "l$1")
+		const key = camelKey(n.cls).replace(/^(\d)/u, "l$1")
 		keyOf.set(n, key)
 		keys.push(key)
 		entries.push(`\t${key}: {\n${stylexDeclarations(n.css, vars).map(([k, v]) => `\t\t${k}: ${stylexValue(v)},`).join("\n")}\n\t},`)

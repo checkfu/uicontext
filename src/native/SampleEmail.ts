@@ -37,15 +37,15 @@ const styles = themed((t) => ({
 
 export const SampleEmail = /* @__PURE__ */ Native.component(SampleEmailLogic).make({
 	view: (h, model) => {
-		const p = h.props
+		const props = h.props
 		const s = styles(themeOf(h))
-		const may = p.disabled !== true
-		const labelled = labelledOf(p).filter((v) => !v.marked)
+		const may = props.disabled !== true
+		const labelled = labelledOf(props).filter((v) => !v.marked)
 		const line = model.line
 		const problem = model.problem === null ? undefined : t(h, `sampleEmail.${model.problem.key}`, { name: model.problem.name })
 		const lineRows = (part: SampleEmailPart) =>
 			h.view.style(s.lines).children(
-				...linesOf(p, part).map((l) =>
+				...linesOf(props, part).map((l) =>
 					may
 						? Pressable(h, { onPress: SampleEmailMessage.PressedLine({ part, start: l.start, end: l.end }), props: { ...pressFeedback(s.pressed) } })
 							.key(`${part}-${l.start}`)
@@ -60,7 +60,7 @@ export const SampleEmail = /* @__PURE__ */ Native.component(SampleEmailLogic).ma
 			)
 		return h.view.style(s.root).prop("testID", "sample-email").children(
 			h.text.style(s.title).prop("role", "heading").children(t(h, "sampleEmail.title")),
-			p.from !== "" && h.text.style(s.meta).children(t(h, "sampleEmail.from", { from: p.from })),
+			props.from !== "" && h.text.style(s.meta).children(t(h, "sampleEmail.from", { from: props.from })),
 			h.text.style(s.label).children(t(h, "sampleEmail.subject")),
 			lineRows("subject"),
 			h.text.style(s.label).children(t(h, "sampleEmail.body")),
@@ -81,7 +81,7 @@ export const SampleEmail = /* @__PURE__ */ Native.component(SampleEmailLogic).ma
 				onOpenChange: (open) => (open ? undefined : SampleEmailMessage.ClosedLine()),
 				children: line === null ? [] : [
 					h.view.style(s.sheet).children(
-						h.text.style(s.quote).children(selectedOf(p, { part: line.part, start: line.start, end: line.end })),
+						h.text.style(s.quote).children(selectedOf(props, { part: line.part, start: line.start, end: line.end })),
 						TextField(h, {
 							label: t(h, "sampleEmail.value"), value: model.value, autoCapitalize: "none",
 							onChange: (value) => SampleEmailMessage.TypedValue({ value }), testID: "sample-email-value",

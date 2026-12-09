@@ -6,7 +6,7 @@ import { labels } from "./Locale.ts"
 import { sampleEmailLabels } from "./locale/en/sampleEmail.ts"
 import { labelledOf, SampleEmailEvents, SampleEmailLogic, SampleEmailMessage, SampleEmailProps, selectedOf, textOf } from "./SampleEmail.core.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, family, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Sample Email: an email to mark values in, so a parser pulls the same fields out of every email
 // like it. Select a value in the subject or the body, name it, and Mark; a selection on a labelled
@@ -29,7 +29,7 @@ const styles = stylex.create({
 	from: { margin: 0, minWidth: 0, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	part: { display: "grid", gap: space.xxs, minWidth: 0 },
 	partLabel: { fontSize: font.xs, color: color.muted },
-	text: { fontFamily: font.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.55, backgroundColor: color.panel, cursor: "text" },
+	text: { fontFamily: family.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.55, backgroundColor: color.panel, cursor: "text" },
 	body: { resize: "vertical", minBlockSize: "6rem", paddingBlock: space.sm },
 	list: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	chip: {
@@ -42,7 +42,7 @@ const styles = stylex.create({
 	},
 	chipMarked: { borderStyle: "dashed", color: color.muted },
 	chipLabel: { color: color.muted, whiteSpace: "nowrap" },
-	chipValue: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: font.mono },
+	chipValue: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono },
 	markRow: { display: "flex", gap: space.sm, alignItems: "center", flexWrap: "wrap" },
 	name: { flexGrow: 1, flexShrink: 1, flexBasis: "10rem", minWidth: 0 },
 	status: { margin: 0, minBlockSize: "1lh", fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },

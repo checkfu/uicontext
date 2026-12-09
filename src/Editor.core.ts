@@ -338,7 +338,7 @@ export const blockWords: Readonly<Record<string, readonly [LabelKey, LabelKey]>>
 }
 
 /** A file from the phone, as a card the app uploads: offered on Native when the app takes files (`files`). */
-export const fileItem: BlockItem = { type: "embed", label: "File", description: "Upload a PDF or any other file.", glyph: "⎘", keywords: ["file", "pdf", "upload", "attach", "attachment", "document"] }
+export const fileItem: BlockItem = { type: "embed", label: "File", description: "Upload a PDF or any other file.", glyph: "⎘", keywords: ["file", "pdf", "upload", "attach", "attachment", "documents"] }
 
 /** The block types with their names and descriptions in the reader's language. */
 export const localBlockItems = (from: object): ReadonlyArray<BlockItem> =>

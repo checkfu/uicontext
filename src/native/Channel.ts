@@ -333,7 +333,7 @@ export const Channel = Native.component({
 			return Pressable(h, { onPress: ChannelMessages.PressedLinkPreview({ url: f.href }), props: { ...pressFeedback(s.linkPressed) } })
 				.key(f.id)
 				.style({ ...s.media, ...size })
-				.prop("role", video ? "button" : "imagebutton")
+				.prop("role", "button")
 				.prop("accessibilityLabel", video ? t(h, "channel.playName", { name: f.name }) : f.name)
 				.prop("testID", `media-${f.id}`)
 				.children(

@@ -11,5 +11,9 @@ export const IncomingCall = (h: Html.H<typeof Message.Type>, caller: { readonly 
 		onEmit: {
 			RequestedAccept: ({ video }) => Message.Answered({ accept: true, video }),
 			RequestedDecline: () => Message.Answered({ accept: false, video: false }),
+			RequestedCancel: () => undefined,
+			RequestedCallAgain: () => undefined,
+			RequestedMessage: () => undefined,
+			RequestedDismiss: () => undefined,
 		},
 	})

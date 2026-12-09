@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { buttonStyle } from "../../../Button.ts"
 import { Popover, PopoverTrigger } from "../../../Popover.ts"
 import { SearchList } from "../../../SearchList.ts"
-import { sx } from "../../../Sx.ts"
+import { liveRegion, sx } from "../../../Sx.ts"
 import { color, family, font, space } from "../../../tokens.stylex.ts"
 import { ListBranches } from "../queries/ListBranches.ts"
 import { WorkspacesLive } from "../services/Workspaces.ts"
@@ -79,7 +79,7 @@ export const TargetBranchNoDeps = Html.component({
 		return h.div.attrs({ "aria-label": "Target branch", ...sx(styles.root) }).children(
 			h.span.attrs(sx(styles.label)).children("Merges into"),
 			h.code.attrs(sx(styles.branch)).children(h.props.base),
-			moving !== null && h.span.attrs({ role: "status", ...sx(styles.moving) }).children(`Moving to ${moving}…`),
+			h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.moving) }).children(moving === null ? null : `Moving to ${moving}…`),
 			h.props.canChange && moving === null && [
 				PopoverTrigger(h, { target: popover, style: buttonStyle({ size: "sm", emphasis: "ghost" }) })
 					.attrs({ "aria-label": "Change target branch", "aria-expanded": model.open ? "true" : "false", ...(h.props.pending ? { "aria-disabled": "true" } : {}) })
