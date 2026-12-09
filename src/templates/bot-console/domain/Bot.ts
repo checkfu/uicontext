@@ -137,6 +137,18 @@ export const Entry = /* @__PURE__ */ Schema.Union([
 		status: Schema.Literals(["working", "done", "stopped"]),
 		doing: Schema.optional(Schema.String),
 		report: Schema.optional(Schema.String),
+		/** when the bot began, so the turn's length shows under it */
+		startedAt: Schema.optional(Schema.String),
+		/** the turn failed: why, in words for the person; what it said before stays in `text` */
+		failed: Schema.optional(Schema.String),
+		/** the model the turn ran on, by name */
+		model: Schema.optional(Schema.String),
+		/** the first model was busy, so a step was asked again on the bot's fallback */
+		fellBack: Schema.optional(Schema.Boolean),
+		/** what the turn cost, in dollars, once it ended */
+		cost: Schema.optional(Schema.Number),
+		/** the steps the bot set out before it worked; `doing` is the one it's on */
+		plan: Schema.optional(Schema.Array(Schema.String)),
 	}),
 	/** something that happened: a routine made, work handed to another bot */
 	Schema.TaggedStruct("Event", {
@@ -609,3 +621,26 @@ export const BotSecret = /* @__PURE__ */ Schema.Struct({
 	savedBy: Schema.String,
 })
 export type BotSecret = typeof BotSecret.Type
+
+/** The model a sample bot runs on. */
+export const SAMPLE_MODEL = "Quill 4"
+
+/** The message a reply answered: the person's last before it. */
+export const askedBefore = (entries: ReadonlyArray<Entry>, reply: string): string | undefined => {
+	const at = entries.findIndex((e) => e.id === reply)
+	for (let i = at - 1; i >= 0; i--) {
+		const e = entries[i]!
+		if (e._tag === "Person") return e.text
+	}
+	return undefined
+}
+
+/** How a reply's turn shows under it: "done", "stopped" or "failed". */
+export const turnState = (reply: Extract<Entry, { _tag: "Reply" }>) => (reply.failed !== undefined ? "failed" as const : reply.status === "stopped" ? "stopped" as const : "done" as const)
+
+/** A working reply's plan as steps: the ones before what it's on are done. */
+export const planSteps = (entry: Extract<Entry, { _tag: "Reply" }>) => {
+	const plan = entry.plan ?? []
+	const now = entry.doing === undefined ? -1 : plan.indexOf(entry.doing)
+	return plan.map((label, i) => ({ id: `${i}`, label, status: i < now ? "done" as const : i === now ? "in-progress" as const : "not-started" as const }))
+}

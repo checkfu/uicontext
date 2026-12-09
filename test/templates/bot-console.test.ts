@@ -3,7 +3,7 @@ import { changePolicySetting, lockedReason, mayChange } from "../../src/domain/C
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
 import { scheduleSentence } from "../../src/ScheduledTasks.ts"
-import { appMentions, draftFrom, type GroupSession, sectionOf, mentionedIn, skillCommands, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
+import { appMentions, askedBefore, draftFrom, planSteps, turnState, type GroupSession, sectionOf, mentionedIn, skillCommands, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
 import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
@@ -41,6 +41,29 @@ describe("bots: sample service", () => {
 			expect(routines.find((r) => r.id === "stock")?.runs.some((x) => x.status === "failed")).toBe(true)
 			expect(((yield* first(bots.waiting)) ?? []).map((w) => w.bot).sort()).toEqual(["mae", "otto", "pip", "wren"])
 		})))
+
+	it("says how a turn went: a failed one names why and what it ran on; asked again, it answers with its model and cost", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const before = (yield* first(bots.session("sol")))!
+			const failed = before.entries.find((e) => e.id === "s4")!
+			expect(failed).toMatchObject({ _tag: "Reply", failed: "The orders app didn't answer in time. Nothing was changed.", model: "Quill 4", fellBack: true })
+			expect(failed._tag === "Reply" && turnState(failed)).toBe("failed")
+			const asked = askedBefore(before.entries, "s4")
+			expect(asked).toBe("How did the wholesale orders do last week?")
+			yield* bots.send("sol", asked!, [])
+			const after = (yield* settled(bots, "sol"))!
+			const answer = after.entries.at(-1)!
+			expect(answer).toMatchObject({ _tag: "Reply", status: "done", model: "Quill 4" })
+			expect(answer._tag === "Reply" && answer.failed).toBe(undefined)
+			expect(answer._tag === "Reply" && answer.cost! > 0 && answer.startedAt !== undefined).toBe(true)
+		})))
+
+	it("ticks off a working reply's plan up to the step it's on", () => {
+		const reply = { _tag: "Reply" as const, id: "r", from: "sol", text: "", at: "2026-12-07T09:00:00.000Z", status: "working" as const, doing: "Compare", plan: ["Read", "Compare", "Write"] }
+		expect(planSteps(reply).map((x) => x.status)).toEqual(["done", "in-progress", "not-started"])
+		expect(turnState({ ...reply, status: "stopped" })).toBe("stopped")
+	})
 
 	it("answers a bot's question once: it says what it heard, and the card stops waiting", () =>
 		run(Effect.gen(function* () {

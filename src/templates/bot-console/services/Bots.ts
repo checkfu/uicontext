@@ -2,6 +2,7 @@ import type { ImportedNote } from "../memoryImport.ts"
 import { Context, Duration, Effect, Fiber, Layer, Redacted, Stream, SubscriptionRef } from "effect"
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
+import { SAMPLE_MODEL } from "../domain/Bot.ts"
 import {
 	type Bot, type BotDraft, checkIns, type SettingChange, type NewWebhook, type SentFile, type ChannelChange, workspace, type WorkHit, type AppAccount, type BotSecret, type BotTeam, connections, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, possessive, routineName, type Screen, type Session, type Skill, slugOf, standingOf, waitsOnPerson,
@@ -271,18 +272,22 @@ export class Bots extends Context.Service<Bots, {
 			return id
 		})
 
-		/** A reply that shows the bot working through `doing`, then says `text`. */
+		/** What a sample turn costs: a little for the words, more for each step it took. */
+		const turnCost = (text: string, plan: ReadonlyArray<string> | undefined) => 0.004 + text.length * 0.00002 + (plan?.length ?? 0) * 0.006
+				/** A reply that shows the bot working through `doing`, then says `text`. */
 		const work = (bot: string, reply: string, doing: ReadonlyArray<string>) => Effect.forEach(doing, (step) =>
 			Effect.gen(function* () {
-				yield* patchEntry(bot, reply, (e) => (e._tag === "Reply" ? { ...e, doing: step } : e))
+				// a job of several steps is set out first, as a plan the person can read while it goes
+				yield* patchEntry(bot, reply, (e) => (e._tag === "Reply" ? { ...e, doing: step, ...(doing.length > 1 ? { plan: doing } : {}) } : e))
 				yield* patchBot(bot, (b) => ({ ...b, state: "working", activity: step }))
 				yield* pause(6)
 			}), { discard: true })
 		const say = (bot: string, reply: string, text: string, report?: string) => Effect.flatMap(now, (at) =>
-			patchEntry(bot, reply, (e) => (e._tag === "Reply" ? { ...e, at, text, status: "done", doing: undefined, ...(report === undefined ? {} : { report }) } : e)))
+			patchEntry(bot, reply, (e) => (e._tag === "Reply" ? { ...e, at, text, status: "done", doing: undefined, cost: turnCost(text, e.plan), ...(report === undefined ? {} : { report }) } : e)))
 		const startReply = (bot: string) => Effect.gen(function* () {
 			const id = nextId("reply-")
-			yield* append(bot, { _tag: "Reply", id, from: bot, text: "", at: yield* now, status: "working" })
+			const at = yield* now
+			yield* append(bot, { _tag: "Reply", id, from: bot, text: "", at, startedAt: at, status: "working", model: SAMPLE_MODEL })
 			return id
 		})
 		const finish = (bot: string) => patchSession(bot, (s) => ({ ...s, running: false, screen: { ...s.screen, state: "idle" } }))
@@ -572,10 +577,11 @@ export class Bots extends Context.Service<Bots, {
 			stop: (bot) => roundTrip(Effect.gen(function* () {
 				const fiber = runs.get(bot)
 				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
+				const at = yield* now
 				yield* patchSession(bot, (s) => ({
 					...s, running: false,
 					screen: { ...s.screen, state: "idle", control: s.screen.control === "offered" ? "agent" : s.screen.control, note: undefined },
-					entries: s.entries.map((e) => (e._tag === "Reply" && e.status === "working" ? { ...e, status: "stopped", doing: undefined } : e)),
+					entries: s.entries.map((e) => (e._tag === "Reply" && e.status === "working" ? { ...e, status: "stopped", doing: undefined, ...(e.startedAt === undefined ? {} : { at }) } : e)),
 				}))
 				yield* patchBot(bot, (b) => ({ ...b, state: "done", activity: undefined }))
 			})),

@@ -59,7 +59,8 @@ const styles = stylex.create({
 	sep: { color: color.lineStrong },
 	stopped: { color: color.warning },
 	failed: { color: color.danger },
-	running: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.muted },
+	// empty once the turn ends, it takes no gap before the facts
+	running: { display: { default: "inline-flex", ":empty": "none" }, alignItems: "center", gap: space.xs, color: color.muted },
 	copy: { display: "inline-flex" },
 	chips: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, minWidth: 0 },
 	chip: {
@@ -100,8 +101,9 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 	const rest = files.slice(limit)
 	const restTotal = sumChanges(rest)
 	const locale = localeOf(h, o.locale)
+	// the live region stays in one place, outside the facts: empty once the turn ends, it never takes a "·"
+	const status = h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.running) }).children(state === "running" ? [Spinner(h, "Working"), RunClock(h, { key: `clock:${o.key}`, props: { elapsed: o.elapsed } })] : null)
 	const facts = [
-		h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.running) }).children(state === "running" ? [Spinner(h, "Working"), RunClock(h, { key: `clock:${o.key}`, props: { elapsed: o.elapsed } })] : null),
 		!(state === "running") && h.span.attrs(sx(state === "stopped" && styles.stopped, state === "failed" && styles.failed)).children(
 				state === "stopped" ? t(h, "turnFooter.stoppedAfterFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) }) : (state === "failed" ? t(h, "turnFooter.failedAfterFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) }) : formatElapsed(o.elapsed)),
 			),
@@ -119,6 +121,7 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 			: h.button.key(file.path).attrs({ type: "button", title: t(h, "turnFooter.openPath", { path: file.path }), ...sx(styles.chip, styles.pressable) }).on("click", o.openedFile(file.path)).children(body)
 	}
 	return h.div.attrs(sx(styles.root)).children(
+		status,
 		h.span.attrs(sx(styles.facts)).children(
 			facts.flatMap((fact, i) => (i === 0 ? [fact] : [h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }).children("·"), fact])),
 		),

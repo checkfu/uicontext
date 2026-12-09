@@ -448,6 +448,7 @@ export const BotPageNoDeps = Html.component({
 						answer: (entry, choice) => BotPageMessage.PickedCard({ entry, choice }),
 						followUp: (r) => BotPageMessage.ClickedFollowUp({ report: r }),
 						outcomes: model.answers, confirmFromComposer: true,
+						retry: (text) => BotPageMessage.RequestedSend({ text }),
 					}),
 				},
 			})

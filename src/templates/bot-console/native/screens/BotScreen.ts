@@ -18,7 +18,9 @@ import { Icon } from "../../../../native/Icon.ts"
 import { PersonaAvatar } from "../../../../native/Persona.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { appMentions, type Bot, type Entry, mentionedIn, questionProps, skillCommands, timeZone } from "../../domain/Bot.ts"
+import { appMentions, askedBefore, type Bot, type Entry, mentionedIn, planSteps, questionProps, skillCommands, timeZone, turnState } from "../../domain/Bot.ts"
+import { TurnFooter } from "../../../../native/TurnFooter.ts"
+import { ProgressList } from "../../../../native/WorkRail.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
@@ -81,6 +83,7 @@ const styles = themed((t) => ({
 	body: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	file: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
 	doing: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
+	failed: { ...t.type.body, color: t.color.danger },
 	event: { ...t.type.meta, color: t.color.faint, textAlign: "center" },
 	error: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.xl },
 	computer: { flex: 1 },
@@ -179,7 +182,21 @@ export const BotScreen = Native.component({
 						),
 						e.text === "" && e.status === "working"
 							? h.text.style(s.doing).prop("accessibilityLiveRegion", "polite").children(`${e.doing ?? "Working"}…`)
-							: h.text.style(s.body).prop("selectable", true).children(e.text),
+							: e.text !== "" && h.text.style(s.body).prop("selectable", true).children(e.text),
+						// a job of several steps shows its plan while it works
+						e.status === "working" && (e.plan ?? []).length > 1 && ProgressList(h, planSteps(e), "Plan"),
+						e.failed !== undefined && h.text.style(s.failed).prop("role", "alert").children(e.failed),
+						e.failed !== undefined && askedBefore(entries, e.id) !== undefined && h.view.style({ alignSelf: "flex-start" }).children(Button(h, {
+							label: "Try again", size: "sm", emphasis: "outline", testID: `retry-${e.id}`,
+							onPress: BotScreenMessage.Sent({ text: askedBefore(entries, e.id) ?? "", mentions: [] }),
+						})),
+						e.status !== "working" && e.model !== undefined && TurnFooter(h, {
+							key: e.id,
+							elapsed: e.startedAt === undefined ? 0 : Math.max(0, Date.parse(e.at) - Date.parse(e.startedAt)),
+							state: turnState(e),
+							model: e.fellBack === true ? `${e.model} (fallback)` : e.model,
+							...(e.cost === undefined ? {} : { cost: e.cost }),
+						}),
 						e.report !== undefined && h.view.style({ alignSelf: "flex-start" }).children(Button(h, {
 							label: "Open report", size: "sm", emphasis: "outline", icon: Icon(h, "doc", 14),
 							onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Report({ params: { bot: h.props.bot, report: e.report } }) }),
