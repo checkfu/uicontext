@@ -27258,7 +27258,7 @@
     {
       "name": "chat-find",
       "type": "registry:item",
-      "title": "Find in Chat",
+      "title": "Chat Find",
       "description": "Find words in a long chat: every match marked, the one shown brought into view.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
@@ -59056,8 +59056,8 @@
     {
       "name": "chat-find-native",
       "type": "registry:item",
-      "title": "Find in Chat for Effect UI Native",
-      "description": "The find in chat for Effect UI Native: the native view, in the browser's options and tokens.",
+      "title": "Chat Find for Effect UI Native",
+      "description": "The chat find for Effect UI Native: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
         "effect@4.2.1",

@@ -23,7 +23,6 @@ import { NewWorkspace } from "./components/NewWorkspace.ts"
 import { chosenWord, currentCall, diffSize, me, statusOf, watchedOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
 import { HomePage } from "./pages/HomePage.ts"
 import { UsagePage } from "./pages/usage/UsagePage.ts"
-import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { SharedPage } from "./pages/shared/SharedPage.ts"
 import { GetCapabilities } from "./queries/GetCapabilities.ts"
 import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
@@ -38,6 +37,9 @@ import { only } from "../../Emit.ts"
 import { commandOf, studioCommands } from "./components/StudioCommands.ts"
 import { localeSource } from "../../Locale.ts"
 import { attentionCount, type Notice, noticesBetween, NotificationPermission, notificationPermission, RequestNotifications, showNotices, titleWithCount } from "../../Notifications.ts"
+
+// Settings loads on its first visit: no other page needs its forms
+const SettingsPage = Component.lazy("SettingsPage", () => import("./pages/settings/SettingsPage.ts").then((module) => module.SettingsPage))
 
 // The agent studio's root: every workspace in the sidebar, grouped by repository, with what each
 // agent is doing; the open workspace beside it; and the New workspace dialog (N, or a repository's
@@ -452,7 +454,10 @@ export const AgentStudioNoDeps = Html.component({
 				retry,
 				ready: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
 			}),
-			Settings: () => SettingsPage(h, { key: "settings" }),
+			Settings: () => SettingsPage(h, {
+				key: "settings",
+				fallback: (result) => result._tag === "Failure" ? EmptyState(h, { headingLevel: 2, title: "Couldn’t load settings", hint: "Reload the page to try again." }) : null,
+			}),
 			// a reader of a shared link sees the page alone, below
 			Shared: () => null,
 			NotFound: () => EmptyState(h, { headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),

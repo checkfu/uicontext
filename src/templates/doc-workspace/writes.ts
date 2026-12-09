@@ -502,7 +502,7 @@ export class ReadNotices extends Command.Service<ReadNotices>()("doc-workspace/R
 	invalidates: () => [InboxTag],
 	optimistic: ({ ids, read }) => [GetInbox.patch({}, (items) => items.map((i) => (ids.includes(i.id) ? { ...i, read } : i)))],
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ ids, read }) => docs.readNotices(ids, read)))
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ ids, read }) => Effect.ignore(docs.readNotices(ids, read))))
 }
 
 /** Lets someone in at `role`, or declines their request (`role` null). */

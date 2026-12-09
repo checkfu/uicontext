@@ -380,7 +380,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	},
 	terminal: { title: "Terminal", views: { native: ["src/native/Terminal.ts"] } },
 	"turn-footer": { title: "Turn Footer", views: { native: ["src/native/TurnFooter.ts"] } },
-	"chat-find": { title: "Find in Chat", views: { native: ["src/native/ChatFind.ts"] } },
+	"chat-find": { title: "Chat Find", views: { native: ["src/native/ChatFind.ts"] } },
 	"conversation-viewport": { title: "Conversation Viewport", views: { native: ["src/native/ConversationViewport.ts"] } },
 	"ci-checks": {
 		title: "CI Checks",

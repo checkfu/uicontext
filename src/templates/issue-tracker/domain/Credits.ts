@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { Query } from "effect/ui"
+import { formatMoney } from "../../../domain/Format.ts"
 
 // AI credits: what the AI's runs draw on. Credits come in pools (promotional, support, purchased), each
 // grant with an expiry; a run takes from the grant that ends soonest. Admins add credits, turn on an
@@ -90,7 +91,7 @@ export const CreditsTag = Query.Tag("issue-tracker/credits")
 
 const cents = (n: number) => Math.round(n * 100) / 100
 /** "$12.40" */
-export const dollars = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY }).format(n)
+export const dollars = (n: number) => formatMoney(n, CURRENCY, {}, "en-US")
 
 /** Grants not yet ended, soonest to end first: the order a run draws on them. */
 export const liveGrants = (credits: Credits, now: string) => credits.grants.filter((g) => g.expires > now && g.left > 0).toSorted((a, b) => a.expires.localeCompare(b.expires))

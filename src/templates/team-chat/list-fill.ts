@@ -76,7 +76,7 @@ export const fillOpen = (fill: ListFill | null) => fill !== null && (fill.status
 /** The fill with no view; the browser and the phone finish it with their own. */
 export const ListFillLogic = ListFillDefinition.logic({
 	init: ($) => $.set({ column: "status", fill: null, busy: false, problem: null, open: false })
-		.run(OpenFill.make({ conversation: $.props.conversation }).pipe(Command.match({ onSuccess: (fill) => ListFillMessage.Opened({ fill }), onFailure: () => ListFillMessage.Opened({ fill: null }) }))),
+		.run(OpenFill.make({ conversation: $.props.conversation }).pipe(Command.map((fill) => ListFillMessage.Opened({ fill })))),
 	update: ($, message) => {
 		const ask = (column: FillColumn) => $.evolve({ column, fill: null, busy: true, problem: null, open: true })
 			.run(FillList.make({ conversation: $.props.conversation, column }).pipe(Command.match({ onSuccess: (fill) => ListFillMessage.Asked({ fill }), onFailure: ({ reason }) => ListFillMessage.Refused({ reason }) })))
