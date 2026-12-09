@@ -9,7 +9,8 @@ import { modelOptions } from "../../src/templates/agent-studio/components/Picker
 import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor, titleFor } from "../../src/templates/agent-studio/services/seed.ts"
 import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/services/Workspaces.ts"
-import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
+import { hugeWorkspaces } from "../../src/templates/agent-studio/services/huge.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
 import { organizeChange, organizeEntries } from "../../src/templates/agent-studio/components/Organize.ts"
@@ -314,6 +315,15 @@ describe("agent studio: words and rows", () => {
 
 	it("counts lines added and removed", () => {
 		expect(changeCount("a\nb\n", "a\nc\nd\n")).toEqual({ additions: 2, deletions: 1 })
+	})
+
+	it("reads a 300-file change's size again without diffing it again, as a streaming turn re-renders its row", () => {
+		const big = hugeWorkspaces(sampleTimeAt(Date.parse("2026-11-30T14:00:00.000Z")))[0]!
+		expect(diffSize(big)).toEqual({ additions: 10_100, deletions: 10_100 })
+		const start = performance.now()
+		for (let i = 0; i < 30; i++) diffSize(big)
+		// thirty renders' worth: each diffed every file before, about 50 ms apiece
+		expect(performance.now() - start).toBeLessThan(150)
 	})
 
 	it("a running workspace's row says what the agent is doing", () =>
