@@ -332,6 +332,29 @@ describe("K-EDITOR in the browser", () => {
 		expect(editor.querySelector("a[href]")!.textContent).toBe("https://example.com/plan")
 	})
 
+	it("copies blocks out as HTML another app can read, and that HTML pastes back as the same blocks", async () => {
+		const { editor, held } = await setup()
+		editor.focus()
+		caretAtEnd(editor)
+		await userEvent.keyboard("{Enter}## Head{Enter}- **bold** item")
+		await until(() => held() === "paragraph:Start | heading2:Head | bulleted:bold item", "the blocks are typed")
+		const range = document.createRange()
+		range.selectNodeContents(editor)
+		document.getSelection()!.removeAllRanges()
+		document.getSelection()!.addRange(range)
+		await new Promise((done) => requestAnimationFrame(done))
+		const transfer = new DataTransfer()
+		editor.dispatchEvent(new ClipboardEvent("copy", { clipboardData: transfer, bubbles: true, cancelable: true }))
+		const html = transfer.getData("text/html")
+		expect(html).toBe("<p>Start</p><h2>Head</h2><ul><li><strong>bold</strong> item</li></ul>")
+		// paste it at the end as another app would hand it over: HTML and text, none of the editor's own
+		caretAtEnd(editor)
+		await new Promise((done) => requestAnimationFrame(done))
+		paste(editor, { "text/html": html, "text/plain": transfer.getData("text/plain") })
+		await until(() => held().includes("itemStart"), "the copy pastes back")
+		expect(held()).toBe("paragraph:Start | heading2:Head | bulleted:bold itemStart | heading2:Head | bulleted:bold item")
+	})
+
 	it("keeps the caret in view when Enter carries it past the bottom of the window", async () => {
 		const { editor } = await setup()
 		editor.focus()

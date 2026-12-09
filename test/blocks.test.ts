@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseInline, backspaceAtStart, editInlineMath, isMath, toInlineMath, type Block, dropBeside, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, dropDepths, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, settleColumns, unstackColumns, textIn } from "../src/Blocks.ts"
+import { parseInline, backspaceAtStart, editInlineMath, isMath, toInlineMath, type Block, dropBeside, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, dropDepths, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, settleColumns, unstackColumns, textIn, toHtml } from "../src/Blocks.ts"
 
 const ids = () => {
 	let n = 0
@@ -205,6 +205,23 @@ describe("K-EDITOR's block model", () => {
 		expect(texts(empty.blocks)).toEqual(["heading2:Title", "paragraph:Body"])
 		// nothing to paste changes nothing but the selection
 		expect(texts(replaceRange(two, span("a", 0, "a", 6), [], ids()).blocks)[0]).toBe("paragraph:line.")
+	})
+
+	it("writes HTML for other apps, with nested lists, and just the words from one line", () => {
+		const doc: ReadonlyArray<Block> = [
+			p("h", "Plan", { type: "heading2" }),
+			{ ...p("a", ""), content: [{ text: "Ship " }, { text: "now", marks: ["bold"] }, { text: " <ok>", href: "https://example.com" }] },
+			p("b", "one", { type: "bulleted" }),
+			p("c", "two", { type: "bulleted", indent: 1 }),
+			p("d", "done", { type: "todo", checked: true }),
+			p("e", "first", { type: "numbered" }),
+			p("f", "x < y", { type: "code" }),
+		]
+		expect(toHtml(doc)).toBe(
+			'<h2>Plan</h2><p>Ship <strong>now</strong><a href="https://example.com"> &lt;ok&gt;</a></p><ul><li>one</li><ul><li>two</li></ul><li>☑ done</li></ul><ol><li>first</li></ol><pre><code>x &lt; y</code></pre>',
+		)
+		expect(toHtml([p("h", "Plan", { type: "heading1" })])).toBe("Plan")
+		expect(toHtml([{ ...p("a", ""), content: [{ text: "bad", href: "javascript:alert(1)" }] }])).toBe("bad")
 	})
 
 	it("round-trips Markdown", () => {
