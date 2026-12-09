@@ -1,5 +1,6 @@
 import { Effect, Fiber, Layer, Redacted, Schema, Stream } from "effect"
 import { describe, expect, it } from "vitest"
+import { Query } from "effect/ui"
 import { checksSummary } from "../../src/Checks.ts"
 import { changeCount } from "../../src/DiffStat.ts"
 import { toolCallSummary } from "../../src/ToolCallGroup.ts"
@@ -626,7 +627,7 @@ describe("agent studio: your own sidebar", () => {
 describe("agent studio: Organize, many workspaces at once", () => {
 	// the command both hosts run, over the runner in scope
 	const organize = (ids: ReadonlyArray<string>, action: Parameters<typeof Organize.make>[0]["action"]) =>
-		Effect.provide(Effect.gen(function* () { return yield* (yield* Organize)({ ids, action }) }), Organize.layer)
+		Effect.provide(Effect.gen(function* () { return yield* (yield* Organize)({ ids, action }) }), Organize.layer.pipe(Layer.provide(Query.layer())))
 
 	it("archives, marks read, pins, files and sets status for many at once; one refused is named and the rest go through", () =>
 		run(Effect.gen(function* () {

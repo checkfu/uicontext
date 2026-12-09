@@ -7,7 +7,7 @@ import { buttonStyle } from "../../../Button.ts"
 import { Checkbox } from "../../../Checkbox.ts"
 import { EmptyState } from "../../../States.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { type Arrangement, type ArrangementChange, emptyArrangement, sectionName } from "../../../domain/Arrangement.ts"
 import { CHOSEN_STATUSES, chosenWords } from "../domain/Workspace.ts"
 import { Arrange, GetArrangement, Organize } from "../queries/GetArrangement.ts"
@@ -51,19 +51,19 @@ const styles = stylex.create({
 	label: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	count: { fontSize: font.sm, color: color.muted, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums", minWidth: "10ch" },
-	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", maxBlockSize: 320, overflowY: "auto", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
+	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", maxBlockSize: 320, overflowY: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	row: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", columnGap: space.md, paddingInline: space.lg, paddingBlock: space.sm, cursor: "default" },
 	rowOn: { backgroundColor: color.selected },
 	divider: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	text: { display: "flex", flexDirection: "column", minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	sub: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	sectionRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, minBlockSize: 32 },
+	sectionRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, minBlockSize: `calc(${density.row} - 4px)` },
 	sectionName: { flexGrow: 1, minWidth: 0, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	form: { display: "flex", alignItems: "center", gap: space.sm },
 	field: {
-		flexGrow: 1, minWidth: 0, minBlockSize: 32, paddingInline: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.controlLine,
-		borderRadius: corner.control, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: font.sm,
+		flexGrow: 1, minWidth: 0, minBlockSize: density.control, paddingInline: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.controlLine,
+		borderRadius: corner.control, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
@@ -145,7 +145,7 @@ export const OrganizePanel = Html.component({
 				.on("click", OrganizePanelMessage.ClickedBulk({ action: bulk }))
 				.children(label)
 		const field = (o: { readonly label: string; readonly value: string; readonly placeholder?: string; readonly edited: (v: string) => typeof OrganizePanelMessage.Type; readonly escape?: typeof OrganizePanelMessage.Type; readonly focus?: boolean }) =>
-			h.input.attrs({ type: "text", "aria-label": o.label, placeholder: o.placeholder, maxlength: "40", autocomplete: "off", autofocus: o.focus === true ? true : undefined, ...sx(styles.field) })
+			h.input.attrs({ type: "text", "aria-label": o.label, placeholder: o.placeholder, maxlength: "40", autocomplete: "off", autofocus: o.focus === true ? "" : undefined, ...sx(styles.field) })
 				.value(o.value)
 				.on("input", ({ value }) => o.edited(value))
 				.on("keydown", ({ key }) => (key === "Escape" && o.escape !== undefined ? o.escape : undefined), { preventDefault: true })

@@ -6,7 +6,7 @@ import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { FormField, Input, Textarea } from "../../../FormControls.ts"
 import { MultiSelect } from "../../../MultiSelect.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space, weight } from "../../../tokens.stylex.ts"
+import { color, density, font, space, weight } from "../../../tokens.stylex.ts"
 import { type ChannelEdit, channelNameOf, type Conversation, type Person } from "../domain/Chat.ts"
 
 // A channel's details: what it's for, who's in it, adding people, and leaving. Someone in the channel
@@ -17,7 +17,7 @@ import { type ChannelEdit, channelNameOf, type Conversation, type Person } from 
 const styles = stylex.create({
 	section: { display: "grid", gap: space.sm },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
-	headingRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minBlockSize: 28 },
+	headingRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minBlockSize: `calc(${density.row} - 8px)` },
 	form: { display: "grid", gap: space.md },
 	purpose: { minBlockSize: 64 },
 	formActions: { display: "flex", gap: space.sm, justifyContent: "flex-end" },
