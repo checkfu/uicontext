@@ -1,9 +1,10 @@
 import { Schema } from "effect"
 
 // Auto Review: each action a bot wants to take (a command, a connected app, its computer) is checked
-// before it runs. Custom rules are plain sentences, "Ask first" or "Allow automatically". Ask first
-// always stops a matching action and wins when both match; an Allow rule lets a matching action run
-// with no card. The person's switch is their own, unless an admin requires it for the team; the team's
+// before it runs by a reviewer that reads the action, the rules and what the person asked. Custom rules
+// are plain sentences, "Ask first" or "Allow automatically". Ask first always stops a matching action
+// and wins when both match; an Allow rule lets a matching action run with no card. Off, actions run
+// unreviewed, except a built-in check still stops one. The person's switch is their own, unless an admin requires it for the team; the team's
 // rules apply to everyone and only an admin changes them.
 
 export const RuleEffect = /* @__PURE__ */ Schema.Literals(["ask_first", "allow_automatically"])
@@ -41,24 +42,85 @@ export const MAX_RULE_LENGTH = 1000
 
 export const effectWords: Record<RuleEffect, string> = { ask_first: "Ask first", allow_automatically: "Allow automatically" }
 
-const words = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}\s.]/gu, " ").split(/\s+/u).filter((w) => w.length > 2)
-
-/** Whether a rule covers an action: the tool it names, or most of its words in the action's title. */
-export const covers = (rule: Pick<ReviewRule, "text" | "tool">, action: { readonly title: string; readonly tool?: string | undefined }): boolean => {
-	if (rule.tool !== undefined) return rule.tool === action.tool
-	const want = words(rule.text)
-	const have = new Set([...words(action.title), ...(action.tool === undefined ? [] : words(action.tool.replace(/\./gu, " ")))])
-	return want.length > 0 && want.filter((w) => have.has(w)).length / want.length >= 0.6
+/** What the reviewer said of one action. */
+export interface Verdict {
+	readonly verdict: "allow" | "ask" | "deny" | "unavailable"
+	/** a built-in check fired; those apply even with review off */
+	readonly builtIn: boolean
+	/** the Ask first rule and the Allow rule the action falls under, if any */
+	readonly askFirst?: ReviewRule
+	readonly allow?: ReviewRule
+	/** what the card warns of */
+	readonly warnings: ReadonlyArray<string>
 }
 
-/** What review does with an action: ask (a card), or let it run on an Allow rule. Off, every card asks. */
-export const reviewOf = (review: Pick<AutoReview, "on" | "mine" | "team">, action: { readonly title: string; readonly tool?: string | undefined }): { readonly _tag: "Ask"; readonly rule?: ReviewRule } | { readonly _tag: "Allow"; readonly rule: ReviewRule } => {
-	if (!review.on) return { _tag: "Ask" }
+/** What happens to the action: it runs, waits on a card, or is stopped. */
+export type Decision =
+	| { readonly _tag: "Run"; readonly by: "auto_review" | "allow_rule" | "review_off"; readonly rule?: ReviewRule }
+	| { readonly _tag: "Card"; readonly cause: "must_ask" | "ask_first_rule" | "reviewer_unavailable" | "auto_review"; readonly rule?: ReviewRule; readonly warnings: ReadonlyArray<string>; readonly offerRule: boolean }
+	| { readonly _tag: "Stop"; readonly by: "built_in_check" | "auto_review"; readonly warnings: ReadonlyArray<string> }
+
+/**
+ * The verdict, applied. A built-in check that denies always stops the action. With review on (the
+ * person's switch, or the team's requirement): a deny stops it; an Ask first rule, or anything short of
+ * allow, raises a card. An action that must always ask raises one either way. Otherwise it runs, and
+ * says what let it. An Allow rule never overrides an Ask first rule, so that card offers none.
+ */
+export const decide = (review: Pick<AutoReview, "on" | "required">, v: Verdict, mustAsk = false): Decision => {
+	const on = review.on || review.required
+	if (v.builtIn && v.verdict === "deny") return { _tag: "Stop", by: "built_in_check", warnings: v.warnings }
+	if (on && v.verdict === "deny") return { _tag: "Stop", by: "auto_review", warnings: v.warnings }
+	if (!(mustAsk || (on && v.askFirst !== undefined) || (on && v.verdict !== "allow"))) {
+		return !on ? { _tag: "Run", by: "review_off" } : v.allow !== undefined ? { _tag: "Run", by: "allow_rule", rule: v.allow } : { _tag: "Run", by: "auto_review" }
+	}
+	const cause = mustAsk ? "must_ask" : on && v.askFirst !== undefined ? "ask_first_rule" : v.verdict === "unavailable" ? "reviewer_unavailable" : "auto_review"
+	return { _tag: "Card", cause, ...(cause === "ask_first_rule" ? { rule: v.askFirst! } : {}), warnings: v.warnings, offerRule: !mustAsk && v.askFirst === undefined }
+}
+
+// The sample's stand-in for the reviewer. A real app asks an independent model, which sees the action
+// and its inputs, both books of rules, and only the person's own messages as the request; it reads a
+// rule for what it means. The sample reads meaning from a small list of ideas, so "Email a vendor"
+// falls under "Send an email to someone outside our company" with no word in common but the sense.
+const ideas: ReadonlyArray<readonly [idea: string, words: RegExp]> = [
+	["send", /\b(?:send|sends|sent|e-?mail|emails|mail|reply|replies|message|dm|text)\b/u],
+	["outside", /\b(?:outside|external|supplier|suppliers|vendor|vendors|wholesaler|partner|partners|press)\b/u],
+	["publish", /\b(?:publish|post|posts|tweet|caption|social|instagram|announce)\b/u],
+	["schedule", /\b(?:schedule|scheduled|later|tomorrow|queue)\b/u],
+	["money", /\b(?:refund|refunds|pay|pays|payment|charge|order|orders|buy|purchase|spend|spends|invoice|\$\d)/u],
+	["delete", /\b(?:delete|deletes|remove|removes|erase|wipe|archive)\b/u],
+	["file", /\b(?:file|files|drive|document|sheet|folder)\b/u],
+	["approved", /\b(?:approved|okayed|signed off)\b/u],
+]
+const ideasOf = (text: string) => new Set(ideas.filter(([, w]) => w.test(text.toLowerCase())).map(([idea]) => idea))
+const risky = ["money", "publish", "delete", "send"]
+const secret = /\b(?:sk|whk|whsec|ghp)_[a-z0-9]{8,}/iu
+
+/** What one action is: its title, the tool it calls and what it would send. */
+export interface ReviewedAction {
+	readonly title: string
+	readonly tool?: string | undefined
+	readonly fields?: ReadonlyArray<{ readonly label: string; readonly value: string }>
+}
+
+/** Whether a rule covers an action: the tool it names, or every idea it holds. */
+export const covers = (rule: Pick<ReviewRule, "text" | "tool">, action: ReviewedAction, request = ""): boolean => {
+	if (rule.tool !== undefined) return rule.tool === action.tool
+	const want = ideasOf(rule.text)
+	const have = ideasOf([action.title, action.tool?.replace(/[._]/gu, " ") ?? "", ...(action.fields ?? []).map((f) => `${f.label} ${f.value}`), request].join(" "))
+	return want.size > 0 && [...want].every((i) => have.has(i))
+}
+
+/** The sample reviewer's verdict: a secret in what it sends is denied; a matched Allow rule, or a harmless action, is allowed; the rest asks. */
+export const sampleVerdict = (review: Pick<AutoReview, "mine" | "team">, action: ReviewedAction, request = ""): Verdict => {
+	const sent = (action.fields ?? []).map((f) => f.value).join(" ")
+	if (secret.test(sent)) return { verdict: "deny", builtIn: true, warnings: ["It would send a secret key."] }
 	const all = [...review.team, ...review.mine]
-	const ask = all.find((r) => r.effect === "ask_first" && covers(r, action))
-	if (ask !== undefined) return { _tag: "Ask", rule: ask }
-	const allow = all.find((r) => r.effect === "allow_automatically" && covers(r, action))
-	return allow === undefined ? { _tag: "Ask" } : { _tag: "Allow", rule: allow }
+	const askFirst = all.find((r) => r.effect === "ask_first" && covers(r, action, request))
+	const allow = all.find((r) => r.effect === "allow_automatically" && covers(r, action, request))
+	const found = ideasOf([action.title, action.tool?.replace(/[._]/gu, " ") ?? "", sent].join(" "))
+	const warnings = [found.has("money") && "It spends money.", found.has("publish") && "Anyone can see it once it's posted.", found.has("send") && "It can't be unsent.", found.has("delete") && "It can't be undone."].filter((w) => w !== false)
+	const harmless = !risky.some((i) => found.has(i))
+	return { verdict: allow !== undefined || harmless ? "allow" : "ask", builtIn: false, ...(askFirst === undefined ? {} : { askFirst }), ...(allow === undefined ? {} : { allow }), warnings }
 }
 
 /** Why a new rule can't be kept, or null. */

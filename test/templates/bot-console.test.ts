@@ -18,7 +18,7 @@ import { BudgetsPanel } from "../../src/templates/bot-console/components/Budgets
 import { limitProblem, resetsOn, resetsWords, stopped, withLimit } from "../../src/templates/bot-console/budgets.ts"
 import { ActivityPage } from "../../src/templates/bot-console/pages/activity/ActivityPage.ts"
 import { activityFilters, activityFor, activityLead, activitySeed } from "../../src/templates/bot-console/activity.ts"
-import { covers, reviewOf, SAVE_RULE } from "../../src/templates/bot-console/review.ts"
+import { covers, decide, sampleVerdict, SAVE_RULE } from "../../src/templates/bot-console/review.ts"
 import { filterAudit } from "../../src/Audit.ts"
 import { ConnectionsPage } from "../../src/templates/bot-console/pages/connections/ConnectionsPage.ts"
 import { ssr, textOf } from "../kit-harness.ts"
@@ -318,11 +318,32 @@ describe("bots: sample service", () => {
 			const log = (yield* bots.activity).entries
 			expect(log.find((e) => e.action === "Ran an action on an Allow rule")).toMatchObject({ kind: "approval", target: { label: "Reply to Sam Ortiz" } })
 			expect(log.find((e) => e.action === "Added an Allow rule")).toMatchObject({ kind: "setting" })
-			// off, every action asks again
+			// off, actions run unreviewed, and say so
 			yield* bots.setAutoReview(false)
-			expect(reviewOf({ ...(yield* review()) }, { title: "Reply to Sam Ortiz", tool: "helpdesk.reply" })._tag).toBe("Ask")
-			expect(covers({ text: "Send an email to someone outside our company" }, { title: "Send email to a supplier outside the company" })).toBe(true)
+			yield* bots.send("pip", "Draft a teaser post for the new roast", [])
+			const off = (yield* settled(bots, "pip"))!.entries
+			expect(off.find((e) => e._tag === "Event" && e.text === "Ran without review")).toBeDefined()
 		})))
+
+	it("reads a rule for what it means, and decides as review does: built-in checks, Ask first over Allow, off runs unreviewed", () => {
+		const rule = (id: string, effect: "ask_first" | "allow_automatically", text: string) => ({ id, effect, text, locked: false })
+		const outside = rule("r1", "ask_first", "Send an email to someone outside our company")
+		const book = { mine: [rule("r2", "allow_automatically", "Email a vendor")], team: [outside] }
+		// no word in common with the rule but its sense
+		expect(covers(outside, { title: "Mail Halden Imports about the late bags", tool: "mail.compose", fields: [{ label: "To", value: "orders@halden.example (supplier)" }] })).toBe(true)
+		expect(covers(outside, { title: "Reply to Sam Ortiz", tool: "helpdesk.reply" })).toBe(false)
+		const both = sampleVerdict(book, { title: "Write to our vendor", tool: "mail.send" })
+		expect(both).toMatchObject({ verdict: "allow", askFirst: outside })
+		expect(decide({ on: true, required: false }, both)).toMatchObject({ _tag: "Card", cause: "ask_first_rule", rule: outside, offerRule: false })
+		expect(decide({ on: false, required: false }, both)).toEqual({ _tag: "Run", by: "review_off" })
+		expect(decide({ on: false, required: true }, both)._tag).toBe("Card")
+		const leak = sampleVerdict(book, { title: "Post the deploy key", fields: [{ label: "Text", value: "whk_0123456789abcdef" }] })
+		expect(decide({ on: false, required: false }, leak)).toMatchObject({ _tag: "Stop", by: "built_in_check" })
+		expect(decide({ on: true, required: false }, sampleVerdict(book, { title: "Look up tomorrow's weather" }))).toEqual({ _tag: "Run", by: "auto_review" })
+		expect(decide({ on: true, required: false }, { verdict: "unavailable", builtIn: false, warnings: [] })).toMatchObject({ _tag: "Card", cause: "reviewer_unavailable", offerRule: true })
+		expect(decide({ on: true, required: false }, { verdict: "allow", builtIn: false, warnings: [] }, true)).toMatchObject({ _tag: "Card", cause: "must_ask" })
+		expect(sampleVerdict(book, { title: "Refund order 4471", tool: "shop.refund" })).toMatchObject({ verdict: "ask", warnings: ["It spends money."] })
+	})
 
 	it("adds a bot to team chat, picks its channels, and takes it out again", () =>
 		run(Effect.gen(function* () {
