@@ -4,6 +4,7 @@ import { Can } from "./domain/Permission.ts"
 import { formatTime } from "./domain/Time.ts"
 import { AttributionData } from "./domain/Actor.ts"
 import { localeSource } from "./locale/key.ts"
+import { themeSource } from "./theme/key.ts"
 
 // Inline AI: generate, rewrite or summarize in place, with keep, try again and discard. The run is
 // the app's: this component asks (`RequestedGenerate` with the prompt), shows what streams back, and
@@ -159,7 +160,8 @@ const InlineAiDefinition = /* @__PURE__ */ Component.define({
 	model: InlineAiModel,
 	message: InlineAiMessage,
 	events: InlineAiEvents,
-	reads: { locale: localeSource },
+	// the browser's styles come from the cascade; native reads the theme its provider shares
+	reads: { locale: localeSource, theme: themeSource },
 	restore: (model) => ({ ...model, usageTip: false }),
 })
 

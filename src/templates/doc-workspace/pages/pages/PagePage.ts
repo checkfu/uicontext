@@ -217,8 +217,11 @@ const Comments = Component.lazy("Comments", () => import("../../../../Comments.t
 const Share = Component.lazy("Share", () => import("../../../../Share.ts").then((module) => module.Share))
 const PageHistory = Component.lazy("PageHistory", () => import("../../components/PagePanels.ts").then((module) => module.PageHistory))
 const PageAnalyticsPanel = Component.lazy("PageAnalyticsPanel", () => import("../../components/PagePanels.ts").then((module) => module.PageAnalyticsPanel))
+// Ask AI loads with the panels, so the first pick of it opens at once
+const SuggestedEdits = Component.lazy("SuggestedEdits", () => import("../../../../SuggestedEdits.ts").then((module) => module.SuggestedEdits))
+const InlineAi = Component.lazy("InlineAi", () => import("../../../../InlineAi.ts").then((module) => module.InlineAi))
 const LoadPanels = Mount.make("DocPage/LoadPanels", {}, () =>
-	Effect.promise(() => Promise.all([Comments.preload(), PageHistory.preload(), PageAnalyticsPanel.preload()])).pipe(Effect.as(Component.noop)))
+	Effect.promise(() => Promise.all([Comments.preload(), PageHistory.preload(), PageAnalyticsPanel.preload(), InlineAi.preload()])).pipe(Effect.as(Component.noop)))
 
 /**
  * Puts the caret where writing starts on a page with nothing in it yet: the title of an untitled
@@ -338,8 +341,6 @@ export class FavoriteThisPage extends Command.Service<FavoriteThisPage>()("doc-w
 /** Copies a page's link. Nothing to report. */
 // Ask AI's card loads the first time someone opens it
 // suggested edits load with the first page that has some
-const SuggestedEdits = Component.lazy("SuggestedEdits", () => import("../../../../SuggestedEdits.ts").then((module) => module.SuggestedEdits))
-const InlineAi = Component.lazy("InlineAi", () => import("../../../../InlineAi.ts").then((module) => module.InlineAi))
 
 /** An answer shows a few words at a time, as a model's stream would. */
 const RevealWords = Command.make("doc-workspace/RevealWords", { args: { run: Schema.Number } }, ({ run }) =>
