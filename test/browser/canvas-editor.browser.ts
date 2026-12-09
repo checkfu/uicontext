@@ -5,6 +5,7 @@ import { DesignTool } from "../../src/templates/design-tool/App.ts"
 import { DesignRoute } from "../../src/templates/design-tool/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { Whiteboard } from "../../src/templates/whiteboard/App.ts"
+import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
 import { ScreensCanvas } from "../../www/src/examples/canvas/demo.ts"
 import { find, mount, until } from "./harness.ts"
 
@@ -134,9 +135,11 @@ describe("design tool", () => {
 	})
 })
 
+const retro = BoardRoute.Board({ params: { id: "retro" }, search: {} })
+
 describe("whiteboard", () => {
 	it("adds a sticky note from the keyboard and types into it", async () => {
-		const mounted = mount(Whiteboard, {}, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+		const mounted = mount(Whiteboard, { route: retro }, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose
 		const root = mounted.root
 		const canvas = await find(root, "[data-canvas]")
@@ -152,7 +155,7 @@ describe("whiteboard", () => {
 	})
 
 	it("drafts a diagram from text, adds it on Accept, and undoes it", async () => {
-		const mounted = mount(Whiteboard, {}, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+		const mounted = mount(Whiteboard, { route: retro }, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose
 		const root = mounted.root
 		const button = (name: string) => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.getAttribute("aria-label") === name || b.textContent?.trim() === name)
@@ -171,7 +174,7 @@ describe("whiteboard", () => {
 	})
 
 	it("presents frames as slides and steps through them with the arrow keys", async () => {
-		const mounted = mount(Whiteboard, {}, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+		const mounted = mount(Whiteboard, { route: retro }, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
 		dispose = mounted.dispose
 		const root = mounted.root
 		await find(root, "[data-canvas]")

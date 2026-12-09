@@ -1,8 +1,8 @@
 import { Route } from "effect/ui"
 import { Schema } from "effect"
 
-// Home opens the team's first board in the browser and lists the boards on a phone; Boards lists the
-// team's boards, in a folder or the trash. A board's link can name a frame to bring into view. Build
+// Home lists the team's boards, or opens the first one on a frame when the link names one; Boards
+// lists them in a folder or the trash. A board's link can name a frame to bring into view. Build
 // links with `BoardRoute.print`.
 export const BoardRoute = Route.union({
 	Home: Route.make("/", { search: { section: Schema.optional(Schema.String) } }),
