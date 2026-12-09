@@ -93,3 +93,13 @@ export class ChangeAgent extends Command.Service<ChangeAgent>()("doc-workspace/C
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ change }) => docs.changeAgent(change)))
 }
+
+/** The connected apps Ask may search for you, for its sources menu. */
+export class GetAskApps extends Query.Service<GetAskApps>()("doc-workspace/GetAskApps", {
+	success: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
+	error: Unreachable,
+	staleTime: "1 minute",
+	tags: [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => () => docs.askApps))
+}

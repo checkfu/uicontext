@@ -41,7 +41,7 @@ import { InboxScreen } from "./screens/InboxScreen.ts"
 import { NotificationsScreen } from "./screens/NotificationsScreen.ts"
 import { AgentsScreen } from "./screens/AgentsScreen.ts"
 import { SettingsScreen } from "./screens/SettingsScreen.ts"
-import { ChangeAgent, ChangeApp, ChangeSettings, CreateToken, GetSettings, PreviewLink, RevokeToken, SetAi } from "../queries/Settings.ts"
+import { ChangeAgent, ChangeApp, ChangeSettings, CreateToken, GetAskApps, GetSettings, PreviewLink, RevokeToken, SetAi } from "../queries/Settings.ts"
 import { PageScreen } from "./screens/PageScreen.ts"
 import { PublicScreen } from "./screens/PublicScreen.ts"
 import { Search } from "./screens/Search.ts"
@@ -327,7 +327,7 @@ const services = Layer.mergeAll(
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenChat.layer, DeleteChat.layer, LabelChat.layer, GetChats.layer, OpenDailyNote.layer,
 	EditCollection.layer, AddRecord.layer, ApplyRowTemplate.layer, EditRecord.layer, SetProperty.layer, FillAi.layer, GenerateRow.layer, ImportRows.layer, SetRowDefault.layer, ChangeSharing.layer,
 	GetMyRequest.layer, GetPublicPage.layer, PublishPage.layer, RequestAccess.layer, AnswerRequest.layer, EditTeamspace.layer, AskToJoin.layer,
-	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportPicked.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer, PageMarkdown.layer, GetSettings.layer, ChangeSettings.layer, ChangeApp.layer, SetAi.layer, CreateToken.layer, PreviewLink.layer, RevokeToken.layer, ChangeAgent.layer,
+	GetNotify.layer, SetNotify.layer, GetPublicForm.layer, SubmitForm.layer, ImportPicked.layer, WriteWithAi.layer, DecideChange.layer, SettleSuggestion.layer, SetPageStyle.layer, PageMarkdown.layer, GetSettings.layer, GetAskApps.layer, ChangeSettings.layer, ChangeApp.layer, SetAi.layer, CreateToken.layer, PreviewLink.layer, RevokeToken.layer, ChangeAgent.layer,
 	// the sample's files; an app gives its own pickers with `filePickerLayer`, and its own storage for `SendFile`
 	sampleFilePicker(sampleImports),
 	SendFile.layer,

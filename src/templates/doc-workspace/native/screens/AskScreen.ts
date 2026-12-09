@@ -11,9 +11,11 @@ import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
-import { AskScope, AskSources, type AskTurn, askStarters, ATTACH_ACCEPT, attachEntries, attached, attachedFiles, attachKey, attachName, detached, everywhere, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel } from "../../domain/Brain.ts"
+import { AskScope, AskSources, type AskTurn, askStarters, ATTACH_ACCEPT, attachEntries, attached, attachedFiles, attachKey, attachName, detached, everywhere, openSources, pickedSource, scopeOfValue, scopeValue, sourceEntries, sourcesLabel, toggledSource } from "../../domain/Brain.ts"
 import { GetChat, GetChats } from "../../queries/GetChat.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { GetAskApps } from "../../queries/Settings.ts"
+import { Open } from "@effect/ui-native/kit/Linking"
 import { me, people } from "../../domain/Doc.ts"
 import { Menu } from "../../../../native/Menu.ts"
 import { only } from "../../../../Emit.ts"
@@ -35,6 +37,9 @@ const AskMessage = UiSchema.TaggedEnum({
 	PressedFollowUp: { question: Schema.String },
 	Answered: {},
 	PressedSource: { page: Schema.String, block: Schema.NullOr(Schema.String) },
+	/** a web page or an app's item: it opens where it lives */
+	PressedAddress: { url: Schema.String },
+	ToggledSource: { value: Schema.String, checked: Schema.Boolean },
 	PressedNewChat: {},
 	PressedHistory: {},
 	ClosedHistory: {},
@@ -67,6 +72,7 @@ const styles = themed((t) => ({
 	sourceText: { flex: 1, minWidth: 0, gap: 2 },
 	sourceTitle: { ...t.type.body, fontWeight: t.weight.medium, color: t.color.fg },
 	quote: { ...t.type.meta, color: t.color.muted },
+	site: { ...t.type.meta, color: t.color.faint },
 	follow: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	bar: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm, padding: t.space.lg, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	field: { flex: 1 },
@@ -95,7 +101,7 @@ export const AskScreen = Native.component({
 	model: Schema.Struct({ question: Schema.String, asking: Schema.Boolean, scope: AskScope, sources: AskSources, history: Schema.Boolean, attachError: Schema.NullOr(Schema.String), pending: Schema.NullOr(Schema.String) }),
 	message: AskMessage,
 	reads: { theme: themeSource },
-	queries: { chat: { query: GetChat, args: () => ({}) }, chats: { query: GetChats, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
+	queries: { chat: { query: GetChat, args: () => ({}) }, chats: { query: GetChats, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) }, apps: { query: GetAskApps, args: () => ({}) } },
 }).make({
 	init: ($) => {
 		const question = $.props.question?.trim() ?? ""
@@ -116,6 +122,8 @@ export const AskScreen = Native.component({
 			$.model.asking ? $.model : $.evolve({ asking: true, pending: question }).run(AskQuestion.make({ question, scope: $.model.scope, sources: $.model.sources }).pipe(Command.map(() => AskMessage.Answered()))),
 		Answered: ($) => $.evolve({ asking: false, pending: null }),
 		PressedSource: ($, { page, block }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page, block)).pipe(Command.asNoop)),
+		PressedAddress: ($, { url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
+		ToggledSource: ($, { value, checked }) => $.evolve({ sources: toggledSource($.model.sources, value, checked, AsyncResult.getOrElse($.queries.apps, () => [])) }),
 		PressedNewChat: ($) => $.run(ClearChat.make()),
 		PressedHistory: ($) => $.evolve({ history: true }),
 		ClosedHistory: ($) => $.evolve({ history: false }),
@@ -165,8 +173,8 @@ export const AskScreen = Native.component({
 			}),
 			Menu(h, {
 				key: "sources",
-				props: { label: sourcesLabel(narrow), emphasis: "ghost", size: "sm", entries: sourceEntries(model.sources, { people: people.filter((p) => p.kind === "person"), teamspaces, everywhere: model.scope.kind === "all" }) },
-				onEmit: only({ RequestedPickRadio: ({ group, value }) => AskMessage.PickedSource({ group, value }) }),
+				props: { label: sourcesLabel(narrow), emphasis: "ghost", size: "sm", entries: sourceEntries(model.sources, { apps: AsyncResult.getOrElse(h.queries.apps, () => []), people: people.filter((p) => p.kind === "person"), teamspaces, everywhere: model.scope.kind === "all" }) },
+				onEmit: only({ RequestedPickRadio: ({ group, value }) => AskMessage.PickedSource({ group, value }), RequestedToggle: ({ value, checked }) => AskMessage.ToggledSource({ value, checked }) }),
 			}),
 			h.view.style(s.grow),
 			chats.length > 0 && Button(h, { label: "History", size: "sm", emphasis: "ghost", onPress: AskMessage.PressedHistory(), testID: "ask-history" }),
@@ -183,7 +191,7 @@ export const AskScreen = Native.component({
 						props: { text: t.answer, size: "reading", citations: t.sources.map((src) => ({ id: String(src.n), label: String(src.n), title: src.title })) },
 						onEmit: only({ RequestedOpenCitation: ({ id }) => {
 							const src = t.sources.find((x) => String(x.n) === id)
-							return src === undefined || src.file === true ? undefined : AskMessage.PressedSource({ page: src.page, block: src.block })
+							return src === undefined || src.file === true ? undefined : src.url !== undefined ? AskMessage.PressedAddress({ url: src.url }) : AskMessage.PressedSource({ page: src.page, block: src.block })
 						} }),
 					}))
 					: h.text.style(s.missing).prop("accessibilityLiveRegion", last ? "polite" : "none").children(t.answer),
@@ -194,14 +202,15 @@ export const AskScreen = Native.component({
 						h.text.style(s.n).children(String(src.n)),
 						h.view.style(s.sourceText).children(
 							h.text.style(s.sourceTitle).prop("numberOfLines", 1).children(`${src.icon === undefined ? "" : `${src.icon} `}${src.title}`),
+							src.url !== undefined && h.text.style(s.site).prop("numberOfLines", 1).children(src.path),
 							ProseLine(h, src.quote, { style: s.quote, lines: 2 }),
 						),
 					]
-					const label = `Source ${src.n}: ${src.title}. ${proseWords(src.quote)}`
+					const label = `Source ${src.n}: ${src.title}${src.url === undefined ? "" : `, ${src.path}`}. ${proseWords(src.quote)}`
 					// an attached file has no page to open
 					return src.file === true
 						? h.view.key(`${t.id}-${src.n}`).style(s.source).prop("accessible", true).prop("accessibilityLabel", label).children(...card)
-						: Pressable(h, { onPress: AskMessage.PressedSource({ page: src.page, block: src.block }), props: { ...pressFeedback(s.sourcePressed) } })
+						: Pressable(h, { onPress: src.url !== undefined ? AskMessage.PressedAddress({ url: src.url }) : AskMessage.PressedSource({ page: src.page, block: src.block }), props: { ...pressFeedback(s.sourcePressed) } })
 							.key(`${t.id}-${src.n}`)
 							.style(s.source)
 							.prop("role", "link")
@@ -244,7 +253,7 @@ export const AskScreen = Native.component({
 				? h.view.style(s.loading).children(Skeleton(h, { lines: 3 }))
 				: turns.length === 0 && !model.asking
 					? h.scroll.style(s.screen).contentContainerStyle(s.empty).keyboardShouldPersistTaps("handled").children(
-						EmptyState(h, { title: "Ask the workspace", hint: "Answers come from your pages, with the sources they used.", headingLevel: 2 }),
+						EmptyState(h, { title: "Ask the workspace", hint: "Answers come from your pages, the web and your connected apps, with the sources they used.", headingLevel: 2 }),
 						// questions to start with, one tap each
 						h.view.style(s.starters).children(...askStarters.map((q) =>
 							Pressable(h, { onPress: AskMessage.PressedFollowUp({ question: q.question }), props: { ...pressFeedback(s.sourcePressed) } })

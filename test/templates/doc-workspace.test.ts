@@ -3,7 +3,7 @@ import { automationText, draftAutomation, draftChoices, newDraft, pickedDraft } 
 import { trailOf } from "../../src/domain/PageTree.ts"
 import { describe, expect, it } from "vitest"
 import { unzipFiles, zipFiles } from "../../src/domain/Zip.ts"
-import { attached, attachedFiles, attachEntries, detached, everywhere, historyEntries, MAX_ATTACHED, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel } from "../../src/templates/doc-workspace/domain/Brain.ts"
+import { attached, attachedFiles, attachEntries, detached, everywhere, historyEntries, MAX_ATTACHED, noFilters, openSources, pickedSource, scopeOfValue, scopeValue, sourcesLabel, toggledSource } from "../../src/templates/doc-workspace/domain/Brain.ts"
 import { pageTemplates, templateBlocks } from "../../src/templates/doc-workspace/domain/Templates.ts"
 import { verificationLabel, verificationState } from "../../src/templates/doc-workspace/components/VerifiedBadge.ts"
 import { isQuestion } from "../../src/templates/doc-workspace/components/SearchModal.ts"
@@ -651,6 +651,39 @@ describe("company brain: search and answers", () => {
 			expect(scopeOfValue(scopeValue({ kind: "database", id: database.id }))).toEqual({ kind: "database", id: database.id })
 			expect(pickedSource(openSources, "since", "30")).toEqual({ ...openSources, sinceDays: 30 })
 			expect(sourcesLabel(pickedSource(pickedSource(openSources, "since", "7"), "author", other.id))).toBe("Sources · 2")
+		})))
+
+	it("answers from the web and from the connected apps Ask may use, and leaves them out when switched off", () =>
+		run(Effect.gen(function* () {
+			const docs = yield* Docs
+			// the workspace says nothing about it; the web does
+			const web = yield* docs.ask({ question: "What is the mileage rate for 2026?", scope: everywhere })
+			expect(web.found).toBe(true)
+			expect(web.sources[0]).toMatchObject({ from: "web", url: "https://travel.example/mileage-rates-2026", path: "travel.example" })
+			expect(web.answer).toContain("72 cents")
+			const offline = yield* docs.ask({ question: "What is the mileage rate for 2026?", scope: everywhere, sources: { ...openSources, web: false } })
+			expect(offline.sources.some((s) => s.from === "web")).toBe(false)
+			// a shared drive item, through the app
+			const apps = yield* docs.askApps
+			expect(apps.map((a) => a.id)).toEqual(["drive", "tickets"])
+			const pilot = yield* docs.ask({ question: "When does Harbor Family Care start the scheduling pilot?", scope: everywhere })
+			expect(pilot.sources[0]).toMatchObject({ from: "drive", path: "Shared drive" })
+			const noDrive = toggledSource(openSources, "app:drive", false, apps)
+			expect(noDrive.apps).toEqual(["tickets"])
+			expect(sourcesLabel(noDrive)).toBe("Sources · 1")
+			const without = yield* docs.ask({ question: "When does Harbor Family Care start the scheduling pilot?", scope: everywhere, sources: noDrive })
+			expect(without.sources.some((s) => s.from === "drive")).toBe(false)
+			// every app on again reads as every app
+			expect(toggledSource(noDrive, "app:drive", true, apps).apps).toBeNull()
+			// another person's unshared app is never read
+			const renewal = yield* docs.ask({ question: "When does Riverside Pediatrics renew its seats?", scope: everywhere })
+			expect(renewal.sources.some((s) => s.from === "crm")).toBe(false)
+			// a question asked of one page stays on the workspace
+			const onPage = yield* docs.ask({ question: "What is the mileage rate for 2026?", scope: { kind: "page", id: "p-pto" } })
+			expect(onPage.sources.some((s) => s.url !== undefined)).toBe(false)
+			// the workspace's own answer still comes first
+			const pto = yield* docs.ask({ question: "How many days of paid time off do we get?", scope: everywhere })
+			expect(pto.sources[0]?.url).toBeUndefined()
 		})))
 
 })

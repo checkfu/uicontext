@@ -94,6 +94,10 @@ export const applyAppChange = (apps: ReadonlyArray<ConnectedApp>, change: AppCha
 	}
 }
 
+/** The apps Ask may search for `me`: connected, working, with Ask on, and shared or their own. */
+export const askApps = (apps: ReadonlyArray<ConnectedApp>, me: string): ReadonlyArray<{ readonly id: string; readonly name: string }> =>
+	apps.filter((a) => a.account !== undefined && a.broken === undefined && a.uses.includes("ask") && (a.shared || a.by === me)).map((a) => ({ id: a.id, name: a.name }))
+
 /** The apps `me` sees: those not connected yet, their own, and those shared with the workspace. */
 export const visibleApps = (apps: ReadonlyArray<ConnectedApp>, me: string): ReadonlyArray<ConnectedApp> =>
 	apps.filter((a) => a.account === undefined || a.by === me || a.shared)

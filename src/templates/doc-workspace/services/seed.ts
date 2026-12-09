@@ -8,6 +8,7 @@ import { aiWritten, fieldsOf, type AccessRequest, type Collection, me, nameOf, t
 import { pageHref } from "../routes.ts"
 import type { DocSettings } from "../domain/Settings.ts"
 import type { AppItem } from "../domain/Previews.ts"
+import type { OutsideDoc } from "../domain/Brain.ts"
 import { defaultAppearance, defaultPersonal } from "../../../domain/Appearance.ts"
 import { type SeedPage, seedPages } from "./seedPages.ts"
 import { journeyBoard } from "./seedBoard.ts"
@@ -403,6 +404,28 @@ export const settingsSeed: DocSettings = {
 	],
 	shareable: [],
 }
+
+/**
+ * What a search of the web and of the connected apps finds, for Ask: the sample's stand-in for a
+ * search engine and the apps' own search. Ask reads an app's items only while it's connected with
+ * Ask on, and shared or yours (Customer records is Lena's alone, so Freya's answers never cite it).
+ */
+export const outsideSeed: ReadonlyArray<OutsideDoc> = [
+	{ from: "web", url: "https://travel.example/mileage-rates-2026", site: "travel.example", icon: "🌐", title: "Mileage rates for 2026",
+		text: "The standard rate for business driving in 2026 is 72 cents a mile, up from 70 cents in 2025.\n\nThe rate for medical or moving trips is 21 cents a mile. Parking and tolls are claimed on top of the mileage rate." },
+	{ from: "web", url: "https://time.example/daylight-saving-2027", site: "time.example", icon: "🌐", title: "When daylight saving time starts in 2027",
+		text: "In the United States, daylight saving time starts on Sunday, March 14, 2027 at 2 a.m., when clocks move forward one hour.\n\nIt ends on Sunday, November 7, 2027, when clocks move back one hour." },
+	{ from: "web", url: "https://ops.example/blameless-postmortems", site: "ops.example", icon: "🌐", title: "Writing a blameless postmortem",
+		text: "A blameless postmortem describes what happened, why the system allowed it, and what will change, without naming who made the mistake.\n\nPublish the postmortem within five working days, while people still remember the details." },
+	{ from: "drive", url: "https://drive.oakline.example/doc/q1-planning", site: "Shared drive", icon: "🗂️", title: "Q1 planning",
+		text: "## Q1 goals\n\nShip the clinic scheduling pilot to three clinics by March 15.\n\nCut new clinic onboarding time to under 10 minutes.\n\nHire two support engineers before the pilot widens." },
+	{ from: "drive", url: "https://drive.oakline.example/sheet/clinic-pilots", site: "Shared drive", icon: "🗂️", title: "Clinic pilots",
+		text: "Riverside Pediatrics has been live on the scheduling pilot since November 3.\n\nHarbor Family Care starts the scheduling pilot on January 12.\n\nNorthgate Dental is waiting on a signed contract before it joins the pilot." },
+	{ from: "tickets", url: "https://help.oakline.example/tickets/4821", site: "Support desk", icon: "🎫", title: "Calendar invites land in spam",
+		text: "Riverside Pediatrics reports that calendar invites from Oakline land in spam for their front desk.\n\nWorkaround: add invites@oakline.example to the clinic's allowed senders.\n\nThe fix signs invites with the clinic's own domain and ships on December 16." },
+	{ from: "crm", url: "https://crm.oakline.example/accounts/riverside", site: "Customer records", icon: "📇", title: "Riverside Pediatrics",
+		text: "Riverside Pediatrics renews on February 1 with 40 seats. The renewal owner is Lena." },
+]
 
 /** What the sample apps say about some of their links, for previews. */
 export const appItemsSeed: Readonly<Record<string, AppItem>> = {

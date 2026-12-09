@@ -13,7 +13,7 @@ import { draftRowReply, draftWriting } from "../domain/Writer.ts"
 import { rowTemplateBlocks } from "../domain/Templates.ts"
 import { parseGeneratedRow, rowFromTemplate } from "../../../domain/RowTemplate.ts"
 import { applyBlockChange, type ChangeConflict, conflictOf } from "../../../domain/BlockChanges.ts"
-import { answerQuestion, type AskScope, type AskSources, type AskTurn, type ChatLabel, type Corpus, type PastChat, pastChats, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
+import { answerQuestion, type AskApp, type AskScope, type AskSources, type AskTurn, type ChatLabel, type Corpus, type PastChat, pastChats, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
 	type AccessRequest,
 	type Collection,
@@ -62,7 +62,7 @@ import {
 } from "../domain/Doc.ts"
 import { isEmpty as isEmptyValue } from "../../../domain/RecordQuery.ts"
 import { appHosts, linkCard, LinkRefused, previewApp, webAddress } from "../domain/Previews.ts"
-import { type AdminChange, type AiSettings, type AppChange, applyAppChange, type DocSettings, isAdmin, SettingsRefused } from "../domain/Settings.ts"
+import { type AdminChange, type AiSettings, type AppChange, applyAppChange, askApps, type DocSettings, isAdmin, SettingsRefused } from "../domain/Settings.ts"
 import { type AgentChange, applyAgentChange, runPageAdded, runSchedules } from "../domain/Agents.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
 import { notifyDefault, type NotifyChange, type NotifySettings, type WatchLevel } from "../domain/Notify.ts"
@@ -71,6 +71,7 @@ import {
 	analyticsSeed,
 	anchorsSeed,
 	appItemsSeed,
+	outsideSeed,
 	collectionsSeed,
 	commentedPage,
 	suggestedPage,
@@ -262,6 +263,8 @@ export class Docs extends Context.Service<Docs, {
 	// settings
 	/** who's here and who's invited, how the workspace looks, and what its AI may do */
 	readonly settings: Effect.Effect<DocSettings, Unreachable>
+	/** the connected apps Ask may search for you, for its sources menu */
+	readonly askApps: Effect.Effect<ReadonlyArray<AskApp>, Unreachable>
 	/** a change to people or the look; a refusal says why */
 	readonly changeSettings: (change: AdminChange) => Effect.Effect<void, SettingsRefused>
 	/** connects an app, disconnects it, shares it, or says what Brain AI may use it for; a refusal says why */
@@ -446,6 +449,8 @@ export class Docs extends Context.Service<Docs, {
 		const shelved = (s: State) => ({ past: s.chat.length === 0 ? s.past : [{ id: s.chatId, turns: s.chat }, ...s.past] })
 		const corpusOf = (s: State): Corpus => ({
 			pages: s.pages, tree: s.pages.map(summary), teamspaces: s.teamspaces, questions: questionsSeed,
+			// the web, and the items of the apps Ask may use for you
+			outside: outsideSeed.filter((d) => d.from === "web" || askApps(s.settings.apps, me.id).some((a) => a.id === d.from)),
 			info: Object.fromEntries(s.pages.map((p) => [p.id, infoOf(s, p)])),
 		})
 		// two earlier conversations, so the history has something to reopen
@@ -1113,6 +1118,7 @@ export class Docs extends Context.Service<Docs, {
 					return page === undefined ? [] : [{ ...p, title: page.title || "Untitled" }]
 				}),
 			}))),
+			askApps: read(Effect.map(Ref.get(state), (s) => askApps(s.settings.apps, me.id))),
 			settings: read(Effect.map(catchUp, (s) => ({
 				...s.settings,
 				// what may be shared with an agent: the pages the person can open, by title
