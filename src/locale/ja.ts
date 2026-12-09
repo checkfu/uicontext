@@ -1303,6 +1303,7 @@ export const ja: Translation = {
 	"editor.groupBasicBlocks": "基本ブロック",
 	"editor.groupRecent": "最近",
 	"editor.groupMedia": "メディア",
+	"editor.mixed": "混在",
 	"editor.groupAdvanced": "高度なブロック",
 	"editor.indent": "インデント",
 	"editor.insert": "挿入",

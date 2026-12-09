@@ -33,7 +33,7 @@ const host = (start: ReadonlyArray<Block>) =>
 					},
 					onEmit: only({ RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }) }),
 				}),
-				h.output.children(JSON.stringify(model.blocks.map((b) => b.content))),
+				h.output.children(JSON.stringify(model.blocks.map((b) => [b.type, b.content]))),
 			),
 	})
 
@@ -95,6 +95,37 @@ describe("the selection toolbar", () => {
 		sel.collapse(node, 2)
 		await userEvent.keyboard("x")
 		await until(() => held().includes('{"text":"brxavo","color":"red","highlight":"yellow"}'), "typed text takes the color")
+	})
+
+	it("shows Mixed across block types, and turns every one of them", async () => {
+		const mounted = mount(
+			host([
+				{ id: "a", type: "heading2", content: [{ text: "Plan" }] },
+				{ id: "b", type: "paragraph", content: [{ text: "First step" }] },
+				{ id: "c", type: "todo", content: [{ text: "Second step" }] },
+			]),
+			{},
+			{ width: 1000 },
+		)
+		dispose = mounted.dispose
+		const held = () => mounted.root.querySelector("output")!.textContent ?? ""
+		await find(mounted.root, '[data-block="c"] [data-text]')
+		;(mounted.root.querySelector('[contenteditable="true"]') as HTMLElement).focus()
+		const first = mounted.root.querySelector('[data-block="a"] [data-text]')!.firstChild!
+		const last = mounted.root.querySelector('[data-block="c"] [data-text]')!.firstChild!
+		const range = document.createRange()
+		range.setStart(first, 1)
+		range.setEnd(last, 3)
+		document.getSelection()!.removeAllRanges()
+		document.getSelection()!.addRange(range)
+		const toolbar = await find(mounted.root, '[role="toolbar"]')
+		await until(() => toolbar.checkVisibility(), "the toolbar shows")
+		const turn = toolbar.querySelector("select")!
+		expect(turn.value).toBe("")
+		expect(turn.selectedOptions[0]!.textContent).toBe("Mixed")
+		await userEvent.selectOptions(turn, "bulleted")
+		await until(() => held() === JSON.stringify([["bulleted", [{ text: "Plan" }]], ["bulleted", [{ text: "First step" }]], ["bulleted", [{ text: "Second step" }]]]), "all three are bulleted")
+		await until(() => turn.value === "bulleted", "the select names the one type now shared")
 	})
 
 	it("fits every button on a phone, with icons for Link and the app's actions", async () => {
