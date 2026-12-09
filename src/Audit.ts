@@ -4,14 +4,12 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { AuditEntry, AuditFilter, type AuditStatus, auditTime } from "./domain/Audit.ts"
-import { formatTime } from "./domain/Time.ts"
+import { AuditEntry, AuditFilter, auditClock, auditDay, auditStatusWords as statusWords, auditTime } from "./domain/Audit.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
-import type { Tone } from "./variants.ts"
 import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
@@ -20,7 +18,6 @@ import { auditLabels } from "./locale/en/audit.ts"
 
 const english = auditLabels
 const { t } = labels(english)
-type LabelKey = keyof typeof english
 
 // Audit Log: a filterable record of agent and admin actions: when, who (and for whom), what, where,
 // and how it ended (succeeded, failed, refused or held, with the reason).
@@ -31,7 +28,7 @@ type LabelKey = keyof typeof english
 //
 // Entries are what the app chose to record. Never put request bodies or secrets in them.
 
-export { AuditEntry, AuditFilter, AuditStatus, auditTime } from "./domain/Audit.ts"
+export { AuditEntry, AuditFilter, AuditStatus, auditDay, auditTime } from "./domain/Audit.ts"
 
 export const AuditLogProps = /* @__PURE__ */ Schema.Struct({
 	/** this log's id for agents, unique on the page: "audit-admin" */
@@ -159,26 +156,6 @@ export const auditToCsv = (entries: ReadonlyArray<AuditEntry>): string =>
 		]),
 	)
 
-// an audit log's own words for each status: a finished action is "Done", one awaiting approval "Held"
-const statusWords: Record<AuditStatus, { readonly label: LabelKey; readonly tone: Tone }> = {
-	queued: { label: "audit.statusQueued", tone: "neutral" },
-	running: { label: "audit.statusRunning", tone: "accent" },
-	waiting: { label: "audit.statusHeld", tone: "info" },
-	succeeded: { label: "audit.statusDone", tone: "success" },
-	failed: { label: "audit.statusFailed", tone: "danger" },
-	stopped: { label: "audit.statusStopped", tone: "neutral" },
-	skipped: { label: "audit.statusSkipped", tone: "neutral" },
-	refused: { label: "audit.statusRefused", tone: "warning" },
-	info: { label: "audit.statusRecorded", tone: "neutral" },
-}
-
-/** "Saturday, November 29", the day an entry falls on in the reader's time zone, to group rows by. */
-export const auditDay = (iso: string, timeZone?: string, locale?: string) =>
-	formatTime(iso, { locale, timeZone }, { weekday: "long", month: "long", day: "numeric", year: "numeric" })
-
-/** "4:02 PM", for a row under its day. */
-const auditClock = (iso: string, timeZone?: string, locale?: string) =>
-	formatTime(iso, { locale, timeZone }, { hour: "numeric", minute: "2-digit" })
 
 const count = (n: number) => new Intl.NumberFormat().format(n)
 

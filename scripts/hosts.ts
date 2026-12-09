@@ -184,6 +184,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	separator: { title: "Separator", views: { native: ["src/native/Separator.ts"] } },
 	"count-badge": { title: "Count Badge", views: { native: ["src/native/CountBadge.ts"] } },
 	"sla-badge": { title: "SLA Badge", views: { native: ["src/native/SlaBadge.ts"] } },
+	"audit-log": { title: "Audit Log", views: { native: ["src/native/AuditLog.ts"] } },
 	toggle: { title: "Toggle", views: { native: ["src/native/Toggle.ts"] } },
 	"toggle-group": { title: "Toggle Group", views: { native: ["src/native/ToggleGroup.ts"] } },
 	"segmented-control": { title: "Segmented Control", views: { native: ["src/native/SegmentedControl.ts"] } },
