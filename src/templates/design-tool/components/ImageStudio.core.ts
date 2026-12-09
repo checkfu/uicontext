@@ -10,6 +10,8 @@ import { MakeImages } from "../queries/Imagery.ts"
 // `Native.component(ImageStudioLogic)`.
 
 export const ImageStudioEvents = UiSchema.TaggedEnum({
+	/** new images, for the host to keep: the studio shows what the host passes back as `made` */
+	Made: { images: Schema.Array(MadeImage) },
 	RequestedAdd: { image: MadeImage },
 	RequestedUse: { image: MadeImage },
 })
@@ -33,10 +35,12 @@ const Definition = /* @__PURE__ */ Component.define({
 		source: Schema.NullOr(ImageSource),
 		/** the person can edit the file */
 		canEdit: Schema.Boolean,
+		/** the images made so far, newest first, kept by the host so they outlive the studio */
+		made: Schema.Array(MadeImage),
 	}),
 	model: Schema.Struct({
 		op: ImageOp, prompt: Schema.String, count: Schema.Number, scale: Schema.Number,
-		making: Schema.Boolean, asks: Schema.Number, made: Schema.Array(MadeImage), note: Schema.NullOr(Schema.String), error: Schema.NullOr(Schema.String),
+		making: Schema.Boolean, asks: Schema.Number, note: Schema.NullOr(Schema.String), error: Schema.NullOr(Schema.String),
 	}),
 	message: ImageStudioMessage,
 	events: ImageStudioEvents,
@@ -49,7 +53,7 @@ export const studioBlocked = (props: { readonly source: ImageSource | null; read
 	!props.canEdit ? "You can view this file, not make images in it." : needsImage(op) && props.source === null ? "Select an image to work on." : null
 
 export const ImageStudioLogic = Definition.logic({
-	init: () => ({ op: "generate" as const, prompt: "", count: 2, scale: 2, making: false, asks: 0, made: [], note: null, error: null }),
+	init: () => ({ op: "generate" as const, prompt: "", count: 2, scale: 2, making: false, asks: 0, note: null, error: null }),
 	update: ($, message) => Message.match(message, {
 		PickedOp: ({ op }) => $.evolve({ op, error: null }),
 		TypedPrompt: ({ prompt }) => $.evolve({ prompt }),
@@ -62,10 +66,10 @@ export const ImageStudioLogic = Definition.logic({
 			const problem = studioBlocked($.props, m.op) ?? requestProblem(request)
 			if (problem !== null) return $.evolve({ error: problem })
 			return $.evolve({ making: true, error: null, note: null, asks: m.asks + 1 }).run(
-				MakeImages.make({ request, id: `studio-${m.asks}` }).pipe(Command.match({ onSuccess: (images) => Message.Made({ images }), onFailure: (e) => Message.Failed({ reason: e._tag === "ImageRefused" ? e.reason : "Couldn’t reach the image service. Try again." }) })),
+				MakeImages.make({ request, id: `studio-${$.props.made.length}-${m.asks}` }).pipe(Command.match({ onSuccess: (images) => Message.Made({ images }), onFailure: (e) => Message.Failed({ reason: e._tag === "ImageRefused" ? e.reason : "Couldn’t reach the image service. Try again." }) })),
 			)
 		},
-		Made: ({ images }) => $.evolve({ making: false, made: images, note: madeNote($.model.op, images.length) }),
+		Made: ({ images }) => $.evolve({ making: false, note: madeNote($.model.op, images.length) }).emit(ImageStudioEvents.Made({ images })),
 		Failed: ({ reason }) => $.evolve({ making: false, error: reason }),
 		PressedAdd: ({ image }) => $.emit(ImageStudioEvents.RequestedAdd({ image })),
 		PressedUse: ({ image }) => $.emit(ImageStudioEvents.RequestedUse({ image })),

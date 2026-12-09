@@ -140,6 +140,8 @@ const FilePageModel = Schema.Struct({
 	steer: Schema.optional(Schema.String),
 	runs: Schema.Array(AgentRun),
 	/** the last paste from outside (a web page's HTML, an SVG): its top layers, and how many values were mapped to tokens */
+	/** images the studio made, newest first */
+	studioMade: Schema.optional(Schema.Array(MadeImage)),
 	imported: Schema.optional(Schema.NullOr(Schema.Struct({ source: Schema.String, page: Schema.String, layers: Schema.Array(Schema.String), mapped: Schema.optional(Schema.Number) }))),
 	/** the last critique, of one page, and what's been done with its findings */
 	review: Schema.NullOr(Review),
@@ -234,6 +236,7 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ClickedMapTokens: {},
 	/** the image studio's Add to page and Use on layer */
 	AddedImage: { image: MadeImage },
+	MadeImages: { images: Schema.Array(MadeImage) },
 	UsedImage: { image: MadeImage },
 	DismissedImport: {},
 	/** Keep or Revert on a batch in the Agent tab */
@@ -1491,6 +1494,8 @@ export const FilePageNoDeps = Html.component({
 				const mapped = { ...m, imported: { ...imp, mapped: map.matches.length } }
 				return changes.length === 0 ? $.set(mapped) : save({ ...mapped, canvas: changeCanvas(m.canvas, changes, {}), edit: m.edit + 1 })
 			}
+			case "MadeImages":
+				return $.set({ ...m, studioMade: [...message.images, ...(m.studioMade ?? [])].slice(0, 12) })
 			case "AddedImage": {
 				if (viewOnly) return $.set(m)
 				const id = `${m.nonce.slice(0, 6)}-img-${m.canvas.made}`
@@ -2543,8 +2548,8 @@ const AgentPanel = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boole
 		m.runs.map((run) => BatchCard(h, m, run, canEdit)),
 		ImageStudio(h, {
 			key: "studio",
-			props: { source: imageSourceOf(m), canEdit },
-			onEmit: (event) => (event._tag === "RequestedAdd" ? FilePageMessage.AddedImage({ image: event.image }) : FilePageMessage.UsedImage({ image: event.image })),
+			props: { source: imageSourceOf(m), canEdit, made: m.studioMade ?? [] },
+			onEmit: (event) => (event._tag === "Made" ? FilePageMessage.MadeImages({ images: event.images }) : event._tag === "RequestedAdd" ? FilePageMessage.AddedImage({ image: event.image }) : FilePageMessage.UsedImage({ image: event.image })),
 		}),
 	)
 }

@@ -58,8 +58,8 @@ export const ImageStudio = /* @__PURE__ */ Html.component(ImageStudioLogic).make
 			),
 			h.p.attrs({ role: "status", ...sx(m.note === null ? null : styles.note) }).children(m.note ?? ""),
 			m.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(m.error),
-			m.made.length > 0 && h.ul.attrs({ "aria-label": "New images", ...sx(styles.grid) }).children(
-				m.made.map((image) => h.li.key(image.id).attrs(sx(styles.card)).children(
+			h.props.made.length > 0 && h.ul.attrs({ "aria-label": "New images", ...sx(styles.grid) }).children(
+				h.props.made.map((image) => h.li.key(image.id).attrs(sx(styles.card)).children(
 					h.img.attrs({ src: image.src, alt: image.name, ...sx(styles.thumb) }),
 					h.span.attrs({ title: `${image.name}, ${image.w} × ${image.h}`, ...sx(styles.name) }).children(`${image.name} · ${image.w} × ${image.h}`),
 					h.div.attrs(sx(styles.actions)).children(

@@ -409,14 +409,16 @@ describe("design tool on a phone", () => {
 				yield* play.fire(Locator.testId("studio-prompt"), "input", { value: "dunes at dusk" })
 				yield* play.fire(Locator.testId("make-images"), "press", press)
 				yield* play.expect(Locator.text("Made 2 images. Nothing on the page changed.")).toExist()
-				yield* play.fire(Locator.testId("add-studio-0-0"), "press", press)
+				yield* play.fire(Locator.testId("add-studio-0-0-0"), "press", press)
 				yield* play.expect(Locator.text("dunes at dusk")).toExist()
 				yield* play.fire(role("button", { name: "Ask the agent" }), "press", press)
+				// what was made is still there after the sheet closed
+				yield* play.expect(Locator.testId("add-studio-0-0-1")).toExist()
 				yield* play.fire(role("button", { name: "Remove background" }), "press", press)
 				yield* play.expect(Locator.text("Working on dunes at dusk.")).toExist()
 				yield* play.fire(Locator.testId("make-images"), "press", press)
 				yield* play.expect(Locator.text("Background removed. Add it to the page or use it on the layer.")).toExist()
-				yield* play.fire(Locator.testId("use-studio-0-0"), "press", press)
+				yield* play.fire(Locator.testId("use-studio-2-0-0"), "press", press)
 				yield* play.expect(Locator.testId("image-studio")).toBeAbsent()
 			}),
 			{ routes: DesignRoute },

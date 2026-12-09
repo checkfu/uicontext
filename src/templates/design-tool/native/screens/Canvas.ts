@@ -126,6 +126,7 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	DismissedImport: {},
 	/** the image studio's Add to page and Use on layer */
 	AddedImage: { image: MadeImage },
+	MadeImages: { images: Schema.Array(MadeImage) },
 	UsedImage: { image: MadeImage },
 	/** compare the shown version with now, show a side, or stop comparing (null) */
 	PickedCompare: { side: Schema.NullOr(Schema.Literals(["before", "after"])) },
@@ -198,6 +199,8 @@ const CanvasModel = Schema.Struct({
 	/** a note to steer the agent, or to resume it with */
 	steer: Schema.optional(Schema.String),
 	/** the last paste from outside: its top layers, and how many values were mapped to tokens */
+	/** images the studio made, newest first: they outlive the agent sheet */
+	studioMade: Schema.optional(Schema.Array(MadeImage)),
 	imported: Schema.optional(Schema.NullOr(Schema.Struct({ source: Schema.String, layers: Schema.Array(Schema.String), mapped: Schema.optional(Schema.Number) }))),
 })
 type CanvasModel = typeof CanvasModel.Type
@@ -414,6 +417,7 @@ export const CanvasScreen = Native.component({
 			return mapped.evolve({ canvas }).run(save($.props, canvas.shapes))
 		},
 		DismissedImport: ($) => $.evolve({ imported: null }),
+		MadeImages: ($, { images }) => $.evolve({ studioMade: [...images, ...($.model.studioMade ?? [])].slice(0, 12) }),
 		AddedImage: ($, { image }) => {
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
 			const page = file?.pages.find((p) => p.id === $.props.page) ?? file?.pages[0]
@@ -942,8 +946,8 @@ export const CanvasScreen = Native.component({
 					model.review !== null && model.review.page === page.id && ReviewList(h, model.review),
 					ImageStudio(h, {
 						key: "studio",
-						props: { source: imageSourceOf(stateOf(model, page.shapes)), canEdit: true },
-						onEmit: (event) => (event._tag === "RequestedAdd" ? CanvasMessage.AddedImage({ image: event.image }) : CanvasMessage.UsedImage({ image: event.image })),
+						props: { source: imageSourceOf(stateOf(model, page.shapes)), canEdit: true, made: model.studioMade ?? [] },
+						onEmit: (event) => (event._tag === "Made" ? CanvasMessage.MadeImages({ images: event.images }) : event._tag === "RequestedAdd" ? CanvasMessage.AddedImage({ image: event.image }) : CanvasMessage.UsedImage({ image: event.image })),
 					}),
 				)),
 			}),
