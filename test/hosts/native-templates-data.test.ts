@@ -104,7 +104,7 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
-	it("opens the team's settings from the drawer, connects an app and saves the month's limit", () =>
+	it("opens the team's settings from the drawer, connects an app, lets an AI client in and saves the month's limit", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
@@ -122,6 +122,15 @@ describe("design tool on a phone", () => {
 				yield* play.fire(Locator.testId("connect-chat"), "press", press)
 				yield* play.expect(Locator.testId("disconnect-chat")).toExist()
 				yield* play.fire(role("button", { name: /Settings/u }), "press", press)
+				// a grant for an AI client: its token shows once, and the index counts it
+				yield* play.expect(role("link", { name: /AI clients, 1 allowed/u })).toExist()
+				yield* play.fire(Locator.testId("settings-clients"), "press", press)
+				yield* play.fire(Locator.testId("client-grant-name"), "input", { value: "Desktop assistant" })
+				yield* play.fire(Locator.testId("client-grant-make"), "press", press)
+				yield* play.expect(Locator.text("Token for Desktop assistant")).toExist()
+				yield* play.fire(Locator.testId("client-token-done"), "press", press)
+				yield* play.fire(role("button", { name: /Settings/u }), "press", press)
+				yield* play.expect(role("link", { name: /AI clients, 2 allowed/u })).toExist()
 				yield* play.fire(Locator.testId("settings-spend"), "press", press)
 				yield* play.expect(Locator.text("Recent runs")).toExist()
 				yield* play.fire(role("button", { name: /^Increase/u }), "press", press)

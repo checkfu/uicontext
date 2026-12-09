@@ -4,7 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Redacted, Schema } from "effect"
 import { Appearance } from "../../../Appearance.ts"
 import { AuditLog, filterAudit } from "../../../Audit.ts"
+import { ClientGrants } from "../../../ClientGrants.ts"
 import { ConnectorCatalog } from "../../../Connect.ts"
+import { GrantRequest } from "../../../domain/ClientGrant.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { only } from "../../../Emit.ts"
 import { frame, PageBar } from "../../../AppFrame.ts"
@@ -18,8 +20,8 @@ import { UsageLimit } from "../../../Usage.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
-import { activityFilters, AdminChange, atLimit, heldOf, inviteRoles, isAdmin, isSettingsTab, roles, runTokens, runWords, SettingsChange, type SettingsTab, settingsTabs } from "../domain/Settings.ts"
-import { ChangeSettings, GetSettings, ReloadSettings } from "../queries/Settings.ts"
+import { activityFilters, AdminChange, atLimit, CLIENT_URL, reachHint, heldOf, inviteRoles, isAdmin, isSettingsTab, roles, runTokens, runWords, SettingsChange, type SettingsTab, settingsTabs } from "../domain/Settings.ts"
+import { ChangeSettings, GetSettings, MakeGrant, ReloadSettings } from "../queries/Settings.ts"
 import { DesignRoute, filesHref } from "../routes.ts"
 
 // `/settings/:tab`: the team's people, its look, the outside apps its agents use, the AI clients
@@ -31,6 +33,9 @@ const SettingsPageMessage = UiSchema.TaggedEnum({
 	Requested: { request: Schema.String, change: SettingsChange },
 	Settled: { request: Schema.String },
 	Refused: { request: Schema.String, reason: Schema.String },
+	RequestedGrant: { request: GrantRequest },
+	Made: { client: Schema.String, token: Schema.String },
+	DismissedToken: {},
 	FilteredActivity: { selected: Schema.Record(Schema.String, Schema.String) },
 	SearchedActivity: { query: Schema.String },
 	ClickedRetry: {},
@@ -61,17 +66,27 @@ const changed = (request: string, change: SettingsChange, at: string) =>
 export const SettingsPage = Html.component({
 	name: "DesignSettingsPage",
 	props: Schema.Struct({ tab: Schema.String, now: Schema.String }),
-	model: Schema.Struct({ outcome: Schema.NullOr(Outcome), selected: Schema.Record(Schema.String, Schema.String), query: Schema.String }),
+	model: Schema.Struct({
+		outcome: Schema.NullOr(Outcome), selected: Schema.Record(Schema.String, Schema.String), query: Schema.String,
+		// the token of the grant just made, until Done: never kept anywhere else
+		made: Schema.NullOr(Schema.Struct({ client: Schema.String, token: Schema.Redacted(Schema.String) })),
+	}),
 	message: SettingsPageMessage,
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
-	restore: () => ({ outcome: null, selected: {}, query: "" }),
+	restore: () => ({ outcome: null, selected: {}, query: "", made: null }),
 }).make({
-	init: () => ({ outcome: null, selected: {}, query: "" }),
+	init: () => ({ outcome: null, selected: {}, query: "", made: null }),
 	update: {
 		SelectedTab: ($, { tab }) => $.evolve({ outcome: null }).run(Router.push(DesignRoute, tab === "members" ? DesignRoute.Settings() : DesignRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change, $.props.now)),
 		Settled: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
+		RequestedGrant: ($, { request }) => $.evolve({ outcome: pending("make") }).run(MakeGrant.make({ request, at: $.props.now }).pipe(Command.match({
+			onSuccess: ({ token }) => SettingsPageMessage.Made({ client: request.client, token }),
+			onFailure: ({ reason }) => SettingsPageMessage.Refused({ request: "make", reason }),
+		}))),
+		Made: ($, { client, token }) => $.evolve({ outcome: null, made: { client, token: Redacted.make(token) } }),
+		DismissedToken: ($) => $.evolve({ made: null }),
 		FilteredActivity: ($, { selected }) => $.evolve({ selected }),
 		SearchedActivity: ($, { query }) => $.evolve({ query }),
 		ClickedRetry: ($) => $.run(ReloadSettings.make()),
@@ -126,21 +141,28 @@ export const SettingsPage = Html.component({
 							},
 						}))
 					case "apps":
-					case "clients": {
-						const list = value === "apps" ? w.apps : w.clients
 						return (ConnectorCatalog(h, {
 							key: value,
-							props: {
-								label: title, connectors: list, layout: "row", agentId: `design-${value}`,
-								...(value === "clients" ? { emptyTitle: "No AI clients yet", emptyHint: "Add this app to an assistant, then allow it here." } : {}),
-							},
+							props: { label: title, connectors: w.apps, layout: "row", agentId: `design-${value}` },
 							onEmit: only({
 								RequestedConnect: ({ id }) => connection(id, true),
 								RequestedReconnect: ({ id }) => connection(id, true),
 								RequestedDisconnect: ({ id }) => connection(id, false),
 							}),
 						}))
-					}
+					case "clients":
+						return (ClientGrants(h, {
+							key: "grants",
+							props: {
+								grants: w.grants, now: h.props.now, appName: "Design", url: CLIENT_URL, made: model.made, reachHint,
+								outcome: model.outcome !== null && (model.outcome.request === "make" || w.grants.some((g) => g.id === model.outcome!.request)) ? model.outcome : null,
+							},
+							onEmit: only({
+								RequestedGrant: ({ request }) => SettingsPageMessage.RequestedGrant({ request }),
+								RequestedRevoke: ({ id }) => ask(id, { _tag: "RevokeGrant", id }),
+								RequestedDismiss: () => SettingsPageMessage.DismissedToken(),
+							}),
+						}))
 					case "activity": {
 						const filters = activityFilters.map((f) => ({ ...f, options: [...f.options] }))
 						return (AuditLog(h, {

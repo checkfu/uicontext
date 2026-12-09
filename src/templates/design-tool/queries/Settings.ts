@@ -1,6 +1,7 @@
 import { Command, Component, Query } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { DesignSettings, SettingsChange, SettingsRefused, SettingsTag } from "../domain/Settings.ts"
+import { GrantRequest } from "../../../domain/ClientGrant.ts"
 import { Design } from "../services/Design.ts"
 import { Unreachable } from "../../shared/sample.ts"
 
@@ -23,6 +24,16 @@ export class ChangeSettings extends Command.Service<ChangeSettings>()("design-to
 	invalidates: () => [SettingsTag],
 }) {
 	static readonly layer = this.toLayer(Design.useSync((design) => ({ change, at }) => design.changeSettings(change, at)))
+}
+
+/** Lets an AI client act for the reader; the token comes back once. */
+export class MakeGrant extends Command.Service<MakeGrant>()("design-tool/MakeGrant", {
+	args: { request: GrantRequest, at: Schema.String },
+	success: Schema.Struct({ grant: Schema.String, token: Schema.String }),
+	error: SettingsRefused,
+	invalidates: () => [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ request, at }) => design.makeGrant(request, at)))
 }
 
 /** Asks for the settings again: Try again after a failed load. */

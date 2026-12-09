@@ -4,10 +4,11 @@ import type { DesignSettings } from "../domain/Settings.ts"
 import { collaborators, me } from "./seed.ts"
 
 // The sample team's settings: four people and the design agent, two invitations (one expired), two
-// outside apps connected and one expired, two AI clients with one acting for Alex, what they did
+// outside apps connected and one expired, a grant that lets a coding agent read for Alex and one that ended, what they did
 // today, and the month's spend near its limit with one run going.
 
 const minutesAgo = (n: number) => new Date(Date.parse(sampleNow) - n * 60_000).toISOString()
+const daysFromNow = (n: number) => new Date(Date.parse(sampleNow) + n * 86_400_000).toISOString()
 const [priya, tom, leah] = [collaborators[0]!, collaborators[1]!, collaborators[2]!]
 const alex = { id: me.id, name: me.name, kind: "person" as const }
 const coder = { id: "client-coder", name: "Coding agent on Alex's laptop", kind: "agent" as const }
@@ -36,9 +37,9 @@ export const seedSettings: DesignSettings = {
 		{ id: "chat", name: "Team chat", category: "Communication", description: "Post a version to a channel when you name it.", status: "available", can: ["connect", "disconnect"] },
 		{ id: "repo", name: "Code repository", category: "Developer tools", description: "Compare a frame to the built screen.", status: "available", can: ["connect", "disconnect"] },
 	],
-	clients: [
-		{ id: "client-coder", name: "Coding agent on Alex's laptop", description: "Reads frames and tokens to build screens.", status: "connected", detail: "Can read · until Dec 30", permissions: ["Read files", "Read tokens"], can: ["connect", "disconnect"], connectLabel: "Allow", disconnectWarning: "Its next call is refused." },
-		{ id: "client-desktop", name: "Desktop assistant", description: "Edits files when you ask it to.", status: "available", permissions: ["Read files", "Edit files"], can: ["connect", "disconnect"], connectLabel: "Allow" },
+	grants: [
+		{ id: "grant-coder", client: "Coding agent on Alex's laptop", level: 1, reach: [], issuedAt: minutesAgo(60 * 24 * 9), expiresAt: daysFromNow(21), lastUsedAt: minutesAgo(6), calls: 48 },
+		{ id: "grant-script", client: "Token export script", level: 2, reach: ["Design system"], issuedAt: minutesAgo(60 * 24 * 40), expiresAt: minutesAgo(60 * 24 * 10), lastUsedAt: minutesAgo(60 * 24 * 11), calls: 9 },
 	],
 	activity: [
 		{ id: "a1", at: minutesAgo(6), actor: coder, onBehalfOf: alex, via: "MCP", action: "Read the tokens", kind: "read", target: { label: "Habit app — v2" }, result: { status: "succeeded" }, detail: "0.4 s" },

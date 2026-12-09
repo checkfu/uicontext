@@ -9,7 +9,9 @@ import { only } from "../../../../Emit.ts"
 import { Appearance } from "../../../../native/Appearance.ts"
 import { AuditLog } from "../../../../native/AuditLog.ts"
 import { Button } from "../../../../native/Button.ts"
+import { ClientGrants } from "../../../../native/ClientGrants.ts"
 import { ConnectorCatalog } from "../../../../native/Connect.ts"
+import { GrantRequest } from "../../../../domain/ClientGrant.ts"
 import { GroupedList, GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Members } from "../../../../native/Members.ts"
 import { Meter } from "../../../../native/Meter.ts"
@@ -20,8 +22,8 @@ import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
-import { type AdminChange, atLimit, type DesignSettings, heldOf, inviteRoles, isAdmin, isSettingsTab, roles, runTokens, runWords, SettingsChange, type SettingsTab, settingsTabs } from "../../domain/Settings.ts"
-import { ChangeSettings, GetSettings, ReloadSettings } from "../../queries/Settings.ts"
+import { type AdminChange, atLimit, CLIENT_URL, reachHint, standingGrants, type DesignSettings, heldOf, inviteRoles, isAdmin, isSettingsTab, roles, runTokens, runWords, SettingsChange, type SettingsTab, settingsTabs } from "../../domain/Settings.ts"
+import { ChangeSettings, GetSettings, MakeGrant, ReloadSettings } from "../../queries/Settings.ts"
 import { DesignRoute } from "../../routes.ts"
 
 // The team's settings on a phone: a grouped list of the six parts, each opening on top of it, as
@@ -35,6 +37,9 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	Settled: { request: Schema.String },
 	Refused: { request: Schema.String, reason: Schema.String },
 	ChangedLimit: { limit: Schema.Number },
+	RequestedGrant: { request: GrantRequest },
+	Made: { client: Schema.String, token: Schema.String },
+	DismissedToken: {},
 })
 
 const styles = themed((t) => ({
@@ -59,12 +64,12 @@ const changed = (request: string, change: SettingsChange, at: string) =>
 const icons = { members: "people", appearance: "sun", apps: "plug", clients: "bot", activity: "activity", spend: "chart" } as const
 
 /** What each part's row says at its end: "6 people", "3 connected". */
-const valueOf = (w: DesignSettings, tab: SettingsTab): string => {
+const valueOf = (w: DesignSettings, tab: SettingsTab, now: string): string => {
 	switch (tab) {
 		case "members": return `${w.members.length}`
 		case "appearance": return w.personal.scheme === "workspace" ? "Team’s" : w.personal.scheme === "system" ? "System" : w.personal.scheme === "dark" ? "Dark" : "Light"
 		case "apps": return `${w.apps.filter((a) => isConnected(a.status)).length} connected`
-		case "clients": return `${w.clients.filter((a) => isConnected(a.status)).length} allowed`
+		case "clients": return `${standingGrants(w, now).length} allowed`
 		case "activity": return ""
 		case "spend": return w.spend.limit === null ? "No limit" : `${Math.round((w.spend.used / w.spend.limit) * 100)}%`
 	}
@@ -74,12 +79,16 @@ export const SettingsScreen = Native.component({
 	name: "DesignSettings",
 	/** `tab` null: the list of parts; otherwise that part */
 	props: Schema.Struct({ tab: Schema.NullOr(Schema.String), now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ outcome: Schema.NullOr(Outcome), limit: Schema.NullOr(Schema.Number) }),
+	model: Schema.Struct({
+		outcome: Schema.NullOr(Outcome), limit: Schema.NullOr(Schema.Number),
+		// the token of the grant just made, until Done: never kept anywhere else
+		made: Schema.NullOr(Schema.Struct({ client: Schema.String, token: Schema.Redacted(Schema.String) })),
+	}),
 	message: SettingsMessage,
 	reads: { theme: themeSource },
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
 }).make({
-	init: () => ({ outcome: null, limit: null }),
+	init: () => ({ outcome: null, limit: null, made: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadSettings.make()),
 		PressedTab: ($, { tab }) => $.run(Router.push(DesignRoute, DesignRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
@@ -87,6 +96,12 @@ export const SettingsScreen = Native.component({
 		Settled: ($, { request }) => $.evolve({ outcome: accepted(request), ...(request === "limit" ? { limit: null } : {}) }),
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 		ChangedLimit: ($, { limit }) => $.evolve({ limit, outcome: null }),
+		RequestedGrant: ($, { request }) => $.evolve({ outcome: pending("make") }).run(MakeGrant.make({ request, at: $.props.now }).pipe(Command.match({
+			onSuccess: ({ token }) => SettingsMessage.Made({ client: request.client, token }),
+			onFailure: ({ reason }) => SettingsMessage.Refused({ request: "make", reason }),
+		}))),
+		Made: ($, { client, token }) => $.evolve({ outcome: null, made: { client, token: Redacted.make(token) } }),
+		DismissedToken: ($) => $.evolve({ made: null }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -109,8 +124,8 @@ export const SettingsScreen = Native.component({
 		const connection = (id: string, connected: boolean) => ask(id, { _tag: "Connection", id, connected })
 		if (tab === null) {
 			return h.view.style({ ...s.screen, ...s.grouped }).prop("testID", "settings").children(GroupedList(h, { label: "Settings", page: h.props.page, children: [
-				GroupedSection(h, { key: "team", title: "Team", icons: true, rows: settingsTabs.slice(0, 2).map((t) => GroupedRow(h, { key: t.value, label: t.label, icon: icons[t.value], value: valueOf(w, t.value), onPress: SettingsMessage.PressedTab({ tab: t.value }), role: "link", testID: `settings-${t.value}` })) }),
-				GroupedSection(h, { key: "agents", title: "Agents", icons: true, rows: settingsTabs.slice(2).map((t) => GroupedRow(h, { key: t.value, label: t.label, icon: icons[t.value], value: valueOf(w, t.value), onPress: SettingsMessage.PressedTab({ tab: t.value }), role: "link", testID: `settings-${t.value}` })) }),
+				GroupedSection(h, { key: "team", title: "Team", icons: true, rows: settingsTabs.slice(0, 2).map((t) => GroupedRow(h, { key: t.value, label: t.label, icon: icons[t.value], value: valueOf(w, t.value, h.props.now), onPress: SettingsMessage.PressedTab({ tab: t.value }), role: "link", testID: `settings-${t.value}` })) }),
+				GroupedSection(h, { key: "agents", title: "Agents", icons: true, rows: settingsTabs.slice(2).map((t) => GroupedRow(h, { key: t.value, label: t.label, icon: icons[t.value], value: valueOf(w, t.value, h.props.now), onPress: SettingsMessage.PressedTab({ tab: t.value }), role: "link", testID: `settings-${t.value}` })) }),
 			] }))
 		}
 		const lead = settingsTabs.find((t) => t.value === tab)!.hint
@@ -147,11 +162,23 @@ export const SettingsScreen = Native.component({
 							RequestedPersonal: ({ personal }) => admin("personal", { _tag: "PersonalAppearance", personal }),
 						},
 					})
-				case "apps":
 				case "clients":
+					return ClientGrants(h, {
+						key: "grants",
+						props: {
+							grants: w.grants, now: h.props.now, appName: "Design", url: CLIENT_URL, made: model.made, reachHint,
+							outcome: outcome !== null && (outcome.request === "make" || w.grants.some((g) => g.id === outcome.request)) ? outcome : null,
+						},
+						onEmit: only({
+							RequestedGrant: ({ request }) => SettingsMessage.RequestedGrant({ request }),
+							RequestedRevoke: ({ id }) => ask(id, { _tag: "RevokeGrant", id }),
+							RequestedDismiss: () => SettingsMessage.DismissedToken(),
+						}),
+					})
+				case "apps":
 					return ConnectorCatalog(h, {
 						key: tab,
-						props: { label: title, connectors: tab === "apps" ? w.apps : w.clients, layout: "row" },
+						props: { label: title, connectors: w.apps, layout: "row" },
 						onEmit: only({
 							RequestedConnect: ({ id }) => connection(id, true),
 							RequestedReconnect: ({ id }) => connection(id, true),

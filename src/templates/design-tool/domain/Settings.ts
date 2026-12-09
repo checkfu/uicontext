@@ -2,6 +2,7 @@ import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { CatalogConnector, isConnected } from "../../../Connect.core.ts"
 import { AuditEntry } from "../../../domain/Audit.ts"
+import { ClientGrant, GrantRequest, grantStands } from "../../../domain/ClientGrant.ts"
 import { AdminChange, applyAdminChange, isAdmin, WorkspaceAdmin } from "../../../domain/WorkspaceAdmin.ts"
 import type { MemberRole } from "../../../Members.core.ts"
 import { formatNumber } from "../../../domain/Format.ts"
@@ -48,8 +49,8 @@ export const DesignSettings = /* @__PURE__ */ Schema.Struct({
 	me: Schema.String,
 	/** outside apps the team's agents use */
 	apps: Schema.Array(CatalogConnector),
-	/** AI clients that may act for the reader */
-	clients: Schema.Array(CatalogConnector),
+	/** grants that let outside AI clients act for the reader, newest first; ended ones read as ended */
+	grants: Schema.Array(ClientGrant),
 	/** what AI clients did, newest first */
 	activity: Schema.Array(AuditEntry),
 	spend: Spend,
@@ -58,12 +59,23 @@ export type DesignSettings = typeof DesignSettings.Type
 
 export const SettingsChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Admin", { change: AdminChange }),
-	/** connect or disconnect an app or a client */
+	/** connect or disconnect an app */
 	Schema.TaggedStruct("Connection", { id: Schema.String, connected: Schema.Boolean }),
+	/** let an AI client act for the reader, as far as the request says; `id` names the grant */
+	Schema.TaggedStruct("Grant", { id: Schema.String, request: GrantRequest }),
+	/** end a grant now: its token stops working */
+	Schema.TaggedStruct("RevokeGrant", { id: Schema.String }),
 	/** the month's limit in tokens; null for none */
 	Schema.TaggedStruct("Limit", { limit: Schema.NullOr(Schema.Number) }),
 ])
 export type SettingsChange = typeof SettingsChange.Type
+
+/** Grants that still stand at `now`. */
+export const standingGrants = (settings: DesignSettings, now: string) => settings.grants.filter((g) => grantStands(g, now))
+
+/** Where clients reach the design app, and what the places a grant is limited to are. */
+export const CLIENT_URL = "https://design.example.com/mcp"
+export const reachHint = "Leave empty for every file you can open, or name files, separated by commas."
 
 /** Tokens held back by runs still going. */
 export const heldOf = (spend: Spend) => spend.runs.reduce((n, r) => (r.status === "running" ? n + r.tokens : n), 0)
@@ -85,10 +97,24 @@ export const applySettingsChange = (
 				const { detail: _, account: __, ...rest } = c
 				return change.connected ? { ...rest, status: "connected" as const, detail: "Connected just now" } : { ...rest, status: "disconnected" as const }
 			})
-			const known = [...settings.apps, ...settings.clients].find((c) => c.id === change.id)
+			const known = settings.apps.find((c) => c.id === change.id)
 			if (known === undefined) return { _tag: "Refused", reason: "This app is no longer here." }
 			if (!change.connected && !isConnected(known.status) && known.status !== "expired" && known.status !== "failed") return { _tag: "Refused", reason: `${known.name} isn't connected.` }
-			return { _tag: "Changed", settings: { ...settings, apps: flip(settings.apps), clients: flip(settings.clients) } }
+			return { _tag: "Changed", settings: { ...settings, apps: flip(settings.apps) } }
+		}
+		case "Grant": {
+			const { request } = change
+			if (settings.grants.some((g) => g.id === change.id)) return { _tag: "Refused", reason: "That grant was already made." }
+			const grant: ClientGrant = {
+				id: change.id, client: request.client, level: request.level, reach: request.reach,
+				issuedAt: context.at, expiresAt: new Date(Date.parse(context.at) + request.lifetime).toISOString(), calls: 0,
+			}
+			return { _tag: "Changed", settings: { ...settings, grants: [grant, ...settings.grants] } }
+		}
+		case "RevokeGrant": {
+			const grant = settings.grants.find((g) => g.id === change.id)
+			if (grant === undefined || !grantStands(grant, context.at)) return { _tag: "Refused", reason: "That grant has already ended." }
+			return { _tag: "Changed", settings: { ...settings, grants: settings.grants.map((g) => (g.id === change.id ? { ...g, expiresAt: context.at } : g)) } }
 		}
 		case "Limit": {
 			if (!isAdmin(settings, context.me)) return { _tag: "Refused", reason: "Only owners and admins set the limit." }
@@ -113,7 +139,7 @@ export const settingsTabs = [
 	{ value: "members", label: "Members", hint: "Who's on the team, and who's invited" },
 	{ value: "appearance", label: "Appearance", hint: "Theme and density" },
 	{ value: "apps", label: "Connected apps", hint: "Outside apps the agent uses" },
-	{ value: "clients", label: "AI clients", hint: "Assistants that act for you" },
+	{ value: "clients", label: "AI clients", hint: "Let an assistant act for you, as far and as long as you say" },
 	{ value: "activity", label: "Activity", hint: "What AI clients did for you" },
 	{ value: "spend", label: "Spend", hint: "What the agent may use this month" },
 ] as const
