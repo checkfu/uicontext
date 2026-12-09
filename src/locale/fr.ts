@@ -1268,6 +1268,7 @@ export const fr: Translation = {
 	"editor.block.table": "Tableau",
 	"editor.block.tableDescription": "Lignes et colonnes de texte.",
 	"editor.editButton": "Modifier le bouton",
+	"editor.back": "Retour",
 	"editor.addRow": "Ajouter une ligne",
 	"editor.addColumn": "Ajouter une colonne",
 	"editor.addHeaderRow": "Ajouter une ligne d’en-tête",

@@ -1268,6 +1268,7 @@ export const de: Translation = {
 	"editor.block.table": "Tabelle",
 	"editor.block.tableDescription": "Zeilen und Spalten mit Text.",
 	"editor.editButton": "Schaltfläche bearbeiten",
+	"editor.back": "Zurück",
 	"editor.addRow": "Zeile hinzufügen",
 	"editor.addColumn": "Spalte hinzufügen",
 	"editor.addHeaderRow": "Kopfzeile hinzufügen",

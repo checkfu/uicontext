@@ -507,6 +507,54 @@ describe("a button block on native", () => {
 		))
 })
 
+describe("editing a button's steps on native", () => {
+	it("picks a database, a field and its value from lists pushed inside the one sheet", () =>
+		run(
+			Effect.gen(function* () {
+				const blocks: ReadonlyArray<Block> = [{ id: "go", type: "button", content: [{ text: "Add task" }], button: { steps: [] } }]
+				const status = { key: "status", label: "Status", kind: "select" as const, options: [{ value: "todo", label: "To do" }, { value: "doing", label: "Doing" }] }
+				const buttonTargets = [
+					{ id: "tasks", title: "Tasks", fields: [{ key: "title", label: "Name", kind: "text" as const }, status] },
+					{ id: "bugs", title: "Bugs", fields: [status] },
+				]
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks, buttonTargets })
+				const steps = () => latest(play).find((b) => b.id === "go")?.button?.steps
+				yield* play.fire(Locator.testId("button-go"), "longPress", press)
+				yield* play.fire(Locator.testId("button-go"), "pressOut", press)
+				yield* Effect.sleep("200 millis")
+				yield* play.fire(Locator.testId("block-action-button"), "press", press)
+				yield* play.fire(Locator.testId("button-label"), "input", { value: "Add a bug" })
+				expect(plainTextOf(latest(play)[0]!)).toBe("Add a bug")
+				yield* play.fire(Locator.testId("button-add-row"), "press", press)
+				expect(steps()).toEqual([{ kind: "add", collection: "tasks", set: [] }])
+				// the database list is pushed over the steps, in the same sheet; a pick goes back
+				yield* play.fire(Locator.testId("step-database-0"), "press", press)
+				yield* play.expect(Locator.testId("step-0")).toHaveCount(0)
+				yield* play.fire(Locator.testId("choice-bugs"), "press", press)
+				expect(steps()).toEqual([{ kind: "add", collection: "bugs", set: [] }])
+				// a field, then its value: two lists deep, and Back goes down one
+				yield* play.fire(Locator.testId("step-add-set-0"), "press", press)
+				yield* play.fire(Locator.testId("choice-status"), "press", press)
+				yield* play.expect(Locator.testId("choice-v:doing")).toHaveCount(1)
+				yield* play.fire(Locator.testId("button-back"), "press", press)
+				yield* play.expect(Locator.testId("choice-status")).toHaveCount(1)
+				yield* play.fire(Locator.testId("choice-status"), "press", press)
+				yield* play.fire(Locator.testId("choice-v:doing"), "press", press)
+				expect(steps()).toEqual([{ kind: "add", collection: "bugs", set: [{ key: "status", to: { kind: "value", value: "doing" } }] }])
+				// every field is set, so there's no more to add; the set one opens its values to change
+				yield* play.expect(Locator.testId("step-add-set-0")).toHaveCount(0)
+				yield* play.fire(Locator.testId("step-set-0-0"), "press", press)
+				yield* play.fire(Locator.testId("choice-v:todo"), "press", press)
+				expect(steps()).toEqual([{ kind: "add", collection: "bugs", set: [{ key: "status", to: { kind: "value", value: "todo" } }] }])
+				yield* play.fire(Locator.testId("button-add-insert"), "press", press)
+				yield* play.fire(Locator.testId("step-markdown-1"), "input", { value: "- [ ] Repro" })
+				yield* play.fire(Locator.testId("remove-set-0-0"), "press", press)
+				yield* play.fire(Locator.testId("remove-step-0"), "press", press)
+				expect(steps()).toEqual([{ kind: "insert", markdown: "- [ ] Repro" }])
+			}),
+		))
+})
+
 describe("a table block on native", () => {
 	it("is put in from Insert with focus in its first cell, written cell by cell, and grows", () =>
 		run(

@@ -1268,6 +1268,7 @@ export const es: Translation = {
 	"editor.block.table": "Tabla",
 	"editor.block.tableDescription": "Filas y columnas de texto.",
 	"editor.editButton": "Editar botón",
+	"editor.back": "Atrás",
 	"editor.addRow": "Añadir una fila",
 	"editor.addColumn": "Añadir una columna",
 	"editor.addHeaderRow": "Añadir fila de encabezado",

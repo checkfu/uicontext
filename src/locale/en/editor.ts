@@ -35,6 +35,7 @@ export const editorLabels = {
 	"editor.block.table": "Table",
 	"editor.block.tableDescription": "Rows and columns of text.",
 	"editor.editButton": "Edit button",
+	"editor.back": "Back",
 	"editor.addRow": "Add a row",
 	"editor.addColumn": "Add a column",
 	"editor.addHeaderRow": "Add a header row",

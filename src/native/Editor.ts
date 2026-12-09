@@ -80,6 +80,8 @@ import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { alpha, themed, themeOf, themeSource, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
+import { fieldTargets, settable, targetKey } from "../domain/Automation.ts"
+import type { ButtonStep } from "../domain/BlockButton.ts"
 
 export { EditorEvents, EditorProps } from "../Editor.core.ts"
 
@@ -106,15 +108,21 @@ const SheetState = /* @__PURE__ */ Schema.Struct({
 	/**
 	 * `slash`: "/" typed in a field; `insert`: a block under this one; `turn`: this one, as another
 	 * kind; `actions`: what can be done to this block, after a long press that didn't carry it;
-	 * `moveTo`: the pages it can go to; `color`: the colors it can take
+	 * `moveTo`: the pages it can go to; `color`: the colors it can take; `button`: a button's label and steps
 	 */
-	mode: Schema.Literals(["slash", "insert", "turn", "actions", "moveTo", "color"]),
+	mode: Schema.Literals(["slash", "insert", "turn", "actions", "moveTo", "color", "button"]),
 	block: Schema.String,
 	query: Schema.String,
+	/**
+	 * In `button`, the list pushed over the steps: a step's database, the field it sets (`set` -1 for
+	 * a new one), or that field's value. Back goes down a list.
+	 */
+	page: Schema.optional(Schema.Struct({ step: Schema.Number, pick: Schema.Literals(["database", "field", "value"]), set: Schema.Number, key: Schema.optional(Schema.String) })),
 })
+type ButtonPage = NonNullable<typeof SheetState.Type["page"]>
 
 /** What a long press on a block offers. */
-const BlockAction = /* @__PURE__ */ Schema.Literals(["turn", "color", "duplicate", "moveUp", "moveDown", "moveTo", "delete"])
+const BlockAction = /* @__PURE__ */ Schema.Literals(["turn", "color", "button", "duplicate", "moveUp", "moveDown", "moveTo", "delete"])
 type BlockAction = typeof BlockAction.Type
 
 const EditorModel = /* @__PURE__ */ Schema.Struct({
@@ -172,6 +180,17 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a moment after that, with no carry: the block's actions open */
 	SettledRelease: { block: Schema.String },
 	PickedBlockAction: { action: BlockAction },
+	/** a button's label, typed in its sheet */
+	EditedButtonLabel: { label: Schema.String },
+	/** a button's steps: one added, taken away, or its Markdown written */
+	AddedStep: { kind: Schema.Literals(["insert", "add"]) },
+	RemovedStep: { step: Schema.Number },
+	EditedStepMarkdown: { step: Schema.Number, markdown: Schema.String },
+	RemovedSet: { step: Schema.Number, set: Schema.Number },
+	/** a list pushed over the button's steps, and what's picked from it */
+	OpenedPick: { step: Schema.Number, pick: Schema.Literals(["database", "field", "value"]), set: Schema.Number, key: Schema.optional(Schema.String) },
+	PickedChoice: { value: Schema.String },
+	PressedBack: {},
 	/** a button block was pressed: its steps run */
 	PressedButton: { block: Schema.String },
 	/** a table's cell was written in */
@@ -294,6 +313,16 @@ const styles = themed((t) => ({
 	itemLabel: { ...t.type.body, color: t.color.fg },
 	itemDescription: { ...t.type.meta, color: t.color.muted },
 	empty: { ...t.type.meta, color: t.color.muted, paddingVertical: t.space.lg, textAlign: "center" },
+	steps: { gap: t.space.md },
+	step: { gap: t.space.xs, padding: t.space.md, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line },
+	stepHead: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	setRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	remove: { minWidth: t.density.control, minHeight: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
+	markdown: { ...t.type.body, minHeight: 72, padding: t.space.sm, borderRadius: t.corner.control, backgroundColor: t.color.raised, color: t.color.fg, textAlignVertical: "top" },
+	addRow: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
+	addText: { ...t.type.control, color: t.color.accent },
+	back: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: t.density.control, alignSelf: "flex-start", paddingEnd: t.space.md, borderRadius: t.corner.control },
+	backText: { ...t.type.control, color: t.color.fg },
 	danger: { ...t.type.body, color: t.color.danger },
 	lifted: { ...t.shadow.raised, zIndex: 10, borderRadius: t.corner.control, backgroundColor: t.color.panel, opacity: 0.96, marginHorizontal: -t.space.sm, paddingHorizontal: t.space.sm },
 	carrying: { zIndex: 10 },
@@ -341,6 +370,16 @@ export const Editor = Native.component({
 		const refs = mentionRefsOf(props, blocks)
 		const ids = mintIds(model, props.id)
 		const find = (id: string) => blocks.find((b) => b.id === id)
+		/** The button whose sheet is open. */
+		const sheetButton = () => (model.sheet?.mode === "button" ? blocks.find((b) => b.id === model.sheet!.block && b.type === "button") : undefined)
+		/** The open button's steps, changed; the sheet stays open, as `sheet` (its list popped by a pick). */
+		const putSteps = (f: (steps: ReadonlyArray<ButtonStep>) => ReadonlyArray<ButtonStep>, sheet = model.sheet) => {
+			const button = sheetButton()
+			if (button === undefined || props.readOnly === true) return $.model
+			return change(blocks.map((b) => (b.id === button.id ? { ...b, button: { steps: f(button.button?.steps ?? []) } } : b)), null, { sheet })
+		}
+		const pageOf = (page: { readonly step: number; readonly pick: ButtonPage["pick"]; readonly set: number; readonly key?: string | undefined }): ButtonPage =>
+			page.key === undefined ? { step: page.step, pick: page.pick, set: page.set } : { step: page.step, pick: page.pick, set: page.set, key: page.key }
 		const focusedId = model.draft?.block ?? null
 
 		/** Keeps `next` and reports it; `focus` is the block (or the place in one) whose field has focus after. */
@@ -531,6 +570,8 @@ export const Editor = Native.component({
 						return $.evolve({ sheet: { ...sheet, mode: "color" } })
 					case "moveTo":
 						return $.evolve({ sheet: { ...sheet, mode: "moveTo" } })
+					case "button":
+						return $.evolve({ sheet: { ...sheet, mode: "button", query: "" } })
 					case "duplicate": {
 						const copy = duplicateBlocks(blocks, [sheet.block], ids.make)
 						return change(copy.blocks, focusedId, { sheet: null })
@@ -545,6 +586,49 @@ export const Editor = Native.component({
 						const next = deleteBlocks(blocks, [sheet.block], ids.make)
 						const focus = next[Math.max(0, index - 1)]
 						return change(next, focusedId === sheet.block ? (focus !== undefined && isTextBlock(focus) ? focus.id : null) : focusedId, { sheet: null })
+					}
+				}
+			},
+			EditedButtonLabel: ({ label }) => {
+				const button = sheetButton()
+				return button === undefined ? $.model : change(blocks.map((b) => (b.id === button.id ? { ...b, content: label === "" ? [] : [{ text: label }] } : b)), null)
+			},
+			AddedStep: ({ kind }) => {
+				const first = props.buttonTargets?.[0]
+				if (kind === "add" && first === undefined) return $.model
+				return putSteps((steps) => [...steps, kind === "insert" ? { kind: "insert", markdown: "" } : { kind: "add", collection: first!.id, set: [] }])
+			},
+			RemovedStep: ({ step }) => putSteps((steps) => steps.filter((_, i) => i !== step)),
+			EditedStepMarkdown: ({ step, markdown }) => putSteps((steps) => steps.map((s, i) => (i === step && s.kind === "insert" ? { ...s, markdown } : s))),
+			RemovedSet: ({ step, set }) => putSteps((steps) => steps.map((s, i) => (i === step && s.kind === "add" ? { ...s, set: s.set.filter((_, j) => j !== set) } : s))),
+			OpenedPick: (page) => (model.sheet?.mode !== "button" ? $.model : $.evolve({ sheet: { ...model.sheet, page: pageOf(page) } })),
+			PressedBack: () => {
+				const sheet = model.sheet
+				if (sheet?.page === undefined) return $.model
+				// a new field's value goes back to its fields; anything else, to the steps
+				const back = sheet.page.pick === "value" && sheet.page.set === -1 ? pageOf({ ...sheet.page, pick: "field" }) : undefined
+				const { page: _, ...rest } = sheet
+				return $.evolve({ sheet: back === undefined ? rest : { ...rest, page: back } })
+			},
+			PickedChoice: ({ value }) => {
+				const sheet = model.sheet
+				const page = sheet?.page
+				const step = sheetButton()?.button?.steps[page?.step ?? -1]
+				if (sheet === null || page === undefined || step?.kind !== "add") return $.model
+				const { page: _, ...steps } = sheet
+				const fields = (props.buttonTargets ?? []).find((x) => x.id === step.collection)?.fields.filter(settable) ?? []
+				switch (page.pick) {
+					case "database":
+						return putSteps((all) => all.map((s, i) => (i === page.step ? { kind: "add", collection: value, set: [] } : s)), steps)
+					case "field":
+						// the field pushes its values
+						return $.evolve({ sheet: { ...sheet, page: pageOf({ ...page, pick: "value", key: value }) } })
+					case "value": {
+						const field = fields.find((f) => f.key === page.key)
+						const to = fieldTargets(field).find((c) => c.value === value)?.to
+						if (field === undefined || to === undefined) return $.model
+						const set = page.set === -1 ? [...step.set, { key: field.key, to }] : step.set.map((x, j) => (j === page.set ? { key: field.key, to } : x))
+						return putSteps((all) => all.map((s, i) => (i === page.step ? { ...step, set } : s)), steps)
 					}
 				}
 			},
@@ -958,7 +1042,7 @@ export const Editor = Native.component({
 			)
 
 		const sheet = model.sheet
-		const acting = sheet?.mode === "actions" || sheet?.mode === "moveTo" || sheet?.mode === "color"
+		const acting = sheet?.mode === "actions" || sheet?.mode === "moveTo" || sheet?.mode === "color" || sheet?.mode === "button"
 		const sheetBlock = sheet === null ? undefined : blocks.find((b) => b.id === sheet.block)
 		/** The app's actions (Comment) a text block offers from its actions. */
 		const appActions = sheetBlock !== undefined && isTextBlock(sheetBlock) ? (props.actions ?? []) : []
@@ -970,6 +1054,7 @@ export const Editor = Native.component({
 			if (block === undefined) return []
 			return [
 				...(isTextBlock(block) ? [["turn", "Aa", t(h, "editor.turnInto"), false] as const] : []),
+				...(block.type === "button" && props.readOnly !== true ? [["button", "✎", t(h, "editor.editButton"), false] as const] : []),
 				["color", "◐", t(h, "editor.color"), false] as const,
 				["duplicate", "⧉", t(h, "editor.duplicate"), false] as const,
 				...(moveBlocks(blocks, [block.id], -1) === blocks ? [] : [["moveUp", "↑", t(h, "editor.moveUp"), false] as const]),
@@ -1002,6 +1087,116 @@ export const Editor = Native.component({
 				)
 		}
 
+		/**
+		 * A button's label and steps. A step's database, a field to set and its value are lists pushed
+		 * over the steps, inside this sheet; Back goes down one.
+		 */
+		const buttonSheet = (open: NonNullable<typeof sheet>) => {
+			const steps = sheetBlock?.button?.steps ?? []
+			const targets = props.buttonTargets ?? []
+			const row = (key: string, testID: string, label: string, value: string, onPress: EditorMessage) =>
+				Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
+					.key(key)
+					.style(s.item)
+					.prop("role", "button")
+					.prop("accessibilityLabel", `${label}, ${value}`)
+					.prop("testID", testID)
+					.children(
+						h.text.style({ ...s.itemDescription, flex: 1 }).prop("numberOfLines", 1).children(label),
+						h.text.style(s.itemLabel).prop("numberOfLines", 1).children(value),
+						Icon(h, "chevron-right", { size: 16, color: theme.color.faint }),
+					)
+			const remove = (label: string, testID: string, onPress: EditorMessage) =>
+				Pressable(h, { onPress, props: { ...pressFeedback(s.pressed), hitSlop: 8 } }).style(s.remove).prop("role", "button").prop("accessibilityLabel", label).prop("testID", testID).children(h.text.style(s.danger).prop("importantForAccessibility", "no").children("✕"))
+			const page = open.page
+			const step = page === undefined ? undefined : steps[page.step]
+			if (page !== undefined && step?.kind === "add") {
+				const fields = (targets.find((x) => x.id === step.collection)?.fields ?? []).filter(settable)
+				const field = fields.find((f) => f.key === page.key)
+				// a list pushed over the steps: one choice, a check by the one it has
+				const [title, choices, current] =
+					page.pick === "database"
+						? [t(h, "editor.buttonDatabase"), targets.map((x) => ({ value: x.id, label: x.title })), step.collection]
+						: page.pick === "field"
+							? [t(h, "editor.buttonField"), fields.filter((f) => !step.set.some((x) => x.key === f.key)).map((f) => ({ value: f.key, label: f.label })), ""]
+							: [field?.label ?? t(h, "editor.buttonValue"), fieldTargets(field), page.set === -1 ? "" : targetKey(field, step.set[page.set]!.to)]
+				return h.view.key(`page:${page.pick}`).children(
+					Pressable(h, { onPress: EditorMessage.PressedBack(), props: { ...pressFeedback(s.pressed), hitSlop: 4 } })
+						.style(s.back)
+						.prop("role", "button")
+						.prop("accessibilityLabel", t(h, "editor.back"))
+						.prop("testID", "button-back")
+						.children(Icon(h, "back", { size: 16, color: theme.color.muted }), h.text.style(s.backText).children(title)),
+					...choices.map((c) =>
+						Pressable(h, { onPress: EditorMessage.PickedChoice({ value: c.value }), props: { ...pressFeedback(s.pressed) } })
+							.key(c.value)
+							.style(s.item)
+							.prop("role", "button")
+							.prop("accessibilityLabel", c.label)
+							.prop("accessibilityState", a11yState({ selected: c.value === current }))
+							.prop("testID", `choice-${c.value}`)
+							.children(h.text.style({ ...s.itemLabel, flex: 1 }).children(c.label), c.value === current && Icon(h, "check", { size: 16, color: theme.color.accent })),
+					),
+				)
+			}
+			return h.view.key("steps").style(s.steps).children(
+				h.input
+					.style(s.search)
+					.value(sheetBlock === undefined ? "" : plainText(sheetBlock.content))
+					.placeholder(t(h, "editor.block.button"))
+					.prop("placeholderTextColor", theme.color.faint)
+					.prop("selectionColor", theme.color.accent)
+					.prop("accessibilityLabel", t(h, "editor.buttonLabel"))
+					.prop("testID", "button-label")
+					.on("input", ({ value }) => EditorMessage.EditedButtonLabel({ label: value })),
+				steps.length === 0 && h.text.style(s.empty).children(t(h, "editor.buttonNoSteps")),
+				...steps.map((step, i) =>
+					h.view.key(`s${i}`).style(s.step).prop("testID", `step-${i}`).children(
+						h.view.style(s.stepHead).children(
+							h.text.style({ ...s.group, flex: 1, paddingTop: 0 }).prop("role", "heading").children(step.kind === "insert" ? t(h, "editor.buttonInsert") : t(h, "editor.buttonAddRow")),
+							remove(t(h, "editor.removeStep"), `remove-step-${i}`, EditorMessage.RemovedStep({ step: i })),
+						),
+						step.kind === "insert"
+							? h.input
+									.style(s.markdown)
+									.value(step.markdown)
+									.placeholder("- [ ] …")
+									.prop("placeholderTextColor", theme.color.faint)
+									.prop("multiline", true)
+									.prop("autoCapitalize", "none")
+									.prop("accessibilityLabel", t(h, "editor.buttonInsertHint"))
+									.prop("testID", `step-markdown-${i}`)
+									.on("input", ({ value }) => EditorMessage.EditedStepMarkdown({ step: i, markdown: value }))
+							: (() => {
+									const target = targets.find((x) => x.id === step.collection)
+									const fields = (target?.fields ?? []).filter(settable)
+									return h.view.children(
+										row("db", `step-database-${i}`, t(h, "editor.buttonDatabase"), target?.title ?? step.collection, EditorMessage.OpenedPick({ step: i, pick: "database", set: -1 })),
+										...step.set.map((set, j) => {
+											const field = fields.find((f) => f.key === set.key)
+											const value = fieldTargets(field).find((c) => c.value === targetKey(field, set.to))?.label ?? ""
+											return h.view.key(`f${j}`).style(s.setRow).children(
+												h.view.style({ flex: 1 }).children(row("v", `step-set-${i}-${j}`, field?.label ?? set.key, value, EditorMessage.OpenedPick({ step: i, pick: "value", set: j, key: set.key }))),
+												remove(t(h, "editor.removeField"), `remove-set-${i}-${j}`, EditorMessage.RemovedSet({ step: i, set: j })),
+											)
+										}),
+										fields.some((f) => !step.set.some((x) => x.key === f.key)) &&
+											Pressable(h, { onPress: EditorMessage.OpenedPick({ step: i, pick: "field", set: -1 }), props: { ...pressFeedback(s.pressed) } })
+												.style(s.item)
+												.prop("role", "button")
+												.prop("testID", `step-add-set-${i}`)
+												.children(h.text.style(s.addText).children(`+ ${t(h, "editor.buttonSetField")}`)),
+									)
+								})(),
+					),
+				),
+				h.view.style(s.addRow).children(
+					Button(h, { label: `+ ${t(h, "editor.buttonInsert")}`, size: "sm", onPress: EditorMessage.AddedStep({ kind: "insert" }), testID: "button-add-insert" }).key("insert"),
+					targets.length > 0 && Button(h, { label: `+ ${t(h, "editor.buttonAddRow")}`, size: "sm", onPress: EditorMessage.AddedStep({ kind: "add" }), testID: "button-add-row" }).key("add"),
+				),
+			)
+		}
+
 		return KeyboardAvoidingView(h, {
 			props: { behavior: "padding" },
 			view: (avoiding) =>
@@ -1031,9 +1226,9 @@ export const Editor = Native.component({
 					Sheet(h, {
 						key: "menu",
 						open: sheet !== null,
-						title: sheet?.mode === "turn" ? t(h, "editor.turnInto") : sheet?.mode === "moveTo" ? t(h, "editor.moveTo") : sheet?.mode === "color" ? t(h, "editor.color") : acting ? t(h, "editor.blockActions") : t(h, "editor.insert"),
+						title: sheet?.mode === "turn" ? t(h, "editor.turnInto") : sheet?.mode === "moveTo" ? t(h, "editor.moveTo") : sheet?.mode === "color" ? t(h, "editor.color") : sheet?.mode === "button" ? t(h, "editor.editButton") : acting ? t(h, "editor.blockActions") : t(h, "editor.insert"),
 						onOpenChange: (open) => (open ? undefined : EditorMessage.ClosedSheet()),
-						children: sheet?.mode === "color" ? h.view.children(
+						children: sheet?.mode === "button" ? buttonSheet(sheet) : sheet?.mode === "color" ? h.view.children(
 							...(["default", ...BlockColor.literals] as const).map((tone) => {
 								const on = (sheetBlock?.color ?? "default") === tone
 								const label = tone === "default" ? t(h, "editor.default") : blockColorLabels[tone]
