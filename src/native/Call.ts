@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { SafeArea } from "@effect/ui-native/kit/SafeArea"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -67,8 +68,10 @@ const styles = themed((t) => ({
 	pressed: { opacity: 0.6 },
 	count: { position: "absolute", top: -2, end: -2, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: t.corner.pill, backgroundColor: t.color.fg, alignItems: "center", justifyContent: "center" },
 	countText: { fontSize: 10, fontWeight: t.weight.semibold, color: t.color.panel, fontVariant: ["tabular-nums"] },
-	stage: { flex: 1, gap: t.space.lg, padding: t.space.lg, backgroundColor: t.color.app },
-	tiles: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignContent: "center", gap: t.space.md },
+	stageArea: { flex: 1, backgroundColor: t.color.app },
+	stage: { flex: 1, gap: t.space.lg, padding: t.space.lg },
+	tilesScroll: { flex: 1, marginHorizontal: -t.space.lg },
+	tiles: { flexGrow: 1, flexDirection: "row", flexWrap: "wrap", alignContent: "center", justifyContent: "center", gap: t.space.md, paddingHorizontal: t.space.lg },
 	tile: { width: "47%", aspectRatio: 1, alignItems: "center", justifyContent: "center", gap: t.space.sm, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: 3, borderColor: "transparent", backgroundColor: t.color.hover },
 	screen: { width: "100%", aspectRatio: 16 / 10 },
 	tileName: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.medium, paddingHorizontal: t.space.sm },
@@ -158,7 +161,9 @@ export const Call = Native.component({
 			)
 		}
 		const sharer = people.find((p) => p.sharing === true)
-		return h.view.style(s.stage).prop("accessibilityLabel", label).prop("testID", "call-stage").children(
+		// the stage takes the whole screen: kept clear of the status bar and the home indicator, with
+		// the tiles scrolling between the title and the controls when more people join than fit
+		return SafeArea(h).style(s.stageArea).children(h.view.style(s.stage).prop("accessibilityLabel", label).prop("testID", "call-stage").children(
 			h.view.style(s.head).children(
 				h.view.style(s.live).prop("accessibilityElementsHidden", true),
 				h.view.style(s.titleBox).children(
@@ -166,7 +171,7 @@ export const Call = Native.component({
 					h.text.style(s.meta).prop("accessibilityLiveRegion", "polite").children(meta),
 				),
 			),
-			h.view.style(s.tiles).children(
+			h.scroll.style(s.tilesScroll).contentContainerStyle(s.tiles).children(
 				sharer !== undefined && h.view.key("screen").style({ ...s.tile, ...s.screen }).children(h.text.style(s.meta).children(t(h, "call.nameIsSharingTheir", { name: sharer.name }))),
 				...people.map((p) => h.view.key(p.id).style(talking.has(p.id) ? { ...s.tile, borderColor: theme.color.success } : s.tile).prop("accessible", true).prop("accessibilityLabel", personLabel(p)).children(
 					Avatar(h, { id: p.id, name: p.name, agent: p.agent === true, size: "xl" }),
@@ -179,6 +184,6 @@ export const Call = Native.component({
 			),
 			problem,
 			h.view.style(s.stageControls).children(...controls, ...extras, ...rest),
-		)
+		))
 	},
 })
