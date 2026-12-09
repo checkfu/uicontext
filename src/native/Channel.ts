@@ -17,7 +17,7 @@ import {
 	canPin,
 	canSave,
 	type ChannelMessage,
-	ChannelEvents,
+	ChannelEventFields,
 	ChannelProps,
 	channelDays,
 	channelNow,
@@ -43,6 +43,16 @@ import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 export { ChannelEvents, ChannelProps } from "../Channel.core.ts"
+
+/**
+ * The channel's props on a phone, and `earlier`: older messages the app can still load. The list
+ * asks for them (`RequestedEarlier`) when the reader scrolls to the top, and keeps their place as
+ * they arrive above.
+ */
+export const ChannelNativeProps = /* @__PURE__ */ Schema.Struct({ ...ChannelProps.fields, earlier: Schema.optional(Schema.Boolean) })
+export type ChannelNativeProps = typeof ChannelNativeProps.Type
+export const ChannelNativeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...ChannelEventFields, RequestedEarlier: {} })
+export type ChannelNativeEvents = typeof ChannelNativeEvents.Type
 
 const { t } = labels(channelLabels)
 
@@ -78,7 +88,7 @@ const ChannelMessages = UiSchema.TaggedEnum({
 	PickedAction: { message: Schema.String, action: Schema.String },
 	PressedRetry: { message: Schema.String },
 	PressedDismiss: { message: Schema.String },
-	ScrolledList: { atEnd: Schema.Boolean, height: Schema.Number, length: Schema.Number, scrolling: Schema.Boolean },
+	ScrolledList: { atStart: Schema.Boolean, atEnd: Schema.Boolean, height: Schema.Number, length: Schema.Number, scrolling: Schema.Boolean },
 })
 
 const ChannelModel = Schema.Struct({
@@ -93,6 +103,8 @@ const ChannelModel = Schema.Struct({
 	seen: Schema.Struct({ pinned: Schema.Boolean, height: Schema.Number }),
 	/** the newest kept in view after the list shrank, as for the keyboard: how many times, and where its end was */
 	follow: Schema.Struct({ times: Schema.Number, offset: Schema.Number }),
+	/** the first message when the list last asked for earlier ones, so it asks once for each page */
+	asked: Schema.NullOr(Schema.String),
 })
 
 // a link's picture: the platform's image view, clipped by its frame
@@ -105,6 +117,7 @@ const styles = themed((t) => ({
 	list: { flex: 1 },
 	listBody: { paddingVertical: t.space.md },
 	start: { ...t.type.body, color: t.color.muted, paddingHorizontal: t.space.lg, paddingVertical: t.space.lg },
+	earlier: { ...t.type.meta, color: t.color.faint, textAlign: "center", paddingVertical: t.space.md },
 	day: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.lg, paddingTop: t.space.lg, paddingBottom: t.space.xs },
 	dayRule: { flex: 1, height: t.stroke.hairline, backgroundColor: t.color.line },
 	dayText: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted },
@@ -190,13 +203,13 @@ const typingWords = (h: object, names: ReadonlyArray<string>) =>
 
 export const Channel = Native.component({
 	name: "Channel",
-	props: ChannelProps,
+	props: ChannelNativeProps,
 	model: ChannelModel,
 	message: ChannelMessages,
-	events: ChannelEvents,
+	events: ChannelNativeEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
-	init: () => ({ sheet: null, picker: null, editing: null, seen: { pinned: false, height: 0 }, follow: { times: 0, offset: 0 } }),
+	init: () => ({ sheet: null, picker: null, editing: null, seen: { pinned: false, height: 0 }, follow: { times: 0, offset: 0 }, asked: null }),
 	update: ($, message) => {
 		const props = $.props
 		const closed = { sheet: null, picker: null }
@@ -207,11 +220,11 @@ export const Channel = Native.component({
 			},
 			ClosedSheet: () => $.evolve(closed),
 			PressedReaction: ({ message: id, emoji, on }) =>
-				!canReact(props) || findMessage(props, id) === undefined ? $.model : $.evolve(closed).emit(ChannelEvents.RequestedReaction({ message: id, emoji, on })),
+				!canReact(props) || findMessage(props, id) === undefined ? $.model : $.evolve(closed).emit(ChannelNativeEvents.RequestedReaction({ message: id, emoji, on })),
 			ToggledPicker: ({ message: id, open }) => (open && canReact(props) ? $.evolve({ sheet: null, picker: id }) : $.evolve(closed)),
 			PressedReplies: ({ message: id }) =>
-				!canReply(props) || findMessage(props, id) === undefined ? $.model : $.evolve(closed).emit(ChannelEvents.RequestedOpenThread({ message: id })),
-			PressedThreadLink: ({ message: id }) => $.emit(ChannelEvents.RequestedOpenThread({ message: id })),
+				!canReply(props) || findMessage(props, id) === undefined ? $.model : $.evolve(closed).emit(ChannelNativeEvents.RequestedOpenThread({ message: id })),
+			PressedThreadLink: ({ message: id }) => $.emit(ChannelNativeEvents.RequestedOpenThread({ message: id })),
 			PressedLinkPreview: ({ url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
 			PickedEdit: ({ message: id }) => {
 				const found = findMessage(props, id)
@@ -224,18 +237,18 @@ export const Channel = Native.component({
 				const body = editing.draft.trim()
 				if (body === "") return $.model
 				const done = $.evolve({ editing: null })
-				return body === findMessage(props, editing.message)?.body.trim() ? done : done.emit(ChannelEvents.RequestedEdit({ message: editing.message, body }))
+				return body === findMessage(props, editing.message)?.body.trim() ? done : done.emit(ChannelNativeEvents.RequestedEdit({ message: editing.message, body }))
 			},
 			CancelledEdit: () => $.evolve({ editing: null }),
 			PickedSave: ({ message: id, on }) =>
-				canSave(props) && findMessage(props, id) !== undefined ? $.evolve(closed).emit(ChannelEvents.RequestedSave({ message: id, on })) : $.model,
+				canSave(props) && findMessage(props, id) !== undefined ? $.evolve(closed).emit(ChannelNativeEvents.RequestedSave({ message: id, on })) : $.model,
 			PickedForward: ({ message: id }) => {
 				const found = findMessage(props, id)
-				return found !== undefined && canForward(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedForward({ message: id })) : $.model
+				return found !== undefined && canForward(props, found) ? $.evolve(closed).emit(ChannelNativeEvents.RequestedForward({ message: id })) : $.model
 			},
 			PickedCopyLink: ({ message: id }) => {
 				const found = findMessage(props, id)
-				return found !== undefined && canLink(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedCopyLink({ message: id })) : $.model
+				return found !== undefined && canLink(props, found) ? $.evolve(closed).emit(ChannelNativeEvents.RequestedCopyLink({ message: id })) : $.model
 			},
 			PickedCopyText: ({ message: id }) => {
 				const found = findMessage(props, id)
@@ -243,29 +256,34 @@ export const Channel = Native.component({
 			},
 			PickedPin: ({ message: id, on }) => {
 				const found = findMessage(props, id)
-				return found !== undefined && canPin(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedPin({ message: id, on })) : $.model
+				return found !== undefined && canPin(props, found) ? $.evolve(closed).emit(ChannelNativeEvents.RequestedPin({ message: id, on })) : $.model
 			},
 			PickedDelete: ({ message: id }) => {
 				const found = findMessage(props, id)
-				return found !== undefined && canDelete(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedDelete({ message: id })) : $.model
+				return found !== undefined && canDelete(props, found) ? $.evolve(closed).emit(ChannelNativeEvents.RequestedDelete({ message: id })) : $.model
 			},
 			PickedMarkUnread: ({ message: id }) =>
-				findMessage(props, id) === undefined ? $.model : $.evolve(closed).emit(ChannelEvents.RequestedMarkUnread({ message: id })),
+				findMessage(props, id) === undefined ? $.model : $.evolve(closed).emit(ChannelNativeEvents.RequestedMarkUnread({ message: id })),
 			PickedAction: ({ message: id, action }) => {
 				const found = findMessage(props, id)
-				return found !== undefined && actionsOf(found).some((a) => a.id === action) ? $.evolve(closed).emit(ChannelEvents.RequestedAction({ message: id, action })) : $.model
+				return found !== undefined && actionsOf(found).some((a) => a.id === action) ? $.evolve(closed).emit(ChannelNativeEvents.RequestedAction({ message: id, action })) : $.model
 			},
-			PressedRetry: ({ message: id }) => (findMessage(props, id)?.delivery === "failed" ? $.emit(ChannelEvents.RequestedRetry({ message: id })) : $.model),
-			PressedDismiss: ({ message: id }) => (findMessage(props, id)?.ephemeral === true ? $.emit(ChannelEvents.RequestedDismiss({ message: id })) : $.model),
+			PressedRetry: ({ message: id }) => (findMessage(props, id)?.delivery === "failed" ? $.emit(ChannelNativeEvents.RequestedRetry({ message: id })) : $.model),
+			PressedDismiss: ({ message: id }) => (findMessage(props, id)?.ephemeral === true ? $.emit(ChannelNativeEvents.RequestedDismiss({ message: id })) : $.model),
 			// the keyboard (or a growing composer) shortens the list while the newest is in view: it stays
 			// in view. The list's top would stay put, so it scrolls to where its end now is. The keyboard
 			// shortens it in steps as it rises, each before the last scroll lands: only the reader's own
 			// scrolling lets go of the end.
-			ScrolledList: ({ atEnd, height, length, scrolling }) => {
+			// scrolled to the top, with earlier messages to load: ask once for the page above the first.
+			// Only the reader's scrolling asks: the list sits at the top for a moment as it opens.
+			ScrolledList: ({ atStart, atEnd, height, length, scrolling }) => {
 				const { pinned } = $.model.seen
 				const shrank = !scrolling && pinned && !atEnd && height < $.model.seen.height - 1
 				const follow = { times: $.model.follow.times + 1, offset: Math.max(0, length - height) }
-				return $.evolve({ seen: { pinned: scrolling ? atEnd : pinned || atEnd, height }, ...(shrank ? { follow } : {}) })
+				const first = props.messages[0]?.id ?? null
+				const ask = atStart && scrolling && props.earlier === true && first !== null && first !== $.model.asked
+				const next = $.evolve({ seen: { pinned: scrolling ? atEnd : pinned || atEnd, height }, ...(shrank ? { follow } : {}), ...(ask ? { asked: first } : {}) })
+				return ask ? next.emit(ChannelNativeEvents.RequestedEarlier()) : next
 			},
 		})
 	},
@@ -410,7 +428,8 @@ export const Channel = Native.component({
 			keys.push(key)
 			items.push(item)
 		}
-		if (props.start !== undefined) push(":start", () => h.text.style(s.start).children(props.start))
+		if (props.earlier === true) push(":earlier", () => h.text.style(s.earlier).prop("role", "status").children(t(h, "channel.loadingEarlierMessages")))
+		else if (props.start !== undefined) push(":start", () => h.text.style(s.start).children(props.start))
 		if (messages.length === 0) push(":empty", () => h.text.style(s.start).children(t(h, "channel.noMessagesYet")))
 		for (const day of channelDays(messages, now, format)) {
 			push(`:day:${day.key}`, () => h.view.style(s.day).prop("role", "heading").children(h.view.style(s.dayRule), h.text.style(s.dayText).children(day.label), h.view.style(s.dayRule)))
@@ -473,7 +492,7 @@ export const Channel = Native.component({
 						? { target: { _tag: "Offset", offset: model.follow.offset }, id: `end:${model.follow.times}` }
 						: { target: linked ? { _tag: "Key", key: props.focus! } : unreadId === undefined ? { _tag: "End" } : { _tag: "Key", key: ":new" }, id: linked ? `open:${props.focus}` : "open", align: "start" },
 				},
-				onEmit: { Scrolled: ({ atEnd, height, length, scrolling }) => ChannelMessages.ScrolledList({ atEnd, height, length, scrolling }) },
+				onEmit: { Scrolled: ({ atStart, atEnd, height, length, scrolling }) => ChannelMessages.ScrolledList({ atStart, atEnd, height, length, scrolling }) },
 				view: (list) =>
 					list
 						.list(h.scroll.style(s.list).contentContainerStyle(s.listBody).keyboardShouldPersistTaps("handled"))
