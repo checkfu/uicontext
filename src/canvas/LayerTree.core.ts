@@ -1,5 +1,5 @@
-import { Component, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Component, Subscription, UiSchema } from "effect/ui"
+import { Schema, Stream } from "effect"
 import { directionSource, inlineKey, readingDirection } from "../direction/key.ts"
 import { localeSource } from "../locale/key.ts"
 import { themeSource } from "../theme/key.ts"
@@ -43,6 +43,8 @@ export const LayerTreeModel = /* @__PURE__ */ Schema.Struct({
 export type LayerTreeModel = typeof LayerTreeModel.Type
 
 export const LayerTreeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
+	/** the selection changed: the rows opened to show it stay open after it moves on */
+	ChangedSelection: { ids: Schema.Array(Schema.String) },
 	ClickedRow: { id: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
 	DoubleClickedRow: { id: Schema.String },
 	ClickedToggle: { id: Schema.String },
@@ -230,6 +232,9 @@ const LayerTreeDefinition = /* @__PURE__ */ Component.define({
 /** The tree's logic: hosts finish it with their rows and input (`Html.component`, `Native.component`). */
 export const LayerTreeLogic = /* @__PURE__ */ LayerTreeDefinition.logic({
 	init: () => ({ collapsed: [], expanded: [], renaming: null, drag: null, focus: null, anchor: null, query: "" }),
+	subscriptions: ($) => [
+		$.props.selection.length > 0 && Subscription.make("LayerTree.selection", $.props.selection.join(), () => Stream.make(LayerTreeMessage.ChangedSelection({ ids: $.props.selection }))),
+	],
 	update: ($, message: LayerTreeMessage) => {
 		const p = $.props
 		const m = $.model
@@ -243,6 +248,19 @@ export const LayerTreeLogic = /* @__PURE__ */ LayerTreeDefinition.logic({
 			? $.evolve({ expanded: (e) => [...e.filter((x) => x !== id), id], collapsed: (c) => c.filter((x) => x !== id) })
 			: $.evolve({ collapsed: (c) => [...c.filter((x) => x !== id), id], expanded: (e) => e.filter((x) => x !== id) })
 		switch (message._tag) {
+			case "ChangedSelection": {
+				const shown = message.ids.flatMap((id) => {
+					const up: Array<string> = []
+					let parent = index.byId.get(id)?.parent ?? null
+					while (parent !== null) {
+						up.push(parent)
+						parent = index.byId.get(parent)?.parent ?? null
+					}
+					return up
+				})
+				const fresh = shown.filter((id) => !m.expanded.includes(id))
+				return fresh.length === 0 ? $.model : $.evolve({ expanded: (e) => [...e, ...fresh], collapsed: (c) => c.filter((x) => !shown.includes(x)) })
+			}
 			case "ClickedRow": {
 				const { id } = message
 				if (message.mod) {
