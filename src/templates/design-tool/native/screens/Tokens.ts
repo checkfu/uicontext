@@ -5,7 +5,7 @@ import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Button } from "../../../../native/Button.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { themed, themeOf } from "../../../../native/Theme.ts"
-import { type BindField, bindableFields, bindNames, boundTo, type FileTokens, type TokenMode } from "../../domain/Design.ts"
+import { type BindField, bindableFields, bindNames, boundTo, type FileTokens, numberTokensFor, type TokenMode } from "../../domain/Design.ts"
 import { type OverrideField, overrideNames, overridesOf, sourceOf } from "../../components/instances.ts"
 
 // The file's tokens and instances on a phone or a tablet: the token list with its light and dark
@@ -102,7 +102,7 @@ export const TokenBindings = <M>(h: Native.H<M>, options: {
 			tokens.colors.map((c) => chip(h, s, { key: c.name, label: c.name, on: fillToken === c.name, color: c[options.mode], onPress: options.onFill(c.name) }))),
 		...fields.map((field) => {
 			const { token, mixed } = boundTo(shapes, field)
-			const choices = field === "text" ? tokens.text.map((x) => [x.name, `${x.name} · ${x.size}`] as const) : tokens.numbers.map((x) => [x.name, `${x.name} · ${x.value}`] as const)
+			const choices = field === "text" ? tokens.text.map((x) => [x.name, `${x.name} · ${x.size}`] as const) : numberTokensFor(field, tokens.numbers).map((x) => [x.name, `${x.name} · ${x.value}`] as const)
 			return group(field, bindNames[field], [
 				chip(h, s, { key: `${field}-none`, label: mixed ? "Mixed" : "None", on: token === null, onPress: options.onBind(field, null) }),
 				...choices.map(([name, label]) => chip(h, s, { key: `${field}-${name}`, label, on: token === name, onPress: options.onBind(field, name) })),

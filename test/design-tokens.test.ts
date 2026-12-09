@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { applyChanges, patch, type Shape } from "../src/canvas/Scene.ts"
-import { bindableFields, bindChanges, changeTokens, fillTokenChanges, settleBindings, type DesignPage, type FileTokens, mergeTokens, parseTokens, resolveTokens, tokensJson } from "../src/templates/design-tool/domain/Design.ts"
+import { bindableFields, bindChanges, numberTokensFor, changeTokens, fillTokenChanges, settleBindings, type DesignPage, type FileTokens, mergeTokens, parseTokens, resolveTokens, tokensJson } from "../src/templates/design-tool/domain/Design.ts"
 
 const tokens: FileTokens = {
 	colors: [{ name: "color/bg", light: "#FFFFFF", dark: "#111111" }],
@@ -55,5 +55,16 @@ describe("design tokens", () => {
 		const plain: Shape = { ...card, fills: [{ id: "f", color: "#000000" }] }
 		const filled = applyChanges([plain], [fillTokenChanges([plain], ["c"], tokens.colors[0]!)])
 		expect(filled[0]!.fills).toEqual([{ id: "f", color: "#FFFFFF", token: "color/bg" }])
+	})
+
+	it("offers each field only the number tokens of its kind", () => {
+		const numbers = [{ name: "radius/md", value: 8 }, { name: "space/4", value: 16 }, { name: "stroke/thin", value: 1 }, { name: "number/new", value: 8 }]
+		const names = (field: "radius" | "gap" | "padding" | "strokeWidth") => numberTokensFor(field, numbers).map((t) => t.name)
+		expect(names("radius")).toEqual(["radius/md", "number/new"])
+		expect(names("gap")).toEqual(["space/4", "number/new"])
+		expect(names("padding")).toEqual(["space/4", "number/new"])
+		expect(names("strokeWidth")).toEqual(["stroke/thin", "number/new"])
+		const stack: Shape = { id: "s", kind: "frame", name: "Stack", parent: null, x: 0, y: 0, w: 100, h: 100, layout: { direction: "column", gap: 8, padding: [16, 16, 16, 16], alignX: "start", alignY: "start" } }
+		expect(bindableFields([stack], { numbers: [{ name: "radius/md", value: 8 }], text: [] })).toEqual(["radius"])
 	})
 })

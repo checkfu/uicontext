@@ -97,6 +97,8 @@ describe("design tool on a phone", () => {
 				const checked = (id: string) => (Locator.get(play.root.container, Locator.testId(id))!.props!["accessibilityState"] as { checked?: boolean }).checked
 				yield* play.fire(Locator.testId("token-radius-radius/lg"), "press", press)
 				expect(checked("token-radius-radius/lg")).toBe(true)
+				// a corner takes radius tokens, not spacing ones
+				yield* play.expect(Locator.testId("token-radius-space/4")).toBeAbsent()
 				// typing over the field lets the token go
 				yield* play.fire(Locator.testId("property-radius"), "input", { value: "4" })
 				yield* play.fire(Locator.testId("property-radius"), "blur", {})
