@@ -61,6 +61,8 @@ describe("standing approvals", () => {
 			yield* workflows.send("new-hire", [{ name: "Grace" }], at)
 			const ran = yield* workflows.run("new-hire", (yield* workflows.runs("new-hire"))[0]!.id)
 			expect(ran?.steps.find((s) => s.id === "laptop")?.status).toBe("succeeded")
+			// the step names the yes it ran under
+			expect(ran?.steps.find((s) => s.id === "laptop")?.ranUnder).toMatch(/^Tariq Hassan’s standing yes, given Nov 30$/u)
 		})))
 
 	it("needs the other owner's yes again once the steps change", () =>

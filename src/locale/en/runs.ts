@@ -18,6 +18,7 @@ export const runsLabels = {
 	"runs.openTheSetting": "Open the setting",
 	"runs.startedBy": "Started by",
 	"runs.runsItStarted": "Runs it started",
+	"runs.ranUnder": "Standing approvals it ran under",
 	"runs.replay": "Replay",
 	"runs.replayFromAStep": "Replay from a step",
 	"runs.replayFromFailedStep": "Replay from failed step",

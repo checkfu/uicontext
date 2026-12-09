@@ -31,7 +31,7 @@ import {
 } from "../domain/Workflow.ts"
 import { runRoute, WorkflowRoute } from "../routes.ts"
 import { ask, covering, grant, missingYes, revoke, type StandingApproval, type StandingRequest } from "../../../domain/StandingApproval.ts"
-import { definitionDigest, keyOf, needsYes, yesesFrom } from "../standingApprovals.ts"
+import { definitionDigest, keyOf, needsYes, ranUnderLine, yesesFrom } from "../standingApprovals.ts"
 import {
 	type SeedFailure, seedConnections, seedConversations, seedFolders, seedHeld, seedKnowledge, seedGrants, seedClientCalls, seedClientActivity, seedNotes, seedProposals, seedRuns, seedSettings, seedTemplates, seedVersions, seedWorkflows, seedYesAsks,
 } from "./seed.ts"
@@ -463,6 +463,7 @@ export class Workflows extends Context.Service<Workflows, {
 			// a real run's steps on an account run under their owner's yes for the live version
 			const digest = options.test === true ? null : definitionDigest((yield* liveSteps(workflow.id, workflow.live)) ?? workflow.steps)
 			const first = workflow.steps[0]
+			const ranUnder = new Map<string, string>()
 			// data the trigger received in place of its sample: a replay with changes, or a held event
 			const all = options.input === undefined || first === undefined ? workflow.steps : editStep(workflow.steps, first.id, (s) => ({
 				...s, sample: null, test: { status: "succeeded", at, output: { ...outputOf(s), ...options.input }, input: {}, stale: false },
@@ -544,6 +545,9 @@ export class Workflows extends Context.Service<Workflows, {
 						failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s, all)}: ${unapproved}`)
 						continue
 					}
+					// the yes it ran under, named on the step
+					const yes = digest === null || options.seeded === true || !needsYes(s) ? undefined : covering(yeses, keyOf(workflow.id, digest, s))
+					if (yes !== undefined) ranUnder.set(s.id, ranUnderLine(yes, members.find((m) => m.id === yes.grantedBy)?.name ?? "its owner"))
 					const fail = options.fail?.step === s.id ? options.fail : options.seeded === true ? undefined : stuckAt(workflow.id, s)
 					if (fail !== undefined) {
 						out.push({
@@ -665,7 +669,7 @@ export class Workflows extends Context.Service<Workflows, {
 				: (r[workflow.id] ?? []).map((x) => (x.id === kept.id ? { ...run, trigger: kept.trigger, startedAt: kept.startedAt, ...(kept.replayCount === undefined ? {} : { replayCount: kept.replayCount }) } : x)) }))
 			yield* Ref.update(approvals, (all) => [...state.asked, ...all])
 			yield* Ref.update(runDecisions, (r) => ({ ...r, [id]: options.decisions ?? {} }))
-			yield* Ref.update(runSteps, (r) => ({ ...r, [id]: out }))
+			yield* Ref.update(runSteps, (r) => ({ ...r, [id]: out.map((x) => (x.status === "succeeded" && ranUnder.has(x.id) ? { ...x, ranUnder: ranUnder.get(x.id)! } : x)) }))
 			yield* Ref.update(runInputs, (r) => ({ ...r, [id]: first === undefined ? {} : outputOf(all[0]!) }))
 			// the policy turns a live workflow off after too many failed runs in a row; tests don't count
 			if (!options.test && options.seeded !== true && workflow.status === "on") {

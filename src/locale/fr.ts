@@ -2968,6 +2968,7 @@ export const fr: Translation = {
 	"runs.openTheSetting": "Ouvrir le réglage",
 	"runs.startedBy": "Lancée par",
 	"runs.runsItStarted": "Exécutions lancées",
+	"runs.ranUnder": "Autorisations permanentes utilisées",
 	"runs.replay": "Rejouer",
 	"runs.replayFromAStep": "Rejouer depuis une étape",
 	"runs.replayFromFailedStep": "Rejouer depuis l’étape en échec",

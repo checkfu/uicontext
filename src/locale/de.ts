@@ -2968,6 +2968,7 @@ export const de: Translation = {
 	"runs.openTheSetting": "Einstellung öffnen",
 	"runs.startedBy": "Gestartet von",
 	"runs.runsItStarted": "Gestartete Läufe",
+	"runs.ranUnder": "Genutzte Dauerfreigaben",
 	"runs.replay": "Wiederholen",
 	"runs.replayFromAStep": "Ab einem Schritt wiederholen",
 	"runs.replayFromFailedStep": "Ab fehlgeschlagenem Schritt wiederholen",
